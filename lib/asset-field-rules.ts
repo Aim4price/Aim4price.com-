@@ -15,10 +15,33 @@ export function assetFieldRules(kind: string, specs: Record<string, unknown> = {
     serialLabel: kind === 'boat' ? 'Hull ID' : kind === 'vehicle' ? 'Serial / VIN' : 'Serial',
     year: !stock && (!property || building || improvement) && contents !== 'furniture_contents',
     yearLabel: building || kind === 'boat' ? 'Year built' : improvement ? 'Year completed' : 'Year',
-    condition: !stock && !land,
+    condition: stock
+      ? ['finished_goods', 'resale_goods', 'parts_spares', 'third_party_stock', 'other_stock'].includes(String(specs.stockAssetSubtype ?? specs.stock_asset_subtype ?? ''))
+      : !land,
     usage: !property && !stock && specs.usageApplicable !== false && specs.usage_applicable !== false,
     replacement: !stock && !land,
     replacementLabel: building ? 'Rebuilding cost' : improvement ? 'Replacement cost' : 'Replacement price',
     market: !property && !stock && !fixed && contents !== 'high_value_items' && contents !== 'fixtures_improvements',
   };
+}
+
+export const stockConditionOptions = [
+  {value: 'new', label: 'New'}, {value: 'used', label: 'Used'},
+  {value: 'refurbished', label: 'Refurbished'}, {value: 'damaged', label: 'Damaged'},
+  {value: '', label: 'Not assessed'},
+];
+
+export const propertyConditionOptions = [
+  {value: 'excellent', label: 'Excellent', description: 'No visible repairs needed'},
+  {value: 'good', label: 'Good', description: 'Routine upkeep only'},
+  {value: 'fair', label: 'Fair', description: 'Usable, with repairs needed'},
+  {value: 'serious', label: 'Poor', description: 'Major repairs or limited use'},
+  {value: '', label: 'Not assessed', description: 'Condition has not been checked'},
+] as const;
+
+export function registerConditionLabel(kind: string, specs: Record<string, unknown>, condition: string | null | undefined, fallback: string) {
+  if (!assetFieldRules(kind, specs).condition) return '';
+  if (kind === 'stock') return stockConditionOptions.find(option => option.value && option.value === specs.stockCondition)?.label ?? '';
+  if (kind === 'property') return propertyConditionOptions.find(option => option.value === (condition || ''))?.label ?? fallback;
+  return fallback;
 }

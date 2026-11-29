@@ -215,3 +215,21 @@ test('each sheet subtype resolves to its saved classification and applicable fie
   assert.equal(assetFieldRules('stock').market, false);
   assert.equal(assetFieldRules('vehicle').market, true);
 });
+
+test('condition choices follow the property or stock subtype in the register and sheets', () => {
+  const {sheetConditionOptions} = load('lib/asset-sheet.ts');
+  const {registerConditionLabel} = load('lib/asset-field-rules.ts');
+  for (const subtype of ['livestock','raw_materials','produce','work_in_progress','agricultural_inputs']) {
+    const row = {...blankAsset(),title:'Stock',category:'Stock',subtype,condition:'New'};
+    assert.deepEqual(sheetConditionOptions(row), []);
+    assert.ok(rowErrors(row,'').condition);
+  }
+  for (const subtype of ['finished_goods','resale_goods','parts_spares','third_party_stock','other_stock']) {
+    const row = {...blankAsset(),title:'Parts',category:'Stock',subtype,condition:'New'};
+    assert.deepEqual(rowErrors(row,''), {});
+    assert.equal(registerConditionLabel('stock',{stockAssetSubtype:subtype,stockCondition:'new'},'',''),'New');
+  }
+  assert.equal(registerConditionLabel('property',{propertyAssetSubtype:'building_structure'},'serious','Requires attention'),'Poor');
+  assert.equal(registerConditionLabel('property',{propertyAssetSubtype:'land'},'good','Good'),'');
+  assert.equal(registerConditionLabel('stock',{stockAssetSubtype:'livestock',stockCondition:'new'},'',''),'');
+});

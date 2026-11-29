@@ -90,13 +90,14 @@ async function click(page, text) {
     });
     for(const {width,kind} of [{width:1920,kind:'vehicle'},{width:1536,kind:'vehicle'},{width:1366,kind:'vehicle'},{width:430,kind:'vehicle'},{width:1366,kind:'manual'},{width:1366,kind:'property'},{width:1366,kind:'stock'}]) {
       assets[0].kind=kind;
+      assets[0].specsJson = kind === 'stock' ? {stockAssetSubtype:'parts_spares'} : kind === 'property' ? {propertyAssetSubtype:'building_structure',propertySize:'450 m²'} : {};
       if (width === 1920) {
         assets[0].photos = Array.from({length: 7}, (_, index) => '/brand/home-asset-hilux.webp?photo=' + (index + 1));
         assets[0].documents = Array.from({length: 5}, (_, i) => ({
           id: 'manual-' + i, url: '/manual-' + i + '.pdf', fileName: 'Manual ' + (i + 1) + '.pdf',
         }));
       }
-      const sections=['identity','classification',...(kind==='stock'?[]:['condition']),'values','notes'];
+      const sections=['identity','classification','condition','values','notes'];
       await page.setViewport({width,height:width===1536?696:width===1366?768:width===1920?870:900,deviceScaleFactor:width===1536?1.25:1});
       await page.goto('http://localhost:3036/compact-details-validation?registerId=farm',{waitUntil:'networkidle2',timeout:120000});
       await page.waitForSelector('#asset-card-1 [data-tooltip="Manage asset"]');
@@ -162,6 +163,20 @@ async function click(page, text) {
           assert.equal(await page.$$eval('[role="dialog"] input[inputmode="decimal"]', nodes=>nodes.some(node=>node.getClientRects().length)), true);
           await click(page, 'Done');
           await page.waitForSelector('[data-details-page="classification"]', {visible:true});
+        }
+        if(section === 'condition' && kind === 'property') {
+          await page.click('[aria-label="Hectares"]');
+          assert.equal(await page.$eval('input[name="propertySize"]', input=>input.value),'0.045 ha');
+          await page.click('[aria-label="Square metres"]');
+          assert.equal(await page.$eval('input[name="propertySize"]', input=>input.value),'450 m²');
+          await page.click('[data-details-section="condition"] [data-asset-detail-edit-target="condition"] button');
+          await page.waitForSelector('button[title="Poor"]',{visible:true});
+          await page.keyboard.press('Escape');
+        }
+        if(section === 'condition' && kind === 'stock') {
+          await page.click('[data-details-section="condition"] [data-asset-detail-edit-target="condition"] button');
+          await page.waitForSelector('button[title="New"]',{visible:true});
+          await page.keyboard.press('Escape');
         }
         const fits=await page.$eval('[role="dialog"][aria-label="Update asset"]',dialog=>{
           const r=dialog.getBoundingClientRect();

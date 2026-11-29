@@ -1,3 +1,4 @@
+import {assetFieldRules, propertyConditionOptions, stockConditionOptions} from './asset-field-rules';
 import { GENERAL_ASSET_CATEGORIES, PROPERTY_ASSET_SUBTYPES, STOCK_ASSET_SUBTYPES } from './general-asset-catalogue';
 import { pricingInputExVat } from './pricing-vat';
 export const assetColumns = {
@@ -20,6 +21,13 @@ export function conditionKey(input: string) {
   const text = input.trim().toLowerCase();
   return (Object.keys(sheetConditions) as (keyof typeof sheetConditions)[]).find(k =>
     k === text || sheetConditions[k].toLowerCase() === text || (k === 'serious' && text === 'serious wear'));
+}
+export function sheetConditionOptions(row: AssetRow) {
+  const kind = sheetAssetKind(row.category);
+  if (!assetFieldRules(kind, sheetClassification(row.category, row.subtype)).condition) return [];
+  if (kind === 'stock') return stockConditionOptions.map(option => option.label);
+  if (kind === 'property') return propertyConditionOptions.map(option => option.label);
+  return Object.values(sheetConditions);
 }
 export const paperworkChoices = {
   finance: ['Financed', 'Not financed', 'Paid off', 'Not sure', 'Not applicable'],
@@ -223,8 +231,13 @@ export function rowErrors(row: AssetRow, basis: SheetBasis) {
     errors.unit = 'Choose hours, km or %.';
   if (row.usage && (!/^\d+$/.test(row.usage.replace(/\s/g, '')) || !Number.isSafeInteger(parseAmount(row.usage)) || parseAmount(row.usage) > (metric === 'percentage' ? 100 : 2147483647)))
     errors.usage = metric === 'percentage' ? 'Enter 0 to 100.' : 'Enter a whole number of hours or km.';
-  if (row.condition && !conditionKey(row.condition))
-    errors.condition = 'Choose Excellent, Good, Fair, Used or Requires attention.';
+  if (row.condition) {
+    const options = sheetConditionOptions(row);
+    const kind = sheetAssetKind(row.category);
+    const valid = options.some(label => label.toLowerCase() === row.condition.trim().toLowerCase())
+      || (options.length && kind !== 'stock' && conditionKey(row.condition));
+    if (!valid) errors.condition = options.length ? 'Choose ' + options.join(', ') + '.' : 'Condition does not apply to this subtype.';
+  }
   for (const field of moneyColumns) {
     if (!row[field]) continue;
     const amount = parseAmount(row[field]);

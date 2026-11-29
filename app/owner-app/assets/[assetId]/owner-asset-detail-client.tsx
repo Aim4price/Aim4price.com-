@@ -12,7 +12,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type ChangeEvent, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import DealerMaintenanceAccessSettings from '../../../../components/DealerMaintenanceAccessSettings';
 import GroupedCurrencyInput, { parseCurrencyInput } from '../../../../components/GroupedCurrencyInput';
-import { assetFieldRules } from '../../../../lib/asset-field-rules';
+import { assetFieldRules, stockConditionOptions, propertyConditionOptions, registerConditionLabel } from '../../../../lib/asset-field-rules';
 import AssetContextFields, { readContextAnswers } from '../../../../components/asset-register/AssetContextFields';
 import MobileClassificationFields, {subtypeKey,readClassification} from '../../../../components/asset-register/MobileClassificationFields';
 import { saleabilityBasis, type SavedSaleability } from '../../../../lib/asset-saleability';
@@ -269,7 +269,7 @@ function buildOwnerValuationReportPayload(asset: Asset, ownerContext: OwnerConte
       ...(rules.serial ? [{ label: 'Model', value: asset.modelName || asset.typedModelName || '—' }] : []),
       ...(rules.year ? [{ label: rules.yearLabel, value: asset.yearModel ? String(asset.yearModel) : '—' }] : []),
       ...(rules.usage ? [{ label: 'Usage', value: usage }] : []),
-      ...(rules.condition ? [{ label: 'Condition', value: conditionLabel(asset.condition) }] : []),
+      ...(rules.condition ? [{ label: 'Condition', value: registerConditionLabel(asset.kind, asset.specsJson, asset.condition, conditionLabel(asset.condition)) }] : []),
       ...(rules.replacement ? [{ label: rules.replacementLabel, value: asset.replacementPriceExVat ? `${money(asset.replacementPriceExVat)} excl. VAT` : 'Not saved' }] : []),
       ...(rules.serial ? [{ label: 'Serial Number', value: asset.serialNumber || '—' }] : []),
       { label: 'Insured', value: statusVisual(statusValue(asset, 'insurance')).title },
@@ -1166,7 +1166,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
                     {rules.serial && <div><span><OwnerIcon name="serial" />{rules.serialLabel}</span><strong>{draft.serialNumber || 'Not saved'}</strong></div>}
                     {rules.year && <div><span><OwnerIcon name="calendar" />{rules.yearLabel}</span><strong>{draft.yearModel || 'Not saved'}</strong></div>}
                     {rules.usage && <div><span><OwnerIcon name="usage" />Usage</span><strong>{usageText}</strong></div>}
-                    {rules.condition && <div><span><OwnerIcon name="shield" />Condition</span><strong>{conditionLabel(draft.condition)}</strong></div>}
+                    {rules.condition && <div><span><OwnerIcon name="shield" />Condition</span><strong>{registerConditionLabel(draft.kind, draft.specsJson, draft.condition, conditionLabel(draft.condition))}</strong></div>}
                   </div>
                   <small>{can('editDetails') ? 'Open asset details ›' : 'Read only'}</small>
                 </AccessLink>
@@ -1335,7 +1335,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
           serialNumber: draft.serialNumber,
           yearModel: draft.yearModel,
           usage: usageText,
-          condition: conditionLabel(draft.condition),
+          condition: registerConditionLabel(draft.kind, draft.specsJson, draft.condition, conditionLabel(draft.condition)),
           replacementPriceExVat: draft.replacementPriceExVat,
           valueExVat: draft.value,
           photoUrls: draft.photos,
@@ -1480,7 +1480,12 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
           {rules.serial && (<label className={styles.field}><span>Model</span><input value={draft.modelName} onChange={(event) => update('modelName', event.target.value)} /></label>)}
           {rules.year && (<label className={styles.field}><span>{rules.yearLabel}</span><input inputMode="numeric" value={draft.yearModel ?? ''} onChange={(event) => update('yearModel', event.target.value ? Number(event.target.value) : null)} /></label>)}
           {rules.serial && (isOwner ? <label className={styles.field}><span>{rules.serialLabel}</span><input value={draft.serialNumber} onChange={(event) => update('serialNumber', event.target.value)} /></label> : null)}
-          {rules.condition && (<label className={styles.field}><span>Condition</span><select value={draft.condition} onChange={(event) => update('condition', event.target.value)}><option value="">Not saved</option><option value="excellent">Excellent</option><option value="good">Good</option><option value="fair">Fair</option><option value="poor">Poor</option>{isOwner ? <><option value="used">Used</option><option value="serious">Serious</option></> : null}</select></label>)}
+          {rules.condition && (<label className={styles.field}><span>Condition</span><select value={draft.kind === 'stock' ? String(draft.specsJson.stockCondition ?? '') : draft.condition} onChange={event => draft.kind === 'stock' ? updateSpec('stockCondition', event.target.value) : update('condition', event.target.value)}>
+            {draft.kind === 'property' || draft.kind === 'stock' ? <>
+              {(draft.kind === 'stock' ? stockConditionOptions : propertyConditionOptions).map(option=><option key={option.value} value={option.value}>{option.label}</option>)}
+              {draft.kind === 'property' && draft.condition === 'used' && <option value="used">Used (previous rating)</option>}
+            </> : <><option value="">Not saved</option><option value="excellent">Excellent</option><option value="good">Good</option><option value="fair">Fair</option><option value="poor">Poor</option>{isOwner ? <><option value="used">Used</option><option value="serious">Serious</option></> : null}</>}
+          </select></label>)}
           {rules.usage && (isOwner ? <label className={styles.field}><span>Usage type</span><select value={usageMetric} onChange={(event) => updateUsageMetric(event.target.value as AssetUsageMetric)}><option value="hours">Hours</option><option value="km">Kilometres</option><option value="percentage">% worked</option><option value="not_applicable">Not applicable</option></select></label> : null)}
           {rules.usage && (!isOwner ? <label className={styles.field}><span>Current usage</span><input value={usageText} disabled readOnly /></label> : usageMetric === 'percentage' ? <label className={styles.field}><span>Percentage worked</span><input inputMode="decimal" value={draft.lifeWorkedPercent ?? ''} onChange={(event) => update('lifeWorkedPercent', event.target.value ? Number(event.target.value) : null)} /></label> : usageMetric === 'not_applicable' ? <label className={styles.field}><span>Current usage</span><input value="Not applicable" disabled readOnly /></label> : <label className={styles.field}><span>Current usage</span><input inputMode="decimal" disabled={!isOwner} value={draft.hours ?? ''} onChange={(event) => update('hours', event.target.value ? Number(event.target.value) : null)} /></label>)}
           {isOwner ? <label className={styles.field}><span>Current Aim4price value excl. VAT</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput value={draft.value || ''} onValueChange={(value) => update('value', parseCurrencyInput(value) ?? 0)} /></span></label> : null}
@@ -2028,7 +2033,7 @@ function MarketplaceSection({ draft, ownerContext, action, busy }: { draft: Asse
   const [formError, setFormError] = useState('');
   const listingBaseTitle = draft.title || [draft.brandName, draft.modelName || draft.typedModelName].filter(Boolean).join(' ') || 'Marketplace listing';
   const listingUsage = formatResolvedAssetUsage(resolveAssetUsage({ kind: draft.kind, hours: draft.hours, lifeWorkedPercent: draft.lifeWorkedPercent, specsJson: draft.specsJson }), 'Usage not set');
-  const listingTitle = `${listingBaseTitle} · ${draft.yearModel || 'Year not set'} · ${listingUsage} · ${draft.condition ? conditionLabel(draft.condition) : 'Condition not set'}`;
+  const listingTitle = `${listingBaseTitle} · ${draft.yearModel || 'Year not set'} · ${listingUsage} · ${draft.condition ? registerConditionLabel(draft.kind, draft.specsJson, draft.condition, conditionLabel(draft.condition)) : 'Condition not set'}`;
 
   async function publishMarketplaceListing() {
     const askingPrice = Number(form.askingPriceExVat.replace(/[^0-9.]/g, ''));

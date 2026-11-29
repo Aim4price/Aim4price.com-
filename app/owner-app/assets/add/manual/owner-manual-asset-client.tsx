@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import MobileClassificationFields, {subtypeKey,readClassification} from '../../../../../components/asset-register/MobileClassificationFields';
-import { assetFieldRules } from '../../../../../lib/asset-field-rules';
+import { assetFieldRules, stockConditionOptions, propertyConditionOptions } from '../../../../../lib/asset-field-rules';
 import AssetContextFields from '../../../../../components/asset-register/AssetContextFields';
 import GroupedCurrencyInput, { normalizeCurrencyInput } from '../../../../../components/GroupedCurrencyInput';
 import styles from '../../../owner-app.module.css';
@@ -143,13 +143,16 @@ export default function OwnerManualAssetClient() {
           </>}
           {rules.condition && <label className={styles.field}>
             <span>Condition</span>
-            <select name="condition" defaultValue="">
-              <option value="">Not saved</option>
+            <select name={assetKind === 'stock' ? 'stockCondition' : 'condition'} defaultValue="">
+              {assetKind === 'stock' || assetKind === 'property'
+                ? (assetKind === 'stock' ? stockConditionOptions : propertyConditionOptions).map(option=><option key={option.value} value={option.value}>{option.label}</option>)
+                : <><option value="">Not saved</option>
               <option value="excellent">Excellent</option>
               <option value="good">Good</option>
               <option value="fair">Fair</option>
               <option value="used">Used</option>
               <option value="serious">Serious</option>
+            </>}
             </select>
           </label>}
           <label className={`${styles.field} ${styles.fieldFull}`}><span>Notes</span><textarea name="note" /></label>

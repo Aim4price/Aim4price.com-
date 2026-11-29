@@ -32,7 +32,7 @@ export function contextFields(kind: string, subtype: string): {questions: Contex
       details: [...(specific[subtype] ?? []), quantity, unit, rate, valueDate]};
   }
   if (kind === 'property') return {questions: [], details: [
-    field('propertyReference','Property or parent reference'), field('marketValue','Recorded market value (R)'),
+    ...(subtype === 'land' ? [field('siteIssues','Site issues (e.g. erosion or drainage)')] : []), field('propertyReference','Property or parent reference'), field('marketValue','Recorded market value (R)'),
     valueDate, source, field('valuationScope','What does this valuation include?')]};
   if (kind === 'manual') {
     const specific: Record<string,ContextField[]> = {

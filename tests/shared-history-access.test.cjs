@@ -16,6 +16,7 @@ function fixture(){
  const state={allowed:new Set(),owner:false,reads:0,restores:0};
  const scope={ownerId:'owner',assetId:'asset',get user(){return {id:state.owner?'owner':'recipient'};},lock:async()=>{}};
  const mocks={
+ './asset-field-rules':require('./helpers/load-ts.cjs')('lib/asset-field-rules.ts'),
  './asset-history-restore':{restoreAssetDetails:async()=>{state.restores++;return {ok:true};}},
  './asset-history':{historyPaperworkFields:['insurance_policy_number'],listUnifiedAssetHistory:async(o,a,options)=>{state.reads++;return options;}},
  './asset-history-report':{assetHistoryPdfResponse:async(r,o,a,options)=>{state.reads++;return {status:200,pdf:options};}},
@@ -43,6 +44,7 @@ for(const target of [{leadId:'lead'},{token:'token',assetId:'asset'}])test(`hist
 test('history uses signed-in read access and the dedicated dealer permission column',async()=>{
  const state={allow:false,write:null};
  const mocks={
+ './asset-field-rules':require('./helpers/load-ts.cjs')('lib/asset-field-rules.ts'),
  './asset-history-schema':{setAssetHistoryActor:async()=>{}},
  './live-shared-asset-access':{requireLiveSharedAsset:async(token,asset,permission,write)=>{state.write=write;assert.equal(permission,'history');return {lead:{ownerId:'owner'},user:{id:'recipient'},assetId:asset};}},
  './db':{getDb:()=>({query:async(sql)=>{assert.match(sql,/a\.can_view_history=true/);assert.match(sql,/a\.is_active=true/);return {rows:state.allow?[{id:'access'}]:[]};}})},
