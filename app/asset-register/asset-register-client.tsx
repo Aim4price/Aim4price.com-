@@ -16649,13 +16649,14 @@ export default function AssetRegisterClient({
               <button
                 type="button"
                 className={`${styles.secondaryButton} ${styles.toolbarRefreshButton}`}
+                aria-label="Refresh"
+                aria-busy={isRefreshingRegister}
                 data-tooltip="Refresh the register to show the latest asset updates."
                 data-tooltip-style="description"
                 onClick={() => void handleRefreshAssetRegister()}
                 disabled={isLoading || isRefreshingRegister}
               >
                 <RefreshIcon className={`${styles.buttonIcon} ${isRefreshingRegister ? styles.toolbarRefreshIconActive : ''}`} />
-                <span>{isRefreshingRegister ? 'Refreshing...' : 'Refresh'}</span>
               </button>
 
               {canManageAssetGroups ? (
