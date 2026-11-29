@@ -18271,23 +18271,24 @@ export default function AssetRegisterClient({
                   </label>
                 </div>
               ) : (
-                <div className={`${styles.addAssetChoiceGrid} ${styles.newAcquisitionChoiceGrid}`}>
+                <div className={updateStyles.acquisitionChoices}>
                   <button
                     type="button"
-                    className={`${styles.addAssetChoiceButton} ${styles.newAcquisitionChoiceOption} ${newAssetAcquisitionDraft.newlyAcquired === true ? styles.addAssetChoiceButtonPrimary : ''}`}
+                    className={categoryStyles.card}
+                    data-category="other"
                     onClick={() => setNewAssetAcquisitionDraft((current) => ({ ...current, newlyAcquired: true }))}
                     aria-pressed={newAssetAcquisitionDraft.newlyAcquired === true}
                   >
-                    <span className={styles.newAcquisitionChoiceIndicator} aria-hidden="true" />
+                    <span className={categoryStyles.icon}><PlusIcon /></span>
                     <strong>Newly acquired</strong>
                   </button>
                   <button
                     type="button"
-                    className={`${styles.addAssetChoiceButton} ${styles.newAcquisitionChoiceOption} ${newAssetAcquisitionDraft.newlyAcquired === false ? styles.addAssetChoiceButtonPrimary : ''}`}
+                    className={categoryStyles.card}
                     onClick={() => setNewAssetAcquisitionDraft((current) => ({ ...current, newlyAcquired: false }))}
                     aria-pressed={newAssetAcquisitionDraft.newlyAcquired === false}
                   >
-                    <span className={styles.newAcquisitionChoiceIndicator} aria-hidden="true" />
+                    <span className={categoryStyles.icon}><DocumentIcon /></span>
                     <strong>Existing asset</strong>
                   </button>
                 </div>
