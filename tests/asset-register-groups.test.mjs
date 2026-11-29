@@ -603,7 +603,7 @@ test('umbrella creation is register-wide while member controls target the physic
     readFile(new URL('../app/asset-register/page.module.css', import.meta.url), 'utf8'),
   ]);
 
-  assert.match(client, /onClick=\{openCreateAssetGroupManager\}[\s\S]*?<span>Group assets<\/span>/);
+  assert.match(client, /onClick=\{openCreateAssetGroupManager\}[\s\S]*?<span>Create group<\/span>/);
   assert.match(client, /open=\{isAssetGroupModalOpen\}/);
   assert.match(modal, /if \(!open\) return null;/);
   assert.doesNotMatch(modal, /if \(!open \|\| !anchorAsset\) return null;/);
