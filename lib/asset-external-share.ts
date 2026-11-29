@@ -48,14 +48,15 @@ function savedText(value: unknown): string {
 
 function buildAssetBlock(asset: ExternalAssetShareItem, index: number, includeNumber: boolean): string[] {
   const title = savedText(asset.title);
+  const rules = asset.fieldRules;
 
   return [
     includeNumber ? `${index + 1}. ${title}` : title,
-    `Serial number: ${savedText(asset.serialNumber)}`,
-    `Year: ${asset.yearModel && asset.yearModel > 0 ? Math.round(asset.yearModel) : 'Not saved'}`,
-    `Usage: ${savedText(asset.usage)}`,
-    `Condition: ${savedText(asset.condition)}`,
-    `Replacement price (excl. VAT): ${formatMoney(asset.replacementPriceExVat)}`,
+    ...(rules?.serial === false ? [] : [`${rules?.serialLabel ?? 'Serial number'}: ${savedText(asset.serialNumber)}`]),
+    ...(rules?.year === false ? [] : [`${rules?.yearLabel ?? 'Year'}: ${asset.yearModel && asset.yearModel > 0 ? Math.round(asset.yearModel) : 'Not saved'}`]),
+    ...(rules?.usage === false ? [] : [`Usage: ${savedText(asset.usage)}`]),
+    ...(rules?.condition === false ? [] : [`Condition: ${savedText(asset.condition)}`]),
+    ...(rules?.replacement === false ? [] : [`${rules?.replacementLabel ?? 'Replacement price'} (excl. VAT): ${formatMoney(asset.replacementPriceExVat)}`]),
     `Current value (excl. VAT): ${formatMoney(asset.valueExVat)}`,
   ];
 }

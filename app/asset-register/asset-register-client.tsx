@@ -5831,6 +5831,7 @@ function buildAssetScanUrl(asset: RegisterAsset): string | null {
 
 function buildExternalShareAsset(asset: RegisterAsset): ExternalAssetShareItem {
   return {
+    fieldRules: assetFieldRules(asset.kind, asset.specsJson),
     assetId: asset.id,
     title: asset.title,
     serialNumber: asset.serialNumber,
