@@ -227,7 +227,7 @@ test("Aim4price capture is the full-width final choice in Add asset cost", () =>
 test("Create umbrella reuses the export asset picker hierarchy with one modal scroll", () => {
   assert.match(assetRegister, /yearModel:\s*asset\.yearModel/);
   assert.match(assetRegister, /usageLabel:\s*buildAssetUsageValue\(asset\)/);
-  assert.match(assetRegister, /conditionLabel:\s*asset\.condition \? conditionLabel\(asset\.condition\) : ''/);
+  assert.match(assetRegister, /conditionLabel:\s*\(asset\.condition \|\| asset\.specsJson\.stockCondition\) \? assetConditionDisplay\(asset\) : ''/);
   assert.match(assetRegister, /sourceLabel:\s*methodLabel\(asset\.selectedMethod\)/);
 
   assert.match(umbrella, /type="search"[\s\S]*?value=\{search\}[\s\S]*?onChange=\{\(event\) => setSearch\(event\.target\.value\)\}/);
