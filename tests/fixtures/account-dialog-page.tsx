@@ -33,7 +33,7 @@ function FixtureContent() {
   const close=()=>setOpen(false);
   if (!open) return <p>Dialog closed</p>;
   if(view==='download') return <ReportDownloadFlow title="Asset reports" allLabel="All assets" assets={[{id:'fixture',title:'Test asset'}]} onClose={close} onDownload={async()=>{}}/>;
-  if(view==='leads') return <LeadsClient dealerWorkspaceMode initialSessionUserId="fixture-dealer" initialLeads={[lead]} />;
+  if(view==='leads' || view==='lead-detail') return <LeadsClient standalone={view === 'lead-detail' ? 'asset' : undefined} dealerWorkspaceMode initialSessionUserId="fixture-dealer" initialLeads={[lead]} />;
   if(view==='cost') return <DealerCostDecisionModal invoiceId="fixture-cost" onClose={close} onResolved={close} />;
   if(view==='schedule') return <DealerMaintenanceScheduleModal accessId={asset.accessId} onClose={close} />;
   if(view==='correction') return <DealerAssetCorrectionEditor assetTitle={asset.assetTitle} sourceType="maintenance" sourceId={asset.accessId} serialNumber={asset.serialNumber} replacementPriceExVat={450000} />;

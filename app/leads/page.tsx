@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { isBusinessService } from "../../lib/business-service-options";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getAccountProfile } from "../../lib/account-profile";
 import { requireActivePageAccess } from "../../lib/account-access";
 import { isMiddlemanAccountSubtype } from "../../lib/middleman-account";
@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 const PARTNER_ACCOUNT_TYPES = new Set(["dealer", "business"]);
 const INITIAL_LEAD_BATCH_SIZE = 10;
 
-export default async function LeadsPage() {
+export default async function LeadsPage({ searchParams }: { searchParams?: { asset?: string; group?: string } }) {
   const { session } = await requireActivePageAccess({ allowBusiness: true });
 
   const profile = await getAccountProfile({
@@ -25,6 +25,18 @@ export default async function LeadsPage() {
 
   if (!PARTNER_ACCOUNT_TYPES.has(profile.accountType)) {
     redirect("/account");
+  }
+
+  const asset = searchParams?.asset;
+  const group = searchParams?.group;
+  if (asset || group) {
+    const id = asset || group || '';
+    if ((asset && group) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
+    const members = await listAssetLeadsForUser(session.user.id, asset ? {receivedAsset:id} : {receivedGroup:id});
+    if (!members.length) notFound();
+    return <LeadsClient key={id + (asset ? 'asset' : 'group')} standalone={asset ? 'asset' : 'group'}
+      meterBusinessCredits={profile.accountType === "business"} dealerWorkspaceMode
+      allowDealerCosts={profile.accountType !== "business"} initialLeads={members} initialSessionUserId={session.user.id}/>;
   }
 
   const initialLeads = await listAssetLeadsForUser(session.user.id, { limit: INITIAL_LEAD_BATCH_SIZE + 1 });

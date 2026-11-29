@@ -1,8 +1,8 @@
 'use client';
 import FilterFlow, {FilterQuestion} from '../../components/FilterFlow';
-import Link from 'next/link';
+import SharedAssetOpenLink from '../../components/leads/SharedAssetOpenLink';
 import {useRouter} from 'next/navigation';
-import {useEffect, useState, useTransition, type ReactNode} from 'react';
+import {useEffect, useState, useTransition} from 'react';
 import type {listReceivedSharedEnquiries} from '../../lib/guest-leads';
 import {WorkspaceTitlePanel, workspaceStyles} from '../../components/WorkspacePrimitives';
 import RecipientAssetSummary from '../../components/leads/RecipientAssetSummary';
@@ -23,14 +23,13 @@ const months = Array.from({length:12}, (_, i) => ({
   label: monthNames.format(Date.UTC(2000, i, 1)),
 }));
 
-export default function BusinessSharedAssets({shares,notice,selection,detail}:{shares:Share[];notice:string;selection?:{token:string;assetId:string};detail?:ReactNode}) {
+export default function BusinessSharedAssets({shares,notice,groupToken}:{shares:Share[];notice:string;groupToken?:string}) {
   const router = useRouter();
   const [refreshing,startTransition] = useTransition();
   const [applied,setApplied] = useState(defaults);
   const [draft,setDraft] = useState<typeof defaults | null>(null);
   const {status, kind} = applied;
   const [query,setQuery] = useState('');
-  const [open,setOpen] = useState<Set<string>>(new Set(selection ? [selection.token] : []));
   useEffect(()=>{
     const refresh = () => router.refresh();
     refresh();
@@ -59,11 +58,16 @@ export default function BusinessSharedAssets({shares,notice,selection,detail}:{s
   const umbrellaCount = rows.length-individualCount;
   const assetCount = rows.reduce((count,row)=>count+row.assets.length,0);
   function memberCard(share:Share,item:Share['assets'][number],date:string) {
-    if (selection?.token === share.token && selection.assetId === item.id) return <div key={item.id}>{detail}</div>;
     const href = item.id ? '/business?'+new URLSearchParams({share:share.token,asset:item.id}) : '/asset-share/'+share.token+'?open=1';
     return <article key={item.id || item.title} className={card.frame}><RecipientAssetSummary title={item.title} sender={share.sender} date={date}
-      pills={item.serial ? [item.serial] : []} action={<Link prefetch={false} scroll={false} href={href} className={card.toggle} aria-label={'Open '+item.title}>Open</Link>}/></article>;
+      pills={item.serial ? [item.serial] : []} action={<SharedAssetOpenLink href={href} title={item.title}/>}/></article>;
   }
+  const selectedGroup = shares.find(share => share.token === groupToken);
+  if (selectedGroup) return <main className={asset.page}><section className={asset.shell}>
+    <a href="/business" className={asset.secondaryButton}>Back to Shared Assets</a>
+    <h1>{selectedGroup.title}</h1>
+    <div className={lead.leadStack}>{selectedGroup.assets.map(item => memberCard(selectedGroup, item, receivedDate.format(new Date(selectedGroup.created_at))))}</div>
+  </section></main>;
   return <main className={`${asset.page} ${workspaceStyles.page} ${lead.leadsPage} ${lead.dealerOwnerParity} ${lead.dealerDesktopLeads}`}>
     <section className={`${asset.shell} ${workspaceStyles.shell}`}><section id="received-enquiries" className={`${asset.registerPanel} ${lead.leadsRegisterPanel}`}>
       <WorkspaceTitlePanel title="Shared Assets" helpTopic="sharedEnquiries"/>
@@ -81,12 +85,10 @@ export default function BusinessSharedAssets({shares,notice,selection,detail}:{s
         <div className={lead.leadStack}>{rows.map(({share,assets,group})=>{
           const date=receivedDate.format(new Date(share.created_at));
           if (!group) return <div key={share.token}>{memberCard(share,assets[0],date)}</div>;
-          const expanded=open.has(share.token);
-          const panelId='group-'+share.token;
-          const toggle=()=>setOpen(previous=>{const next=new Set(previous);if(next.has(share.token))next.delete(share.token);else next.add(share.token);return next;});
-          return <div key={share.token} className={asset.assetList}><div className={`${asset.assetGroupHeaderRow} ${card.frame}`}>
-            <SharedUmbrellaSummary title={share.title} titles={assets.map(member=>member.title)} sender={share.sender} date={date} expanded={expanded} toggle={toggle} panelId={panelId}/>
-          </div><div id={panelId} hidden={!expanded} className={asset.assetList}>{expanded && assets.map((member,i)=><div key={member.id || i} className={`${asset.assetCardRow} ${asset.assetGroupMemberRow} ${i === assets.length-1 ? asset.assetGroupMemberRowLast : ''}`}>{memberCard(share,member,date)}</div>)}</div></div>;
+          return <div key={share.token} className={asset.assetGroupHeaderRow}>
+            <SharedUmbrellaSummary title={share.title} titles={assets.map(member=>member.title)} sender={share.sender} date={date}
+              href={'/business?' + new URLSearchParams({group:share.token})}/>
+          </div>;
         })}</div>
         {!rows.length && <p className={asset.emptyState}>{shares.length?'No assets match your search or filters.':'Assets shared with your business will appear here.'}</p>}
       </>}

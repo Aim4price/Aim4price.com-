@@ -44,6 +44,7 @@ import { creditAction, useMeteredManage } from '../../components/BusinessCreditC
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { createPortal } from '../../components/WebsitePortal';
 import dynamic from 'next/dynamic';
+import SharedAssetOpenLink from '../../components/leads/SharedAssetOpenLink';
 import SharedUmbrellaSummary from '../../components/leads/SharedUmbrellaSummary';
 import SharedAssetStatus from '../../components/leads/SharedAssetStatus';
 import AppHeader from '../../components/AppHeader';
@@ -1793,6 +1794,7 @@ function leadMatchesSearch(lead: AssetLead, search: string): boolean {
 }
 
 type LeadsClientProps = {
+  standalone?: 'asset' | 'group';
   meterBusinessCredits?: boolean;
   dealerAppMode?: boolean;
   dealerWorkspaceMode?: boolean;
@@ -1803,6 +1805,7 @@ type LeadsClientProps = {
 };
 
 export default function LeadsClient({
+  standalone,
   meterBusinessCredits = false,
   dealerAppMode = false,
   dealerWorkspaceMode,
@@ -1832,7 +1835,7 @@ export default function LeadsClient({
   const [openFilterDropdown, setOpenFilterDropdown] = useState<FilterDropdownKey | null>(null);
   const [expandedLeadDetailsId, setExpandedLeadDetailsId] = useState<string | null>(null);
   const [openLeadId, setOpenLeadId] = useState<string | null>(null);
-  const openedCardRef = useOutsideCardDismiss(openLeadId !== null, () => setOpenLeadId(null));
+  const openedCardRef = useOutsideCardDismiss(!standalone && openLeadId !== null, () => setOpenLeadId(null));
   const [leadPhotoIndexes, setLeadPhotoIndexes] = useState<Record<string, number>>({});
   const [assetPhotoModal, setAssetPhotoModal] = useState<PhotoModalState | null>(null);
   const [sentPhotoModal, setSentPhotoModal] = useState<PhotoModalState | null>(null);
@@ -2167,6 +2170,7 @@ export default function LeadsClient({
         delete next[leadToDelete.id];
         return next;
       });
+      if (standalone === 'asset') window.location.replace('/leads');
       setNotice({ tone: 'success', message: 'Asset removed from Shared Assets.' });
       return true;
     } catch (error) {
@@ -2224,7 +2228,7 @@ export default function LeadsClient({
       }
 
       const updatedLead = data.lead;
-      setLeads((current) => current.map((lead) => (lead.id === updatedLead.id ? updatedLead : lead)));
+      setLeads((current) => current.map((lead) => (lead.id === updatedLead.id ? {...lead, status:updatedLead.status, viewedAtIso:updatedLead.viewedAtIso, updatedAtIso:updatedLead.updatedAtIso} : lead)));
     } catch (error) {
       setNotice({
         tone: 'error',
@@ -2232,6 +2236,15 @@ export default function LeadsClient({
       });
     }
   }
+
+  const openedAsset = useRef('');
+  useEffect(() => {
+    const member = initialLeads[0];
+    if (standalone === 'asset' && member && openedAsset.current !== member.id) {
+      openedAsset.current = member.id;
+      void markLeadViewed(member);
+    }
+  }, [initialLeads, standalone]);
 
   const openAttempt = useRef(0);
   async function openLead(leadToOpen: AssetLead) {
@@ -2303,7 +2316,7 @@ export default function LeadsClient({
       }
 
       const updatedLead = data.lead;
-      setLeads((current) => current.map((lead) => (lead.id === updatedLead.id ? updatedLead : lead)));
+      setLeads((current) => current.map((lead) => (lead.id === updatedLead.id ? {...lead, status:updatedLead.status, viewedAtIso:updatedLead.viewedAtIso, updatedAtIso:updatedLead.updatedAtIso} : lead)));
       setNotice({ tone: 'success', message: isCurrentlyDone ? 'Lead returned to Open.' : 'Lead marked as handled.' });
     } catch (error) {
       setLeads((current) => current.map((lead) => (lead.id === leadToToggle.id ? leadToToggle : lead)));
@@ -3494,7 +3507,8 @@ export default function LeadsClient({
   }
 
   function renderLead(lead: AssetLead, insideUmbrella = false) {
-    const isLeadOpen = openLeadId === lead.id;
+    const isLeadOpen = standalone === 'asset' || openLeadId === lead.id;
+    const pageHref = '/leads?' + new URLSearchParams({asset:lead.id});
     const showLeadDetails = !isDealerLeadsMode || expandedLeadDetailsId === lead.id;
     const isLeadNew = isNewLead(lead);
     const isLeadDone = !isDealerLeadsMode && isCompletedLead(lead);
@@ -3511,11 +3525,13 @@ export default function LeadsClient({
           const target = event.target;
           if (!(target instanceof Element) || !event.currentTarget.contains(target)) return;
           if (target.closest('button, a, input, select, textarea, label, summary, [role="button"], [contenteditable], [role="dialog"], [data-website-overlay]')) return;
+          if (standalone === 'asset') return;
+          if (dealerWorkspaceMode) { window.location.assign(pageHref); return; }
           if (isLeadOpen) setOpenLeadId(null);
           else void openLead(lead);
         }}
         className={collapsedAsset ? sharedStyles.frame : `${assetStyles.cardToggleSurface} ${useDealerWorkspaceStyles ? workspaceStyles.card : ''} ${styles.leadThread} ${''} ${isLeadNew ? styles.leadThreadNew : ''} ${isLeadActive ? styles.leadThreadActive : ''} ${isLeadDone ? styles.leadThreadDone : ''} ${isTrackingRequest ? styles.leadThreadTracking : ''} ${isLeadOpen ? styles.leadThreadOpen : ''} ${openLeadId && !isLeadOpen ? styles.leadThreadMuted : ''}`}>
-        <span aria-hidden="true" className={`${assetStyles.controlTooltip} ${assetStyles.cardToggleHint}`} data-tooltip={isLeadOpen ? 'Close lead' : 'Open lead'} />
+         {standalone !== 'asset' && <span aria-hidden="true" className={`${assetStyles.controlTooltip} ${assetStyles.cardToggleHint}`} data-tooltip={isLeadOpen ? 'Close lead' : 'Open asset'} />}
         {collapsedAsset ? (
           <div className={sharedStyles.card}>
             <span className={sharedStyles.icon} aria-hidden="true">
@@ -3536,10 +3552,11 @@ export default function LeadsClient({
               {lead.ownerMessage && <p className={sharedStyles.message}><strong>Owner message</strong> · {lead.ownerMessage}</p>}
             </div>
             <div className={sharedStyles.actions}>
-              {isTrackingRequest && lead.maintenanceAccess?.hasMaintenanceRecords && (
+              {!dealerWorkspaceMode && isTrackingRequest && lead.maintenanceAccess?.hasMaintenanceRecords && (
                 <button type="button" className={`${sharedStyles.toggle} ${sharedStyles.secondary}`} onClick={() => openTracking(lead)}>Tracking</button>
               )}
-              <button type="button" className={sharedStyles.toggle} onClick={() => void openLead(lead)}>Open</button>
+              {dealerWorkspaceMode ? <SharedAssetOpenLink href={pageHref} title={assetTitle(lead)}/> :
+                <button type="button" className={sharedStyles.toggle} onClick={() => void openLead(lead)}>Open</button>}
             </div>
           </div>
         ) : (<LeadCardSummary headerClassName={''} identityClassName={`${''} ${isTrackingRequest ? styles.trackingLeadIdentity : ''}`} identity={isLeadOpen ? null : <>
@@ -3572,7 +3589,9 @@ export default function LeadsClient({
                     : ''
                 }`}
               >
-                {isTrackingRequest ? (
+                {standalone === 'asset' ? (
+                  <button type="button" className={assetStyles.secondaryButton} onClick={() => setDeleteLeadTarget(lead)}>Remove</button>
+                ) : isTrackingRequest ? (
                   <SharedAssetControls open={isLeadOpen} workspace={useDealerWorkspaceStyles}
                     onRemove={() => setDeleteLeadTarget(lead)}
                     onTracking={lead.maintenanceAccess?.hasMaintenanceRecords ? () => openTracking(lead) : undefined}
@@ -3710,7 +3729,16 @@ export default function LeadsClient({
           </div>
         ) : null}
 
-        <PartsInbox />
+        {standalone ? <section className={assetStyles.registerPanel}>
+          <a href="/leads" className={assetStyles.secondaryButton}>Back to Shared Assets</a>
+          {standalone === 'group' && <h1>{receivedUmbrella(initialLeads[0])?.name}</h1>}
+          <div className={styles.leadStack}>{initialLeads.slice().sort((a,b) =>
+            (receivedUmbrella(a)?.position ?? 0) - (receivedUmbrella(b)?.position ?? 0)
+          ).map(initial => {
+            const member = leads.find(lead => lead.id === initial.id);
+            return member ? renderLead(member) : null;
+          })}</div>
+        </section> : <><PartsInbox />
         <section className={`${assetStyles.registerPanel} ${styles.leadsRegisterPanel}`}>
           {useDealerWorkspaceStyles ? (
             <WorkspaceTitlePanel
@@ -3827,7 +3855,7 @@ export default function LeadsClient({
                 return (
                   <div key={row.key} className={assetStyles.assetList}>
                     <div className={`${assetStyles.assetGroupHeaderRow} ${sharedStyles.frame}`}>
-                      <SharedUmbrellaSummary title={row.name} titles={row.members.map(assetTitle)} sender={first.ownerBusinessName || ownerDisplayName(first)} date={formatDate(first.createdAtIso)} expanded={expanded} toggle={toggle} panelId={panelId}/>
+                      <SharedUmbrellaSummary title={row.name} titles={row.members.map(assetTitle)} sender={first.ownerBusinessName || ownerDisplayName(first)} date={formatDate(first.createdAtIso)} href={dealerWorkspaceMode ? '/leads?' + new URLSearchParams({group:first.id}) : undefined} expanded={expanded} toggle={toggle} panelId={panelId}/>
                     </div>
                     <div id={panelId} hidden={!expanded} className={expanded ? assetStyles.assetList : undefined}>
                       {expanded && row.members.map((member, index) => (
@@ -3846,7 +3874,7 @@ export default function LeadsClient({
             <ListPagination label="Lead pagination" page={visibleLeadPage} pageCount={totalLeadPages}
               onPageChange={setCurrentPage} summary={<>Showing {leadRangeStart}–{leadRangeEnd} of {rows.length} {isDealerLeadsMode ? 'entries' : 'leads'}</>} />
           ) : null}
-        </section>
+        </section></>}
       </section>
 
       {maintenanceReportAccessId ? (
