@@ -21,11 +21,16 @@ async function check(browser, url) {
   // Locator clicks wait for a stable, enabled target after canvas scrolling.
   const click = async selector => { console.log('CLICK', selector); await page.locator(selector).click(); };
   await page.evaluateOnNewDocument(()=>document.addEventListener('click',event=>{const e=event.target;console.log('CLICK_TARGET',e?.tagName,e?.className,e?.closest('a')?.href,e?.textContent?.slice(0,90));},true));
+  let failRegisterRefresh = false;
   await page.setRequestInterception(true);
   page.on('request',request=>{
     const target=new URL(request.url());
     if(request.isNavigationRequest() && request.frame()===page.mainFrame())console.log('NAV_REQUEST',request.url(),JSON.stringify(request.initiator()));
     if(target.pathname.startsWith('/api/')) {
+      if (target.pathname === '/api/asset-register' && failRegisterRefresh) {
+        failRegisterRefresh = false;
+        return request.respond({status:503,contentType:'application/json',body:JSON.stringify({ok:false,error:'Register temporarily unavailable.'})});
+      }
       if(target.pathname==='/api/asset-groups' && request.method()==='PATCH') {const data=JSON.parse(request.postData());groups=groups.map(g=>({...g,isFlagged:data.isFlagged}));}
       const body=target.pathname==='/api/asset-register/saleability'?{ok:true,items:[]}:target.pathname==='/api/me'?{ok:true,signedIn:true,user}:target.pathname==='/api/account-profile'?{ok:true,profile}:{ok:true,register:{id:'canvas-register',name:'Test farm'},items:assets,assets,groups,registers:[{id:'canvas-register',name:'Test farm'}],notifications:[],listings:[],storages:[],recentEvents:[],recentFuelSlips:[],requests:[],budgets:[],scanPin:{enabled:false,hasPin:false},enabled:false,hasPin:false};
       return request.respond({status:200,contentType:'application/json',body:JSON.stringify(body)});
@@ -48,6 +53,12 @@ async function check(browser, url) {
     await page.reload({waitUntil:'networkidle2'});
     await page.waitForSelector('#asset-card-member');
     assert.equal(await page.$eval(viewSwitch+' button:last-child', el=>el.getAttribute('aria-pressed')), 'true');
+    failRegisterRefresh = true;
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForSelector('[role="alert"] button');
+    assert.ok(await page.$('#asset-card-member'));
+    await click('[role="alert"] button');
+    await page.waitForSelector('[role="alert"] button',{hidden:true});
     await click(viewSwitch+' button:first-child');
     await page.waitForSelector('[data-asset-group-id="umbrella"]');
     assert.equal(await page.$('#asset-card-member'), null);
