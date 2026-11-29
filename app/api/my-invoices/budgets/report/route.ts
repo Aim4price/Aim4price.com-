@@ -25,14 +25,17 @@ export async function GET(request: NextRequest) {
     : filterTrackedBudgets(data.budgets, params.get('q') || '', { asset: params.get('asset') || 'all', period: params.get('period') || 'all', status: params.get('status') || 'all' });
   const headers = { 'Cache-Control': 'private, no-store, max-age=0' };
   if (!budgets.length) return NextResponse.json({ error: 'No matching budgets to export.' }, { status: 404, headers });
-  const assetName = budgetId !== null || (params.get('asset') && params.get('asset') !== 'all') ? budgets[0]?.assetTitle : '';
+  const assetName = budgets.length === 1 ? budgets[0].assetTitle : '';
   const filename = assetName ? `${assetName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-budgets` : 'Aim4price-budgets';
   const generated = new Date().toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg' });
   try {
     if (params.get('format') === 'xlsx') {
       return new NextResponse(new Uint8Array(createXlsxWorkbook(buildBudgetWorkbook(budgets, generated, recurringOverride))), { headers: { ...headers, 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${filename}.xlsx"` } });
     }
-    const html = buildBudgetReportHtml(budgets, generated, recurringOverride);
+    const pdfParams = new URLSearchParams(params);
+    pdfParams.set('format', 'pdf');
+    const pdfUrl = format === 'html' ? `${request.nextUrl.pathname}?${pdfParams}` : undefined;
+    const html = buildBudgetReportHtml(budgets, generated, recurringOverride, pdfUrl);
     if (format === 'html') return new NextResponse(html, { headers: { ...headers, 'Content-Type': 'text/html; charset=utf-8' } });
     const pdf = await renderReportHtmlToPdf(html, { baseUrl: request.nextUrl.origin });
     return new NextResponse(new Uint8Array(pdf), { headers: { ...headers, 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${filename}.pdf"` } });
