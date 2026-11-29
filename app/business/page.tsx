@@ -1,7 +1,8 @@
 import AssetShareView from '../asset-share/[token]/AssetShareView';
 import { listReceivedSharedEnquiries } from '../../lib/guest-leads';
 import BusinessSharedAssets from './BusinessSharedAssets';
-import { redirect } from 'next/navigation';
+import assetStyles from '../asset-register/page.module.css';
+import { notFound, redirect } from 'next/navigation';
 import AppHeader from '../../components/AppHeader';
 import { sharedEnquiryReturnTo } from '../../lib/external-share-permissions';
 import { getServerSession } from '../../lib/auth-session';
@@ -11,7 +12,7 @@ import { businessWorkspaceSummary } from '../../lib/business-workspaces';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const metadata={title:'Shared Assets | Aim4price',robots:{index:false,follow:false},referrer:'no-referrer'};
-export default async function BusinessPage({searchParams}:{searchParams?:{returnTo?:string;details?:string;share?:string;asset?:string}}) {
+export default async function BusinessPage({searchParams}:{searchParams?:{returnTo?:string;details?:string;share?:string;asset?:string;group?:string}}) {
  const returnTo=sharedEnquiryReturnTo(searchParams?.returnTo);
  const session=await getServerSession({requireActive:false});
  if(!session?.user)redirect('/business/join'+(returnTo?'?returnTo='+encodeURIComponent(returnTo):''));
@@ -26,7 +27,15 @@ export default async function BusinessPage({searchParams}:{searchParams?:{return
  const notice = paused ? 'Account access is paused. Contact Aim4price to review your access.' : !verified ? 'Verify your email in Account to view assets shared with you.' : '';
  const selectedShare = searchParams?.share && shares.find(share => share.token === searchParams.share);
  const selectedAsset = selectedShare && selectedShare.assets.find(asset => asset.id && asset.id === searchParams?.asset);
- const selection = selectedShare && selectedAsset ? {token:selectedShare.token, assetId:selectedAsset.id} : null;
- const detail = selection && <AssetShareView inline params={{token:selection.token}} searchParams={{open:'1',asset:selection.assetId}}/>;
- return <><AppHeader active="leads"/><BusinessSharedAssets shares={shares} notice={notice} {...(selection ? {selection,detail} : {})}/></>;
+ if (!notice && searchParams?.share) {
+   if (!selectedShare || !selectedAsset) notFound();
+   const back = selectedShare.umbrella || selectedShare.assets.length > 1
+     ? '/business?' + new URLSearchParams({group:selectedShare.token}) : '/business';
+   return <><AppHeader active="leads"/><main className={assetStyles.page}><section className={assetStyles.shell}>
+     <a className={assetStyles.secondaryButton} href={back}>Back</a>
+     <AssetShareView inline params={{token:selectedShare.token}} searchParams={{open:'1',asset:selectedAsset.id}}/>
+   </section></main></>;
+ }
+ if (!notice && searchParams?.group && !shares.some(share => share.token === searchParams.group)) notFound();
+ return <><AppHeader active="leads"/><BusinessSharedAssets shares={shares} notice={notice} {...(searchParams?.group ? {groupToken:searchParams.group} : {})}/></>;
 }
