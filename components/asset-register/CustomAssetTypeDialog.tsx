@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from '../WebsitePortal';
 import LeadActionDialog from '../leads/LeadActionDialog';
-import { DetailIcon } from '../PartsDetailFields';
+import AssetOptionIcon from './AssetOptionIcon';
 import { AssetChoiceDialog } from './AssetChoiceCards';
 import controls from '../../app/asset-register/page.module.css';
 import styles from './AssetChoiceCards.module.css';
@@ -107,7 +107,7 @@ export default function CustomAssetTypeDialog({ value, onBack, onSelect }: {
     renderOptionAction={option => option.value.startsWith('type:') && (
       <button type="button" className={styles.trash} disabled={loading} aria-label={`Delete ${option.label}`}
         title={`Delete ${option.label}`} onClick={() => { setError(''); setDeleteTarget(option.label); }}>
-        <DetailIcon kind="delete" />
+        <AssetOptionIcon value="trash" />
       </button>
     )}
     busy={loading} value={value ? 'type:' + value : ''} options={[
