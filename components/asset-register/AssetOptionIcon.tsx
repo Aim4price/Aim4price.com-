@@ -28,7 +28,7 @@ const paths = {
 } as const;
 
 const groups: Record<string, keyof typeof paths> = {
-  hours: 'clock', km: 'car', percentage: 'percent', not_applicable: 'question',
+  hours: 'clock', km: 'car', percentage: 'percent', not_applicable: 'question', not_needed: 'no',
   excellent: 'yes', good: 'yes', fair: 'tag', used: 'machine', serious: 'wrench', '': 'question',
   equipment: 'machine', vehicle: 'car', property: 'home', tools: 'wrench', stock: 'box', manual: 'screen',
   furniture_contents: 'chair', appliances: 'machine', computers_it: 'screen', portable_electronics: 'phone',
