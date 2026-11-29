@@ -251,6 +251,15 @@ function IconPlus() {
   );
 }
 
+function VatSwitchIcon({ included }: { included: boolean }) {
+  return (
+    <svg className={styles.vatSwitchIcon} viewBox="0 0 28 18" aria-hidden="true">
+      <rect x="1" y="1" width="26" height="16" rx="8" />
+      <circle cx={included ? 19 : 9} cy="9" r="5" />
+    </svg>
+  );
+}
+
 function IconShare() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -3353,10 +3362,11 @@ export default function MarketplaceClient({
                         </button>
                       ) : null}
                       <button type="button" className={`${styles.cardShareButton} ${styles.cardVatButton}`}
-                        aria-label={vatIncluded ? 'Show prices excluding VAT' : 'Show prices including VAT'}
-                        data-tooltip={vatIncluded ? 'Show excl. VAT' : 'Show incl. VAT'} aria-pressed={vatIncluded}
+                        role="switch" aria-label="Include VAT in prices"
+                        data-tooltip={vatIncluded ? 'Show excl. VAT' : 'Show incl. VAT'} aria-checked={vatIncluded}
+                        onKeyDown={event => event.stopPropagation()}
                         onClick={event => { event.stopPropagation(); setVatIncluded(current => !current); }}>
-                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 18 12-12" /><circle cx="7" cy="7" r="2.5" /><circle cx="17" cy="17" r="2.5" /></svg>
+                        <VatSwitchIcon included={vatIncluded} />
                       </button>
                       <button
                         type="button"
@@ -3580,9 +3590,9 @@ export default function MarketplaceClient({
                   <IconShare />
                   Share
                 </button>
-                <button type="button" className={styles.modalShareButton} aria-pressed={vatIncluded}
+                <button type="button" className={styles.modalShareButton} role="switch" aria-label="Include VAT in prices" aria-checked={vatIncluded}
                   data-tooltip={vatIncluded ? 'Show excl. VAT' : 'Show incl. VAT'} onClick={() => setVatIncluded(current => !current)}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m6 18 12-12" /><circle cx="7" cy="7" r="2.5" /><circle cx="17" cy="17" r="2.5" /></svg>
+                  <VatSwitchIcon included={vatIncluded} />
                   {vatIncluded ? 'Incl. VAT' : 'Excl. VAT'}
                 </button>
                 {activeListing.sourceUrl ? (
