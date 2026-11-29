@@ -1059,6 +1059,7 @@ export default function MyInvoicesClient({
   const [filterOwnerSearch, setFilterOwnerSearch] = useState('');
   const [downloadCategories, setDownloadCategories] = useState<string[]>(['all']);
   const [downloadFuelSlips, setDownloadFuelSlips] = useState(true);
+  const [downloadEntry, setDownloadEntry] = useState<InvoiceRecord | null>(null);
   const [downloadOpen, setDownloadOpen] = useState(false);
 
   const [dealerDefaults, setDealerDefaults] = useState<DealerDefaults>(initialDealerDefaults);
@@ -1592,7 +1593,7 @@ export default function MyInvoicesClient({
     || formOpen
     || recurringOpen
     || filterOpen
-    || downloadOpen
+    || downloadOpen || Boolean(downloadEntry)
     || deleteConfirmOpen
     || Boolean(managedInvoice)
     || budgetManagerOpen
@@ -4452,6 +4453,16 @@ export default function MyInvoicesClient({
         </FilterFlow>
       ) : null}
 
+      {downloadEntry && <ReportDownloadFlow title="Download cost" allLabel={downloadEntry.supplierName || 'Selected cost'}
+        assets={[{id: downloadEntry.assetId, title: 'Download cost', meta: [downloadEntry.supplierName, downloadEntry.invoiceNumber, formatMoney(downloadEntry.totalIncVat)].filter(Boolean).join(' · ')}]}
+        lockedAssetId={downloadEntry.assetId} skipTimeline instantDownload pdfOnly={Boolean(desktop.workspace)}
+        onClose={() => setDownloadEntry(null)} onDownload={async ({format}) => {
+          const params = new URLSearchParams({invoiceId: downloadEntry.id, assetId: downloadEntry.assetId, format: format === 'pdf' ? 'html' : 'xlsx'});
+          if (dealerMode) params.set('source', 'dealer-cost');
+          const url = accountScopedUrl(`/api/my-invoices/report?${params}`);
+          if (format === 'xlsx') await downloadCanonicalReportFile(url);
+          else if (!openCanonicalReportUrl(url)) throw new Error('Allow pop-ups to open your report.');
+        }} />}
       {!dealerMode && downloadOpen ? <ReportDownloadFlow pdfOnly={Boolean(desktop.workspace)} title="Download Cost Ledger" allLabel="All assets" assets={assets}
         costStep={{
           className: categoryStyles.dialog,
@@ -4971,6 +4982,14 @@ export default function MyInvoicesClient({
               <div className={`${registerStyles.optionsContent} ${umbrellaStyles.manageMenuContent}`}>
                 <div className={`${registerStyles.optionsGrid} ${registerStyles.assetOptionsGrid} ${umbrellaStyles.manageMenuGrid}`}>
               <button type="button" className={`${registerStyles.optionActionButton} ${registerStyles.optionFeaturedButton} ${umbrellaStyles.manageMenuAction}`} onClick={() => beginCostAssetChoice(managedInvoice)}><i className={`${umbrellaStyles.manageMenuIconTile} ${umbrellaStyles.manageMenuEditIcon}`} aria-hidden="true"><svg className={umbrellaStyles.manageMenuIconGlyph} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m16 3 5 5M4 20l4-1L20 7a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg></i><span><strong>Edit cost</strong><small className={umbrellaStyles.menuOptionSubtitle}>Update the cost details.</small></span></button>
+              <button type="button" className={`${registerStyles.optionActionButton} ${umbrellaStyles.manageMenuAction} ${umbrellaStyles.manageMenuReport}`} onClick={() => {
+                if (!desktop.allow('exportCosts')) return;
+                setDownloadEntry(managedInvoice);
+                setManagedInvoice(null);
+              }}>
+                <i className={`${umbrellaStyles.manageMenuIconTile} ${umbrellaStyles.manageMenuReportIcon}`} aria-hidden="true"><DownloadIcon className={umbrellaStyles.manageMenuIconGlyph} /></i>
+                <span><strong>Download cost</strong><small className={umbrellaStyles.menuOptionSubtitle}>Export this cost record.</small></span>
+              </button>
               <button type="button" className={`${registerStyles.optionActionButton} ${registerStyles.optionDangerButton} ${umbrellaStyles.manageMenuAction}`} onClick={() => { setManagedInvoice(null); openDeleteInvoiceDialog(managedInvoice); }}><i className={`${umbrellaStyles.manageMenuIconTile} ${umbrellaStyles.manageMenuRemoveIcon}`} aria-hidden="true"><svg className={umbrellaStyles.manageMenuIconGlyph} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" /></svg></i><span><strong>{dealerMode ? 'Remove cost' : 'Delete cost'}</strong><small className={umbrellaStyles.menuOptionSubtitle}>Remove this cost record.</small></span></button>
                 </div>
               </div>
