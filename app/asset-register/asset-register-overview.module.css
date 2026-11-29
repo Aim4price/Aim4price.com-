@@ -150,8 +150,7 @@
   --update-border: var(--brand-soft-border);
 }
 
-.categoryProblem,
-.priorityLabel {
+.categoryProblem {
   --update-ink: var(--danger-text);
   --update-surface: var(--danger-bg);
   --update-border: var(--danger-line);
@@ -169,8 +168,7 @@
   --update-border: #e9d5a5;
 }
 
-.overview .categoryIcon,
-.overview .updateLabel {
+.overview .categoryIcon {
   color: var(--update-ink);
   background: var(--update-surface);
   border-color: var(--update-border);
@@ -183,10 +181,6 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
-}
-
-.overview .inlineStatus {
-  margin: 0;
 }
 
 .overview article h2 {
