@@ -331,3 +331,24 @@
   background: color-mix(in srgb, #65bf91 20%, var(--app-surface, white)) !important;
   border-color: color-mix(in srgb, #389265 60%, var(--app-surface, white)) !important;
 }
+
+/* Match the framed pair of cards in Upload document. */
+.acquisitionChoices {
+  --selected-green: #185e47;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .85rem;
+  padding: 1rem;
+  border: 1px solid var(--app-line, #d5e4dd);
+  border-radius: 1rem;
+  background: var(--app-surface, #fff);
+}
+
+.acquisitionChoices strong {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.acquisitionChoices button[aria-pressed='true'] > span {
+  background: var(--app-surface, white);
+}
