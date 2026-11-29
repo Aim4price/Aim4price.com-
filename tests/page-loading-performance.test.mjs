@@ -59,7 +59,8 @@ test('Dealer Leads renders the first page before enriching the remaining inbox',
   assert.match(leadsPage, /initialLeadsHaveMore=/);
   assert.match(leadsClient, /loadData\(false, true\)/);
   assert.match(leadsClient, /if \(!background\) setIsLoading\(true\)/);
-  assert.match(partnerAccess, /options: \{ limit\?: number \} = \{\}/);
+  assert.match(partnerAccess, /Math\.trunc\(options\.limit as number\)/);
+  assert.match(partnerAccess, /if \(limit\) queryParams\.push\(limit\)/);
   assert.match(partnerAccess, /order by l\.created_at desc\$\{limitSql\}/);
 });
 
