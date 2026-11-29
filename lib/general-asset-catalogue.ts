@@ -157,6 +157,7 @@ export function generalAssetCategoryLabel(value: unknown): string {
 
 export function normalizePropertyAssetSubtype(value: unknown): PropertyAssetSubtypeKey | '' {
   const normalized = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  if (normalized === 'building') return 'building_structure';
   return PROPERTY_ASSET_SUBTYPE_KEYS.has(normalized) ? normalized as PropertyAssetSubtypeKey : '';
 }
 

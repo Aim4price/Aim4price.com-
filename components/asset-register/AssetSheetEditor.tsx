@@ -10,7 +10,7 @@ import css from './AssetSheetDialog.module.css';
 
 export type AssetDraft = { rows: AssetRow[]; visible: Column[]; custom: CustomColumn[]; basis: SheetBasis };
 const initialWidths: Record<BuiltInColumn, number> = {
-  title: 234, make: 172, model: 180, category: 180, year: 112,
+  subtype: 200, size: 160, title: 234, make: 172, model: 180, category: 180, year: 112,
   serial: 210, condition: 170, usage: 136, unit: 142, value: 172, replacement: 200,
   registration: 200, license: 160, finance: 160, financeNote: 240,
   insurance: 170, insuredValue: 170, insuranceNote: 240, note: 260,

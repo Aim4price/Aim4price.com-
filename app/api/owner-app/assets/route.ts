@@ -1,3 +1,5 @@
+import { normalizePropertyAssetSubtype, normalizeStockAssetSubtype, normalizeGeneralAssetCategory } from '../../../../lib/general-asset-catalogue';
+import { readContextAnswers } from '../../../../lib/asset-context';
 import { projectManagerAsset } from '../../../../lib/manager-permissions';
 import { NextRequest, NextResponse } from 'next/server';
 import {
@@ -110,9 +112,9 @@ export async function POST(request: NextRequest) {
   const value = positiveNumber(body.value);
   const replacementPriceExVat = positiveNumber(body.replacementPriceExVat);
   const assetKind = kind(body.kind);
-  const propertyAssetSubtype = text(body.propertyAssetSubtype).toLowerCase();
+  const propertyAssetSubtype = normalizePropertyAssetSubtype(body.propertyAssetSubtype);
   const replacementNotApplicable = assetKind === 'stock' || (assetKind === 'property' && propertyAssetSubtype === 'land');
-  const usageMetric = text(body.usageMetric).toLowerCase() || 'hours';
+  const usageMetric = assetKind === 'property' || assetKind === 'stock' ? 'not_applicable' : text(body.usageMetric).toLowerCase() || 'hours';
   if (!['hours', 'km', 'percentage', 'not_applicable'].includes(usageMetric)) {
     return NextResponse.json({ ok: false, error: 'Choose a valid usage type.' }, { status: 400 });
   }
@@ -163,7 +165,15 @@ export async function POST(request: NextRequest) {
       usageMetric: usageMetric === 'hours' || usageMetric === 'km' ? usageMetric : null,
       lifeWorkedPercent: usageMetric === 'percentage' ? percentage : null,
       specsJson: {
-        ...(assetKind === 'property' && ['land', 'building'].includes(propertyAssetSubtype) ? { propertyAssetSubtype } : {}),
+        ...(assetKind === 'property' && propertyAssetSubtype ? { propertyAssetSubtype } : {}),
+        ...(assetKind === 'stock' ? {stockAssetSubtype:normalizeStockAssetSubtype(body.stockAssetSubtype)} : {}),
+        ...(assetKind === 'manual' ? {generalAssetCategory:normalizeGeneralAssetCategory(body.generalAssetCategory)} : {}),
+        ...(assetKind === 'property' ? { propertySize:text(body.propertySize).slice(0,250), propertyInterest:text(body.propertyInterest) } : {}),
+        ...(assetKind === 'property' || assetKind === 'manual' ? { insuranceUseContext:text(body.insuranceUseContext) } : {}),
+        ...(assetKind === 'manual' ? { insuranceMobility:text(body.insuranceMobility), insuranceCriticalToOperations:text(body.insuranceCriticalToOperations) } : {}),
+        ...(assetKind === 'stock' ? { stockMovement:text(body.stockMovement), stockValuationBasis:text(body.stockValuationBasis) } : {}),
+        ...(assetKind === 'manual' || assetKind === 'stock' ? { insuranceTemperatureSensitiveStock:text(body.insuranceTemperatureSensitiveStock) } : {}),
+        contextAnswers: readContextAnswers(body.contextAnswers),
         usageTypeConfirmed: true,
         usageApplicable: usageMetric !== 'not_applicable',
         usage_applicable: usageMetric !== 'not_applicable',

@@ -167,7 +167,7 @@ function routes(f, options = {}) {
   '../../../../lib/team-access-http':http,
   '../../../../lib/db':{getDb:()=>f.pool},
   '../../../../lib/team-register':load('lib/team-register.ts'),
-  '../../../../lib/team-report-policy':load('lib/team-report-policy.ts'),
+  '../../../../lib/asset-field-rules':require('./helpers/load-ts.cjs')('lib/asset-field-rules.ts'),'../../../../lib/general-asset-catalogue':require('./helpers/load-ts.cjs')('lib/general-asset-catalogue.ts'),'../../../../lib/team-report-policy':load('lib/team-report-policy.ts'),
   '../../../../lib/realistic-selling-assessments':{withRealisticSellingAssessments:async items=>items},
   '../../../../lib/report-theme.ts':load('lib/report-theme.ts'),
   '../../../../lib/account-profile':{getAccountProfile:async()=>({businessName:'Private business',email:'owner@example.com',logoUrl:'https://example.com/logo.png'})},

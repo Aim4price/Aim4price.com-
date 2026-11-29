@@ -96,7 +96,7 @@ async function click(page, text) {
           id: 'manual-' + i, url: '/manual-' + i + '.pdf', fileName: 'Manual ' + (i + 1) + '.pdf',
         }));
       }
-      const sections=['identity',...(['manual','property','stock'].includes(kind)?['classification']:[]),...(kind==='stock'?[]:['condition']),'values','notes'];
+      const sections=['identity','classification',...(kind==='stock'?[]:['condition']),'values','notes'];
       await page.setViewport({width,height:width===1536?696:width===1366?768:width===1920?870:900,deviceScaleFactor:width===1536?1.25:1});
       await page.goto('http://localhost:3036/compact-details-validation?registerId=farm',{waitUntil:'networkidle2',timeout:120000});
       await page.waitForSelector('#asset-card-1 [data-tooltip="Manage asset"]');

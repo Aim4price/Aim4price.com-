@@ -1,3 +1,4 @@
+import { sheetClassification } from '../../../../lib/asset-sheet';
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from '../../../../lib/auth-session';
@@ -104,6 +105,7 @@ export async function POST(req: NextRequest) {
           isLicensed: license === 'yes', licenseRegistrationNumber: row.registration,
           specsJson: {
             ...(custom.length ? { assetSheetFields: custom.map(key => ({ name: columnLabel(key), value: row[key] })) } : {}),
+            ...sheetClassification(row.category,row.subtype), ...(row.size ? {propertySize: row.size} : {}),
             assetImportKey: checks[i].key, importedCategory: row.category, usageTypeConfirmed: Boolean(unit),
             usageMode: unit === 'percentage' ? 'percent' : unit, insuranceStatus: insurance, insuranceNote: row.insuranceNote,
             financeStatus: finance, licenseStatus: license

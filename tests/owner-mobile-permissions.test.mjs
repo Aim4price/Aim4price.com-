@@ -46,6 +46,7 @@ test('manual capture keeps not-applicable usage empty and enforces create permis
   let saved;
   let allowed = true;
   const route = load('app/api/owner-app/assets/route.ts', {
+    '../../../../lib/general-asset-catalogue':load('lib/general-asset-catalogue.ts',{}), '../../../../lib/asset-context':load('lib/asset-context.ts',{}),
     'next/server': { NextResponse: { json: (body, options = {}) => ({ body, status: options.status ?? 200 }) } },
     '../../../../lib/owner-app-access': { getOwnerAppAccess: async () => ({ ownerUserId: 'owner' }), ownerAppCan: () => allowed },
     '../../../../lib/asset-register-db': { createManualAssetRegisterItem: async (_, input) => { saved = input; return { id: 'new' }; } },

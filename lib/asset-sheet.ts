@@ -1,9 +1,10 @@
+import { GENERAL_ASSET_CATEGORIES, PROPERTY_ASSET_SUBTYPES, STOCK_ASSET_SUBTYPES } from './general-asset-catalogue';
 import { pricingInputExVat } from './pricing-vat';
 export const assetColumns = {
   title: 'Asset name', category: 'Asset type', make: 'Brand', model: 'Model', year: 'Year', serial: 'Serial / VIN',
   condition: 'Condition', usage: 'Usage', unit: 'Usage unit', value: 'Current value', replacement: 'Replacement price',
   registration: 'Registration number', license: 'Licence status', finance: 'Finance status', financeNote: 'Finance notes',
-  insurance: 'Insurance status', insuredValue: 'Insured value', insuranceNote: 'Insurance notes', note: 'Asset notes',
+  insurance: 'Insurance status', insuredValue: 'Insured value', insuranceNote: 'Insurance notes', note: 'Asset notes', subtype: 'Asset subtype', size: 'Property size',
 };
 export type BuiltInColumn = keyof typeof assetColumns;
 export type CustomColumn = `custom:${string}`;
@@ -13,7 +14,7 @@ export const columns = Object.keys(assetColumns) as BuiltInColumn[];
 export const coreColumns: BuiltInColumn[] = ['title', 'category', 'make', 'model', 'year', 'serial', 'condition', 'usage', 'unit', 'value', 'replacement'];
 const originalColumns: BuiltInColumn[] = ['title', 'make', 'model', 'category', 'year', 'serial', 'usage', 'unit', 'value'];
 export const moneyColumns = ['value', 'replacement', 'insuredValue'] as const;
-export const sheetTypes = ['Vehicle', 'Equipment', 'Property', 'Tools', 'Stock', 'Tractor', 'Manual'];
+export const sheetTypes = ['Vehicle', 'Equipment', 'Property', 'Tools', 'Stock', 'Tractor', 'Manual', 'Boat', 'Livestock', 'Other'];
 export const sheetConditions = { excellent: 'Excellent', good: 'Good', fair: 'Fair', used: 'Used', serious: 'Requires attention' } as const;
 export function conditionKey(input: string) {
   const text = input.trim().toLowerCase();
@@ -44,10 +45,21 @@ export function sheetAssetKind(category: string) {
   const text = category.trim().toLowerCase();
   if (['tractor', 'tractors'].includes(text)) return 'tractor';
   if (['vehicle', 'vehicles', 'truck', 'trucks', 'trailer', 'trailers'].includes(text)) return 'vehicle';
-  if (['property', 'property / land / building'].includes(text)) return 'property';
+  if (['property', 'property / land / building', 'property, land & buildings'].includes(text)) return 'property';
   if (text === 'tool' || text === 'tools') return 'tools';
+  if (text === 'livestock') return 'stock';
+  if (text === 'boat' || text === 'other') return text;
   if (text === 'equipment' || text === 'stock') return text;
   return 'manual';
+}
+export function sheetClassification(category: string, subtype: string) {
+  const kind = sheetAssetKind(category);
+  const options = kind === 'property' ? PROPERTY_ASSET_SUBTYPES : kind === 'stock' ? STOCK_ASSET_SUBTYPES : kind === 'manual' ? GENERAL_ASSET_CATEGORIES : [];
+  const value = category.trim().toLowerCase() === 'livestock' && !subtype ? 'livestock' : (subtype || '').trim().toLowerCase();
+  const selected = options.find(item => item.value === value || item.label.toLowerCase() === value);
+  if (!selected) return {};
+  const key = kind === 'property' ? 'propertyAssetSubtype' : kind === 'stock' ? 'stockAssetSubtype' : 'generalAssetCategory';
+  return { [key]: selected.value };
 }
 export const maxCustomColumns = 12;
 export const isCustomColumn = (key: string): key is CustomColumn => key.startsWith('custom:');
@@ -197,6 +209,11 @@ export function parseAmount(raw: string) {
 }
 export function rowErrors(row: AssetRow, basis: SheetBasis) {
   const errors: Partial<Record<Column, string>> = {};
+  const subtype = sheetClassification(row.category, row.subtype);
+  if (row.subtype && !Object.keys(subtype).length) errors.subtype = 'Choose a subtype belonging to the selected asset type.';
+  if (row.size && sheetAssetKind(row.category) !== 'property') errors.size = 'Size applies to property.';
+  if (subtype.propertyAssetSubtype === 'land' && (row.year || row.replacement || row.condition))
+    errors.subtype = 'Clear year, condition and replacement price for land.';
   if (!assetTitle(row))
     errors.title = 'Enter an asset name or both brand and model.';
   if (row.year && (!/^\d{4}$/.test(row.year) || +row.year < 1800 || +row.year > new Date().getFullYear() + 1))

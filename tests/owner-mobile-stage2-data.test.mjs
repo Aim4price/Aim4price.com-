@@ -80,6 +80,7 @@ test('activity respects recorded usage units and does not invent units for older
 function manualFixture(allowed = true) {
   const writes = [];
   const api = compile('app/api/owner-app/assets/route.ts', {
+    'general-asset-catalogue': compile('lib/general-asset-catalogue.ts'), 'asset-context':compile('lib/asset-context.ts'),
     'next/server': { NextResponse: { json: (body, init) => ({ body, status: init?.status ?? 200 }) } },
     'owner-app-access': { getOwnerAppAccess: async () => ({ ownerUserId: 'owner' }), ownerAppCan: () => allowed },
     'asset-register-db': { createManualAssetRegisterItem: async (owner, input) => { assert.equal(owner, 'owner'); writes.push(input); return { id: 'created' }; } },
