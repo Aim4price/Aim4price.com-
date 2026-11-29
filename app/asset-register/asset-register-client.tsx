@@ -18806,7 +18806,7 @@ export default function AssetRegisterClient({
                           </label>
 
                           {showConditionField ? (
-                            <AssetDetailChoiceField<AssetConditionValue> addingAsset={!editingAsset}
+                            <AssetDetailChoiceField<AssetConditionValue>
                               disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.editDetails)} label="Condition"
                               value={assetDraft.condition}
                               options={CONDITION_OPTIONS}
@@ -18880,7 +18880,7 @@ export default function AssetRegisterClient({
                               )}
                             </label>}
                           </div>}
-                          conditionControl={<AssetDetailChoiceField<AssetConditionValue> addingAsset={!editingAsset}
+                          conditionControl={<AssetDetailChoiceField<AssetConditionValue>
                               disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.editDetails)} label="Condition"
                               value={assetDraft.condition}
                               options={CONDITION_OPTIONS}
@@ -20149,7 +20149,7 @@ export default function AssetRegisterClient({
         </AssetAccessSettingsDialog>
       ) : null}
 
-      {usageTypeDialogOpen && isAssetModalOpen && <AssetUsageTypeDialog addingAsset={!editingAsset} value={assetDraft.usageMetric} assetTitle={assetDraft.title || 'Asset usage'} onClose={() => setUsageTypeDialogOpen(false)} onConfirm={(usageMetric, reading) => {
+      {usageTypeDialogOpen && isAssetModalOpen && <AssetUsageTypeDialog value={assetDraft.usageMetric} assetTitle={assetDraft.title || 'Asset usage'} onClose={() => setUsageTypeDialogOpen(false)} onConfirm={(usageMetric, reading) => {
         setUsageTypeChangeConfirmed(true);
         setAssetDraft(current => ({...current, usageMetric, hours: usageMetric === 'hours' || usageMetric === 'km' ? reading : '', lifeWorkedPercent: usageMetric === 'percentage' ? reading : ''}));
       }}/>}
