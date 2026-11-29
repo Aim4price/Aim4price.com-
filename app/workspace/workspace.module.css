@@ -78,7 +78,7 @@
 .infoButton { display:grid; place-items:center; flex:none; width:2rem; height:2rem; padding:.3rem; border:1px solid var(--app-info-line,#9bbce1); border-radius:50%; background:var(--app-info-soft,#edf4fb); color:var(--app-info,#215983); cursor:pointer; }
 .infoButton svg { width:1.25rem; height:1.25rem; }
 .accessInfo { margin:1rem 0; padding:.8rem 1rem; border-radius:.75rem; background:var(--app-info-soft,#edf4fb); color:var(--app-text,#173f31); line-height:1.5; }
-.options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:.5rem; }
+.options { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.5rem; }
 .options label { display:flex; align-items:center; gap:.65rem; justify-content:space-between; min-height:3.25rem; padding:.65rem .9rem; box-sizing:border-box; border:1px solid var(--app-line,#cddbd4); border-radius:.9rem; background:var(--app-surface,#fff); color:var(--app-text,#173f31); font-weight:700; line-height:1.25; cursor:pointer; }
 .options label:has(:checked) { background:linear-gradient(135deg,var(--app-surface,#fff),var(--app-success-soft,#f0f7f3)); border-color:var(--app-success-line,#a4cabb); }
 .options label:hover { border-color:var(--app-accent,#176b4d); }
