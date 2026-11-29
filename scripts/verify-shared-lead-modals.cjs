@@ -291,9 +291,9 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
   await page.waitForFunction(field=>document.activeElement?.closest(`[data-asset-detail-edit-target="${field}"]`),{},field);
   await page.keyboard.press('Escape');await click('Exit');
  }
- for(const [label,heading] of [['serial','Serial / reference'],['replacement price','Replacement price'],['mapped','Asset location']]){
+ for(const [label,heading] of [['serial','Serial'],['replacement price','Replacement price'],['mapped','Asset location']]){
   await page.click(`button[aria-label="Edit ${label} for Test tractor"]`);
-  await page.waitForFunction(heading=>document.body.textContent.includes(heading),{},heading);
+  await page.waitForFunction(heading=>Array.from(document.querySelectorAll('[role=dialog]')).some(dialog=>dialog.getClientRects().length && dialog.textContent.includes(heading)),{},heading);
   await page.keyboard.press('Escape');if(label==='serial')await click('Exit');
  }
  for(const [label,section] of [['financed','finance'],['insured','insurance'],['licensed','license']]){

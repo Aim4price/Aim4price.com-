@@ -49,10 +49,11 @@ function savedText(value: unknown): string {
 function buildAssetBlock(asset: ExternalAssetShareItem, index: number, includeNumber: boolean): string[] {
   const title = savedText(asset.title);
   const rules = asset.fieldRules;
+  const serialLabel = rules?.serialLabel === 'Serial / reference' ? 'Serial' : rules?.serialLabel ?? 'Serial number';
 
   return [
     includeNumber ? `${index + 1}. ${title}` : title,
-    ...(rules?.serial === false ? [] : [`${rules?.serialLabel ?? 'Serial number'}: ${savedText(asset.serialNumber)}`]),
+    ...(rules?.serial === false ? [] : [`${serialLabel}: ${savedText(asset.serialNumber)}`]),
     ...(rules?.year === false ? [] : [`${rules?.yearLabel ?? 'Year'}: ${asset.yearModel && asset.yearModel > 0 ? Math.round(asset.yearModel) : 'Not saved'}`]),
     ...(rules?.usage === false ? [] : [`Usage: ${savedText(asset.usage)}`]),
     ...(rules?.condition === false ? [] : [`Condition: ${savedText(asset.condition)}`]),
