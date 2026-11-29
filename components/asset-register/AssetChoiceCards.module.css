@@ -6,7 +6,7 @@
 .dialog .grid button { min-height: 4.25rem; }
 .dialog .grid button[aria-pressed="true"] { background: color-mix(in srgb, #65bf91 24%, var(--app-surface, white)); color: var(--app-text, #173c32); border-color: #438661; }
 .dialog .grid button[aria-pressed="true"] small { color: var(--app-text, #173c32); }
-.copy.copy strong { white-space: nowrap; }
+.copy.copy strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .copy.copy small { white-space: nowrap; font-weight: 650; color: var(--app-text, #29483e); }
 .dialog > header p:empty { display: none; }
 .dialog > footer { display: flex; justify-content: flex-end; }
@@ -34,3 +34,6 @@
   .dialog .grid,
   .dialog .grid:has(> button:nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); }
 }
+
+.typeName { display: grid; gap: .5rem; font-weight: 750; color: var(--app-text, #173c32); }
+.typeName input { min-width: 0; width: 100%; padding: .8rem 1rem; font: inherit; border: 1px solid #95b8a8; border-radius: .8rem; }

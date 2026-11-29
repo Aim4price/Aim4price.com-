@@ -548,11 +548,21 @@ async function ensureAssetRegisterTablesOnce(): Promise<void> {
     cross join item_schema
     cross join group_schema
     cross join member_schema
+    cross join (select user_id, name_key, name from public.asset_custom_types where false) custom_types
   `));
 
   if (schemaReady) {
     return;
   }
+
+  await db.query(`
+    create table if not exists public.asset_custom_types (
+      user_id text not null,
+      name_key text not null,
+      name text not null,
+      primary key (user_id, name_key)
+    )
+  `);
 
   await db.query(`create extension if not exists pgcrypto`);
 

@@ -44,6 +44,7 @@ import LeadActionDialog from '../../components/leads/LeadActionDialog';
 const SharedAssetWorkDialog = dynamic(() => import('../../components/leads/SharedAssetWorkDialog'));
 import AssetDetailsFields from '../../components/AssetDetailsFields';
 import AssetOptionIcon from '../../components/asset-register/AssetOptionIcon';
+import CustomAssetTypeDialog from '../../components/asset-register/CustomAssetTypeDialog';
 import AssetChoiceCards, { AssetChoiceDialog } from '../../components/asset-register/AssetChoiceCards';
 import AssetDetailChoiceField from '../../components/AssetDetailChoiceField';
 import AssetRegisterGuide from '../../components/asset-register/AssetRegisterGuide';
@@ -1119,6 +1120,7 @@ type MarketplacePublishDraft = {
 };
 
 type AssetDraft = {
+  customAssetType: string;
   sheetDetails: AssetSheetDetail[];
   kind: AssetKind;
   generalAssetCategory: GeneralAssetCategoryKey | '';
@@ -1808,6 +1810,7 @@ const QUOTE_TONE_STYLES: Record<PartnerType, QuoteToneStyle> = {
 };
 
 const initialAssetDraft: AssetDraft = {
+  customAssetType: '',
   sheetDetails: [],
   kind: 'equipment',
   generalAssetCategory: '',
@@ -4811,6 +4814,7 @@ function buildDraftFromAsset(asset: RegisterAsset): AssetDraft {
 
   return {
     sheetDetails: savedSheetDetails(asset.specsJson),
+    customAssetType: asset.kind === 'other' && typeof specs.customAssetType === 'string' ? specs.customAssetType : '',
     kind: normalizeDraftKind(asset.kind),
     generalAssetCategory: normalizeGeneralAssetCategory(specs.generalAssetCategory ?? specs.general_asset_category),
     propertyAssetSubtype: normalizePropertyAssetSubtype(specs.propertyAssetSubtype ?? specs.property_asset_subtype),
@@ -4950,6 +4954,7 @@ function assetSectorLabel(asset: RegisterAsset): string {
 
 function assetFamilyLabel(asset: RegisterAsset): string {
   const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
+  if (asset.kind === 'other' && typeof specs.customAssetType === 'string' && specs.customAssetType) return specs.customAssetType;
   if (asset.equipmentFamilyLabel) return asset.equipmentFamilyLabel;
   if (isTractorAsset(asset)) return 'Tractor';
   if (asset.kind === 'equipment') return 'Equipment';
@@ -6415,6 +6420,7 @@ export default function AssetRegisterClient({
   const isAcquisitionChoiceOpen = acquisitionStep !== null;
   const [newAssetAcquisitionDraft, setNewAssetAcquisitionDraft] = useState<AcquisitionDraft>(createAcquisitionDraft);
   const assetFlow = useAssetFlowTransition();
+  const [choosingCustomType, setChoosingCustomType] = useState(false);
   const [manualAssetStep, setManualAssetStep] = useState<ManualAssetStep>(1);
   const [licenceReviewAssetIds, setLicenceReviewAssetIds] = useState<string[] | null>(null);
   const [assetUpdateMenuEnabled, setAssetUpdateMenuEnabled] = useState(false);
@@ -9737,6 +9743,7 @@ export default function AssetRegisterClient({
     setAssetStatusAdvancedOpen(false);
     setAssetStatusError('');
     setIsSavingAssetStatus(false);
+    setChoosingCustomType(false);
     setManualAssetStep(1);
     setHasManualAssetKindSelection(false);
     setIsAssetSettingsModalOpen(false);
@@ -9842,6 +9849,7 @@ export default function AssetRegisterClient({
       return;
     }
     setAcquisitionStep(null);
+    setChoosingCustomType(false);
     setManualAssetStep(1);
     setIsAssetModalOpen(true);
   }
@@ -10458,13 +10466,14 @@ export default function AssetRegisterClient({
     }
   }
 
-  function selectManualAssetKind(choice: AssetKind | 'livestock', shouldAdvance = false) {
+  function selectManualAssetKind(choice: AssetKind | 'livestock', shouldAdvance = false, customType?: string) {
     const nextKind = choice === 'livestock' ? 'stock' : choice;
     const supportsLicensing = assetKindSupportsLicensing(nextKind);
     setHasManualAssetKindSelection(true);
 
     setAssetDraft((current) => ({
       ...current,
+      customAssetType: nextKind === 'other' ? customType ?? current.customAssetType : '',
       kind: nextKind,
       generalAssetCategory: nextKind === 'manual' ? current.generalAssetCategory : '',
       propertyAssetSubtype: nextKind === 'property' ? current.propertyAssetSubtype : '',
@@ -11278,6 +11287,7 @@ export default function AssetRegisterClient({
   }
 
   function goToPreviousManualAssetStep() {
+    if (!editingAsset && manualAssetStep === 2 && assetDraft.kind === 'other') setChoosingCustomType(true);
     setManualAssetStep((current) => {
       if (current <= 1) return 1;
       return (current - 1) as ManualAssetStep;
@@ -12614,6 +12624,7 @@ export default function AssetRegisterClient({
       ? normalizeLicenseRegistrationText(assetStatusDraft.licenseRegistrationNumber)
       : '';
     const specsJson: Record<string, unknown> = {
+      ...(assetFormKind === 'other' && assetDraft.customAssetType ? { customAssetType: assetDraft.customAssetType } : {}),
       ...(editingAsset && assetDraft.sheetDetails.length ? { assetSheetFields: assetDraft.sheetDetails } : {}),
       ...buildStatusSpecsFragment(assetStatusDraft, licenseApplicable),
       ...(editingAsset?.specsJson?.assetImportKey && !replacementPrice ? {} : replacementPrice !== null
@@ -15914,7 +15925,9 @@ export default function AssetRegisterClient({
       : ['No saved assets yet.'];
   const registerRangeDescription = registerRangeItems.join(' · ');
   const isLivestockEntry = !editingAsset && assetFormKind === 'stock' && assetDraft.stockAssetSubtype === 'livestock';
-  const selectedManualAssetType = isLivestockEntry ? LIVESTOCK_ENTRY : getManualAssetOption(assetFormKind);
+  const manualAssetType = isLivestockEntry ? LIVESTOCK_ENTRY : getManualAssetOption(assetFormKind);
+  const selectedManualAssetType = assetFormKind === 'other' && assetDraft.customAssetType
+    ? { ...manualAssetType, label: assetDraft.customAssetType } : manualAssetType;
   const isLandPropertyDraft = assetFormKind === 'property' && assetDraft.propertyAssetSubtype === 'land';
   const assetFormSummary = [
     !isLandPropertyDraft && assetFormKind !== 'stock' && assetDraft.yearModel.trim() && `${yearFieldLabel}: ${assetDraft.yearModel}`,
@@ -18329,7 +18342,10 @@ export default function AssetRegisterClient({
       />}
       {resolveIssue&&<LeadActionDialog title="Resolve problem" assetTitle={resolveIssue.title} busy={Boolean(busyIssueNoteStatusId)} onClose={()=>setResolveIssue(null)} footer={<><button className={styles.secondaryButton} disabled={Boolean(busyIssueNoteStatusId)} onClick={()=>setResolveIssue(null)}>Cancel</button><button className={styles.primaryButton} disabled={Boolean(busyIssueNoteStatusId)} onClick={()=>void handleMarkIssueNoteStatusNoted(resolveIssue.id,resolveIssue.assetId)}>{busyIssueNoteStatusId?'Saving…':'Yes, resolved'}</button></>}><p>Are you sure this problem is resolved?</p><p>{resolveIssue.note}</p></LeadActionDialog>}
       {historyAsset&&<SharedAssetWorkDialog endpoint={`/api/asset-register/${historyAsset.id}`} action="history" assetTitle={historyAsset.title} assetSubtitle={historyAsset.details} onClose={()=>setHistoryAsset(null)}/>}
-      {isAssetModalOpen && manualAssetStep === 1 && !editingAsset ? (
+      {isAssetModalOpen && manualAssetStep === 1 && !editingAsset && choosingCustomType ? (
+        <CustomAssetTypeDialog value={assetDraft.customAssetType} onBack={() => setChoosingCustomType(false)}
+          onSelect={name => { setChoosingCustomType(false); selectManualAssetKind('other', true, name); }} />
+      ) : isAssetModalOpen && manualAssetStep === 1 && !editingAsset ? (
         <AssetChoiceDialog<AssetKind | 'livestock'>
           title="What are you adding?"
           subtitle={`Adding to ${addAssetTargetRegisterName}`}
@@ -18341,7 +18357,7 @@ export default function AssetRegisterClient({
             setIsAssetModalOpen(false);
             setAcquisitionStep(newAssetAcquisitionDraft.newlyAcquired ? 'details' : 'choice');
           }}
-          onSelect={(kind, trigger) => assetFlow.start(trigger, kind === 'livestock' ? LIVESTOCK_ENTRY.label : kindLabel(kind), () => selectManualAssetKind(kind, true))}
+          onSelect={(kind, trigger) => assetFlow.start(trigger, kind === 'livestock' ? LIVESTOCK_ENTRY.label : kindLabel(kind), () => kind === 'other' ? setChoosingCustomType(true) : selectManualAssetKind(kind, true))}
         />
       ) : isAssetModalOpen ? (
         <div className={styles.modalOverlay} data-website-overlay data-account-asset-modal>

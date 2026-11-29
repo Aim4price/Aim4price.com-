@@ -54,7 +54,7 @@ export function AssetChoiceDialog<T extends string>({ title, subtitle = '', valu
       closeLabel={`Close ${title} choices`} onClose={onClose}
       footer={<button type="button" className={styles.back} disabled={busy} onClick={onBack}>Back</button>}>
       <div className={`${cards.cards} ${styles.grid}`} role="group" aria-label={title}>
-        {options.map((option, index) => <button type="button" key={option.value} className={cards.card}
+        {options.map((option, index) => <button type="button" key={option.value} className={cards.card} title={option.label}
           data-category={['storage', 'rental', 'insurance', 'service'][index % 4]} aria-pressed={value === option.value}
           disabled={busy} onClick={event => onSelect(option.value, event.currentTarget)}>
           <span className={cards.icon} aria-hidden="true"><AssetOptionIcon value={option.value} /></span>
