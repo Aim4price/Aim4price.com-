@@ -39,7 +39,7 @@ export default function SharedAssetCards({
   example = false,
   senderName = "",
   allowBusinessDetails = false,
-  guestReturnTo, creditToken, shareToken, initialAssetId, trackViews, inline = false, canRemove, trackingAccessId,
+  guestReturnTo, creditToken, shareToken, initialAssetId, trackViews, inline = false, canRemove,
 }: {
   example?: boolean;
   share: PublicAssetShare | null;
@@ -49,7 +49,6 @@ export default function SharedAssetCards({
   senderName?: string;
   allowBusinessDetails?: boolean;
   canRemove?: boolean;
-  trackingAccessId?: string;
   inline?: boolean; initialAssetId?: string; trackViews?: boolean;
   guestReturnTo?: string; creditToken?: string; shareToken?: string;
 }) {
@@ -213,10 +212,10 @@ export default function SharedAssetCards({
                   {isOpen ? (
                     <div className={sharedStyles.detailActions}>
                       {inline ? (
-                        <div className={`${leadStyles.clientActionRow} ${leadStyles.trackingLeadActions} ${leadStyles.trackingLeadActionsOpen} ${trackingAccessId ? '' : leadStyles.trackingLeadActionsSingle}`}>
+                        <div className={`${leadStyles.clientActionRow} ${leadStyles.trackingLeadActions} ${leadStyles.trackingLeadActionsOpen} ${leadStyles.trackingLeadActionsSingle}`}>
                           <SharedAssetControls open workspace removing={removing} onToggle={closeCard}
                             onRemove={canRemove && item.assetId ? () => void removeAsset(item.assetId!, item.title) : undefined}
-                            onTracking={trackingAccessId ? () => router.push('/tracking?open=' + encodeURIComponent(trackingAccessId)) : undefined}
+
                           />
                         </div>
                       ) : <button type="button" className={`${sharedStyles.toggle} ${sharedStyles.secondary}`} aria-expanded={true}
