@@ -109,7 +109,7 @@ async function check(browser, url) {
     await page.keyboard.press('Escape');
     await page.waitForSelector('[role="listbox"][aria-label="Role and value"]', { hidden: true });
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-expanded')), 'false');
-    await click('[aria-label="Close umbrella manager"]');
+    await click('[aria-label="Close group manager"]');
     const flagSelector = `[aria-label="${groups[0].isFlagged?'Unflag':'Flag'} Asset umbrella"]`;
     await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
     await page.$eval(flagSelector,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
