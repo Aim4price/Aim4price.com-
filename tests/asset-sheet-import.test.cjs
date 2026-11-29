@@ -196,3 +196,22 @@ test('preview and save preserve custom fields on each asset and retries skip sav
   assert.deepEqual([assets[3].value,assets[3].replacementPriceExVat,assets[3].insuredValueExVat],[115000,200000,172500]);
   assert.deepEqual((await send('save',previewMixed.data.token,mixed)).data,{added:0,skipped:1});
 });
+
+test('each sheet subtype resolves to its saved classification and applicable fields', () => {
+  const {sheetClassification} = load('lib/asset-sheet.ts');
+  const catalogue = load('lib/general-asset-catalogue.ts');
+  const {assetFieldRules} = load('lib/asset-field-rules.ts');
+  for (const [category, key, options] of [
+    ['Property, land & buildings', 'propertyAssetSubtype', catalogue.PROPERTY_ASSET_SUBTYPES],
+    ['Stock', 'stockAssetSubtype', catalogue.STOCK_ASSET_SUBTYPES],
+    ['Contents & electronics', 'generalAssetCategory', catalogue.GENERAL_ASSET_CATEGORIES],
+  ]) {
+    for (const option of options) assert.deepEqual(sheetClassification(category, option.label), {[key]: option.value});
+  }
+  assert.deepEqual(sheetClassification('Livestock', ''), {stockAssetSubtype: 'livestock'});
+  assert.equal(assetFieldRules('property', {propertyAssetSubtype: 'building'}).yearLabel, 'Year built');
+  assert.equal(assetFieldRules('property', {propertyAssetSubtype: 'land'}).year, false);
+  assert.equal(assetFieldRules('property', {propertyAssetSubtype: 'other_property'}).year, false);
+  assert.equal(assetFieldRules('stock').market, false);
+  assert.equal(assetFieldRules('vehicle').market, true);
+});

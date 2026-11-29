@@ -45,7 +45,7 @@ export function sheetAssetKind(category: string) {
   const text = category.trim().toLowerCase();
   if (['tractor', 'tractors'].includes(text)) return 'tractor';
   if (['vehicle', 'vehicles', 'truck', 'trucks', 'trailer', 'trailers'].includes(text)) return 'vehicle';
-  if (['property', 'property / land / building'].includes(text)) return 'property';
+  if (['property', 'property / land / building', 'property, land & buildings'].includes(text)) return 'property';
   if (text === 'tool' || text === 'tools') return 'tools';
   if (text === 'livestock') return 'stock';
   if (text === 'boat' || text === 'other') return text;

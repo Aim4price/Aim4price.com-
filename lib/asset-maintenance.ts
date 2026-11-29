@@ -2352,7 +2352,8 @@ export async function attachUpcomingMaintenanceAlertsToAssets<T extends AssetFor
       triggerType: record.triggerType,
       computedStatus: record.computedStatus,
       computedStatusLabel: record.computedStatusLabel,
-      heading: 'Maintenance upcoming',
+      heading: record.computedStatus === 'overdue' ? 'Maintenance overdue'
+        : record.computedStatus === 'due' ? 'Maintenance due' : 'Maintenance upcoming',
       body: buildAlertBody(record),
       dueDate: record.dueDate,
       dueUsage: record.dueUsage,

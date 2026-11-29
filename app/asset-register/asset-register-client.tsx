@@ -9350,7 +9350,7 @@ export default function AssetRegisterClient({
   const showLifeWorkedPercentField = false;
   const assetDetailsPages = [
     { id: 'identity', label: 'Asset identity' },
-    { id: 'classification', label: 'Asset classification' },
+    ...(!desktopAccess ? [{ id: 'classification', label: 'Asset classification' }] : []),
     ...(assetFormKind !== 'stock' ? [{ id: 'condition', label: assetFormKind === 'property' ? 'Property details' : 'Year, usage and condition' }] : []),
     { id: 'values', label: 'Asset values' },
     { id: 'notes', label: 'Asset notes' },
@@ -15927,7 +15927,7 @@ export default function AssetRegisterClient({
     ? { ...manualAssetType, label: assetDraft.customAssetType } : manualAssetType;
   const isLandPropertyDraft = assetFormKind === 'property' && assetDraft.propertyAssetSubtype === 'land';
   const assetFormSummary = [
-    !isLandPropertyDraft && assetFormKind !== 'stock' && assetDraft.yearModel.trim() && `${yearFieldLabel}: ${assetDraft.yearModel}`,
+    draftRules.year && assetDraft.yearModel.trim() && `${yearFieldLabel}: ${assetDraft.yearModel}`,
     assetFormKind !== 'property' && assetFormKind !== 'stock' && draftUsage !== '—' && `Usage: ${draftUsage}`,
     showConditionField && assetDraft.condition && `Condition: ${conditionLabel(assetDraft.condition)}`,
   ].filter(Boolean).join(' • ');
@@ -17072,7 +17072,7 @@ export default function AssetRegisterClient({
                               <span className={`${styles.badge} ${styles.badgeWarning}`} title={AUTOMATIC_VALUATION_NOTICE}>{automaticValuationLabel(asset.specsJson)}</span>
                             ) : null}
                             {openPartnerNote ? <span className={`${styles.badge} ${styles.badgeInfo} ${partnerNoteToneClass}`}>{partnerNoteLabel}</span> : null}
-                            {maintenanceAlert ? <span className={`${styles.badge} ${styles.badgeMaintenanceUpcoming}`}>Maintenance upcoming</span> : null}
+                            {maintenanceAlert ? <span className={`${styles.badge} ${styles.badgeMaintenanceUpcoming}`}>{maintenanceAlert.heading || 'Maintenance upcoming'}</span> : null}
                             {licenseRenewalAlert ? <span className={`${styles.badge} ${styles.badgeMaintenanceUpcoming}`}>License renewal upcoming</span> : null}
                             {latestMaintenanceStatus ? <span className={`${styles.badge} ${styles.badgeMaintenanceDone}`}>{maintenanceDoneLabel}</span> : null}
                             {latestIssueNoteStatus ? <span className={`${styles.badge} ${styles.badgeIssueNote}`}>Open issue</span> : null}
@@ -18579,7 +18579,7 @@ export default function AssetRegisterClient({
                           </div>
 
                           <div className={styles.assetInsuranceClassificationGrid}>
-                            <AssetContextFields kind={assetFormKind} subtype={assetDraft.stockAssetSubtype || assetDraft.propertyAssetSubtype || assetDraft.generalAssetCategory}
+                            <AssetContextFields kind={assetFormKind} subtype={assetFormKind === 'stock' ? assetDraft.stockAssetSubtype : assetFormKind === 'property' ? assetDraft.propertyAssetSubtype : assetDraft.generalAssetCategory}
                               answers={assetDraft.contextAnswers} className={styles.field}
                               onChange={contextAnswers => setAssetDraft(current => ({ ...current, contextAnswers }))} />
                             {assetFormKind === 'manual' ? (
@@ -18804,7 +18804,7 @@ export default function AssetRegisterClient({
                       <div data-details-section="condition">
                       {assetFormKind === 'property' ? (
                         <div className={`${styles.assetTripleGrid} ${updateStyles.compactGrid}`}>
-                          {!isLandPropertyDraft ? (
+                          {draftRules.year ? (
                             <label className={styles.field} data-asset-detail-edit-target="year" ref={node => {if(node) node.inert = Boolean(desktopAccess && !(desktopAccess.data.permissions.editDetails));}} data-access-restricted={desktopAccess && !(desktopAccess.data.permissions.editDetails) ? "true" : undefined}>
                               <span>{yearFieldLabel}</span>
                               <input

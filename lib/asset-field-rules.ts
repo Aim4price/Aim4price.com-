@@ -13,7 +13,7 @@ export function assetFieldRules(kind: string, specs: Record<string, unknown> = {
     licensed: ['equipment','tractor','vehicle'].includes(kind),
     serial: !property && !stock,
     serialLabel: kind === 'boat' ? 'Hull ID' : kind === 'vehicle' ? 'Serial / VIN' : 'Serial / reference',
-    year: !stock && !land && contents !== 'furniture_contents',
+    year: !stock && (!property || building || improvement) && contents !== 'furniture_contents',
     yearLabel: building || kind === 'boat' ? 'Year built' : improvement ? 'Year completed' : 'Year',
     condition: !stock && !land,
     usage: !property && !stock && specs.usageApplicable !== false && specs.usage_applicable !== false,
