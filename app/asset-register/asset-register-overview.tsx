@@ -150,6 +150,18 @@ function sectionForAlert(status: MaintenanceAlert['computedStatus'] | LicenseAle
   return status === 'overdue' || status === 'due' ? 'needs_attention' : 'coming_up';
 }
 
+function statusLabel(status: MaintenanceAlert['computedStatus']): string {
+  return status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ');
+}
+
+function overviewPreview(item: OverviewItem): string {
+  const scheduled = item.category === 'licence' || (item.category === 'maintenance' && item.section !== 'recent');
+  if (scheduled && !item.detail.toLowerCase().includes(item.status.toLowerCase())) {
+    return `${item.status} · ${item.detail}`;
+  }
+  return item.detail;
+}
+
 function priorityForStatus(status: string, fallback: number): number {
   if (status === 'problem') return 0;
   if (status === 'overdue') return 1;
@@ -221,7 +233,7 @@ function buildOverviewItems(assets: OverviewAsset[], groups: OverviewGroup[]): O
 
     const maintenance = asset.maintenanceAlert;
     if (maintenance && maintenance.computedStatus !== 'done' && maintenance.computedStatus !== 'cancelled') {
-      const status = text(maintenance.computedStatusLabel) || 'Upcoming';
+      const status = text(maintenance.computedStatusLabel) || statusLabel(maintenance.computedStatus);
       const heading = text(maintenance.heading);
       items.push({
         ...base,
@@ -250,7 +262,7 @@ function buildOverviewItems(assets: OverviewAsset[], groups: OverviewGroup[]): O
         renewalDate: licence.renewalDate,
         category: 'licence',
         section: sectionForAlert(licence.computedStatus),
-        status: text(licence.computedStatusLabel) || 'Due soon',
+        status: text(licence.computedStatusLabel) || statusLabel(licence.computedStatus),
         headline: text(licence.heading) || 'Licence renewal',
         detail: text(licence.body) || 'Licence renewal needs attention.',
         meta: [
@@ -739,14 +751,9 @@ export default function AssetRegisterOverview() {
                       <div className={sharedStyles.body}>
                         <div className={sharedStyles.heading}>
                           <h2>{item.assetTitle}</h2>
-                          <div className={`${sharedStyles.preview} ${styles.inlineStatus}`}>
-                            <span className={`${registerStyles.assetGroupPreview} ${styles.updateLabel} ${item.section === 'needs_attention' && item.category !== 'note' ? styles.priorityLabel : tone}`} title={item.headline}>
-                              {item.headline}
-                            </span>
-                          </div>
                         </div>
                         <div className={sharedStyles.metadata}>
-                          <p className={styles.updatePreview}>{item.detail}</p>
+                          <p className={styles.updatePreview}>{overviewPreview(item)}</p>
                         </div>
                       </div>
                       <div className={sharedStyles.actions}>
