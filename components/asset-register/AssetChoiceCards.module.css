@@ -38,18 +38,26 @@
 .typeName { display: grid; gap: .5rem; font-weight: 750; color: var(--app-text, #173c32); }
 .typeName input { min-width: 0; width: 100%; padding: .8rem 1rem; font: inherit; border: 1px solid #95b8a8; border-radius: .8rem; }
 
-.actionCard { position: relative; display: grid; min-width: 0; }
-.actionCard > button:first-child { padding-inline-end: 3rem; }
+.actionCard {
+  --trash-size: 2rem;
+  --card-inset: .85rem;
+  display: grid;
+  min-width: 0;
+}
+.actionCard > button { grid-area: 1 / 1; }
+.actionCard > button:first-child {
+  padding-inline-end: calc(var(--card-inset) + var(--trash-size) + .65rem);
+}
 .dialog .grid .trash {
-  position: absolute;
-  inset-inline-end: .55rem;
-  top: 50%;
-  transform: translateY(-50%);
+  place-self: center end;
+  margin-inline-end: var(--card-inset);
+  z-index: 1;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  min-height: 2rem;
+  width: var(--trash-size);
+  height: var(--trash-size);
+  min-height: var(--trash-size);
   padding: 0;
   border: 1px solid #d8aaa4;
   border-radius: .55rem;

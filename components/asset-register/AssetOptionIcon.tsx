@@ -6,6 +6,7 @@ const paths = {
   wrench: 'M14 6a5 5 0 0 0-6 6l-5 5a2 2 0 0 0 4 4l6-6a5 5 0 0 0 6-7l-3 3-3-3 3-3z',
   box: 'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',
   screen: 'M3 4h18v13H3zM8 21h8m-4-4v4',
+  trash: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
   more: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM17.5 14v7M14 17.5h7',
   receipt: 'M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM8 7h8m-8 4h8m-8 4h4',
   replace: 'M3 10a9 9 0 0 1 15-5l3 3M21 3v5h-5M21 14a9 9 0 0 1-15 5l-3-3m0 5v-5h5',
