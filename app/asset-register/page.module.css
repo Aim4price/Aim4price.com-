@@ -22738,6 +22738,13 @@ button.documentOpenLink {
   white-space: nowrap !important;
 }
 
+.toolbarActions > button.toolbarRefreshButton {
+  width: 3.55rem;
+  min-width: 3.55rem !important;
+  padding: 0 !important;
+  flex: none;
+}
+
 .toolbarRefreshButton {
   color: var(--app-info, var(--action-neutral-text)) !important;
   background: linear-gradient(180deg, var(--app-surface, #ffffff) 0%, var(--app-info-soft, var(--action-neutral-bg-hover)) 100%) !important;
