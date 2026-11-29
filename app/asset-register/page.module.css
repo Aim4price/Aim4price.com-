@@ -22715,8 +22715,9 @@ button.documentOpenLink {
   }
 }
 
-/* === Asset Register toolbar refresh layout: matched action pair === */
+/* Asset Register toolbar controls */
 .toolbarActions {
+  --register-toolbar-height: 3.55rem;
   display: flex;
   align-items: stretch;
   justify-content: flex-end;
@@ -22727,8 +22728,8 @@ button.documentOpenLink {
 .toolbarActions > .primaryButton,
 .toolbarActions > .secondaryButton,
 .toolbarActions > button {
-  min-height: 3.55rem !important;
-  height: 3.55rem !important;
+  min-height: var(--register-toolbar-height) !important;
+  height: var(--register-toolbar-height) !important;
   min-width: 10.35rem !important;
   padding: 0 1.25rem !important;
   border-radius: 1.15rem !important;
@@ -22739,15 +22740,19 @@ button.documentOpenLink {
 }
 
 .toolbarActions .toolbarViewSwitch {
+  box-sizing: border-box;
+  height: var(--register-toolbar-height);
   border-radius: .8rem;
-  align-self: center;
+  align-items: stretch;
   justify-content: center;
   padding: .22rem;
 }
 
 .toolbarViewSwitch button {
   border-radius: .56rem;
-  min-height: 2.4rem;
+  min-height: 0;
+  font-size: 1rem;
+  font-weight: 780;
   padding-inline: .85rem;
 }
 
@@ -37488,10 +37493,14 @@ button.documentOpenLink {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 
+  :global(:where(html:not(:has([data-website-canvas])))) .page .toolbarActions {
+    --register-toolbar-height: 3.25rem;
+  }
+
   :global(:where(html:not(:has([data-website-canvas])))) .page .toolbarActions > .primaryButton,
   :global(:where(html:not(:has([data-website-canvas])))) .page .toolbarActions > .secondaryButton,
   :global(:where(html:not(:has([data-website-canvas])))) .page .toolbarActions > button {
-    min-height: 3.25rem !important;
+    min-height: var(--register-toolbar-height) !important;
     height: auto !important;
   }
 
