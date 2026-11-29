@@ -1,3 +1,5 @@
+import { getDealerCostRequestContext } from '../../../../lib/dealer-cost-request';
+import { listDealerCostsData } from '../../../../lib/dealer-costs';
 import { categorySummary, costCategory } from '../../../../lib/cost-categories';
 import { meteredReport } from '../../../../lib/business-report-response';
 import { requireLiveSharedAsset } from '../../../../lib/live-shared-asset-access';
@@ -127,6 +129,17 @@ function findSelectedAsset(assets: MyInvoiceAssetOption[], filters: MyInvoiceLis
 
 export async function GET(request: NextRequest) {
   try {
+    const params = request.nextUrl.searchParams;
+    const invoiceId = params.get('invoiceId');
+    if (invoiceId !== null && !UUID_PATTERN.test(invoiceId)) {
+      return NextResponse.json({ error: 'Choose a valid cost record.' }, { status: 400 });
+    }
+    const dealerEntry = params.get('source') === 'dealer-cost';
+    if (dealerEntry && (!invoiceId || !params.get('assetId') || ['groupId', 'accessId', 'shareToken', 'desktopMembershipId'].some(key => params.has(key)))) {
+      return NextResponse.json({ error: 'Choose one dealer cost.' }, { status: 400 });
+    }
+    const dealer = dealerEntry ? await getDealerCostRequestContext() : null;
+    if (dealerEntry && !dealer) return NextResponse.json({ error: 'Dealer access required.' }, { status: 403 });
     const shareToken = request.nextUrl.searchParams.get('shareToken');
     let sharedScope: Awaited<ReturnType<typeof requireLiveSharedAsset>> | null = null;
     if (shareToken) {
@@ -134,9 +147,12 @@ export async function GET(request: NextRequest) {
       try { sharedScope = await requireLiveSharedAsset(shareToken,request.nextUrl.searchParams.get('assetId') || '', 'costOfOwnership'); }
       catch { return NextResponse.json({error:'Shared report access is no longer available.'},{status:403}); }
     }
-    const resolved = sharedScope ? null : await resolveOwnerWorkspaceContext(request, { ledger: 'cost' });
+    const resolved = sharedScope || dealer ? null : await resolveOwnerWorkspaceContext(request, { ledger: 'cost' });
     if (resolved && !resolved.ok) return resolved.response;
-    const workspace: OwnerWorkspaceContext | null = sharedScope ? {ownerUserId:sharedScope.lead.ownerId,actorUserId:sharedScope.user.id,actorName:'',actorEmail:''} : resolved!.ok ? resolved!.context : null;
+    const workspace: OwnerWorkspaceContext | null = dealer ? {
+      ownerUserId: dealer.actor.dealerUserId, actorUserId: dealer.actor.dealerUserId,
+      actorName: dealer.actor.supplierName, actorEmail: '',
+    } : sharedScope ? {ownerUserId:sharedScope.lead.ownerId,actorUserId:sharedScope.user.id,actorName:'',actorEmail:''} : resolved!.ok ? resolved!.context : null;
     if (!workspace) return NextResponse.json({error:'Access denied'},{status:403});
 
     const rawFormat = request.nextUrl.searchParams.get('format');
@@ -145,6 +161,7 @@ export async function GET(request: NextRequest) {
     }
     const filters = parseFilters(request);
     if (!filters) return NextResponse.json({ error: 'Choose a valid cost category.' }, { status: 400 });
+    if (invoiceId) filters.invoiceId = invoiceId;
     const groupId = String(request.nextUrl.searchParams.get('groupId') ?? '').trim();
     const dealerAccessId = String(request.nextUrl.searchParams.get('accessId') ?? '').trim();
     const ownerAppAccess = await getOwnerAppAccess();
@@ -199,15 +216,15 @@ export async function GET(request: NextRequest) {
       ? 'pdf'
       : requestedFormat;
     const [unfilteredData, profile, rawLogoUrl, budgets, budgetCostData] = await Promise.all([
-      listMyInvoicesData(reportOwnerUserId, filters),
+      dealer ? listDealerCostsData(dealer.actor.dealerUserId, filters) : listMyInvoicesData(reportOwnerUserId, filters),
       getAccountProfile({
         id: reportOwnerUserId,
         name: String(ownerFallbackUser.name ?? ''),
         email: String(ownerFallbackUser.email ?? ''),
       }),
-      getAssetRegisterReportLogoUrl(reportOwnerUserId, group?.registerId || '', filters.assetId),
-      listCostBudgetHistory(reportOwnerUserId),
-      listMyInvoicesData(reportOwnerUserId, { assetId: filters.assetId, includeFuelSlipCosts: true }),
+      getAssetRegisterReportLogoUrl(reportOwnerUserId, group?.registerId || '', dealer ? null : filters.assetId),
+      invoiceId ? [] : listCostBudgetHistory(reportOwnerUserId),
+      invoiceId ? null : listMyInvoicesData(reportOwnerUserId, { assetId: filters.assetId, includeFuelSlipCosts: true }),
     ]);
     const workspaceData = await filterCostLedgerForWorkspace(workspace, unfilteredData);
     if (workspace.team && ((filters.assetId && !workspaceData.assets.some(asset=>asset.id===filters.assetId)) || (group && !group.members.some(member=>workspaceData.assets.some(asset=>asset.id===member.assetId))))) return NextResponse.json({error:'Report assets unavailable.'},{status:404});
@@ -221,30 +238,32 @@ export async function GET(request: NextRequest) {
           ),
         }
       : workspaceData;
+    const entry = invoiceId ? data.invoices.find(invoice => invoice.id === invoiceId) : null;
+    if (invoiceId && !entry) return NextResponse.json({ error: 'Cost record unavailable.' }, { status: 404 });
     const reportLogoUrl = group ? String(profile.logoUrl ?? '').trim() || rawLogoUrl : rawLogoUrl;
     const logoUrl = await resolveReportLogoUrlForHtml(reportLogoUrl, request.url);
 
-    const allowedBudgetData = await filterCostLedgerForWorkspace(workspace, budgetCostData);
+    const allowedBudgetData = budgetCostData ? await filterCostLedgerForWorkspace(workspace, budgetCostData) : null;
     const allowedAssetIds = new Set(data.assets.map(asset => asset.id));
     const reportBudgets = (workspace.team && !workspace.team.grant.permissions.viewBudgets ? [] : budgets).filter(budget => budget.assetId && allowedAssetIds.has(budget.assetId)
       && (!filters.assetId || budget.assetId === filters.assetId));
-    const budgetInvoices = allowedBudgetData.invoices.filter(invoice => allowedAssetIds.has(invoice.assetId)
+    const budgetInvoices = (allowedBudgetData?.invoices ?? []).filter(invoice => allowedAssetIds.has(invoice.assetId)
       && (!filters.assetId || invoice.assetId === filters.assetId));
-    const selectedAsset = group ? null : findSelectedAsset(data.assets, filters);
+    const selectedAsset = entry ? data.assets.find(asset => asset.id === entry.assetId) ?? null : group ? null : findSelectedAsset(data.assets, filters);
     const ownerDetails = buildMyInvoicesOwnerDetails(profile, ownerFallbackUser);
     const assetLabel = group?.name ?? selectedAsset?.title ?? 'All selected assets';
     const options = {
-      title: group ? `${group.name} - ${REPORT_NAME}` : REPORT_NAME,
-      subtitle: group ? 'Aim4price umbrella report' : 'Aim4price asset register',
+      title: entry ? 'Cost record' : group ? `${group.name} - ${REPORT_NAME}` : REPORT_NAME,
+      subtitle: entry ? 'Aim4price Cost Ledger' : group ? 'Aim4price umbrella report' : 'Aim4price asset register',
       generatedAt: formatGeneratedDate(),
       ownerEmail: ownerDetails.businessEmail || String(ownerFallbackUser.email ?? ''),
       ownerDetails,
       logoUrl,
-      dateRangeLabel: [dateRangeLabel(filters), categorySummary(filters.costCategories)].filter(Boolean).join(' · '),
+      dateRangeLabel: entry ? [entry.supplierName, entry.invoiceNumber, entry.invoiceDate].filter(Boolean).join(' · ') : [dateRangeLabel(filters), categorySummary(filters.costCategories)].filter(Boolean).join(' · '),
       assetLabel,
       selectedAsset,
-      summary: data.summary,
-      invoices: data.invoices,
+      summary: entry ? calculateMyInvoiceSummary([entry]) : data.summary,
+      invoices: entry ? [entry] : data.invoices,
       budgets: expandOwnershipBudgetHistory(budgetInvoices, reportBudgets),
       budgetInvoices,
       includeFuelSlipCosts: filters.includeFuelSlipCosts !== false,
@@ -254,7 +273,7 @@ export async function GET(request: NextRequest) {
     };
 
     const extension = format;
-    const filename = group
+    const filename = entry ? `cost-${slugify(entry.invoiceNumber || entry.supplierName).slice(0, 80)}-${entry.id}.${extension}` : group
       ? `${slugify(group.name)}-cost-of-ownership.${extension}`
       : ownerAppMode || selectedAsset
         ? `${slugify(options.assetLabel)}-cost-of-ownership.${extension}`
