@@ -41,11 +41,12 @@ export default function SharedAssetFacts({fieldRules,financeStatus,documentTarge
   const contents=<><span className={cardLayout.detailLabel}><AssetDetailIcon kind={key}/ >{label}</span>{status?value:<strong>{value}</strong>}</>;
   return permissions[key] ? <button key={key} type="button" className={`${classes} ${status?styles.assetStatusRowButton:styles.assetDetailRowButton}`} aria-label={`Edit ${label.toLowerCase()} for ${assetTitle}`} onClick={()=>setField(key)}>{contents}</button> : <div key={key} className={classes}>{contents}</div>;
  }
+ const serialLabel = fieldRules?.serialLabel === 'Serial / reference' ? 'Serial' : fieldRules?.serialLabel || 'Serial';
  const price=<><span className={cardLayout.detailLabel}><AssetDetailIcon kind="replacement"/>{fieldRules?.replacementLabel || 'Replacement price'}</span><strong>{replacementPrice==null?'Not saved':new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:0}).format(pricingVatAmount(replacementPrice,vatIncluded)).replace(/[,\s]/g,' ')}</strong><small>{vatIncluded?'Incl. VAT':'Excl. VAT'}</small></>;
  return <>
   {readError&&<p role="alert">{readError}</p>}
   <div className={`${styles.assetDetailsGrid} ${cardLayout.statusFacts}`} data-shared-asset-facts>
-   <div className={styles.assetPrimaryDetails}>{fieldRules?.serial !== false && row('serial',fieldRules?.serialLabel || 'Serial / VIN',serial||'Not saved')}{fieldRules?.year !== false && row('year',fieldRules?.yearLabel || 'Year',year||'Not saved')}{fieldRules?.usage !== false && row('usage','Usage',usage||'Not saved')}{fieldRules?.condition !== false && row('condition','Condition',condition||'Not saved')}</div>
+   <div className={styles.assetPrimaryDetails}>{fieldRules?.serial !== false && row('serial',serialLabel,serial||'Not saved')}{fieldRules?.year !== false && row('year',fieldRules?.yearLabel || 'Year',year||'Not saved')}{fieldRules?.usage !== false && row('usage','Usage',usage||'Not saved')}{fieldRules?.condition !== false && row('condition','Condition',condition||'Not saved')}</div>
    <div className={styles.assetStatusDetails}>{row('finance',financeStatus === 'paid' ? 'Paid off' : 'Financed',statuses.finance,true)}{row('insurance','Insured',statuses.insurance,true)}{fieldRules?.licensed !== false && row('license','Licensed',statuses.license,true)}{row('location','Mapped',statuses.location,true)}</div>
   </div>
   {fieldRules?.replacement !== false && (permissions.replacement?<button type="button" className={`${styles.assetReplacementPriceBubble} ${styles.assetReplacementPriceButton}`} aria-label={`Edit replacement price for ${assetTitle}`} onClick={()=>setField('replacement')}>{price}</button>:<div className={styles.assetReplacementPriceBubble}>{price}</div>)}

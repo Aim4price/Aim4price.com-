@@ -1,3 +1,4 @@
+import AssetChoiceCards from './AssetChoiceCards';
 import { GENERAL_ASSET_CATEGORIES, PROPERTY_ASSET_SUBTYPES, STOCK_ASSET_SUBTYPES, normalizePropertyAssetSubtype } from '../../lib/general-asset-catalogue';
 
 type Choice = readonly [string,string];
@@ -24,8 +25,13 @@ export default function MobileClassificationFields({kind,specs,onChange,classNam
   const subtype = readClassification(specs,key);
   const types = kind === 'property' ? PROPERTY_ASSET_SUBTYPES : kind === 'stock' ? STOCK_ASSET_SUBTYPES : GENERAL_ASSET_CATEGORIES;
   function select(key:string,label:string,choices:Choice[]) {
-    return <label className={className}><span>{label}</span><select name={key} value={readClassification(specs,key)} onChange={event=>onChange(key,event.target.value)}>
-      <option value="">Choose if known</option>{choices.map(([value,text])=><option key={value} value={value}>{text}</option>)}</select></label>;
+    const value = readClassification(specs, key);
+    return <>
+      <input type="hidden" name={key} value={value} />
+      <AssetChoiceCards label={label} value={value} className={className} placeholder="Choose if known"
+        onChange={next => onChange(key, next)}
+        options={[...choices.map(([value, label]) => ({ value, label })), ...(value ? [{ value: '', label: 'Clear answer' }] : [])]} />
+    </>;
   }
   return <>
     {select(key,'Asset subtype',types.map(item=>[item.value,item.label]))}

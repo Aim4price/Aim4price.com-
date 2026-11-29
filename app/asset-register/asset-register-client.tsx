@@ -18560,9 +18560,6 @@ export default function AssetRegisterClient({
                           </div>
 
                           <div className={styles.assetInsuranceClassificationGrid}>
-                            <AssetContextFields kind={assetFormKind} subtype={assetFormKind === 'stock' ? assetDraft.stockAssetSubtype : assetFormKind === 'property' ? assetDraft.propertyAssetSubtype : assetDraft.generalAssetCategory}
-                              answers={assetDraft.contextAnswers} className={styles.field}
-                              onChange={contextAnswers => setAssetDraft(current => ({ ...current, contextAnswers }))} />
                             {assetFormKind === 'manual' ? (
                               <>
                                 <AssetChoiceCards<GeneralAssetCategoryKey>
@@ -18723,6 +18720,9 @@ export default function AssetRegisterClient({
                                 ) : null}
                               </>
                             ) : null}
+                            <AssetContextFields kind={assetFormKind} subtype={assetFormKind === 'stock' ? assetDraft.stockAssetSubtype : assetFormKind === 'property' ? assetDraft.propertyAssetSubtype : assetDraft.generalAssetCategory}
+                              answers={assetDraft.contextAnswers} className={styles.field}
+                              onChange={contextAnswers => setAssetDraft(current => ({ ...current, contextAnswers }))} />
                           </div>
                         </div>
                       )}
@@ -18730,7 +18730,7 @@ export default function AssetRegisterClient({
                       {assetFormKind !== 'property' && assetFormKind !== 'stock' ? (
                         <div className={`${styles.assetTripleGrid} ${updateStyles.compactGrid}`} data-details-section="identity">
                           <label className={styles.field} data-asset-detail-edit-target="serial" ref={node => {if(node) node.inert = Boolean(desktopAccess);}} data-access-restricted={desktopAccess ? "true" : undefined}>
-                            <span>Serial / reference</span>
+                            <span>Serial</span>
                             <input
                               value={assetDraft.serialNumber}
                               onChange={(event) =>

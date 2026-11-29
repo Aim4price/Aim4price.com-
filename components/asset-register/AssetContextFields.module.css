@@ -1,0 +1,25 @@
+.more, .done {
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+  border-radius: .85rem;
+}
+.more {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  padding: .65rem 1rem;
+  border: 1px solid var(--app-line, #bad5c9);
+  color: var(--app-text, #173e31);
+  background: var(--app-surface-soft, #f2f7f4);
+  text-align: start;
+}
+.more > span { font-size: 1.4em; }
+.dialog > header p:empty { display: none; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+.field { display: grid; gap: .4rem; min-width: 0; font-weight: 700; color: var(--app-text, #173e31); }
+.field input { box-sizing: border-box; width: 100%; min-width: 0; padding: .75rem; border: 1px solid var(--app-line, #bad5c9); border-radius: .75rem; color: inherit; background: var(--app-surface, #fff); font: inherit; }
+.done { margin-inline-start: auto; padding: .75rem 2rem; border: 0; background: #12513e; color: white; }
+.more:focus-visible, .done:focus-visible, .field input:focus-visible { outline: 3px solid var(--app-accent, #248763); outline-offset: 2px; }
