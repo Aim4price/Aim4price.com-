@@ -123,7 +123,7 @@ export default function SharedAssetCards({
     setOpened(null);
     if (inline) router.replace('/business', {scroll:false});
   }
-  const openedCardRef = useOutsideCardDismiss(opened !== null, closeCard);
+  const openedCardRef = useOutsideCardDismiss(!inline && opened !== null, closeCard);
   const [managed, setManaged] = useState<number | null>(null);
   const [photoIndexes, setPhotoIndexes] = useState<Record<number, number>>({});
   const [photoViewer, setPhotoViewer] = useState<{
@@ -215,7 +215,6 @@ export default function SharedAssetCards({
                         <div className={`${leadStyles.clientActionRow} ${leadStyles.trackingLeadActions} ${leadStyles.trackingLeadActionsOpen} ${leadStyles.trackingLeadActionsSingle}`}>
                           <SharedAssetControls open workspace removing={removing} onToggle={closeCard}
                             onRemove={canRemove && item.assetId ? () => void removeAsset(item.assetId!, item.title) : undefined}
-
                           />
                         </div>
                       ) : <button type="button" className={`${sharedStyles.toggle} ${sharedStyles.secondary}`} aria-expanded={true}
