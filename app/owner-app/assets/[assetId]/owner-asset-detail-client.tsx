@@ -715,7 +715,9 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
       }).metric;
       if (!isOwner) {
         if (!membershipId || !can(section === 'usage' ? 'updateUsage' : 'editDetails')) throw new Error('Access restricted.');
-        const patch = section === 'usage' ? {usage: usageMetric === 'percentage' ? draft.lifeWorkedPercent : draft.hours} : {title: draft.title, brand: draft.brandName, model: draft.modelName, yearModel: draft.yearModel, ...(draft.condition !== baseline.current?.condition ? {condition: draft.condition} : {})};
+        const nextCondition = draft.kind === 'stock' ? draft.specsJson.stockCondition : draft.condition;
+        const previousCondition = draft.kind === 'stock' ? baseline.current?.specsJson.stockCondition : baseline.current?.condition;
+        const patch = section === 'usage' ? {usage: usageMetric === 'percentage' ? draft.lifeWorkedPercent : draft.hours} : {title: draft.title, brand: draft.brandName, model: draft.modelName, yearModel: draft.yearModel, ...(nextCondition !== previousCondition ? {condition: nextCondition} : {})};
         const response = await fetch(`/api/team-workspaces/${encodeURIComponent(membershipId)}`, {method: 'PATCH', credentials: 'include', headers: {'Content-Type':'application/json'}, body: JSON.stringify({assetId, patch, expectedUpdatedAtIso: baseline.current?.updatedAtIso})});
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || 'Unable to save changes.');
@@ -2033,7 +2035,13 @@ function MarketplaceSection({ draft, ownerContext, action, busy }: { draft: Asse
   const [formError, setFormError] = useState('');
   const listingBaseTitle = draft.title || [draft.brandName, draft.modelName || draft.typedModelName].filter(Boolean).join(' ') || 'Marketplace listing';
   const listingUsage = formatResolvedAssetUsage(resolveAssetUsage({ kind: draft.kind, hours: draft.hours, lifeWorkedPercent: draft.lifeWorkedPercent, specsJson: draft.specsJson }), 'Usage not set');
-  const listingTitle = `${listingBaseTitle} · ${draft.yearModel || 'Year not set'} · ${listingUsage} · ${draft.condition ? registerConditionLabel(draft.kind, draft.specsJson, draft.condition, conditionLabel(draft.condition)) : 'Condition not set'}`;
+  const listingRules = assetFieldRules(draft.kind, draft.specsJson);
+  const listingTitle = [
+    listingBaseTitle,
+    listingRules.year && (draft.yearModel || 'Year not set'),
+    listingRules.usage && listingUsage,
+    listingRules.condition && (registerConditionLabel(draft.kind, draft.specsJson, draft.condition, draft.condition ? conditionLabel(draft.condition) : '') || 'Condition not set'),
+  ].filter(Boolean).join(' · ');
 
   async function publishMarketplaceListing() {
     const askingPrice = Number(form.askingPriceExVat.replace(/[^0-9.]/g, ''));

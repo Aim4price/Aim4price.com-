@@ -12429,7 +12429,13 @@ export default function AssetRegisterClient({
       if (!editingAsset) return false;
       const p = desktopAccess.data.permissions;
       const patch: Record<string, unknown> = {};
-      if (p.editDetails) Object.assign(patch, {title: assetDraft.title.trim(), brand: assetDraft.brandName.trim(), model: assetDraft.modelName.trim(), yearModel: assetDraft.yearModel === '' ? null : Number(assetDraft.yearModel), condition: assetDraft.condition});
+      if (p.editDetails) Object.assign(patch, {title: assetDraft.title.trim(), brand: assetDraft.brandName.trim(), model: assetDraft.modelName.trim(), yearModel: assetDraft.yearModel === '' ? null : Number(assetDraft.yearModel)});
+      if (p.editDetails && showConditionField) {
+        const stock = assetFormKind === 'stock';
+        const next = stock ? assetDraft.stockCondition : assetDraft.condition;
+        const previous = stock ? editingAsset.specsJson.stockCondition : editingAsset.condition;
+        if (next !== (previous || '')) patch.condition = next;
+      }
       if (p.updateUsage && !assetFormUsageNotApplicable) {const reading = assetDraft.usageMetric === 'percentage' ? assetDraft.lifeWorkedPercent : assetDraft.hours; if (String(reading).trim() !== '') patch.usage = parseUsageAmountInput(reading);}
       if (!Object.keys(patch).length) return false;
       setIsSavingAsset(true);
@@ -18905,7 +18911,7 @@ export default function AssetRegisterClient({
                             />}
                         />
                       ) : showConditionField ? (
-                        <AssetDetailChoiceField label="Stock condition" assetDetailEditTarget="condition" disabled={Boolean(desktopAccess)}
+                        <AssetDetailChoiceField label="Stock condition" assetDetailEditTarget="condition" disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.editDetails)}
                           options={stockConditionOptions} value={assetDraft.stockCondition}
                           onChange={stockCondition => setAssetDraft(current => ({...current, stockCondition}))} />
                       ) : null}

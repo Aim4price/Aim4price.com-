@@ -235,7 +235,7 @@ export function validateTeamPatch(body: Record<string, unknown>, grant: TeamGran
         else {
             if (typeof body[key] !== 'string' || String(body[key]).length > 180 || (key === 'title' && !String(body[key]).trim()))
                 throw new TeamAccessError('Enter valid asset details.', 400);
-            if (key === 'condition' && !['excellent', 'good', 'fair', 'poor'].includes(String(body[key])))
+            if (key === 'condition' && !['', 'excellent', 'good', 'fair', 'poor', 'serious', 'used', 'new', 'refurbished', 'damaged'].includes(String(body[key])))
                 throw new TeamAccessError('Choose a valid condition.', 400);
             patch[key] = String(body[key]).trim();
         }
