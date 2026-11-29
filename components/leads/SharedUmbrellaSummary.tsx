@@ -6,7 +6,7 @@ export default function SharedUmbrellaSummary({title,titles,sender,date,expanded
   return (<section className={sharedStyles.card} data-expanded={expanded}
     onClick={event => {
       if ((event.target as Element).closest('button,a') || window.getSelection()?.toString()) return;
-      if (href) window.location.assign(href);
+      if (href) event.currentTarget.querySelector<HTMLAnchorElement>('a[href]')?.click();
       else toggle?.();
     }}>
     <span className={sharedStyles.icon} aria-hidden="true">

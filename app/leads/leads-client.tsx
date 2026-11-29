@@ -3526,7 +3526,10 @@ export default function LeadsClient({
           if (!(target instanceof Element) || !event.currentTarget.contains(target)) return;
           if (target.closest('button, a, input, select, textarea, label, summary, [role="button"], [contenteditable], [role="dialog"], [data-website-overlay]')) return;
           if (standalone === 'asset') return;
-          if (dealerWorkspaceMode) { window.location.assign(pageHref); return; }
+          if (dealerWorkspaceMode) {
+            event.currentTarget.querySelector<HTMLAnchorElement>('a[target="_blank"]')?.click();
+            return;
+          }
           if (isLeadOpen) setOpenLeadId(null);
           else void openLead(lead);
         }}
