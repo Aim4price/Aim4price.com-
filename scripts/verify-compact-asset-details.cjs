@@ -150,6 +150,19 @@ async function click(page, text) {
       if(width!==1536) {
       for(const section of sections) {
         await page.waitForSelector(`[data-details-page="${section}"]`);
+        if (section === 'classification' && width === 1920) {
+          await page.click('[data-details-section="classification"] button[aria-label^="How is it used?"]');
+          await page.waitForSelector('button[aria-pressed][title="Business"]', {visible:true});
+          await page.keyboard.press('Escape');
+          await page.waitForSelector('button[aria-pressed][title="Business"]', {hidden:true});
+        }
+        if (section === 'classification' && kind === 'property') {
+          await click(page, 'Property & valuation details');
+          await page.waitForSelector('[role="dialog"] input[type="date"]', {visible:true});
+          assert.equal(await page.$$eval('[role="dialog"] input[inputmode="decimal"]', nodes=>nodes.some(node=>node.getClientRects().length)), true);
+          await click(page, 'Done');
+          await page.waitForSelector('[data-details-page="classification"]', {visible:true});
+        }
         const fits=await page.$eval('[role="dialog"][aria-label="Update asset"]',dialog=>{
           const r=dialog.getBoundingClientRect();
           const scrollers=[dialog,...dialog.querySelectorAll('div')].filter(e=>e.getBoundingClientRect().width&&['auto','scroll'].includes(getComputedStyle(e).overflowY));
