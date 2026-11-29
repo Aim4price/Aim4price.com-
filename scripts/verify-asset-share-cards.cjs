@@ -92,7 +92,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    const lead=require('app/leads/page.module.css');
    const item={...window.assets[0],assetId:'test-tractor'};
    const inbox=React.createElement(require('components/asset-register/SharedAssetCards').default,{
-     inline:true,canRemove:true,initialAssetId:item.assetId,trackingAccessId:'grant',
+     inline:true,canRemove:true,initialAssetId:item.assetId,
      share:{createdAt:'2026-10-01',senderName:'Farm',assets:[item]},
    });
    window.fixtureRoot.render(React.createElement('main',{className:[lead.leadsPage,lead.dealerOwnerParity,lead.dealerDesktopLeads].join(' ')},inbox));
@@ -101,11 +101,12 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  const appearance=await page.evaluate(()=>{
    const article=document.getElementById('asset-test-tractor');
    const button=label=>[...article.querySelectorAll('button')].find(b=>b.textContent.trim()===label);
-   const controls=['Remove','Tracking','Close'].map(button);
+   const controls=['Remove','Close'].map(button);
    const inner=article.querySelector('h2').closest('.'+require('app/leads/page.module.css').leadAssetCard);
    return {
      background:getComputedStyle(article).backgroundImage,
      inset:inner.getBoundingClientRect().left-article.getBoundingClientRect().left,
+     tracking: Boolean(button('Tracking')),
      widths:controls.map(b=>b.getBoundingClientRect().width),
      colours:controls.map(b=>getComputedStyle(b).backgroundColor),
      chevron:!!button('View details').querySelector('svg'),
@@ -115,7 +116,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert(appearance.inset>5,'The white asset card sits inside the mint frame');
  assert(Math.max(...appearance.widths)-Math.min(...appearance.widths)<2,'Inbox controls have equal widths');
  assert.notEqual(appearance.colours[0],appearance.colours[1],'Remove has the danger colour');
- assert.equal(appearance.colours[1],appearance.colours[2]);
+ assert.equal(appearance.tracking,false,'The business asset page omits the Tracking shortcut');
  assert(appearance.chevron);
  // A long register message must scroll within its editor while both share actions stay visible.
  await page.setViewport({width: 1440, height: 650});
