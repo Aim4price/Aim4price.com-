@@ -49,7 +49,7 @@ export default function BusinessSharedAssets({shares,notice,selection,detail}:{s
   const needle = query.trim().toLowerCase();
   const rows = periodShares.flatMap(share=>{
     const group = Boolean(share.umbrella) || share.assets.length > 1;
-    if ((kind==='Umbrellas' && !group) || (kind==='Individual assets' && group)) return [];
+    if ((kind==='Asset groups' && !group) || (kind==='Individual assets' && group)) return [];
     const assets = share.assets.filter(item=>
       (status==='all' || item.viewed===(status==='viewed')) &&
       [share.sender,share.umbrella,item.title,item.serial].some(field=>field?.toLowerCase().includes(needle)));
@@ -70,14 +70,14 @@ export default function BusinessSharedAssets({shares,notice,selection,detail}:{s
       {notice ? <p role="status" className={asset.notice}>{notice}</p> : <>
         <SharedAssetStatus statusFilter={status} chooseLeadStatusFilter={status=>setApplied(previous=>({...previous,status}))} newLeadCount={members.length-viewed} viewedLeadCount={viewed} total={members.length}/>
         <div className={`${asset.toolbar} ${workspaceStyles.controlsRow} ${lead.leadSearchToolbar}`}>
-          <label className={`${asset.searchWrap} ${workspaceStyles.searchField}`}><input className={asset.searchInput} type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search shared assets" placeholder="Search sender, umbrella, asset or serial"/></label>
+          <label className={`${asset.searchWrap} ${workspaceStyles.searchField}`}><input className={asset.searchInput} type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search shared assets" placeholder="Search sender, asset group, asset or serial"/></label>
           <div className={lead.leadToolbarActions}><button type="button" className={`${card.toggle} ${card.secondary}`} disabled={refreshing} onClick={()=>startTransition(()=>router.refresh())}>{refreshing?'Refreshing…':'Refresh'}</button>
             <button type="button" className={`${asset.secondaryButton} ${workspaceStyles.actionButton} ${workspaceStyles.actionMint} ${lead.leadFilterButton} ${asset.filterTriggerButton}`} aria-haspopup="dialog" aria-expanded={draft !== null} onClick={()=>setDraft(applied)}>
               <svg className={asset.buttonIcon} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M6 12h12M9 18h6"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/></svg>
               Filter shared assets
             </button></div>
         </div>
-        <div className={`${lead.leadResultSummary} ${lead.leadResultSummaryDealer}`}><strong>{assetCount} shared {assetCount===1?'asset':'assets'} · {individualCount} individual {individualCount===1?'asset':'assets'} · {umbrellaCount} {umbrellaCount===1?'umbrella':'umbrellas'}</strong></div>
+        <div className={`${lead.leadResultSummary} ${lead.leadResultSummaryDealer}`}><strong>{assetCount} shared {assetCount===1?'asset':'assets'} · {individualCount} individual {individualCount===1?'asset':'assets'} · {umbrellaCount} {umbrellaCount===1?'asset group':'asset groups'}</strong></div>
         <div className={lead.leadStack}>{rows.map(({share,assets,group})=>{
           const date=receivedDate.format(new Date(share.created_at));
           if (!group) return <div key={share.token}>{memberCard(share,assets[0],date)}</div>;
@@ -97,7 +97,7 @@ export default function BusinessSharedAssets({shares,notice,selection,detail}:{s
       <FilterQuestion label="Year" value={draft.year} options={[{value:'',label:'All years'}, ...Array.from(years).sort().reverse().map(year=>({value:year,label:year}))]} onChange={year=>setDraft({...draft,year})}/>
       <FilterQuestion label="Month" value={draft.month} options={[{value:'',label:'All months'}, ...months]} onChange={month=>setDraft({...draft,month})}/>
       <FilterQuestion label="Status" value={draft.status} options={[{value:'all',label:'All shared'},{value:'new',label:'New'},{value:'viewed',label:'Viewed'}]} onChange={status=>setDraft({...draft,status:status as SharedStatus})}/>
-      <FilterQuestion label="Share type" value={draft.kind} options={['All','Individual assets','Umbrellas'].map(kind=>({value:kind,label:kind}))} onChange={kind=>setDraft({...draft,kind})}/>
+      <FilterQuestion label="Share type" value={draft.kind} options={['All','Individual assets','Asset groups'].map(kind=>({value:kind,label:kind}))} onChange={kind=>setDraft({...draft,kind})}/>
     </FilterFlow>}
   </main>;
 }

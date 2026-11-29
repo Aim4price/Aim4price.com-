@@ -56,7 +56,7 @@ test('filtered share attachments identify their period and maintenance type with
   assert.match(client, /MAINTENANCE_REPORT_TYPE_LABELS\[maintenanceType\]/);
   assert.match(client, /label: `\$\{reportLabel\}\$\{filterMeta\.labelSuffix\} · PDF`/);
   assert.match(client, /fileName: `\$\{shareFileSlug\(asset\.title, 'asset'\)\}-maintenance-report\$\{filterMeta\.fileSuffix\}\.pdf`/);
-  assert.match(client, /fileName = `\$\{shareFileSlug\(group\.name, 'umbrella'\)\}-\$\{reportKind\}-report\$\{filterMeta\.fileSuffix\}/);
+  assert.match(client, /fileName = `\$\{shareFileSlug\(group\.name, 'asset-group'\)\}-\$\{reportKind\}-report\$\{filterMeta\.fileSuffix\}/);
   assert.match(client, /id: `report:\$\{format\}:\$\{url\}\$\{html \?/);
 });
 

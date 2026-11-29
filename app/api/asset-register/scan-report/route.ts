@@ -1966,12 +1966,12 @@ function buildDepreciationReport(
     summary: buildDepreciationReportSummary(asset, summary),
     recordRows: buildDepreciationRecordRows(asset, entries, summary, dateRangeLabel),
     bodyHtml: buildDepreciationBody(entries, summary, annualSummaries),
-    identityKicker: isUmbrellaReport ? 'Asset umbrella' : undefined,
+    identityKicker: isUmbrellaReport ? 'Asset group' : undefined,
     heroMeta: isUmbrellaReport ? `${scopeAssets.length} linked assets · every value movement retains its asset name` : undefined,
-    detailHeading: isUmbrellaReport ? 'Umbrella Scope' : undefined,
+    detailHeading: isUmbrellaReport ? 'Asset group scope' : undefined,
     detailRows: isUmbrellaReport
       ? [
-          { label: 'Umbrella', value: asset.title },
+          { label: 'Asset group', value: asset.title },
           { label: 'Linked Assets', value: formatNumber(scopeAssets.length) },
           { label: 'Value history entries', value: formatNumber(entries.length) },
           { label: 'Report Period', value: dateRangeLabel },
@@ -3196,12 +3196,12 @@ function buildFuelReport(
     recordRows: buildFuelRecordRows(asset, fuelEvents, dateRangeLabel),
     bodyHtml,
     sideExtraHtml: isUmbrellaReport ? undefined : renderFuelAverageCard(asset, fuelEvents),
-    identityKicker: isUmbrellaReport ? 'Asset umbrella' : undefined,
+    identityKicker: isUmbrellaReport ? 'Asset group' : undefined,
     heroMeta: isUmbrellaReport ? `${scopeAssets.length} linked assets · each fuel entry is attributed to its actual asset` : undefined,
-    detailHeading: isUmbrellaReport ? 'Umbrella Scope' : undefined,
+    detailHeading: isUmbrellaReport ? 'Asset group scope' : undefined,
     detailRows: isUmbrellaReport
       ? [
-          { label: 'Umbrella', value: asset.title },
+          { label: 'Asset group', value: asset.title },
           { label: 'Linked Assets', value: formatNumber(scopeAssets.length) },
           { label: 'Assets with Fuel Records', value: formatNumber(assetsWithFuel) },
           { label: 'Report Period', value: dateRangeLabel },
@@ -3344,7 +3344,7 @@ function buildUmbrellaFuelAveragesWorkbookSheet(
   ];
   const headerRow = 5;
   const rows: XlsxCellValue[][] = [
-    fullWidthRow(`${umbrellaAsset.title || 'Umbrella'} - Fuel Average by Asset`, 'title', headers.length),
+    fullWidthRow(`${umbrellaAsset.title || 'Asset group'} - Fuel Average by Asset`, 'title', headers.length),
     fullWidthRow(`Filtered report: ${dateRangeLabel}`, 'subtitle', headers.length),
     fullWidthRow('Every average is calculated from that asset only. Hour-based and kilometre-based readings are never combined.', 'note', headers.length),
     [],
@@ -3934,11 +3934,11 @@ export async function GET(request: NextRequest) {
   }
 
   if (!assetId && !groupId) {
-    return NextResponse.json({ ok: false, error: 'Asset or umbrella ID is required.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Asset or asset group ID is required.' }, { status: 400 });
   }
 
   if (assetId && groupId) {
-    return NextResponse.json({ ok: false, error: 'Choose either an asset or an umbrella report.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Choose either an asset or an asset group report.' }, { status: 400 });
   }
 
   if (!reportKind) {
@@ -3984,7 +3984,7 @@ export async function GET(request: NextRequest) {
   if (groupId) {
     const group = await getAssetGroupById(ownerUserId, groupId);
     if (!group) {
-      return NextResponse.json({ ok: false, error: 'Umbrella not found.' }, { status: 404 });
+      return NextResponse.json({ ok: false, error: 'Asset group not found.' }, { status: 404 });
     }
 
     groupName = group.name;
@@ -4000,8 +4000,8 @@ export async function GET(request: NextRequest) {
     if (!reportAssets.length) {
       return NextResponse.json(
         { ok: false, error: isPropertyBlockedReportKind(reportKind)
-          ? 'This umbrella has no assets eligible for fuel or depreciation reports.'
-          : 'This umbrella has no available assets.' },
+          ? 'This group has no assets eligible for fuel or depreciation reports.'
+          : 'This group has no available assets.' },
         { status: 400 },
       );
     }
@@ -4072,7 +4072,7 @@ export async function GET(request: NextRequest) {
         selectedMethod: 'manual',
         selectedValueExVat: combinedValue,
         replacementPriceExVat: combinedReplacementValue || null,
-        brandName: 'Asset umbrella',
+        brandName: 'Asset group',
         modelName: `${reportAssets.length} linked assets`,
         drive: '',
         tractorType: '',
@@ -4130,7 +4130,7 @@ export async function GET(request: NextRequest) {
     ? String(ownerProfile.logoUrl ?? '').trim() || await getAssetRegisterReportLogoUrl(ownerUserId).catch(() => '')
     : await getAssetRegisterReportLogoUrl(ownerUserId, asset.registerId).catch(() => '');
   const logoUrl = await resolveReportLogoUrlForHtml(rawLogoUrl, request.url);
-  const scopeLabel = groupId ? 'Umbrella' : asset.plateLabel || asset.publicAssetCode || asset.id;
+  const scopeLabel = groupId ? 'Asset group' : asset.plateLabel || asset.publicAssetCode || asset.id;
   const baseFileName = `${slugifyFileSegment(asset.title)}-${slugifyFileSegment(scopeLabel)}-${slugifyFileSegment(REPORT_LABELS[reportKind])}`;
 
   if (reportKind === 'depreciation') {

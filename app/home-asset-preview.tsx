@@ -288,7 +288,7 @@ function RegisterPreview() {
             <span className={styles.registerPrevious} aria-hidden="true">‹</span>
             <div><small>Register value</small><strong>R 359 550<small>+ VAT</small></strong><div className={styles.registerStatFooter}><div className={styles.registerVat}><b>Excl. VAT</b><span>Incl. VAT</span></div></div></div>
             <div><small>Aim4price valued equipment</small><strong>2</strong><div className={styles.registerStatFooter}/></div>
-            <div><small>Total assets</small><strong>2</strong><div className={styles.registerStatFooter}>1 umbrella always shown　No standalone assets</div></div>
+            <div><small>Total assets</small><strong>2</strong><div className={styles.registerStatFooter}>1 asset group always shown　No standalone assets</div></div>
             <span className={styles.registerNext} aria-hidden="true">›</span>
           </div>
           <div className={styles.registerPreviewTabs} aria-hidden="true">
@@ -297,7 +297,7 @@ function RegisterPreview() {
           </div>
           <div className={styles.registerPreviewSearch} aria-hidden="true">
             <span><RegisterIcon name="search"/>Toyota Hilux<i><RegisterIcon name="close"/></i></span>
-            <span><RegisterIcon name="refresh"/>Refresh</span><span data-tone="umbrella"><RegisterIcon name="umbrella"/>Create Umbrella</span><span data-tone="primary"><RegisterIcon name="plus"/>Add Assets</span>
+            <span><RegisterIcon name="refresh"/>Refresh</span><span data-tone="umbrella"><RegisterIcon name="umbrella"/>Group assets</span><span data-tone="primary"><RegisterIcon name="plus"/>Add Assets</span>
           </div>
           <section className={styles.registerPreviewGroup}>
             <header>

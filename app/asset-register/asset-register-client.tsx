@@ -7104,7 +7104,7 @@ export default function AssetRegisterClient({
       const data = await response.json() as AssetGroupApiResponse;
 
       if (!response.ok || !data.ok) {
-        throw new Error(data.error ?? 'Failed to save the umbrella.');
+        throw new Error(data.error ?? 'Failed to save the group.');
       }
 
       const nextGroups = Array.isArray(data.groups) ? data.groups : assetGroups;
@@ -7124,11 +7124,11 @@ export default function AssetRegisterClient({
       setAssetGroupModalGroup(null);
       setNotice({
         tone: 'success',
-        message: input.groupId ? 'Umbrella updated.' : 'Umbrella created.',
+        message: input.groupId ? 'Asset group updated.' : 'Asset group created.',
       });
       await handleRefreshAssetRegister(true);
     } catch (error) {
-      setAssetGroupError(error instanceof Error ? error.message : 'Failed to save the umbrella.');
+      setAssetGroupError(error instanceof Error ? error.message : 'Failed to save the group.');
     } finally {
       setIsSavingAssetGroup(false);
     }
@@ -7248,7 +7248,7 @@ export default function AssetRegisterClient({
 
   async function handleDeleteAssetGroup(group: AssetGroup) {
     if (isSavingAssetGroup) return;
-    if (!window.confirm(`Remove “${group.name}”? Shared links to this umbrella will stop working. This cannot be undone: you will need to rebuild the umbrella and create and send new links. The assets and their records will not be deleted.`)) return;
+    if (!window.confirm(`Remove “${group.name}”? Shared links to this group will stop working. This cannot be undone: you will need to rebuild the group and create and send new links. The assets and their records will not be deleted.`)) return;
 
     setIsSavingAssetGroup(true);
     setAssetGroupError('');
@@ -7264,7 +7264,7 @@ export default function AssetRegisterClient({
       const data = await response.json() as AssetGroupApiResponse;
 
       if (!response.ok || !data.ok) {
-        throw new Error(data.error ?? 'Failed to remove the umbrella.');
+        throw new Error(data.error ?? 'Failed to remove the group.');
       }
 
       applyAssetGroups(Array.isArray(data.groups) ? data.groups : []);
@@ -7278,7 +7278,7 @@ export default function AssetRegisterClient({
       setAssetGroupModalGroup(null);
       setNotice({ tone: 'success', message: 'Asset group removed. No assets were deleted.' });
     } catch (error) {
-      setAssetGroupError(error instanceof Error ? error.message : 'Failed to remove the umbrella.');
+      setAssetGroupError(error instanceof Error ? error.message : 'Failed to remove the group.');
     } finally {
       setIsSavingAssetGroup(false);
     }
@@ -7297,14 +7297,14 @@ export default function AssetRegisterClient({
         body: JSON.stringify({ groupId: group.id, registerId: group.registerId, isFlagged: !group.isFlagged }),
       });
       const data = await response.json() as { ok: boolean; error?: string; groups?: AssetGroup[] };
-      if (!response.ok || !data.ok) throw new Error(data.error || 'Could not update the umbrella flag.');
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Could not update the group flag.');
       const updated = data.groups?.find((entry) => entry.id === group.id);
-      if (!updated) throw new Error('The updated umbrella could not be loaded. Refresh and try again.');
+      if (!updated) throw new Error('The updated asset group could not be loaded. Refresh and try again.');
       setAssetGroups((current) => current.map((entry) => entry.id === group.id ? updated : entry));
       if (updated.isFlagged) setCurrentPage(1);
       setNotice({ tone: 'success', message: `${group.name} ${updated.isFlagged ? 'flagged' : 'unflagged'}.` });
     } catch (error) {
-      setNotice({ tone: 'error', message: error instanceof Error ? error.message : 'Could not update the umbrella flag.' });
+      setNotice({ tone: 'error', message: error instanceof Error ? error.message : 'Could not update the group flag.' });
     } finally {
       groupFlagBusyRef.current = null;
       setBusyFlagGroupId(null);
@@ -7647,10 +7647,10 @@ export default function AssetRegisterClient({
         ? assetRegisterMoveRegisters.find((register) => register.id === group.registerId)?.businessName || 'Asset Register'
         : '';
       const scopeDescription = group.registerId === null
-        ? 'Combined umbrella'
+        ? 'Combined group'
         : group.registerId === assetRegisterMoveSourceId
           ? registerName
-          : `${registerName} · becomes a combined umbrella`;
+          : `${registerName} · becomes a combined group`;
 
       return {
         value: group.id,
@@ -8312,7 +8312,7 @@ export default function AssetRegisterClient({
       if (!assetRegisterMoveTargetId) {
         setAssetRegisterMoveError(
           assetRegisterMoveDestination === 'umbrella'
-            ? 'Choose the target umbrella first.'
+            ? 'Choose the target group first.'
             : 'Choose the target Asset Register first.',
         );
       }
@@ -8325,7 +8325,7 @@ export default function AssetRegisterClient({
       ) ?? null;
 
       if (!canManageAssetGroups || !targetGroup) {
-        setAssetRegisterMoveError('Choose an available umbrella first.');
+        setAssetRegisterMoveError('Choose an available group first.');
         return;
       }
 
@@ -8357,7 +8357,7 @@ export default function AssetRegisterClient({
           if (response.status === 404) {
             await loadAssetRegisterMoveGroups(assetRegisterMoveGroupsRequestRef.current);
           }
-          throw new Error(payload.error ?? 'The asset could not be moved to this umbrella.');
+          throw new Error(payload.error ?? 'The asset could not be moved to this group.');
         }
 
         applyAssetGroups(Array.isArray(payload.groups) ? payload.groups : assetRegisterMoveGroups);
@@ -8375,7 +8375,7 @@ export default function AssetRegisterClient({
         window.dispatchEvent(new CustomEvent('aim4price:asset-register-updated'));
       } catch (error) {
         setAssetRegisterMoveError(
-          error instanceof Error ? error.message : 'The asset could not be moved to this umbrella.',
+          error instanceof Error ? error.message : 'The asset could not be moved to this group.',
         );
       } finally {
         setIsMovingAssetRegister(false);
@@ -14869,10 +14869,10 @@ export default function AssetRegisterClient({
     );
     const generatedAtIso = new Date().toISOString();
     const leadLabel = leadType === 'insurance'
-      ? isAssetGroupShare ? 'Umbrella insurance request' : 'Full insurance quote'
+      ? isAssetGroupShare ? 'Asset group insurance request' : 'Full insurance quote'
       : leadType === 'replacement_quote'
-        ? isAssetGroupShare ? 'Umbrella dealership request' : 'Full dealership request'
-        : isAssetGroupShare ? 'Umbrella finance request' : 'Full refinance quote';
+        ? isAssetGroupShare ? 'Asset group dealership request' : 'Full dealership request'
+        : isAssetGroupShare ? 'Asset group finance request' : 'Full refinance quote';
     const registerLeadType = leadType === 'insurance'
       ? 'full_insurance_quote'
       : leadType === 'replacement_quote'
@@ -14880,7 +14880,7 @@ export default function AssetRegisterClient({
         : 'full_refinance_quote';
     const combinedRegisterName = buildCombinedAssetRegisterShareName(accountProfile ?? profile, assetRegisters);
     const snapshotTitle = isAssetGroupShare
-      ? assetGroupShareTarget?.name || 'Asset umbrella'
+      ? assetGroupShareTarget?.name || 'Asset group'
       : isCombinedRegisterView ? combinedRegisterName : 'Full Asset Register';
     const snapshotOwnerName = isCombinedRegisterView ? combinedRegisterName : buildOwnerName(profile);
     const snapshotLogoUrl = isCombinedRegisterView
@@ -14962,7 +14962,7 @@ export default function AssetRegisterClient({
         tone: 'error',
         message: leadType === 'license_renewal'
           ? 'Add a licensed asset and its renewal date before sharing with a licence renewal expert.'
-          : isAssetGroupShare ? 'This umbrella has no visible assets to share.' : 'Add at least one asset before sharing this Asset Register.',
+          : isAssetGroupShare ? 'This group has no visible assets to share.' : 'Add at least one asset before sharing this Asset Register.',
       });
       return;
     }
@@ -15304,7 +15304,7 @@ export default function AssetRegisterClient({
         const isPropertyAsset = asset.kind === 'property';
         const membership = reportAssetGroupMemberships.get(asset.id);
         const groupDetail = membership
-          ? `Umbrella: ${membership.group.name} · ${assetGroupValueModeLabel(membership.group)} · Counts in register total: ${assetCountsTowardRegisterTotal(asset, reportAssetGroupMemberships) ? 'Yes' : 'No'}`
+          ? `Asset group: ${membership.group.name} · ${assetGroupValueModeLabel(membership.group)} · Counts in register total: ${assetCountsTowardRegisterTotal(asset, reportAssetGroupMemberships) ? 'Yes' : 'No'}`
           : '';
 
         return {
@@ -15495,11 +15495,11 @@ export default function AssetRegisterClient({
         'full',
         groupAssets,
         {
-          label: 'Umbrella',
+          label: 'Asset group',
           description: `Only the grouped assets in ${group.name}.`,
           intro: `This report contains only ${group.name} and its grouped assets. Unrelated Asset Register items are excluded.`,
           sectionTitle: `${group.name} assets`,
-          emptyLabel: 'No grouped assets are available in this umbrella.',
+          emptyLabel: 'No grouped assets are available in this group.',
         },
         group.name,
       );
@@ -15535,12 +15535,12 @@ export default function AssetRegisterClient({
       'xlsx',
       groupAssets.map((asset) => asset.id),
     );
-    const fileName = `${shareFileSlug(group.name, 'umbrella')}.xlsx`;
+    const fileName = `${shareFileSlug(group.name, 'asset-group')}.xlsx`;
 
     if (externalShareReportScope === 'group') {
       addExternalShareReport(buildExternalReportSource({
         label: `${group.name} · Excel`,
-        description: 'Aim4price umbrella workbook',
+        description: 'Aim4price asset group workbook',
         fileName,
         url: reportUrl,
         format: 'xlsx',
@@ -15588,14 +15588,14 @@ export default function AssetRegisterClient({
     try {
       const params = new URLSearchParams({ format: 'pdf', ids: mappedMembers.map((asset) => asset.id).join(',') });
       if (externalShareReportScope === 'group') {
-        addExternalShareReport(buildExternalReportSource({label:`${group.name} · Asset map · PDF`,description:'Saved umbrella asset locations',fileName:`${shareFileSlug(group.name)}-map.pdf`,url:`/api/asset-map/report?${params}`,format:'pdf'}));
+        addExternalShareReport(buildExternalReportSource({label:`${group.name} · Asset map · PDF`,description:'Saved locations for grouped assets',fileName:`${shareFileSlug(group.name)}-map.pdf`,url:`/api/asset-map/report?${params}`,format:'pdf'}));
         closeAssetGroupManager();
         return;
       }
       await downloadAssetMapReport(desktopUrl(`/api/asset-map/report?${params.toString()}`,desktopAccess?.membership), 'pdf');
       closeAssetGroupManager();
     } catch (error) {
-      setAssetGroupError(error instanceof Error ? error.message : 'Unable to download the umbrella asset map.');
+      setAssetGroupError(error instanceof Error ? error.message : 'Unable to download the group asset map.');
     } finally {
       individualAssetMapDownloadRef.current = false;
       setIsDownloadingIndividualAssetMap(false);
@@ -15629,7 +15629,7 @@ export default function AssetRegisterClient({
     if (externalShareReportScope === 'group') {
       const isPdf = format === 'pdf';
       const filterMeta = buildReportAttachmentFilterMeta(filters);
-      const fileName = `${shareFileSlug(group.name, 'umbrella')}-${reportKind}-report${filterMeta.fileSuffix}.${isPdf ? 'pdf' : 'xlsx'}`;
+      const fileName = `${shareFileSlug(group.name, 'asset-group')}-${reportKind}-report${filterMeta.fileSuffix}.${isPdf ? 'pdf' : 'xlsx'}`;
       addExternalShareReport(buildExternalReportSource({
         label: `${reportLabel}${filterMeta.labelSuffix} · ${isPdf ? 'PDF' : 'Excel'}`,
         description: `Aim4price ${group.name} ${reportLabel.toLowerCase()}`,
@@ -15663,7 +15663,7 @@ export default function AssetRegisterClient({
       }
 
       const blob = await response.blob();
-      const groupSlug = group.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'umbrella';
+      const groupSlug = group.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'asset-group';
       downloadBlob(blob, parseDownloadFileName(response, `${groupSlug}-${reportKind}-report.xlsx`));
       setNotice({ tone: 'success', message: `${group.name} ${reportLabel.toLowerCase()} Excel downloaded.` });
     } catch (error) {
@@ -15910,7 +15910,7 @@ export default function AssetRegisterClient({
   const registerRangeItems = filteredAssets.length
     ? hasGroupedPaginationEntries
       ? [
-        `${umbrellaPaginationEntryCount} ${umbrellaPaginationEntryCount === 1 ? 'umbrella' : 'umbrellas'} always shown`,
+        `${umbrellaPaginationEntryCount} ${umbrellaPaginationEntryCount === 1 ? 'asset group' : 'asset groups'} always shown`,
         standalonePaginationEntryCount
           ? `Standalone assets ${pageStart + 1}–${pageEnd} of ${standalonePaginationEntryCount}`
           : 'No standalone assets',
@@ -16663,12 +16663,12 @@ export default function AssetRegisterClient({
                 <button
                   type="button"
                   className={`${styles.secondaryButton} ${styles.toolbarUmbrellaButton}`}
-                  data-tooltip="Group related assets together under an umbrella."
+                  data-tooltip="Group related assets together."
                   data-tooltip-style="description"
                   onClick={openCreateAssetGroupManager}
                 >
                   <UmbrellaIcon className={styles.buttonIcon} />
-                  <span>Create Umbrella</span>
+                  <span>Group assets</span>
                 </button>
               ) : null}
 
@@ -16736,7 +16736,7 @@ export default function AssetRegisterClient({
                               toggleAssetGroupCollapsed(group.id);
                             }}
                           >
-                            <span aria-hidden="true" className={`${styles.controlTooltip} ${styles.cardToggleHint}`} data-tooltip={isCollapsed ? 'Open Umbrella' : 'Close Umbrella'} />
+                            <span aria-hidden="true" className={`${styles.controlTooltip} ${styles.cardToggleHint}`} data-tooltip={isCollapsed ? 'Open group' : 'Close group'} />
                             {isAssetGroupDropTarget ? (
                               <span className={styles.assetGroupDropPrompt} role="status">Drop asset here</span>
                             ) : null}
@@ -16750,7 +16750,7 @@ export default function AssetRegisterClient({
                                   disabled={!canManageAssetGroups || busyFlagGroupId !== null}
                                   aria-label={`${Boolean(group.isFlagged) ? 'Unflag' : 'Flag'} ${group.name}`}
                                   aria-pressed={Boolean(group.isFlagged)}
-                                  data-tooltip={Boolean(group.isFlagged) ? 'Unflag umbrella' : 'Flag umbrella'}
+                                  data-tooltip={Boolean(group.isFlagged) ? 'Unflag group' : 'Flag group'}
                                 >
                                   <FlagIcon className={styles.assetFlagIcon} />
                                 </button>
@@ -16761,7 +16761,7 @@ export default function AssetRegisterClient({
                                     className={`${styles.assetGroupButton} ${styles.controlTooltip} ${styles.assetGroupButtonActive}`}
                                     onClick={() => openAssetGroupEditor(group, groupAnchorAsset)}
                                     aria-label={`Edit ${group.name}`}
-                                    data-tooltip="Edit umbrella"
+                                    data-tooltip="Edit group"
                                   >
                                     <UmbrellaIcon className={styles.assetGroupButtonIcon} />
                                   </button>
@@ -16777,10 +16777,10 @@ export default function AssetRegisterClient({
                                 <h2>{group.name}</h2>
                                 <p>
                                   {group.members.length} grouped {group.members.length === 1 ? 'asset' : 'assets'} · {assetGroupValueModeLabel(group)}
-                                  {group.registerId === null ? ' · Combined umbrella' : ''}
+                                  {group.registerId === null ? ' · Combined group' : ''}
                                 </p>
                                 {attention && attention.total > 0 ? (
-                                  <div className={styles.umbrellaAttentionPills} aria-label="Outstanding umbrella updates">
+                                  <div className={styles.umbrellaAttentionPills} aria-label="Outstanding asset group updates">
                                     {attention.issues > 0 ? <span className={styles.umbrellaIssuePill}>{attention.issues} to check</span> : null}
                                     {attention.updates > 0 ? <span>{attention.updates} to note</span> : null}
                                     {attention.actions > 0 ? <span>{attention.actions} to update</span> : null}
@@ -16793,7 +16793,7 @@ export default function AssetRegisterClient({
                                   </span>
                                 ) : null}
                                 {group.isFlagged ? (
-                                  <span className={styles.umbrellaFlagStatus}><FlagIcon className={styles.buttonIcon} />Umbrella flagged</span>
+                                  <span className={styles.umbrellaFlagStatus}><FlagIcon className={styles.buttonIcon} />Asset group flagged</span>
                                 ) : null}
                               </div>
                             </div>
@@ -16819,7 +16819,7 @@ export default function AssetRegisterClient({
                                     type="button"
                                     className={`${styles.optionsButton} ${styles.cardOptionsButton}`}
                                     onClick={() => openAssetGroupShare(group)}
-                                      data-tooltip="Share umbrella"
+                                      data-tooltip="Share group"
                                     aria-label={`Share ${group.name}`}
                                   >
                                     <ShareIcon className={styles.buttonIcon} />
@@ -16832,8 +16832,8 @@ export default function AssetRegisterClient({
                                   className={`${styles.expandButton} ${styles.cardViewDetailsButton} ${styles.controlTooltip}`}
                                   onClick={() => toggleAssetGroupCollapsed(group.id)}
                                   aria-expanded={!isCollapsed}
-                                  data-tooltip={isCollapsed ? 'Open Umbrella' : 'Close Umbrella'}
-                                  aria-label={isCollapsed ? 'Open Umbrella' : 'Close Umbrella'}
+                                  data-tooltip={isCollapsed ? 'Open group' : 'Close group'}
+                                  aria-label={isCollapsed ? 'Open group' : 'Close group'}
                                 >
                                   {isCollapsed
                                     ? <ChevronDownIcon className={`${styles.buttonIcon} ${styles.assetDetailsChevron}`} />
@@ -16847,7 +16847,7 @@ export default function AssetRegisterClient({
                                     type="button"
                                     className={`${styles.optionsButton} ${styles.cardManageButton}`}
                                     onClick={() => groupAnchorAsset && void openManage(group.id, () => openAssetGroupManager(groupAnchorAsset))}
-                                      data-tooltip="Manage umbrella"
+                                      data-tooltip="Manage asset group"
                                     disabled={!groupAnchorAsset}
                                     aria-label={`Edit ${group.name}`}
                                   >
@@ -16990,9 +16990,9 @@ export default function AssetRegisterClient({
                               className={`${styles.assetFlagButton} ${styles.controlTooltip} ${isFlagged ? styles.assetFlagButtonActive : ''}`}
                               onClick={() => void (flaggedUmbrella ? handleAssetGroupFlagToggle(flaggedUmbrella) : handleAssetFlagToggle(asset))}
                               disabled={isFlagBusy || Boolean(flaggedUmbrella && !canManageAssetGroups)}
-                              aria-label={flaggedUmbrella ? `Unflag umbrella ${flaggedUmbrella.name}` : isFlagged ? `Unflag ${asset.title}` : `Flag ${asset.title}`}
+                              aria-label={flaggedUmbrella ? `Unflag group ${flaggedUmbrella.name}` : isFlagged ? `Unflag ${asset.title}` : `Flag ${asset.title}`}
                               aria-pressed={isFlagged}
-                              data-tooltip={flaggedUmbrella ? 'Unflag umbrella' : isFlagged ? 'Remove flag' : 'Flag asset'}
+                              data-tooltip={flaggedUmbrella ? 'Unflag group' : isFlagged ? 'Remove flag' : 'Flag asset'}
                             >
                               <FlagIcon className={styles.assetFlagIcon} />
                             </button>
@@ -17013,15 +17013,15 @@ export default function AssetRegisterClient({
                                 className={`${styles.assetGroupButton} ${styles.controlTooltip} ${assetGroup || isResolvedCombinedGroup ? styles.assetGroupButtonActive : ''}`}
                                 onClick={() => openAssetGroupManager(asset)}
                                 aria-label={assetGroup
-                                  ? `Manage the umbrella containing ${asset.title}`
+                                  ? `Manage the group containing ${asset.title}`
                                   : isResolvedCombinedGroup
-                                    ? `Open the combined umbrella containing ${asset.title}`
-                                    : `Create an umbrella with ${asset.title}`}
+                                    ? `Open the combined group containing ${asset.title}`
+                                    : `Group assets with ${asset.title}`}
                                 data-tooltip={assetGroup
-                                  ? 'Manage umbrella'
+                                  ? 'Manage asset group'
                                   : isResolvedCombinedGroup
-                                    ? 'Open combined umbrella'
-                                    : 'Create umbrella'}
+                                    ? 'Open combined group'
+                                    : 'Group assets'}
                               >
                                 <UmbrellaIcon className={styles.assetGroupButtonIcon} />
                               </button>
@@ -17049,7 +17049,7 @@ export default function AssetRegisterClient({
 
                         {isFlagged || costBudgetStatus || estimateNeedsUpdate || openPartnerNote || maintenanceAlert || licenseRenewalAlert || latestMaintenanceStatus || latestIssueNoteStatus || dealerAssetCorrection ? (
                           <div className={styles.badgeRow}>
-                            {isFlagged ? <span className={`${styles.badge} ${styles.badgeDanger}`}>{flaggedUmbrella ? 'Flagged by umbrella' : 'Flagged'}</span> : null}
+                            {isFlagged ? <span className={`${styles.badge} ${styles.badgeDanger}`}>{flaggedUmbrella ? 'Flagged by asset group' : 'Flagged'}</span> : null}
                             {costBudgetStatus ? (
                               <span className={`${styles.badge} ${styles.badgeDanger} ${styles.badgeBudgetWarning}`}>
                                 {costBudgetStatus === 'over_budget' ? 'Over budget' : 'Budget warning'}
@@ -17829,7 +17829,7 @@ export default function AssetRegisterClient({
                     pageSize={pageSize}
                     onPageChange={setCurrentPage}
                     onPageSizeChange={handlePageSizeChange}
-                    sizeDescription={hasGroupedPaginationEntries ? 'Standalone assets per page; umbrellas stay together.' : undefined}
+                    sizeDescription={hasGroupedPaginationEntries ? 'Standalone assets per page; asset groups stay together.' : undefined}
                   />
                 ) : null}
               </>
@@ -18004,7 +18004,7 @@ export default function AssetRegisterClient({
                   : assetShareDestination === 'outside'
                     ? 'Choose attachments, then share.'
                     : isAssetGroupShare
-                      ? `Share this umbrella and its ${activeShareAssets.length} linked ${activeShareAssets.length === 1 ? 'asset' : 'assets'}. Unrelated assets stay private.`
+                      ? `Share this group and its ${activeShareAssets.length} linked ${activeShareAssets.length === 1 ? 'asset' : 'assets'}. Unrelated assets stay private.`
                       : 'Choose who to share with. Each partner sees only what they need.'}</p>
               </div>
 
@@ -20045,7 +20045,7 @@ export default function AssetRegisterClient({
                                     <strong>{isFullRegisterQuoteLead ? 'Ongoing dealer access' : 'Enable dealer tracking'}</strong>
                                     <small>{isFullRegisterQuoteLead
                                       ? isAssetGroupShare
-                                        ? 'Apply these permissions to every grouped asset in this umbrella. Access stays revocable.'
+                                        ? 'Apply these permissions to every grouped asset in this group. Access stays revocable.'
                                         : 'Apply these permissions to every selected asset. Access stays revocable.'
                                       : 'The business/dealer can access reports and create active schedules with your selected permissions.'}</small>
                                     <em>{quoteTrackMaintenance ? 'Permissions selected. Click to review.' : 'Choose the dealer permissions before sharing.'}</em>
@@ -20072,7 +20072,7 @@ export default function AssetRegisterClient({
                               <p>
                                 {isFullRegisterQuoteLead
                                   ? isAssetGroupShare
-                                    ? `You confirm that you may share every grouped asset in this umbrella and understand that the selected ${selectedQuotePartners.length === 1 ? 'company may' : 'companies may'} contact you outside Aim4price.`
+                                    ? `You confirm that you may share every grouped asset in this group and understand that the selected ${selectedQuotePartners.length === 1 ? 'company may' : 'companies may'} contact you outside Aim4price.`
                                     : selectedQuoteOption.leadType === 'replacement_quote'
                                     ? `You confirm that you may share the selected asset information and understand that the selected ${selectedQuotePartners.length === 1 ? 'dealer may' : 'dealers may'} contact you outside Aim4price.`
                                     : `You confirm that you have permission to share the complete register information and understand that the selected ${selectedQuotePartners.length === 1 ? 'company may' : 'companies may'} contact you outside Aim4price.`

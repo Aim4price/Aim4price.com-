@@ -125,7 +125,7 @@ export const pageHelp = {
     purpose: "Find the assets that owners have shared with your business.",
     actions: [
       "Use New, Viewed or All shared to find an asset.",
-      "Select View assets to expand an umbrella. Each asset is marked viewed when you open it.",
+      "Select View assets to expand an asset group. Each asset is marked viewed when you open it.",
       "The sender chooses which details, reports and actions you can access.",
     ],
     start: "Select Open on an asset, or follow the link you received from its sender.",
@@ -244,7 +244,7 @@ export const pageHelp = {
     title: "Asset Register",
     purpose: "Give you one record of what you own, what it’s worth and what needs attention.",
     actions: [
-      "Add assets to a register and group related equipment under an umbrella when useful.",
+      "Add assets to a register and group related equipment in an asset group when useful.",
       "Use Manage to open an asset’s details and add costs, fuel or maintenance.",
       "Review totals, share selected information or download reports.",
     ],

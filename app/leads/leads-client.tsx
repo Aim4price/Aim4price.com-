@@ -3799,7 +3799,7 @@ export default function LeadsClient({
           {!isLoading ? (
             <div className={`${styles.leadResultSummary} ${useDealerWorkspaceStyles ? styles.leadResultSummaryDealer : ''}`}>
               {isDealerLeadsMode && !searchTerm.trim() && !hasActiveLeadFilter ? (
-                <strong>{filteredLeads.length} shared {filteredLeads.length === 1 ? 'asset' : 'assets'} · {individualCount} individual {individualCount === 1 ? 'asset' : 'assets'} · {umbrellaCount} {umbrellaCount === 1 ? 'umbrella' : 'umbrellas'}</strong>
+                <strong>{filteredLeads.length} shared {filteredLeads.length === 1 ? 'asset' : 'assets'} · {individualCount} individual {individualCount === 1 ? 'asset' : 'assets'} · {umbrellaCount} {umbrellaCount === 1 ? 'asset group' : 'asset groups'}</strong>
               ) : <><span>Showing</span>
               <strong>{filteredLeads.length}</strong>
               <span>of {periodLeads.length} {isDealerLeadsMode ? 'shared assets' : 'leads'} for the selected period</span></>}

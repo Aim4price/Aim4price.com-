@@ -62,7 +62,7 @@ export default function AssetRegisterGuide({ onAdd }: { onAdd: (entry: GuideEntr
           </section>
           <section>
             <h3>Group assets</h3>
-            <p>Group a truck and trailer under one umbrella.</p>
+            <p>Group a truck and trailer together.</p>
             <p>Each keeps its own records in your register.</p>
           </section>
         </div>

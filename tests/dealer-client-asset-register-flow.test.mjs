@@ -120,6 +120,6 @@ test('shared umbrella assets appear as ordinary independent leads', () => {
   assert.match(leadsClient, /styles\.leadAssetIdentifier/);
   assert.doesNotMatch(leadsClient, /styles\.leadStatusBadge|leadStatusLabel|leadStatusClass/);
   assert.doesNotMatch(leadsStyles, /\.leadStatusBadge/);
-  assert.doesNotMatch(leadsClient, /Shared umbrella|umbrellaLeadBatchHeader|umbrellaLeadChildThread/i);
+  assert.doesNotMatch(leadsClient, /Shared group|umbrellaLeadBatchHeader|umbrellaLeadChildThread/i);
   assert.doesNotMatch(leadsStyles, /umbrellaLeadBatchHeader|umbrellaLeadChildThread/i);
 });

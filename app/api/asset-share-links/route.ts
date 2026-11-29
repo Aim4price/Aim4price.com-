@@ -31,11 +31,11 @@ export async function POST(request: NextRequest) {
   try {
     let umbrella: { id: string; name: string } | undefined;
     if (body.umbrellaId) {
-      if (typeof body.umbrellaId !== 'string') return respond({ error: 'Invalid umbrella.' }, 400);
+      if (typeof body.umbrellaId !== 'string') return respond({ error: 'Invalid asset group.' }, 400);
       const group = await getAssetGroupById(userId, body.umbrellaId);
       const ids = parseShareAssetIds(body.assetIds);
       if (!group || ids.some(id => !group.members.some(member => member.assetId === id))) {
-        return respond({ error: 'The selected assets do not belong to this umbrella.' }, 403);
+        return respond({ error: 'The selected assets do not belong to this group.' }, 403);
       }
       umbrella = { id: group.id, name: group.name };
     }

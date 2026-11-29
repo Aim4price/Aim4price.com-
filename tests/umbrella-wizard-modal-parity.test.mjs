@@ -272,7 +272,7 @@ test("Create umbrella reuses the export asset picker hierarchy with one modal sc
 test("Manage umbrella explicitly removes deselected assets before save", () => {
   assert.match(
     umbrella,
-    /const REMOVE_MEMBER_OPTION:[\s\S]*?value:\s*'remove'[\s\S]*?label:\s*'Remove from umbrella'[\s\S]*?tone:\s*'danger'/,
+    /const REMOVE_MEMBER_OPTION:[\s\S]*?value:\s*'remove'[\s\S]*?label:\s*'Remove from group'[\s\S]*?tone:\s*'danger'/,
   );
   assert.match(
     umbrella,
@@ -292,7 +292,7 @@ test("Manage umbrella explicitly removes deselected assets before save", () => {
   );
   assert.match(
     umbrella,
-    /aria-label=\{selected[\s\S]*?Remove \$\{asset\.title\} from umbrella[\s\S]*?Add \$\{asset\.title\} to umbrella/,
+    /aria-label=\{selected[\s\S]*?Remove \$\{asset\.title\} from group[\s\S]*?Add \$\{asset\.title\} to group/,
   );
   assert.match(
     umbrella,

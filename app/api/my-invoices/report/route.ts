@@ -203,7 +203,7 @@ export async function GET(request: NextRequest) {
 
     const group = groupId ? await getAssetGroupById(reportOwnerUserId, groupId) : null;
     if (groupId && !group) {
-      return NextResponse.json({ ok: false, error: 'Umbrella not found.' }, { status: 404 });
+      return NextResponse.json({ ok: false, error: 'Asset group not found.' }, { status: 404 });
     }
 
     if (group) filters.assetId = null;
@@ -254,7 +254,7 @@ export async function GET(request: NextRequest) {
     const assetLabel = group?.name ?? selectedAsset?.title ?? 'All selected assets';
     const options = {
       title: entry ? 'Cost record' : group ? `${group.name} - ${REPORT_NAME}` : REPORT_NAME,
-      subtitle: entry ? 'Aim4price Cost Ledger' : group ? 'Aim4price umbrella report' : 'Aim4price asset register',
+      subtitle: entry ? 'Aim4price Cost Ledger' : group ? 'Aim4price asset group report' : 'Aim4price asset register',
       generatedAt: formatGeneratedDate(),
       ownerEmail: ownerDetails.businessEmail || String(ownerFallbackUser.email ?? ''),
       ownerDetails,

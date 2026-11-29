@@ -47,9 +47,9 @@ test('Owner and Field Manager asset directories adapt only when umbrellas exist'
     assert.match(client, /const showDirectoryHome = groups\.length > 0/);
     assert.match(client, /Open/);
     assert.match(client, /View all assets/);
-    assert.doesNotMatch(client, /Umbrella: \{assetGroup\.name\}/);
+    assert.doesNotMatch(client, /Asset group: \{assetGroup\.name\}/);
     assert.match(client, /styles\.assetDirectorySearchMatch/);
-    assert.match(client, client === ownerClient ? /All groups/ : /Back to umbrellas/);
+    assert.match(client, client === ownerClient ? /All groups/ : /Back to asset groups/);
     assert.doesNotMatch(client, /Organised assets/);
   }
   assert.match(ownerRoute, /buildAppAssetDirectoryGroups\(assetGroups, visibleItems\.map/);

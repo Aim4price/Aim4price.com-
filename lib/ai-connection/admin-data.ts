@@ -41,7 +41,7 @@ const definition = (name: string, description: string, properties: object) => ({
 export const ADMIN_TOOLS = [
   definition(
     "admin_asset_summary",
-    "Administrator only. Summarise saved asset records across accounts, with filtered full totals and paginated breakdowns. Active assets by default. Saved ZAR values exclude VAT; umbrella exclusions and per-record rounding apply. Counts are register records, not deduplicated physical equipment. Missing values contribute zero and are disclosed. Never sum pages or average hours across incompatible usage metrics.",
+    "Administrator only. Summarise saved asset records across accounts, with filtered full totals and paginated breakdowns. Active assets by default. Saved ZAR values exclude VAT; asset group exclusions and per-record rounding apply. Counts are register records, not deduplicated physical equipment. Missing values contribute zero and are disclosed. Never sum pages or average hours across incompatible usage metrics.",
     {
       ...filters,
       ...pages,
@@ -251,7 +251,7 @@ export async function runAdminTool(db: Reader, name: string, args: AdminArgs) {
     currency: "ZAR",
     timezone: "Africa/Johannesburg",
     basis:
-      "Saved asset register records across accounts, not deduplicated physical equipment. Values exclude VAT. Umbrella exclusions applied; missing/invalid values contribute zero. All matching records included in summary, independent of pagination. No recalculation.",
+      "Saved asset register records across accounts, not deduplicated physical equipment. Values exclude VAT. Asset group exclusions applied; missing/invalid values contribute zero. All matching records included in summary, independent of pagination. No recalculation.",
     filters: args,
     summary,
     records,

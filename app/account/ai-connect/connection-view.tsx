@@ -56,7 +56,7 @@ function date(value: string) {
 
 const adminPermissions = [
   ['asset', 'Asset oversight', 'Saved asset records across accounts, with full totals and account breakdowns.', 'How many active asset records are there across all accounts, and what is their saved value?'],
-  ['cost', 'Values & data gaps', 'Saved values excluding VAT, umbrella exclusions and missing valuations.', 'Break down asset values by account and show missing valuations.'],
+  ['cost', 'Values & data gaps', 'Saved values excluding VAT, asset group exclusions and missing valuations.', 'Break down asset values by account and show missing valuations.'],
   ['service', 'Asset comparisons', 'Search by brand, type, condition and lifecycle, with saved usage readings.', 'Show active New Holland tractors across accounts, including their recorded hours.'],
 ];
 const questionNotes: Record<string, string> = {
@@ -177,7 +177,7 @@ export default function ConnectionView({ account, connections, resource, proof, 
     <details className={styles.disclosure}>
     <summary className={styles.disclosureHeading}><span>What information is shared?</span><span className={styles.disclosureChevron} aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span></summary>
     <div className={styles.sharingDetails}>
-      <div><span className={styles.sharingIcon}><Icon kind="account" /></span><h3>{partner ? 'Your permitted records' : 'Your account only'}</h3><p>{partner ? 'Your workspace and selected client records. Access is checked on every request. Untargeted links and umbrella shares are not included in this pilot.' : 'Your account profile, assets, costs, budgets, fuel and maintenance. Other owners’ accounts are not accessible.'}</p></div>
+      <div><span className={styles.sharingIcon}><Icon kind="account" /></span><h3>{partner ? 'Your permitted records' : 'Your account only'}</h3><p>{partner ? 'Your workspace and selected client records. Access is checked on every request. Untargeted links and asset group shares are not included in this pilot.' : 'Your account profile, assets, costs, budgets, fuel and maintenance. Other owners’ accounts are not accessible.'}</p></div>
       <div><span className={styles.sharingIcon}><Icon kind="shield" /></span><h3>Read-only access</h3><p>Your assistant cannot add, edit or delete records. Stop future access at any time through Manage.</p></div>
       <div><span className={styles.sharingIcon}><Icon kind="records" /></span><h3>Saved records</h3><p>Answers depend on what you have recorded. Missing information can leave gaps. Photos and document attachments are not shared.</p></div>
     </div>

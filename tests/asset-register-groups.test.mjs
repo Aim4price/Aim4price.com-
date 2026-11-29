@@ -303,14 +303,14 @@ test('the Asset Register exposes create, manage, collapse, search, and clear umb
   assert.match(modal, /No primary asset/);
   assert.match(modal, /Choose a primary asset/);
   assert.match(modal, /Each asset has its own value/);
-  assert.match(modal, /label: 'Primary asset', detail: 'Counts towards the umbrella total'/);
+  assert.match(modal, /label: 'Primary asset', detail: 'Counts towards the group total'/);
   assert.match(modal, /label: 'Linked to primary', detail: 'Already counted in the primary asset’s value'/);
-  assert.match(modal, /Do not add to umbrella total/);
+  assert.match(modal, /Do not add to group total/);
   assert.doesNotMatch(modal, /label="Relationship"|RELATIONSHIP_OPTIONS|assetGroupRelationshipLabel/);
   assert.match(modal, /without deleting their records|grouped asset records[\s\S]*?will remain unchanged/);
   assert.match(client, /combinedMode=\{isCombinedRegisterView\}/);
   assert.match(client, /isResolvedCombinedGroup/);
-  assert.match(modal, /Combined value represented by this umbrella/);
+  assert.match(modal, /Combined value represented by this group/);
   assert.match(modal, /any of your Asset Registers/);
 });
 
@@ -322,12 +322,12 @@ test('quick controls use clear chevrons, balanced spacing, and concise hover lab
   assert.match(client, /data-tooltip=\{isFlagged \? 'Remove flag' : 'Flag asset'\}/);
   assert.match(client, /data-tooltip="Move asset"/);
   assert.match(client, /data-tooltip="Switch asset register"/);
-  assert.match(client, /assetGroup\s+\? 'Manage umbrella'/);
-  assert.match(client, /isResolvedCombinedGroup\s+\? 'Open combined umbrella'/);
-  assert.match(client, /:\s+'Create umbrella'/);
+  assert.match(client, /assetGroup\s+\? 'Manage asset group'/);
+  assert.match(client, /isResolvedCombinedGroup\s+\? 'Open combined group'/);
+  assert.match(client, /:\s+'Group assets'/);
   assert.match(client, /'Show excl\. VAT' : 'Show incl\. VAT'/);
   assert.match(client, /className=\{`\$\{styles\.assetHeaderActions\} \$\{styles\.assetGroupHeaderActions\}`\}/);
-  assert.match(client, /data-tooltip=\{isCollapsed \? 'Open Umbrella' : 'Close Umbrella'\}/);
+  assert.match(client, /data-tooltip=\{isCollapsed \? 'Open group' : 'Close group'\}/);
   assert.match(client, /styles\.assetDetailsChevron/);
   assert.doesNotMatch(client, /assetGroupCollapseButton|assetGroupCollapseChevron/);
   assert.doesNotMatch(client, /<span aria-hidden="true">\{isCollapsed \? '⌄' : '⌃'\}<\/span>/);
@@ -354,14 +354,14 @@ test('umbrella cards expose aligned actions and the Manage modal uses a clear op
   assert.doesNotMatch(client, /styles\.assetGroupValueLabel|styles\.assetGroupValueVat/);
   assert.match(styles, /\.assetGroupValue \{[\s\S]*?gap: 0\.18rem;[\s\S]*?text-align: right;/);
   assert.match(styles, /\.assetGroupValue strong \{[\s\S]*?font-size: clamp\(0\.96rem, calc\(var\(--website-design-vw(?:, 1vw)?\) \* 1\.25\), 1\.15rem\);/);
-  assert.match(modal, /Edit umbrella/);
-  assert.match(modal, /<strong>Manage umbrella<\/strong>/);
+  assert.match(modal, /Edit group/);
+  assert.match(modal, /<strong>Manage asset group<\/strong>/);
   assert.match(modal, /Name, structure and assets/);
-  assert.match(modal, /Umbrella name/);
-  assert.match(modal, /How should the umbrella value be calculated/);
+  assert.match(modal, /Group name/);
+  assert.match(modal, /How should the group value be calculated/);
   assert.match(modal, /Choose assets/);
   assert.match(modal, /Download reports/);
-  assert.match(modal, /Remove umbrella/);
+  assert.match(modal, /Ungroup assets/);
   assert.match(modal, /PDF report/);
   assert.match(modal, /XLSX workbook/);
 });
@@ -380,7 +380,7 @@ test('the umbrella Manage modal reuses the readable asset Manage and report-form
   assert.match(modal, /registerStyles\.optionFeaturedButton/);
   assert.match(modal, /registerStyles\.optionDangerButton/);
   assert.match(modal, /Ungroup without deleting assets/);
-  assert.match(modal, /Umbrella valuation/);
+  assert.match(modal, /Group valuation/);
   assert.match(modal, /Maintenance report/);
   assert.match(modal, /Fuel report/);
   assert.match(modal, /Depreciation log/);
@@ -395,7 +395,7 @@ test('the umbrella Manage modal reuses the readable asset Manage and report-form
   assert.match(modal, /function AssetGroupMemberSelect/);
   assert.match(modal, /createPortal/);
   assert.match(modal, /type AssetGroupEditorStep = 1 \| 2 \| 3/);
-  assert.doesNotMatch(modal, /AssetGroupEditorProgress|Umbrella setup progress/);
+  assert.doesNotMatch(modal, /AssetGroupEditorProgress|Asset group setup progress/);
   assert.match(modal, /name="umbrellaName"/);
   assert.match(modal, /editorStep === 1/);
   assert.match(modal, /editorStep === 2/);
@@ -535,8 +535,8 @@ test('the Switch flow can move an asset into an available umbrella', async () =>
   assert.match(client, /type AssetMoveDestination = 'register' \| 'umbrella'/);
   assert.match(client, /<MoveAssetDestinationPicker/);
   const picker = await readFile(new URL('../components/asset-register/MoveAssetDestinationPicker.tsx', import.meta.url), 'utf8');
-  assert.match(picker, /Target umbrella/);
-  assert.match(picker, /Move to Umbrella/);
+  assert.match(picker, /Target group/);
+  assert.match(picker, /Move to group/);
   assert.match(client, /buildAssetGroupsApiUrl\(undefined, combinedScope\)/);
   assert.match(client, /targetGroupId: targetGroup\.id/);
   assert.match(client, /group\.registerId === null \|\| !group\.members\.some/);
@@ -603,7 +603,7 @@ test('umbrella creation is register-wide while member controls target the physic
     readFile(new URL('../app/asset-register/page.module.css', import.meta.url), 'utf8'),
   ]);
 
-  assert.match(client, /onClick=\{openCreateAssetGroupManager\}[\s\S]*?<span>Create Umbrella<\/span>/);
+  assert.match(client, /onClick=\{openCreateAssetGroupManager\}[\s\S]*?<span>Group assets<\/span>/);
   assert.match(client, /open=\{isAssetGroupModalOpen\}/);
   assert.match(modal, /if \(!open\) return null;/);
   assert.doesNotMatch(modal, /if \(!open \|\| !anchorAsset\) return null;/);

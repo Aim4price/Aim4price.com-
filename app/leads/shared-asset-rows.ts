@@ -11,7 +11,7 @@ export function receivedUmbrella(lead: ReceivedAsset) {
       typeof share.batchId !== 'string' || !share.batchId.trim()) return null;
   return {
     key: JSON.stringify([lead.ownerUserId, lead.partnerUserId, share.batchId]),
-    name: 'name' in share && typeof share.name === 'string' && share.name.trim() ? share.name : 'Asset umbrella',
+    name: 'name' in share && typeof share.name === 'string' && share.name.trim() ? share.name : 'Asset group',
     position: 'childIndex' in share && typeof share.childIndex === 'number' ? share.childIndex : Infinity,
   };
 }

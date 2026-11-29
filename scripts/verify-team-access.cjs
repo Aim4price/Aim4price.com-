@@ -158,9 +158,9 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await click('Selected assets only');
  await page.evaluate(async()=>{await Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})))});
  await page.screenshot({path:'.next/team-access-validation/asset-picker-options.png'});
- await click('Umbrellas');await page.waitForSelector('dialog[open]');await page.waitForSelector('dialog[open] input[type="checkbox"]');await page.click('dialog[open] input[type="checkbox"]');await click('Cancel');await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
+ await click('Asset groups');await page.waitForSelector('dialog[open]');await page.waitForSelector('dialog[open] input[type="checkbox"]');await page.click('dialog[open] input[type="checkbox"]');await click('Cancel');await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
  assert.equal(await page.evaluate(()=>Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Continue').disabled),true);
- await click('Umbrellas');await page.waitForSelector('dialog[open]');await page.waitForSelector('dialog[open] input[type="checkbox"]');await page.click('dialog[open] input[type="checkbox"]');await click('Confirm selection');await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
+ await click('Asset groups');await page.waitForSelector('dialog[open]');await page.waitForSelector('dialog[open] input[type="checkbox"]');await page.click('dialog[open] input[type="checkbox"]');await click('Confirm selection');await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
  await click('Choose assets');await page.waitForSelector('dialog[open]');
  assert(await page.$eval('dialog[open]', el => el.textContent.includes('Year Model: 2020') && el.textContent.includes('Skimmelkrans Boerdery') && el.textContent.includes('Serial / VIN: LANDINI-110')));
  assert(await page.$eval('dialog[open] input[type="search"]', el => getComputedStyle(el).backgroundImage !== 'none'));

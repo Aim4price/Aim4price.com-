@@ -275,7 +275,7 @@ export async function buildBusinessLeadView(
     throw new Error("Choose valid assets.");
   if (ids.length > 1 && !businessText(input.assetGroupId))
     throw new Error(
-      "Use an umbrella to share multiple assets with this business.",
+      "Use an asset group to share multiple assets with this business.",
     );
   if (ids.length > 1) {
     // Membership must be checked against the actual umbrella, not client snapshot data.
@@ -288,7 +288,7 @@ export async function buildBusinessLeadView(
       !group ||
       ids.some((id) => !group.members.some((member) => member.assetId === id))
     )
-      throw new Error("Choose assets from your umbrella.");
+      throw new Error("Choose assets from your group.");
   }
   const profile = await getAccountProfile(user);
   const email = businessEmail(profile.marketplaceEmail || user.email);

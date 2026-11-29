@@ -34,14 +34,14 @@ test('starts with asset details and two choices, without destination lists or se
   assert.match(html, /500 hours/);
   assert.match(html, /Condition: Good/);
   assert.match(html, /<strong>Asset Register<\/strong>/);
-  assert.match(html, /<strong>Umbrella<\/strong>/);
+  assert.match(html, /<strong>Asset group<\/strong>/);
   assert.doesNotMatch(html, /Workshop|type="search"|Move to register|Select a destination/);
 });
 
 test('entry respects umbrella permissions', () => {
   const html = render({ canUseUmbrellas: false });
   assert.match(html, /<strong>Asset Register<\/strong>/);
-  assert.doesNotMatch(html, /<strong>Umbrella<\/strong>/);
+  assert.doesNotMatch(html, /<strong>Asset group<\/strong>/);
 });
 
 test('entry never exposes a move action even when a previous target is supplied', () => {

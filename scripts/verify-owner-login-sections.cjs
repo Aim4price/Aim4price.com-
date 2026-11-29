@@ -130,7 +130,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.screenshot({path:'.next/owner-login-validation/overview-mobile.png'});
  await page.setViewport({width:1280,height:900});
  await click('Permissions');await click('Workshop');await click('Save permissions');await heading('Permissions');assert.equal((await patch()).permissions.recordMaintenance,true);
- await click('Asset access');await card('Umbrellas');await page.waitForSelector('dialog[open] input[type="checkbox"]');await page.click('dialog[open] input[type="checkbox"]');await click('Confirm selection');
+ await click('Asset access');await card('Asset groups');await page.waitForSelector('dialog[open] input[type="checkbox"]');await page.click('dialog[open] input[type="checkbox"]');await click('Confirm selection');
  await card('Registers');await page.waitForSelector('dialog[open] input[type="checkbox"]');await page.click('dialog[open] input[type="checkbox"]');await click('Cancel');
  await card('Registers');assert.equal(await page.$eval('dialog[open] input[type="checkbox"]',e=>e.checked),false);await page.click('dialog[open] input[type="checkbox"]');await click('Confirm selection');
  await card('Choose assets');await page.waitForSelector('dialog[open] input[type="checkbox"]');
@@ -140,7 +140,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.equal(await page.$$eval('dialog[open] [data-asset-choice-row]', rows => rows.length),1);
  await page.click('dialog[open] [data-asset-choice-row]');await page.screenshot({path:'.next/owner-login-validation/asset-picker.png'});await click('Confirm selection');
  assert(await page.evaluate(()=>document.body.textContent.includes('1 asset included')));
- await card('Umbrellas');await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open]'));await heading('Asset access');
+ await card('Asset groups');await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open]'));await heading('Asset access');
  await page.screenshot({path:'.next/owner-login-validation/asset-access.png'});
  await page.setViewport({width:390,height:844});await card('Choose assets');
  assert(await page.$eval('dialog[open]',el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;}));
@@ -235,8 +235,8 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      await click('Asset access');await page.waitForFunction(()=>document.body.textContent.includes('No assets selected.'));
      assert(await page.$$eval('[data-field-section] button > span:first-child', els=>els.filter(e=>e.querySelector('svg')).every(e=>getComputedStyle(e).display==='none')), 'Selection buttons do not reserve space for hidden icons');
      await page.screenshot({path:'.next/owner-login-validation/field-assets-refined.png'});
-     await card('Umbrellas');await page.waitForSelector('dialog[open] input[type="checkbox"]');await page.click('dialog[open] input[type="checkbox"]');await click('Cancel');
-     await card('Umbrellas');await page.waitForSelector('dialog[open] input[type="checkbox"]');assert.equal(await page.$eval('dialog[open] input[type="checkbox"]',e=>e.checked),false);await page.click('dialog[open] input[type="checkbox"]');await click('Confirm selection');
+     await card('Asset groups');await page.waitForSelector('dialog[open] input[type="checkbox"]');await page.click('dialog[open] input[type="checkbox"]');await click('Cancel');
+     await card('Asset groups');await page.waitForSelector('dialog[open] input[type="checkbox"]');assert.equal(await page.$eval('dialog[open] input[type="checkbox"]',e=>e.checked),false);await page.click('dialog[open] input[type="checkbox"]');await click('Confirm selection');
      await click('Save access');await page.waitForFunction(()=>document.querySelector('[data-field-section] [role="status"]')?.textContent==='Changes saved.');assert.deepEqual(await page.evaluate(()=>window.appSettings.groupIds),['farm']);
      await click('Fuel tank access');await page.waitForFunction(()=>document.body.textContent.includes('Choose fuel tanks'));await card('Choose fuel tanks');await page.waitForSelector('dialog[open]');
      await page.screenshot({path:'.next/owner-login-validation/field-picker.png'});await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open]'));await heading('Fuel tank access');
@@ -261,8 +261,8 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      await page.waitForSelector('input[type="checkbox"]');await page.click('input[type="checkbox"]');await click('Save access');await heading('Manage access');
      assert.equal(await page.evaluate(()=>window.appSettings.canRecordWork),false);
      assert.deepEqual(await page.evaluate(()=>window.appSettings.fuelStorageIds),['tank']);
-     await click('Asset access');await page.waitForFunction(()=>document.body.textContent.includes('Umbrellas'));await card('Umbrellas');await page.waitForSelector('dialog[open] input[type="checkbox"]');await page.click('dialog[open] input[type="checkbox"]');await click('Cancel');
-     await card('Umbrellas');await page.waitForSelector('dialog[open] input[type="checkbox"]');assert.equal(await page.$eval('dialog[open] input[type="checkbox"]',e=>e.checked),false);await page.click('dialog[open] input[type="checkbox"]');await click('Confirm selection');
+     await click('Asset access');await page.waitForFunction(()=>document.body.textContent.includes('Asset groups'));await card('Asset groups');await page.waitForSelector('dialog[open] input[type="checkbox"]');await page.click('dialog[open] input[type="checkbox"]');await click('Cancel');
+     await card('Asset groups');await page.waitForSelector('dialog[open] input[type="checkbox"]');assert.equal(await page.$eval('dialog[open] input[type="checkbox"]',e=>e.checked),false);await page.click('dialog[open] input[type="checkbox"]');await click('Confirm selection');
      await click('Save access');await heading('Manage access');assert.deepEqual(await page.evaluate(()=>window.appSettings.groupIds),['farm']);
      await card('Fuel tank access');await page.waitForFunction(()=>document.body.textContent.includes('Choose fuel tanks'));await card('Choose fuel tanks');await page.waitForSelector('dialog[open]');await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open]'));await heading('Fuel tank access');await click('‹ Back');
    } else {

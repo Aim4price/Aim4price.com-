@@ -44,7 +44,7 @@
               "description": "Asset totals",
               "prompt": "How many active assets do I have, and what is my saved register value excluding VAT?",
               "tools_triggered": "list_assets",
-              "expected_behavior": "Use full summary counts and register value, respecting umbrella exclusions. State ZAR excluding VAT and saved-value basis."
+              "expected_behavior": "Use full summary counts and register value, respecting asset group exclusions. State ZAR excluding VAT and saved-value basis."
             },
             {
               "description": "Budget progress",

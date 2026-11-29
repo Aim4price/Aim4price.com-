@@ -44,12 +44,12 @@ export default function Fixture({searchParams}:{searchParams:{dealerView?:string
    groups.clear();await page.setViewport({width,height:1000});
    await page.goto(base+'/dealer-register-validation?dealerView=dealer&registerId=dealer-register',{waitUntil:'networkidle2',timeout:120000});
    for(const kind of ['dealer','client']){
-    await page.waitForSelector('[aria-label="Create an umbrella with '+(kind==='dealer'?'Dealer Stock':'Client Farm')+' tractor"]');
-    await page.click('[aria-label^="Create an umbrella with"]');
+    await page.waitForSelector('[aria-label="Group assets with '+(kind==='dealer'?'Dealer Stock':'Client Farm')+' tractor"]');
+    await page.click('[aria-label^="Group assets with"]');
     await page.click('input[name="umbrellaName"]',{clickCount:3});
     await page.keyboard.press('Backspace');
     await page.type('input[name="umbrellaName"]',kind+' umbrella');
-    await click('Next');await click('Next');await click('Create umbrella');
+    await click('Next');await click('Next');await click('Group assets');
     await page.waitForSelector('[aria-label="Edit '+kind+' umbrella"]');
     await page.click('[aria-label="Switch Asset Register"]');
     await page.waitForSelector('[aria-label="Search asset registers"]');
