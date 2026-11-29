@@ -43,6 +43,7 @@ export default async function AssetRegisterPage({
         <>
           <AnnualReviewNotice />
           <AssetRegisterClient
+            preferenceUserId={session.user.id}
             meterBusinessCredits={Boolean(profile.meteredBusiness)}
             dealerRegisterMode="dealer"
             registerManagementHref="/asset-registers"
@@ -57,6 +58,7 @@ export default async function AssetRegisterPage({
         <>
           <AnnualReviewNotice />
           <AssetRegisterClient
+            preferenceUserId={session.user.id}
             meterBusinessCredits={Boolean(profile.meteredBusiness)}
             dealerRegisterMode="client"
             registerManagementHref="/asset-registers"
@@ -76,6 +78,7 @@ export default async function AssetRegisterPage({
         <>
           <AnnualReviewNotice />
           <AssetRegisterClient
+            preferenceUserId={session.user.id}
             meterBusinessCredits={Boolean(profile.meteredBusiness)}
             dealerRegisterMode={dealerRegisterMode}
             registerManagementHref="/asset-registers"
@@ -95,7 +98,7 @@ export default async function AssetRegisterPage({
 
   return (
     <>
-      <AssetRegisterClient />
+      <AssetRegisterClient preferenceUserId={session.user.id} />
       <AssetRegisterOverview />
     </>
   );
