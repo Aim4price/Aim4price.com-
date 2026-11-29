@@ -60,7 +60,7 @@ export default function WorkspaceGrid({cards, role, userId, freeBusiness, screen
       )}
       <button type="button" className={styles.setting} aria-label="Customise workspace" aria-haspopup="dialog" onClick={() => { setShowInfo(false); setEditing(true); }}>Customise</button>
     </header>
-    {editing && <ShareDisclosureDialog title="Customise workspace" titleId="workspace-card-options" descriptionId="workspace-options-description"
+    {editing && <ShareDisclosureDialog className={styles.customiseDialog} title="Customise workspace" titleId="workspace-card-options" descriptionId="workspace-options-description"
       subheader={<div className={styles.subheader}>
         <p id="workspace-options-description">Choose which pages appear in your workspace.</p>
         <button type="button" className={styles.infoButton} aria-label="About workspace access"
@@ -75,11 +75,11 @@ export default function WorkspaceGrid({cards, role, userId, freeBusiness, screen
         {role === 'business'
           ? 'All businesses have access to these pages and features. Show the ones you use and hide the rest. You can change your choices at any time.'
           : 'Choose the pages you use most. You can show hidden cards again at any time.'}
+        {(freeBusiness || role === 'owner') && ' Hidden pages also disappear from Manage. Sign out stays available.'}
       </p>
-      <fieldset className={styles.fields}><legend>Show cards</legend>
-      {(freeBusiness || role === 'owner') && <p>Hiding a page here also hides it from Manage. Sign out is always available.</p>}
+      <fieldset className={styles.fields} aria-label="Workspace pages">
       <div className={styles.options} data-role={role}>{cards.map(card => <label key={card.key}>
-        <input type="checkbox" checked={!hidden.includes(card.key)} onChange={event => save(event.target.checked ? hidden.filter(key => key !== card.key) : [...hidden, card.key])}/><span>{card.label}</span>
+        <span>{card.label}</span><input type="checkbox" checked={!hidden.includes(card.key)} onChange={event => save(event.target.checked ? hidden.filter(key => key !== card.key) : [...hidden, card.key])}/>
       </label>)}</div>
       </fieldset>
       <footer className={styles.editorActions}>
