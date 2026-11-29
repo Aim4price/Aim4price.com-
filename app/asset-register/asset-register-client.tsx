@@ -1900,13 +1900,11 @@ function SearchIcon({ className }: IconProps) {
   );
 }
 
-function RefreshIcon({ className }: IconProps) {
+function GroupSquaresIcon({ className }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className} aria-hidden="true">
-      <path d="M20 11a8 8 0 0 0-14.7-4.3L4 8" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M4 4v4h4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M4 13a8 8 0 0 0 14.7 4.3L20 16" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M20 20v-4h-4" strokeLinecap="round" strokeLinejoin="round" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className} aria-hidden="true">
+      <rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" />
+      <rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" />
     </svg>
   );
 }
@@ -6507,6 +6505,8 @@ export default function AssetRegisterClient({
   const [copiedScanLinkAssetId, setCopiedScanLinkAssetId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: NoticeTone; message: string } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const refreshInFlight = useRef(false);
+  const [registerLoadError, setRegisterLoadError] = useState('');
   const [isRefreshingRegister, setIsRefreshingRegister] = useState(false);
   const [isSavingAsset, setIsSavingAsset] = useState(false);
   const [assetAutosaveState, setAssetAutosaveState] = useState<AssetAutosaveState>('idle');
@@ -7969,6 +7969,7 @@ export default function AssetRegisterClient({
     async function loadAssetRegister() {
       const requestVersion = ++registerRequestVersion.current;
       setIsLoading(true);
+      setRegisterLoadError('');
       setActiveRegister(null);
       setAssets([]);
       setAssetGroups([]);
@@ -8019,10 +8020,7 @@ export default function AssetRegisterClient({
       } catch (error) {
         if (!mounted || requestVersion !== registerRequestVersion.current) return;
 
-        setNotice({
-          tone: 'error',
-          message: error instanceof Error ? error.message : 'Failed to load your asset register.',
-        });
+        setRegisterLoadError(error instanceof Error ? error.message : 'Failed to load your asset register.');
       } finally {
         if (mounted && requestVersion === registerRequestVersion.current) {
           setIsLoading(false);
@@ -8054,16 +8052,22 @@ export default function AssetRegisterClient({
 
   const hasAutomaticValueUpdates = assets.some(asset => automaticValuationPending(asset.specsJson));
   useEffect(() => {
-    if (!hasAutomaticValueUpdates) return;
-    const timer = window.setInterval(() => {
+    if (desktopAccess) return; // The team workspace refreshes itself on return.
+    const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') void handleRefreshAssetRegister(true);
-    }, 5000);
-    return () => window.clearInterval(timer);
-  }, [hasAutomaticValueUpdates, activeRegisterId, isLoading, isRefreshingRegister]);
+    };
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    const timer = hasAutomaticValueUpdates ? window.setInterval(refreshWhenVisible, 5000) : undefined;
+    return () => {
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      window.clearInterval(timer);
+    };
+  }, [desktopAccess, hasAutomaticValueUpdates, activeRegister, activeRegisterId, isLoading]);
 
   async function handleRefreshAssetRegister(silent = false) {
     if (desktopAccess) { desktopAccess.onRefresh(); return; }
-    if (isLoading || isRefreshingRegister) return;
+    if (isLoading || refreshInFlight.current) return;
+    refreshInFlight.current = true;
 
     const requestVersion = ++registerRequestVersion.current;
     setIsRefreshingRegister(true);
@@ -8109,6 +8113,7 @@ export default function AssetRegisterClient({
         setAssetRegisters(assetsData.registers);
       }
 
+      setRegisterLoadError('');
       window.dispatchEvent(new Event('aim4price:asset-register-refreshed'));
       if (!silent) setNotice({
         tone: 'success',
@@ -8116,11 +8121,9 @@ export default function AssetRegisterClient({
       });
     } catch (error) {
       if (requestVersion !== registerRequestVersion.current) return;
-      if (!silent) setNotice({
-        tone: 'error',
-        message: error instanceof Error ? error.message : 'Failed to refresh your asset register.',
-      });
+      setRegisterLoadError(error instanceof Error ? error.message : 'Failed to refresh your asset register.');
     } finally {
+      refreshInFlight.current = false;
       setIsRefreshingRegister(false);
     }
   }
@@ -16654,7 +16657,7 @@ export default function AssetRegisterClient({
                 className={styles.searchInput}
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search by asset, brand, model or serial"
+                placeholder="Search by name, brand, model or serial"
                 aria-label="Search asset register"
               />
 
@@ -16672,7 +16675,7 @@ export default function AssetRegisterClient({
 
             <div className={styles.toolbarActions}>
               {displayAssetGroups.length > 0 && (
-                <div className={styles.vatToggleGroup} role="group" aria-label="Asset list view">
+                <div className={`${styles.vatToggleGroup} ${styles.toolbarViewSwitch}`} role="group" aria-label="Asset list view">
                   {(['grouped', 'individual'] as const).map((layout) => (
                     <button
                       key={layout}
@@ -16681,23 +16684,11 @@ export default function AssetRegisterClient({
                       className={`${styles.vatToggleButton} ${assetLayout === layout ? styles.vatToggleButtonActive : ''}`}
                       onClick={() => changeAssetLayout(layout)}
                     >
-                      {layout === 'grouped' ? 'Grouped' : 'Individual assets'}
+                      {layout === 'grouped' ? 'Grouped' : 'Individual'}
                     </button>
                   ))}
                 </div>
               )}
-              <button
-                type="button"
-                className={`${styles.secondaryButton} ${styles.toolbarRefreshButton}`}
-                aria-label="Refresh"
-                aria-busy={isRefreshingRegister}
-                data-tooltip="Refresh the register to show the latest asset updates."
-                data-tooltip-style="description"
-                onClick={() => void handleRefreshAssetRegister()}
-                disabled={isLoading || isRefreshingRegister}
-              >
-                <RefreshIcon className={`${styles.buttonIcon} ${isRefreshingRegister ? styles.toolbarRefreshIconActive : ''}`} />
-              </button>
 
               {canManageAssetGroups ? (
                 <button
@@ -16707,8 +16698,8 @@ export default function AssetRegisterClient({
                   data-tooltip-style="description"
                   onClick={openCreateAssetGroupManager}
                 >
-                  <UmbrellaIcon className={styles.buttonIcon} />
-                  <span>Group assets</span>
+                  <GroupSquaresIcon className={styles.buttonIcon} />
+                  <span>Create group</span>
                 </button>
               ) : null}
 
@@ -16721,11 +16712,19 @@ export default function AssetRegisterClient({
                   data-tooltip-style="description"
                 >
                   <PlusIcon className={styles.buttonIcon} />
-                  <span>Add Assets</span>
+                  <span>Add assets</span>
                 </button>
               ) : null}
             </div>
           </div>
+
+          {registerLoadError && (
+            <div className={`${styles.notice} ${styles.noticeError} ${styles.registerRetryNotice}`} role="alert">
+              <span>{registerLoadError}</span>
+              <button type="button" className={styles.secondaryButton} disabled={isLoading || isRefreshingRegister}
+                onClick={() => void handleRefreshAssetRegister(true)}>Retry</button>
+            </div>
+          )}
 
           {!isLoading && canAddAssetsToActiveRegister ? <AssetRegisterGuide onAdd={openAddAssetChoiceModal} /> : null}
 
