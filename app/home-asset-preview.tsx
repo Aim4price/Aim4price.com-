@@ -236,7 +236,6 @@ function RegisterIcon({ name }: { name: string }) {
     filter: <><path d="M4 6h16M7 12h10M10 18h4"/><circle cx="8" cy="6" r="1"/><circle cx="15" cy="12" r="1"/></>,
     download: <path d="M12 3v12m-4-4 4 4 4-4M5 17v4h14v-4"/>,
     transfer: <path d="M5 7h14l-4-4M19 17H5l4 4M19 7l-4 4M5 17l4-4"/>,
-    umbrella: <><path d="M3 12a9 9 0 0 1 18 0c-3-3-6 0-9 0s-6-3-9 0ZM12 3v15a3 3 0 0 0 6 0M8 11c0-5 1-8 4-8s4 3 4 8"/></>,
     overview: <><path d="M4 4h14M4 9h10M4 14h7"/><rect x="2" y="2" width="19" height="20" rx="4"/><circle cx="16" cy="16" r="2"/></>,
     assets: <><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></>,
     search: <><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></>,
@@ -302,13 +301,13 @@ function RegisterPreview() {
           </div>
           <section className={styles.registerPreviewGroup}>
             <header>
-              <div className={styles.registerGroupIdentity}><i><RegisterIcon name="umbrella"/></i><div><strong>Vehicles</strong><small>2 grouped assets · Every asset counted</small></div></div>
+              <div className={styles.registerGroupIdentity}><i><RegisterIcon name="groups"/></i><div><strong>Vehicles</strong><small>2 grouped assets · Every asset counted</small></div></div>
               <div className={styles.registerGroupAside}><strong>Combined value R 359 550</strong><small>Excl. VAT</small><RegisterActions expanded/></div>
             </header>
             <div className={styles.registerPreviewAssets}>
               {assets.map((asset, index) => (
                 <article key={index} className={styles.registerPreviewRow}>
-                  <div className={styles.registerRowFlags} aria-hidden="true"><span><RegisterIcon name="flag"/></span><span><RegisterIcon name="transfer"/></span><span><RegisterIcon name="umbrella"/></span></div>
+                  <div className={styles.registerRowFlags} aria-hidden="true"><span><RegisterIcon name="flag"/></span><span><RegisterIcon name="transfer"/></span><span><RegisterIcon name="groups"/></span></div>
                   <div className={styles.registerRowIdentity}><h3>{asset.name}</h3><p>Year Model: {asset.year} · Usage: {asset.usage} · Condition: Good</p><strong>Aim4price value</strong><small>Updated {asset.updated}</small></div>
                   <div className={styles.registerRowAside}><strong>{asset.value}</strong><small>Excl. VAT</small><RegisterActions/></div>
                   <span className={styles.registerRowChevron} aria-hidden="true">›</span>
