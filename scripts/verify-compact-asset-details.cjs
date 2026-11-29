@@ -96,7 +96,7 @@ async function click(page, text) {
           id: 'manual-' + i, url: '/manual-' + i + '.pdf', fileName: 'Manual ' + (i + 1) + '.pdf',
         }));
       }
-      const sections=['identity','classification',...(kind==='stock'?[]:['condition']),'values','notes'];
+      const sections=['identity',...(kind==='stock'?[]:['condition']),'values','notes','classification'];
       await page.setViewport({width,height:width===1536?696:width===1366?768:width===1920?870:900,deviceScaleFactor:width===1536?1.25:1});
       await page.goto('http://localhost:3036/compact-details-validation?registerId=farm',{waitUntil:'networkidle2',timeout:120000});
       await page.waitForSelector('#asset-card-1 [data-tooltip="Manage asset"]');
@@ -171,7 +171,7 @@ async function click(page, text) {
         await page.screenshot({path:path.join(output,section+'-'+kind+'-'+width+'.png')});
         assert(fits.horizontal<=2 && fits.overflow<=2 && fits.bottom<=fits.height+2,'Details fit '+section+' '+width+' '+JSON.stringify(fits));
         assert.equal(await page.$eval('html',e=>getComputedStyle(e).overflowY),'hidden','No page scrollbar behind the modal');
-        if(section!=='notes')await click(page,'Next');
+        if(section!==sections.at(-1))await click(page,'Next');
       }
       for(const section of sections.slice(0,-1).reverse()){await click(page,'Back');await page.waitForSelector(`[data-details-page="${section}"]`);}
       }
