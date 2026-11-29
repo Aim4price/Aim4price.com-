@@ -3562,7 +3562,7 @@ export default function LeadsClient({
                 <button type="button" className={sharedStyles.toggle} onClick={() => void openLead(lead)}>Open</button>}
             </div>
           </div>
-        ) : (<LeadCardSummary headerClassName={''} identityClassName={`${''} ${isTrackingRequest ? styles.trackingLeadIdentity : ''}`} identity={isLeadOpen ? null : <>
+        ) : standalone === 'asset' ? null : (<LeadCardSummary headerClassName={''} identityClassName={`${''} ${isTrackingRequest ? styles.trackingLeadIdentity : ''}`} identity={isLeadOpen ? null : <>
               <div className={styles.leadCardTitleRow}>
                 <h3>{assetTitle(lead)}</h3>
               </div>
@@ -3592,9 +3592,7 @@ export default function LeadsClient({
                     : ''
                 }`}
               >
-                {standalone === 'asset' ? (
-                  <button type="button" className={assetStyles.secondaryButton} onClick={() => setDeleteLeadTarget(lead)}>Remove</button>
-                ) : isTrackingRequest ? (
+                {isTrackingRequest ? (
                   <SharedAssetControls open={isLeadOpen} workspace={useDealerWorkspaceStyles}
                     onRemove={() => setDeleteLeadTarget(lead)}
                     onTracking={lead.maintenanceAccess?.hasMaintenanceRecords ? () => openTracking(lead) : undefined}
@@ -3733,7 +3731,7 @@ export default function LeadsClient({
         ) : null}
 
         {standalone ? <section className={assetStyles.registerPanel}>
-          <a href="/leads" className={assetStyles.secondaryButton}>Back to Shared Assets</a>
+          {standalone === 'group' && <a href="/leads" className={assetStyles.secondaryButton}>Back to Shared Assets</a>}
           {standalone === 'group' && <h1>{receivedUmbrella(initialLeads[0])?.name}</h1>}
           <div className={styles.leadStack}>{initialLeads.slice().sort((a,b) =>
             (receivedUmbrella(a)?.position ?? 0) - (receivedUmbrella(b)?.position ?? 0)
