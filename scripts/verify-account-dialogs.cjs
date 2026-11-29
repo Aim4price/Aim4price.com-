@@ -26,8 +26,6 @@ async function main(){
     await page.setRequestInterception(true);
     page.on('request',r=>{
       const u=new URL(r.url());
-      if(r.isNavigationRequest() && u.pathname==='/leads' && u.searchParams.get('asset')==='fixture-lead')
-        return r.respond({status:302, headers:{location:'/account-dialog-validation?view=lead-detail'}});
       if(!u.pathname.startsWith('/api/'))return r.continue();
       // The native shell renews its session on mount. Stub that lifecycle call
       // separately; every business-data mutation must still fail this check.
@@ -177,7 +175,19 @@ async function main(){
       await page.$eval('[aria-label="Shared asset summary"] button:nth-child(3)', button => button.click());
       const openLink = 'a[href="/leads?asset=fixture-lead"]';
       assert.equal(await page.$eval(openLink, link => link.textContent.trim()), 'Open');
-      await Promise.all([page.waitForNavigation(), page.click(openLink)]);
+      // Direct the verified destination to the isolated detail fixture in the new tab.
+      const inboxUrl = page.url();
+      const detailUrl = inboxUrl.replace('view=leads', 'view=lead-detail');
+      await page.$eval(openLink, (link, url) => { link.href = url; }, detailUrl);
+      const [target] = await Promise.all([
+        browser.waitForTarget(target => target.url() === detailUrl && target.opener() === page.target()),
+        page.click(openLink),
+      ]);
+      const detailTab = await target.page();
+      assert.equal(await detailTab.evaluate(() => window.opener === null), true);
+      assert.equal(page.url(), inboxUrl);
+      await detailTab.close();
+      await page.goto(detailUrl, {waitUntil:'networkidle0'});
       await page.waitForSelector('[class*="expandedLeadHeader"]');
       assert.equal(await page.$eval('[aria-controls^="lead-details-"]',button=>button.getAttribute('aria-expanded')),'false','Lead details start collapsed');
       assert.equal(await page.$eval('[id^="lead-details-"]',panel=>panel.hidden),true);
