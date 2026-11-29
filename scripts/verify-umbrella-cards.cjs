@@ -39,16 +39,16 @@ async function check(browser, url) {
     // Smooth root scrolling can move a target between Puppeteer's hit test
     // and pointer dispatch, especially on slower CI runners.
     await page.addStyleTag({content:'html { scroll-behavior: auto !important; }'});
-    const layout = '[role="group"][aria-label="Asset list view"]';
-    await click(layout+' button:last-child');
+    const viewSwitch = '[role="group"][aria-label="Asset list view"]';
+    await click(viewSwitch+' button:last-child');
     await page.waitForSelector('#asset-card-member');
     assert.equal(await page.$('[data-asset-group-id="umbrella"]'), null);
     for (const {id} of assets) assert.equal((await page.$('#asset-card-'+id)).length, 1);
     assert.ok(await page.$('#asset-card-member [data-tooltip="Manage asset group"]'));
     await page.reload({waitUntil:'networkidle2'});
     await page.waitForSelector('#asset-card-member');
-    assert.equal(await page.$eval(layout+' button:last-child', el=>el.getAttribute('aria-pressed')), 'true');
-    await click(layout+' button:first-child');
+    assert.equal(await page.$eval(viewSwitch+' button:last-child', el=>el.getAttribute('aria-pressed')), 'true');
+    await click(viewSwitch+' button:first-child');
     await page.waitForSelector('[data-asset-group-id="umbrella"]');
     assert.equal(await page.$('#asset-card-member'), null);
     await page.$eval('[data-asset-group-id="umbrella"]',e=>e.scrollIntoView({block:'start'}));
