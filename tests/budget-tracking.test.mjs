@@ -12,7 +12,7 @@ function load(path, dependencies = {}) {
  return module.exports;
 }
 const tracking = load('lib/budget-tracking.ts');
-const reports = load('lib/budget-tracking-report.ts', { './cost-categories': load('lib/cost-categories.ts'), './budget-tracking': tracking, './report-theme': { REPORT_THEME_CSS: '' } });
+const reports = load('lib/budget-tracking-report.ts', { './cost-categories': load('lib/cost-categories.ts'), './budget-tracking': tracking, './report-theme': load('lib/report-theme.ts') });
 const base = { id:'one', assetId:'tractor', assetTitle:'Tractor', period:'monthly',periodLabel:'September 2026',periodKey:'2026-09',amount:1000,spent:500,remaining:500,overBy:0,percentUsed:50,warningPercent:80,includeFuelSlipCosts:false,status:'on_track' };
 const warning = { ...base, id:'two',assetId:null, assetTitle:'All saved assets',status:'warning',spent:850,remaining:150,percentUsed:85 };
 const over = { ...base,id:'three',period:'annual',status:'over_budget',spent:1250,remaining:0,overBy:250,percentUsed:125 };
@@ -62,6 +62,13 @@ test('export propagates authorization errors and exports only authorized matchin
  const html = await (await route.GET(request)).text();
  assert.match(html,/Tractor &lt;A&gt;/);
  assert.doesNotMatch(html,/All saved assets/);
+ assert.match(html, /Save PDF \/ Print/);
+ assert.match(html, /data-report-pdf href="[^"]*format=pdf&amp;budgetId=fleet"/);
+ request.nextUrl.search = '?format=html&period=monthly&status=attention&recurring=false';
+ const filtered = await (await route.GET(request)).text();
+ assert.match(filtered, /All saved assets/);
+ assert.doesNotMatch(filtered, /Delivery Fleet/);
+ assert.match(filtered, /format=pdf&amp;period=monthly&amp;status=attention&amp;recurring=false/);
  request.nextUrl.searchParams.set('budgetId','unavailable');
  assert.equal((await route.GET(request)).status,404);
 });

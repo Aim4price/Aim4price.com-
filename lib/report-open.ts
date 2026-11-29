@@ -89,15 +89,18 @@ export function openCanonicalReportUrl(url: string, preparedWindow?: Window, bod
       reportWindow.document.open();
       reportWindow.document.write(html);
       reportWindow.document.close();
-      // Embedded Excel links must retain the originating session as well.
+      // File downloads in the preview use the originating session as well.
       reportWindow.document.addEventListener('click', (event) => {
         const anchor = (event.target as Element | null)?.closest?.('a');
         if (!anchor) return;
         const href = new URL(anchor.href, window.location.href);
-        if (href.origin !== window.location.origin || !href.pathname.startsWith('/api/') || href.searchParams.get('format') !== 'xlsx') return;
+        if (href.origin !== window.location.origin || !href.pathname.startsWith('/api/')) return;
+        const pdf = anchor.hasAttribute('data-report-pdf') && href.searchParams.get('format') === 'pdf';
+        if (!pdf && href.searchParams.get('format') !== 'xlsx') return;
         event.preventDefault();
-        void downloadCanonicalReportFile(href.href).catch((error) => {
-          reportWindow.alert(error instanceof Error ? error.message : 'Unable to download the spreadsheet.');
+        const download = pdf ? downloadCanonicalReportPdf : downloadCanonicalReportFile;
+        void download(href.href).catch((error) => {
+          reportWindow.alert(error instanceof Error ? error.message : 'Unable to download the report.');
         });
       });
     } catch (error) {

@@ -1,6 +1,6 @@
 import { categorySummary } from './cost-categories';
 import { availableBudget, budgetStatusLabel, budgetUsageLabel, type TrackedBudget } from './budget-tracking';
-import { REPORT_THEME_CSS } from './report-theme';
+import { REPORT_THEME_CSS, REPORT_TOOLBAR_CSS } from './report-theme';
 import type { XlsxSheet } from './simple-xlsx';
 const escape = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const money = (value: number) => `R ${value.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -16,16 +16,59 @@ function recurringSection(budget: TrackedBudget, override?: boolean) {
   return `<section><h3>Expected recurring costs</h3><p>${money(budget.expected ?? 0)} scheduled · ${money(availableBudget(budget, true))} available after recurring costs</p>
     ${lines.length ? '<ul>' + lines.join('') + '</ul>' : '<p>No recurring costs scheduled for ' + escape(budget.periodLabel) + '.</p>'}</section>`;
 }
-export function buildBudgetReportHtml(budgets: TrackedBudget[], generated: string, recurringOverride?: boolean) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Budget Tracking Report</title><style>
-  @page { size: A4; margin: 12mm; } * { box-sizing: border-box; } body { margin: 0; font: 13px/1.5 Arial,sans-serif; }
-  main { background: white; padding: 24px; } header { border-bottom: 2px solid #197454; margin-bottom: 22px; padding-bottom: 18px; } h1 { font-size: 27px; margin: 6px 0; } h2 { font-size: 18px; margin: 0; } p { margin: 8px 0; color: #60756d; }
-  article { break-inside: avoid; border: 1px solid #b9d0c5; border-radius: 10px; padding: 18px; margin: 16px 0; } dl { display: flex; gap: 28px; } dl div { flex: 1; } dt { color: #60756d; } dd { margin: 4px 0; font-weight: bold; font-size: 19px; }
-  .track { height: 9px; background: #e6eeea; border-radius: 8px; overflow: hidden; } .fill { height: 100%; background: #197454; } .warning { background: #a76b12; } .over_budget { background: #b44242; }
-  footer { font-size: 11px; color: #60756d; } ${REPORT_THEME_CSS}
-  </style></head><body><main class="reportPage"><header><strong>Aim4price</strong><h1>Budget Tracking Report</h1><p>${budgets.length} ${budgets.length === 1 ? 'budget' : 'budgets'} · Generated ${escape(generated)}</p></header>
-  ${budgets.map(b => `<article><h2>${escape(b.assetTitle)}</h2><p>${b.period === 'monthly' ? 'Monthly' : 'Annual'} · ${escape(b.periodLabel)} · ${b.includeVat === false ? 'Excl.' : 'Incl.'} VAT · ${escape(categorySummary(b.categories))} · ${escape(budgetStatusLabel(b))}</p><dl><div><dt>Recorded spending</dt><dd>${money(b.spent)}</dd></div><div><dt>Budget</dt><dd>${money(b.amount)}</dd></div><div><dt>${b.overBy > 0 ? 'Over budget' : 'Remaining'}</dt><dd>${money(b.overBy > 0 ? b.overBy : b.remaining)}</dd></div></dl><div class="track"><div class="fill ${escape(b.status)}" style="width:${Math.max(0,Math.min(100,b.percentUsed))}%"></div></div><p>${escape(budgetUsageLabel(b.percentUsed))} · Alert at ${b.warningPercent}% · Fuel ${b.includeFuelSlipCosts ? 'included' : 'excluded'}</p>${b.members?.length ? '<section><h3>Group assets</h3><ul>' + b.members.map(member => `<li>${escape(member.title)} · ${money(member.spent)}</li>`).join('') + '</ul></section>' : ''}${recurringSection(b, recurringOverride)}</article>`).join('')}
-  <footer>Current budget periods. Actual spending comes from Cost Ledger records dated within each period. Budgets may overlap; their totals should not be added together.</footer></main></body></html>`;
+function budgetSection(b: TrackedBudget, recurringOverride?: boolean) {
+  const members = b.members ?? [];
+  const metadata = [b.period === 'monthly' ? 'Monthly' : 'Annual', b.periodLabel,
+    b.includeVat === false ? 'Excl. VAT' : 'Incl. VAT', categorySummary(b.categories)].join(' · ');
+  return `<article class="assetReportSection">
+    <header class="budgetHeading"><h2>${escape(b.assetTitle)}</h2><strong>${escape(budgetStatusLabel(b))}</strong></header>
+    <p>${escape(metadata)}</p>
+    <dl><div><dt>Recorded spending</dt><dd>${money(b.spent)}</dd></div><div><dt>Budget</dt><dd>${money(b.amount)}</dd></div>
+    <div><dt>${b.overBy > 0 ? 'Over budget' : 'Remaining'}</dt><dd>${money(b.overBy > 0 ? b.overBy : b.remaining)}</dd></div></dl>
+    <div class="track"><div class="fill ${escape(b.status)}" style="width:${Math.max(0, Math.min(100, b.percentUsed))}%"></div></div>
+    <p>${escape(budgetUsageLabel(b.percentUsed))} · Alert at ${b.warningPercent}% · Fuel ${b.includeFuelSlipCosts ? 'included' : 'excluded'}</p>
+    ${members.length ? `<section><h3>Group assets</h3><table class="assetReportTable"><thead><tr><th>Asset</th><th>Recorded spending</th></tr></thead><tbody>
+      ${members.map(member => `<tr><td>${escape(member.title)}</td><td>${money(member.spent)}</td></tr>`).join('')}
+      </tbody></table></section>` : ''}
+    ${recurringSection(b, recurringOverride)}</article>`;
+}
+
+export function buildBudgetReportHtml(budgets: TrackedBudget[], generated: string, recurringOverride?: boolean, pdfUrl?: string) {
+  const title = 'Budget Tracking Report';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}</title><style>
+  @page { size: A4; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.45 "Montserrat","Segoe UI",Arial,sans-serif; }
+  .assetReportPage { width: min(100%, 210mm); margin: 18px auto; padding: 11mm; background: white; }
+  .assetReportHeader,.budgetHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .assetReportHeader { padding-bottom: 12px; border-bottom: 2px solid var(--brand); }
+  .assetReportHeader span,p,dt { color: var(--muted); }
+  .assetReportOverview { padding: 18px; margin: 16px 0; background: var(--brand-soft); }
+  h1,h2,h3,p,dl { margin: 0; }
+  h1 { font-size: 24px; } h2 { font-size: 18px; } h3 { font-size: 14px; margin: 14px 0 5px; }
+  .assetReportSection { border: 1px solid var(--line-strong); padding: 15px; margin: 12px 0; overflow-wrap: anywhere; }
+  .budgetHeading strong { color: var(--brand); } p { margin: 5px 0; }
+  dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 12px 0; background: var(--brand-wash); padding: 10px; }
+  dd { margin: 3px 0 0; font-size: 17px; font-weight: 700; }
+  .track { height: 7px; background: var(--line); border-radius: 6px; overflow: hidden; }
+  .fill { height: 100%; background: var(--brand-secondary); } .warning { background: #a76b12; } .over_budget { background: #b44242; }
+  table { width: 100%; border-collapse: collapse; } th,td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+  th:last-child,td:last-child { text-align: right; } li { break-inside: avoid; }
+  h2,h3,dl,.budgetHeading { break-inside: avoid; } h3,.budgetHeading { break-after: avoid; }
+  footer { border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+  @media screen and (max-width: 600px) { .assetReportPage { padding: 16px; } dl { grid-template-columns: 1fr; } }
+  ${REPORT_TOOLBAR_CSS}
+  ${REPORT_THEME_CSS}
+  </style></head><body>
+  <nav class="assetReportScreenBar" aria-label="Report actions"><strong class="assetReportScreenText">${title}</strong>
+    <div class="assetReportScreenActions"><button type="button" class="assetReportButton" onclick="window.close()">Close</button>
+    <button type="button" class="assetReportButton" onclick="window.print()">Save PDF / Print</button>
+    ${pdfUrl ? `<a class="assetReportButton assetReportButtonPrimary" data-report-pdf href="${escape(pdfUrl)}">Download PDF</a>` : ''}</div></nav>
+  <main class="assetReportPage"><header class="assetReportHeader"><strong>Aim4price</strong><span>Generated ${escape(generated)}</span></header>
+  <section class="assetReportOverview"><h1 class="assetReportTitle">${title}</h1><p>${budgets.length} ${budgets.length === 1 ? 'budget' : 'budgets'}</p></section>
+  ${budgets.map(b => budgetSection(b, recurringOverride)).join('')}
+  <footer class="assetReportFooter">Actual spending comes from Cost Ledger records dated within each budget period. Budgets may overlap.</footer></main></body></html>`;
 }
 export function buildBudgetWorkbook(budgets: TrackedBudget[], generated: string, recurringOverride?: boolean): XlsxSheet[] {
   const included = budgets.filter(budget => includeForecast(budget, recurringOverride));
