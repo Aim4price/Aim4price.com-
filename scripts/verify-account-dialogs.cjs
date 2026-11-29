@@ -25,7 +25,10 @@ async function main(){
     page.on('pageerror',e=>errors.push(e.message));
     await page.setRequestInterception(true);
     page.on('request',r=>{
-      const u=new URL(r.url());if(!u.pathname.startsWith('/api/'))return r.continue();
+      const u=new URL(r.url());
+      if(r.isNavigationRequest() && u.pathname==='/leads' && u.searchParams.get('asset')==='fixture-lead')
+        return r.respond({status:302, headers:{location:'/account-dialog-validation?view=lead-detail'}});
+      if(!u.pathname.startsWith('/api/'))return r.continue();
       // The native shell renews its session on mount. Stub that lifecycle call
       // separately; every business-data mutation must still fail this check.
       if(u.pathname==='/api/owner-app/session')return r.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true})});
@@ -172,7 +175,9 @@ async function main(){
       await page.waitForFunction(() => document.querySelector('[aria-label="Shared asset summary"] button:nth-child(2)')?.getAttribute('aria-pressed') === 'true');
       assert.equal(await page.$$eval('[class*="leadStack"] article:has(h3)', cards => cards.length), summary[1].count);
       await page.$eval('[aria-label="Shared asset summary"] button:nth-child(3)', button => button.click());
-      await clickText('Open');
+      const openLink = 'a[href="/leads?asset=fixture-lead"]';
+      assert.equal(await page.$eval(openLink, link => link.textContent.trim()), 'Open');
+      await Promise.all([page.waitForNavigation(), page.click(openLink)]);
       await page.waitForSelector('[class*="expandedLeadHeader"]');
       assert.equal(await page.$eval('[aria-controls^="lead-details-"]',button=>button.getAttribute('aria-expanded')),'false','Lead details start collapsed');
       assert.equal(await page.$eval('[id^="lead-details-"]',panel=>panel.hidden),true);
