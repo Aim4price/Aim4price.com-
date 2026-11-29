@@ -63,6 +63,7 @@ export default async function DealerInventoryPage({
         </Link>
       </header>
       <AssetRegisterClient
+            preferenceUserId={session.user.id}
             meterBusinessCredits={Boolean(access.profile.meteredBusiness)}
         showAppHeader={false}
         registerManagementHref="/dealer/inventory/registers"
