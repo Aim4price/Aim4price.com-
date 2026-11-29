@@ -35,7 +35,7 @@ export const dynamic = 'force-dynamic';
 
 type AccountProfileResult = Awaited<ReturnType<typeof getAccountProfile>>;
 
-type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable';
+type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'paid';
 
 type SheetDefinition = {
   name: string;
@@ -112,7 +112,6 @@ const AIM4PRICE_REPORT_EMAIL = 'aim4price@gmail.com';
 const VAT_RATE = 0.15;
 const VAT_MULTIPLIER = 1 + VAT_RATE;
 const PROPERTY_ASSET_LABEL = 'Property / Land / Building';
-const PROPERTY_YEAR_LABEL = 'Year';
 const PROPERTY_SIZE_SPEC_KEYS = ['propertySize', 'property_size', 'size', 'sizeText', 'size_text'] as const;
 
 const EXPORT_DETAILS_SECTION_ROW = 5;
@@ -310,6 +309,7 @@ function normalizeAssetStatusChoice(value: unknown, fallback: AssetStatusChoice 
 }
 
 function statusCellForChoice(status: AssetStatusChoice, positiveLabel: string, negativeLabel: string): XlsxCellValue {
+  if (status === 'paid') return textCell('Paid off');
   const normalized = normalizeAssetStatusChoice(status);
   const value = normalized === 'yes'
     ? positiveLabel
@@ -355,6 +355,8 @@ function propertySizeDisplay(item: AssetRegisterItem): string {
 function readFinanceStatusChoice(item: AssetRegisterItem): AssetStatusChoice {
   const specs = isPlainRecord(item.specsJson) ? item.specsJson : {};
 
+  const stored = String(specs.financeStatus ?? specs.finance_status ?? specs.financedStatus ?? specs.financed_status ?? '');
+  if (['paid','paid_off','settled','settled_in_full','fully_paid'].includes(stored)) return 'paid';
   return normalizeAssetStatusChoice(
     specs.financeStatus ?? specs.finance_status ?? specs.financedStatus ?? specs.financed_status,
     item.isFinanced ? 'yes' : 'no',
@@ -475,7 +477,7 @@ function kindLabel(asset: AssetRegisterItem): string {
   if (asset.equipmentFamilyLabel) return asset.equipmentFamilyLabel;
   if (asset.kind === 'tractor') return 'Tractor';
   if (asset.kind === 'stock') return 'Stock';
-  if (asset.kind === 'equipment' || Boolean(asset.brandName && asset.modelName && asset.yearModel)) return 'Equipment';
+  if (asset.kind === 'equipment') return 'Equipment';
   if (asset.kind === 'property') return PROPERTY_ASSET_LABEL;
   if (asset.kind === 'vehicle') return 'Vehicle';
   if (asset.kind === 'boat') return 'Boat';
@@ -1546,6 +1548,7 @@ function usagePdfLabel(item: AssetRegisterItem): string {
 }
 
 function statusPdfLabel(status: AssetStatusChoice, positiveLabel: string, negativeLabel: string): string {
+  if (status === 'paid') return 'Paid off';
   const normalized = normalizeAssetStatusChoice(status);
 
   if (normalized === 'yes') return positiveLabel;

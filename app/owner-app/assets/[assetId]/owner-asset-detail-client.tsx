@@ -14,7 +14,7 @@ import DealerMaintenanceAccessSettings from '../../../../components/DealerMainte
 import GroupedCurrencyInput, { parseCurrencyInput } from '../../../../components/GroupedCurrencyInput';
 import { assetFieldRules } from '../../../../lib/asset-field-rules';
 import AssetContextFields, { readContextAnswers } from '../../../../components/asset-register/AssetContextFields';
-import { normalizePropertyAssetSubtype, PROPERTY_ASSET_SUBTYPES, GENERAL_ASSET_CATEGORIES, STOCK_ASSET_SUBTYPES } from '../../../../lib/general-asset-catalogue';
+import MobileClassificationFields, {subtypeKey,readClassification} from '../../../../components/asset-register/MobileClassificationFields';
 import { saleabilityBasis, type SavedSaleability } from '../../../../lib/asset-saleability';
 import SaleabilityModal from '../../../../components/SaleabilityModal';
 import { formatResolvedAssetUsage, resolveAssetUsage, type AssetUsageMetric } from '../../../../lib/asset-usage';
@@ -233,6 +233,7 @@ function conditionLabel(value: string) {
 }
 
 function buildOwnerValuationReportPayload(asset: Asset, ownerContext: OwnerContext | null): AssetSheetPayload {
+  const rules = assetFieldRules(asset.kind,asset.specsJson);
   const usage = formatResolvedAssetUsage(resolveAssetUsage({
     kind: asset.kind,
     hours: asset.hours,
@@ -264,17 +265,17 @@ function buildOwnerValuationReportPayload(asset: Asset, ownerContext: OwnerConte
     photoUrls: asset.photos,
     facts: [
       { label: 'Category', value: asset.kind === 'property' ? 'Property / Buildings' : asset.kind },
-      { label: 'Brand', value: asset.brandName || '—' },
-      { label: 'Model', value: asset.modelName || asset.typedModelName || '—' },
-      { label: 'Year', value: asset.yearModel ? String(asset.yearModel) : '—' },
-      { label: 'Usage', value: usage },
-      { label: 'Condition', value: conditionLabel(asset.condition) },
-      { label: 'Replacement Price', value: asset.replacementPriceExVat ? `${money(asset.replacementPriceExVat)} excl. VAT` : 'Not saved' },
-      { label: 'Serial Number', value: asset.serialNumber || '—' },
+      ...(rules.serial ? [{ label: 'Brand', value: asset.brandName || '—' }] : []),
+      ...(rules.serial ? [{ label: 'Model', value: asset.modelName || asset.typedModelName || '—' }] : []),
+      ...(rules.year ? [{ label: rules.yearLabel, value: asset.yearModel ? String(asset.yearModel) : '—' }] : []),
+      ...(rules.usage ? [{ label: 'Usage', value: usage }] : []),
+      ...(rules.condition ? [{ label: 'Condition', value: conditionLabel(asset.condition) }] : []),
+      ...(rules.replacement ? [{ label: rules.replacementLabel, value: asset.replacementPriceExVat ? `${money(asset.replacementPriceExVat)} excl. VAT` : 'Not saved' }] : []),
+      ...(rules.serial ? [{ label: 'Serial Number', value: asset.serialNumber || '—' }] : []),
       { label: 'Insured', value: statusVisual(statusValue(asset, 'insurance')).title },
       { label: 'Insured Value', value: asset.insuredValueExVat ? `${money(asset.insuredValueExVat)} excl. VAT` : 'Not saved' },
       { label: 'Financed', value: statusVisual(statusValue(asset, 'finance')).title },
-      { label: 'Licensed', value: statusVisual(statusValue(asset, 'license')).title },
+      ...(rules.licensed ? [{ label: 'Licensed', value: statusVisual(statusValue(asset, 'license')).title }] : []),
       { label: 'Documents', value: asset.documents.length ? `${asset.documents.length} saved` : 'None' },
       { label: 'Last Updated', value: dateOnly(asset.updatedAtIso) },
     ],
@@ -1473,12 +1474,8 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
           <label className={`${styles.field} ${styles.fieldFull}`}><span>Asset name</span><input value={draft.title} onChange={(event) => update('title', event.target.value)} /></label>
           {isOwner ? <label className={styles.field}><span>Register</span><select value={draft.registerId ?? ''} onChange={(event) => update('registerId', event.target.value)}>{registers.map((register) => <option key={register.id} value={register.id}>{register.businessName}</option>)}</select></label> : null}
           {isOwner ? <label className={styles.field}><span>Asset type</span><select value={draft.kind} onChange={(event) => update('kind', event.target.value)}><option value="tractor">Tractor</option><option value="equipment">Equipment</option><option value="vehicle">Vehicle</option><option value="boat">Boat</option><option value="property">Property / Land / Building</option><option value="tools">Tools</option><option value="stock">Stock</option><option value="manual">Furniture, appliances &amp; electronics</option><option value="other">Other</option></select></label> : null}
-          {isOwner && ['property','stock','manual'].includes(draft.kind) && (() => {
-            const key = draft.kind === 'property' ? 'propertyAssetSubtype' : draft.kind === 'stock' ? 'stockAssetSubtype' : 'generalAssetCategory';
-            const options = draft.kind === 'property' ? PROPERTY_ASSET_SUBTYPES : draft.kind === 'stock' ? STOCK_ASSET_SUBTYPES : GENERAL_ASSET_CATEGORIES;
-            return <label className={styles.field}><span>Asset subtype</span><select value={draft.kind === 'property' ? normalizePropertyAssetSubtype(extra(key,'property_asset_subtype')) : extra(key)} onChange={event=>updateSpec(key,event.target.value)}><option value="">Choose type</option>{options.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>;
-          })()}
-          {isOwner && <AssetContextFields kind={draft.kind} subtype={extra('stockAssetSubtype') || extra('generalAssetCategory') || extra('propertyAssetSubtype')} answers={readContextAnswers(draft.specsJson.contextAnswers)} className={styles.field} onChange={answers=>updateSpec('contextAnswers',answers)} />}
+          {isOwner && <MobileClassificationFields kind={draft.kind} specs={draft.specsJson} className={styles.field} onChange={updateSpec} />}
+          {isOwner && <AssetContextFields kind={draft.kind} subtype={readClassification(draft.specsJson,subtypeKey(draft.kind))} answers={readContextAnswers(draft.specsJson.contextAnswers)} className={styles.field} onChange={answers=>updateSpec('contextAnswers',answers)} />}
           {rules.serial && (<label className={styles.field}><span>Make</span><input value={draft.brandName} onChange={(event) => update('brandName', event.target.value)} /></label>)}
           {rules.serial && (<label className={styles.field}><span>Model</span><input value={draft.modelName} onChange={(event) => update('modelName', event.target.value)} /></label>)}
           {rules.year && (<label className={styles.field}><span>{rules.yearLabel}</span><input inputMode="numeric" value={draft.yearModel ?? ''} onChange={(event) => update('yearModel', event.target.value ? Number(event.target.value) : null)} /></label>)}
@@ -1487,7 +1484,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
           {rules.usage && (isOwner ? <label className={styles.field}><span>Usage type</span><select value={usageMetric} onChange={(event) => updateUsageMetric(event.target.value as AssetUsageMetric)}><option value="hours">Hours</option><option value="km">Kilometres</option><option value="percentage">% worked</option><option value="not_applicable">Not applicable</option></select></label> : null)}
           {rules.usage && (!isOwner ? <label className={styles.field}><span>Current usage</span><input value={usageText} disabled readOnly /></label> : usageMetric === 'percentage' ? <label className={styles.field}><span>Percentage worked</span><input inputMode="decimal" value={draft.lifeWorkedPercent ?? ''} onChange={(event) => update('lifeWorkedPercent', event.target.value ? Number(event.target.value) : null)} /></label> : usageMetric === 'not_applicable' ? <label className={styles.field}><span>Current usage</span><input value="Not applicable" disabled readOnly /></label> : <label className={styles.field}><span>Current usage</span><input inputMode="decimal" disabled={!isOwner} value={draft.hours ?? ''} onChange={(event) => update('hours', event.target.value ? Number(event.target.value) : null)} /></label>)}
           {isOwner ? <label className={styles.field}><span>Current Aim4price value excl. VAT</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput value={draft.value || ''} onValueChange={(value) => update('value', parseCurrencyInput(value) ?? 0)} /></span></label> : null}
-          {rules.replacement && (isOwner ? <label className={styles.field}><span>Replacement price excl. VAT</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput value={draft.replacementPriceExVat ?? ''} onValueChange={(value) => update('replacementPriceExVat', parseCurrencyInput(value))} /></span></label> : null)}
+          {rules.replacement && (isOwner ? <label className={styles.field}><span>{rules.replacementLabel} excl. VAT</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput value={draft.replacementPriceExVat ?? ''} onValueChange={(value) => update('replacementPriceExVat', parseCurrencyInput(value))} /></span></label> : null)}
           {isOwner ? <label className={`${styles.field} ${styles.fieldFull}`}><span>Notes</span><textarea value={draft.note} onChange={(event) => update('note', event.target.value)} /></label> : null}
         </div>
         <div className={styles.actions}><button type="button" className={styles.primaryButton} onClick={() => void saveAsset()} disabled={saving || Boolean(actionBusy)}>{saving ? 'Saving…' : 'Save changes'}</button></div>

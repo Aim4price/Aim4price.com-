@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { PROPERTY_ASSET_SUBTYPES, GENERAL_ASSET_CATEGORIES, STOCK_ASSET_SUBTYPES } from '../../../../../lib/general-asset-catalogue';
+import MobileClassificationFields, {subtypeKey,readClassification} from '../../../../../components/asset-register/MobileClassificationFields';
 import { assetFieldRules } from '../../../../../lib/asset-field-rules';
 import AssetContextFields from '../../../../../components/asset-register/AssetContextFields';
 import GroupedCurrencyInput, { normalizeCurrencyInput } from '../../../../../components/GroupedCurrencyInput';
@@ -22,11 +22,10 @@ export default function OwnerManualAssetClient() {
   const [error, setError] = useState('');
   const [usageMetric, setUsageMetric] = useState('hours');
   const [assetKind, setAssetKind] = useState('equipment');
-  const [propertySubtype, setPropertySubtype] = useState('building_structure');
-  const [stockSubtype,setStockSubtype] = useState('');
-  const [contentsSubtype,setContentsSubtype] = useState('');
+  const [classification,setClassification] = useState<Record<string,string>>({});
+  const propertySubtype = classification.propertyAssetSubtype || '';
   const [answers,setAnswers] = useState<Record<string,string>>({});
-  const rules = assetFieldRules(assetKind, {propertyAssetSubtype:propertySubtype, generalAssetCategory:assetKind === 'manual' ? contentsSubtype : ''});
+  const rules = assetFieldRules(assetKind, classification);
   const replacementRequired = assetKind !== 'stock' && !(assetKind === 'property' && propertySubtype === 'land');
   const [currentValue, setCurrentValue] = useState('');
   const [replacementPrice, setReplacementPrice] = useState('');
@@ -123,15 +122,8 @@ export default function OwnerManualAssetClient() {
               <option value="other">Other</option>
             </select>
           </label>
-          {assetKind === 'property' ? <label className={styles.field}>
-            <span>Property type</span>
-            <select name="propertyAssetSubtype" value={propertySubtype} onChange={event => setPropertySubtype(event.target.value)}>
-              {PROPERTY_ASSET_SUBTYPES.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}
-            </select>
-          </label> : null}
-          {assetKind === 'stock' && <label className={styles.field}><span>Stock type</span><select name="stockAssetSubtype" value={stockSubtype} onChange={event=>setStockSubtype(event.target.value)}><option value="">Choose type</option>{STOCK_ASSET_SUBTYPES.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>}
-          {assetKind === 'manual' && <label className={styles.field}><span>Contents type</span><select name="generalAssetCategory" value={contentsSubtype} onChange={event=>setContentsSubtype(event.target.value)}><option value="">Choose type</option>{GENERAL_ASSET_CATEGORIES.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>}
-          <AssetContextFields kind={assetKind} subtype={assetKind === 'manual' ? contentsSubtype : assetKind === 'stock' ? stockSubtype : propertySubtype} answers={answers} className={styles.field} onChange={setAnswers} />
+          <MobileClassificationFields kind={assetKind} specs={classification} className={styles.field} onChange={(key,value)=>setClassification(current=>({...current,[key]:value}))} />
+          <AssetContextFields kind={assetKind} subtype={readClassification(classification,subtypeKey(assetKind))} answers={answers} className={styles.field} onChange={setAnswers} />
           {rules.serial && <label className={styles.field}><span>Make</span><input name="brandName" /></label>}
           {rules.serial && <label className={styles.field}><span>Model</span><input name="modelName" /></label>}
           {rules.year && <label className={styles.field}><span>{rules.yearLabel}</span><input name="yearModel" inputMode="numeric" /></label>}

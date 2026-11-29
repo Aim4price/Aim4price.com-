@@ -79,6 +79,7 @@ export type AssetRegisterSummaryRow = {
   brand?: string;
   model?: string;
   size?: string;
+  fieldRules?: ReturnType<typeof import('./asset-field-rules').assetFieldRules>;
   year?: string;
   usage?: string;
   condition?: string;
@@ -2614,12 +2615,12 @@ function renderFullRegisterAssetRows(rows: AssetRegisterSummaryRow[], emptyMessa
                   <h3>${escapeHtml(title)}</h3>
                   ${row.size ? `<span>Size: ${escapeHtml(row.size)}</span>` : ''}
                   <div class="fullRegisterAssetMeta">
-                    <span>${escapeHtml(usage)} · <strong>${escapeHtml(condition)}</strong></span>
-                    ${year !== '-' && !title.includes(year) ? `<span>Year: ${escapeHtml(year)}</span>` : ''}
+                    <span>${[row.fieldRules?.usage !== false && escapeHtml(usage),row.fieldRules?.condition !== false && '<strong>'+escapeHtml(condition)+'</strong>'].filter(Boolean).join(' · ')}</span>
+                    ${row.fieldRules?.year !== false && year !== '-' && !title.includes(year) ? `<span>${escapeHtml(row.fieldRules?.yearLabel || 'Year')}: ${escapeHtml(year)}</span>` : ''}
                     ${model !== '-' && !title.toLowerCase().includes(model.toLowerCase()) ? `<span>${escapeHtml(model)}</span>` : ''}
                   </div>
                   <div class="fullRegisterIdentifiers">
-                    <div><span>Serial / VIN</span><strong>${escapeHtml(serial)}</strong></div>
+                    ${row.fieldRules?.serial !== false ? `<div><span>Serial / VIN</span><strong>${escapeHtml(serial)}</strong></div>` : ''}
                     ${licenseRegistrationNumber !== '-' ? `<div><span>Registration</span><strong>${escapeHtml(licenseRegistrationNumber)}</strong></div>` : ''}
                   </div>
                 </div>
@@ -2629,16 +2630,16 @@ function renderFullRegisterAssetRows(rows: AssetRegisterSummaryRow[], emptyMessa
                 <div><span>Insured</span><strong>${escapeHtml(insured)}</strong></div>
                 ${insuredValue !== '-' ? `<div><span>Insured value</span><strong>${escapeHtml(insuredValue)}</strong></div>` : ''}
                 <div><span>Financed</span><strong>${escapeHtml(financed)}</strong></div>
-                <div><span>Licensed</span><strong>${escapeHtml(licensed)}</strong></div>
+                ${row.fieldRules?.licensed !== false ? `<div><span>Licensed</span><strong>${escapeHtml(licensed)}</strong></div>` : ''}
                 <div><span>Documents</span><strong>${escapeHtml(documents)}</strong></div>
               </div>
 
               <div class="fullRegisterAssetValue">
                 <span>${method === 'Manual' ? 'Manual value' : 'Ideal value'}</span>
                 <strong>${escapeHtml(value)}</strong>
-                <span class="fullRegisterSellingLabel">Realistic selling price</span>
-                <strong class="fullRegisterSellingValue">${escapeHtml(row.realisticSellingPrice || 'N/A')}</strong>
-                ${replacementPrice !== '-' ? `<b class="fullRegisterReplacementValue">Replacement value: ${escapeHtml(replacementPrice)}</b>` : ''}
+                ${row.fieldRules?.market !== false ? `<span class="fullRegisterSellingLabel">Realistic selling price</span>
+                <strong class="fullRegisterSellingValue">${escapeHtml(row.realisticSellingPrice || 'N/A')}</strong>` : ''}
+                ${row.fieldRules?.replacement !== false && replacementPrice !== '-' ? `<b class="fullRegisterReplacementValue">Replacement value: ${escapeHtml(replacementPrice)}</b>` : ''}
                 <small>${row.countsInRegisterTotal === false ? 'Excluded from totals · ' : ''}All values excl. VAT</small>
               </div>
             </article>

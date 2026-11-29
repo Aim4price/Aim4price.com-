@@ -12623,7 +12623,7 @@ export default function AssetRegisterClient({
           }),
     };
 
-    if (assetFormKind === 'manual' && assetDraft.generalAssetCategory) {
+    if (assetFormKind === 'manual') {
       const categoryLabel = generalAssetCategoryLabel(assetDraft.generalAssetCategory);
       specsJson.generalAssetCategory = assetDraft.generalAssetCategory;
       specsJson.general_asset_category = assetDraft.generalAssetCategory;
@@ -14147,7 +14147,7 @@ export default function AssetRegisterClient({
       heroMeta: buildAssetMeta(asset),
       valueLabel: asset.selectedMethod === 'manual' ? 'Manual value' : 'Ideal value',
       value: money(asset.value),
-      valueNote: `VAT excluded · Realistic selling price: ${marketPrice}${marketAssessment?.needsReview ? ' · Update needed' : ''}`,
+      valueNote: !reportRules.market ? 'VAT excluded' : `VAT excluded · Realistic selling price: ${marketPrice}${marketAssessment?.needsReview ? ' · Update needed' : ''}`,
       statusLabel: assetStatusDateLabel(asset),
       issuerName: 'Aim4price',
       issuerAddress: 'Saved asset register data',
@@ -15303,6 +15303,7 @@ export default function AssetRegisterClient({
           status: assetStatusDateLabel(asset),
           brand: isPropertyAsset ? '—' : reportBrandName,
           model: isPropertyAsset ? undefined : reportModelName,
+          fieldRules: assetFieldRules(asset.kind,asset.specsJson),
           size: isPropertyAsset ? readAssetPropertySize(asset) : undefined,
           year: asset.yearModel ? String(asset.yearModel) : '—',
           usage: isPropertyAsset ? '—' : buildAssetUsageValue(asset),
@@ -18624,14 +18625,14 @@ export default function AssetRegisterClient({
                                   placeholder="Choose mobility"
                                 />
 
-                                <AssetChoiceCards<InsuranceFactAnswer>
+                                {assetDraft.insuranceUseContext !== 'home' && <AssetChoiceCards<InsuranceFactAnswer>
                                   label="Critical to operations?"
                                   value={assetDraft.insuranceCriticalToOperations}
                                   options={INSURANCE_CRITICALITY_OPTIONS}
                                   onChange={(insuranceCriticalToOperations) =>
                                     setAssetDraft((current) => ({ ...current, insuranceCriticalToOperations }))
                                   }
-                                />
+                                />}
 
                                 {assetDraft.generalAssetCategory === 'commercial_refrigeration' ? (
                                   <AssetChoiceCards<InsuranceFactAnswer>

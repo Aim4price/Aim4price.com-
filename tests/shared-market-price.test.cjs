@@ -16,7 +16,7 @@ test('shared market price checks permissions, recalculates server-side and locks
  const client={query:async(sql,args)=>{events.push({sql,args});return {rows:sql.startsWith('SELECT id')&&changed?[]:[{id:'asset'}]};},release:()=>{}};
  const asset={id:'asset',title:'Tractor',value:100000,updatedAtIso:'2026-10-24T00:00:00Z'};
  const assessment={priceExVat:85000,assessedAt:'2026-10-24T01:00:00Z',answers:{private:true},basis:'basis',resultLabel:'Market',modelVersion:'test'};
- const api=load('lib/shared-market-price.ts',{
+ const api=load('lib/shared-market-price.ts',{'./asset-field-rules':require('./helpers/load-ts.cjs')('lib/asset-field-rules.ts'),
  './db':{getDb:()=>({query:client.query,connect:async()=>client})},
  './asset-register-db':{getAssetRegisterItemById:async(owner,id)=>{assert.equal(owner,'owner');assert.equal(id,'asset');return asset;}},
  './asset-saleability':{saleabilityBasis:()=> 'basis',assetSaleabilityInput:()=>({condition:'good'}),saleabilityContext:()=>({kind:'tractor'}),validCurrentSaleabilityAnswers:v=>v?.complete===true},
