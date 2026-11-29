@@ -1,3 +1,4 @@
+import {assetFieldRules} from './asset-field-rules';
 import type { AssetRegisterItem } from './asset-register-db';
 import type { ExternalAssetShareItem } from './asset-external-share';
 import { formatResolvedAssetUsage, resolveAssetUsage } from './asset-usage';
@@ -7,6 +8,7 @@ import { conditionLabel } from './tractor-logic';
 export function assetShareSnapshot(asset: AssetRegisterItem, includePhotos: boolean): ExternalAssetShareItem {
   return {
     title: asset.title,
+    fieldRules: assetFieldRules(asset.kind,asset.specsJson),
     financeStatus: String(asset.specsJson?.financeStatus ?? asset.specsJson?.finance_status ?? (typeof asset.isFinanced === 'boolean' ? asset.isFinanced ? 'yes' : 'no' : 'unknown')),
     insuranceStatus: String(asset.specsJson?.insuranceStatus ?? asset.specsJson?.insurance_status ?? (typeof asset.isInsured === 'boolean' ? asset.isInsured ? 'yes' : 'no' : 'unknown')),
     licenseStatus: asset.kind === 'property' ? 'not_applicable' : String(asset.specsJson?.licenseStatus ?? asset.specsJson?.license_status ?? (typeof asset.isLicensed === 'boolean' ? asset.isLicensed ? 'yes' : 'no' : 'unknown')),

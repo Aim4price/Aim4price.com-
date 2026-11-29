@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import { PROPERTY_ASSET_SUBTYPES, GENERAL_ASSET_CATEGORIES, STOCK_ASSET_SUBTYPES } from '../../../../../lib/general-asset-catalogue';
+import { assetFieldRules } from '../../../../../lib/asset-field-rules';
+import AssetContextFields from '../../../../../components/asset-register/AssetContextFields';
 import GroupedCurrencyInput, { normalizeCurrencyInput } from '../../../../../components/GroupedCurrencyInput';
 import styles from '../../../owner-app.module.css';
 
@@ -19,7 +22,11 @@ export default function OwnerManualAssetClient() {
   const [error, setError] = useState('');
   const [usageMetric, setUsageMetric] = useState('hours');
   const [assetKind, setAssetKind] = useState('equipment');
-  const [propertySubtype, setPropertySubtype] = useState('building');
+  const [propertySubtype, setPropertySubtype] = useState('building_structure');
+  const [stockSubtype,setStockSubtype] = useState('');
+  const [contentsSubtype,setContentsSubtype] = useState('');
+  const [answers,setAnswers] = useState<Record<string,string>>({});
+  const rules = assetFieldRules(assetKind, {propertyAssetSubtype:propertySubtype, generalAssetCategory:assetKind === 'manual' ? contentsSubtype : ''});
   const replacementRequired = assetKind !== 'stock' && !(assetKind === 'property' && propertySubtype === 'land');
   const [currentValue, setCurrentValue] = useState('');
   const [replacementPrice, setReplacementPrice] = useState('');
@@ -67,7 +74,7 @@ export default function OwnerManualAssetClient() {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({...body, contextAnswers: answers}),
       });
       const payload = await response.json().catch(() => null) as ApiResponse | null;
       if (!response.ok || !payload?.ok || !payload.redirectTo) {
@@ -119,16 +126,19 @@ export default function OwnerManualAssetClient() {
           {assetKind === 'property' ? <label className={styles.field}>
             <span>Property type</span>
             <select name="propertyAssetSubtype" value={propertySubtype} onChange={event => setPropertySubtype(event.target.value)}>
-              <option value="building">Building</option><option value="land">Land</option>
+              {PROPERTY_ASSET_SUBTYPES.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
           </label> : null}
-          <label className={styles.field}><span>Make</span><input name="brandName" /></label>
-          <label className={styles.field}><span>Model</span><input name="modelName" /></label>
-          <label className={styles.field}><span>Year model / year built</span><input name="yearModel" inputMode="numeric" /></label>
-          <label className={styles.field}><span>Serial / VIN / chassis</span><input name="serialNumber" /></label>
+          {assetKind === 'stock' && <label className={styles.field}><span>Stock type</span><select name="stockAssetSubtype" value={stockSubtype} onChange={event=>setStockSubtype(event.target.value)}><option value="">Choose type</option>{STOCK_ASSET_SUBTYPES.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>}
+          {assetKind === 'manual' && <label className={styles.field}><span>Contents type</span><select name="generalAssetCategory" value={contentsSubtype} onChange={event=>setContentsSubtype(event.target.value)}><option value="">Choose type</option>{GENERAL_ASSET_CATEGORIES.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select></label>}
+          <AssetContextFields kind={assetKind} subtype={assetKind === 'manual' ? contentsSubtype : assetKind === 'stock' ? stockSubtype : propertySubtype} answers={answers} className={styles.field} onChange={setAnswers} />
+          {rules.serial && <label className={styles.field}><span>Make</span><input name="brandName" /></label>}
+          {rules.serial && <label className={styles.field}><span>Model</span><input name="modelName" /></label>}
+          {rules.year && <label className={styles.field}><span>{rules.yearLabel}</span><input name="yearModel" inputMode="numeric" /></label>}
+          {rules.serial && <label className={styles.field}><span>{rules.serialLabel}</span><input name="serialNumber" /></label>}
           <label className={styles.field}><span>Current value excl. VAT</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput name="value" value={currentValue} onValueChange={setCurrentValue} required /></span></label>
-          <label className={styles.field}><span>Replacement price excl. VAT{replacementRequired ? '' : ' (optional)'}</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput name="replacementPriceExVat" value={replacementPrice} onValueChange={setReplacementPrice} required={replacementRequired} /></span></label>
-          <label className={styles.field}>
+          {rules.replacement && <label className={styles.field}><span>{rules.replacementLabel} excl. VAT{replacementRequired ? '' : ' (optional)'}</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput name="replacementPriceExVat" value={replacementPrice} onValueChange={setReplacementPrice} required={replacementRequired} /></span></label>}
+          {rules.usage && <><label className={styles.field}>
             <span>Usage type</span>
             <select name="usageMetric" value={usageMetric} onChange={(event) => setUsageMetric(event.target.value)}>
               <option value="hours">Hours</option>
@@ -138,7 +148,8 @@ export default function OwnerManualAssetClient() {
             </select>
           </label>
           <label className={styles.field}><span>{usageMetric === 'percentage' ? 'Percentage worked' : 'Current usage'}</span><input key={usageMetric} name="hours" required={usageMetric === 'percentage'} type="number" min="0" max={usageMetric === 'percentage' ? '100' : undefined} step="any" inputMode="decimal" disabled={usageMetric === 'not_applicable'} placeholder={usageMetric === 'not_applicable' ? 'Not applicable' : undefined} /></label>
-          <label className={styles.field}>
+          </>}
+          {rules.condition && <label className={styles.field}>
             <span>Condition</span>
             <select name="condition" defaultValue="">
               <option value="">Not saved</option>
@@ -148,7 +159,7 @@ export default function OwnerManualAssetClient() {
               <option value="used">Used</option>
               <option value="serious">Serious</option>
             </select>
-          </label>
+          </label>}
           <label className={`${styles.field} ${styles.fieldFull}`}><span>Notes</span><textarea name="note" /></label>
         </div>
 

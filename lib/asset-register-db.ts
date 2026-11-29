@@ -2624,6 +2624,9 @@ export async function createManualAssetRegisterItem(
   }
 
   const nextSpecsJson = buildManualSpecsJson(input, nextKind);
+  if (nextKind === 'stock' && (incomingSpecsJson.stockAssetSubtype ?? incomingSpecsJson.stock_asset_subtype) === 'third_party_stock' && incomingSpecsJson.includeInRegisterTotal === undefined) {
+    nextSpecsJson.includeInRegisterTotal = false;
+  }
   const nextLicenseRegistrationNumber = Boolean(input.isLicensed) ? normalizeLicenseRegistrationNumber(input.licenseRegistrationNumber) : null;
   const nextLifeWorkedPercent = percentFromSpecs(nextSpecsJson);
   const fields: SqlField[] = [];

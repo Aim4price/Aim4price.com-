@@ -15,6 +15,8 @@ import ShareModalCloseButton from './ShareModalCloseButton';
 export type AssetTool = { kind: 'columns' | 'bulk' } | { kind: 'row'; index: number };
 
 const fieldPresentation: Record<BuiltInColumn, { icon: string; hint: string }> = {
+  subtype: { icon: 'type', hint: 'Property, stock or contents subtype' },
+  size: { icon: 'ruler', hint: 'Property extent or floor area' },
   title: { icon: 'description', hint: 'Name used in the register' },
   make: { icon: 'brand', hint: 'Brand or manufacturer' },
   model: { icon: 'partNumber', hint: 'Model name or number' },

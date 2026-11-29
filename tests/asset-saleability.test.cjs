@@ -23,6 +23,7 @@ test('assessment API persists history, scopes access and rejects stale or forged
  await db.query('INSERT INTO asset_register_items VALUES($1,$2,$3)',[asset.id,'owner','2026-10-19T10:00:00.123456Z']);
  let session=null,allowed=true,origin=true,current={...asset};
  const api=load('app/api/asset-register/saleability/route.ts',{
+ '../../../../lib/asset-field-rules':load('lib/asset-field-rules.ts',{'./general-asset-catalogue':load('lib/general-asset-catalogue.ts')}),
  '../../../../lib/auth-session':{getServerSession:async()=>session,isOwnerAppSession:s=>!!s.ownerApp},
  '../../../../lib/asset-register-account-access':{getAssetRegisterAccountAccess:async()=>true},
  '../../../../lib/owner-app-access':{getOwnerAppAccess:async()=>({}),ownerAppCan:()=>allowed,ownerAppCanAccessAsset:()=>allowed},
@@ -32,6 +33,7 @@ test('assessment API persists history, scopes access and rejects stale or forged
  const req={method:'POST',body:{assetId:asset.id,answers,basis:model.saleabilityBasis(asset),priceExVat:1,ownerId:'someone-else'}};
  assert.equal((await api.POST(req)).status,401);
  session={user:{id:'owner'}};
+ current.kind='property';assert.equal((await api.POST(req)).status,400);delete current.kind;
  origin=false;assert.equal((await api.POST(req)).status,403);origin=true;
  assert.equal((await api.POST({...req,body:{...req.body,answers:{}}})).status,400);
  assert.equal((await api.POST({...req,body:{...req.body,basis:'old'}})).status,409);

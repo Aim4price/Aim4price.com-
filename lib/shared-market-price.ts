@@ -1,3 +1,4 @@
+import {assetFieldRules} from './asset-field-rules';
 import type {NextRequest} from 'next/server';
 import {createHash,randomUUID} from 'node:crypto';
 import {getDb} from './db';
@@ -18,6 +19,7 @@ export async function sharedMarketPrice(request:NextRequest,target:{token:string
   const ownerId=scope.lead.ownerId;
   const asset=await getAssetRegisterItemById(ownerId,target.assetId);
   if(!asset)throw new ExternalLeadAccessError('Asset unavailable.',404);
+  if(!assetFieldRules(asset.kind,asset.specsJson).market)return businessJson({error:'Selling estimates are unavailable for this asset type.'},400);
   if(request.method==='GET')return businessJson({assetId:asset.id,title:asset.title,valuationExVat:asset.value,basis:saleabilityBasis(asset),input:assetSaleabilityInput(asset),context:saleabilityContext(asset)});
   await limitBusinessAction(`shared-market-price:${scope.user.id}`,30);
   const body=await businessBody(request);

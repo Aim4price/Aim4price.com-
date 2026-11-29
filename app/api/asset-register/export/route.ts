@@ -1,3 +1,5 @@
+import {assetFieldRules} from '../../../../lib/asset-field-rules';
+import {generalAssetCategoryLabel,propertyAssetSubtypeLabel,stockAssetSubtypeLabel} from '../../../../lib/general-asset-catalogue';
 import { importPending } from '../../../../lib/asset-sheet';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { loadTeamScope, listTeamOwnerAssets, teamDocuments, auditTeam } from '../../../../lib/team-access';
@@ -165,6 +167,8 @@ const TABLE_HEADERS = [
   'Realistic selling price incl VAT',
   'Selling estimate status',
   'Selling estimate date',
+  'Asset subtype',
+  'Property size',
 ] as const;
 
 const WORKBOOK_COLUMN_WIDTHS = [
@@ -197,6 +201,7 @@ const WORKBOOK_COLUMN_WIDTHS = [
   34,
   24,
   26, 26, 26, 24,
+  24, 20,
 ];
 
 function unauthorized() {
@@ -839,7 +844,15 @@ function getRegisterSummaryAssetType(item: AssetRegisterItem): RegisterSummaryAs
   return 'equipment';
 }
 
+function exportSubtype(item: AssetRegisterItem) {
+  const specs = item.specsJson ?? {};
+  if (item.kind === 'property') return propertyAssetSubtypeLabel(specs.propertyAssetSubtype ?? specs.property_asset_subtype);
+  if (item.kind === 'stock') return stockAssetSubtypeLabel(specs.stockAssetSubtype ?? specs.stock_asset_subtype);
+  return generalAssetCategoryLabel(specs.generalAssetCategory ?? specs.general_asset_category);
+}
+
 function realisticPrice(item: AssetRegisterItem): number | null {
+  if (!assetFieldRules(item.kind,item.specsJson).market) return null;
   const assessment = item.realisticSellingAssessment;
   return assessment && !assessment.needsReview ? assessment.priceExVat : null;
 }
@@ -1078,7 +1091,7 @@ function buildAssetRow(item: AssetRegisterItem, index: number): XlsxCellValue[] 
     numberCell(index + 1),
     textOrNaCell(kindLabel(item)),
     isProperty ? naCell() : textOrNaCell(item.brandName),
-    isProperty ? textOrNaCell(`Size: ${propertySizeDisplay(item)}`) : textOrNaCell(item.modelName || item.typedModelName),
+    isProperty ? naCell() : textOrNaCell(item.modelName || item.typedModelName),
     item.yearModel ? numberCell(item.yearModel) : naCell(),
     isProperty ? naCell() : textOrNaCell(buildPlateOrQrCode(item)),
     isProperty ? naCell() : textOrNaCell(formatDrive(item.drive)),
@@ -1105,6 +1118,8 @@ function buildAssetRow(item: AssetRegisterItem, index: number): XlsxCellValue[] 
     realisticPrice(item) === null ? naCell() : moneyCell(moneyInclVatTotal(realisticPrice(item))),
     textCell(item.realisticSellingAssessment?.needsReview ? 'Update needed' : realisticPrice(item) === null ? 'Not assessed' : 'Current'),
     textOrNaCell(item.realisticSellingAssessment?.assessedAt),
+    textOrNaCell(exportSubtype(item)),
+    isProperty ? textOrNaCell(propertySizeDisplay(item)) : naCell(),
   ];
 }
 
@@ -1601,15 +1616,17 @@ function buildPdfAssetLines(item: AssetRegisterItem, index: number): Array<{ tex
       }]
     : [{ text: `Counts in register total: ${exportAssetCountsTowardRegisterTotal(item) ? 'Yes' : 'No'}`, font: 'F1', size: 8.8 }];
 
-  if (isProperty) {
+  if (isProperty || item.kind === 'stock') {
+    const rules = assetFieldRules(item.kind,item.specsJson);
+    const facts = [exportSubtype(item) || kindLabel(item), isProperty && `Size: ${propertySizeDisplay(item)}`,
+      rules.year && item.yearModel && `${rules.yearLabel}: ${year}`, rules.condition && item.condition && condition].filter(Boolean);
     return [
       { text: `${index + 1}. ${cleanText(item.title) || 'Asset'}`, font: 'F2', size: 11.2 },
-      { text: `${kindLabel(item)} | ${PROPERTY_YEAR_LABEL}: ${year} | Size: ${propertySizeDisplay(item)} | Condition: ${condition}`, font: 'F1', size: 9.2 },
+      { text: facts.join(' | '), font: 'F1', size: 9.2 },
       {text: `${item.selectedMethod === 'manual' ? 'Manual value' : 'Ideal value'}: ${currentValue}`,font:'F2',size:10.2},
-      {text: `Realistic selling price: ${reportVisibility.getStore()?.hideValues ? 'Restricted' : item.realisticSellingAssessment ? formatPdfMoney(item.realisticSellingAssessment.priceExVat) : 'N/A'} excl. VAT${item.realisticSellingAssessment?.needsReview ? ' | Update needed' : ''}${item.realisticSellingAssessment ? ` | Assessed: ${item.realisticSellingAssessment.assessedAt.slice(0,10)}` : ''}`,font:'F2',size:10.2},
       ...groupLines,
       { text: `Finance: ${financeStatus} | Insurance: ${insuranceStatus} | ${insuredValueSummary}`, font: 'F1', size: 9.2 },
-      { text: `Register value: ${registerValue} | ${replacementSummary} | Method: ${methodLabel(item.selectedMethod)} | Documents: ${docs ? `${docs} saved` : 'None'}`, font: 'F2', size: 9.2 },
+      { text: `Register value: ${registerValue}${rules.replacement ? ' | ' + replacementSummary : ''} | Method: ${methodLabel(item.selectedMethod)} | Documents: ${docs ? `${docs} saved` : 'None'}`, font: 'F2', size: 9.2 },
     ];
   }
 
@@ -2750,7 +2767,7 @@ function buildSourceAssetRow(row: SourceAssetRow, index: number): XlsxCellValue[
     numberCell(index + 1),
     textOrNaCell(kindLabel(item)),
     isProperty ? naCell() : textOrNaCell(item.brandName),
-    isProperty ? textOrNaCell(`Size: ${propertySizeDisplay(item)}`) : textOrNaCell(item.modelName || item.typedModelName),
+    isProperty ? naCell() : textOrNaCell(item.modelName || item.typedModelName),
     item.yearModel ? numberCell(item.yearModel) : naCell(),
     isProperty ? naCell() : textOrNaCell(buildPlateOrQrCode(item)),
     isProperty ? naCell() : textOrNaCell(formatDrive(item.drive)),
@@ -2777,6 +2794,8 @@ function buildSourceAssetRow(row: SourceAssetRow, index: number): XlsxCellValue[
     realisticPrice(item) === null ? naCell() : moneyCell(moneyInclVatTotal(realisticPrice(item))),
     textCell(item.realisticSellingAssessment?.needsReview ? 'Update needed' : realisticPrice(item) === null ? 'Not assessed' : 'Current'),
     textOrNaCell(item.realisticSellingAssessment?.assessedAt),
+    textOrNaCell(exportSubtype(item)),
+    isProperty ? textOrNaCell(propertySizeDisplay(item)) : naCell(),
   ];
 }
 

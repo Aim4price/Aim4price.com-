@@ -1,3 +1,4 @@
+import {assetFieldRules} from '../../../../lib/asset-field-rules';
 import type {NextRequest} from 'next/server';
 import {getServerSession,isOwnerAppSession} from '../../../../lib/auth-session';
 import {getAssetRegisterAccountAccess} from '../../../../lib/asset-register-account-access';
@@ -29,6 +30,7 @@ async function handle(request:NextRequest){
   if(access&&!ownerAppCanAccessAsset(access,body.assetId))return businessJson({error:'Asset access required.'},403);
   const asset=await getAssetRegisterItemById(session.user.id,body.assetId);
   if(!asset)return businessJson({error:'Asset unavailable.'},404);
+  if(!assetFieldRules(asset.kind,asset.specsJson).market)return businessJson({error:'Selling estimates are unavailable for this asset type.'},400);
   if(body.basis!==saleabilityBasis(asset))return businessJson({error:'Asset details changed. Reload the register and review your answers.'},409);
   const assessment=assessSaleability(asset,body.answers);
   if(body.preview === true)return businessJson({quote:{priceExVat:assessment.priceExVat,resultLabel:assessment.resultLabel,modelVersion:assessment.modelVersion,...(assessment.ease?{ease:assessment.ease}:{})}});

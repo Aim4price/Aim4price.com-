@@ -17,6 +17,8 @@ import AssetPickerDetail from '../../components/AssetPickerDetail';
 import { automaticValuationPending, automaticValuationLabel, AUTOMATIC_VALUATION_NOTICE } from '../../lib/automatic-valuation-status';
 import AssetDetailIcon from '../../components/asset-register/AssetDetailIcon';
 import AssetMarketDetail from '../../components/asset-register/AssetMarketDetail';
+import AssetContextFields, { readContextAnswers } from '../../components/asset-register/AssetContextFields';
+import { assetFieldRules } from '../../lib/asset-field-rules';
 import { realisticSellingAssessment, reportSellingAssessment, sellingPriceComparison } from '../../lib/selling-price';
 import { assetSaleabilityInput, saleabilityBasis, type SavedSaleability } from '../../lib/asset-saleability';
 import disposalStyles from '../../components/MarketplaceOutcomeModal.module.css';
@@ -1120,6 +1122,7 @@ type MarketplacePublishDraft = {
 };
 
 type AssetDraft = {
+  contextAnswers: Record<string, string>;
   customAssetType: string;
   sheetDetails: AssetSheetDetail[];
   kind: AssetKind;
@@ -1240,7 +1243,7 @@ const FALLBACK_ASSET_IMAGE = '/brand/Tractor.png';
 const PROPERTY_ASSET_LABEL = 'Property, land & buildings';
 const PROPERTY_ASSET_DESCRIPTION = 'Land, buildings, structures and fixed improvements.';
 const PROPERTY_ASSET_TITLE_PLACEHOLDER = 'Example: Office, warehouse or home';
-const PROPERTY_YEAR_LABEL = 'Year';
+
 const PROPERTY_SIZE_SPEC_KEYS = ['propertySize', 'property_size', 'size', 'sizeText', 'size_text'] as const;
 const GENERAL_ASSET_INSURANCE_SPEC_KEYS = [
   'generalAssetCategory',
@@ -1810,6 +1813,7 @@ const QUOTE_TONE_STYLES: Record<PartnerType, QuoteToneStyle> = {
 };
 
 const initialAssetDraft: AssetDraft = {
+  contextAnswers: {},
   customAssetType: '',
   sheetDetails: [],
   kind: 'equipment',
@@ -3070,8 +3074,8 @@ function usageMetricLabel(value: UsageMetric): string {
   return value === 'km' ? 'km' : 'hours';
 }
 
-function assetYearLabel(asset: Pick<RegisterAsset, 'kind'>): string {
-  return asset.kind === 'property' ? PROPERTY_YEAR_LABEL : 'Year Model';
+function assetYearLabel(asset: RegisterAsset): string {
+  return assetFieldRules(asset.kind, asset.specsJson).yearLabel;
 }
 
 function canQuickEditAssetDetail(asset: RegisterAsset, target: AssetDetailEditTarget): boolean {
@@ -3090,7 +3094,7 @@ function canQuickEditAssetDetail(asset: RegisterAsset, target: AssetDetailEditTa
 }
 
 function draftYearLabel(kind: AssetKind): string {
-  return kind === 'property' ? PROPERTY_YEAR_LABEL : 'Year model';
+  return kind === 'property' ? 'Year' : 'Year model';
 }
 
 function getManualAssetOption(kind: AssetKind) {
@@ -4814,6 +4818,7 @@ function buildDraftFromAsset(asset: RegisterAsset): AssetDraft {
 
   return {
     sheetDetails: savedSheetDetails(asset.specsJson),
+    contextAnswers: readContextAnswers(specs.contextAnswers),
     customAssetType: asset.kind === 'other' && typeof specs.customAssetType === 'string' ? specs.customAssetType : '',
     kind: normalizeDraftKind(asset.kind),
     generalAssetCategory: normalizeGeneralAssetCategory(specs.generalAssetCategory ?? specs.general_asset_category),
@@ -5192,13 +5197,14 @@ function buildAssetUsageMeta(asset: RegisterAsset): string {
 
 function buildAssetMeta(asset: RegisterAsset): string {
   const propertySize = asset.kind === 'property' ? readAssetPropertySize(asset) : '';
+  const rules = assetFieldRules(asset.kind,asset.specsJson);
   const parts = [
-    asset.yearModel ? `${assetYearLabel(asset)}: ${asset.yearModel}` : '',
-    asset.kind === 'property' ? (propertySize ? `Size: ${propertySize}` : '') : buildAssetUsageMeta(asset),
-    asset.condition ? `Condition: ${conditionLabel(asset.condition)}` : '',
+    rules.year && asset.yearModel ? `${assetYearLabel(asset)}: ${asset.yearModel}` : '',
+    asset.kind === 'property' ? (propertySize ? `Size: ${propertySize}` : '') : rules.usage ? buildAssetUsageMeta(asset) : '',
+    rules.condition && asset.condition ? `Condition: ${conditionLabel(asset.condition)}` : '',
   ].filter(Boolean);
 
-  return parts.join(' • ') || 'No key details saved yet';
+  return parts.join(' • ') || assetFamilyLabel(asset);
 }
 
 function buildMarketplaceListingTitle(asset: RegisterAsset, includeMissingDetails = false): string {
@@ -9344,7 +9350,7 @@ export default function AssetRegisterClient({
   const showLifeWorkedPercentField = false;
   const assetDetailsPages = [
     { id: 'identity', label: 'Asset identity' },
-    ...(['manual', 'property', 'stock'].includes(assetFormKind) ? [{ id: 'classification', label: 'Asset classification' }] : []),
+    { id: 'classification', label: 'Asset classification' },
     ...(assetFormKind !== 'stock' ? [{ id: 'condition', label: assetFormKind === 'property' ? 'Property details' : 'Year, usage and condition' }] : []),
     { id: 'values', label: 'Asset values' },
     { id: 'notes', label: 'Asset notes' },
@@ -9466,7 +9472,8 @@ export default function AssetRegisterClient({
     isUploadingPhotos,
   ]);
 
-  const yearFieldLabel = draftYearLabel(assetFormKind);
+  const draftRules = assetFieldRules(assetFormKind, assetDraft);
+  const yearFieldLabel = assetFormKind === 'property' || assetFormKind === 'boat' ? draftRules.yearLabel : draftYearLabel(assetFormKind);
   const usageFieldLabel = assetFormUsageNotApplicable
     ? 'Usage'
     : showPercentUsageField
@@ -10508,7 +10515,7 @@ export default function AssetRegisterClient({
         ? 'km'
         : nextKind === 'property' || nextKind === 'stock'
           ? 'not_applicable'
-          : current.usageMetric === 'km' ? 'hours' : current.usageMetric,
+          : ['manual','tools','other'].includes(nextKind) && nextKind !== current.kind ? 'not_applicable' : current.usageMetric === 'km' ? 'hours' : current.usageMetric,
       lifeWorkedPercent: nextKind === 'property' || nextKind === 'vehicle' || nextKind === 'stock' ? '' : current.lifeWorkedPercent,
       propertySize: nextKind === 'property' ? current.propertySize : '',
       licenseStatus: supportsLicensing ? current.licenseStatus : 'not_applicable',
@@ -11164,53 +11171,6 @@ export default function AssetRegisterClient({
     const hasInsuredValue = assetStatusDraft.insuredValueExVat.trim() !== '';
     const insuredValueExVat = hasInsuredValue ? parseRegisterValueInput(assetStatusDraft.insuredValueExVat) : null;
     const usageErrorLabel = assetDraft.usageMetric === 'km' ? 'Kilometres' : 'Machine hours';
-
-    if (
-      checks('classification') && assetFormKind === 'manual' && !editingAsset?.specsJson?.assetImportKey &&
-      (!assetDraft.generalAssetCategory || !assetDraft.insuranceUseContext || !assetDraft.insuranceMobility)
-    ) {
-      if (showFeedback) {
-        setNotice({
-          tone: 'error',
-          message: 'Choose what the asset is, where it is used and whether it stays at one place or moves around.',
-        });
-      }
-      return false;
-    }
-
-    const hasStartedPropertyClassification = Boolean(
-      assetDraft.propertyAssetSubtype || assetDraft.propertyInterest || assetDraft.insuranceUseContext,
-    );
-    if (
-      checks('classification') && assetFormKind === 'property' &&
-      (!editingAsset || hasStartedPropertyClassification) &&
-      (!assetDraft.propertyAssetSubtype || !assetDraft.insuranceUseContext || !assetDraft.propertyInterest)
-    ) {
-      if (showFeedback) {
-        setNotice({
-          tone: 'error',
-          message: 'Choose the property type, how it is used and your interest in the property.',
-        });
-      }
-      return false;
-    }
-
-    const hasStartedStockClassification = Boolean(
-      assetDraft.stockAssetSubtype || assetDraft.stockValuationBasis || assetDraft.stockMovement,
-    );
-    if (
-      checks('classification') && assetFormKind === 'stock' &&
-      (!editingAsset || hasStartedStockClassification) &&
-      (!assetDraft.stockAssetSubtype || !assetDraft.stockValuationBasis || !assetDraft.stockMovement)
-    ) {
-      if (showFeedback) {
-        setNotice({
-          tone: 'error',
-          message: 'Choose the stock type, valuation basis and normal movement pattern.',
-        });
-      }
-      return false;
-    }
 
     if ((checks('identity') && !assetDraft.title.trim()) || (checks('values') && value <= 0 && !(importPending(editingAsset) && !assetDraft.value.trim()))) {
       if (showFeedback) setNotice({ tone: 'error', message: !assetDraft.title.trim() ? 'Enter an asset title to continue.' : 'Enter a current value greater than zero to continue.' });
@@ -12636,6 +12596,7 @@ export default function AssetRegisterClient({
       ? normalizeLicenseRegistrationText(assetStatusDraft.licenseRegistrationNumber)
       : '';
     const specsJson: Record<string, unknown> = {
+      contextAnswers: assetDraft.contextAnswers,
       ...(assetFormKind === 'other' && assetDraft.customAssetType ? { customAssetType: assetDraft.customAssetType } : {}),
       ...(editingAsset && assetDraft.sheetDetails.length ? { assetSheetFields: assetDraft.sheetDetails } : {}),
       ...buildStatusSpecsFragment(assetStatusDraft, licenseApplicable),
@@ -14127,10 +14088,11 @@ export default function AssetRegisterClient({
     const selectedMethodCards = buildAssetSheetMethodCards(asset).filter((card) => card.selected);
     const methodCards = selectedMethodCards.length ? selectedMethodCards : buildAssetSheetMethodCards(asset).slice(0, 1);
     const isPropertyAsset = asset.kind === 'property';
-    const assetRows = isPropertyAsset
+    const reportRules = assetFieldRules(asset.kind, asset.specsJson);
+    const assetRows = (isPropertyAsset
       ? [
           { label: 'Category', value: familyLabel },
-          { label: PROPERTY_YEAR_LABEL, value: asset.yearModel ? String(asset.yearModel) : '—' },
+          { label: reportRules.yearLabel, value: asset.yearModel ? String(asset.yearModel) : '—' },
           { label: 'Size', value: propertySizeDisplay(asset) },
           { label: 'Condition', value: conditionLabel(asset.condition) || '—' },
           { label: 'Replacement Price', value: readAssetReplacementPriceExVat(asset) !== null ? `${money(readAssetReplacementPriceExVat(asset) ?? 0)} excl. VAT` : 'Not set' },
@@ -14162,11 +14124,19 @@ export default function AssetRegisterClient({
             : []),
           { label: 'Documents', value: documentsCount ? `${documentsCount} saved` : 'None' },
           { label: 'Last Updated', value: assetStatusDateLabel(asset) },
-        ];
+        ]).filter(row => {
+      if (row.label === reportRules.yearLabel || row.label === 'Year') return reportRules.year;
+      if (row.label === 'Replacement Price') return reportRules.replacement;
+      if (row.label === 'Condition') return reportRules.condition;
+      if (row.label === 'Usage') return reportRules.usage;
+      if (row.label === 'Licensed') return assetKindSupportsLicensing(asset.kind);
+      if (['Model','Brand','Serial Number'].includes(row.label)) return reportRules.serial;
+      return true;
+    }).map(row => row.label === 'Replacement Price' ? { ...row, label: reportRules.replacementLabel } : row);
 
     const marketAssessment = reportSellingAssessment(asset,savedSaleability[asset.id]);
     const marketPrice = marketAssessment ? money(marketAssessment.priceExVat) : 'N/A';
-    assetRows.push({label:'Realistic selling price',value:`${marketPrice} excl. VAT${marketAssessment?.needsReview ? ' · Update needed' : ''}`});
+    if (reportRules.market) assetRows.push({label:'Realistic selling price',value:`${marketPrice} excl. VAT${marketAssessment?.needsReview ? ' · Update needed' : ''}`});
     assetRows.push({label:asset.selectedMethod === 'manual' ? 'Manual value' : 'Ideal selling price',value:`${money(asset.value)} excl. VAT`});
 
     const reportPayload: AssetSheetPayload = {
@@ -15274,7 +15244,7 @@ export default function AssetRegisterClient({
       buildPrintableAssetThumbnailMap(orderedReportAssets),
     ]);
 
-    const eligibleSellingAssets = orderedReportAssets.filter(asset=>assetCountsTowardRegisterTotal(asset,reportAssetGroupMemberships));
+    const eligibleSellingAssets = orderedReportAssets.filter(asset=>assetFieldRules(asset.kind, asset.specsJson).market && assetCountsTowardRegisterTotal(asset,reportAssetGroupMemberships));
     const sellingAssessments = eligibleSellingAssets.map(asset=>reportSellingAssessment(asset,savedSaleability[asset.id])).filter(item=>item && !item.needsReview);
     const sellingTotal = sellingAssessments.reduce((sum,item)=>sum+(item?.priceExVat ?? 0),0);
     const reportPayload: AssetRegisterSummaryPayload = {
@@ -15332,7 +15302,8 @@ export default function AssetRegisterClient({
           replacementPrice: readAssetReplacementPriceExVat(asset) !== null ? money(readAssetReplacementPriceExVat(asset) ?? 0) : 'Not set',
           status: assetStatusDateLabel(asset),
           brand: isPropertyAsset ? '—' : reportBrandName,
-          model: isPropertyAsset ? `Size: ${propertySizeDisplay(asset)}` : reportModelName,
+          model: isPropertyAsset ? undefined : reportModelName,
+          size: isPropertyAsset ? readAssetPropertySize(asset) : undefined,
           year: asset.yearModel ? String(asset.yearModel) : '—',
           usage: isPropertyAsset ? '—' : buildAssetUsageValue(asset),
           condition: conditionLabel(asset.condition) || '—',
@@ -17210,6 +17181,7 @@ export default function AssetRegisterClient({
                               const canInteractWithPhotoStage = canOpenPhotoViewer || canUseOwnerOnlyAssetActions;
                               const manualAssetNote = getManualAssetNote(asset.note);
                               const licenseStatus = readLicenseStatusChoice(asset);
+                              const rules = assetFieldRules(asset.kind, asset.specsJson);
                               const registrationNumber = asset.kind !== 'property' && licenseStatus === 'yes' ? readLicenseRegistrationNumber(asset) : '';
                               const mappedStatus: AssetStatusChoice = hasAssetMapCoordinates(asset) ? 'yes' : 'no';
                               const renderAssetDetailRow = (
@@ -17386,8 +17358,8 @@ export default function AssetRegisterClient({
                                   <div className={`${styles.assetDetailsPanel} ${cardLayout.details}`}>
                                     <div className={styles.assetDetailsGrid}>
                                       <div className={styles.assetPrimaryDetails}>
-                                        {asset.kind !== 'property' ? (
-                                          renderAssetDetailRow('serial', 'Serial / VIN', asset.serialNumber, asset.serialNumber || 'Not provided')
+                                        {rules.serial ? (
+                                          renderAssetDetailRow('serial', rules.serialLabel, asset.serialNumber, asset.serialNumber || 'Not provided')
                                         ) : null}
                                         {registrationNumber ? (
                                           canUseOwnerOnlyAssetActions ? (
@@ -17413,9 +17385,9 @@ export default function AssetRegisterClient({
                                             </div>
                                           )
                                         ) : null}
-                                        {renderAssetDetailRow(
+                                        {rules.year && renderAssetDetailRow(
                                           'year',
-                                          asset.kind === 'property' ? PROPERTY_YEAR_LABEL : 'Year',
+                                          rules.yearLabel,
                                           asset.yearModel ? String(asset.yearModel) : '',
                                           asset.yearModel ? String(asset.yearModel) : 'Not provided',
                                         )}
@@ -17425,12 +17397,12 @@ export default function AssetRegisterClient({
                                             <strong title={propertySizeDisplay(asset)}>{propertySizeDisplay(asset)}</strong>
                                           </div>
                                         ) : (
-                                          renderAssetDetailRow('usage', 'Usage', buildAssetUsageValue(asset))
+                                          rules.usage && (asset.kind !== 'manual' && asset.kind !== 'tools' && asset.kind !== 'other' || buildAssetUsageValue(asset) !== '—') && renderAssetDetailRow('usage', 'Usage', buildAssetUsageValue(asset))
                                         )}
                                         {savedSheetDetails(asset.specsJson).filter(detail => detail.value).map(detail =>
                                           <div key={detail.name} className={styles.assetDetailRow}><span className={cardLayout.detailLabel}>{detail.name}</span>
                                             <strong title={detail.value}>{detail.value}</strong></div>)}
-                                        {renderAssetDetailRow(
+                                        {rules.condition && renderAssetDetailRow(
                                           'condition',
                                           'Condition',
                                           conditionLabel(asset.condition),
@@ -17448,12 +17420,12 @@ export default function AssetRegisterClient({
                                       data-tooltip="Update finance details"
                                             aria-label={`Update finance status for ${asset.title}`}
                                           >
-                                            <span>Financed</span>
+                                            <span>{readFinanceStatusChoice(asset) === 'paid' ? 'Paid off' : 'Financed'}</span>
                                             {renderAssetStatusMark(readFinanceStatusChoice(asset))}
                                           </button>
                                         ) : (
                                           <div className={styles.assetStatusRow}>
-                                            <span>Financed</span>
+                                            <span>{readFinanceStatusChoice(asset) === 'paid' ? 'Paid off' : 'Financed'}</span>
                                             {renderAssetStatusMark(readFinanceStatusChoice(asset))}
                                           </div>
                                         )}
@@ -17477,7 +17449,7 @@ export default function AssetRegisterClient({
                                           </div>
                                         )}
 
-                                        {asset.kind !== 'property' ? (
+                                        {assetKindSupportsLicensing(asset.kind) || licenseStatus === 'yes' ? (
                                           canUseOwnerOnlyAssetActions ? (
                                             <button
                                               type="button"
@@ -17520,7 +17492,7 @@ export default function AssetRegisterClient({
                                     </div>
 
                                     <div className={styles.assetValueBubbleStack}>
-                                      {canUseOwnerOnlyAssetActions && canQuickEditAssetDetail(asset, 'replacement') ? (
+                                      {rules.replacement && (canUseOwnerOnlyAssetActions && canQuickEditAssetDetail(asset, 'replacement') ? (
                                         <button
                                           type="button"
                                           className={`${styles.assetReplacementPriceBubble} ${styles.assetReplacementPriceButton}`}
@@ -17529,19 +17501,19 @@ export default function AssetRegisterClient({
                                       data-tooltip="Update replacement price"
                                           aria-label={`Edit replacement price for ${asset.title}`}
                                         >
-                                          <span className={cardLayout.detailLabel}><AssetDetailIcon kind="replacement"/>Replacement price</span>
+                                          <span className={cardLayout.detailLabel}><AssetDetailIcon kind="replacement"/>{rules.replacementLabel}</span>
                                           <strong>{valuesRestricted ? hiddenValue : readAssetReplacementPriceExVat(asset) ? money((readAssetReplacementPriceExVat(asset) ?? 0) * (assetValueVatMode === 'included' ? ASSET_REGISTER_SUMMARY_VAT_MULTIPLIER : 1)) : 'Not set'}</strong>
                                           <small>{assetValueVatLabel}</small>
                                         </button>
                                       ) : (
                                         <div className={styles.assetReplacementPriceBubble}>
-                                          <span className={cardLayout.detailLabel}><AssetDetailIcon kind="replacement"/>Replacement price</span>
+                                          <span className={cardLayout.detailLabel}><AssetDetailIcon kind="replacement"/>{rules.replacementLabel}</span>
                                           <strong>{valuesRestricted ? hiddenValue : readAssetReplacementPriceExVat(asset) ? money((readAssetReplacementPriceExVat(asset) ?? 0) * (assetValueVatMode === 'included' ? ASSET_REGISTER_SUMMARY_VAT_MULTIPLIER : 1)) : 'Not set'}</strong>
                                           <small>{assetValueVatLabel}</small>
                                         </div>
-                                      )}
+                                      ))}
 
-                                      <AssetMarketDetail
+                                      {rules.market && <AssetMarketDetail
                                         saved={savedSaleability[asset.id]}
                                         stale={!!savedSaleability[asset.id] && savedSaleability[asset.id].basis !== saleabilityBasis(asset)}
                                         included={assetValueVatMode === 'included'}
@@ -17549,7 +17521,7 @@ export default function AssetRegisterClient({
                                         error={desktopAccess ? false : saleabilityLoadError}
                                         canCalculate={canUseOwnerOnlyAssetActions}
                                         onCalculate={() => { pricingReturnAssetRef.current = null; setSaleabilityAsset(asset); }}
-                                      />
+                                      />}
 
                                       {insuredValueExVat !== null ? (
                                         <div className={styles.assetInsuredValueBubble}>
@@ -18596,20 +18568,23 @@ export default function AssetRegisterClient({
                         </label>
                       </div>
 
-                      {assetFormKind === 'manual' || assetFormKind === 'property' || assetFormKind === 'stock' ? (
+                      {(
                         <div className={styles.assetInsuranceClassificationCard} data-details-section="classification" ref={node => {if(node) node.inert = Boolean(desktopAccess);}} data-access-restricted={desktopAccess ? "true" : undefined}>
                           <div className={styles.assetInsuranceClassificationIntro}>
                             <strong>Tell us more about this asset</strong>
                             <p>
-                              Choose the details that describe this asset. Your broker confirms cover.
+                              Optional. You can complete these details later.
                             </p>
                           </div>
 
                           <div className={styles.assetInsuranceClassificationGrid}>
+                            <AssetContextFields kind={assetFormKind} subtype={assetDraft.stockAssetSubtype || assetDraft.propertyAssetSubtype || assetDraft.generalAssetCategory}
+                              answers={assetDraft.contextAnswers} className={styles.field}
+                              onChange={contextAnswers => setAssetDraft(current => ({ ...current, contextAnswers }))} />
                             {assetFormKind === 'manual' ? (
                               <>
                                 <AssetChoiceCards<GeneralAssetCategoryKey>
-                                  label="What is it? *"
+                                  label="What is it?"
                                   value={assetDraft.generalAssetCategory}
                                   options={GENERAL_ASSET_CATEGORY_OPTIONS}
                                   onChange={(generalAssetCategory) =>
@@ -18630,17 +18605,17 @@ export default function AssetRegisterClient({
                                 />
 
                                 <AssetChoiceCards<InsuranceUseContext>
-                                  label="How is it used? *"
+                                  label="How is it used?"
                                   value={assetDraft.insuranceUseContext}
                                   options={INSURANCE_USE_CONTEXT_OPTIONS}
                                   onChange={(insuranceUseContext) =>
                                     setAssetDraft((current) => ({ ...current, insuranceUseContext }))
                                   }
-                                  placeholder="Choose home or business use"
+                                  placeholder="Choose use"
                                 />
 
                                 <AssetChoiceCards<InsuranceMobility>
-                                  label="Does it move around? *"
+                                  label="Where is it used?"
                                   value={assetDraft.insuranceMobility}
                                   options={INSURANCE_MOBILITY_OPTIONS}
                                   onChange={(insuranceMobility) =>
@@ -18674,7 +18649,7 @@ export default function AssetRegisterClient({
                             {assetFormKind === 'property' ? (
                               <>
                                 <AssetChoiceCards<PropertyAssetSubtypeKey>
-                                  label="What kind of property is this? *"
+                                  label="What kind of property is this?"
                                   value={assetDraft.propertyAssetSubtype}
                                   options={PROPERTY_ASSET_SUBTYPE_OPTIONS}
                                   onChange={(propertyAssetSubtype) =>
@@ -18694,17 +18669,17 @@ export default function AssetRegisterClient({
                                 />
 
                                 <AssetChoiceCards<InsuranceUseContext>
-                                  label="How is it used? *"
+                                  label="How is it used?"
                                   value={assetDraft.insuranceUseContext}
                                   options={INSURANCE_USE_CONTEXT_OPTIONS}
                                   onChange={(insuranceUseContext) =>
                                     setAssetDraft((current) => ({ ...current, insuranceUseContext }))
                                   }
-                                  placeholder="Choose home or business use"
+                                  placeholder="Choose use"
                                 />
 
                                 <AssetChoiceCards<PropertyInterest>
-                                  label="What is your interest? *"
+                                  label="What is your interest?"
                                   value={assetDraft.propertyInterest}
                                   options={PROPERTY_INTEREST_OPTIONS}
                                   onChange={(propertyInterest) =>
@@ -18718,7 +18693,7 @@ export default function AssetRegisterClient({
                             {assetFormKind === 'stock' ? (
                               <>
                                 <AssetChoiceCards<StockAssetSubtypeKey>
-                                  label="What kind of stock is this? *"
+                                  label="What kind of stock is this?"
                                   value={assetDraft.stockAssetSubtype}
                                   options={STOCK_ASSET_SUBTYPE_OPTIONS}
                                   onChange={(stockAssetSubtype) =>
@@ -18735,7 +18710,7 @@ export default function AssetRegisterClient({
                                 />
 
                                 <AssetChoiceCards<StockValuationBasis>
-                                  label="How is it valued? *"
+                                  label="How is it valued?"
                                   value={assetDraft.stockValuationBasis}
                                   options={STOCK_VALUATION_BASIS_OPTIONS}
                                   onChange={(stockValuationBasis) =>
@@ -18745,7 +18720,7 @@ export default function AssetRegisterClient({
                                 />
 
                                 <AssetChoiceCards<StockMovement>
-                                  label="Where is it normally kept? *"
+                                  label="Where is it normally kept?"
                                   value={assetDraft.stockMovement}
                                   options={STOCK_MOVEMENT_OPTIONS}
                                   onChange={(stockMovement) =>
@@ -18768,7 +18743,7 @@ export default function AssetRegisterClient({
                             ) : null}
                           </div>
                         </div>
-                      ) : null}
+                      )}
 
                       {assetFormKind !== 'property' && assetFormKind !== 'stock' ? (
                         <div className={`${styles.assetTripleGrid} ${updateStyles.compactGrid}`} data-details-section="identity">
@@ -18880,7 +18855,7 @@ export default function AssetRegisterClient({
                           ) : null}
                         </div>
                       ) : assetFormKind !== 'stock' ? (
-                        <AssetDetailsFields disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.editDetails)} className={`${styles.assetTripleGrid} ${updateStyles.compactGrid}`} year={assetDraft.yearModel} yearLabel={yearFieldLabel} onYear={yearModel=>setAssetDraft(current=>({...current,yearModel}))} canCondition={showConditionField}
+                        <AssetDetailsFields canYear={draftRules.year} disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.editDetails)} className={`${styles.assetTripleGrid} ${updateStyles.compactGrid}`} year={assetDraft.yearModel} yearLabel={yearFieldLabel} onYear={yearModel=>setAssetDraft(current=>({...current,yearModel}))} canCondition={showConditionField}
                           usageControl={<div
                             className={`${styles.field} ${updateStyles.usageEditor}`}
                             data-asset-detail-edit-target="usage"
@@ -20626,7 +20601,7 @@ export default function AssetRegisterClient({
                   </span>
                 </button>
 
-                <button data-manage-action="marketplace"
+                {assetFieldRules(activeAsset.kind, activeAsset.specsJson).market && <button data-manage-action="marketplace"
                   type="button"
                   className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                   disabled={isLoadingPricingPreview || isSavingPricingPreview}
@@ -20637,7 +20612,7 @@ export default function AssetRegisterClient({
                     <strong>Realistic Market Value</strong>
                     <small>Estimate a selling price.</small>
                   </span>
-                </button>
+                </button>}
               </div>
 
             </div>

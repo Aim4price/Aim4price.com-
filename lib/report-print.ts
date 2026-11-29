@@ -78,6 +78,7 @@ export type AssetRegisterSummaryRow = {
   status: string;
   brand?: string;
   model?: string;
+  size?: string;
   year?: string;
   usage?: string;
   condition?: string;
@@ -2611,6 +2612,7 @@ function renderFullRegisterAssetRows(rows: AssetRegisterSummaryRow[], emptyMessa
                 <div class="fullRegisterAssetIdentity">
                   <span class="fullRegisterAssetType">${escapeHtml(type)}</span>
                   <h3>${escapeHtml(title)}</h3>
+                  ${row.size ? `<span>Size: ${escapeHtml(row.size)}</span>` : ''}
                   <div class="fullRegisterAssetMeta">
                     <span>${escapeHtml(usage)} · <strong>${escapeHtml(condition)}</strong></span>
                     ${year !== '-' && !title.includes(year) ? `<span>Year: ${escapeHtml(year)}</span>` : ''}
