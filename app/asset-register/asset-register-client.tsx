@@ -35,7 +35,7 @@ import PhotoViewerActions from '../../components/PhotoViewerActions';
 import photoActionsLayout from '../../components/PhotoViewerActions.module.css';
 import AssetValueDialog from '../../components/asset-register/AssetValueDialog';
 import {loadLeaflet} from '../../lib/asset-location-map';
-import AssetUsageTypeDialog, { USAGE_TYPE_OPTIONS } from '../../components/AssetUsageTypeDialog';
+import AssetUsageTypeDialog, { needsNoUsageReading, USAGE_TYPE_OPTIONS, type UsageTypeChoice } from '../../components/AssetUsageTypeDialog';
 import AssetLocationEditor from '../../components/AssetLocationEditor';
 import ModalSelect, {type ModalSelectOption} from '../../components/AssetModalSelect';
 import AssetPaperworkFields, {type AssetStatusDraft} from '../../components/AssetPaperworkFields';
@@ -417,7 +417,7 @@ const PROJECTION_CONDITION_OPTIONS = conditionOptions.map((option) => ({
   label: option.label,
 }));
 type UsageMetric = 'hours' | 'km';
-type AssetDraftUsageMetric = UsageMetric | 'percentage' | 'not_applicable';
+type AssetDraftUsageMetric = UsageTypeChoice;
 type ProjectionUsageMetric = UsageMetric | 'percent';
 type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable';
 type FinanceStatusChoice = AssetStatusChoice | 'paid';
@@ -4851,7 +4851,9 @@ function buildDraftFromAsset(asset: RegisterAsset): AssetDraft {
     yearModel: asset.yearModel === null || typeof asset.yearModel === 'undefined' ? '' : String(asset.yearModel),
     propertySize: asset.kind === 'property' ? readAssetPropertySize(asset) : '',
     hours: asset.kind === 'property' || assetUsesPercentUsage(asset) || assetUsesNotApplicableUsage(asset) || asset.hours === null || typeof asset.hours === 'undefined' ? '' : formatUsageAmountInput(asset.hours),
-    usageMetric: assetUsesNotApplicableUsage(asset) ? 'not_applicable' : assetUsesPercentUsage(asset) ? 'percentage' : getAssetUsageMetric(asset),
+    usageMetric: assetUsesNotApplicableUsage(asset)
+      ? (specs.usageNotNeeded === true ? 'not_needed' : 'not_applicable')
+      : assetUsesPercentUsage(asset) ? 'percentage' : getAssetUsageMetric(asset),
     lifeWorkedPercent: !assetUsesPercentUsage(asset) || getAssetLifeWorkedPercent(asset) === null ? '' : String(getAssetLifeWorkedPercent(asset)),
     condition: asset.condition,
   };
@@ -9306,7 +9308,7 @@ export default function AssetRegisterClient({
   }, [assetDraft.kind, editingAsset]);
 
   const assetFormUsesPercentUsage = assetDraft.usageMetric === 'percentage';
-  const assetFormUsageNotApplicable = assetDraft.usageMetric === 'not_applicable';
+  const assetFormUsageNotApplicable = needsNoUsageReading(assetDraft.usageMetric);
 
   const isEditingSavedManualAsset = isSavedManualAsset(editingAsset);
   const isEditingSavedAim4priceAsset = isSavedAim4priceAsset(editingAsset);
@@ -12455,7 +12457,7 @@ export default function AssetRegisterClient({
       const p = desktopAccess.data.permissions;
       const patch: Record<string, unknown> = {};
       if (p.editDetails) Object.assign(patch, {title: assetDraft.title.trim(), brand: assetDraft.brandName.trim(), model: assetDraft.modelName.trim(), yearModel: assetDraft.yearModel === '' ? null : Number(assetDraft.yearModel), condition: assetDraft.condition});
-      if (p.updateUsage && assetDraft.usageMetric !== 'not_applicable') {const reading = assetDraft.usageMetric === 'percentage' ? assetDraft.lifeWorkedPercent : assetDraft.hours; if (String(reading).trim() !== '') patch.usage = parseUsageAmountInput(reading);}
+      if (p.updateUsage && !assetFormUsageNotApplicable) {const reading = assetDraft.usageMetric === 'percentage' ? assetDraft.lifeWorkedPercent : assetDraft.hours; if (String(reading).trim() !== '') patch.usage = parseUsageAmountInput(reading);}
       if (!Object.keys(patch).length) return false;
       setIsSavingAsset(true);
       try { await desktopAccess.onSave(editingAsset.id, patch); assetAutosaveBaselineRef.current = options.autosaveSignature || currentAssetAutosaveSignature; return true; }
@@ -12719,7 +12721,11 @@ export default function AssetRegisterClient({
 
     if (usageTypeChangeConfirmed) specsJson.usageTypeConfirmed = true;
 
-    if (isPropertyAsset || assetDraft.usageMetric === 'not_applicable') {
+    if (usageTypeChangeConfirmed || assetDraft.usageMetric === 'not_needed') {
+      specsJson.usageNotNeeded = assetDraft.usageMetric === 'not_needed';
+    }
+
+    if (isPropertyAsset || assetFormUsageNotApplicable) {
       Object.assign(specsJson, {
         usageMetric: 'not_applicable', usage_metric: 'not_applicable',
         usageUnit: 'not_applicable', usage_unit: 'not_applicable',
@@ -18829,7 +18835,7 @@ export default function AssetRegisterClient({
                               onChange={() => setUsageTypeDialogOpen(true)}
                               className={updateStyles.usageTypeField}
                             />
-                            {!desktopAccess && editingAsset && isSavedAim4priceAsset(editingAsset) && !usageTypeChangeConfirmed ? (
+                            {!assetFormUsageNotApplicable && !desktopAccess && editingAsset && isSavedAim4priceAsset(editingAsset) && !usageTypeChangeConfirmed ? (
                               <div className={updateStyles.usageReading}>
                                 <span>{usageFieldLabel}</span>
                                 <button type="button" className={advancedStyles.readingTrigger}
@@ -18856,7 +18862,7 @@ export default function AssetRegisterClient({
                                   placeholder="Optional"
                                 />
                               ) : assetFormUsageNotApplicable ? (
-                                <input value="Unknown" disabled readOnly />
+                                <input value={assetDraft.usageMetric === 'not_needed' ? 'Not needed' : 'Unknown'} disabled readOnly />
                               ) : (
                                 <input
                                   type="text"
