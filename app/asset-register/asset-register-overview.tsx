@@ -718,9 +718,6 @@ export default function AssetRegisterOverview() {
           ) : (
             <div className={registerStyles.assetList}>
               {overviewItems.map((item) => {
-                // Upcoming alerts and licence reminders already describe the due date or readings in the message.
-                const context = [item.registerName, item.section !== 'coming_up' && item.category !== 'licence' ? item.meta : '']
-                  .filter(Boolean).join(' · ');
                 const tone = categoryClassName(item.category);
                 return (
                   <div key={item.id} className={sharedStyles.frame}>
@@ -740,20 +737,16 @@ export default function AssetRegisterOverview() {
                         {categoryIcon(item.category)}
                       </span>
                       <div className={sharedStyles.body}>
-                        <div className={sharedStyles.heading}><h2>{item.assetTitle}</h2></div>
+                        <div className={sharedStyles.heading}>
+                          <h2>{item.assetTitle}</h2>
+                          <div className={`${sharedStyles.preview} ${styles.inlineStatus}`}>
+                            <span className={`${registerStyles.assetGroupPreview} ${styles.updateLabel} ${item.section === 'needs_attention' && item.category !== 'note' ? styles.priorityLabel : tone}`} title={item.headline}>
+                              {item.headline}
+                            </span>
+                          </div>
+                        </div>
                         <div className={sharedStyles.metadata}>
                           <p className={styles.updatePreview}>{item.detail}</p>
-                        </div>
-                        <div className={sharedStyles.preview}>
-                          <span className={`${registerStyles.assetGroupPreview} ${styles.updateLabel} ${item.section === 'needs_attention' && item.category !== 'note' ? styles.priorityLabel : tone}`} title={item.headline}>
-                            {item.headline}
-                          </span>
-                          {item.assetIdentifier && (
-                            <span className={registerStyles.assetGroupPreview} title={`Serial / VIN ${item.assetIdentifier}`}>
-                              Serial / VIN {item.assetIdentifier}
-                            </span>
-                          )}
-                          {context && <small className={styles.updateSource}>{context}</small>}
                         </div>
                       </div>
                       <div className={sharedStyles.actions}>
