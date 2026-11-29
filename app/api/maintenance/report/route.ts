@@ -170,10 +170,10 @@ export async function GET(request: NextRequest) {
     const group = groupId ? await getAssetGroupById(userId, groupId) : null;
 
     if (groupId && !group) {
-      return NextResponse.json({ ok: false, error: 'Umbrella not found.' }, { status: 404 });
+      return NextResponse.json({ ok: false, error: 'Asset group not found.' }, { status: 404 });
     }
     if (group && filters.assetId) {
-      return NextResponse.json({ ok: false, error: 'Choose either an umbrella or a single asset maintenance report.' }, { status: 400 });
+      return NextResponse.json({ ok: false, error: 'Choose either an asset group or a single asset maintenance report.' }, { status: 400 });
     }
 
     const groupMemberAssetIds = group
@@ -210,7 +210,7 @@ export async function GET(request: NextRequest) {
         ? new Intl.DateTimeFormat('en-ZA', { month: 'long', year: 'numeric', timeZone: 'Africa/Johannesburg' }).format(new Date(Date.UTC(reportYear, reportMonth - 1, 1)))
         : String(reportYear)
       : '';
-    const scopeLabel = [baseScopeLabel, procedureKindLabel(procedureKind), group ? `Umbrella: ${group.name}` : '', periodLabel].filter(Boolean).join(' · ');
+    const scopeLabel = [baseScopeLabel, procedureKindLabel(procedureKind), group ? `Asset group: ${group.name}` : '', periodLabel].filter(Boolean).join(' · ');
     const assetLabel = group?.name || selectedAsset?.title || 'All selected assets';
     const options = {
       title: 'Asset Maintenance Report',

@@ -14,7 +14,7 @@ function tool(name: string, description: string, properties: object = pagination
     securitySchemes: [{ type: 'oauth2', scopes: ['aim4price:read'] }] };
 }
 const common = [
-  tool('list_shared_enquiries', 'Read current enquiries explicitly addressed to this verified account. Includes asset IDs and selected read permissions. A share is not a task. Untargeted links and umbrella shares are not yet supported; this is not the full website inbox.'),
+  tool('list_shared_enquiries', 'Read current enquiries explicitly addressed to this verified account. Includes asset IDs and selected read permissions. A share is not a task. Untargeted links and asset group shares are not yet supported; this is not the full website inbox.'),
   tool('read_shared_asset', 'Read one asset from an addressed enquiry. Rechecks live ownership and selected maintenance, problem or cost permission. Costs/problems require from/to dates. No attachments, photos, private notes or other owner records.', sharedProperties, ['enquiryId', 'assetId', 'section']),
 ];
 const partnerProfile = { ...READ_TOOLS.find(t => t.name === 'account_profile')!, description: 'Identify the connected account. Access is read-only and limited to the listed tools and current permissions.' };

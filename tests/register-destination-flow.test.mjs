@@ -40,9 +40,9 @@ test('cancelling creation preserves asset context and never moves the asset',()=
 });
 
 test('umbrella and register steps use matching actions and busy state prevents dismissal',()=>{
- const h=pickerHarness();h.button('UmbrellaGroup with assets under an umbrella.').props.onClick();
- assert.ok(h.button('+ Add umbrella'));assert.equal(h.button('+ Add register'),undefined);
- h.props.busy=true;assert.equal(h.button('+ Add umbrella').props.disabled,true);
+ const h=pickerHarness();h.button('Asset groupAdd this asset to a group.').props.onClick();
+ assert.ok(h.button('+ Create group'));assert.equal(h.button('+ Add register'),undefined);
+ h.props.busy=true;assert.equal(h.button('+ Create group').props.disabled,true);
  const dialog=h.nodes(h.render()).find(n=>n.props?.role==='dialog');dialog.props.onKeyDown({key:'Escape',stopPropagation(){}});
  assert.equal(h.counts().closed,0);
 });

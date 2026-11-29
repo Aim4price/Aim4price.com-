@@ -46,7 +46,7 @@ const root=path.resolve(__dirname,'..'),fixture=path.join(root,'app/desktop-vali
  assert.equal(await page.evaluate(()=>document.body.textContent.includes('Open workspace')),false);
  assert.equal(await page.evaluate(()=>document.body.textContent.includes('987654')),false);
  assert(await page.$('[aria-label="Value restricted"]'));
- await page.$eval('[data-asset-group-id="umbrella-a"] [aria-label="Open Umbrella"]',e=>e.click());
+ await page.$eval('[data-asset-group-id="umbrella-a"] [aria-label="Open group"]',e=>e.click());
  await page.waitForSelector('#asset-card-tractor-a');
  await page.$eval('#asset-card-tractor-a [aria-label="Open Asset"]',e=>e.click());
  await page.waitForFunction(()=>document.querySelector('#asset-panel-tractor-a')?.textContent.includes('SERIAL'));

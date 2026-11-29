@@ -1278,10 +1278,10 @@ function buildAssetGroupsWorkbookSheet(items: AssetRegisterItem[], generatedAt: 
     },
     rows: [
       [textCell('Aim4price Asset Groups', 'title')],
-      [textCell('Umbrella structure and register-value treatment for grouped assets.', 'subtitle')],
+      [textCell('Asset group structure and register-value treatment for grouped assets.', 'subtitle')],
       [],
       [textCell('Generated', 'metaLabel'), { value: generatedAt, style: 'date' }],
-      [textCell('Accounting note', 'metaLabel'), textCell('Rows marked No remain fully tracked but are excluded from register totals according to the saved asset, umbrella and register inclusion settings.', 'subtitle')],
+      [textCell('Accounting note', 'metaLabel'), textCell('Rows marked No remain fully tracked but are excluded from register totals according to the saved asset, asset group and register inclusion settings.', 'subtitle')],
       [],
       [
         textCell('Group name', 'tableHeader'),
@@ -3359,7 +3359,7 @@ export async function GET(request: NextRequest) {
         : null;
 
       if (requestedGroupId && !requestedGroup) {
-        return NextResponse.json({ ok: false, error: 'The requested umbrella could not be found.' }, { status: 404 });
+        return NextResponse.json({ ok: false, error: 'The requested asset group could not be found.' }, { status: 404 });
       }
 
       const requestedGroupAssetIds = new Set(requestedGroup?.members.map((member) => member.assetId) ?? []);
@@ -3373,7 +3373,7 @@ export async function GET(request: NextRequest) {
         : rawBundles;
 
       if (requestedGroup && !scopedRawBundles.some((bundle) => bundle.items.length > 0)) {
-        return NextResponse.json({ ok: false, error: 'No grouped assets from this umbrella are available in the selected Asset Register scope.' }, { status: 404 });
+        return NextResponse.json({ ok: false, error: 'No grouped assets from this group are available in the selected Asset Register scope.' }, { status: 404 });
       }
 
       const selectedAssetIds = selectAuthorizedAssetIds(
@@ -3522,7 +3522,7 @@ export async function GET(request: NextRequest) {
       : null;
 
     if (requestedGroupId && !requestedGroup) {
-      return NextResponse.json({ ok: false, error: 'The requested umbrella could not be found in this Asset Register.' }, { status: 404 });
+      return NextResponse.json({ ok: false, error: 'The requested asset group could not be found in this Asset Register.' }, { status: 404 });
     }
 
     const requestedGroupAssetIds = new Set(requestedGroup?.members.map((member) => member.assetId) ?? []);
@@ -3531,7 +3531,7 @@ export async function GET(request: NextRequest) {
       : rawItems;
 
     if (requestedGroup && !scopedRawItems.length) {
-      return NextResponse.json({ ok: false, error: 'No grouped assets from this umbrella are available to export.' }, { status: 404 });
+      return NextResponse.json({ ok: false, error: 'No grouped assets from this group are available to export.' }, { status: 404 });
     }
 
     const selectedAssetIds = selectAuthorizedAssetIds(scopedRawItems, assetIdSelection);

@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
         const ids = parseShareAssetIds(request.nextUrl.searchParams.getAll('assetId'));
         const umbrella = request.nextUrl.searchParams.get('umbrellaId') || null;
         if (umbrella && !/^[0-9a-f-]{36}$/i.test(umbrella))
-            throw Error('Invalid umbrella.');
+            throw Error('Invalid asset group.');
         const offset = Math.max(0, Math.min(10000, Number(request.nextUrl.searchParams.get('offset')) || 0));
         await ensureGuestLeadSchema();
         const rows = (await getDb().query(`SELECT token,created_at,revoked_at,umbrella_name,(password_hash IS NOT NULL) AS protected,

@@ -26,7 +26,7 @@ export async function lockLiveSharedAsset(client: Pick<PoolClient,'query'>, scop
   if(!result.rows.length) throw new ExternalLeadAccessError('This asset permission is no longer available.',403);
   if (result.rows[0].umbrella_id) {
     const member = await client.query(`SELECT m.asset_id FROM asset_groups g JOIN asset_group_members m ON m.group_id=g.id WHERE g.id=$1 AND g.user_id=$2 AND m.asset_id=$3::uuid FOR SHARE OF g,m`,[result.rows[0].umbrella_id,scope.lead.ownerId,scope.assetId]);
-    if (!member.rows.length) throw new ExternalLeadAccessError('This asset is no longer in the shared umbrella.',403);
+    if (!member.rows.length) throw new ExternalLeadAccessError('This asset is no longer in the shared group.',403);
   }
 
 }

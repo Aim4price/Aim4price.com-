@@ -26,7 +26,7 @@ export async function POST(request:NextRequest){
  for(const entry of form.getAll('reports')){if(typeof entry==='string')throw new Error('Choose PDF or Excel reports.');reports.push({label:entry.name.replace(/\.(pdf|xlsx)$/i,'').slice(0,200),fileName:entry.name.replace(/[^a-zA-Z0-9._ -]/g,'_').slice(0,200),data:Buffer.from(await entry.arrayBuffer())});}
  const umbrellaId=String(form.get('umbrellaId')||'');
  const umbrella=umbrellaId?await getAssetGroupById(user.id,umbrellaId):undefined;
- if(umbrellaId&&(!umbrella||parseShareAssetIds(ids).some(id=>!umbrella.members.some(m=>m.assetId===id))))return businessJson({error:'The selected assets do not belong to this umbrella.'},403);
+ if(umbrellaId&&(!umbrella||parseShareAssetIds(ids).some(id=>!umbrella.members.some(m=>m.assetId===id))))return businessJson({error:'The selected assets do not belong to this group.'},403);
  const profile=await getAccountProfile(user);
  const share=await createGuestLead(user.id,ids,form.get('includePhotos')==='true',{...details,replyName:profile.businessName||user.name||details.replyName},reports,umbrella?{id:umbrella.id,name:umbrella.name}:undefined,undefined,String(form.get('password')??''));
  return businessJson({share:{...share,sender_name:profile.businessName||user.name||''}});

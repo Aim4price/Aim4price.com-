@@ -136,7 +136,7 @@ function buildAssetGroupChildSections(input: {
     assetGroupShare: {
       batchId: input.batchId,
       groupId: input.groupId || null,
-      name: input.groupName || 'Asset umbrella',
+      name: input.groupName || 'Asset group',
       assetCount: input.assetCount,
       childIndex: input.childIndex,
       assetId: input.assetId,
@@ -283,7 +283,7 @@ export async function POST(request: NextRequest) {
       body.assetGroupName
       ?? registerSnapshot?.groupName
       ?? registerSnapshot?.title
-      ?? 'Asset umbrella',
+      ?? 'Asset group',
     ).trim();
     const leads = [];
     for (const [selectedAssetIndex, selectedAssetId] of leadAssetIds.entries()) {

@@ -93,7 +93,7 @@ function errorResponse(error: unknown): NextResponse {
         : message === 'ASSET_GROUP_NAME_REQUIRED'
           ? 'Enter a clear name for this asset group.'
           : message === 'ASSET_GROUP_MEMBERS_REQUIRED'
-            ? 'Choose at least one asset for an umbrella.'
+            ? 'Choose at least one asset for an asset group.'
             : message === 'ASSET_GROUP_ASSET_NOT_FOUND'
               ? 'One or more selected assets could not be found.'
               : message === 'ASSET_GROUP_REGISTER_MISMATCH'
@@ -221,7 +221,7 @@ export async function PATCH(request: NextRequest) {
         );
     if (Object.prototype.hasOwnProperty.call(body, 'isFlagged')) {
       if (typeof body.isFlagged !== 'boolean' || !cleanText(body.groupId)) {
-        return NextResponse.json({ ok: false, error: 'Choose an umbrella and a valid flag state.' }, { status: 400 });
+        return NextResponse.json({ ok: false, error: 'Choose an asset group and a valid flag state.' }, { status: 400 });
       }
       await setAssetGroupFlag(
         resolved.context.ownerUserId,

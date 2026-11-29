@@ -403,25 +403,25 @@ type Props = {
 };
 
 const PRIMARY_MEMBER_VALUE_OPTIONS: MemberValueOption[] = [
-  { value: 'primary', label: 'Primary asset', detail: 'Counts towards the umbrella total' },
+  { value: 'primary', label: 'Primary asset', detail: 'Counts towards the group total' },
   { value: 'included', label: 'Independent asset', detail: 'Adds its own value to the total' },
   { value: 'linked', label: 'Linked to primary', detail: 'Already counted in the primary asset’s value' },
 ];
 
 const GROUPED_MEMBER_VALUE_OPTIONS: ReportSelectOption[] = [
-  { value: 'included', label: 'Add to umbrella total' },
-  { value: 'excluded', label: 'Do not add to umbrella total' },
+  { value: 'included', label: 'Add to group total' },
+  { value: 'excluded', label: 'Do not add to group total' },
 ];
 
 const REMOVE_MEMBER_OPTION: ReportSelectOption = {
   value: 'remove',
-  label: 'Remove from umbrella',
+  label: 'Remove from group',
   tone: 'danger',
 };
 
 function defaultGroupName(asset: AssetGroupModalAsset | null): string {
   const title = String(asset?.title ?? '').trim();
-  return title ? `${title} umbrella` : '';
+  return title ? `${title} asset group` : '';
 }
 
 function money(value: number): string {
@@ -814,15 +814,15 @@ export default function AssetGroupManagerModal({
     ? `${group.members.length} grouped ${group.members.length === 1 ? 'asset' : 'assets'} · ${money(countedValue)} counted value`
     : '';
   const isAssetPickerStep = (view === 'create' || view === 'members') && editorStep === 3;
-  const modalTitle = isAssetPickerStep ? 'Choose assets for your umbrella' : !group
-    ? 'Create an umbrella'
+  const modalTitle = isAssetPickerStep ? 'Choose assets for your group' : !group
+    ? 'Group assets'
     : view === 'reports'
       ? `${group.name} Reports`
       : view === 'menu'
         ? group.name
         : view === 'members'
-          ? 'Edit umbrella'
-          : 'Remove umbrella';
+          ? 'Edit group'
+          : 'Ungroup assets';
   const modalSubtitle = isAssetPickerStep
     ? hasPrimaryAsset
       ? 'Choose your assets. Under Role and value, mark any asset already covered by the primary asset as linked.'
@@ -875,7 +875,7 @@ export default function AssetGroupManagerModal({
             className={`${accountStyles.modalCloseButton} ${accountStyles.passwordModalCloseButton}`}
             onClick={onClose}
             disabled={busy || reportBusy}
-            aria-label="Close umbrella manager"
+            aria-label="Close group manager"
             data-modal-close="true"
           >
             ×
@@ -894,7 +894,7 @@ export default function AssetGroupManagerModal({
                     <MembersIcon className={styles.manageMenuIconGlyph} />
                   </i>
                   <span>
-                    <strong>Manage umbrella</strong>
+                    <strong>Manage asset group</strong>
                     <small className={styles.menuOptionSubtitle}>Name, structure and assets.</small>
                   </span>
                 </button>
@@ -915,8 +915,8 @@ export default function AssetGroupManagerModal({
                     <TrashIcon className={styles.manageMenuIconGlyph} />
                   </i>
                   <span>
-                    <strong>Remove umbrella</strong>
-                    <small className={styles.menuOptionSubtitle}>Permanently ungroup assets.<br />Shared umbrella links will stop working.</small>
+                    <strong>Ungroup assets</strong>
+                    <small className={styles.menuOptionSubtitle}>Permanently ungroup assets.<br />Shared group links will stop working.</small>
                   </span>
                 </button>
               </div>
@@ -929,7 +929,7 @@ export default function AssetGroupManagerModal({
               <div className={registerStyles.assetReportOptionsGrid} data-download-grid="true">
                 <button type="button" className={registerStyles.assetReportOptionButton} onClick={() => chooseReport('valuation')} data-download-option="true">
                   <AssetReportTypeIcon kind="valuation" className={registerStyles.buttonIcon} />
-                  <span><strong>Umbrella valuation</strong><small>{isAttachingReport ? 'Asset valuation PDF.' : 'Grouped asset values.'}</small></span>
+                  <span><strong>Group valuation</strong><small>{isAttachingReport ? 'Asset valuation PDF.' : 'Grouped asset values.'}</small></span>
                 </button>
                 <button type="button" className={registerStyles.assetReportOptionButton} onClick={() => chooseReport('maintenance')} data-download-option="true">
                   <AssetReportTypeIcon kind="maintenance" className={registerStyles.buttonIcon} />
@@ -968,7 +968,7 @@ export default function AssetGroupManagerModal({
                     <span className={registerStyles.assetTimelineFormatGraphic} data-download-icon="true">
                       <ReportGraphic src="/brand/pdf.png" alt="PDF report" icon={<PdfIcon className={registerStyles.assetTimelineFormatFallbackIcon} />} />
                     </span>
-                    <span className={registerStyles.assetTimelineFormatCopy} data-download-copy="true"><strong>PDF report</strong><small>Printable umbrella report.</small></span>
+                    <span className={registerStyles.assetTimelineFormatCopy} data-download-copy="true"><strong>PDF report</strong><small>Printable asset group report.</small></span>
                   </button>
                   <button type="button" className={`${registerStyles.assetTimelineFormatOption} ${reportFormat === 'xlsx' ? registerStyles.assetTimelineFormatOptionActive : ''}`} onClick={() => setReportFormat('xlsx')} aria-pressed={reportFormat === 'xlsx'} data-download-option="true">
                     <span className={registerStyles.assetTimelineFormatGraphic} data-download-icon="true">
@@ -1020,21 +1020,21 @@ export default function AssetGroupManagerModal({
                 <TrashIcon className={styles.deleteNoticeIcon} />
                 <div>
                   <strong>Remove {group.name}?</strong>
-                  <p>Shared links to this umbrella will stop working. People using those links will lose access through them.</p>
-                  <p>This cannot be undone. To share the group again, you will need to rebuild the umbrella, create new links and send them to recipients. Reusing the same umbrella name will not restore the old links.</p>
+                  <p>Shared links to this group will stop working. People using those links will lose access through them.</p>
+                  <p>This cannot be undone. To share the group again, you will need to rebuild the group, create new links and send them to recipients. Reusing the same group name will not restore the old links.</p>
                   <p>All {group.members.length} asset records, values, maintenance history, documents and photos will remain.</p>
                 </div>
               </section>
               <label className={styles.deleteAcknowledgement}>
                 <input type="checkbox" checked={deleteAcknowledged} onChange={(event) => setDeleteAcknowledged(event.target.checked)} disabled={busy} />
-                <span>I understand that umbrella links will stop working and I will need to rebuild and share the umbrella again.</span>
+                <span>I understand that group links will stop working and I will need to rebuild and share the group again.</span>
               </label>
               {error ? <p className={styles.error} role="alert">{error}</p> : null}
             </div>
             <footer className={styles.footer}>
-              <button type="button" className={group ? accountStyles.ghostButton : styles.cancelButton} onClick={() => { setDeleteAcknowledged(false); setView('menu'); }} disabled={busy}>Keep umbrella</button>
+              <button type="button" className={group ? accountStyles.ghostButton : styles.cancelButton} onClick={() => { setDeleteAcknowledged(false); setView('menu'); }} disabled={busy}>Keep group</button>
               <button type="button" className={accountStyles.dangerButton} onClick={() => { if (deleteAcknowledged && !busy) void onDelete(group); }} disabled={busy || !deleteAcknowledged}>
-                {busy ? 'Removing…' : 'Remove umbrella'}
+                {busy ? 'Removing…' : 'Ungroup assets'}
               </button>
             </footer>
           </>
@@ -1050,7 +1050,7 @@ export default function AssetGroupManagerModal({
                   <div className={styles.stepHeader}>
                     <span className={styles.stepNumber}>1</span>
                     <div className={styles.stepCopy}>
-                      <strong id="umbrella-step-name">Umbrella name</strong>
+                      <strong id="umbrella-step-name">Group name</strong>
                       <small>Choose a name you’ll recognise in the Asset Register.</small>
                     </div>
                   </div>
@@ -1073,12 +1073,12 @@ export default function AssetGroupManagerModal({
                   <div className={styles.stepHeader}>
                     <span className={styles.stepNumber}>2</span>
                     <div className={styles.stepCopy}>
-                      <strong id="umbrella-step-values">How should the umbrella value be calculated?</strong>
+                      <strong id="umbrella-step-values">How should the group value be calculated?</strong>
                     </div>
                   </div>
 
-                  <fieldset className={styles.valueModeFieldset} aria-label="Choose whether the umbrella has a primary asset">
-                    <legend className={styles.srOnly}>Choose whether the umbrella has a primary asset</legend>
+                  <fieldset className={styles.valueModeFieldset} aria-label="Choose whether the group has a primary asset">
+                    <legend className={styles.srOnly}>Choose whether the group has a primary asset</legend>
                     <label className={!hasPrimaryAsset ? styles.choiceActive : styles.choice}>
                       <input type="radio" name="asset-group-primary-mode" checked={!hasPrimaryAsset} onChange={() => handlePrimaryModeChange(false)} />
                       <span>
@@ -1152,8 +1152,8 @@ export default function AssetGroupManagerModal({
                               checked={selected}
                               disabled={busy || lockedAnchor}
                               aria-label={selected
-                                ? `Remove ${asset.title} from umbrella`
-                                : `Add ${asset.title} to umbrella`}
+                                ? `Remove ${asset.title} from group`
+                                : `Add ${asset.title} to group`}
                               onChange={() => toggleAsset(asset)}
                             />
                             <span className={styles.assetCopy} data-asset-choice-copy="true">
@@ -1180,15 +1180,15 @@ export default function AssetGroupManagerModal({
                                 <path d="M8 6h8M8 10h1m3 0h1m3 0h.01M8 14h1m3 0h1m3 0h.01M8 18h1m3 0h1m3 0h.01" />
                               </svg>
                               <span className={styles.totalSwitchCopy}>
-                                <strong>Include in umbrella total</strong>
+                                <strong>Include in group total</strong>
                                 <small>{asset.valueIncluded === false ? 'Excluded by this asset’s or register’s value setting.' : countsTowardTotalByAssetId[asset.id] === false
-                                  ? 'Keeps this asset in the umbrella without adding its value.'
+                                  ? 'Keeps this asset in the group without adding its value.'
                                   : 'Adds this asset’s value to the total.'}</small>
                               </span>
                               <input
                                 type="checkbox"
                                 role="switch"
-                                aria-label={`Include ${asset.title} in umbrella total`}
+                                aria-label={`Include ${asset.title} in group total`}
                                 checked={countsTowardTotalByAssetId[asset.id] !== false}
                                 disabled={busy}
                                 onChange={(event) => handleMemberValueChange(asset.id, event.target.checked ? 'included' : 'excluded')}
@@ -1217,7 +1217,7 @@ export default function AssetGroupManagerModal({
                         </div>
                       );
                     }) : (
-                      <div className={styles.assetListEmpty}>{assets.length ? 'No assets match your search.' : 'Add an asset to your register to start an umbrella.'}</div>
+                      <div className={styles.assetListEmpty}>{assets.length ? 'No assets match your search.' : 'Add an asset to your register to start an asset group.'}</div>
                     )}
                   </div>
                 </section>
@@ -1247,7 +1247,7 @@ export default function AssetGroupManagerModal({
                 className={accountStyles.primaryButton}
                 disabled={busy || (editorStep === 1 && !name.trim()) || (editorStep === 3 && (selectedAssetIds.length < 1 || (hasPrimaryAsset && !primaryAssetId)))} data-download-primary="true" data-asset-choice-action="primary"
               >
-                {editorStep < 3 ? 'Next' : busy ? 'Saving…' : group ? 'Save changes' : 'Create umbrella'}
+                {editorStep < 3 ? 'Next' : busy ? 'Saving…' : group ? 'Save changes' : 'Group assets'}
               </button>
             </footer>
           </form>

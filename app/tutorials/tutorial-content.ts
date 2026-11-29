@@ -154,11 +154,11 @@ export const tutorials: Tutorial[] = [
   {
     "category": "assets",
     "id": "umbrellas",
-    "title": "Asset umbrellas",
+    "title": "Asset groups",
     "description": "Bring related assets together for viewing and sharing.",
-    "where": "Asset Register / umbrella options",
+    "where": "Asset Register / asset group options",
     "steps": [
-      "Create an umbrella and give it a recognisable name.",
+      "Create an asset group and give it a recognisable name.",
       "Select the assets that belong together.",
       "Review the group before sharing or working with it."
     ],
@@ -167,9 +167,9 @@ export const tutorials: Tutorial[] = [
     "audience": "Owner",
     "href": "/asset-register",
     "action": "Open Asset Register",
-    "keywords": " Group assets into an umbrella",
+    "keywords": " Group related assets",
     "question": "Can I group related assets together?",
-    "guideTitle": "Create an asset umbrella",
+    "guideTitle": "Group assets",
     "videoOutcome": "Bring related assets together for sharing."
   },
   {
@@ -660,9 +660,9 @@ export const tutorials: Tutorial[] = [
     "id": "inside",
     "title": "Share inside Aim4price",
     "description": "Send an asset to a business or dealer through the platform.",
-    "where": "Asset or umbrella / Share / Inside Aim4price",
+    "where": "Asset or asset group / Share / Inside Aim4price",
     "steps": [
-      "Open Share on an asset or umbrella and choose Share inside Aim4price.",
+      "Open Share on an asset or asset group and choose Share inside Aim4price.",
       "Find the recipient in the business directory. Use Business not listed if you need to invite them.",
       "Choose the access settings, check the recipient and confirm the share."
     ],
@@ -681,7 +681,7 @@ export const tutorials: Tutorial[] = [
     "id": "outside",
     "title": "WhatsApp & email",
     "description": "Prepare asset information for a conversation outside Aim4price.",
-    "where": "Asset or umbrella / Share / Outside Aim4price",
+    "where": "Asset or asset group / Share / Outside Aim4price",
     "steps": [
       "Choose the assets and information to include.",
       "Review the message, photos and available document options.",

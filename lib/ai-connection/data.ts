@@ -59,7 +59,7 @@ export const READ_TOOLS = [
   ),
   tool(
     'list_assets',
-    'List saved assets and saved valuations, not live recalculations. Values are ZAR excluding VAT. Only active assets are listed. Use summary.total_assets and summary.register_value_ex_vat for totals across ALL matching assets, independent of pagination. Umbrella members may be excluded from value totals; never sum saved values blindly.',
+    'List saved assets and saved valuations, not live recalculations. Values are ZAR excluding VAT. Only active assets are listed. Use summary.total_assets and summary.register_value_ex_vat for totals across ALL matching assets, independent of pagination. Asset group members may be excluded from value totals; never sum saved values blindly.',
     {
       ...pageProperties,
       query: { type: 'string', maxLength: 100 },
@@ -273,7 +273,7 @@ export async function runReadTool(
         register_value_ex_vat: summaryRow.register_value_ex_vat,
         excluded_from_value_count: Number(summaryRow.excluded_from_value_count),
         missing_value_count: Number(summaryRow.missing_value_count),
-        basis: 'All matching active assets, independent of pagination. Umbrella value exclusions applied; missing values contribute zero.',
+        basis: 'All matching active assets, independent of pagination. group value exclusions applied; missing values contribute zero.',
       },
       records: rows,
       pagination: pagination(args, total),

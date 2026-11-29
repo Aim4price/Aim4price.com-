@@ -87,9 +87,9 @@ async function check(browser, url) {
       await page.waitForFunction((sel,colour)=>getComputedStyle(document.querySelector(sel)).backgroundColor===colour,{},selector,resting);
     }
     assert.equal(await page.$eval('#asset-card-live [class*="marketplaceLiveStatus"]',e=>e.textContent),'Live on Marketplace');
-    assert.equal(await page.$eval('[aria-label="Edit Asset umbrella"]',e=>e.getAttribute('data-tooltip')),'Edit umbrella');
+    assert.equal(await page.$eval('[aria-label="Edit Asset umbrella"]',e=>e.getAttribute('data-tooltip')),'Edit group');
     await click('[aria-label="Edit Asset umbrella"]');
-    await page.waitForFunction(()=>document.querySelector('#asset-group-title')?.textContent.includes('Edit umbrella'));
+    await page.waitForFunction(()=>document.querySelector('#asset-group-title')?.textContent.includes('Edit group'));
     const nextStep = '[aria-labelledby="asset-group-title"] button[type="submit"]';
     await click(nextStep);
     await page.waitForSelector('#umbrella-step-values');
@@ -105,11 +105,11 @@ async function check(browser, url) {
     assert.ok(menuBounds.height > 0 && menuBounds.top >= menuBounds.listTop - 1 && menuBounds.bottom <= menuBounds.listBottom + 1,
       'the role menu stays inside the asset list and clears the toolbar and footer');
     await page.keyboard.press('End');
-    assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Remove from umbrella');
+    assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Remove from group');
     await page.keyboard.press('Escape');
     await page.waitForSelector('[role="listbox"][aria-label="Role and value"]', { hidden: true });
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-expanded')), 'false');
-    await click('[aria-label="Close umbrella manager"]');
+    await click('[aria-label="Close group manager"]');
     const flagSelector = `[aria-label="${groups[0].isFlagged?'Unflag':'Flag'} Asset umbrella"]`;
     await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
     await page.$eval(flagSelector,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
@@ -138,7 +138,7 @@ async function check(browser, url) {
     };
     assert.equal(await red('[class*="assetGroupHeaderFlagged"]'),'rgb(223, 67, 77)');
     const umbrellaTitle = '[class*="assetGroupHeaderRow"] h2';
-    assert.equal(await page.$eval(groupDetails,e=>e.getAttribute('data-tooltip')),'Open Umbrella');
+    assert.equal(await page.$eval(groupDetails,e=>e.getAttribute('data-tooltip')),'Open group');
     await page.$eval(umbrellaTitle,e=>e.scrollIntoView({block:'center'}));
     await page.hover(umbrellaTitle);
     await delay(180);
@@ -146,7 +146,7 @@ async function check(browser, url) {
     assert.equal(await page.$eval('[class*="assetGroupHeader"] > [class*="cardToggleHint"]',e=>getComputedStyle(e,'::after').opacity),supportsHover?'1':'0','hover hints follow device pointer capabilities');
     await click(umbrellaTitle);
     await page.waitForSelector('#asset-card-member');
-    assert.equal(await page.$eval(groupDetails,e=>e.getAttribute('data-tooltip')),'Close Umbrella');
+    assert.equal(await page.$eval(groupDetails,e=>e.getAttribute('data-tooltip')),'Close group');
     await click(umbrellaTitle);
     await page.waitForFunction(()=>!document.querySelector('#asset-card-member'));
     await click(umbrellaTitle);

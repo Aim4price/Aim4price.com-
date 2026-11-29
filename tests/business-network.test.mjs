@@ -262,7 +262,7 @@ test("business lifecycle and request access use actual PostgreSQL constraints", 
         ...input,
         assetIds: [assetId, asset2],
       }),
-      /umbrella/,
+      /group/,
     );
     await assert.rejects(
       network.buildBusinessLeadView(owner, {
@@ -270,7 +270,7 @@ test("business lifecycle and request access use actual PostgreSQL constraints", 
         assetIds: [assetId, asset2],
         assetGroupId: "wrong",
       }),
-      /umbrella/,
+      /group/,
     );
     const umbrella = await network.buildBusinessLeadView(owner, {
       ...input,
