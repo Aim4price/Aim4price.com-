@@ -189,6 +189,10 @@ async function main(){
       await detailTab.close();
       await page.goto(detailUrl, {waitUntil:'networkidle0'});
       await page.waitForSelector('[class*="expandedLeadHeader"]');
+      const extraActions = await page.$eval('main a, main button', controls => controls
+        .map(control => control.textContent.trim())
+        .filter(label => label === 'Back to Shared Assets' || label === 'Remove'));
+      assert.deepEqual(extraActions, [], 'Standalone asset details start with the asset card');
       assert.equal(await page.$eval('[aria-controls^="lead-details-"]',button=>button.getAttribute('aria-expanded')),'false','Lead details start collapsed');
       assert.equal(await page.$eval('[id^="lead-details-"]',panel=>panel.hidden),true);
       await clickText('View details');
