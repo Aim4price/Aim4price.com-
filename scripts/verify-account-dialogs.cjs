@@ -181,7 +181,7 @@ async function main(){
       await page.$eval(openLink, (link, url) => { link.href = url; }, detailUrl);
       const [target] = await Promise.all([
         browser.waitForTarget(target => target.url() === detailUrl && target.opener() === page.target()),
-        page.click(openLink),
+        page.click('a[href="' + detailUrl + '"]'),
       ]);
       const detailTab = await target.page();
       assert.equal(await detailTab.evaluate(() => window.opener === null), true);
