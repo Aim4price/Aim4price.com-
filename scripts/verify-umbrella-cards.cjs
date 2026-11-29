@@ -43,7 +43,7 @@ async function check(browser, url) {
     await click(viewSwitch+' button:last-child');
     await page.waitForSelector('#asset-card-member');
     assert.equal(await page.$('[data-asset-group-id="umbrella"]'), null);
-    for (const {id} of assets) assert.equal((await page.$('#asset-card-'+id)).length, 1);
+    for (const {id} of assets) assert.equal(await page.$$eval('#asset-card-'+id, cards=>cards.length), 1);
     assert.ok(await page.$('#asset-card-member [data-tooltip="Manage asset group"]'));
     await page.reload({waitUntil:'networkidle2'});
     await page.waitForSelector('#asset-card-member');
