@@ -2014,25 +2014,6 @@ function MapPinIcon({ className }: IconProps) {
   );
 }
 
-function UmbrellaIcon({ className }: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M3 12a9 9 0 0 1 18 0" />
-      <path d="M3 12c1.4-1.7 3.2-1.7 4.6 0 1.4-1.7 3.3-1.7 4.7 0 1.4-1.7 3.3-1.7 4.7 0 1.2-1.5 2.7-1.7 4-.5" />
-      <path d="M12 3v14.5a3 3 0 0 0 6 0" />
-    </svg>
-  );
-}
-
 function NoteIcon({ className }: IconProps) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
@@ -16802,13 +16783,13 @@ export default function AssetRegisterClient({
                                     aria-label={`Edit ${group.name}`}
                                     data-tooltip="Edit group"
                                   >
-                                    <UmbrellaIcon className={styles.assetGroupButtonIcon} />
+                                    <GroupSquaresIcon className={styles.assetGroupButtonIcon} />
                                   </button>
                                 ) : null}
                               </div>
                             ) : (
                               <span className={styles.assetGroupUmbrella} aria-hidden="true">
-                                <UmbrellaIcon className={styles.assetGroupUmbrellaIcon} />
+                                <GroupSquaresIcon className={styles.assetGroupUmbrellaIcon} />
                               </span>
                             )}
                             <div className={styles.assetGroupIdentity}>
@@ -17063,7 +17044,7 @@ export default function AssetRegisterClient({
                                     ? 'Open combined group'
                                     : 'Group assets'}
                               >
-                                <UmbrellaIcon className={styles.assetGroupButtonIcon} />
+                                <GroupSquaresIcon className={styles.assetGroupButtonIcon} />
                               </button>
                             ) : null}
                             {isLive ? (
@@ -20020,7 +20001,7 @@ export default function AssetRegisterClient({
                               {isFullRegisterQuoteLead && (selectedQuoteOption.leadType === 'replacement_quote' || selectedQuoteOption.leadType === 'license_renewal') ? (
                                 isAssetGroupShare ? (
                                   <section className={styles.assetGroupShareSummary} aria-label={`${activeShareName} assets included`}>
-                                    <UmbrellaIcon className={styles.assetGroupShareSummaryIcon} />
+                                    <GroupSquaresIcon className={styles.assetGroupShareSummaryIcon} />
                                     <span>
                                       <strong>{activeShareName}</strong>
                                       <small>{selectedQuoteOption.leadType === 'license_renewal'
