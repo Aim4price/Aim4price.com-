@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { createPortal } from '../WebsitePortal';
 import LeadActionDialog from '../leads/LeadActionDialog';
 import type { ModalSelectOption } from '../AssetModalSelect';
@@ -40,7 +40,7 @@ export default function AssetChoiceCards<T extends string>({ label, value, optio
   </div>;
 }
 
-export function AssetChoiceDialog<T extends string>({ title, subtitle = '', value, options, busy = false, onClose, onBack, onSelect }: {
+export function AssetChoiceDialog<T extends string>({ title, subtitle = '', value, options, busy = false, onClose, onBack, onSelect, renderOptionAction }: {
   title: string;
   subtitle?: string;
   value: T | '';
@@ -49,17 +49,22 @@ export function AssetChoiceDialog<T extends string>({ title, subtitle = '', valu
   onClose: () => void;
   onBack: () => void;
   onSelect: (value: T, trigger: HTMLButtonElement) => void;
+  renderOptionAction?: (option: ModalSelectOption<T>) => ReactNode;
 }) {
   return createPortal(<LeadActionDialog title={title} assetTitle={subtitle} busy={busy} className={`${cards.categoryDialog} ${styles.dialog}`}
       closeLabel={`Close ${title} choices`} onClose={onClose}
       footer={<button type="button" className={styles.back} disabled={busy} onClick={onBack}>Back</button>}>
       <div className={`${cards.cards} ${styles.grid}`} role="group" aria-label={title}>
-        {options.map((option, index) => <button type="button" key={option.value} className={cards.card} title={option.label}
+        {options.map((option, index) => {
+          const action = renderOptionAction?.(option);
+          const card = <button type="button" key={option.value} className={cards.card} title={option.label}
           data-category={['storage', 'rental', 'insurance', 'service'][index % 4]} aria-pressed={value === option.value}
           disabled={busy} onClick={event => onSelect(option.value, event.currentTarget)}>
           <span className={cards.icon} aria-hidden="true"><AssetOptionIcon value={option.value} /></span>
           <span className={`${cards.copy} ${styles.copy}`}><strong>{option.label}</strong>{option.description && <small>{option.description}</small>}</span>
-        </button>)}
+          </button>;
+          return action ? <div key={option.value} className={styles.actionCard}>{card}{action}</div> : card;
+        })}
       </div>
     </LeadActionDialog>, document.body);
 }
