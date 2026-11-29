@@ -6333,6 +6333,17 @@ export default function AssetRegisterClient({
   const [budgetAssetIds, setBudgetAssetIds] = useState<Set<string>>(new Set());
   const [budgetLookupState, setBudgetLookupState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [assetGroups, setAssetGroups] = useState<AssetGroup[]>([]);
+  const layoutOwner = desktopAccess?.membership || assetGroups[0]?.userId;
+  const layoutKey = layoutOwner ? `aim4price:asset-register:layout:${layoutOwner}` : '';
+  const savedLayout = useMemo(() => {
+    try {
+      return layoutKey && window.localStorage.getItem(layoutKey) === 'individual' ? 'individual' : 'grouped';
+    } catch {
+      return 'grouped';
+    }
+  }, [layoutKey]);
+  const [selectedLayout, setSelectedLayout] = useState<{ key: string; view: 'individual' | 'grouped' } | null>(null);
+  const assetLayout = selectedLayout?.key === layoutKey ? selectedLayout.view : savedLayout;
   const [expandedAssetGroupIds, setExpandedAssetGroupIds] = useState<Set<string>>(() => new Set());
   const [assetGroupShareTarget, setAssetGroupShareTarget] = useState<AssetGroup | null>(null);
   const [isAssetGroupModalOpen, setIsAssetGroupModalOpen] = useState(false);
@@ -9476,12 +9487,13 @@ export default function AssetRegisterClient({
     return [...assetFilters, ...(assetSort === 'all' ? [] : [assetSort])].map((key) => ASSET_FILTER_OPTIONS.find((option) => option.value === key)?.label).filter(Boolean).join(' · ') || 'All Assets';
   }, [assetFilters, assetSort]);
 
+  const individualView = displayAssetGroups.length > 0 && assetLayout === 'individual';
   const searchMatchedAssets = useMemo(() => {
     const normalizedSearch = normalizeRegisterSearchText(searchTerm);
     const compactSearch = normalizeCompactSearchText(searchTerm);
 
     const matchingGroupAssetIds = new Set<string>();
-    if (normalizedSearch) {
+    if (normalizedSearch && !individualView) {
       assetGroups.forEach((group) => {
         const searchableGroupName = normalizeRegisterSearchText(group.name);
         const compactGroupName = normalizeCompactSearchText(group.name);
@@ -9502,14 +9514,14 @@ export default function AssetRegisterClient({
             || (compactSearch ? searchableText.includes(compactSearch) : false);
         })
       : assets;
-  }, [assetGroups, assets, searchTerm]);
+  }, [assetGroups, assets, individualView, searchTerm]);
 
   const filteredAssets = useMemo(() => {
     return sortAssetsByRegisterPriority(assetFilters.reduce((matches, filter) => filterAssetsByRegisterFilter(matches, filter), searchMatchedAssets), assetSort);
   }, [assetFilters, assetSort, searchMatchedAssets]);
   const groupedFilteredAssets = useMemo(
-    () => orderAssetsByGroups(filteredAssets, displayAssetGroups),
-    [displayAssetGroups, filteredAssets],
+    () => individualView ? filteredAssets : orderAssetsByGroups(filteredAssets, displayAssetGroups),
+    [displayAssetGroups, filteredAssets, individualView],
   );
   const umbrellaAttentionById = useMemo(() => {
     const byId = new Map(assets.map((asset) => [asset.id, asset]));
@@ -9521,7 +9533,7 @@ export default function AssetRegisterClient({
     )]));
   }, [assets, displayAssetGroups]);
   const registerPaginationEntries = useMemo(
-    () => buildAssetGroupPageEntries(groupedFilteredAssets, displayAssetGroups).map((entry) => (
+    () => buildAssetGroupPageEntries(groupedFilteredAssets, individualView ? [] : displayAssetGroups).map((entry) => (
       entry.kind === 'group'
         ? { ...entry, assets: [...entry.assets].sort(compareUmbrellaAssetsByAttention) }
         : entry
@@ -9532,7 +9544,7 @@ export default function AssetRegisterClient({
       return Number(Boolean(b?.total)) - Number(Boolean(a?.total))
         || (a?.total && b?.total ? b.latest - a.latest : 0);
     }),
-    [displayAssetGroups, groupedFilteredAssets, umbrellaAttentionById],
+    [displayAssetGroups, groupedFilteredAssets, individualView, umbrellaAttentionById],
   );
 
   const isShowingAllAssets = pageSize === 'all';
@@ -9606,7 +9618,7 @@ export default function AssetRegisterClient({
 
     return rows;
   }, [expandedAssetGroupIds, visiblePaginationEntries]);
-  const focusedAssetGroupId = expandedAssetGroupIds.values().next().value ?? null;
+  const focusedAssetGroupId = individualView ? null : expandedAssetGroupIds.values().next().value ?? null;
   const expandedAssetGroupId = expandedAssetId
     ? assetGroupMemberships.get(expandedAssetId)?.group.id ?? null
     : null;
@@ -9688,7 +9700,7 @@ export default function AssetRegisterClient({
     setAssetFilters([]);
     setAssetSort('all');
     setExpandedAssetId(focusAssetId);
-    if (matchingMembership) {
+    if (matchingMembership && !individualView) {
       setExpandedAssetGroupIds(new Set([matchingMembership.group.id]));
     }
     setCurrentPage(
@@ -9715,7 +9727,7 @@ export default function AssetRegisterClient({
     const nextSearch = params.toString();
     const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
     window.history.replaceState(null, '', nextUrl);
-  }, [assetGroupMemberships, assets, isShowingAllAssets, numericPageSize, standalonePaginationEntries]);
+  }, [assetGroupMemberships, assets, individualView, isShowingAllAssets, numericPageSize, standalonePaginationEntries]);
 
   function resetEditor() {
     setEditorPhotoUrl(null);
@@ -15896,6 +15908,19 @@ export default function AssetRegisterClient({
     setProjectionStep(projectionStep === 'result' ? 4 : Math.max(1, projectionStep - 1) as 1 | 2 | 3);
   }
 
+  function changeAssetLayout(next: 'grouped' | 'individual') {
+    if (next === assetLayout) return;
+    setSelectedLayout({ key: layoutKey, view: next });
+    setCurrentPage(1);
+    setExpandedAssetId(null);
+    setExpandedAssetGroupIds(new Set());
+    try {
+      if (layoutKey) window.localStorage.setItem(layoutKey, next);
+    } catch {
+      // The view selection still works when browser storage is unavailable.
+    }
+  }
+
   function handlePageSizeChange(nextPageSize: PageSize) {
     if (nextPageSize === pageSize) return;
 
@@ -16646,6 +16671,21 @@ export default function AssetRegisterClient({
             </label>
 
             <div className={styles.toolbarActions}>
+              {displayAssetGroups.length > 0 && (
+                <div className={styles.vatToggleGroup} role="group" aria-label="Asset list view">
+                  {(['grouped', 'individual'] as const).map((layout) => (
+                    <button
+                      key={layout}
+                      type="button"
+                      aria-pressed={assetLayout === layout}
+                      className={`${styles.vatToggleButton} ${assetLayout === layout ? styles.vatToggleButtonActive : ''}`}
+                      onClick={() => changeAssetLayout(layout)}
+                    >
+                      {layout === 'grouped' ? 'Grouped' : 'Individual assets'}
+                    </button>
+                  ))}
+                </div>
+              )}
               <button
                 type="button"
                 className={`${styles.secondaryButton} ${styles.toolbarRefreshButton}`}
@@ -16865,7 +16905,8 @@ export default function AssetRegisterClient({
                     const asset = row.asset;
                     const assetGroup = row.group;
                     const persistedAssetGroup = allAssetGroupMemberships.get(asset.id)?.group ?? null;
-                    const isResolvedCombinedGroup = !assetGroup && persistedAssetGroup?.registerId === null;
+                    const cardGroup = individualView ? assetGroupMemberships.get(asset.id)?.group : assetGroup;
+                    const isResolvedCombinedGroup = !cardGroup && persistedAssetGroup?.registerId === null;
                     const assetGroupMembership = assetGroupMemberships.get(asset.id)?.member ?? null;
                     const isLastAssetGroupMember = Boolean(assetGroup && row.memberIndex === row.memberCount - 1);
                     const previewPhoto = assetPreviewImage(asset);
@@ -17010,14 +17051,14 @@ export default function AssetRegisterClient({
                             {canManageAssetGroups ? (
                               <button
                                 type="button"
-                                className={`${styles.assetGroupButton} ${styles.controlTooltip} ${assetGroup || isResolvedCombinedGroup ? styles.assetGroupButtonActive : ''}`}
+                                className={`${styles.assetGroupButton} ${styles.controlTooltip} ${cardGroup || isResolvedCombinedGroup ? styles.assetGroupButtonActive : ''}`}
                                 onClick={() => openAssetGroupManager(asset)}
-                                aria-label={assetGroup
+                                aria-label={cardGroup
                                   ? `Manage the group containing ${asset.title}`
                                   : isResolvedCombinedGroup
                                     ? `Open the combined group containing ${asset.title}`
                                     : `Group assets with ${asset.title}`}
-                                data-tooltip={assetGroup
+                                data-tooltip={cardGroup
                                   ? 'Manage asset group'
                                   : isResolvedCombinedGroup
                                     ? 'Open combined group'
