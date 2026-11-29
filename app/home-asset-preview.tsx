@@ -230,6 +230,7 @@ function PreviewContent({ activeQuestion }: { activeQuestion: PreviewKey }) {
 
 function RegisterIcon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
+    groups: <><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></>,
     share: <><circle cx="18" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="18" cy="19" r="2"/><path d="m8 11 8-5M8 13l8 5"/></>,
     summary: <><path d="M4 5h16M4 12h16M4 19h16M8 3v18"/></>,
     filter: <><path d="M4 6h16M7 12h10M10 18h4"/><circle cx="8" cy="6" r="1"/><circle cx="15" cy="12" r="1"/></>,
@@ -297,7 +298,7 @@ function RegisterPreview() {
           </div>
           <div className={styles.registerPreviewSearch} aria-hidden="true">
             <span><RegisterIcon name="search"/>Toyota Hilux<i><RegisterIcon name="close"/></i></span>
-            <span><RegisterIcon name="refresh"/>Refresh</span><span data-tone="umbrella"><RegisterIcon name="umbrella"/>Group assets</span><span data-tone="primary"><RegisterIcon name="plus"/>Add Assets</span>
+            <span>Grouped / Individual</span><span data-tone="umbrella"><RegisterIcon name="groups"/>Create group</span><span data-tone="primary"><RegisterIcon name="plus"/>Add assets</span>
           </div>
           <section className={styles.registerPreviewGroup}>
             <header>
