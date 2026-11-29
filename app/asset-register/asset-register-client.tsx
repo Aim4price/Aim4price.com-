@@ -6304,7 +6304,6 @@ function renderQuoteOptionIcon(leadType: AssetLeadType, className?: string) {
 
 export default function AssetRegisterClient({
   meterBusinessCredits = false,
-  preferenceUserId,
   desktopAccess,
   showAppHeader = true,
   registerManagementHref = '/asset-registers',
@@ -6313,7 +6312,6 @@ export default function AssetRegisterClient({
 }: {
 
   meterBusinessCredits?: boolean;
-  preferenceUserId?: string;
   desktopAccess?: { data: TeamRegisterData; membership: string; onManage: (id: string, section?: "details" | "maintenance" | "documents" | "photos") => void; onUpload: (id: string, kind: "photos" | "documents", files: File[]) => Promise<void>; onSave: (id: string, patch: Record<string, unknown>) => Promise<void>; onRefresh: () => void };
   showAppHeader?: boolean;
   registerManagementHref?: string;
@@ -6335,16 +6333,17 @@ export default function AssetRegisterClient({
   const [budgetAssetIds, setBudgetAssetIds] = useState<Set<string>>(new Set());
   const [budgetLookupState, setBudgetLookupState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [assetGroups, setAssetGroups] = useState<AssetGroup[]>([]);
-  const layoutOwner = desktopAccess?.membership || preferenceUserId;
+  const layoutOwner = desktopAccess?.membership || assetGroups[0]?.userId;
   const layoutKey = layoutOwner ? `aim4price:asset-register:layout:${layoutOwner}` : '';
-  const [assetLayout, setAssetLayout] = useState<'grouped' | 'individual'>('grouped');
-  useEffect(() => {
+  const savedLayout = useMemo(() => {
     try {
-      setAssetLayout(layoutKey && window.localStorage.getItem(layoutKey) === 'individual' ? 'individual' : 'grouped');
+      return layoutKey && window.localStorage.getItem(layoutKey) === 'individual' ? 'individual' : 'grouped';
     } catch {
-      setAssetLayout('grouped');
+      return 'grouped';
     }
   }, [layoutKey]);
+  const [selectedLayout, setSelectedLayout] = useState<{ key: string; view: 'individual' | 'grouped' } | null>(null);
+  const assetLayout = selectedLayout?.key === layoutKey ? selectedLayout.view : savedLayout;
   const [expandedAssetGroupIds, setExpandedAssetGroupIds] = useState<Set<string>>(() => new Set());
   const [assetGroupShareTarget, setAssetGroupShareTarget] = useState<AssetGroup | null>(null);
   const [isAssetGroupModalOpen, setIsAssetGroupModalOpen] = useState(false);
@@ -15911,7 +15910,7 @@ export default function AssetRegisterClient({
 
   function changeAssetLayout(next: 'grouped' | 'individual') {
     if (next === assetLayout) return;
-    setAssetLayout(next);
+    setSelectedLayout({ key: layoutKey, view: next });
     setCurrentPage(1);
     setExpandedAssetId(null);
     setExpandedAssetGroupIds(new Set());
