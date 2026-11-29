@@ -1654,17 +1654,29 @@ export async function createAssetLead(input: {
 
 export async function listAssetLeadsForUser(
   userId: string,
-  options: { limit?: number } = {},
+  options: { limit?: number; receivedAsset?: string; receivedGroup?: string } = {},
 ): Promise<AssetLead[]> {
   await ensurePartnerAccessTables();
   const db = getDb();
   const requestedLimit = Number.isFinite(options.limit) ? Math.trunc(options.limit as number) : 0;
   const limit = requestedLimit > 0 ? Math.min(requestedLimit, 100) : 0;
   const queryParams: unknown[] = [userId];
-  const limitSql = limit ? ' limit $2' : '';
+  let where = 'where l.owner_user_id = $1 or l.partner_user_id = $1';
+  if (options.receivedAsset) {
+    queryParams.push(options.receivedAsset);
+    where = 'where l.partner_user_id = $1 and l.id = $2::uuid';
+  } else if (options.receivedGroup) {
+    queryParams.push(options.receivedGroup);
+    where = `where l.partner_user_id = $1 and exists (
+      select 1 from asset_leads origin
+      where origin.id = $2::uuid and origin.partner_user_id = $1 and origin.owner_user_id = l.owner_user_id
+        and origin.included_sections_json #>> '{assetGroupShare,batchId}' = l.included_sections_json #>> '{assetGroupShare,batchId}'
+    )`;
+  }
+  const limitSql = limit ? ` limit $${queryParams.length + 1}` : '';
   if (limit) queryParams.push(limit);
   const result = await db.query<LeadRow>(
-    `${leadSelectSql('where l.owner_user_id = $1 or l.partner_user_id = $1')} order by l.created_at desc${limitSql}`,
+    `${leadSelectSql(where)} order by l.created_at desc${limitSql}`,
     queryParams,
   );
   const leads = result.rows.map(mapLeadRow);
