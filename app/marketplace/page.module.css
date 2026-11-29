@@ -3955,7 +3955,19 @@
 
 /* Keep VAT beside Share without covering the photo count. */
 .cardShareButton.cardVatButton { right: 3.7rem; }
-.cardVatButton[aria-pressed='true'] { background: #e4f5eb; color: #17634a; border: 1px solid #8cbfa4; }
+.cardVatButton[aria-checked='true'] { background: #e4f5eb; color: #17634a; border: 1px solid #8cbfa4; }
+
+.cardVatButton .vatSwitchIcon,
+.modalShareButton .vatSwitchIcon {
+  width: 1.4rem;
+  height: 1rem;
+  flex-shrink: 0;
+  stroke: none;
+}
+
+.vatSwitchIcon rect { fill: #53645e; }
+.vatSwitchIcon circle { fill: #fff; }
+[aria-checked='true'] > .vatSwitchIcon rect { fill: #16744e; }
 
 /* Clear, distinct sources for a new marketplace advert. */
 .accountCreateListingDialog .createListingChoiceIcon {
