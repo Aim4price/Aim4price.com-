@@ -79,6 +79,18 @@
 .activeFilters button:hover { background: var(--app-surface-soft, #edf5f0); }
 .activeFilters button:focus-visible { outline: 3px solid var(--app-accent, #78b99a); outline-offset: 2px; }
 .activeFilters .clearAll { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: .2em; }
+
+:global(html:is([data-background='dark'], [data-app-theme='dark'])) .activeFilters :is(.activeLabel, .clearAll) {
+  color: #edf5ef;
+}
+
+:global(html:is([data-background='dark'], [data-app-theme='dark'])) .activeFilters .clearAll:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+:global(html:is([data-background='dark'], [data-app-theme='dark'])) .activeFilters .clearAll:focus-visible {
+  outline-color: #edf5ef;
+}
 @media (max-width: 600px) {
   :global(:where(html:not(:has([data-website-canvas])))) .overviewGrid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 }
