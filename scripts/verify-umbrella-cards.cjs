@@ -45,6 +45,9 @@ async function check(browser, url) {
     assert.equal(await page.$('[data-asset-group-id="umbrella"]'), null);
     for (const {id} of assets) assert.equal((await page.$('#asset-card-'+id)).length, 1);
     assert.ok(await page.$('#asset-card-member [data-tooltip="Manage asset group"]'));
+    await page.reload({waitUntil:'networkidle2'});
+    await page.waitForSelector('#asset-card-member');
+    assert.equal(await page.$eval(layout+' button:last-child', el=>el.getAttribute('aria-pressed')), 'true');
     await click(layout+' button:first-child');
     await page.waitForSelector('[data-asset-group-id="umbrella"]');
     assert.equal(await page.$('#asset-card-member'), null);
