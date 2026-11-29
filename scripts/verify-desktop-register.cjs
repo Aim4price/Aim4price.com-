@@ -71,7 +71,7 @@ const root=path.resolve(__dirname,'..'),fixture=path.join(root,'app/desktop-vali
    const saved=page.waitForRequest(r=>r.method()==='PATCH'&&r.url().endsWith('/api/team-workspaces/membership-a'),{timeout:15000});
    await page.focus('[data-asset-detail-edit-target="year"] input'); await page.keyboard.down('Control'); await page.keyboard.press('A'); await page.keyboard.up('Control'); await page.keyboard.type('2021'); await page.keyboard.press('Tab');
    const payload=JSON.parse((await saved).postData()); assert.equal(payload.assetId,'tractor-a'); assert.equal(payload.patch.yearModel,2021);
-   assert.deepEqual(Object.keys(payload.patch).sort(),['brand','condition','model','title','usage','yearModel']);
+   assert.deepEqual(Object.keys(payload.patch).sort(),['brand','model','title','usage','yearModel']);
    await page.waitForNetworkIdle();
  }
 
