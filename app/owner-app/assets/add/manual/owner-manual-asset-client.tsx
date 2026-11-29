@@ -122,6 +122,8 @@ export default function OwnerManualAssetClient() {
               <option value="other">Other</option>
             </select>
           </label>
+          <MobileClassificationFields kind={assetKind} specs={classification} className={styles.field} onChange={(key,value)=>setClassification(current=>({...current,[key]:value}))} />
+          <AssetContextFields kind={assetKind} subtype={readClassification(classification,subtypeKey(assetKind))} answers={answers} className={styles.field} onChange={setAnswers} />
           {rules.serial && <label className={styles.field}><span>Make</span><input name="brandName" /></label>}
           {rules.serial && <label className={styles.field}><span>Model</span><input name="modelName" /></label>}
           {rules.year && <label className={styles.field}><span>{rules.yearLabel}</span><input name="yearModel" inputMode="numeric" /></label>}
@@ -151,8 +153,6 @@ export default function OwnerManualAssetClient() {
             </select>
           </label>}
           <label className={`${styles.field} ${styles.fieldFull}`}><span>Notes</span><textarea name="note" /></label>
-          <MobileClassificationFields kind={assetKind} specs={classification} className={styles.field} onChange={(key,value)=>setClassification(current=>({...current,[key]:value}))} />
-          <AssetContextFields kind={assetKind} subtype={readClassification(classification,subtypeKey(assetKind))} answers={answers} className={styles.field} onChange={setAnswers} />
         </div>
 
         {error ? <div className={styles.errorNotice}>{error}</div> : null}

@@ -9335,10 +9335,10 @@ export default function AssetRegisterClient({
   const showLifeWorkedPercentField = false;
   const assetDetailsPages = [
     { id: 'identity', label: 'Asset identity' },
+    ...(!desktopAccess ? [{ id: 'classification', label: 'Asset classification' }] : []),
     ...(assetFormKind !== 'stock' ? [{ id: 'condition', label: assetFormKind === 'property' ? 'Property details' : 'Year, usage and condition' }] : []),
     { id: 'values', label: 'Asset values' },
     { id: 'notes', label: 'Asset notes' },
-    ...(!desktopAccess ? [{ id: 'classification', label: 'Asset classification' }] : []),
   ];
   const assetDetailsPageIndex = Math.max(0, assetDetailsPages.findIndex(page => page.id === assetDetailsPage));
   const isPagedAssetDetails = manualAssetStep === 2 && !showAssetUpdateMenu;
@@ -18550,6 +18550,182 @@ export default function AssetRegisterClient({
                         </label>
                       </div>
 
+                      {(
+                        <div className={styles.assetInsuranceClassificationCard} data-details-section="classification" ref={node => {if(node) node.inert = Boolean(desktopAccess);}} data-access-restricted={desktopAccess ? "true" : undefined}>
+                          <div className={styles.assetInsuranceClassificationIntro}>
+                            <strong>Tell us more about this asset</strong>
+                            <p>
+                              Optional. You can complete these details later.
+                            </p>
+                          </div>
+
+                          <div className={styles.assetInsuranceClassificationGrid}>
+                            {assetFormKind === 'manual' ? (
+                              <>
+                                <AssetChoiceCards<GeneralAssetCategoryKey>
+                                  label="What is it?"
+                                  value={assetDraft.generalAssetCategory}
+                                  options={GENERAL_ASSET_CATEGORY_OPTIONS}
+                                  onChange={(generalAssetCategory) =>
+                                    setAssetDraft((current) => ({
+                                      ...current,
+                                      generalAssetCategory,
+                                      insuranceMobility:
+                                        generalAssetCategory === 'portable_electronics' && !current.insuranceMobility
+                                          ? 'portable'
+                                          : current.insuranceMobility,
+                                      insuranceTemperatureSensitiveStock:
+                                        generalAssetCategory === 'commercial_refrigeration'
+                                          ? current.insuranceTemperatureSensitiveStock
+                                          : 'unknown',
+                                    }))
+                                  }
+                                  placeholder="Choose the closest match"
+                                />
+
+                                <AssetChoiceCards<InsuranceUseContext>
+                                  label="How is it used?"
+                                  value={assetDraft.insuranceUseContext}
+                                  options={INSURANCE_USE_CONTEXT_OPTIONS}
+                                  onChange={(insuranceUseContext) =>
+                                    setAssetDraft((current) => ({ ...current, insuranceUseContext }))
+                                  }
+                                  placeholder="Choose use"
+                                />
+
+                                <AssetChoiceCards<InsuranceMobility>
+                                  label="Where is it used?"
+                                  value={assetDraft.insuranceMobility}
+                                  options={INSURANCE_MOBILITY_OPTIONS}
+                                  onChange={(insuranceMobility) =>
+                                    setAssetDraft((current) => ({ ...current, insuranceMobility }))
+                                  }
+                                  placeholder="Choose mobility"
+                                />
+
+                                {assetDraft.insuranceUseContext !== 'home' && <AssetChoiceCards<InsuranceFactAnswer>
+                                  label="Critical to operations?"
+                                  value={assetDraft.insuranceCriticalToOperations}
+                                  options={INSURANCE_CRITICALITY_OPTIONS}
+                                  onChange={(insuranceCriticalToOperations) =>
+                                    setAssetDraft((current) => ({ ...current, insuranceCriticalToOperations }))
+                                  }
+                                />}
+
+                                {assetDraft.generalAssetCategory === 'commercial_refrigeration' ? (
+                                  <AssetChoiceCards<InsuranceFactAnswer>
+                                    label="Protects temperature-sensitive stock?"
+                                    value={assetDraft.insuranceTemperatureSensitiveStock}
+                                    options={TEMPERATURE_SENSITIVE_STOCK_OPTIONS}
+                                    onChange={(insuranceTemperatureSensitiveStock) =>
+                                      setAssetDraft((current) => ({ ...current, insuranceTemperatureSensitiveStock }))
+                                    }
+                                    />
+                                ) : null}
+                              </>
+                            ) : null}
+
+                            {assetFormKind === 'property' ? (
+                              <>
+                                <AssetChoiceCards<PropertyAssetSubtypeKey>
+                                  label="What kind of property is this?"
+                                  value={assetDraft.propertyAssetSubtype}
+                                  options={PROPERTY_ASSET_SUBTYPE_OPTIONS}
+                                  onChange={(propertyAssetSubtype) =>
+                                    setAssetDraft((current) => ({
+                                      ...current,
+                                      propertyAssetSubtype,
+                                      yearModel: propertyAssetSubtype === 'land' ? '' : current.yearModel,
+                                      replacementPrice: propertyAssetSubtype === 'land' ? '' : current.replacementPrice,
+                                      condition: propertyAssetSubtype === 'land' ? '' : current.condition,
+                                      propertyInterest:
+                                        propertyAssetSubtype === 'tenant_improvement' && !current.propertyInterest
+                                          ? 'tenant_improvement'
+                                          : current.propertyInterest,
+                                    }))
+                                  }
+                                  placeholder="Choose property type"
+                                />
+
+                                <AssetChoiceCards<InsuranceUseContext>
+                                  label="How is it used?"
+                                  value={assetDraft.insuranceUseContext}
+                                  options={INSURANCE_USE_CONTEXT_OPTIONS}
+                                  onChange={(insuranceUseContext) =>
+                                    setAssetDraft((current) => ({ ...current, insuranceUseContext }))
+                                  }
+                                  placeholder="Choose use"
+                                />
+
+                                <AssetChoiceCards<PropertyInterest>
+                                  label="What is your interest?"
+                                  value={assetDraft.propertyInterest}
+                                  options={PROPERTY_INTEREST_OPTIONS}
+                                  onChange={(propertyInterest) =>
+                                    setAssetDraft((current) => ({ ...current, propertyInterest }))
+                                  }
+                                  placeholder="Choose your interest"
+                                />
+                              </>
+                            ) : null}
+
+                            {assetFormKind === 'stock' ? (
+                              <>
+                                <AssetChoiceCards<StockAssetSubtypeKey>
+                                  label="What kind of stock is this?"
+                                  value={assetDraft.stockAssetSubtype}
+                                  options={STOCK_ASSET_SUBTYPE_OPTIONS}
+                                  onChange={(stockAssetSubtype) =>
+                                    setAssetDraft((current) => ({
+                                      ...current,
+                                      stockAssetSubtype,
+                                      insuranceTemperatureSensitiveStock:
+                                        stockAssetSubtype === 'livestock'
+                                          ? 'unknown'
+                                          : current.insuranceTemperatureSensitiveStock,
+                                    }))
+                                  }
+                                  placeholder="Choose stock type"
+                                />
+
+                                <AssetChoiceCards<StockValuationBasis>
+                                  label="How is it valued?"
+                                  value={assetDraft.stockValuationBasis}
+                                  options={STOCK_VALUATION_BASIS_OPTIONS}
+                                  onChange={(stockValuationBasis) =>
+                                    setAssetDraft((current) => ({ ...current, stockValuationBasis }))
+                                  }
+                                  placeholder="Choose value basis"
+                                />
+
+                                <AssetChoiceCards<StockMovement>
+                                  label="Where is it normally kept?"
+                                  value={assetDraft.stockMovement}
+                                  options={STOCK_MOVEMENT_OPTIONS}
+                                  onChange={(stockMovement) =>
+                                    setAssetDraft((current) => ({ ...current, stockMovement }))
+                                  }
+                                  placeholder="Choose location"
+                                />
+
+                                {assetDraft.stockAssetSubtype !== 'livestock' ? (
+                                  <AssetChoiceCards<InsuranceFactAnswer>
+                                    label="Temperature-sensitive?"
+                                    value={assetDraft.insuranceTemperatureSensitiveStock}
+                                    options={TEMPERATURE_SENSITIVE_STOCK_OPTIONS}
+                                    onChange={(insuranceTemperatureSensitiveStock) =>
+                                      setAssetDraft((current) => ({ ...current, insuranceTemperatureSensitiveStock }))
+                                    }
+                                    />
+                                ) : null}
+                              </>
+                            ) : null}
+                            <AssetContextFields kind={assetFormKind} subtype={assetFormKind === 'stock' ? assetDraft.stockAssetSubtype : assetFormKind === 'property' ? assetDraft.propertyAssetSubtype : assetDraft.generalAssetCategory}
+                              answers={assetDraft.contextAnswers} className={styles.field}
+                              onChange={contextAnswers => setAssetDraft(current => ({ ...current, contextAnswers }))} />
+                          </div>
+                        </div>
+                      )}
 
                       {assetFormKind !== 'property' && assetFormKind !== 'stock' ? (
                         <div className={`${styles.assetTripleGrid} ${updateStyles.compactGrid}`} data-details-section="identity">
@@ -18819,183 +18995,6 @@ export default function AssetRegisterClient({
                           placeholder="Optional"
                         />
                       </label>
-
-                      {(
-                        <div className={styles.assetInsuranceClassificationCard} data-details-section="classification" ref={node => {if(node) node.inert = Boolean(desktopAccess);}} data-access-restricted={desktopAccess ? "true" : undefined}>
-                          <div className={styles.assetInsuranceClassificationIntro}>
-                            <strong>Tell us more about this asset</strong>
-                            <p>
-                              Optional. You can complete these details later.
-                            </p>
-                          </div>
-
-                          <div className={styles.assetInsuranceClassificationGrid}>
-                            {assetFormKind === 'manual' ? (
-                              <>
-                                <AssetChoiceCards<GeneralAssetCategoryKey>
-                                  label="What is it?"
-                                  value={assetDraft.generalAssetCategory}
-                                  options={GENERAL_ASSET_CATEGORY_OPTIONS}
-                                  onChange={(generalAssetCategory) =>
-                                    setAssetDraft((current) => ({
-                                      ...current,
-                                      generalAssetCategory,
-                                      insuranceMobility:
-                                        generalAssetCategory === 'portable_electronics' && !current.insuranceMobility
-                                          ? 'portable'
-                                          : current.insuranceMobility,
-                                      insuranceTemperatureSensitiveStock:
-                                        generalAssetCategory === 'commercial_refrigeration'
-                                          ? current.insuranceTemperatureSensitiveStock
-                                          : 'unknown',
-                                    }))
-                                  }
-                                  placeholder="Choose the closest match"
-                                />
-
-                                <AssetChoiceCards<InsuranceUseContext>
-                                  label="How is it used?"
-                                  value={assetDraft.insuranceUseContext}
-                                  options={INSURANCE_USE_CONTEXT_OPTIONS}
-                                  onChange={(insuranceUseContext) =>
-                                    setAssetDraft((current) => ({ ...current, insuranceUseContext }))
-                                  }
-                                  placeholder="Choose use"
-                                />
-
-                                <AssetChoiceCards<InsuranceMobility>
-                                  label="Where is it used?"
-                                  value={assetDraft.insuranceMobility}
-                                  options={INSURANCE_MOBILITY_OPTIONS}
-                                  onChange={(insuranceMobility) =>
-                                    setAssetDraft((current) => ({ ...current, insuranceMobility }))
-                                  }
-                                  placeholder="Choose mobility"
-                                />
-
-                                {assetDraft.insuranceUseContext !== 'home' && <AssetChoiceCards<InsuranceFactAnswer>
-                                  label="Critical to operations?"
-                                  value={assetDraft.insuranceCriticalToOperations}
-                                  options={INSURANCE_CRITICALITY_OPTIONS}
-                                  onChange={(insuranceCriticalToOperations) =>
-                                    setAssetDraft((current) => ({ ...current, insuranceCriticalToOperations }))
-                                  }
-                                />}
-
-                                {assetDraft.generalAssetCategory === 'commercial_refrigeration' ? (
-                                  <AssetChoiceCards<InsuranceFactAnswer>
-                                    label="Protects temperature-sensitive stock?"
-                                    value={assetDraft.insuranceTemperatureSensitiveStock}
-                                    options={TEMPERATURE_SENSITIVE_STOCK_OPTIONS}
-                                    onChange={(insuranceTemperatureSensitiveStock) =>
-                                      setAssetDraft((current) => ({ ...current, insuranceTemperatureSensitiveStock }))
-                                    }
-                                    />
-                                ) : null}
-                              </>
-                            ) : null}
-
-                            {assetFormKind === 'property' ? (
-                              <>
-                                <AssetChoiceCards<PropertyAssetSubtypeKey>
-                                  label="What kind of property is this?"
-                                  value={assetDraft.propertyAssetSubtype}
-                                  options={PROPERTY_ASSET_SUBTYPE_OPTIONS}
-                                  onChange={(propertyAssetSubtype) =>
-                                    setAssetDraft((current) => ({
-                                      ...current,
-                                      propertyAssetSubtype,
-                                      yearModel: propertyAssetSubtype === 'land' ? '' : current.yearModel,
-                                      replacementPrice: propertyAssetSubtype === 'land' ? '' : current.replacementPrice,
-                                      condition: propertyAssetSubtype === 'land' ? '' : current.condition,
-                                      propertyInterest:
-                                        propertyAssetSubtype === 'tenant_improvement' && !current.propertyInterest
-                                          ? 'tenant_improvement'
-                                          : current.propertyInterest,
-                                    }))
-                                  }
-                                  placeholder="Choose property type"
-                                />
-
-                                <AssetChoiceCards<InsuranceUseContext>
-                                  label="How is it used?"
-                                  value={assetDraft.insuranceUseContext}
-                                  options={INSURANCE_USE_CONTEXT_OPTIONS}
-                                  onChange={(insuranceUseContext) =>
-                                    setAssetDraft((current) => ({ ...current, insuranceUseContext }))
-                                  }
-                                  placeholder="Choose use"
-                                />
-
-                                <AssetChoiceCards<PropertyInterest>
-                                  label="What is your interest?"
-                                  value={assetDraft.propertyInterest}
-                                  options={PROPERTY_INTEREST_OPTIONS}
-                                  onChange={(propertyInterest) =>
-                                    setAssetDraft((current) => ({ ...current, propertyInterest }))
-                                  }
-                                  placeholder="Choose your interest"
-                                />
-                              </>
-                            ) : null}
-
-                            {assetFormKind === 'stock' ? (
-                              <>
-                                <AssetChoiceCards<StockAssetSubtypeKey>
-                                  label="What kind of stock is this?"
-                                  value={assetDraft.stockAssetSubtype}
-                                  options={STOCK_ASSET_SUBTYPE_OPTIONS}
-                                  onChange={(stockAssetSubtype) =>
-                                    setAssetDraft((current) => ({
-                                      ...current,
-                                      stockAssetSubtype,
-                                      insuranceTemperatureSensitiveStock:
-                                        stockAssetSubtype === 'livestock'
-                                          ? 'unknown'
-                                          : current.insuranceTemperatureSensitiveStock,
-                                    }))
-                                  }
-                                  placeholder="Choose stock type"
-                                />
-
-                                <AssetChoiceCards<StockValuationBasis>
-                                  label="How is it valued?"
-                                  value={assetDraft.stockValuationBasis}
-                                  options={STOCK_VALUATION_BASIS_OPTIONS}
-                                  onChange={(stockValuationBasis) =>
-                                    setAssetDraft((current) => ({ ...current, stockValuationBasis }))
-                                  }
-                                  placeholder="Choose value basis"
-                                />
-
-                                <AssetChoiceCards<StockMovement>
-                                  label="Where is it normally kept?"
-                                  value={assetDraft.stockMovement}
-                                  options={STOCK_MOVEMENT_OPTIONS}
-                                  onChange={(stockMovement) =>
-                                    setAssetDraft((current) => ({ ...current, stockMovement }))
-                                  }
-                                  placeholder="Choose location"
-                                />
-
-                                {assetDraft.stockAssetSubtype !== 'livestock' ? (
-                                  <AssetChoiceCards<InsuranceFactAnswer>
-                                    label="Temperature-sensitive?"
-                                    value={assetDraft.insuranceTemperatureSensitiveStock}
-                                    options={TEMPERATURE_SENSITIVE_STOCK_OPTIONS}
-                                    onChange={(insuranceTemperatureSensitiveStock) =>
-                                      setAssetDraft((current) => ({ ...current, insuranceTemperatureSensitiveStock }))
-                                    }
-                                    />
-                                ) : null}
-                              </>
-                            ) : null}
-                            <AssetContextFields kind={assetFormKind} subtype={assetFormKind === 'stock' ? assetDraft.stockAssetSubtype : assetFormKind === 'property' ? assetDraft.propertyAssetSubtype : assetDraft.generalAssetCategory}
-                              answers={assetDraft.contextAnswers} className={styles.field}
-                              onChange={contextAnswers => setAssetDraft(current => ({ ...current, contextAnswers }))} />
-                          </div>
-                        </div>
-                      )}
                     </div>
                   </section>
                 ) : null}
