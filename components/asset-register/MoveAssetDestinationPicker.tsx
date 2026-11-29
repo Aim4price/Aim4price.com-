@@ -97,7 +97,7 @@ export default function MoveAssetDestinationPicker(props: Props) {
                 <span className={choiceStyles.copy}><strong>Asset Register</strong><small>Move to another asset register.</small></span>
               </button>
               {props.canUseUmbrellas ? <button className={choiceStyles.card} type="button" disabled={props.busy} onClick={() => chooseDestination('umbrella')}>
-                <span className={choiceStyles.icon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 0 1 18 0H3ZM12 3v16a2 2 0 0 0 4 0M8 12c0-5 2-9 4-9s4 4 4 9"/></svg></span>
+                <span className={choiceStyles.icon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span>
                 <span className={choiceStyles.copy}><strong>Asset group</strong><small>Add this asset to a group.</small></span>
               </button> : null}
             </div>
