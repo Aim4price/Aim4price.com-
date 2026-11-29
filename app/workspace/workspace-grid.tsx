@@ -44,6 +44,7 @@ export default function WorkspaceGrid({cards, role, userId, freeBusiness, screen
 }) {
   const { hidden, save } = useWorkspaceVisibility(userId, role);
   const [editing, setEditing] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
   const visible = cards.filter(card => !hidden.includes(card.key));
   const available = visible.filter(card => !card.locked);
   const paid = visible.filter(card => card.locked);
@@ -57,13 +58,28 @@ export default function WorkspaceGrid({cards, role, userId, freeBusiness, screen
             : 'View shared assets, manage your registers and explore the marketplace.'}</p>
         </div>
       )}
-      <button type="button" className={styles.setting} aria-label="Customise workspace" aria-haspopup="dialog" onClick={() => setEditing(true)}>Customise</button>
+      <button type="button" className={styles.setting} aria-label="Customise workspace" aria-haspopup="dialog" onClick={() => { setShowInfo(false); setEditing(true); }}>Customise</button>
     </header>
-    {editing && <ShareDisclosureDialog title="Customise workspace" titleId="workspace-card-options" closeLabel="Close workspace settings" onClose={() => setEditing(false)}>
+    {editing && <ShareDisclosureDialog title="Customise workspace" titleId="workspace-card-options" descriptionId="workspace-options-description"
+      subheader={<div className={styles.subheader}>
+        <p id="workspace-options-description">Choose which pages appear in your workspace.</p>
+        <button type="button" className={styles.infoButton} aria-label="About workspace access"
+          aria-expanded={showInfo} aria-controls="workspace-access-info" onClick={() => setShowInfo(value => !value)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.1"/>
+          </svg>
+        </button>
+      </div>}
+      closeLabel="Close workspace settings" onClose={() => setEditing(false)}>
+      <p id="workspace-access-info" className={styles.accessInfo} hidden={!showInfo}>
+        {role === 'business'
+          ? 'All businesses have access to these pages and features. Show the ones you use and hide the rest. You can change your choices at any time.'
+          : 'Choose the pages you use most. You can show hidden cards again at any time.'}
+      </p>
       <fieldset className={styles.fields}><legend>Show cards</legend>
       {(freeBusiness || role === 'owner') && <p>Hiding a page here also hides it from Manage. Sign out is always available.</p>}
       <div className={styles.options} data-role={role}>{cards.map(card => <label key={card.key}>
-        <input type="checkbox" checked={!hidden.includes(card.key)} onChange={event => save(event.target.checked ? hidden.filter(key => key !== card.key) : [...hidden, card.key])}/>{card.label}
+        <input type="checkbox" checked={!hidden.includes(card.key)} onChange={event => save(event.target.checked ? hidden.filter(key => key !== card.key) : [...hidden, card.key])}/><span>{card.label}</span>
       </label>)}</div>
       </fieldset>
       <footer className={styles.editorActions}>
