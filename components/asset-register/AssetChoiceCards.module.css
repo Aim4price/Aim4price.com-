@@ -24,16 +24,44 @@
 }
 .back:disabled { opacity: .5; cursor: default; }
 
-.dialog .grid:has(> button:only-child) { grid-template-columns: 1fr; }
-.dialog .grid:has(> button:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dialog .grid:has(> :only-child) { grid-template-columns: 1fr; }
+.dialog .grid:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 @container (max-width: 65rem) {
   .dialog .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (max-width: 45rem) {
   .dialog .grid,
-  .dialog .grid:has(> button:nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); }
+  .dialog .grid:has(> :nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); }
 }
 
 .typeName { display: grid; gap: .5rem; font-weight: 750; color: var(--app-text, #173c32); }
 .typeName input { min-width: 0; width: 100%; padding: .8rem 1rem; font: inherit; border: 1px solid #95b8a8; border-radius: .8rem; }
+
+.actionCard { position: relative; display: grid; min-width: 0; }
+.actionCard > button:first-child { padding-inline-end: 3rem; }
+.dialog .grid .trash {
+  position: absolute;
+  inset-inline-end: .55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  border: 1px solid #d8aaa4;
+  border-radius: .55rem;
+  color: #903b32;
+  background: #fff7f5;
+  cursor: pointer;
+}
+.trash svg { width: 1rem; height: 1rem; }
+.trash:is(:hover, :focus-visible) { background: #fbe3df; }
+.deleteConfirm {
+  composes: back;
+  background: #963d34;
+  border-color: #963d34;
+  color: white;
+}

@@ -15,11 +15,15 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ names: result.rows.map(row => row.name) });
 }
 
+async function readTypeName(request: NextRequest): Promise<string> {
+  const body = await request.json().catch(() => null);
+  return typeof body?.name === 'string' ? body.name.normalize('NFC').trim().replace(/\s+/g, ' ') : '';
+}
+
 export async function POST(request: NextRequest) {
   const workspace = await resolveOwnerWorkspaceContext(request);
   if (!workspace.ok) return workspace.response;
-  const body = await request.json().catch(() => null);
-  const name = typeof body?.name === 'string' ? body.name.normalize('NFC').trim().replace(/\s+/g, ' ') : '';
+  const name = await readTypeName(request);
   if (!name || name.length > 40) {
     return NextResponse.json({ error: 'Enter a type name of up to 40 characters.' }, { status: 400 });
   }
@@ -30,4 +34,19 @@ export async function POST(request: NextRequest) {
     [workspace.context.ownerUserId, name.toLowerCase(), name],
   );
   return NextResponse.json({ name: result.rows[0].name });
+}
+
+export async function DELETE(request: NextRequest) {
+  const workspace = await resolveOwnerWorkspaceContext(request);
+  if (!workspace.ok) return workspace.response;
+  const name = await readTypeName(request);
+  if (!name || name.length > 40) {
+    return NextResponse.json({ error: 'Choose a saved type.' }, { status: 400 });
+  }
+  await ensureAssetRegisterTables();
+  await getDb().query(
+    'delete from public.asset_custom_types where user_id = $1 and name_key = $2',
+    [workspace.context.ownerUserId, name.toLowerCase()],
+  );
+  return new NextResponse(null, { status: 204 });
 }
