@@ -115,6 +115,7 @@ export type MyInvoiceSummary = {
 };
 
 export type MyInvoiceListFilters = {
+  invoiceId?: string;
   costCategory?: string;
   costCategories?: string[];
   assetId?: string | null;
@@ -940,6 +941,10 @@ export async function listMyInvoiceAssets(userId: string): Promise<MyInvoiceAsse
 
 function buildInvoiceFilterClause(filters: MyInvoiceListFilters, values: unknown[]): string {
   const clauses = ['i.user_id = $1'];
+  if (filters.invoiceId) {
+    values.push(filters.invoiceId);
+    clauses.push(`i.id = $${values.length}::uuid`);
+  }
 
   if (filters.assetId) {
     values.push(filters.assetId);

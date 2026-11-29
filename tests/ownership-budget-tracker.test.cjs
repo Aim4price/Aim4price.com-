@@ -34,6 +34,8 @@ test('single and umbrella routes scope budget history to authorized assets and d
   ];
   const summaryFor = invoices => ({...options.summary,totalSpent:invoices.reduce((sum,invoice)=>sum+invoice.totalIncVat,0)});
   const route=load('app/api/my-invoices/report/route.ts',{
+    '../../../../lib/dealer-cost-request':{},
+    '../../../../lib/dealer-costs':{},
     '../../../../lib/cost-categories':load('lib/cost-categories.ts'),
     '../../../../lib/business-report-response':{meteredReport: async response => response},
     'next/server':{NextResponse},
