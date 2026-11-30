@@ -196,3 +196,18 @@ test('existing asset attachments retain their asset and owner scope when selecte
     assert.notEqual(first[0].id,(await store.embeddedShareDocuments('owner',['other-asset'],'Accountant'))[0].id);
   }finally{await db.close();}
 });
+
+test('archived accounting disposals stay within the owner, selected register and reporting period',async()=>{
+ const pg=new PGlite();
+ try{
+   const register='10000000-0000-4000-8000-000000000099';
+   await pg.exec('CREATE TABLE asset_register_items(id uuid,user_id text,lifecycle_state text);CREATE TABLE asset_lifecycle_events(asset_register_item_id uuid,owner_user_id text,register_id uuid,event_type text,effective_date date)');
+   await pg.query("INSERT INTO asset_register_items VALUES($1,'owner','disposed')",[id]);
+   await pg.query("INSERT INTO asset_lifecycle_events VALUES($1,'owner',$2,'disposed','2026-07-01')",[id,register]);
+   const store=load('lib/register-audience-data.ts',{'./db':{getDb:()=>pg},'./asset-register-db':{getAssetRegisterItemsByRefs:async refs=>refs.map(ref=>ref.assetId)},'./asset-maintenance':{},'./asset-issue-notes':{},'./register-share-documents':{},'./accounting-collaboration':{}});
+   assert.deepEqual(await store.accountingDisposals('owner',[register],'2026-07-01'),[id]);
+   for(const args of [['owner',[register],'2026-06-30'],['owner',[register],'2027-02-01'],['other',[register],'2026-12-31'],['owner',[id],'2026-12-31']]){
+     assert.deepEqual(await store.accountingDisposals(...args),[]);
+   }
+ }finally{await pg.close();}
+});
