@@ -17,7 +17,7 @@ export default function AssetContextFields({ kind, subtype, answers, onChange, c
 }) {
   const [open, setOpen] = useState(false);
   const { questions, details } = contextFields(kind, subtype);
-  const title = kind === 'property' ? 'Property & valuation details' : 'Additional asset details';
+  const title = 'Additional asset details';
 
   function control({ key, label, options }: ContextField) {
     const value = answers[key] || '';
@@ -27,7 +27,7 @@ export default function AssetContextFields({ kind, subtype, answers, onChange, c
       options={[...options.map(option => ({ value: option, label: option })), ...(value ? [{ value: '', label: 'Clear answer' }] : [])]} />;
 
     const date = key === 'valueDate' || key === 'purchaseDate';
-    const decimal = ['quantity', 'unitValue', 'marketValue', 'solarCapacityKwp'].includes(key);
+    const decimal = ['quantity', 'unitValue', 'solarCapacityKwp'].includes(key);
     return <label key={key} className={styles.field}><span>{label}</span>
       <input value={value} maxLength={250} type={date && (!value || /^\d{4}-\d{2}-\d{2}$/.test(value)) ? 'date' : 'text'}
         inputMode={decimal ? 'decimal' : undefined} onChange={event => change(event.target.value)} />
@@ -37,7 +37,7 @@ export default function AssetContextFields({ kind, subtype, answers, onChange, c
   return <>{questions.map(control)}
     {details.length > 0 && <button type="button" className={styles.more} aria-haspopup="dialog"
       aria-expanded={open} onClick={() => setOpen(true)}>{title}<span aria-hidden="true">›</span></button>}
-    {open && createPortal(<LeadActionDialog title={title} assetTitle="" closeLabel="Close additional details"
+    {open && details.length > 0 && createPortal(<LeadActionDialog title={title} assetTitle="" closeLabel="Close additional details"
       className={styles.dialog} onClose={() => setOpen(false)}
       footer={<button type="button" className={styles.done} onClick={() => setOpen(false)}>Done</button>}>
       <div className={styles.grid}>{details.map(control)}</div>

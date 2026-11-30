@@ -217,7 +217,7 @@ test('each sheet subtype resolves to its saved classification and applicable fie
   assert.equal(assetFieldRules('property', solar).yearLabel, 'Year installed');
   assert.equal(assetFieldRules('property', solar).area, false);
   assert.equal(assetFieldRules('property', solar).replacementLabel, 'Replacement cost');
-  assert.ok(load('lib/asset-context.ts').contextFields('property', solar.propertyAssetSubtype).details.some(field => field.label === 'Capacity (kWp)'));
+  assert.ok(load('lib/asset-context.ts').contextFields('property', solar.propertyAssetSubtype).questions.some(field => field.label === 'Capacity (kWp)'));
   assert.equal(assetFieldRules('stock').market, false);
   assert.equal(assetFieldRules('vehicle').market, true);
 });

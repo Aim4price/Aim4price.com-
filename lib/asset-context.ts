@@ -31,10 +31,12 @@ export function contextFields(kind: string, subtype: string): {questions: Contex
     return {questions: [field('seasonal','Does the quantity vary seasonally?', ['Yes','No','Not sure'])],
       details: [...(specific[subtype] ?? []), quantity, unit, rate, valueDate]};
   }
-  if (kind === 'property') return {questions: [], details: [
-    ...(subtype === 'solar_installation' ? [field('solarCapacityKwp','Capacity (kWp)')] : []),
-    ...(subtype === 'land' ? [field('siteIssues','Site issues (e.g. erosion or drainage)')] : []), field('propertyReference','Property or parent reference'), field('marketValue','Recorded market value (R)'),
-    valueDate, source, field('valuationScope','What does this valuation include?')]};
+  if (kind === 'property') {
+    const questions: ContextField[] = [];
+    if (subtype === 'solar_installation') questions.push(field('solarCapacityKwp','Capacity (kWp)'));
+    if (subtype === 'land') questions.push(field('siteIssues','Site issues (e.g. erosion or drainage)'));
+    return {questions, details: []};
+  }
   if (kind === 'manual') {
     const specific: Record<string,ContextField[]> = {
       furniture_contents:[quantity], appliances:[field('purchaseDate','Purchase date')],

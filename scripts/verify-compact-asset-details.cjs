@@ -158,11 +158,12 @@ async function click(page, text) {
           await page.waitForSelector('button[aria-pressed][title="Business"]', {hidden:true});
         }
         if (section === 'classification' && kind === 'property') {
-          await click(page, 'Property & valuation details');
-          await page.waitForSelector('[role="dialog"] input[type="date"]', {visible:true});
-          assert.equal(await page.$$eval('[role="dialog"] input[inputmode="decimal"]', nodes=>nodes.some(node=>node.getClientRects().length)), true);
-          await click(page, 'Done');
-          await page.waitForSelector('[data-details-page="classification"]', {visible:true});
+          const fields = '[data-details-page="classification"] [data-asset-kind="property"]';
+          const buttons = await page.$$eval(fields + ' button', nodes => nodes.map(node => node.getAttribute('aria-label')));
+          assert.equal(buttons.length, 3, 'Only the property type, use and interest choices are shown');
+          assert.ok(buttons.some(label => label?.startsWith('What kind of property')));
+          assert.ok(buttons.some(label => label?.startsWith('How is it used')));
+          assert.ok(buttons.some(label => label?.startsWith('What is your interest')));
         }
         if(section === 'condition' && kind === 'property') {
           await page.click('[aria-label="Hectares"]');
