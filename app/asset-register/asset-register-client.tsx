@@ -91,7 +91,7 @@ import BusinessDirectoryTools from '../../components/business-network/BusinessDi
 import directoryStyles from '../../components/business-network/PartnerDirectory.module.css';
 import BusinessSharePreview from '../../components/business-network/BusinessSharePreview';
 import QrCodePreview from '../../components/QrCodePreview';
-import { resolveAssetUsage, confirmedAssetUsage } from '../../lib/asset-usage';
+import { resolveAssetUsage, averageUsageMetric, confirmedAssetUsage } from '../../lib/asset-usage';
 
 import { websiteLogicalRect, websiteVisibleViewport, currentWebsiteScale, WEBSITE_DESIGN_WIDTH } from '../../lib/website-canvas';
 
@@ -5193,7 +5193,7 @@ function buildAssetMeta(asset: RegisterAsset): string {
   const rules = assetFieldRules(asset.kind,asset.specsJson);
   const parts = [
     rules.year && asset.yearModel ? `${assetYearLabel(asset)}: ${asset.yearModel}` : '',
-    asset.kind === 'property' ? (propertySize ? `Size: ${propertySize}` : '') : rules.usage ? buildAssetUsageMeta(asset) : '',
+    asset.kind === 'property' ? (rules.area && propertySize ? `${rules.areaLabel}: ${propertySize}` : '') : rules.usage ? buildAssetUsageMeta(asset) : '',
     rules.condition && (asset.condition || asset.specsJson?.stockCondition) ? `Condition: ${assetConditionDisplay(asset)}` : '',
   ].filter(Boolean);
 
@@ -14103,7 +14103,7 @@ export default function AssetRegisterClient({
       ? [
           { label: 'Category', value: familyLabel },
           { label: reportRules.yearLabel, value: asset.yearModel ? String(asset.yearModel) : '—' },
-          { label: 'Size', value: propertySizeDisplay(asset) },
+          ...(reportRules.area ? [{ label: reportRules.areaLabel, value: propertySizeDisplay(asset) }] : []),
           ...(reportRules.condition ? [{ label: 'Condition', value: assetConditionDisplay(asset) || '—' }] : []),
           { label: 'Replacement Price', value: readAssetReplacementPriceExVat(asset) !== null ? `${money(readAssetReplacementPriceExVat(asset) ?? 0)} excl. VAT` : 'Not set' },
           { label: 'Insured', value: statusChoiceReportLabel(readInsuranceStatusChoice(asset)) },
@@ -17398,9 +17398,9 @@ export default function AssetRegisterClient({
                                           asset.yearModel ? String(asset.yearModel) : '',
                                           asset.yearModel ? String(asset.yearModel) : 'Not provided',
                                         )}
-                                        {asset.kind === 'property' ? (
+                                        {rules.area ? (
                                           <div className={styles.assetDetailRow}>
-                                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="size"/>Size</span>
+                                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="size"/>{rules.areaLabel}</span>
                                             <strong title={propertySizeDisplay(asset)}>{propertySizeDisplay(asset)}</strong>
                                           </div>
                                         ) : (
@@ -18830,8 +18830,8 @@ export default function AssetRegisterClient({
                             </label>
                           ) : null}
 
-                          <PropertyAreaField className={styles.field} disabled={Boolean(desktopAccess)} land={isLandPropertyDraft}
-                            value={assetDraft.propertySize} onChange={propertySize => setAssetDraft(current => ({...current, propertySize}))} />
+                          {draftRules.area && <PropertyAreaField label={draftRules.areaLabel} className={styles.field} disabled={Boolean(desktopAccess)} land={isLandPropertyDraft}
+                            value={assetDraft.propertySize} onChange={propertySize => setAssetDraft(current => ({...current, propertySize}))} />}
 
                           {showConditionField ? (
                             <AssetDetailChoiceField<AssetConditionValue>
@@ -19353,7 +19353,7 @@ export default function AssetRegisterClient({
                     </>
                   ) : null}
 
-                  {!desktopAccess && ['hours','km'].includes(resolveAssetUsage(editingAsset).metric) ? (
+                  {!desktopAccess && averageUsageMetric(editingAsset) ? (
                     <button type="button" className={styles.assetSettingsOptionButton} data-settings-action="average" onClick={() => setAssetSettingsView('average')} disabled={isAssetSettingsBusy}>
                       <TrendIcon className={styles.assetSettingsOptionIcon}/>
                       <span><strong>Average usage</strong><small>Estimate usage between actual readings.</small></span>
@@ -19384,7 +19384,7 @@ export default function AssetRegisterClient({
                 </div>
               ) : null}
 
-              {assetSettingsView === 'average' && !desktopAccess && ['hours','km'].includes(resolveAssetUsage(editingAsset).metric) ? <AssetAverageUsage assetId={editingAsset.id}/> : null}
+              {assetSettingsView === 'average' && !desktopAccess && averageUsageMetric(editingAsset) ? <AssetAverageUsage assetId={editingAsset.id}/> : null}
 
               {assetSettingsView === 'tracking' && editingAsset ? <AssetTrackingPanel key={editingAsset.id} assetId={editingAsset.id} assetTitle={editingAsset.title} onBack={goBackFromAssetSettingsSubView}/> : null}
 

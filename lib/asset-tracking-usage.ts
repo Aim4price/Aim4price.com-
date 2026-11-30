@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg';
-import { resolveAssetUsage } from './asset-usage';
+import { averageUsageMetric, resolveAssetUsage } from './asset-usage';
 import { summarizeTracking, type TrackingPoint } from './asset-tracking-math';
 
 export const TRACKING_USAGE_BUCKET_MS = 1800000;
@@ -26,9 +26,11 @@ export async function trackingUsageStatus(client: Pick<PoolClient, 'query'>, own
    FROM public.asset_register_items a LEFT JOIN public.asset_tracking_usage c ON c.asset_id=a.id AND c.owner_id=a.user_id
    WHERE a.id=$1 AND a.user_id=$2`, [assetId, ownerId])).rows[0];
   if (!row) throw Error('ASSET_UNAVAILABLE');
-  const usage = resolveAssetUsage({hours: row.hours, kind: row.kind, specsJson: row.specs_json});
+  const asset = {hours: row.hours, kind: row.kind, specsJson: row.specs_json};
+  const usage = resolveAssetUsage(asset);
+  const enabledMetric = row.mode === 'average' ? averageUsageMetric(asset) : usage.metric;
   const estimated = usage.estimated === true;
-  return {mode: row.mode || 'tracking', dailyUsage: row.daily_usage == null ? null : Number(row.daily_usage), workingDays: row.working_days || [1,2,3,4,5], enabled: row.enabled === true && row.metric === usage.metric, metric: usage.metric, reading: usage.value, estimated,
+  return {mode: row.mode || 'tracking', dailyUsage: row.daily_usage == null ? null : Number(row.daily_usage), workingDays: row.working_days || [1,2,3,4,5], enabled: row.enabled === true && row.metric === enabledMetric, metric: usage.metric, reading: usage.value, estimated,
     baselineValue: row.metric !== usage.metric || row.baseline_value == null ? null : Number(row.baseline_value),
     baselineAt: row.metric === usage.metric && row.baseline_at ? iso(row.baseline_at) : null,
     lastTrackedAt: row.last_tracked_at ? iso(row.last_tracked_at) : null};

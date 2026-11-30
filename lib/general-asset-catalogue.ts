@@ -68,6 +68,11 @@ export const PROPERTY_ASSET_SUBTYPES = [
     description: 'Homes, offices & sheds',
   },
   {
+    value: 'solar_installation',
+    label: 'Solar installation',
+    description: 'Panels, inverters & batteries',
+  },
+  {
     value: 'fixed_improvement',
     label: 'Fixed improvement',
     description: 'Fences and paving',

@@ -1,3 +1,4 @@
+import {assetFieldRules} from '../../lib/asset-field-rules';
 import PropertyAreaField from './PropertyAreaField';
 import AssetChoiceCards from './AssetChoiceCards';
 import { GENERAL_ASSET_CATEGORIES, PROPERTY_ASSET_SUBTYPES, STOCK_ASSET_SUBTYPES, normalizePropertyAssetSubtype } from '../../lib/general-asset-catalogue';
@@ -24,6 +25,7 @@ export default function MobileClassificationFields({kind,specs,onChange,classNam
   if (!['property','stock','manual'].includes(kind)) return null;
   const key = subtypeKey(kind);
   const subtype = readClassification(specs,key);
+  const rules = assetFieldRules(kind, specs);
   const types = kind === 'property' ? PROPERTY_ASSET_SUBTYPES : kind === 'stock' ? STOCK_ASSET_SUBTYPES : GENERAL_ASSET_CATEGORIES;
   function select(key:string,label:string,choices:Choice[]) {
     const value = readClassification(specs, key);
@@ -38,7 +40,7 @@ export default function MobileClassificationFields({kind,specs,onChange,classNam
     {select(key,'Asset subtype',types.map(item=>[item.value,item.label]))}
     {kind !== 'stock' && select('insuranceUseContext','How is it used?',use)}
     {kind === 'property' && select('propertyInterest','Your interest in the property',interest)}
-    {kind === 'property' && <PropertyAreaField className={className} land={subtype === 'land'} value={readClassification(specs,'propertySize')} onChange={value=>onChange('propertySize',value)} />}
+    {rules.area && <PropertyAreaField label={rules.areaLabel} className={className} land={subtype === 'land'} value={readClassification(specs,'propertySize')} onChange={value=>onChange('propertySize',value)} />}
     {kind === 'manual' && select('insuranceMobility','Where is it used?',mobility)}
     {kind === 'manual' && readClassification(specs,'insuranceUseContext') !== 'home' && select('insuranceCriticalToOperations','Critical to operations?',fact)}
     {kind === 'stock' && select('stockValuationBasis','How is it valued?',basis)}

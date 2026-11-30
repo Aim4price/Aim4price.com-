@@ -8,13 +8,16 @@ export function assetFieldRules(kind: string, specs: Record<string, unknown> = {
   const fixed = (specs.insuranceMobility ?? specs.insurance_mobility) === 'fixed';
   const land = property && subtype === 'land';
   const building = property && subtype === 'building_structure';
-  const improvement = property && (subtype === 'fixed_improvement' || subtype === 'tenant_improvement');
+  const solar = property && subtype === 'solar_installation';
+  const improvement = property && (subtype === 'fixed_improvement' || subtype === 'tenant_improvement' || solar);
   return {
     licensed: ['equipment','tractor','vehicle'].includes(kind),
     serial: !property && !stock,
     serialLabel: kind === 'boat' ? 'Hull ID' : kind === 'vehicle' ? 'Serial / VIN' : 'Serial',
     year: !stock && (!property || building || improvement) && contents !== 'furniture_contents',
-    yearLabel: building || kind === 'boat' ? 'Year built' : improvement ? 'Year completed' : 'Year',
+    area: property && !solar,
+    areaLabel: land ? 'Land area' : building ? 'Floor area' : 'Area',
+    yearLabel: solar ? 'Year installed' : building || kind === 'boat' ? 'Year built' : improvement ? 'Year completed' : 'Year',
     condition: stock
       ? ['finished_goods', 'resale_goods', 'parts_spares', 'third_party_stock', 'other_stock'].includes(String(specs.stockAssetSubtype ?? specs.stock_asset_subtype ?? ''))
       : !land,

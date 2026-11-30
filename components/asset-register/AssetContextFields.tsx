@@ -27,7 +27,7 @@ export default function AssetContextFields({ kind, subtype, answers, onChange, c
       options={[...options.map(option => ({ value: option, label: option })), ...(value ? [{ value: '', label: 'Clear answer' }] : [])]} />;
 
     const date = key === 'valueDate' || key === 'purchaseDate';
-    const decimal = ['quantity', 'unitValue', 'marketValue'].includes(key);
+    const decimal = ['quantity', 'unitValue', 'marketValue', 'solarCapacityKwp'].includes(key);
     return <label key={key} className={styles.field}><span>{label}</span>
       <input value={value} maxLength={250} type={date && (!value || /^\d{4}-\d{2}-\d{2}$/.test(value)) ? 'date' : 'text'}
         inputMode={decimal ? 'decimal' : undefined} onChange={event => change(event.target.value)} />
