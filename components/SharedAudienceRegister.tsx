@@ -8,6 +8,7 @@ import LeadAssetCard from './leads/LeadAssetCard';
 import styles from '../app/asset-register/page.module.css';
 import workspaceStyles from './WorkspacePrimitives.module.css';
 import leadStyles from '../app/leads/page.module.css';
+import sharedLayout from '../app/leads/shared-assets.module.css';
 import shareStyles from './asset-register/SharedAssetCards.module.css';
 
 export function SharedReportButtons({ids,audience,token,canDownload}:{ids:string[];audience:Audience;token:string;canDownload:boolean}) {
@@ -27,7 +28,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
     }
     return value;
   }
-  return <main className={styles.page}><section className={`${styles.shell} ${workspaceStyles.shell}`}><div className={styles.registerPanel}>
+  return <main className={`${styles.page} ${leadStyles.leadsPage} ${leadStyles.dealerOwnerParity} ${leadStyles.dealerDesktopLeads} ${shareStyles.page}`}><section className={`${styles.shell} ${workspaceStyles.shell}`}><div className={`${styles.registerPanel} ${sharedLayout.openedPanel}`}>
     <header className={shareStyles.intro}><h1>{audience} · Shared assets</h1>
       <SharedReportButtons {...{ids,audience,token,canDownload}}/>
     </header>
