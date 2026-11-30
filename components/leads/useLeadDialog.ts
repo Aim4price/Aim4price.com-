@@ -42,7 +42,7 @@ export function useLeadDialog(onClose: () => void, busy = false) {
       }
     }
     document.addEventListener('keydown', keydown, true);
-    return () => { document.removeEventListener('keydown', keydown, true); if (trigger?.isConnected) trigger.focus(); };
+    return () => { document.removeEventListener('keydown', keydown, true); if (trigger?.isConnected) trigger.focus({ preventScroll: true }); };
   }, []);
   return ref;
 }

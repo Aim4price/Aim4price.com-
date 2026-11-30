@@ -16,8 +16,8 @@ export default function AddAssetRegisterPicker({options,onSelect,onClose,onCreat
  const busy=creatingRegister||transition.pending;
  const selected=options.find(option=>option.value===selectedId);
  const visible=options.filter(option=>`${option.label} ${option.description||''}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
- useEffect(()=>{const previous=document.activeElement as HTMLElement|null;return()=>{if(previous?.isConnected)previous.focus();};},[]);
- useEffect(()=>{input.current?.focus();},[creating]);
+ useEffect(()=>{const previous=document.activeElement as HTMLElement|null;return()=>{if(previous?.isConnected)previous.focus({preventScroll:true});};},[]);
+ useEffect(()=>{input.current?.focus({preventScroll:true});},[creating]);
  async function create(){if(busy||!draft.businessName.trim())return;setError('');try{await onCreate({...draft,businessName:draft.businessName.trim()});setCreating(false);setDraft({businessName:'',email:'',phone:'',addressLine1:''});setSearch('');}catch(e){setError(e instanceof Error?e.message:'Could not create the register.');}}
  if(creating) return <CreateAssetRegisterModal draft={draft} onChange={setDraft} onSubmit={event=>{event.preventDefault();void create();}} onClose={()=>{if(!busy){if(startCreating)onClose();else setCreating(false);setError('');}}} busy={busy} error={error}/>;
  return <div className={styles.overlay} data-website-overlay data-account-asset-modal>
