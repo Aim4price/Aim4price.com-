@@ -411,7 +411,7 @@ type ConversionSourceAsset = {
   specsJson?: Record<string, unknown> | null;
 };
 
-type AssetRegisterListApiResponse = {
+type ConversionAssetResponse = {
   ok: boolean;
   item?: ConversionSourceAsset;
   error?: string;
@@ -2820,6 +2820,10 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     setMarketplaceMode(nextMarketplaceMode);
     setConversionAssetId(nextConversionAssetId || null);
 
+    if (changeType && !nextConversionAssetId) {
+      setMessage('Open Change asset type from a saved asset.');
+      return;
+    }
     if (nextConversionMode && nextConversionAssetId) {
       setMarketplaceIntroOpen(false);
       setMessage('');
@@ -2828,7 +2832,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       void (async () => {
         try {
           const response = await fetch('/api/asset-register?assetId=' + encodeURIComponent(nextConversionAssetId), { credentials: 'include', cache: 'no-store' });
-          const data = (await response.json()) as AssetRegisterListApiResponse;
+          const data = (await response.json()) as ConversionAssetResponse;
 
           if (!response.ok || !data.ok) {
             throw new Error(data.error ?? 'Could not load the saved asset.');
@@ -3078,7 +3082,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
     async function loadFamilies() {
       try {
-        const params = new URLSearchParams({ sectorKey: sectorForRequest, includeInactive: 'true', experience: basicEstimateActive ? 'basic' : 'advanced' });
+        const params = new URLSearchParams({ sectorKey: sectorForRequest, includeInactive: changeAssetType ? 'false' : 'true', experience: basicEstimateActive ? 'basic' : 'advanced' });
         const response = await fetch(`/api/equipment-families?${params.toString()}`, { cache: 'no-store' });
         const data = (await response.json()) as FamiliesApiResponse;
         if (!response.ok || !data.ok || !Array.isArray(data.families)) throw new Error(data.error ?? 'Failed to load families.');
@@ -3098,7 +3102,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     return () => {
       ignore = true;
     };
-  }, [compactAppMode, browseSector, basicEstimateActive, conversionTarget]);
+  }, [compactAppMode, browseSector, basicEstimateActive, conversionTarget, changeAssetType]);
 
   useEffect(() => {
     if (!selectedFamily || !selectedSector) return;
@@ -6059,6 +6063,14 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     resetResult();
   }
 
+  function returnToEditedAsset() {
+    const params = new URLSearchParams();
+    if (conversionAssetId) params.set('focusAssetId', conversionAssetId);
+    if (requestedRegisterId) params.set('registerId', requestedRegisterId);
+    if (dealerSaveTargetMode) params.set('dealerView', dealerSaveTargetMode);
+    router.push('/asset-register?' + params);
+  }
+
   function handleBack() {
     if (identityTimerRef.current) {
       clearTimeout(identityTimerRef.current);
@@ -6091,13 +6103,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         return;
       }
 
-      if (changeAssetType && conversionAssetId) {
-        const params = new URLSearchParams({ convertedAssetId: conversionAssetId });
-        if (requestedRegisterId) params.set('registerId', requestedRegisterId);
-        if (dealerSaveTargetMode) params.set('dealerView', dealerSaveTargetMode);
-        router.push('/asset-register?' + params);
-        return;
-      }
+      if (changeAssetType) return returnToEditedAsset();
       router.push(ownerAppMode ? ownerAppBackHref : appHomePath);
       return;
     }
@@ -9725,7 +9731,10 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       <div className={styles.container}>
         <section className={`${styles.wizardShell} ${styles.sectorWizardShell}`}>
           <div id="valuation-wizard-card" data-valuation-entry={step === 1 ? !selectedSector ? 'sector' : !estimateExperience ? 'mode' : 'family' : undefined} tabIndex={-1} className={`${styles.wizardCard} ${styles.sectorWizardCard}`}>
-            {changeAssetType && conversionSourceAsset && <p>Change asset type · {conversionSourceAsset.title}</p>}
+            {changeAssetType && <div className={styles.assetChangeHeader}>
+              <p>Change asset type{conversionSourceAsset && ` · ${conversionSourceAsset.title}`}</p>
+              <button type="button" className={styles.secondaryButton} disabled={saveLoading} onClick={returnToEditedAsset}>Back to asset</button>
+            </div>}
             {step > 1 || (compactAppMode && selectedSector && estimateExperience) ? (
               <div className={styles.wizardHeader}>
                 {compactAppMode ? (
@@ -9763,7 +9772,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
             ) : null}
 
             <div onBlurCapture={(event) => { if (!activeDetailsModal && event.target instanceof HTMLInputElement && !event.target.validity.valid) setRequiredFeedback(true); }} data-required-feedback={(!activeDetailsModal && requiredFeedback) || undefined} className={`${styles.stepContent} ${isSectorIntroStep ? styles.sectorStepContent : ''}`}>
-              {renderStepBody()}
+              {changeAssetType && !conversionSourceAsset ? (!message && <p role="status">Loading asset…</p>) : renderStepBody()}
               {message ? <div className={styles.message}>{message}</div> : null}
             </div>
 
@@ -9781,7 +9790,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               >
                 Back
               </button>
-              {step === 1 || compactPathChoicePage ? null : step === 6 ? (
+              {step === 1 || compactPathChoicePage || (changeAssetType && step === 6) ? null : step === 6 ? (
                 <button
                   type="button"
                   className={styles.secondaryButton}

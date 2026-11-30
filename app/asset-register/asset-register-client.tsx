@@ -19162,7 +19162,7 @@ export default function AssetRegisterClient({
       ) : null}
 
       {isAssetSettingsModalOpen && assetSettingsView === 'valueMethod' && editingAsset && !desktopAccess ? (
-        <ChangeAssetMethodDialog assetTitle={editingAsset.title} current={isSavedAim4priceAsset(editingAsset) ? 'valuation' : 'manual'}
+        <ChangeAssetMethodDialog assetTitle={editingAsset.title} current={editingAsset.selectedMethod === 'manual' || !isSavedAim4priceAsset(editingAsset) ? 'manual' : 'valuation'}
           valuationHref={changeAssetValuationHref(editingAsset)} onManual={() => setAssetSettingsView('type')}
           onBack={goBackFromAssetSettingsSubView} onClose={closeAssetSettingsModal} />
       ) : isAssetSettingsModalOpen && assetSettingsView === 'manualValue' && editingAsset && !desktopAccess ? (
