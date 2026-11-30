@@ -56,6 +56,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     if (section === 'accounting' && bookFields.some(({ key }) => key in changes)) {
       for (const { key } of bookFields) changes[key] = answers[key] ?? '';
     }
+    setError('');
     const patch = validateAnswers(section, changes);
     const response = await fetch(endpoint, {
       method: 'PUT',
