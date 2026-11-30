@@ -30,7 +30,7 @@ export default function AssetChoiceCards<T extends string>({ label, value, optio
 
   return <div className={className || styles.field}>
     {!hideLabel && <span>{label}</span>}
-    <button type="button" className={field.trigger} data-answered={answered} aria-label={`${question} — ${display}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+    <button type="button" className={compactLabel ? field.trigger : `${field.trigger} ${styles.questionTrigger}`} data-answered={answered} aria-label={`${question} — ${display}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
       <span>{compactLabel ?? display}</span>
       {!compactLabel && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>}
     </button>

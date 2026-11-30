@@ -2,6 +2,10 @@
 .field > span { font-size: .88rem; line-height: 1.25; font-weight: 750; color: var(--app-text, #173c32); }
 .field > button { min-height: 3rem; }
 .field > button svg { width: 1rem; height: 1rem; }
+.questionTrigger[data-answered="true"] {
+  background: color-mix(in srgb, #65bf91 20%, var(--app-surface, white)) !important;
+  border-color: color-mix(in srgb, #389265 60%, var(--app-surface, white)) !important;
+}
 .dialog .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
 .dialog .grid button { min-height: 4.25rem; }
 .dialog .grid button[aria-pressed="true"] { background: color-mix(in srgb, #65bf91 24%, var(--app-surface, white)); color: var(--app-text, #173c32); border-color: #438661; }

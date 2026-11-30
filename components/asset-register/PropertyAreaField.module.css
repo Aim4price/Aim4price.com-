@@ -1,5 +1,5 @@
 .label { color: var(--app-text, #173c32); font-size: .85rem; font-weight: 750; text-transform: uppercase; }
-.measurement { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .4rem; }
+.measurement { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: .4rem; }
 .measurement input { min-width: 0; width: 100%; box-sizing: border-box; }
 .units { display:grid; grid-template-columns:repeat(2,1fr); padding:2px; border:1px solid var(--app-line,#b6cfc4); border-radius:.6rem; background:var(--app-surface-soft,#edf5f1); }
 .units button { border:0; border-radius:.4rem; background:transparent; color:var(--app-text,#183f32); padding:.25rem .65rem; min-width:2.5rem; min-height:2.3rem; font:inherit; font-weight:700; cursor:pointer; }
