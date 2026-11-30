@@ -362,8 +362,8 @@
 }
 
 .ratingFilterButtonActive .ratingFilterCheck {
-  border-color: var(--app-info-line, #1589e8);
-  background: var(--app-info-soft, #1589e8);
+  border-color: #17694f;
+  background: #17694f;
 }
 
 .ratingFilterButtonActive .ratingFilterCheck::after {
@@ -446,7 +446,8 @@
 }
 
 .dealRatingBadgeNone {
-  background: var(--app-surface-soft, #69788a);
+  background: var(--app-surface-soft, #e8eeeb);
+  color: var(--app-text, #17362c);
 }
 
 .filterSelect {
@@ -3328,11 +3329,6 @@
 .showroomSidebar .ratingFilterCheck {
   border-color: var(--app-line, #9eb2aa);
   border-radius: 0.38rem;
-}
-
-.showroomSidebar .ratingFilterButtonActive .ratingFilterCheck {
-  border-color: var(--app-accent, #17694f);
-  background: #17694f;
 }
 
 .showroomSidebar .ratingFilterPill,
