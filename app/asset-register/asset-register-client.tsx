@@ -42,7 +42,8 @@ import {loadLeaflet} from '../../lib/asset-location-map';
 import AssetUsageTypeDialog, { needsNoUsageReading, USAGE_TYPE_OPTIONS, type UsageTypeChoice } from '../../components/AssetUsageTypeDialog';
 import AssetLocationEditor from '../../components/AssetLocationEditor';
 import ModalSelect, {type ModalSelectOption} from '../../components/AssetModalSelect';
-import InsideShareDialog from '../../components/asset-register/InsideShareDialog';
+import ShareRecipientDialog from '../../components/asset-register/ShareRecipientDialog';
+import { DocumentIcon, MoneyBagIcon, ShieldIcon, renderQuoteOptionIcon, type AssetLeadType } from '../../components/asset-register/ShareRecipientIcons';
 import RegisterAudienceReport, {AudiencePicker} from '../../components/RegisterAudienceReport';
 import type { Audience, FinanceAudience, PaperworkSection } from '../../lib/register-paperwork';
 import AssetPaperworkFields, {type AssetStatusDraft} from '../../components/AssetPaperworkFields';
@@ -200,7 +201,6 @@ import serviceLocations from '../../database/seeds/south-africa-service-location
 
 type NoticeTone = 'success' | 'warning' | 'error';
 type PartnerType = 'dealer' | 'finance' | 'insurance' | 'licensing';
-type AssetLeadType = 'finance' | 'insurance' | 'replacement_quote' | 'license_renewal';
 type QuoteLeadStep = 'message' | 'consent' | null;
 type QuoteScope = 'asset' | 'register';
 type QuoteDirectoryStage = 'location' | 'directory';
@@ -2110,54 +2110,6 @@ function BankIcon({ className }: IconProps) {
   );
 }
 
-function MoneyBagIcon({ className }: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M8.2 4.2c.55 1.35 1.7 2.1 3.8 2.1s3.25-.75 3.8-2.1" />
-      <path d="M9.15 3.2h5.7l1.55 2.25-1.85 1.85h-5.1L7.6 5.45z" />
-      <path d="M7.35 8.05c-2.65 2.2-4.1 5.15-4.1 8.25 0 3.15 2.5 4.5 8.75 4.5s8.75-1.35 8.75-4.5c0-3.1-1.45-6.05-4.1-8.25" />
-      <path d="M12 10.1v7.1" />
-      <path d="M14.4 11.65h-3.2c-.9 0-1.55.52-1.55 1.25s.58 1.12 1.55 1.32l1.6.34c.97.2 1.55.6 1.55 1.32s-.65 1.25-1.55 1.25H9.45" />
-    </svg>
-  );
-}
-
-function ReplacementQuoteIcon({ className }: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.35"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M12 5v14" />
-      <path d="M5 12h14" />
-    </svg>
-  );
-}
-
-function ShieldIcon({ className }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-      <path d="M12 3 20 6v5c0 5.2-3.3 8.7-8 10-4.7-1.3-8-4.8-8-10V6z" />
-      <path d="m9 12 2 2 4-5" />
-    </svg>
-  );
-}
-
 function QuoteMachineIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
@@ -2239,17 +2191,6 @@ function PdfIcon({ className }: IconProps) {
       <path d="M14 3v5h5" />
       <path d="M9 15h6" />
       <path d="M9 18h5" />
-    </svg>
-  );
-}
-
-function DocumentIcon({ className }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className} aria-hidden="true">
-      <path d="M7 3h7l5 5v13H7z" />
-      <path d="M14 3v5h5" />
-      <path d="M9 13h6" />
-      <path d="M9 17h6" />
     </svg>
   );
 }
@@ -6313,12 +6254,6 @@ function extractApiError(payload: unknown, fallback: string): string {
   return fallback;
 }
 
-function renderQuoteOptionIcon(leadType: AssetLeadType, className?: string) {
-  if (leadType === 'finance') return <MoneyBagIcon className={className} />;
-  if (leadType === 'insurance') return <ShieldIcon className={className} />;
-  if (leadType === 'license_renewal') return <DocumentIcon className={className} />;
-  return <ReplacementQuoteIcon className={className} />;
-}
 
 
 
@@ -11589,7 +11524,8 @@ export default function AssetRegisterClient({
     document.getElementById('partner-directory-area')?.focus();
   }
 
-  function openInternalShareDirectory(leadType: AssetLeadType, scope: QuoteScope, audience: FinanceAudience | null = null) {
+  function openInternalShareDirectory(leadType: AssetLeadType, scope: QuoteScope, role: Audience) {
+    const audience = role === 'Financier' || role === 'Accountant' ? role : null;
     const sharedAssets = scope === 'register' ? activeShareAssets : quoteAsset ? [quoteAsset] : [];
     const firstAsset = sharedAssets[0];
     if (!firstAsset) return;
@@ -11601,31 +11537,6 @@ export default function AssetRegisterClient({
     setSelectedQuoteLeadType(leadType);
     setQuoteDirectoryStage('directory');
     void loadQuotePartners(leadType, '', undefined, '', false, audience);
-  }
-
-  function insideShareChoices(scope: QuoteScope) {
-    if (financeChoice === 'choose') {
-      return (['Financier', 'Accountant'] as const).map(role => ({
-        id: role,
-        tone: 'finance',
-        title: role,
-        description: role === 'Financier' ? 'Bank or finance provider' : 'Accountant or accounting practice',
-        icon: role === 'Financier' ? <MoneyBagIcon className={styles.buttonIcon} /> : <AssetDetailIcon kind="calculator" />,
-        onSelect: () => openInternalShareDirectory('finance', scope, role),
-      }));
-    }
-    return ASSET_QUOTE_OPTIONS.map(({leadType, title}) => ({
-      id: leadType,
-      title,
-      description: {
-        finance: 'Accountant, financier or bank',
-        insurance: 'Insurer or broker',
-        replacement_quote: 'Share with a dealer',
-        license_renewal: 'Share with a licence renewal partner',
-      }[leadType],
-      icon: renderQuoteOptionIcon(leadType, styles.buttonIcon),
-      onSelect: () => leadType === 'finance' ? setFinanceChoice('choose') : openInternalShareDirectory(leadType, scope),
-    }));
   }
 
   function openQuotePartnerPicker(leadType: AssetLeadType) {
@@ -18040,8 +17951,9 @@ export default function AssetRegisterClient({
           onOutside={() => { directoryShareReturnRef.current = null; setExternalBusinessRecipient(null); setDirectoryShareAssetIds(null); setAssetShareDestination('outside'); }}
         />
       ) : isRegisterShareModalOpen && assetShareDestination === 'inside' ? (
-        <InsideShareDialog titleId="asset-register-share-title" subject={activeShareName}
-          options={insideShareChoices('register')} onClose={backFromShareModal}/>
+        <ShareRecipientDialog titleId="asset-register-share-title" subject={activeShareName}
+          financeStep={financeChoice === 'choose'} onFinance={() => setFinanceChoice('choose')}
+          onSelect={(role, leadType) => openInternalShareDirectory(leadType, 'register', role)} onClose={backFromShareModal}/>
       ) : isRegisterShareModalOpen && assetShareDestination === 'link'  ? (
         <BusinessListingInvite sendLink onDismiss={backFromShareModal}
           assetIds={directoryInvitationAssetIds}
@@ -19700,8 +19612,9 @@ export default function AssetRegisterClient({
           onOutside={() => { directoryShareReturnRef.current = null; setExternalBusinessRecipient(null); setDirectoryShareAssetIds(null); setAssetShareDestination('outside'); }}
         />
       ) : isQuoteModalOpen && !selectedQuoteOption && assetShareDestination === 'inside' ? (
-        <InsideShareDialog titleId="asset-quote-title" subject={quoteAsset?.title || 'Asset'}
-          options={insideShareChoices('asset')} onClose={backFromShareModal}/>
+        <ShareRecipientDialog titleId="asset-quote-title" subject={quoteAsset?.title || 'Asset'}
+          financeStep={financeChoice === 'choose'} onFinance={() => setFinanceChoice('choose')}
+          onSelect={(role, leadType) => openInternalShareDirectory(leadType, 'asset', role)} onClose={backFromShareModal}/>
       ) : isQuoteModalOpen && !selectedQuoteOption && assetShareDestination === 'link'  ? (
         <BusinessListingInvite sendLink onDismiss={backFromShareModal}
           assetIds={directoryInvitationAssetIds}

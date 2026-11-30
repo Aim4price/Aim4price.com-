@@ -1,4 +1,5 @@
 'use client';
+import { useLeadDialog } from '../leads/useLeadDialog';
 import ShareModalCloseButton from './ShareModalCloseButton';
 
 import type { ReactNode } from 'react';
@@ -7,23 +8,26 @@ import styles from './InsideShareDialog.module.css';
 
 type Option = { id: string; tone?: string; title: string; description: string; icon: ReactNode; onSelect: () => void };
 
-export default function InsideShareDialog({ titleId, subject, options, disabled = false, onClose }: {
+export default function InsideShareDialog({ titleId, title = 'Share inside Aim4price', subject, options, disabled = false, onClose, closeLabel = 'Back to share options' }: {
   titleId: string;
-  subject: string;
+  title?: string;
+  subject?: string;
+  closeLabel?: string;
   options: Option[];
   disabled?: boolean;
   onClose: () => void;
 }) {
+  const dialog = useLeadDialog(onClose, disabled);
   return (
     <div className={base.overlay} data-website-overlay>
       <div className={base.backdrop} data-website-overlay onClick={disabled ? undefined : onClose} />
-      <section className={`${base.dialog} ${styles.dialog}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <section ref={dialog} tabIndex={-1} data-dialog-initial-focus className={`${base.dialog} ${styles.dialog}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className={`${base.header} ${styles.header}`}>
           <div>
-            <h3 id={titleId} tabIndex={-1} title={subject}>Share inside Aim4price</h3>
+            <h3 id={titleId} tabIndex={-1} title={subject}>{title}</h3>
             <p>Choose who to share with.</p>
           </div>
-          <ShareModalCloseButton onClick={onClose} disabled={disabled} aria-label="Back to share options" />
+          <ShareModalCloseButton onClick={onClose} disabled={disabled} aria-label={closeLabel} />
         </header>
         <div className={styles.grid}>
           {options.map(option => (

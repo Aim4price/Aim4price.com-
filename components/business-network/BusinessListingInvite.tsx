@@ -11,16 +11,35 @@ import ShareLinkPasswordStep from '../asset-register/ShareLinkPasswordStep';
 import ShareLinkDelivery from '../asset-register/ShareLinkDelivery';
 import styles from './BusinessListingInvite.module.css';
 import ShareDocumentPicker from '../ShareDocumentPicker';
-import {AudiencePicker} from '../RegisterAudienceReport';
+import ShareRecipientDialog from '../asset-register/ShareRecipientDialog';
 import {specialistActions,type Audience} from '../../lib/register-paperwork';
 import { EXTERNAL_SHARE_OPTIONS, EMPTY_EXTERNAL_PERMISSIONS, normalizeExternalPermissions, assetLinkPermissions, readOnlyAssetLinkPermissions, type ExternalSharePermissions } from '../../lib/external-share-permissions';
 
 export type BusinessListingInviteProps = { internalRecipient?: {id:string;name:string;audience:Audience}; onShared?: () => void; sendLink?: boolean; onDismiss?: () => void; senderName?: string; umbrellaId?: string; assetIds: string[]; includePhotos?: boolean; reportAssets?: {id:string;title:string}[]; reportUmbrellaName?: string; onChooseReport?: (assetId:string|null, onComplete:(source:ExternalShareFileSource|null)=>void)=>void };
-export default function BusinessListingInvite({ internalRecipient, onShared, sendLink = false, onDismiss, assetIds, umbrellaId, reportAssets = [], reportUmbrellaName, onChooseReport }: BusinessListingInviteProps) {
+export default function BusinessListingInvite(props: BusinessListingInviteProps) {
+  if (props.sendLink && !props.internalRecipient) return <AssetLinkInvite {...props} />;
+  return <BusinessListingInviteForm {...props} audience={props.internalRecipient?.audience ?? null} />;
+}
+
+function AssetLinkInvite(props: BusinessListingInviteProps) {
+  const titleId = useId();
+  const [selection] = useState(() => ({ assetIds: [...props.assetIds], umbrellaId: props.umbrellaId }));
+  const [recipient, setRecipient] = useState<Exclude<Audience, 'Owner'> | null>(null);
+  const [financeStep, setFinanceStep] = useState(false);
+
+  if (!recipient) {
+    return <ShareRecipientDialog titleId={titleId} title="Who will receive this link?"
+      financeStep={financeStep} onFinance={() => setFinanceStep(true)} onSelect={setRecipient}
+      onClose={() => financeStep ? setFinanceStep(false) : props.onDismiss?.()} />;
+  }
+
+  return <BusinessListingInviteForm {...props} {...selection} audience={recipient} onBackToRecipients={() => setRecipient(null)} />;
+}
+
+function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecipient, onShared, sendLink = false, onDismiss, assetIds, umbrellaId, reportAssets = [], reportUmbrellaName, onChooseReport }: BusinessListingInviteProps & { audience: Audience | null; onBackToRecipients?: () => void }) {
   const titleId = useId();
   const descriptionId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
-  const [audience,setAudience] = useState<Audience | null>(internalRecipient?.audience ?? null);
   const [roleActions,setRoleActions]=useState<string[]>([]);
   const [includeGroupFigures,setIncludeGroupFigures]=useState(false);
   const [documentIds,setDocumentIds]=useState<string[]>([]);
@@ -53,6 +72,7 @@ export default function BusinessListingInvite({ internalRecipient, onShared, sen
 
   function close() {
     if (busy) return;
+    if (onBackToRecipients && !link && step === 'permissions') { onBackToRecipients(); return; }
     if (step === 'recipient' && !link) { setStep(internalRecipient?'permissions':'password'); return; }
     requestVersion.current++;
     setSelection(null); setLink(''); setAccepted(false);
@@ -96,7 +116,6 @@ export default function BusinessListingInvite({ internalRecipient, onShared, sen
     setPermissions(sendLink ? EMPTY_EXTERNAL_PERMISSIONS : readOnlyAssetLinkPermissions(permissions));
     setRoleActions([]);setDownloadReports(false);setAccepted(false);setStep(internalRecipient?'recipient':'password');
   }
-  if(sendLink && !audience) return <AudiencePicker title="Who will receive this link?" onClose={close} onSelect={setAudience}/>;
   if(internalRecipient && link) return <AssetAccessSettingsDialog title="Assets shared" assetTitle={internalRecipient.name} onClose={close}
     footer={<button type="button" className={assetStyles.primaryButton} onClick={close}>Done</button>}>
     <p>The {audience} view is available in the recipient’s Shared Assets.</p></AssetAccessSettingsDialog>;
