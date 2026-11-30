@@ -11,7 +11,7 @@ export async function POST(request:NextRequest,{params}:{params:{token:string}})
   const audience=lead?.details?.audience;
   if (!lead || !audience) return new Response(null,{status:404});
   const {access,user}=await externalLeadAccess(lead);
-  const guest=!user && access==='sign-in' && lead.details?.accessMode==='signed-in' && !lead.details.recipientEmail && !lead.details.recipientUserId;
+  const guest=!user && access==='sign-in' && lead.details?.accessMode==='signed-in' && !lead.details.recipientEmail && !lead.details.recipientUserId && !lead.details.recipientWhatsApp && !lead.details.recipientName;
   if (!guest && !['active','owner','read-only'].includes(access)) return new Response(null,{status:403});
   const body=await request.json().catch(()=>null);
   if (!body || !/^\d{4}-\d{2}-\d{2}$/.test(body.date) || !Number.isFinite(Date.parse(body.date)) || new Date(body.date).toISOString().slice(0,10)!==body.date) return new Response(null,{status:400});

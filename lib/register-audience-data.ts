@@ -34,6 +34,13 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       FROM asset_lifecycle_events WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND event_type IN ('acquired','existing_added')
       ORDER BY asset_register_item_id,created_at DESC`,[owner,ids]);
     for (const row of acquired.rows) byAsset.set(row.asset_register_item_id,{...byAsset.get(row.asset_register_item_id),acquisitionDate:row.effective_date,acquisitionCost:row.amount_ex_vat});
+    const disposals=await db.query(`SELECT DISTINCT ON (asset_register_item_id) asset_register_item_id, effective_date::text, amount_ex_vat::text
+      FROM asset_lifecycle_events WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND event_type='disposed' AND effective_date <= $3::date
+      ORDER BY asset_register_item_id,effective_date DESC,created_at DESC`,[owner,ids,date]);
+    for(const row of disposals.rows) {
+      const answers=byAsset.get(row.asset_register_item_id) ?? {};
+      byAsset.set(row.asset_register_item_id,{...answers,disposalDate:answers.disposalDate || row.effective_date,proceeds:answers.proceeds || row.amount_ex_vat});
+    }
   }
   const records = new Map(assets.map(asset => [asset.id,asset]));
   const rows = ids.map(id => audienceRow(records.get(id)!,audience,byAsset.get(id) ?? {}));
