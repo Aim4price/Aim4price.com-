@@ -20,7 +20,7 @@ export default function SharedEnquiryLanding({ returnTo, access, summary, prompt
   const count = `${summary.assetCount} ${summary.assetCount === 1 ? 'asset' : 'assets'}`;
   const contents = <>
     <span className={styles.actionIcon} aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 9a2 2 0 0 1 2-2h7l3 3h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="m12 21 8-8m-7 0h7v7"/></svg></span>
-    <strong>Open enquiry</strong>
+    <strong>Open enquiry</strong><span className={styles.actionHint}>View the shared asset details</span>
   </>;
   return <main className={`${styles.page} ${gateStyles.page}`}>
     <div className={`${styles.layout} ${styles.enquiryLayout}`}>

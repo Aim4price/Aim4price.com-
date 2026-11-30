@@ -9,7 +9,6 @@ import ExternalLeadActions, { type ExternalLeadActionData } from "./ExternalLead
 import LeadManageDialog from "../leads/LeadManageDialog";
 import BusinessAcceptanceForm from "../business-network/BusinessAcceptanceForm";
 import { createPortal } from "../WebsitePortal";
-import RecipientAssetSummary from "../leads/RecipientAssetSummary";
 import sharedStyles from "../../app/leads/shared-assets.module.css";
 import SharedAssetExport from "../leads/SharedAssetExport";
 import SharedAssetSend from "./SharedAssetSend";
@@ -101,7 +100,6 @@ export default function SharedAssetCards({
   const [valueAsset,setValueAsset]=useState<{id:string;title:string}|null>(null);
   const [vatIncluded,setVatIncluded]=useState<Record<string,boolean>>({});
   const [opened, setOpened] = useState<number | null>(null);
-  const [detailsAsset, setDetailsAsset] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   async function removeAsset(assetId: string, title: string) {
     const url = availabilityUrl(assetId);
@@ -119,7 +117,7 @@ export default function SharedAssetCards({
     }
   }
   function closeCard() {
-    setDetailsAsset(null);
+    ++openAttempt.current;
     setOpened(null);
     if (inline) router.replace('/business', {scroll:false});
   }
@@ -134,11 +132,12 @@ export default function SharedAssetCards({
   useEffect(()=>{
     closeVisit();
     const index = initialAssetId ? share?.assets.findIndex(asset => asset.assetId === initialAssetId) : -1;
-    setOpened(index != null && index >= 0 ? index : null);
+    ++openAttempt.current;
+    setOpened(!inline && index != null && index >= 0 ? index : null);
     setManaged(null);
     setPhotoViewer(null);
-  },[selectionKey, initialAssetId]);
-  const viewedId = opened === null ? undefined : share?.assets[opened]?.assetId;
+  },[selectionKey, initialAssetId, inline]);
+  const viewedId = inline ? initialAssetId : opened === null ? undefined : share?.assets[opened]?.assetId;
   useEffect(()=>{
     if (!inline && viewedId && viewedId === initialAssetId) document.getElementById('asset-'+viewedId)?.scrollIntoView({block:'center'});
   },[viewedId,initialAssetId,inline]);
@@ -169,7 +168,7 @@ export default function SharedAssetCards({
     >
       {creditError&&<CreditNotice message={creditError} onClose={()=>setCreditError('')}/>}
       {valueAsset&&enquiry&&createPortal(<SharedAssetValueDialog endpoint={`/api/asset-share-links/${enquiry.token}/assets/${valueAsset.id}`} assetTitle={valueAsset.title} field="current" onClose={()=>setValueAsset(null)} onSaved={()=>router.refresh()}/>,document.body)}
-      <section className={inline ? undefined : assetStyles.shell}>
+      <section className={inline ? undefined : `${assetStyles.shell} ${workspaceStyles.shell}`}>
       {!share ? (
         <section className={styles.empty}>
           <h1>This link is no longer available</h1>
@@ -194,59 +193,27 @@ export default function SharedAssetCards({
             </div>
             {request}
           </header>}
-          <div className={`${leadStyles.leadStack} ${styles.assets}`}>
+          <div className={inline ? undefined : assetStyles.registerPanel}><div className={leadStyles.leadStack}>
             {share.assets.map((item, index) => {
               if (inline && item.assetId !== initialAssetId) return null;
               const isOpen = opened === index;
-              const showDetails = !inline || Boolean(item.assetId && detailsAsset === item.assetId);
+              const showDetails = isOpen;
               const photoIndex = photoIndexes[index] ?? 0;
               return (
                 <article
                   key={item.assetId || index}
                   id={item.assetId ? `asset-${item.assetId}` : undefined}
                   ref={isOpen ? openedCardRef : null}
-                  className={inline && isOpen
-                    ? `${assetStyles.cardToggleSurface} ${workspaceStyles.card} ${leadStyles.leadThread} ${leadStyles.leadThreadActive} ${leadStyles.leadThreadTracking} ${leadStyles.leadThreadOpen}`
-                    : sharedStyles.frame}
+                  className={sharedStyles.registerRow}
                 >
-                  {isOpen ? (
-                    <div className={sharedStyles.detailActions}>
-                      {inline ? (
-                        <div className={`${leadStyles.clientActionRow} ${leadStyles.trackingLeadActions} ${leadStyles.trackingLeadActionsOpen} ${leadStyles.trackingLeadActionsSingle}`}>
-                          <SharedAssetControls open workspace removing={removing} onToggle={closeCard}
-                            onRemove={canRemove && item.assetId ? () => void removeAsset(item.assetId!, item.title) : undefined}
-                          />
-                        </div>
-                      ) : <button type="button" className={`${sharedStyles.toggle} ${sharedStyles.secondary}`} aria-expanded={true}
-                        aria-controls={`${panelPrefix}-${index}`} aria-label={`Close ${item.title}`} onClick={closeCard}>Close</button>}
-                    </div>
-                  ) : (
-                  <RecipientAssetSummary
-                    title={item.title}
-                    sender={senderName || share.senderName}
-                    date={date}
-                    pills={item.serialNumber ? ["Shared asset", `Serial / VIN ${item.serialNumber}`] : ["Shared asset"]}
-                    action={
-                      <button
-                        type="button"
-                        className={sharedStyles.toggle}
-                        aria-expanded={false}
-                        aria-controls={`${panelPrefix}-${index}`}
-                        aria-label={`Open ${item.title}`}
-                        onClick={() => void openAsset(index, item.assetId)}
-                      >
-                        Open
-                      </button>
-                    }
-                  />
-                  )}
-                  {isOpen && (
-                    <LeadAssetCard expanded={showDetails}
+                  {inline && <div className={sharedStyles.detailActions}>
+                    <SharedAssetControls open workspace removing={removing} onToggle={closeCard}
+                      onRemove={canRemove && item.assetId ? () => void removeAsset(item.assetId!, item.title) : undefined}/>
+                  </div>}
+                  <LeadAssetCard registerLayout expanded={showDetails}
                       identity={
                         <>
                           <h2>{item.title}</h2>
-                          {item.serialNumber && <p className={sharedStyles.detailIdentity}>Serial / VIN {item.serialNumber}</p>}
-                          {(example || !senderName) && (senderName || share.senderName) && <p className={sharedStyles.detailIdentity}>{senderName || share.senderName}</p>}
                           <p>
                             Year Model: {item.yearModel || "Not saved"} · Usage:{" "}
                             {item.usage || "Not saved"} · Condition:{" "}
@@ -266,19 +233,24 @@ export default function SharedAssetCards({
                         <>
                           <SharedCardValue onOpen={enquiry&&item.assetId&&(enquiry.access==='owner'||(enquiry.access==='active'&&enquiry.permissions.suggestValue))?()=>setValueAsset({id:item.assetId!,title:item.title}):undefined} value={item.valueExVat} included={!!vatIncluded[item.assetId||String(index)]} onToggle={()=>setVatIncluded(current=>({...current,[item.assetId||String(index)]:!current[item.assetId||String(index)]}))}/>
                           <div
-                            className={`${assetStyles.assetHeaderActions} ${leadStyles.leadAssetHeaderActions} ${leadStyles.exportHeaderActions}`}
+                            className={`${assetStyles.assetHeaderActions} ${sharedStyles.registerActions}`}
                           >
                             <SharedAssetExport availabilityUrl={availabilityUrl(item.assetId, true)} creditTarget={creditToken?{token:creditToken,assetKey:item.assetId||String(index)}:undefined} signInReturnTo={guestReturnTo} title={item.title} photos={item.photoUrls} asset={item} attachments={enquiry && enquiry.permissions.reports && ['owner','active','read-only'].includes(enquiry.access) ? enquiry.reports.map(report => ({name:report.label, url:`/api/asset-share-links/${enquiry.token}/reports/${report.id}`})) : []}/>
-                            {inline && item.assetId ? <button type="button"
+                            <button type="button"
                               className={`${assetStyles.expandButton} ${assetStyles.cardViewDetailsButton} ${leadStyles.leadQuickActionButton}`}
                               aria-expanded={showDetails} aria-controls={`${panelPrefix}-${index}`}
-                              onClick={() => setDetailsAsset(showDetails ? null : item.assetId!)}>
+                              onClick={() => {
+                                if (showDetails) {
+                                  ++openAttempt.current;
+                                  setOpened(null);
+                                } else void openAsset(index, item.assetId);
+                              }}>
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"
                                 className={`${assetStyles.buttonIcon} ${assetStyles.assetDetailsChevron}`}>
                                 <path d={showDetails ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'}/>
                               </svg>
                               <span>{showDetails ? 'Hide details' : 'View details'}</span>
-                            </button> : (enquiry && item.assetId && <SharedAssetSend creditTarget={creditToken?{token:creditToken,assetKey:item.assetId}:undefined} enquiry={enquiry} assetId={item.assetId} assetTitle={`${item.title}${senderName ? ` · ${senderName}` : ""}`}/>)}
+                            </button>
                             <LeadManageButton
                               label={`Manage ${item.title}`}
                               onClick={(event) => {
@@ -329,13 +301,13 @@ export default function SharedAssetCards({
                             endpoint={`/api/asset-share-links/${enquiry?.token}/assets/${item.assetId}`} sourceId={`${enquiry?.token}:${item.assetId}`} externalShare={enquiry && item.assetId ? {token:enquiry.token,assetId:item.assetId}:undefined} directUpdates={enquiry?.access==='owner'||enquiry?.permissions.directUpdates} onSaved={()=>router.refresh()}/>
                         </>}
                       >
-                        {inline && enquiry && item.assetId && <SharedAssetSend creditTarget={creditToken?{token:creditToken,assetKey:item.assetId}:undefined} enquiry={enquiry} assetId={item.assetId} assetTitle={`${item.title}${senderName ? ` · ${senderName}` : ""}`}/>}
+                        {enquiry && item.assetId && <SharedAssetSend creditTarget={creditToken?{token:creditToken,assetKey:item.assetId}:undefined} enquiry={enquiry} assetId={item.assetId} assetTitle={`${item.title}${senderName ? ` · ${senderName}` : ""}`}/>}
                       </LeadAssetDetails>}
                     </LeadAssetCard>
-                  )}
                 </article>
               );
             })}
+          </div>
           </div>
           {allowBusinessDetails && (
             <details className={styles.businessDetails}>

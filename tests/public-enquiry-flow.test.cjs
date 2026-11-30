@@ -55,10 +55,10 @@ test('public enquiry renders an expandable Leads card for every selected asset',
     '../leads/LeadAssetCard':load('components/leads/LeadAssetCard.tsx').default,
     '../leads/LeadAssetDetails':load('components/leads/LeadAssetDetails.tsx').default,
     // Outside sharing is covered by verify-shared-asset-export.cjs.
-    '../leads/SharedAssetExport':()=>{throw new Error('Closed cards must not mount outside sharing');},
+    '../leads/SharedAssetExport':()=>React.createElement('button',null,'Share'),
     // Facts and edit shortcuts must stay unmounted until the card is opened.
     '../leads/SharedAssetValueDialog':()=>null,
-    '../leads/SharedCardValue':()=>{throw new Error('Closed cards must not mount the expanded value');},
+    '../leads/SharedCardValue':({value})=>React.createElement('span',null,value),
     '../leads/SharedAssetFacts':()=>{throw new Error('Closed cards must not mount asset facts');},
     'next/navigation':{useRouter:()=>({refresh:()=>{}})},
     '../leads/LeadManageButton':load('components/leads/LeadManageButton.tsx').default,
@@ -76,9 +76,11 @@ test('public enquiry renders an expandable Leads card for every selected asset',
   const html=renderToStaticMarkup(React.createElement(Cards,{share,senderName:'Farm',allowBusinessDetails:true}));
   assert.equal((html.match(/<article/g)||[]).length,3);
   for(const asset of share.assets) {
-    assert.ok(html.includes(`<h3>${asset.title}</h3>`));
-    assert.ok(html.includes(`aria-label="Open ${asset.title}"`));
+    assert.ok(html.includes(`<h2>${asset.title}</h2>`));
+    assert.ok(html.includes(`aria-label="Manage ${asset.title}"`));
   }
+  assert.equal((html.match(/data-shared-register-card/g)||[]).length,3);
+  assert.equal((html.match(/View details/g)||[]).length,3);
   assert.ok(html.includes('Add your business details'));
   assert.doesNotMatch(html,/[—–]/);
 });
