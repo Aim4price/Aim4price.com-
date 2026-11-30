@@ -1,4 +1,5 @@
 'use client';
+import { conversionFamily, type ConversionFamily } from '../../lib/manual-asset-conversion';
 import { appendReportCategories } from '../../lib/cost-categories';
 import OwnershipReportCategories from '../../components/OwnershipReportCategories';
 import categoryStyles from '../my-invoices/cost-categories.module.css';
@@ -9332,6 +9333,17 @@ export default function AssetRegisterClient({
   const assetFormUsesPercentUsage = assetDraft.usageMetric === 'percentage';
   const assetFormUsageNotApplicable = needsNoUsageReading(assetDraft.usageMetric);
 
+  const [conversionFamilies, setConversionFamilies] = useState<ConversionFamily[]>([]);
+  useEffect(() => {
+    if (!isAssetSettingsModalOpen) return;
+    const controller = new AbortController();
+    fetch('/api/equipment-families?experience=conversion', { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => { if (!controller.signal.aborted) setConversionFamilies(data?.families ?? []); })
+      .catch(() => { if (!controller.signal.aborted) setConversionFamilies([]); });
+    return () => controller.abort();
+  }, [isAssetSettingsModalOpen]);
+  const eligibleConversionFamily = editingAsset && conversionFamily(editingAsset, conversionFamilies);
   const isEditingSavedManualAsset = isSavedManualAsset(editingAsset);
   const isEditingSavedAim4priceAsset = isSavedAim4priceAsset(editingAsset);
   const showPercentUsageField = assetFormUsesPercentUsage;
@@ -10263,7 +10275,7 @@ export default function AssetRegisterClient({
   }
 
   function openAssetSettingsConversionView() {
-    if (isAssetSettingsBusy || !isSavedManualAsset(editingAsset)) return;
+    if (isAssetSettingsBusy || !eligibleConversionFamily) return;
     setAssetSettingsView('conversion');
     setAssetSettingsError('');
     clearAssetSettingsLocationFeedback();
@@ -10615,7 +10627,7 @@ export default function AssetRegisterClient({
   }
 
   function startManualAssetConversion() {
-    if (!isSavedManualAsset(editingAsset)) {
+    if (!eligibleConversionFamily) {
       setAssetSettingsError('Only saved manual assets can be converted to Aim4price valued assets.');
       return;
     }
@@ -10626,7 +10638,7 @@ export default function AssetRegisterClient({
   }
 
   function confirmManualAssetConversion() {
-    if (!isSavedManualAsset(editingAsset)) return;
+    if (!editingAsset || !eligibleConversionFamily) return;
 
     const params = new URLSearchParams({
       conversion: 'manual-to-aim4price',
@@ -19338,7 +19350,7 @@ export default function AssetRegisterClient({
                         </span>
                       </button>
 
-                      <button
+                      {eligibleConversionFamily && <button
                         type="button"
                         className={styles.assetSettingsOptionButton}
                         data-settings-action="valuation" onClick={openAssetSettingsConversionView}
@@ -19349,7 +19361,7 @@ export default function AssetRegisterClient({
                           <strong>Aim4price Valuation</strong>
                           <small>Run an Aim4price valuation.</small>
                         </span>
-                      </button>
+                      </button>}
                     </>
                   ) : null}
 
@@ -19417,7 +19429,7 @@ export default function AssetRegisterClient({
                   onSave={async input => { await persistAssetSettingsGpsPosition({...input,assetId:editingAsset.id,clientCapturedAt:new Date().toISOString()}); }} />
               ) : null}
 
-              {assetSettingsView === 'conversion' && isSavedManualAsset(editingAsset) ? (
+              {assetSettingsView === 'conversion' && eligibleConversionFamily ? (
                 <section className={styles.assetSettingsSection}>
                   <div className={styles.assetSettingsSectionCopy}>
                     <span>Conversion</span>
@@ -19567,7 +19579,7 @@ export default function AssetRegisterClient({
         </div>
       ) : null}
 
-      {isManualConversionConfirmOpen && editingAsset ? (
+      {isManualConversionConfirmOpen && editingAsset && eligibleConversionFamily ? (
         <div className={`${styles.modalOverlay} ${styles.assetSettingsConfirmOverlay}`} data-website-overlay data-account-asset-modal>
           <div className={styles.modalBackdrop} data-website-overlay onClick={() => setIsManualConversionConfirmOpen(false)} />
 

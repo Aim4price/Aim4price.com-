@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { listValuationOptions } from '../../../lib/asset-options-db';
+import { listConversionFamilies, listValuationOptions } from '../../../lib/asset-options-db';
 import { listEquipmentFamilies } from '../../../lib/equipment-catalog';
 import { isSectorKey, type SectorKey } from '../../../lib/equipment-types';
 
@@ -17,6 +17,9 @@ export async function GET(request: NextRequest) {
     }
 
     const experience = searchParams.get('experience');
+    if (experience === 'conversion') {
+      return NextResponse.json({ ok: true, families: await listConversionFamilies() });
+    }
     const families = experience === 'basic' || experience === 'advanced'
       ? await listValuationOptions(experience, sectorKeyParam, includeInactive)
       : await listEquipmentFamilies({
