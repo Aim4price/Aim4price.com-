@@ -44,7 +44,7 @@ import { creditAction, useMeteredManage } from '../../components/BusinessCreditC
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { createPortal } from '../../components/WebsitePortal';
 import dynamic from 'next/dynamic';
-import SharedAssetOpenLink from '../../components/leads/SharedAssetOpenLink';
+import SharedInboxRow from '../../components/leads/SharedInboxRow';
 import SharedUmbrellaSummary from '../../components/leads/SharedUmbrellaSummary';
 import SharedAssetStatus from '../../components/leads/SharedAssetStatus';
 import AppHeader from '../../components/AppHeader';
@@ -3531,7 +3531,10 @@ export default function LeadsClient({
         }}
         className={standalone ? sharedStyles.registerRow : collapsedAsset ? sharedStyles.frame : `${assetStyles.cardToggleSurface} ${useDealerWorkspaceStyles ? workspaceStyles.card : ''} ${styles.leadThread} ${''} ${isLeadNew ? styles.leadThreadNew : ''} ${isLeadActive ? styles.leadThreadActive : ''} ${isLeadDone ? styles.leadThreadDone : ''} ${isTrackingRequest ? styles.leadThreadTracking : ''} ${isLeadOpen ? styles.leadThreadOpen : ''} ${openLeadId && !isLeadOpen ? styles.leadThreadMuted : ''}`}>
          {!standalone && !dealerWorkspaceMode && <span aria-hidden="true" className={`${assetStyles.controlTooltip} ${assetStyles.cardToggleHint}`} data-tooltip={isLeadOpen ? 'Close lead' : 'Open asset'} />}
-        {collapsedAsset ? (
+        {collapsedAsset && dealerWorkspaceMode ? (
+          <SharedInboxRow title={assetTitle(lead)} sender={lead.ownerBusinessName || ownerDisplayName(lead)}
+            date={formatDate(lead.createdAtIso)} shareType={isTrackingRequest ? 'Maintenance tracking' : formatLeadDisplayType(lead)} href={pageHref} />
+        ) : collapsedAsset ? (
           <div className={sharedStyles.card}>
             <span className={sharedStyles.icon} aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
@@ -3554,8 +3557,7 @@ export default function LeadsClient({
               {!dealerWorkspaceMode && isTrackingRequest && lead.maintenanceAccess?.hasMaintenanceRecords && (
                 <button type="button" className={`${sharedStyles.toggle} ${sharedStyles.secondary}`} onClick={() => openTracking(lead)}>Tracking</button>
               )}
-              {dealerWorkspaceMode ? <SharedAssetOpenLink href={pageHref} title={assetTitle(lead)}/> :
-                <button type="button" className={sharedStyles.toggle} onClick={() => void openLead(lead)}>Open</button>}
+              <button type="button" className={sharedStyles.toggle} onClick={() => void openLead(lead)}>Open</button>
             </div>
           </div>
         ) : standalone ? null : (<LeadCardSummary headerClassName={''} identityClassName={`${''} ${isTrackingRequest ? styles.trackingLeadIdentity : ''}`} identity={isLeadOpen ? null : <>

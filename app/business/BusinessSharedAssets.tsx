@@ -1,11 +1,10 @@
 'use client';
 import FilterFlow, {FilterQuestion} from '../../components/FilterFlow';
-import SharedAssetOpenLink from '../../components/leads/SharedAssetOpenLink';
+import SharedInboxRow from '../../components/leads/SharedInboxRow';
 import {useRouter} from 'next/navigation';
 import {useEffect, useState, useTransition} from 'react';
 import type {listReceivedSharedEnquiries} from '../../lib/guest-leads';
 import {WorkspaceTitlePanel, workspaceStyles} from '../../components/WorkspacePrimitives';
-import RecipientAssetSummary from '../../components/leads/RecipientAssetSummary';
 import SharedAssetStatus, {type SharedStatus} from '../../components/leads/SharedAssetStatus';
 import SharedUmbrellaSummary from '../../components/leads/SharedUmbrellaSummary';
 import asset from '../asset-register/page.module.css';
@@ -59,8 +58,7 @@ export default function BusinessSharedAssets({shares,notice,groupToken}:{shares:
   const assetCount = rows.reduce((count,row)=>count+row.assets.length,0);
   function memberCard(share:Share,item:Share['assets'][number],date:string) {
     const href = item.id ? '/business?'+new URLSearchParams({share:share.token,asset:item.id}) : '/asset-share/'+share.token+'?open=1';
-    return <article key={item.id || item.title} className={card.frame}><RecipientAssetSummary title={item.title} sender={share.sender} date={date}
-      pills={item.serial ? [item.serial] : []} action={<SharedAssetOpenLink href={href} title={item.title}/>}/></article>;
+    return <article key={item.id || item.title} className={card.frame}><SharedInboxRow title={item.title} sender={share.sender} date={date} href={href}/></article>;
   }
   const selectedGroup = shares.find(share => share.token === groupToken);
   if (selectedGroup) return <main className={asset.page}><section className={asset.shell}>
@@ -85,7 +83,7 @@ export default function BusinessSharedAssets({shares,notice,groupToken}:{shares:
         <div className={lead.leadStack}>{rows.map(({share,assets,group})=>{
           const date=receivedDate.format(new Date(share.created_at));
           if (!group) return <div key={share.token}>{memberCard(share,assets[0],date)}</div>;
-          return <div key={share.token} className={asset.assetGroupHeaderRow}>
+          return <div key={share.token} className={`${asset.assetGroupHeaderRow} ${card.frame}`}>
             <SharedUmbrellaSummary title={share.title} titles={assets.map(member=>member.title)} sender={share.sender} date={date}
               href={'/business?' + new URLSearchParams({group:share.token})}/>
           </div>;
