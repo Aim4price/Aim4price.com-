@@ -211,13 +211,15 @@ export default function Validation(){
   await page.screenshot({path:path.join(output,'send-link-options.png')});
   await click('Copy link');
   await page.waitForFunction(()=>document.body.textContent.includes('Who will receive this link?'));
-  await click('Owner');await click('Choose permissions');await click('Continue view only');
+  await click('Finance & accounting');await click('Accountant');await click('Choose permissions');await click('Continue view only');
   await click('Continue');
    await page.waitForSelector('dialog[open] [data-share-consent]',{visible:true});
   assert.equal(await page.$eval('dialog button[type="submit"], dialog button:not([type])',b=>b.disabled),true);
   await page.click('dialog input[type="checkbox"]');await click('Create asset link');
   await page.waitForSelector('dialog a[href^="/asset-share/"], dialog a[href*="/asset-share/"]');
-  assert.equal(JSON.parse(await page.evaluate(()=>window.__selectedLeadDetails)).accessMode,'signed-in');
+  const selectedDetails=JSON.parse(await page.evaluate(()=>window.__selectedLeadDetails));
+  assert.equal(selectedDetails.accessMode,'signed-in');
+  assert.equal(selectedDetails.audience,'Accountant');
   assert.ok(requests.some(r=>r.path==='/api/asset-share-links/leads'&&r.method==='POST'));
   assert.ok(!requests.some(r=>r.path==='/api/asset-share-links'&&r.method==='POST'),'Copy link never uses the public snapshot endpoint');
   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('Clipboard unavailable')}}}));

@@ -7,7 +7,7 @@ const {renderToStaticMarkup} = require('react-dom/server');
 function load(file, mocks = {}) {
   const roleComponents={
     '../RoleAssetActions':()=>null,'../ShareDocumentPicker':()=>null,
-    '../RegisterAudienceReport':{AudiencePicker:'audience-picker'},
+    '../asset-register/ShareRecipientDialog':'recipient-picker',
     '../../../components/SharedAudienceRegister':{__esModule:true,default:()=>null,SharedReportButtons:()=>null},
     '../../../lib/register-audience-data':{},
   };
@@ -120,7 +120,7 @@ test('invitation requires consent, freezes all selected assets and handles failu
         '../../lib/external-share-permissions':load('lib/external-share-permissions.ts',{}),
         '../../lib/asset-external-share':{buildEmailShareUrl:()=>'',buildWhatsAppShareUrl:()=>''},
       }).default;
-      const render=(assetIds=ids)=>{cursor=0;view=Invite({senderName:'Farm',assetIds,includePhotos:false});};
+      const render=(assetIds=ids)=>{cursor=0;const form=Invite({senderName:'Farm',assetIds,includePhotos:false});view=form.type(form.props);};
       const button=text=>walk(view,node=>node.type==='button'&&React.Children.toArray(node.props.children).some(child=>typeof child==='string'&&child.trim()===text));
       render();
       walk(view,node=>node.type==='button').props.onClick();render();
@@ -169,7 +169,7 @@ test('Send link creates protected read-only enquiries, requires consent and hand
   global.window={location:{origin:'https://aim4price.test'}};
   for(const failed of [false,true]) {
    let cursor=0,view,sent,closed=false;const slots=[];
-   const hook=initial=>{const i=cursor++;if(!(i in slots))slots[i]=initial;return[slots[i],v=>{slots[i]=typeof v==='function'?v(slots[i]):v;}];};
+   const hook=initial=>{const i=cursor++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],v=>{slots[i]=typeof v==='function'?v(slots[i]):v;}];};
    const Disclaimer=()=>null;
    global.fetch=async(url,options)=>{sent={url,body:options.body};return{ok:!failed,json:async()=>failed?{error:'Could not create link'}:{share:{token}}};};
    const Invite=load('components/business-network/BusinessListingInvite.tsx',{
@@ -185,10 +185,18 @@ test('Send link creates protected read-only enquiries, requires consent and hand
     '../../lib/external-share-permissions':load('lib/external-share-permissions.ts'),
     '../../lib/asset-external-share':{buildEmailShareUrl:()=>'',buildWhatsAppShareUrl:()=>''},
    }).default;
-   const render=()=>{cursor=0;view=Invite({sendLink:true,assetIds:['asset-a'],umbrellaId:'fleet',onDismiss:()=>{closed=true;}});};
+   const render=(assetIds=['asset-a'])=>{
+     cursor=0;
+     const flow=Invite({sendLink:true,assetIds,umbrellaId:'fleet',onDismiss:()=>{closed=true;}});
+     view=flow.type(flow.props);
+     if(typeof view.type==='function') view=view.type(view.props);
+   };
    const button=text=>walk(view,n=>n.type==='button'&&React.Children.toArray(n.props.children).includes(text));
    render();assert.equal(sent,undefined);
-   assert.equal(view.type,'audience-picker');view.props.onSelect('Owner');render();
+   assert.equal(view.type,'recipient-picker');
+   view.props.onFinance();render();
+   assert.equal(view.props.financeStep,true);
+   view.props.onSelect('Accountant');render(['asset-b']);
    button('Continue view only').props.onClick();render();
    walk(view,n=>n.type===ShareLinkPasswordStep).props.onChoiceChange('set');render();
    assert.equal(button('Continue').props.disabled,true);
@@ -205,6 +213,7 @@ test('Send link creates protected read-only enquiries, requires consent and hand
    assert.equal(sent.body.get('password'),'fixture-pass');
    assert.deepEqual(JSON.parse(sent.body.get('assetIds')),['asset-a']);
    const details=JSON.parse(sent.body.get('details'));
+   assert.equal(details.audience,'Accountant');
    assert.equal(details.accessMode,'signed-in');assert.notEqual(details.permissions.allReports,true);assert.equal(details.downloadReports,false);assert.equal(sent.body.get('includePhotos'),'true');for(const key of ['serialNumber','replacementPrice','maintenanceSchedules','documents'])assert.equal(details.permissions[key],false);
    if(failed){assert.ok(walk(view,n=>n.props?.role==='alert'));assert.ok(!button('Copy link'));}
    else {

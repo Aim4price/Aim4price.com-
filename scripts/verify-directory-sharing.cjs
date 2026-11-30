@@ -67,6 +67,7 @@ async function check(browser, url) {
     await page.waitForFunction(selector=>document.querySelectorAll(selector).length===2,{},financeCards);
     assert.deepEqual(await page.$$eval(financeCards,nodes=>nodes.map(n=>n.textContent)),['Financier','Accountant']);
   }
+  const cardMarkup = () => page.$$eval('[role="dialog"] button[data-tone]', cards => cards.map(card => card.outerHTML));
   for (const width of [1440, 390]) {
     await page.setViewport({width,height:900,deviceScaleFactor:1});
     for (const scope of ['asset','register','group']) {
@@ -78,6 +79,8 @@ async function check(browser, url) {
       if (scope === 'register') await click('Share');
       await clickText('Inside Aim4price');
       await page.waitForFunction(()=>document.querySelector('[role="dialog"] h3')?.textContent==='Share inside Aim4price');
+      const standardCategories = await cardMarkup();
+      let standardFinance;
       for (const [category,role] of paths) {
         const actual = await page.$$eval('[role="dialog"] button[data-tone] strong',nodes=>nodes.map(n=>n.textContent));
         assert.deepEqual(actual,categories);
@@ -87,6 +90,7 @@ async function check(browser, url) {
         await clickText(category);
         if (finance) {
           await assertFinanceChoices();
+          standardFinance = await cardMarkup();
           assert.equal(requests.filter(path=>path==='/api/partners').length,directoryRequestsBefore);
           await clickText(role);
         }
@@ -123,10 +127,36 @@ async function check(browser, url) {
         }
         await page.waitForSelector('[role="dialog"] button[data-tone]');
       }
+      await page.click('[aria-label="Back to share options"]');
+      await clickText('Copy link');
+      await page.waitForFunction(()=>document.querySelector('[role="dialog"] h3')?.textContent==='Who will receive this link?');
+      const directoryRequests = requests.filter(path=>path==='/api/partners').length;
+      for (const [category, role] of paths) {
+        assert.deepEqual(await cardMarkup(), standardCategories);
+        await clickText(category);
+        const finance = category === 'Finance & accounting';
+        if (finance) {
+          await assertFinanceChoices();
+          assert.deepEqual(await cardMarkup(), standardFinance);
+          await clickText(role);
+        }
+        await page.waitForSelector('[aria-label="Choose permissions"]');
+        await page.click('[aria-label="Choose permissions"]');
+        await clickText('Select all '+role+' permissions');
+        await page.click('[aria-label="Close Asset link settings"]');
+        if (finance) {
+          await assertFinanceChoices();
+          await page.keyboard.press('Escape');
+        }
+        await page.waitForSelector('[role="dialog"] button[data-tone="insurance"]');
+      }
+      assert.equal(requests.filter(path=>path==='/api/partners').length, directoryRequests);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('[role="dialog"] button[data-tone="link"]');
     }
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS internal sharing categories, both finance roles and Back navigation across asset, group and register sharing at 1440px and 390px, recipient permissions and fixture delivery');
+  console.log('PASS matching internal and link recipient cards, all five roles, permissions and Back across asset, group and register sharing at 1440px and 390px');
   await page.close();
 }
 
