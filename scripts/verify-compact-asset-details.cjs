@@ -193,6 +193,18 @@ async function click(page, text) {
       assert.equal(await page.$eval('[data-details-section="identity"] input',e=>e.value),'Vehicle 01');
       await page.click('[aria-label="Advanced asset settings"]');
       await page.waitForSelector('[data-settings-action="location"]');
+      if (kind === 'stock') {
+        await page.click('[data-settings-action="type"]');
+        const group = '[role="group"][aria-label="Change asset type"]';
+        await page.waitForSelector(group);
+        assert.equal(await page.$$eval(group + ' button', buttons => buttons.length), 9);
+        assert.equal(await page.$eval(group + ' [aria-pressed="true"]', button => button.title), 'Stock');
+        await page.click(group + ' [title="Livestock"]');
+        assert.equal(await page.$eval(group + ' [aria-pressed="true"]', button => button.title), 'Livestock');
+        await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector + ' [aria-pressed="true"]')).backgroundColor === 'rgb(24, 94, 71)', {}, group);
+        await click(page, 'Back');
+        await page.waitForSelector('[data-settings-action="location"]');
+      }
       await page.click('[data-settings-action="location"]');
       await click(page,'Tracking device');
       await page.waitForSelector('[data-tracking-options="choice"]');
