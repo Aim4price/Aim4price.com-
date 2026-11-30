@@ -5,6 +5,7 @@ import { useState } from 'react';
 import ShareDisclosureDialog from '../../components/asset-register/ShareDisclosureDialog';
 import ContourCardSurface from '../../components/ContourCardSurface';
 import PageHelp from '../../components/PageHelp';
+import type { PageHelpTopic } from '../../lib/page-help';
 import type { workspaceCards, WorkspaceRole } from '../../lib/workspace-navigation';
 import { useWorkspaceVisibility } from '../../lib/use-workspace-visibility';
 import { cardTopic } from './card-help';
@@ -12,8 +13,13 @@ import styles from './workspace.module.css';
 
 type Cards = ReturnType<typeof workspaceCards>;
 
-function WorkspaceTile({card, role, free, screenshot}: {screenshot?:string; card: Cards[number]; role: WorkspaceRole; free: boolean}) {
-  const {key, label, href, locked} = card;
+export function WorkspaceTile({ label, href, topic, screenshot, locked = false }: {
+  label: string;
+  href: string;
+  topic: PageHelpTopic;
+  screenshot?: string;
+  locked?: boolean;
+}) {
   const [hovered,setHovered] = useState(false);
   const [focused,setFocused] = useState(false);
   const [requested,setRequested] = useState(false);
@@ -35,7 +41,7 @@ function WorkspaceTile({card, role, free, screenshot}: {screenshot?:string; card
       <strong>{label}</strong>
       {locked && <span title="Included with Paid Business" aria-hidden="true" className={styles.plan}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M7 8V6a3 3 0 0 1 6 0v2"/></svg></span>}
     </Link>
-    <div className={styles.help}><PageHelp topic={cardTopic(key, role, href, free)}/></div>
+    <div className={styles.help}><PageHelp topic={topic}/></div>
   </article>;
 }
 
@@ -88,7 +94,7 @@ export default function WorkspaceGrid({cards, role, userId, freeBusiness, screen
       </footer>
     </ShareDisclosureDialog>}
     {visible.length > 0 && <nav className={styles.grid} aria-label="Workspace pages">
-      {[...available, ...paid].map(card => <WorkspaceTile key={card.key} card={card} screenshot={screenshots[card.key]} role={role} free={freeBusiness}/>)}
+      {[...available, ...paid].map(card => <WorkspaceTile key={card.key} label={card.label} href={card.href} locked={card.locked} screenshot={screenshots[card.key]} topic={cardTopic(card.key, role, card.href, freeBusiness)}/>)}
     </nav>}
     {visible.length === 0 && <p>Choose cards in Customise workspace to show them here.</p>}
   </>;
