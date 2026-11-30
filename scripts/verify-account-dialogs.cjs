@@ -203,8 +203,25 @@ async function main(){
         const card=document.querySelector('[data-shared-register-card]');
         const outer=card.closest('article').getBoundingClientRect();
         const bounds=card.getBoundingClientRect();
-        const targets=[card.querySelector('[class*="assetTitleBlock"]'),...card.querySelectorAll('[class*="leadValueBlock"] strong, [class*="registerActions"] > button, [class*="assetDetailRow"]')];
+        const targets=[card.querySelector('[class*="assetTitleBlock"]'),...card.querySelectorAll('[class*="registerActions"] > button, [class*="assetDetailRow"]')];
         const clipped=targets.filter(el=>{const r=el.getBoundingClientRect();return r.left<bounds.left-2||r.right>bounds.right+2||el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2;}).map(el=>el.textContent.trim());
+        // Register prices use a tight line height. Measure the rendered text
+        // against the card and any clipping ancestors, including in canvas zoom.
+        const amount=card.querySelector('[class*="leadValueBlock"] strong');
+        const range=document.createRange();
+        range.selectNodeContents(amount);
+        const textBounds=range.getBoundingClientRect();
+        for(let node=amount;node;node=node.parentElement){
+          const box=node.getBoundingClientRect(), style=getComputedStyle(node);
+          const checkX=node===card || style.overflowX!=='visible';
+          const checkY=node===card || style.overflowY!=='visible';
+          if((checkX && (textBounds.left<box.left-2 || textBounds.right>box.right+2)) ||
+             (checkY && (textBounds.top<box.top-2 || textBounds.bottom>box.bottom+2))){
+            clipped.push(amount.textContent.trim());
+            break;
+          }
+          if(node===card) break;
+        }
         const buttons=[...card.querySelectorAll('[class*="registerActions"] > button')];
         const rects=buttons.map(el=>el.getBoundingClientRect());
         const overlaps=rects.some((r,i)=>rects.slice(i+1).some(s=>r.left<s.right&&r.right>s.left&&r.top<s.bottom&&r.bottom>s.top));
