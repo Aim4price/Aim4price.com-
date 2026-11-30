@@ -79,18 +79,13 @@
 }
 
 .confirmChoice > footer { gap: .75rem; }
-.confirmChoice .grid button[aria-pressed="true"] {
+.dialog.confirmChoice .grid button[aria-pressed="true"] {
   background: #185e47;
   border-color: #185e47;
   color: white;
 }
 .confirmChoice .grid button[aria-pressed="true"] small { color: #e4f4ec; }
 
-.dialog.confirmChoice .grid button[aria-pressed="true"],
-.dialog.confirmChoice .grid button[aria-pressed="true"] :is(strong, small) {
-  background: #14543f;
-  color: white;
-}
 .confirmButton {
   background: #14543f;
   color: white;
