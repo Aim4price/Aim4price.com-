@@ -1,4 +1,4 @@
-import { valuedAssetTypeChange, type RegisterTypeChoice } from './valued-asset-type';
+import { valuationKind, valuedAssetTypeChange, type RegisterTypeChoice } from './valued-asset-type';
 import { editReplacementPrice } from './asset-edit-replacement';
 import {assetFieldRules, stockConditionOptions} from './asset-field-rules';
 import {installAssetHistoryTriggers} from './asset-history-schema';
@@ -3255,10 +3255,23 @@ export async function updateAssetRegisterItem(
 
   const now = new Date();
   const nextKind = (existing.valuationRunId || existing.selectedMethod === 'aim4price') ? existing.kind : normalizeKind(input.kind);
+  const pricingKind = existing.specsJson.valuationAssetKind ? valuationKind(existing) : nextKind;
+  const hidesValuationInputs = pricingKind !== nextKind && (nextKind === 'stock' || nextKind === 'property');
+  if (hidesValuationInputs) {
+    // The category editor sends empty controls for fields it doesn't display.
+    const rules = assetFieldRules(nextKind, { ...existing.specsJson, ...input.specsJson });
+    input = {
+      ...input, brandName: existing.brandName, modelName: existing.modelName, serialNumber: existing.serialNumber,
+      yearModel: rules.year ? input.yearModel : existing.yearModel,
+      condition: nextKind === 'stock' || !rules.condition ? existing.condition || null : input.condition,
+      hours: existing.hours, lifeWorkedPercent: existing.lifeWorkedPercent,
+      preserveUsageReading: true, usageTypeChangeConfirmed: false,
+    };
+  }
   const nextValue = existing.selectedMethod === 'manual' ? Math.round(Number(input.value) || 0) : existing.value;
   const mergedReplacementSpecs = { ...existing.specsJson, ...input.specsJson };
   const { applicable, price: nextReplacementPriceExVat } = editReplacementPrice(
-    nextKind, mergedReplacementSpecs, input.replacementPriceExVat, existing.replacementPriceExVat,
+    pricingKind, mergedReplacementSpecs, input.replacementPriceExVat, existing.replacementPriceExVat,
   );
   const nextIsInsured = Boolean(input.isInsured);
   const nextInsuredValueExVat = nextIsInsured ? normalizeInsuredValueExVat(input.insuredValueExVat) : null;
@@ -3280,9 +3293,17 @@ export async function updateAssetRegisterItem(
     delete mergedReplacementSpecs.replacementPriceBasis;
     delete mergedReplacementSpecs.replacement_price_basis;
   }
-  const baseSpecsJson = buildManualSpecsJson({ ...input, replacementPriceExVat: nextReplacementPriceExVat, specsJson: mergedReplacementSpecs }, nextKind);
+  const baseSpecsJson = buildManualSpecsJson({ ...input, replacementPriceExVat: nextReplacementPriceExVat, specsJson: mergedReplacementSpecs }, pricingKind);
   if (input.preserveUsageReading && !usageChange) {
     for (const key of ['hours','usageAmount','usage_amount','engine_hours','km','kilometres','kilometers']) baseSpecsJson[key] = nextHours;
+  }
+  if (hidesValuationInputs) {
+    // Keep the original meter, including legacy percentage and Basic usage keys.
+    for (const key of Object.keys(baseSpecsJson)) {
+      if (!/usage|hours|kilomet|^km$|worked|lifetimeUsed|lifetime_used/i.test(key)) continue;
+      if (key in existing.specsJson) baseSpecsJson[key] = existing.specsJson[key];
+      else delete baseSpecsJson[key];
+    }
   }
   // Ordinary edits cannot replace an owner-approved valuation anchor.
   baseSpecsJson.approved_value_baseline = existing.specsJson.approved_value_baseline ?? null;

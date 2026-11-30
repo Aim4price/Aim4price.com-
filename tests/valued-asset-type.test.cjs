@@ -34,6 +34,9 @@ test('the register PATCH changes only the owned valued asset category and surviv
         ('legacy','owner','vehicle','aim4price',null,'Bakkie',250000,9000,'{}',now()),
         ('manual','owner','tools','manual',null,'Drill',1000,null,'{}',now());
     `);
+    await db.exec(`ALTER TABLE asset_register_items ADD COLUMN replacement_price_used_ex_vat numeric,
+      ADD COLUMN condition text, ADD COLUMN serial_number text;
+      UPDATE asset_register_items SET replacement_price_used_ex_vat=800000, condition='good', serial_number='ABC' WHERE id='a'`);
     const client = { query: (...args) => db.query(...args), release() {} };
     const mocks = Object.fromEntries(Object.entries({
       'db': { getDb: () => ({ ...client, connect: async () => client }) },
@@ -42,7 +45,7 @@ test('the register PATCH changes only the owned valued asset category and surviv
       'business-credits': { spendBusinessCredit: async () => { debits++; } },
       'auth-session': { getServerSession: async () => owner ? {user:{id:owner}} : null },
       'asset-register-account-access': { getAssetRegisterAccountAccess: async () => ({}) },
-      'asset-depreciation-timeline': {}, 'fuel-ledger': {}, 'asset-register-alerts': {}, 'admin-usage-events': {},
+      'asset-depreciation-timeline': { captureAssetDepreciationLogEntry: async () => {} }, 'fuel-ledger': {}, 'asset-register-alerts': {}, 'admin-usage-events': {},
       'asset-groups': {}, 'asset-lifecycle': {}, 'owner-workspace-access': {}, 'asset-register-uploads': {},
     }).map(([file, mock]) => [resolve('lib', file + '.ts'), mock]));
     const store = load(resolve('lib/asset-register-db.ts'), mocks);
@@ -63,6 +66,17 @@ test('the register PATCH changes only the owned valued asset category and surviv
     assert.equal(debits, 1);
     assert.equal((await patch('a','livestock')).status, 200);
     assert.equal((await read('a')).specs_json.stockAssetSubtype,'livestock');
+    const edited = await store.updateAssetRegisterItem('owner', {
+      assetId:'a', kind:'stock', title:'Landini', value:550000,
+      condition:null, hours:null, serialNumber:'', replacementPriceExVat:null,
+      specsJson:{ usageBasis:'not_applicable', replacementPriceNotApplicable:true },
+    });
+    assert.equal(edited.kind,'stock');
+    assert.equal(edited.hours,1300);
+    assert.equal(edited.condition,'good');
+    assert.equal(edited.serialNumber,'ABC');
+    assert.equal(edited.replacementPriceExVat,800000);
+    assert.equal(edited.specsJson.usageBasis,undefined);
     await patch('a','stock');
     assert.equal((await read('a')).specs_json.stockAssetSubtype,'other_stock');
     await patch('a','equipment');

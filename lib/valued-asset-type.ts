@@ -11,7 +11,7 @@ type TypedAsset = { kind: AssetRegisterItemKind; specsJson: Record<string, unkno
 
 // Reclassification changes the register category. Pricing still uses the original model.
 export function valuationKind(asset: TypedAsset): AssetRegisterItemKind {
-  const kind = asset.specsJson.valuationAssetKind;
+  const kind = asset.specsJson?.valuationAssetKind;
   return kind === 'tractor' || (isRegisterTypeChoice(kind) && kind !== 'livestock') ? kind : asset.kind;
 }
 
