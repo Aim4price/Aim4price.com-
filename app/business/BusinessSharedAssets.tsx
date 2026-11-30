@@ -57,7 +57,9 @@ export default function BusinessSharedAssets({shares,notice,groupToken}:{shares:
   const umbrellaCount = rows.length-individualCount;
   const assetCount = rows.reduce((count,row)=>count+row.assets.length,0);
   function memberCard(share:Share,item:Share['assets'][number],date:string) {
-    const href = item.id ? '/business?'+new URLSearchParams({share:share.token,asset:item.id}) : '/asset-share/'+share.token+'?open=1';
+    const query = new URLSearchParams({share:share.token,asset:item.id || ''});
+    if (!groupToken) query.set('welcome','1');
+    const href = item.id ? '/business?' + query : '/asset-share/' + share.token + (groupToken ? '?open=1' : '');
     return <article key={item.id || item.title} className={card.frame}><SharedInboxRow title={item.title} sender={share.sender} date={date} href={href}/></article>;
   }
   const selectedGroup = shares.find(share => share.token === groupToken);
@@ -85,7 +87,7 @@ export default function BusinessSharedAssets({shares,notice,groupToken}:{shares:
           if (!group) return <div key={share.token}>{memberCard(share,assets[0],date)}</div>;
           return <div key={share.token} className={`${asset.assetGroupHeaderRow} ${card.frame}`}>
             <SharedUmbrellaSummary title={share.title} titles={assets.map(member=>member.title)} sender={share.sender} date={date}
-              href={'/business?' + new URLSearchParams({group:share.token})}/>
+              href={'/business?' + new URLSearchParams({group:share.token,welcome:"1"})}/>
           </div>;
         })}</div>
         {!rows.length && <p className={asset.emptyState}>{shares.length?'No assets match your search or filters.':'Assets shared with your business will appear here.'}</p>}

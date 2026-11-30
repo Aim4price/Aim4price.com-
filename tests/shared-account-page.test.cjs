@@ -168,13 +168,15 @@ test('guests can browse standard links while recipient and approval restrictions
 
 test('Business opens its inbox directly and only reads shares for active verified recipients',async()=>{
  let verified=true, paused=false, reads=0;
+ const shared={token,sender:'Sender',title:'Vehicles',assets:[{id:'one',title:'Tractor'},{id:'two',title:'Truck'}]};
  const link='/asset-share/'+token+'?open=1';
  const page=load('app/business/page.tsx',{
+  '../../components/SharedEnquiryLanding':{default:'Landing'},
   '../asset-share/[token]/AssetShareView':{default:'AssetShareView'},
   '../../components/AppHeader':{default:'Header'},
   './BusinessSharedAssets':{default:'Inbox'},
   '../asset-register/page.module.css':{default:{}},
-  '../../lib/guest-leads':{listReceivedSharedEnquiries:async()=>{reads++;return ['share'];}},
+  '../../lib/guest-leads':{listReceivedSharedEnquiries:async()=>{reads++;return [shared];}},
   '../../lib/auth-session':{getServerSession:async()=>({user:{id:'business',emailVerified:verified}})},
   '../../lib/business-accounts':{readBusinessAccount:async()=>({profile:{accountType:'business',accountStatus:'active'}})},
   '../../lib/business-workspaces':{businessWorkspaceSummary:async()=>({suspended:paused})},
@@ -182,11 +184,21 @@ test('Business opens its inbox directly and only reads shares for active verifie
   'next/navigation':{redirect:path=>{throw Error(path);}}
  });
  const inbox=async()=> (await page.default({})).props.children[1].props;
- assert.deepEqual(await inbox(),{shares:['share'],notice:''});
+ assert.deepEqual(await inbox(),{shares:[shared],notice:''});
  await assert.rejects(page.default({searchParams:{returnTo:link}}),{message:link});
  verified=false;assert.deepEqual((await inbox()).shares,[]);
  paused=true;verified=true;assert.match((await inbox()).notice,/paused/);
  assert.equal(reads,1);
+ paused=false;
+ for(const [selection,count,destination] of [[{group:token},2,'group='+token],[{share:token,asset:'one'},1,'share='+token+'&asset=one']]){
+   const first=await page.default({searchParams:{...selection,welcome:'1'}});
+   const landing=first.props.children[1];
+   assert.equal(landing.type,'Landing');
+   assert.equal(landing.props.summary.assetCount,count);
+   assert.equal(landing.props.returnTo,'/business?'+destination);
+   const next=await page.default({searchParams:selection});
+   assert.notEqual(next.props.children[1].type,'Landing');
+ }
 });
 
 test('Admin opening a Free Business account sees that user’s subscription and credits', async () => {
@@ -288,8 +300,11 @@ test('active Owners can open accounting from Account using their own desktop log
 
 test('individual and grouped Shared Assets pages load only their recipient-scoped records', async () => {
  const id='bbbbbbbb-bbbb-4bbb-9bbb-bbbbbbbbbbbb';
- let account='business', records=[{id}], calls=[];
+ let account='business', records=[{id,includedSections:{},assetSnapshot:{title:'New Holland'},ownerName:'Sender'}], calls=[];
  const page=load('app/leads/page.tsx',{
+  '../../components/SharedEnquiryLanding':{default:'Landing'}, '../../components/AppHeader':{default:'Header'},
+  '../../lib/shared-register-prototype':load('lib/shared-register-prototype.ts',{}),
+  './shared-asset-rows':load('app/leads/shared-asset-rows.ts',{}),
   'next/link':{default:'Link'}, './leads-client':{default:'Leads'},
   'next/navigation':{notFound(){throw Error('404')},redirect(path){throw Error(path)}},
   '../../lib/business-service-options':{isBusinessService:()=>true},
@@ -301,6 +316,11 @@ test('individual and grouped Shared Assets pages load only their recipient-scope
  for(const [key,scope] of [['asset','receivedAsset'],['group','receivedGroup']]){
   const {props}=await page.default({searchParams:{[key]:id}});
   assert.deepEqual(calls.pop(),['recipient',{[scope]:id}]);
+  const welcome=await page.default({searchParams:{[key]:id,welcome:'1'}});
+  const landing=welcome.props.children[1];
+  assert.equal(landing.type,'Landing');
+  assert.equal(landing.props.returnTo,'/leads?'+key+'='+id);
+  assert.equal(landing.props.summary.senderName,'Sender');
   assert.equal(props.standalone,key);
   assert.equal(props.initialLeads,records);
   assert.equal(props.meterBusinessCredits,true);
