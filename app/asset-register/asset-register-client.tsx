@@ -10559,11 +10559,6 @@ export default function AssetRegisterClient({
     const nextKindSupportsLicensing = assetKindSupportsLicensing(nextKind);
     const replacementPrice = readAssetReplacementPriceExVat(editingAsset);
 
-    if (assetFieldRules(nextKind, editingAsset.specsJson).replacement && (!replacementPrice || replacementPrice <= 0)) {
-      setAssetSettingsError('This asset needs a saved replacement price before its type can be changed.');
-      return;
-    }
-
     const usage = getAssetSettingsUsageForKind(editingAsset, nextKind);
     const nextSpecsJson = buildAssetSettingsSpecsJson(editingAsset, nextKind, usage.usageMetric, usage.lifeWorkedPercent);
 
@@ -10949,10 +10944,6 @@ export default function AssetRegisterClient({
 
   function validateAssetStatusDraft(section: AssetStatusSection, showFeedback = true): boolean {
     if (section === 'finance') {
-      if (assetStatusDraft.financeType === 'bulk_group' && editingAsset && bulkFinanceAssetIds.length < 2) {
-        if (showFeedback) setAssetStatusError('Choose at least one additional asset for bulk finance.');
-        return false;
-      }
       const moneyChecks: Array<[string, string]> = [
         ['Current outstanding amount', assetStatusDraft.financeCurrentOutstandingExVat],
         ['Bought for', assetStatusDraft.financeBoughtForExVat],
@@ -11075,6 +11066,10 @@ export default function AssetRegisterClient({
   }
 
   async function saveAssetStatusSection(section: AssetStatusSection) {
+    if (section === 'finance' && assetStatusDraft.financeType === 'bulk_group' && editingAsset && bulkFinanceAssetIds.length < 2) {
+      setAssetStatusError('Choose at least one additional asset for bulk finance.');
+      return;
+    }
     if (!validateAssetStatusDraft(section)) return;
 
     const normalizedStatusDraft: AssetStatusDraft = {
@@ -11192,7 +11187,7 @@ export default function AssetRegisterClient({
       return false;
     }
 
-    if (checks('values') && replacementPriceRequired && (!replacementPrice || replacementPrice <= 0) && !(editingAsset?.specsJson?.assetImportKey && !assetDraft.replacementPrice.trim())) {
+    if (checks('values') && replacementPriceRequired && (!replacementPrice || replacementPrice <= 0) && (!editingAsset || Boolean(assetDraft.replacementPrice.trim()))) {
       if (showFeedback) setNotice({ tone: 'error', message: 'Replacement price is required and must be greater than zero.' });
       return false;
     }
@@ -12499,7 +12494,7 @@ export default function AssetRegisterClient({
     const isStockAsset = assetFormKind === 'stock';
     const isLandProperty = isPropertyAsset && assetDraft.propertyAssetSubtype === 'land';
     const replacementPriceRequired = !isStockAsset && !isLandProperty;
-    const replacementPrice = replacementPriceRequired ? parseRegisterValueInput(assetDraft.replacementPrice) : null;
+    const replacementPrice = replacementPriceRequired && assetDraft.replacementPrice.trim() ? parseRegisterValueInput(assetDraft.replacementPrice) : null;
     const hasStockPeakValue = isStockAsset && assetDraft.stockPeakValue.trim() !== '';
     const stockPeakValue = hasStockPeakValue ? parseRegisterValueInput(assetDraft.stockPeakValue) : null;
     const hasYearModel = assetDraft.yearModel.trim() !== '';
@@ -12537,7 +12532,7 @@ export default function AssetRegisterClient({
       return false;
     }
 
-    if (replacementPriceRequired && (!replacementPrice || replacementPrice <= 0) && !(editingAsset?.specsJson?.assetImportKey && !assetDraft.replacementPrice.trim())) {
+    if (replacementPriceRequired && (!replacementPrice || replacementPrice <= 0) && (!editingAsset || Boolean(assetDraft.replacementPrice.trim()))) {
       if (showFeedback) setNotice({ tone: 'error', message: 'Replacement price is required and must be greater than zero.' });
       return false;
     }
@@ -12622,7 +12617,7 @@ export default function AssetRegisterClient({
       ...(assetFormKind === 'other' && assetDraft.customAssetType ? { customAssetType: assetDraft.customAssetType } : {}),
       ...(editingAsset && assetDraft.sheetDetails.length ? { assetSheetFields: assetDraft.sheetDetails } : {}),
       ...buildStatusSpecsFragment(assetStatusDraft, licenseApplicable),
-      ...(editingAsset?.specsJson?.assetImportKey && !replacementPrice ? {} : replacementPrice !== null
+      ...(replacementPriceRequired && replacementPrice === null ? {} : replacementPrice !== null
         ? {
             replacementPriceExVat: replacementPrice,
             replacement_price_ex_vat: replacementPrice,
@@ -15961,9 +15956,7 @@ export default function AssetRegisterClient({
     : isLandPropertyDraft
       ? 'Current / market value *'
       : 'Current Value *';
-  const replacementValueFieldLabel = assetFormKind === 'property'
-    ? 'Rebuilding / replacement value *'
-    : 'Replacement Price *';
+  const replacementValueFieldLabel = (assetFormKind === 'property' ? 'Rebuilding / replacement value' : 'Replacement Price') + (editingAsset ? '' : ' *');
   const manualDraftDocumentCount = assetDraft.documents.length + pendingDocumentFiles.length;
   const manualDraftRawPhotoCount = assetDraft.photos.length + pendingPhotoFiles.length;
   const manualDraftPhotoCount = Math.min(MAX_PHOTOS, manualDraftRawPhotoCount);
@@ -18963,7 +18956,7 @@ export default function AssetRegisterClient({
                             onChange={(replacementPrice) => setAssetDraft((current) => ({ ...current, replacementPrice }))}
                             initialVatMode={assetValueVatModes[editingAssetId ?? ''] ?? registerValueVatMode}
                             className={styles.manualReplacementValueField}
-                            placeholder="Required"
+                            placeholder={editingAsset ? "Not set" : "Required"}
                             target="replacement"
                           />
                         ) : assetFormKind === 'stock' ? (
