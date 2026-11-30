@@ -255,12 +255,13 @@ export default function Validation(){
    assert.ok(await page.evaluate(()=>document.body.textContent.includes('This link is no longer available')));
    await page.goto('http://127.0.0.1:3033/business-network/example?from=X%20Farms',{waitUntil:'networkidle2'});
    await page.waitForFunction(()=>document.body.textContent.includes('Example Toyota Hilux'));
-   const openCard='button[aria-label="Open Example Toyota Hilux"]';
-   const closeCard='button[aria-label="Close Example Toyota Hilux"]';
    const manageCard='button[aria-label="Manage Example Toyota Hilux"]';
+   const cardSelector='[data-shared-register-card]:has('+manageCard+')';
+   const openCard=cardSelector+' button[aria-controls][aria-expanded="false"]';
+   const closeCard=cardSelector+' button[aria-controls][aria-expanded="true"]';
    await page.waitForSelector(openCard);
    assert.equal(await page.$eval(openCard,button=>button.getAttribute('aria-expanded')),'false');
-   assert.equal(await page.$(manageCard),null,'Manage is inside the expanded lead card');
+   assert.ok(await page.$(manageCard),'Manage is available on the register card before opening details');
    await page.click(openCard);
    await page.waitForSelector(manageCard);
    assert.equal(await page.$eval(closeCard,button=>button.getAttribute('aria-expanded')),'true');
@@ -272,7 +273,7 @@ export default function Validation(){
    assert.ok(await page.evaluate(id=>{const card=document.getElementById(id)?.closest('article');return card&&card.scrollWidth<=card.clientWidth+1;},panelId),'Expanded details fit the lead card in the website canvas');
    await page.screenshot({path:path.join(output,`enquiry-expanded-${width}.png`),fullPage:true});
    const layout=await page.$eval(manageCard,button=>{
-    const card=button.closest('[class*="leadAssetCard"]');
+    const card=button.closest('[data-shared-register-card]');
     const value=card.querySelector('[class*="leadValueBlock"]');
     const shell=card.closest('[class*="shell"]');
     const b=button.getBoundingClientRect(),v=value.getBoundingClientRect(),c=shell.getBoundingClientRect();
@@ -291,7 +292,8 @@ export default function Validation(){
    await page.keyboard.press('Escape');await page.waitForSelector('[role="dialog"] [aria-label="Close lead management"]',{hidden:true});
    assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Manage Example Toyota Hilux','Closing Manage restores focus');
    await page.click(closeCard);await page.waitForSelector(openCard);
-   assert.equal(await page.$(manageCard),null,'Closing the card hides its management controls');
+   assert.ok(await page.$(manageCard),'Collapsing details keeps Manage available');
+   assert.equal(await page.evaluate(id=>document.getElementById(id),panelId),null);
    await page.goto('http://127.0.0.1:3033/business-network/guest-validation',{waitUntil:'networkidle2'});
    await page.waitForSelector('[data-hydrated=true]');
    await page.screenshot({path:path.join(output,`acceptance-${width}.png`),fullPage:true});
@@ -395,7 +397,7 @@ export default function Validation(){
    await page.click('details summary');await click('Disable');await page.waitForFunction(()=>document.body.textContent.includes('Lead disabled'));
    await click('recipient');
    await page.screenshot({path:path.join(output,`request-bar-${width}.png`),fullPage:true});
-   await page.click('button[aria-label="Open Test bakkie"]');await page.click('button[aria-label="Manage Test bakkie"]');
+   await page.waitForSelector('button[aria-label="Manage Test bakkie"]');await page.click('button[aria-label="Manage Test bakkie"]');
    const manageLayout=await page.$eval('[role="dialog"]',dialog=>{const button=dialog.querySelector('button:has(strong)'),title=button.querySelector('strong').getBoundingClientRect(),copy=button.querySelector('small').getBoundingClientRect();return{height:dialog.getBoundingClientRect().height,stacked:copy.top>=title.bottom-1,overflow:dialog.scrollWidth>dialog.clientWidth+1};});
    assert.ok(manageLayout.stacked,'Manage action description sits below its title');assert.equal(manageLayout.overflow,false);
    if(width===1440)assert.ok(manageLayout.height<650,'Manage fits its actions without an empty full-height panel');
