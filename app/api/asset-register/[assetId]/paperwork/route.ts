@@ -36,8 +36,12 @@ export async function PUT(request: NextRequest, context: Context) {
   try { answers = validateAnswers(scope.section,body.answers); }
   catch (error) { return reply({error:(error as Error).message},400); }
   try {
-    const version=await savePaperwork(scope.owner,scope.assetId,scope.owner,scope.section,answers,body.version);
-    return reply({version,item:await getAssetRegisterItemById(scope.owner,scope.assetId)});
+    await savePaperwork(scope.owner,scope.assetId,scope.owner,scope.section,answers,body.version);
+    const [record, item] = await Promise.all([
+      readPaperwork(scope.owner, scope.assetId, scope.section),
+      getAssetRegisterItemById(scope.owner, scope.assetId),
+    ]);
+    return reply({ ...record, item });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith('Another user')) return reply({error:error.message},409);
     return reply({error:'Could not save paperwork. Try again.'},500);

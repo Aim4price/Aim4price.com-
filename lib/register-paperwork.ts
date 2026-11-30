@@ -2,7 +2,7 @@ export const audiences = ['Owner', 'Dealer', 'Insurer', 'Financier', 'Accountant
 export type Audience = typeof audiences[number];
 export type PaperworkSection = 'accounting' | 'finance' | 'insurance' | 'license';
 
-type Field = {
+export type PaperworkField = {
   key: string;
   label: string;
   type?: 'date' | 'money' | 'number';
@@ -10,7 +10,7 @@ type Field = {
   when?: [string, string];
 };
 
-export const paperworkFields: Record<PaperworkSection, Field[][]> = {
+export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
   accounting: [
     [
       {key:'acquisitionDate', label:'Acquisition date', type:'date'},
@@ -81,13 +81,13 @@ export const paperworkFields: Record<PaperworkSection, Field[][]> = {
 };
 
 export type Answers = Record<string, string>;
-export const bookFields: Field[] = [
+export const bookFields: PaperworkField[] = [
   {key:'bookDate', label:'Reporting date', type:'date'},
   {key:'carrying', label:'Carrying amount', type:'money'},
   {key:'accumulated', label:'Accumulated depreciation', type:'money'},
 ];
 
-export function visibleQuestion(field: Field, answers: Answers) {
+export function visibleQuestion(field: PaperworkField, answers: Answers) {
   if (!field.when) return true;
   const [key, value] = field.when;
   return answers[key] === value && (key !== 'depreciates' || answers.treatment === 'Fixed asset');
