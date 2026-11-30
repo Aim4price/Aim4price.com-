@@ -8,9 +8,17 @@ import { getDb } from './db';
 import { audienceRow, audienceSummary, specialistSection } from './register-audience-report';
 import type { Answers, Audience } from './register-paperwork';
 
+export async function accountingDisposals(owner:string,registerIds:string[],date:string) {
+  const result=await getDb().query(`SELECT DISTINCT e.asset_register_item_id AS id
+    FROM asset_lifecycle_events e JOIN asset_register_items a ON a.id=e.asset_register_item_id AND a.user_id=e.owner_user_id
+    WHERE e.owner_user_id=$1 AND e.register_id=ANY($2::uuid[]) AND a.lifecycle_state='disposed'
+    AND e.event_type='disposed' AND e.effective_date BETWEEN date_trunc('year',$3::date)::date AND $3::date`,[owner,registerIds,date]);
+  return getAssetRegisterItemsByRefs(result.rows.map(row=>({userId:owner,assetId:row.id})));
+}
+
 export async function buildAudienceReport(owner:string,ids:string[],audience:Audience,date:string,scope?:{permissions?:ExternalSharePermissions;includeGroupFigures?:boolean;documentIds?:string[];token:string;actorId?:string;sharedValues?:ReadonlyArray<{assetId?:string;valueExVat?:number|null;replacementPriceExVat?:number|null;photoUrls?:string[]}>}) {
   const db = getDb();
-  const assets = await getAssetRegisterItemsByRefs(ids.map(assetId => ({userId:owner,assetId})),true);
+  const assets = await getAssetRegisterItemsByRefs(ids.map(assetId => ({userId:owner,assetId})),Boolean(scope) || audience!=='Accountant');
   if (assets.length !== ids.length) throw Error('Asset selection changed.');
   const section = specialistSection[audience];
   const byAsset = new Map<string,Answers>();

@@ -9404,6 +9404,12 @@ export default function AssetRegisterClient({
   const filteredAssets = useMemo(() => {
     return sortAssetsByRegisterPriority(assetFilters.reduce((matches, filter) => filterAssetsByRegisterFilter(matches, filter), searchMatchedAssets), assetSort);
   }, [assetFilters, assetSort, searchMatchedAssets]);
+  const filterAccountingDisposals=useCallback((records:RegisterAsset[])=>{
+    const normal=normalizeRegisterSearchText(searchTerm);
+    const compact=normalizeCompactSearchText(searchTerm);
+    const matches=normal ? records.filter(asset=>{const text=buildSearchableText(asset);return text.includes(normal) || Boolean(compact && normalizeCompactSearchText(text).includes(compact));}) : records;
+    return assetFilters.reduce((list,filter)=>filterAssetsByRegisterFilter(list,filter),matches).map(asset=>asset.id);
+  },[searchTerm,assetFilters]);
   const registerBasicSummary = useMemo(
     () => buildRegisterBasicSummary(filteredAssets, projectAssetGroupsToAssets(assetGroups,filteredAssets)),
     [assetGroups, filteredAssets],
@@ -18236,7 +18242,7 @@ export default function AssetRegisterClient({
       ) : null}
 
       {reportRequest && (reportRequest.audience ? <RegisterAudienceReport mode={reportRequest.mode}
-        audience={reportRequest.audience} ids={filteredAssets.map(asset=>asset.id)} onClose={()=>setReportRequest(null)}/> :
+        audience={reportRequest.audience} registerIds={isCombinedRegisterView?assetRegisters.filter(r=>r.id!==COMBINED_REGISTER_ID).map(r=>r.id):[activeRegister?.id || activeRegisterId].filter(Boolean)} filterDisposals={filterAccountingDisposals} ids={filteredAssets.map(asset=>asset.id)} onClose={()=>setReportRequest(null)}/> :
         <AudiencePicker title="Who is this report for?" onClose={()=>setReportRequest(null)} onSelect={audience=>{
           if (audience === 'Owner') {setReportRequest(null);if (reportRequest.mode === 'summary') openSummaryModal(); else openExportModal();}
           else setReportRequest({...reportRequest,audience});
