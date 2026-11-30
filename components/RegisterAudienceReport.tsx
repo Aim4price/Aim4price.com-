@@ -1,15 +1,36 @@
 'use client';
-import { useEffect,useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import LeadActionDialog from './leads/LeadActionDialog';
-import { AssetChoiceDialog } from './asset-register/AssetChoiceCards';
+import InsideShareDialog from './asset-register/InsideShareDialog';
+import AssetDetailIcon from './asset-register/AssetDetailIcon';
+import AssetOptionIcon from './asset-register/AssetOptionIcon';
+import { renderQuoteOptionIcon } from './asset-register/ShareRecipientIcons';
 import type {RegisterAsset} from '../app/asset-register/asset-register-client';
 import DateInput from './DateInput';
-import { audiences, type Audience } from '../lib/register-paperwork';
+import type { Audience } from '../lib/register-paperwork';
 import type { AudienceReport } from '../lib/register-audience-report';
 import styles from '../app/asset-register/page.module.css';
 
-export function AudiencePicker({title,onSelect,onClose}:{title:string;onSelect:(audience:Audience)=>void;onClose:()=>void}) {
-  return <AssetChoiceDialog title={title} value="" options={audiences.map(value=>({value,label:value}))} onSelect={onSelect} onBack={onClose} onClose={onClose}/>;
+const reportAudiences = [
+  { id: 'Owner', tone: 'owner', description: 'Asset values and status', icon: <AssetOptionIcon value="home" /> },
+  { id: 'Dealer', tone: 'replacement_quote', description: 'Condition and asset values', icon: renderQuoteOptionIcon('replacement_quote') },
+  { id: 'Financier', tone: 'finance', description: 'Agreements and balances', icon: renderQuoteOptionIcon('finance') },
+  { id: 'Accountant', tone: 'finance', description: 'Book values and depreciation', icon: <AssetDetailIcon kind="calculator" /> },
+  { id: 'Insurer', tone: 'insurance', description: 'Cover and insured values', icon: renderQuoteOptionIcon('insurance') },
+  { id: 'Licence renewal partner', tone: 'license_renewal', description: 'Registration and expiry dates', icon: renderQuoteOptionIcon('license_renewal') },
+] as const satisfies ReadonlyArray<{ id: Audience; tone: string; description: string; icon: ReactNode }>;
+
+export function AudiencePicker({ mode, onSelect, onClose }: {
+  mode: 'summary' | 'download';
+  onSelect: (audience: Audience) => void;
+  onClose: () => void;
+}) {
+  const titleId = useId();
+  return <InsideShareDialog titleId={titleId} columns={3}
+    title={mode === 'summary' ? 'Who is this summary for?' : 'Who is this document for?'}
+    subtitle="Choose a role to see the relevant asset information."
+    closeLabel="Close audience selection" onClose={onClose}
+    options={reportAudiences.map(option => ({ ...option, title: option.id, onSelect: () => onSelect(option.id) }))} />;
 }
 
 export default function RegisterAudienceReport({ids,audience,mode,onClose,token,canDownload=true,registerIds,filterDisposals}:{ids:string[];audience:Audience;mode:'summary'|'download';onClose:()=>void;token?:string;canDownload?:boolean;registerIds?:string[];filterDisposals?:(assets:RegisterAsset[])=>string[]}) {

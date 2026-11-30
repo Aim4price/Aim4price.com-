@@ -8,9 +8,14 @@ import styles from './InsideShareDialog.module.css';
 
 type Option = { id: string; tone?: string; title: string; description: string; icon: ReactNode; onSelect: () => void };
 
-export default function InsideShareDialog({ titleId, title = 'Share inside Aim4price', subject, options, disabled = false, onClose, closeLabel = 'Back to share options' }: {
+export default function InsideShareDialog({
+  titleId, title = 'Share inside Aim4price', subtitle = 'Choose who to share with.', subject,
+  options, columns = 2, disabled = false, onClose, closeLabel = 'Back to share options',
+}: {
   titleId: string;
   title?: string;
+  subtitle?: string;
+  columns?: 2 | 3;
   subject?: string;
   closeLabel?: string;
   options: Option[];
@@ -25,11 +30,11 @@ export default function InsideShareDialog({ titleId, title = 'Share inside Aim4p
         <header className={`${base.header} ${styles.header}`}>
           <div>
             <h3 id={titleId} tabIndex={-1} title={subject}>{title}</h3>
-            <p>Choose who to share with.</p>
+            <p>{subtitle}</p>
           </div>
           <ShareModalCloseButton onClick={onClose} disabled={disabled} aria-label={closeLabel} />
         </header>
-        <div className={styles.grid}>
+        <div className={columns === 3 ? `${styles.grid} ${styles.destinationGrid}` : styles.grid}>
           {options.map(option => (
             <button key={option.id} type="button" className={styles.card} data-tone={option.tone ?? option.id} onClick={option.onSelect} disabled={disabled}>
               <span className={styles.icon} aria-hidden="true">{option.icon}</span>
