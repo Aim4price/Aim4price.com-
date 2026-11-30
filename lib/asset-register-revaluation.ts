@@ -1,3 +1,4 @@
+import { valuationKind } from './valued-asset-type';
 import {confirmedAssetUsage} from './asset-usage';
 import type { PoolClient } from 'pg';
 import { saveAssetRevaluation } from './asset-revaluation-save';
@@ -504,7 +505,7 @@ function assetUsesPercentUsageForRevaluation(asset: AssetRegisterItem, ...extraS
     return false;
   }
 
-  if (asset.kind === 'vehicle') {
+  if (valuationKind(asset) === 'vehicle') {
     return false;
   }
 
@@ -530,7 +531,7 @@ function buildPreviewAssetFromTractorValuation(input: {
 
   return {
     ...input.asset,
-    kind: 'tractor',
+    kind: input.asset.specsJson.valuationAssetKind ? input.asset.kind : 'tractor',
     value: input.selectedValueExVat,
     selectedValueExVat: input.selectedValueExVat,
     selectedMethod: input.selectedMethod,
@@ -585,7 +586,7 @@ function buildPreviewAssetFromGenericValuation(input: {
     lifeRemainingPercent: input.result.lifeRemainingPercent,
     estimatedHours: input.result.estimatedHours,
     maxLifetimeHours: input.result.maxLifetimeHours,
-    kind: input.result.sector.key === 'motor' || input.result.family.usageMetricType === 'km' ? 'vehicle' : 'equipment',
+    kind: input.asset.specsJson.valuationAssetKind ? input.asset.kind : input.result.sector.key === 'motor' || input.result.family.usageMetricType === 'km' ? 'vehicle' : 'equipment',
     value: input.selectedValueExVat,
     selectedValueExVat: input.selectedValueExVat,
     selectedMethod: input.selectedMethod,
@@ -1100,7 +1101,7 @@ export async function revalueAssetRegisterItem(input: {
   }
 
   const basic = rowSpecsForUsage.basic_catalogue_release || rowSpecsForUsage.basic_recovery || asset.specsJson?.basic_catalogue_release || asset.specsJson?.basic_recovery;
-  if (!basic && (asset.kind === 'tractor' || familyKey === 'tractors' || equipmentType === 'tractor')) {
+  if (!basic && (valuationKind(asset) === 'tractor' || familyKey === 'tractors' || equipmentType === 'tractor')) {
     if (hasLifeWorkedPercentOverride) {
       throw new Error('ASSET_DOES_NOT_USE_LIFE_WORKED_PERCENT');
     }

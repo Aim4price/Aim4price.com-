@@ -202,7 +202,7 @@ function resolveBaseAssetUsage(input: AssetUsageInput): ResolvedAssetUsage {
   const explicitBasis = explicitUsageBasis(specs);
   const percent = percentageReading(input, specs);
   const reading = meterReading(input, specs);
-  const metric = explicitBasis?.metric ?? readingMetric(specs, input.kind);
+  const metric = explicitBasis?.metric ?? readingMetric(specs, specs.valuationAssetKind ?? input.kind);
 
   if (explicitBasis?.basis === 'not_applicable') {
     return { value: null, metric: 'not_applicable' };

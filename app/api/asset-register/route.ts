@@ -1,3 +1,4 @@
+import { isRegisterTypeChoice } from '../../../lib/valued-asset-type';
 import { editReplacementPrice } from '../../../lib/asset-edit-replacement';
 import { getDb } from '../../../lib/db';
 import { retryDatabaseRead, isTransientDatabaseReadError } from '../../../lib/database-read-retry';
@@ -26,6 +27,7 @@ import {
   MAX_ASSET_REGISTER_DOCUMENTS,
 } from '../../../lib/asset-register-uploads';
 import {
+  changeValuedAssetType,
   createManualAssetRegisterItem,
   getAssetRegisterItemById,
   listAssetRegisterItems,
@@ -814,7 +816,7 @@ export async function PUT(request: NextRequest) {
   const pendingImport = Boolean(existing.specsJson?.assetImportKey && !existing.value && value === 0);
   if (!title || (value <= 0 && !pendingImport)) return NextResponse.json({ok:false,error:'Enter an asset title and a positive current value.'},{status:400});
 
-  const kind = existing.valuationRunId ? existing.kind : normalizeKind(body.kind);
+  const kind = (existing.valuationRunId || existing.selectedMethod === 'aim4price') ? existing.kind : normalizeKind(body.kind);
   const nextPhotos = normalizePhotos(body.photos);
   const nextDocuments = normalizeDocuments(body.documents);
   const nextDocumentUrls = documentUrls(nextDocuments);
@@ -913,6 +915,7 @@ export async function PATCH(request: NextRequest) {
 
   const body = (await request.json()) as {
     assetId?: unknown;
+    registerType?: unknown;
     includeInRegisterTotal?: unknown;
     assetFlagged?: unknown;
     isFlagged?: unknown;
@@ -927,6 +930,25 @@ export async function PATCH(request: NextRequest) {
 
   if (!assetId) {
     return NextResponse.json({ ok: false, error: 'Valid asset id is required.' }, { status: 400 });
+  }
+
+  if ('registerType' in body) {
+    if (!isRegisterTypeChoice(body.registerType)) {
+      return NextResponse.json({ ok: false, error: 'Choose a valid asset type.' }, { status: 400 });
+    }
+    try {
+      const item = await changeValuedAssetType(session.user.id, assetId, body.registerType);
+      return NextResponse.json({ ok: true, item });
+    } catch (error) {
+      if (error instanceof Error && error.message === 'ASSET_NOT_FOUND') {
+        return NextResponse.json({ ok: false, error: 'Asset not found.' }, { status: 404 });
+      }
+      if (error instanceof Error && error.message === 'VALUED_ASSET_REQUIRED') {
+        return NextResponse.json({ ok: false, error: 'Reopen the asset to update its type.' }, { status: 409 });
+      }
+      console.error('asset register type PATCH failed', error);
+      return NextResponse.json({ ok: false, error: formatUnknownError(error, 'Failed to update asset type.') }, { status: 500 });
+    }
   }
 
   const existing = await getAssetRegisterItemById(session.user.id, assetId);

@@ -1,3 +1,4 @@
+import { valuedAssetTypeChange, type RegisterTypeChoice } from './valued-asset-type';
 import { editReplacementPrice } from './asset-edit-replacement';
 import {assetFieldRules, stockConditionOptions} from './asset-field-rules';
 import {installAssetHistoryTriggers} from './asset-history-schema';
@@ -2830,6 +2831,31 @@ export async function updateAssetRegisterItemMedia(
   return mapAssetRegisterRow(row);
 }
 
+export async function changeValuedAssetType(userId: string, assetId: string, choice: RegisterTypeChoice) {
+  return withAssetInputTransaction(async client => {
+    const existing = await getAssetRegisterItemById(userId, assetId, client);
+    if (!existing) throw new Error('ASSET_NOT_FOUND');
+    if (!existing.valuationRunId && existing.selectedMethod === 'manual') throw new Error('VALUED_ASSET_REQUIRED');
+
+    const change = valuedAssetTypeChange(existing, choice);
+    if (!change) return existing;
+
+    const schema = await getAssetRegisterSchema();
+    const kindColumn = resolveColumn(schema, 'kind', 'equipment_type', 'asset_type', 'item_type');
+    const updatedColumn = resolveColumn(schema, 'updated_at', 'modified_at', 'updatedon');
+    if (!kindColumn || !updatedColumn) throw new Error('Asset classification is unavailable.');
+    const result = await client.query<AssetRegisterRow>(`
+      UPDATE asset_register_items
+      SET ${kindColumn} = $3, specs_json = COALESCE(specs_json, '{}'::jsonb) || $4::jsonb, ${updatedColumn} = now()
+      WHERE user_id = $1 AND id = $2
+      RETURNING ${buildSelectList(schema)}`, [userId, assetId, change.kind, JSON.stringify(change.specs)]);
+
+    const { spendBusinessCredit } = await import('./business-credits');
+    await spendBusinessCredit(client, userId, 'Updated asset details', 'asset-edit:' + crypto.randomUUID());
+    return mapAssetRegisterRow(result.rows[0]);
+  });
+}
+
 export async function updateAssetRegisterItemFlag(
   userId: string,
   input: {
@@ -3228,7 +3254,7 @@ export async function updateAssetRegisterItem(
   }
 
   const now = new Date();
-  const nextKind = existing.valuationRunId ? existing.kind : normalizeKind(input.kind);
+  const nextKind = (existing.valuationRunId || existing.selectedMethod === 'aim4price') ? existing.kind : normalizeKind(input.kind);
   const nextValue = existing.selectedMethod === 'manual' ? Math.round(Number(input.value) || 0) : existing.value;
   const mergedReplacementSpecs = { ...existing.specsJson, ...input.specsJson };
   const { applicable, price: nextReplacementPriceExVat } = editReplacementPrice(
@@ -3456,7 +3482,7 @@ export async function updateAssetRegisterItemFromValuation(input: {
   copySharedFieldsFromValuationRun(fields, schema, valuationSchema, valuationRow);
 
   pushField(fields, schema, ['valuation_run_id', 'run_id'], input.valuationRunId);
-  pushField(fields, schema, ['kind', 'equipment_type', 'asset_type', 'item_type'], 'tractor');
+  pushField(fields, schema, ['kind', 'equipment_type', 'asset_type', 'item_type'], existing.specsJson.valuationAssetKind ? existing.kind : 'tractor');
   pushField(fields, schema, ['title', 'name', 'asset_name'], assetIdentity.title);
   pushField(fields, schema, ['value', 'selected_value_ex_vat', 'selected_value', 'saved_value_ex_vat'], selectedValueExVat);
   pushField(fields, schema, ['selected_method', 'method', 'valuation_method'], input.selectedMethod);
@@ -3591,7 +3617,7 @@ export async function updateAssetRegisterItemFromGenericValuation(input: {
   const revisionColumn = resolveColumn(schema, 'updated_at', 'modified_at', 'updatedon');
   const now = new Date();
   const valuationResult = input.result;
-  const nextKind = getGenericAssetRegisterKind(valuationResult);
+  const nextKind = existing.specsJson.valuationAssetKind ? existing.kind : getGenericAssetRegisterKind(valuationResult);
   const equipmentModelId = getGenericEquipmentModelId(valuationResult);
   const selectedValueExVat = Math.round(Number(input.selectedValueExVat) || 0);
   const yearModelUnknown = isGenericYearModelUnknown(valuationResult);

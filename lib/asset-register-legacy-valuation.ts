@@ -80,7 +80,7 @@ export function legacyValuationRecoveryReason(asset: RecoveryAsset): string | nu
   } else {
     if (asset.hours == null || asset.hours < 0) return 'Add the current usage to calculate a Basic estimate.';
   }
-  if (!asset.equipmentFamilyKey && !specs.familyKey && !specs.family_key && asset.kind !== 'tractor') {
+  if (!asset.equipmentFamilyKey && !specs.familyKey && !specs.family_key && (specs.valuationAssetKind ?? asset.kind) !== 'tractor') {
     return 'Add the equipment family to calculate a Basic estimate.';
   }
   return null;
@@ -89,7 +89,7 @@ export function legacyValuationRecoveryReason(asset: RecoveryAsset): string | nu
 export function isLegacyHourProjectionAsset(asset: Pick<RecoveryAsset, 'kind' | 'equipmentFamilyKey' | 'specsJson' | 'maxLifetimeHours'>): boolean {
   const specs = asset.specsJson ?? {};
   const metric = String(specs.usageMetricType ?? specs.usage_metric_type ?? specs.usageMetric ?? '').toLowerCase();
-  return asset.kind !== 'tractor' && asset.equipmentFamilyKey !== 'tractors' &&
+  return (specs.valuationAssetKind ?? asset.kind) !== 'tractor' && asset.equipmentFamilyKey !== 'tractors' &&
     !specs.basic_catalogue_release && ['hours', 'hour', 'hrs'].includes(metric) &&
     typeof asset.maxLifetimeHours === 'number' && asset.maxLifetimeHours > 0;
 }
