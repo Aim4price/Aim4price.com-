@@ -1,4 +1,4 @@
-import PageHelp from '../../components/PageHelp';
+import { PageHelpHeading } from '../../components/PageHelp';
 import { getServerSession } from '../../lib/auth-session';
 import { getAccountProfile } from '../../lib/account-profile';
 import { hoverAudience } from '../../lib/card-screenshot-policy';
@@ -12,7 +12,8 @@ import {
   type MarketplacePageProps,
 } from './marketplace-browse-page';
 import { WorkspaceTile } from '../workspace/workspace-grid';
-import styles from '../workspace/workspace.module.css';
+import valuationStyles from '../valuation/page.module.css';
+import entryStyles from './marketplace-entry.module.css';
 
 type SearchParamValue = string | string[] | undefined;
 
@@ -79,23 +80,41 @@ export default async function MarketplaceEntryPage({
   const screenshots = audience ? await cardScreenshots(audience) : {};
 
   return (
-    <>
+    <main className={valuationStyles.page}>
       <AppHeader active="marketplace" />
-      <main>
-        <section className={styles.shell}>
-          <header className={styles.heading}>
-            <div className={styles.intro}>
-              <h1>Explore assets on Aim4price</h1>
-              <p>Discover owner-approved assets or browse machinery currently listed for sale.</p>
+
+      <div className={`${valuationStyles.container} ${entryStyles.entryContainer}`}>
+        <section
+          className={`${valuationStyles.wizardShell} ${valuationStyles.sectorWizardShell} ${entryStyles.entryShell}`}
+        >
+          <div
+            className={`${valuationStyles.wizardCard} ${valuationStyles.sectorWizardCard} ${entryStyles.entryCard}`}
+          >
+            <div
+              className={`${valuationStyles.stepContent} ${valuationStyles.sectorStepContent} ${entryStyles.entryContent}`}
+            >
+              <div className={`${valuationStyles.sectorStart} ${entryStyles.entryStart}`}>
+                <div className={`${valuationStyles.sectorIntro} ${entryStyles.entryIntro}`}>
+                  <PageHelpHeading topic="marketplaceEntry"><h1 className={`${valuationStyles.stepTitle} ${entryStyles.entryTitle}`}>
+                    Explore assets on Aim4price
+                  </h1></PageHelpHeading>
+                  <p className={`${valuationStyles.stepText} ${entryStyles.entryText}`}>
+                    Discover owner-approved assets or browse machinery currently listed for sale.
+                  </p>
+                </div>
+
+                <nav
+                  className={`${valuationStyles.sectorLargeGrid} ${entryStyles.entryGrid} ${entryStyles.largeChoiceGrid}`}
+                  aria-label="Marketplace choices"
+                >
+                  <WorkspaceTile label="Discovery" href="/asset-discovery" topic="discovery" screenshot={screenshots.discovery} description="Discover assets" />
+                  <WorkspaceTile label="Marketplace" href="/marketplace/browse" topic="marketplace" screenshot={screenshots.marketplace} description="Browse assets for sale" />
+                </nav>
+              </div>
             </div>
-            <PageHelp topic="marketplaceEntry" />
-          </header>
-          <nav className={styles.grid} aria-label="Marketplace choices">
-            <WorkspaceTile label="Discovery" href="/asset-discovery" topic="discovery" screenshot={screenshots.discovery} />
-            <WorkspaceTile label="Marketplace" href="/marketplace/browse" topic="marketplace" screenshot={screenshots.marketplace} />
-          </nav>
+          </div>
         </section>
-      </main>
-    </>
+      </div>
+    </main>
   );
 }

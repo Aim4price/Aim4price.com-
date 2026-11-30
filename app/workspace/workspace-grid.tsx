@@ -13,11 +13,12 @@ import styles from './workspace.module.css';
 
 type Cards = ReturnType<typeof workspaceCards>;
 
-export function WorkspaceTile({ label, href, topic, screenshot, locked = false }: {
+export function WorkspaceTile({ label, href, topic, screenshot, description, locked = false }: {
   label: string;
   href: string;
   topic: PageHelpTopic;
   screenshot?: string;
+  description?: string;
   locked?: boolean;
 }) {
   const [hovered,setHovered] = useState(false);
@@ -39,6 +40,7 @@ export function WorkspaceTile({ label, href, topic, screenshot, locked = false }
       onBlur={()=>setFocused(false)} className={styles.cardLink} href={locked ? '/account' : href} prefetch={false}
       aria-label={locked ? label + ' — view account options' : label}>
       <strong>{label}</strong>
+      {description && <span>{description}</span>}
       {locked && <span title="Included with Paid Business" aria-hidden="true" className={styles.plan}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M7 8V6a3 3 0 0 1 6 0v2"/></svg></span>}
     </Link>
     <div className={styles.help}><PageHelp topic={topic}/></div>
