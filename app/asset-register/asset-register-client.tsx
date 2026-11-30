@@ -7691,8 +7691,12 @@ export default function AssetRegisterClient({
   );
 
   const canShareActiveRegister = canUseOwnerOnlyAssetActions;
-  const canAddAssetsToActiveRegister = canUseOwnerOnlyAssetActions
-    ;
+  const canAddAssetsToActiveRegister = canUseOwnerOnlyAssetActions;
+  const showRegisterGuide = canAddAssetsToActiveRegister && assets.length === 0 && (
+    isCombinedRegisterView || (assetRegisters.length > 0 && assetRegisters.every(
+      (register) => register.id === activeRegister?.id || register.assetCount === 0,
+    ))
+  );
   const addAssetRegisterOptions = useMemo<RegisterPickerOption[]>(
     () => (activeRegister && !assetRegisters.some((register) => register.id === activeRegister.id)
       ? [...assetRegisters, activeRegister]
@@ -12921,6 +12925,9 @@ export default function AssetRegisterClient({
           setCurrentPage(1);
           setExpandedAssetId(savedAsset.id);
           assetIdToFocus = savedAsset.id;
+        } else {
+          // The selected register stays empty, but the account now has an asset elsewhere.
+          void handleRefreshAssetRegister(true);
         }
         if (showFeedback) setNotice({ tone: 'success', message: `Asset added to ${addAssetTargetRegisterName}.` });
       }
@@ -16678,13 +16685,13 @@ export default function AssetRegisterClient({
 
             <div className={styles.toolbarActions}>
               {displayAssetGroups.length > 0 && (
-                <div className={`${styles.vatToggleGroup} ${styles.toolbarViewSwitch}`} role="group" aria-label="Asset list view">
-                  {(['grouped', 'individual'] as const).map((layout) => (
+                <div className={styles.toolbarViewSwitch} role="group" aria-label="Asset list view">
+                  {(['individual', 'grouped'] as const).map((layout) => (
                     <button
                       key={layout}
                       type="button"
                       aria-pressed={assetLayout === layout}
-                      className={`${styles.vatToggleButton} ${assetLayout === layout ? styles.vatToggleButtonActive : ''}`}
+                      value={layout}
                       onClick={() => changeAssetLayout(layout)}
                     >
                       {layout === 'grouped' ? 'Grouped' : 'Individual'}
@@ -16693,7 +16700,7 @@ export default function AssetRegisterClient({
                 </div>
               )}
 
-              {canManageAssetGroups ? (
+              {canManageAssetGroups && assets.length > 0 ? (
                 <button
                   type="button"
                   className={`${styles.secondaryButton} ${styles.toolbarUmbrellaButton}`}
@@ -16728,8 +16735,6 @@ export default function AssetRegisterClient({
                 onClick={() => void handleRefreshAssetRegister(true)}>Retry</button>
             </div>
           )}
-
-          {!isLoading && canAddAssetsToActiveRegister ? <AssetRegisterGuide onAdd={openAddAssetChoiceModal} /> : null}
 
           {!isLoading && assets.length ? (
             filteredAssets.length ? (
@@ -17895,28 +17900,14 @@ export default function AssetRegisterClient({
                 </div>
               </div>
             )
-          ) : !isLoading ? (
-            <div className={styles.emptyState}>
-              <h3>No assets saved yet</h3>
-              <p>Start with one vehicle, machine or piece of equipment. Choose Add Assets to get an estimate or enter your own value.</p>
-              {canAddAssetsToActiveRegister ? (
-                <div className={styles.emptyStateActions}>
-                  {isCombinedRegisterView ? (
-                    <button type="button" className={styles.secondaryButton} onClick={() => openAddAssetChoiceModal()}>
-                      Go to valuation
-                    </button>
-                  ) : (
-                    <Link href={addAssetValuationHref} className={styles.secondaryButton}>
-                      Go to valuation
-                    </Link>
-                  )}
-                  <button type="button" className={styles.primaryButton} onClick={() => openAddAssetChoiceModal()}>
-                    <PlusIcon className={styles.buttonIcon} />
-                    <span>Add Assets</span>
-                  </button>
-                </div>
-              ) : null}
-            </div>
+          ) : !isLoading && !registerLoadError ? (
+            showRegisterGuide ? (
+              <AssetRegisterGuide onAdd={openAddAssetChoiceModal} />
+            ) : (
+              <div className={styles.emptyState}>
+                <h3>No assets in this register</h3>
+              </div>
+            )
           ) : null}
         </section>
       </section>

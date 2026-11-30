@@ -22739,21 +22739,41 @@ button.documentOpenLink {
   white-space: nowrap !important;
 }
 
-.toolbarActions .toolbarViewSwitch {
+.toolbarViewSwitch {
+  display: inline-grid;
+  grid-template-columns: repeat(2, 1fr);
   box-sizing: border-box;
   height: var(--register-toolbar-height);
-  border-radius: .8rem;
-  align-items: stretch;
-  justify-content: center;
-  padding: .22rem;
+  border: 1px solid var(--app-line, #bfcec6);
+  border-radius: 1.15rem;
+  background: var(--app-surface, #fff);
 }
 
 .toolbarViewSwitch button {
-  border-radius: .56rem;
-  min-height: 0;
-  font-size: 1rem;
-  font-weight: 780;
-  padding-inline: .85rem;
+  min-width: 0;
+  padding-inline: 1rem;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--app-text, #244037);
+  font: inherit;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toolbarViewSwitch button:first-child { border-start-end-radius: .35rem; border-end-end-radius: .35rem; }
+.toolbarViewSwitch button:last-child { border-start-start-radius: .35rem; border-end-start-radius: .35rem; }
+.toolbarViewSwitch button:hover { background: var(--app-surface-soft, #f2f7f4); }
+.toolbarViewSwitch button[aria-pressed="true"] {
+  color: var(--app-success, #11543e);
+  background: var(--app-success-soft, #e1f2e9);
+  box-shadow: inset 0 0 0 1px var(--app-success, #11543e);
+}
+.toolbarViewSwitch button:focus-visible {
+  outline: 2px solid var(--app-accent, #267755);
+  outline-offset: 2px;
+  z-index: 1;
 }
 
 .registerRetryNotice {
@@ -36977,13 +36997,21 @@ button.documentOpenLink {
 
 /* === Combined-register creation and unambiguous umbrella member controls === */
 .page .toolbarActions > .toolbarUmbrellaButton {
-  color: var(--app-success, #11543e) !important;
+  color: var(--app-text, #244037) !important;
+  border-color: var(--app-line, #bfcec6) !important;
+  background: var(--app-surface, #fff) !important;
+}
+.page .toolbarUmbrellaButton .buttonIcon { color: var(--app-success, #11543e) !important; }
+.page .toolbarActions > .toolbarUmbrellaButton:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--app-surface-soft, #f2f7f4) !important;
   border-color: var(--app-success-line, #82b9a5) !important;
-  background: var(--app-success-soft, #e1f2e9) !important;
 }
 
-.page .toolbarActions > .toolbarUmbrellaButton:is(:hover, :focus-visible):not(:disabled) {
-  background: color-mix(in srgb, var(--app-success-soft, #e1f2e9) 90%, var(--app-success, #11543e)) !important;
+.page .toolbarActions > .toolbarPrimaryButton {
+  background: var(--action-primary-deep) !important;
+}
+.page .toolbarActions > .toolbarPrimaryButton:hover:not(:disabled) {
+  background: var(--action-primary-hover) !important;
 }
 
 .assetCardRow > .assetCard {
@@ -37284,15 +37312,20 @@ button.documentOpenLink {
 
   :global(:where(html:not(:has([data-website-canvas])))) .page .toolbarActions {
     min-width: 0;
-    display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)) !important;
+    display: flex !important;
+    flex-wrap: wrap;
     gap: var(--register-layout-gap) !important;
+  }
+
+  :global(:where(html:not(:has([data-website-canvas])))) .page .toolbarViewSwitch {
+    flex: 1.3 0 auto;
   }
 
   :global(:where(html:not(:has([data-website-canvas])))) .page .toolbarActions > .primaryButton,
   :global(:where(html:not(:has([data-website-canvas])))) .page .toolbarActions > .secondaryButton,
   :global(:where(html:not(:has([data-website-canvas])))) .page .toolbarActions > button {
-    width: 100% !important;
+    flex: 1 1 9rem;
+    width: auto !important;
     min-width: 0 !important;
   }
 }
@@ -37493,8 +37526,8 @@ button.documentOpenLink {
 }
 
 @media (max-width: 560px) {
-  :global(:where(html:not(:has([data-website-canvas])))) .page .toolbarActions {
-    grid-template-columns: minmax(0, 1fr) !important;
+  :global(:where(html:not(:has([data-website-canvas])))) .page .toolbarViewSwitch {
+    flex-basis: 100%;
   }
 
   :global(:where(html:not(:has([data-website-canvas])))) .page .toolbarActions {
