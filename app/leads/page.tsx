@@ -62,6 +62,6 @@ export default async function LeadsPage({ searchParams }: { searchParams?: { ass
       initialLeads={initialLeads.slice(0, INITIAL_LEAD_BATCH_SIZE)}
       initialLeadsHaveMore={initialLeads.length > INITIAL_LEAD_BATCH_SIZE}
       initialSessionUserId={session.user.id}
-    />{isBusinessService(profile.accountSubtype) && <p><Link href="/business">View assets received by shared link</Link></p>}</>
+    />{(profile.accountType==='dealer' || isBusinessService(profile.accountSubtype)) && <p><Link href={profile.accountType==='dealer'?'/shared-enquiries':'/business'}>View assets received by shared link</Link></p>}</>
   );
 }

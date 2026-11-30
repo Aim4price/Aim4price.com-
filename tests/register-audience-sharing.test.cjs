@@ -128,3 +128,54 @@ test('shared report endpoint fixes the audience and enforces membership, downloa
     assert.equal((await call()).status,404);
   }
 });
+
+test('document list and direct download enforce the saved selection and uploader identity',async()=>{
+  const taxonomy=[['Owner','ownership','invoice-proof-of-purchase'],['Dealer','finance','finance-statement'],['Insurer','insurance','insurance-policy'],['Financier','finance','finance-statement'],['Accountant','ownership','invoice-proof-of-purchase'],['Licence renewal partner','licence','licence-disc']];
+  for(const [audience,category,documentType] of taxonomy) {
+    const lead={details:{audience,documentIds:['selected']}};
+    let actor='recipient',revoked=false;
+    class Denied extends Error{constructor(message,status){super(message);this.status=status;}}
+    const documents=['selected','uploaded','later'].map(id=>({id,title:id,category,documentType,fileName:'private-name',assetLinks:[{id:'other'}]}));
+    const handler=load('lib/shared-asset-documents.ts',{
+      './register-share-access':{registerShareAccess:async()=>{if(revoked)throw new Denied('revoked',403);return {owner:'owner',user:{id:actor},lead}}},
+      './guest-leads':{readLeadPage:async()=>lead},
+      './register-paperwork':policy,'./db':{getDb:()=>({query:async(sql,params)=>({rows:params[1]==='recipient'?[{document_id:'uploaded'}]:[]})})},
+      './account-documents':{listAccountDocuments:async()=>documents,getAccountDocumentUploadReference:async()=>({uploadId:'fixture',fileName:'doc.txt'})},
+      './asset-register-uploads':{resolveAssetRegisterUploadBytes:async()=>({status:'ready',upload:{data:Buffer.from('document'),mimeType:'text/plain'}})},
+      './shared-asset-contributions':{},'./sharing-foundation':{},'./shared-asset-activity':{},'./business-network':{},
+      './business-network-api':{businessJson:(data,status=200)=>Response.json(data,{status}),businessError:e=>{throw e}},
+      './external-lead-access':{ExternalLeadAccessError:Denied}
+    });
+    const open=doc=>handler.sharedAssetDocuments({method:'GET',nextUrl:new URL('https://example.test/'+(doc?'?id='+doc:''))},{token:'test',assetId:id});
+    const listing=await (await open()).json();
+    assert.deepEqual(listing.documents.map(d=>d.id),['selected','uploaded']);
+    assert.ok(!JSON.stringify(listing).includes('private-name'));
+    assert.equal(await (await open('uploaded')).text(),'document');
+    assert.equal((await open('later')).status,404);
+    actor='another';assert.equal((await open('uploaded')).status,404);
+    revoked=true;assert.equal((await open('selected')).status,403);
+  }
+});
+
+test('saved paperwork reopens with the same zero book figure and retains prior renewal submissions',async()=>{
+  const db=new PGlite();
+  try {
+    await db.exec('CREATE TABLE asset_register_items(id uuid PRIMARY KEY,user_id text,lifecycle_state text); CREATE TABLE asset_share_links(token text PRIMARY KEY);');
+    await db.exec(readFileSync('database/migrations/170-register-paperwork.sql','utf8'));
+    await db.exec('CREATE TABLE asset_accounting_values(owner_user_id text,asset_register_item_id uuid,carrying_value numeric,accumulated_depreciation numeric,as_at_date date,updated_at timestamptz);CREATE TABLE asset_accounting_value_snapshots(owner_user_id text,asset_register_item_id uuid,accounting_book_value numeric,accumulated_depreciation numeric,book_value_date date,created_at timestamptz DEFAULT now(),recorded_by_user_id text)');
+    await db.query("INSERT INTO asset_register_items VALUES($1,'owner','active')",[id]);
+    const client={query:async(sql,args)=>{const r=await db.query(sql,args);return {...r,rowCount:r.rows.length}},release(){}};
+    const store=load('lib/register-paperwork-db.ts',{'./db':{getDb:()=>({...client,connect:async()=>client})},'./asset-history-schema':{setAssetHistoryActor:async()=>{}},'./register-paperwork-live':{livePaperwork:async()=>({}),applyLivePaperwork:async()=>{}}});
+    const save=(section,answers,version)=>store.savePaperwork('owner',id,'recipient',section,answers,version);
+    const first=await save('accounting',{carrying:'150',bookDate:'2025-12-31'},'');
+    await save('accounting',{carrying:'0',bookDate:'2026-12-31'},first);
+    await assert.rejects(save('accounting',{carrying:'20',bookDate:'2026-01-31'},first));
+    assert.equal((await store.readPaperwork('owner',id,'accounting')).answers.carrying,'0');
+    assert.equal((await store.readBookFigures('owner',id,'2026-06-01')).carrying,'150');
+    const renewal=await save('license',{licenseRenewalDate:'2026-10-01',submitted:'Yes',submissionDate:'2026-10-05'},'');
+    await save('license',{licenseRenewalDate:'2027-10-01'},renewal);
+    assert.equal((await store.readPaperwork('owner',id,'license')).answers.submitted,'No');
+    const entry=await db.query('SELECT actor_id,answers FROM asset_paperwork_revisions WHERE id=$1',[renewal]);
+    assert.equal(entry.rows[0].actor_id,'recipient');assert.equal(entry.rows[0].answers.submissionDate,'2026-10-05');
+  } finally {await db.close()}
+});
