@@ -1,5 +1,7 @@
+import { accountAudience, businessAudienceBySubtype, type Audience } from './register-paperwork';
 import { licenceShareMissingDetails } from './licence-share-readiness';
-import { listExternalBusinesses } from './business-network';
+import { internalDirectoryProfiles } from './register-share-recipient';
+import { ensureBusinessNetwork, listExternalBusinesses } from './business-network';
 import { ensureAccountProfileColumns, getAccountProfile } from './account-profile';
 import { getAssetRegisterItemById, listAssetRegisterItems, type AssetRegisterItem } from './asset-register-db';
 import { getAssetRegisterReportLogoUrl } from './asset-registers';
@@ -25,6 +27,7 @@ export type LeadType = 'finance' | 'insurance' | 'replacement_quote' | 'license_
 export type AssetLeadStatus = 'sent' | 'viewed' | 'accepted' | 'quoted' | 'declined' | 'closed';
 
 export type PartnerDirectoryEntry = {
+  shareAudience?: Audience;
   serviceAreaNotice?: string;
   isExternalBusiness?: boolean;
   businessHeadings?: string[];
@@ -1218,6 +1221,7 @@ export async function listPartnerDirectory(input: {
   area?: string | null;
   bounds?: PartnerMapBounds | null;
   includeExternal?: boolean;
+  internalShare?: boolean;
 }): Promise<PartnerDirectoryEntry[]> {
   await ensurePartnerAccessTables();
   const db = getDb();
@@ -1225,14 +1229,24 @@ export async function listPartnerDirectory(input: {
   const search = asText(input.search).toLowerCase();
 
   const params: unknown[] = [input.currentUserId];
-  const filters = [
-    `user_id <> $1`,
-    `account_type = 'dealer'`,
-    `partner_directory_enabled = true`,
-    `partner_directory_status = 'approved'`,
-  ];
+  const filters = ['user_id <> $1'];
 
-  if (partnerType) {
+  if (input.internalShare) {
+    const audiencesByCategory: Record<PartnerType, Audience[]> = {
+      finance: ['Financier', 'Accountant'], dealer: ['Dealer'],
+      insurance: ['Insurer'], licensing: ['Licence renewal partner'],
+    };
+    if (!partnerType) return [];
+    await ensureBusinessNetwork();
+    const subtypes = Object.keys(businessAudienceBySubtype).filter(subtype =>
+      audiencesByCategory[partnerType].includes(businessAudienceBySubtype[subtype]));
+    params.push(partnerType, subtypes);
+    filters.push(
+      "((account_type = $2 AND account_type IN ('finance','insurance','licensing')) OR (account_type IN ('dealer','business') AND account_subtype = ANY($3::text[])))");
+  } else {
+    filters.push("account_type = 'dealer'", "partner_directory_enabled = true", "partner_directory_status = 'approved'");
+  }
+  if (partnerType && !input.internalShare) {
     params.push(partnerType);
     filters.push(`account_type = $${params.length}`);
   }
@@ -1284,7 +1298,7 @@ export async function listPartnerDirectory(input: {
         partner_brand_focus,
         partner_services,
         account_status
-      from account_profiles
+      from ${input.internalShare ? `(${internalDirectoryProfiles}) listed` : 'account_profiles'}
       where ${filters.join('\n        and ')}
       order by
         province nulls last,
@@ -1295,7 +1309,14 @@ export async function listPartnerDirectory(input: {
     params,
   );
 
-  const genuinePartners = result.rows.map(mapPartnerRow);
+  const genuinePartners = result.rows.map(row => {
+    const entry = mapPartnerRow(row);
+    if (input.internalShare && partnerType) {
+      entry.partnerType = partnerType;
+      entry.shareAudience = accountAudience(row.account_type ?? '', row.account_subtype ?? '') ?? undefined;
+    }
+    return entry;
+  });
   const bounds = input.bounds ?? null;
   const center = bounds ? {
     latitude: (bounds.south + bounds.north) / 2,
@@ -1314,7 +1335,7 @@ export async function listPartnerDirectory(input: {
 
   // Only real businesses belong in the directory. Managed service-area records
   // remain intact for historical leads but are never returned as listings.
-  const externalBusinesses = input.includeExternal === false ? [] : await listExternalBusinesses(input);
+  const externalBusinesses = input.internalShare || input.includeExternal === false ? [] : await listExternalBusinesses(input);
   const accounts = genuinePartners.filter(p => !p.userId.startsWith('aim4price-assistance-'));
   for (const account of accounts) {
     const linked = externalBusinesses.find(b => account.email && b.email.toLowerCase() === account.email.toLowerCase());

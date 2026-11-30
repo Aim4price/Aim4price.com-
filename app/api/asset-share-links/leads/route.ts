@@ -28,8 +28,11 @@ export async function POST(request:NextRequest){
  const umbrellaId=String(form.get('umbrellaId')||'');
  const umbrella=umbrellaId?await getAssetGroupById(user.id,umbrellaId):undefined;
  if(umbrellaId&&(!umbrella||parseShareAssetIds(ids).some(id=>!umbrella.members.some(m=>m.assetId===id))))return businessJson({error:'The selected assets do not belong to this group.'},403);
- const target=form.get('internalRecipient');
- const recipient=target ? await registerShareRecipient(String(target)) : null;
+ const directoryRecipient=form.get('internalRecipientId');
+ const target=directoryRecipient ?? form.get('internalRecipient');
+ if(target !== null && (typeof target !== 'string' || !target.trim()))return businessJson({error:'Select a recipient.'},400);
+ const recipient=directoryRecipient ? await registerShareRecipient(String(directoryRecipient),user.id)
+   : target ? await registerShareRecipient(target) : null;
  if(target && (!recipient || recipient.audience!==details.audience))return businessJson({error:'The recipient account changed. Select it again.'},409);
  if(recipient){details.recipientEmail=recipient.email;details.recipientName=recipient.name;}
  const profile=await getAccountProfile(user);

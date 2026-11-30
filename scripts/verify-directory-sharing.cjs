@@ -23,8 +23,23 @@ async function check(browser, url) {
     const target=new URL(request.url());
     if(target.pathname.startsWith('/api/')) {
       requests.push(target.pathname);
-      if(target.pathname==='/api/partners' && target.searchParams.get('search')==='missing') return request.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,partners:[]})});
-      if(target.pathname==='/api/partners') return request.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,partners:[{userId:'external:fixture',businessName:'Garden Route Repairs',displayName:'Garden Route Repairs',partnerType:'dealer',isExternalBusiness:true,email:'repairs@example.invalid',phone:'082 123 4567',latitude:-33.96,longitude:22.46,townCity:'George',province:'Western Cape',services:'Tractor repairs',description:'Local equipment workshop',logoUrl:'',extraPhotoUrls:[],websiteUrl:'',addressLine1:'Test Street',serviceRadiusKm:100}]})});
+      if (target.pathname === '/api/asset-share-links/document-options') return request.respond({status:200, contentType:'application/json',body:'{"documents":[]}'});
+      if (target.pathname === '/api/partners') {
+        assert.equal(target.searchParams.get('scope'), 'internal');
+        const roles = {finance: ['Accountant', 'Financier'], insurance: ['Insurer'], dealer: ['Dealer'], licensing: ['Licence renewal partner']};
+        const partners = roles[target.searchParams.get('type')].map(shareAudience => ({
+          userId: 'account-' + shareAudience, businessName: 'Test ' + shareAudience, shareAudience,
+          partnerType: target.searchParams.get('type'), townCity: 'George', province: 'Western Cape',
+          phone: '', email: '', websiteUrl: '', addressLine1: '', services: '', logoUrl: '',
+        }));
+        return request.respond({status:200, contentType:'application/json', body:JSON.stringify({ok:true, partners})});
+      }
+      if (target.pathname === '/api/asset-share-links/leads' && request.method() === 'POST') {
+        const bytes = request.postData() || Buffer.from((request.postDataEntries() || []).map(e=>e.bytes || '').join(''), 'base64').toString();
+        assert.match(bytes, /name="internalRecipientId"\r?\n\r?\naccount-Accountant/);
+        assert.match(bytes, /"audience":"Accountant"/);
+        return request.respond({status:200, contentType:'application/json', body:JSON.stringify({share:{token:'fixture-share'}})});
+      }
       if(target.pathname==='/api/asset-groups' && request.method()==='PATCH') {const data=JSON.parse(request.postData());groups=groups.map(g=>({...g,isFlagged:data.isFlagged}));}
       const body=target.pathname==='/api/me'?{ok:true,signedIn:true,user}:target.pathname==='/api/account-profile'?{ok:true,profile}:{ok:true,register:{id:'canvas-register',name:'Test farm'},items:assets,assets,groups,registers:[{id:'canvas-register',name:'Test farm'}],notifications:[],listings:[],storages:[],recentEvents:[],recentFuelSlips:[],requests:[],budgets:[],scanPin:{enabled:false,hasPin:false},enabled:false,hasPin:false};
       return request.respond({status:200,contentType:'application/json',body:JSON.stringify(body)});
@@ -34,56 +49,59 @@ async function check(browser, url) {
   const click = async text => {
     assert.ok(await page.evaluate(t => { const button = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === t && !b.disabled); if (!button) return false; button.click(); return true; }, text), `Missing button: ${text}`);
   };
-  for (const width of [1440, 1920, 430]) {
-    const height = width === 430 ? 950 : 900;
-    await page.setViewport({width,height,deviceScaleFactor:1});
-    await page.goto(url+'/directory-sharing-validation?page=register',{waitUntil:'networkidle2',timeout:120000});
-    await page.waitForSelector('[aria-label="Share Asset umbrella"]');
-    await page.click('[aria-label="Share Asset umbrella"]');
-    await page.waitForFunction(() => [...document.querySelectorAll('button')].some(b=>b.textContent.includes('Inside Aim4price')));
-    await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Inside Aim4price')).click());
-    await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.querySelector('strong')?.textContent==='Dealer'));
-    await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.querySelector('strong')?.textContent==='Dealer').click());
-    await page.waitForSelector('#asset-quote-location-input');
-    const checkDialog = async () => {
-      const bounds = await page.$eval('[role="dialog"][aria-labelledby="asset-quote-title"]', el => {
-        const r = el.getBoundingClientRect(); const close = el.querySelector('[aria-label="Close"]') || el.querySelector('button[class*="modalCloseButton"]');
-        return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,radius:close ? parseFloat(getComputedStyle(close).borderRadius) : 100,width:close?.offsetWidth || 0};
-      });
-      assert.ok(bounds.left >= -1 && bounds.right <= width+1 && bounds.top >= -1 && bounds.bottom <= height+1, 'entire modal fits visible viewport');
-      if (bounds.width) assert.ok(bounds.radius < bounds.width / 3, 'close control is a rounded square');
-    };
-    await checkDialog();
-    await page.screenshot({path:path.join(output,`location-${width}.png`)});
-    await page.$eval('#asset-quote-location-input',e=>{const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(e,'George');e.dispatchEvent(new Event('input',{bubbles:true}));});
-    await click('Show businesses');
-    await page.waitForSelector('[aria-label="View Garden Route Repairs"]');
-    await checkDialog();
-    await page.type('[aria-label="Search business directory"]','missing');
-    await click('Search');
-    await page.waitForFunction(()=>document.body.textContent.includes('No businesses found'));
-    await page.screenshot({path:path.join(output,`directory-empty-${width}.png`)});
-    await click('Clear search & filters');
-    await page.waitForSelector('[aria-label="View Garden Route Repairs"]');
-    assert.ok(await page.$eval('[aria-label="View Garden Route Repairs"] small', e=>getComputedStyle(e).display !== 'none'), 'directory badge stays visible');
-    await page.click('[aria-label="View Garden Route Repairs"]');
-    await page.waitForSelector('[aria-label="Selected business"]');
-    assert.match(await page.$eval('[aria-label="Selected business"]',e=>e.textContent), /Directory listing/);
-    const geometry = await page.$eval('[aria-label="Selected business"]', e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right};});
-    assert.ok(geometry.left >= -1 && geometry.right <= width+1, 'business profile fits the viewport');
-    await page.screenshot({path:path.join(output,`directory-${width}.png`)});
-    await checkDialog();
-    await click('Expand map');
-    await checkDialog();
-    await click('Return to results');
-    await click('Send message');
-    await page.waitForFunction(()=>document.body.textContent.includes('To: Garden Route Repairs'));
-    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='WhatsApp')&&[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Email')));
-    assert.equal(requests.filter(p=>p.includes('business-network/share')||p.includes('asset-leads')).length,0,'external handoff must not send server leads or emails');
-    await page.screenshot({path:path.join(output,`directory-external-${width}.png`)});
+  const clickText = async label => {
+    const control = await page.waitForFunction(text => [...document.querySelectorAll('button')].find(b =>
+      !b.disabled && (b.textContent.trim() === text || b.querySelector('strong')?.textContent === text)), {}, label);
+    await control.evaluate(button => button.click());
+  };
+  const categories = {'Finance & accounting':'Accountant', Insurance:'Insurer', Dealer:'Dealer', 'Licence renewal':'Licence renewal partner'};
+  for (const width of [1440, 390]) {
+    await page.setViewport({width,height:900,deviceScaleFactor:1});
+    for (const scope of ['asset','register','group']) {
+      await page.goto(url+'/directory-sharing-validation',{waitUntil:'networkidle2',timeout:120000});
+      await page.waitForSelector('[aria-label="Share Asset umbrella"]');
+      if (scope === 'group') await page.click('[aria-label="Share Asset umbrella"]');
+      if (scope === 'asset') await page.$eval('#asset-card-normal',card =>
+        [...card.querySelectorAll('button')].find(b=>b.textContent.trim()==='Share').click());
+      if (scope === 'register') await click('Share');
+      await clickText('Inside Aim4price');
+      await page.waitForFunction(()=>document.querySelector('[role="dialog"] h3')?.textContent==='Share inside Aim4price');
+      for (const [category,role] of Object.entries(categories)) {
+        const actual = await page.$$eval('[role="dialog"] button[data-tone] strong',nodes=>nodes.map(n=>n.textContent));
+        assert.deepEqual(actual,Object.keys(categories));
+        await clickText(category);
+        await page.waitForFunction(name=>document.querySelector('[aria-label="Available companies"]')?.textContent.includes(name),{},'Test '+role);
+        if (category === 'Finance & accounting') {
+          assert.ok(await page.evaluate(()=>document.body.innerText.includes('Test Financier')));
+        }
+        await clickText('Select');
+        await clickText('Continue with 1');
+        await page.waitForSelector('[aria-label="Choose permissions"]');
+        await page.click('[aria-label="Choose permissions"]');
+        await page.waitForFunction(name=>document.querySelector('[role="dialog"]')?.textContent.includes(name+' · '),{},'Test '+role);
+        const rect=await page.$eval('[role="dialog"]',e=>e.getBoundingClientRect().toJSON());
+        assert.ok(rect.left>=-1 && rect.right<=width+1);
+        if(width===1440 && scope==='asset' && role==='Accountant') {
+          await clickText('Continue view only');
+          await page.waitForSelector('dialog[open] input[type="checkbox"]');
+          await page.click('dialog[open] input[type="checkbox"]');
+          await clickText('Share assets');
+          await page.waitForFunction(()=>document.body.innerText.includes('Assets shared'));
+          await clickText('Done');
+          await page.$eval('#asset-card-normal',card =>
+            [...card.querySelectorAll('button')].find(b=>b.textContent.trim()==='Share').click());
+          await clickText('Inside Aim4price');
+        } else {
+          await page.click('[aria-label="Close Asset link settings"]');
+          await page.waitForSelector('[aria-label="Available companies"]');
+          await page.click('[aria-label="Back to previous share step"]');
+        }
+        await page.waitForSelector('[role="dialog"] button[data-tone]');
+      }
+    }
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS directory profile, external sharing handoff, viewport fit and no server delivery at 1440px, 1920px and 430px, including location, empty results, reset and map expansion');
+  console.log('PASS four internal categories across asset, group and register sharing at 1440px and 390px, recipient permissions and fixture delivery');
   await page.close();
 }
 

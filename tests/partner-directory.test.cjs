@@ -7,7 +7,7 @@ function fixture({bounds=null,selected=[],initial=[]}={}){
  const context={quoteLocationInput:'',selectedQuoteLeadType:'replacement_quote',quotePartnerSearch:'',quoteOptionForLeadType:()=>({partnerType:'dealer'}),quoteDirectoryBoundsRef:{current:bounds},quotePartnerRequestRef:{current:0},selectedQuotePartnerIds:selected,
  setQuotePartners:v=>state.partners=typeof v==='function'?v(state.partners):v,setSelectedQuotePartnerIds:()=>{},setIsLoadingQuotePartners:()=>{},setNotice:()=>{},extractApiError:()=> 'Failed',setQuoteLocationInput:v=>state.location=v,setQuotePartnerSearch:v=>state.search=v,setDirectoryBusiness:()=>{},setQuoteDirectoryStage:v=>state.stage=v,
  // The extracted owner directory handlers use the guarded owner transport.
- ownerFetch:(url)=>{state.requests.push(url);return new Promise(resolve=>pending.push(partners=>resolve({ok:true,json:async()=>({ok:true,partners})})));}};
+ ownerFetch:(url)=>{state.requests.push(url);return new Promise(resolve=>pending.push(partners=>resolve({ok:true,json:async()=>({ok:true,partners:partners.map(partner=>({shareAudience:'Dealer',...partner}))})})));}};
  const actions=new Function(...Object.keys(context),code+';return {loadQuotePartners,showAllQuotePartners};')(...Object.values(context));return{...actions,state,pending};
 }
 test('directory name searches preserve area and include businesses without coordinates',async()=>{
@@ -18,7 +18,7 @@ test('directory name searches preserve area and include businesses without coord
 test('browse all clears area while retaining selected umbrella recipients',async()=>{
  const chosen={userId:'chosen'};const x=fixture({bounds:{west:20,east:24,south:-35,north:-32},selected:['chosen'],initial:[chosen]});
  x.showAllQuotePartners();assert.equal(x.state.stage,'directory');assert.equal(x.state.location,'');
- assert.equal(x.state.requests[0],'/api/partners?type=dealer');
+ assert.equal(x.state.requests[0],'/api/partners?type=dealer&scope=internal');
  x.pending.shift()([{userId:'other'}]);await new Promise(setImmediate);assert.deepEqual(x.state.partners.map(p=>p.userId),['chosen','other']);
 });
 test('a late search response cannot replace newer directory results',async()=>{
@@ -44,4 +44,47 @@ test('account directory combines parameterized area matching with business name 
  await list({currentUserId:'owner',search:'Workshop',area:'George, Western Cape'});
  assert.ok(params.includes('%workshop%'));assert.ok(params.includes('%george%'));assert.ok(params.includes('%western cape%'));
  assert.match(sql,/concat_ws\(' ', town_city, province, address_line_1\)/);assert.equal(externalInput.area,'George, Western Cape');
+});
+
+test('internal business categories use registered account identities, approved listings and work types', async () => {
+ const {PGlite}=require('@electric-sql/pglite');
+ const db=new PGlite();
+ try {
+  const load=require('./helpers/load-ts.cjs');
+  const policy=load('lib/register-paperwork.ts');
+  const recipients=load('lib/register-share-recipient.ts',{'./db':{getDb:()=>db}});
+  const listing=fs.readFileSync('lib/partner-access.ts','utf8');
+  const start=listing.indexOf('export async function listPartnerDirectory('),end=listing.indexOf('\nasync function getPartnerProfile',start);
+  const compiled=ts.transpileModule(listing.slice(start,end).replace('export async','async'),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const context={ensurePartnerAccessTables:async()=>{},ensureBusinessNetwork:async()=>{},getDb:()=>db,asText:v=>String(v||''),
+   mapPartnerRow:row=>({userId:row.user_id,displayName:row.display_name,businessName:row.business_name}),
+   distanceKm:()=>0,listExternalBusinesses:()=>{throw Error('Internal sharing queried external businesses');},
+   accountAudience:policy.accountAudience,businessAudienceBySubtype:policy.businessAudienceBySubtype,internalDirectoryProfiles:recipients.internalDirectoryProfiles};
+  const list=new Function(...Object.keys(context),compiled+';return listPartnerDirectory;')(...Object.values(context));
+  await db.exec(`CREATE TABLE "user"(id text PRIMARY KEY,email text);
+   CREATE TABLE account_profiles(user_id text,account_type text,account_subtype text,account_status text, partner_directory_enabled boolean,partner_directory_status text,
+    display_name text,business_name text,phone text,marketplace_email text,province text,town_city text,address_line_1 text,logo_url text,
+    website_url text,extra_photo_urls text[],partner_description text,partner_latitude numeric,partner_longitude numeric,partner_service_radius_km int,partner_brand_focus text,partner_services text);
+   CREATE TABLE account_directory_listings(user_id text,business_id int,logo_data text);
+   CREATE TABLE business_network(id int,name text,details jsonb,status text,accepted_at timestamptz);
+   INSERT INTO business_network VALUES(1,'Published books','{}','active',now()),(2,'Hidden','{}','paused',now()),(3,'External only','{}','active',now());
+   INSERT INTO account_directory_listings VALUES('books',1,''),('hidden',2,'');`);
+  for(const [id,type,subtype,enabled,status] of [
+   ['books','business','accounting-services',false,'active'],['bank','finance','bank',true,'active'],
+   ['dealer','dealer','machinery-dealer',true,'active'],['insurer','dealer','insurance-services',true,'active'],
+   ['renew','business','licensing-services',true,'active'],['hidden','dealer','machinery-dealer',true,'active'],
+   ['inactive','business','accounting-services',true,'suspended'],['sender','finance','bank',true,'active'],
+   ['outsider','owner','farmer',true,'active']]){
+    await db.query('INSERT INTO "user" VALUES($1,$2)',[id,id+'@example.test']);
+    await db.query("INSERT INTO account_profiles(user_id,account_type,account_subtype,partner_directory_enabled,account_status,partner_directory_status,display_name) VALUES($1,$2,$3,$4,$5,'approved',$1)",[id,type,subtype,enabled,status]);
+  }
+  for(const [type,wanted] of Object.entries({finance:['Accountant','Financier'],dealer:['Dealer'],insurance:['Insurer'],licensing:['Licence renewal partner']})){
+   const rows=await list({currentUserId:'sender',partnerType:type,internalShare:true});
+   assert.deepEqual(rows.map(p=>p.shareAudience).sort(),wanted.sort());
+   for(const row of rows)assert.equal((await recipients.registerShareRecipient(row.userId,'sender')).audience,row.shareAudience);
+  }
+  const books=await list({currentUserId:'sender',partnerType:'finance',search:'Published books',internalShare:true});
+  assert.deepEqual(books.map(p=>p.userId),['books']);
+  for(const blocked of ['hidden','inactive','sender','outsider'])assert.equal(await recipients.registerShareRecipient(blocked,'sender'),null);
+ } finally {await db.close();}
 });

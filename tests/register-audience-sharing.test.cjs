@@ -211,3 +211,40 @@ test('archived accounting disposals stay within the owner, selected register and
    }
  }finally{await pg.close();}
 });
+
+test('vault document links with text asset IDs resolve against register UUIDs for a report', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      CREATE TABLE asset_register_items (id uuid PRIMARY KEY, user_id text);
+      CREATE TABLE account_documents (id uuid, user_id text, title text, file_name text, category text, document_type text, deleted_at timestamptz);
+      CREATE TABLE account_document_asset_links (document_id uuid, asset_id text);
+      INSERT INTO asset_register_items VALUES ('${id}', 'owner');
+      INSERT INTO account_documents VALUES ('${id}', 'owner', 'Invoice', 'proof.pdf', 'ownership', 'invoice-proof-of-purchase', null);
+      INSERT INTO account_document_asset_links VALUES ('${id}', '${id}'), ('${id}', 'legacy-record');
+    `);
+    const store = load('lib/register-share-documents.ts', {
+      './db': {getDb: () => db}, './account-documents': {ensureAccountDocumentTables: async () => {}},
+      './asset-register-db': {getAssetRegisterItemsByRefs: async () => []},
+    });
+    assert.deepEqual(await store.eligibleShareDocuments('owner', [id], 'Accountant'), [{id, title:'Invoice', assetId:id}]);
+    assert.deepEqual(await store.eligibleShareDocuments('another', [id], 'Accountant'), []);
+  } finally { await db.close(); }
+});
+
+test('a renewal-only recipient can read the current licence status and expiry when recording a submission', async () => {
+  const root='../../../../../../../lib/';
+  const handler=load('app/api/asset-share-links/[token]/assets/[assetId]/role-paperwork/route.ts',{
+    [root+'register-share-access']:{registerShareAccess:async()=>({owner:'owner',user:{id:'partner'},section:'license'})},
+    [root+'register-paperwork-db']:{readPaperwork:async()=>({version:'4',answers:{licenseStatus:'Licensed',licenseRenewalDate:'2027-04-05',submitted:'No',licenseNote:'private'}})},
+    [root+'external-lead-access']:{ExternalLeadAccessError:Error},
+    [root+'business-network-api']:{requireBusinessOrigin:()=>{}},[root+'db']:{}
+  });
+  const url='https://example.test/paperwork?action=renew';
+  const context={params:{token:'share',assetId:id}};
+  const get=new Request(url);get.nextUrl=new URL(url);
+  const view=await handler.GET(get,context);
+  assert.deepEqual((await view.json()).answers,{licenseStatus:'Licensed',licenseRenewalDate:'2027-04-05',submitted:'No'});
+  const put=new Request(url,{method:'PUT',body:JSON.stringify({version:'4',answers:{licenseRenewalDate:'2028-04-05'}})});put.nextUrl=new URL(url);
+  assert.equal((await handler.PUT(put,context)).status,403);
+});

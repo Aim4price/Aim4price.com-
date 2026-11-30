@@ -15,8 +15,8 @@ import {AudiencePicker} from '../RegisterAudienceReport';
 import {specialistActions,type Audience} from '../../lib/register-paperwork';
 import { EXTERNAL_SHARE_OPTIONS, EMPTY_EXTERNAL_PERMISSIONS, normalizeExternalPermissions, assetLinkPermissions, readOnlyAssetLinkPermissions, type ExternalSharePermissions } from '../../lib/external-share-permissions';
 
-export type BusinessListingInviteProps = { internalRecipient?: {email:string;name:string;audience:Audience}; sendLink?: boolean; onDismiss?: () => void; senderName?: string; umbrellaId?: string; assetIds: string[]; includePhotos?: boolean; reportAssets?: {id:string;title:string}[]; reportUmbrellaName?: string; onChooseReport?: (assetId:string|null, onComplete:(source:ExternalShareFileSource|null)=>void)=>void };
-export default function BusinessListingInvite({ internalRecipient, sendLink = false, onDismiss, assetIds, umbrellaId, reportAssets = [], reportUmbrellaName, onChooseReport }: BusinessListingInviteProps) {
+export type BusinessListingInviteProps = { internalRecipient?: {id:string;name:string;audience:Audience}; onShared?: () => void; sendLink?: boolean; onDismiss?: () => void; senderName?: string; umbrellaId?: string; assetIds: string[]; includePhotos?: boolean; reportAssets?: {id:string;title:string}[]; reportUmbrellaName?: string; onChooseReport?: (assetId:string|null, onComplete:(source:ExternalShareFileSource|null)=>void)=>void };
+export default function BusinessListingInvite({ internalRecipient, onShared, sendLink = false, onDismiss, assetIds, umbrellaId, reportAssets = [], reportUmbrellaName, onChooseReport }: BusinessListingInviteProps) {
   const titleId = useId();
   const descriptionId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -58,7 +58,8 @@ export default function BusinessListingInvite({ internalRecipient, sendLink = fa
     setSelection(null); setLink(''); setAccepted(false);
     opening.current = false; setBusy(false);
     trigger.current?.focus();
-    onDismiss?.();
+    if (internalRecipient && link) onShared?.();
+    else onDismiss?.();
   }
 
   async function prepare() {
@@ -76,7 +77,7 @@ export default function BusinessListingInvite({ internalRecipient, sendLink = fa
         form.set('assetIds', JSON.stringify(selection.assetIds));
         form.set('includePhotos', String(selection.includePhotos));
         if (selection.umbrellaId) form.set('umbrellaId', selection.umbrellaId);
-        if (internalRecipient) form.set('internalRecipient',internalRecipient.email);
+        if (internalRecipient) form.set('internalRecipientId',internalRecipient.id);
         form.set('details', JSON.stringify({ accessMode: 'signed-in', recipientName: '', recipientEmail: '', request: 'Please open the shared assets.', replyPhone: '', allowReply: Boolean(audience), ...(audience ? {audience,downloadReports,roleActions,documentIds,includeGroupFigures} : {}), permissions }));
         form.set('password', protectLink ? password : '');
         response = await fetch('/api/asset-share-links/leads', { method: 'POST', body: form });

@@ -63,6 +63,10 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,d
     {error && <p role="alert">{error}</p>}
     {!record ? error ? <button type="button" onClick={() => setAttempt(attempt+1)}>Retry</button> : <p role="status">Loading paperwork…</p> :
       <div className={ui.editor}><fieldset className={ui.fields} disabled={busy}>
+        {section === 'license' && share?.action === 'renew' && <>
+          <label className={ui.field}><span>Licence status</span><input readOnly value={record.answers.licenseStatus || 'Unknown'}/></label>
+          <label className={ui.field}><span>Expiry date</span><input readOnly value={record.answers.licenseRenewalDate || 'Expiry unknown'}/></label>
+        </>}
         {fields.filter(field => (!permitted || permitted.includes(field.key)) && visibleQuestion(field,record.answers)).map(field => {
           const value = record.answers[field.key] ?? '';
           if (field.options) return <AssetChoiceCards key={field.key} label={field.label} value={value} className={ui.field}
