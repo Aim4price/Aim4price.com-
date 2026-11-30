@@ -34,6 +34,11 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = new URL(request.url);
   const partnerType = normalizePartnerType(searchParams.get('type'));
+  const internalShare = searchParams.get('scope') === 'internal';
+  const financeAudience = searchParams.get('audience');
+  if (financeAudience !== null && (!internalShare || partnerType !== 'finance' || (financeAudience !== 'Financier' && financeAudience !== 'Accountant'))) {
+    return NextResponse.json({ ok: false, error: 'Invalid finance audience.' }, { status: 400 });
+  }
   const search = searchParams.get('search');
   const bounds = readBounds(searchParams);
 
@@ -41,7 +46,8 @@ export async function GET(request: NextRequest) {
     const partners = await listPartnerDirectory({
       currentUserId: session.user.id,
       partnerType,
-      internalShare: searchParams.get('scope') === 'internal',
+      internalShare,
+      financeAudience,
       search,
       area: searchParams.get('area'),
       bounds,

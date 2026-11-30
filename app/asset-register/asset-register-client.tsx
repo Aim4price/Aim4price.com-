@@ -44,7 +44,7 @@ import AssetLocationEditor from '../../components/AssetLocationEditor';
 import ModalSelect, {type ModalSelectOption} from '../../components/AssetModalSelect';
 import InsideShareDialog from '../../components/asset-register/InsideShareDialog';
 import RegisterAudienceReport, {AudiencePicker} from '../../components/RegisterAudienceReport';
-import type { Audience, PaperworkSection } from '../../lib/register-paperwork';
+import type { Audience, FinanceAudience, PaperworkSection } from '../../lib/register-paperwork';
 import AssetPaperworkFields, {type AssetStatusDraft} from '../../components/AssetPaperworkFields';
 import AssetActionIcon from '../../components/asset-register/AssetActionIcon';
 import LeadActionDialog from '../../components/leads/LeadActionDialog';
@@ -6459,6 +6459,8 @@ export default function AssetRegisterClient({
   const [quoteAsset, setQuoteAsset] = useState<RegisterAsset | null>(null);
   const [quoteScope, setQuoteScope] = useState<QuoteScope>('asset');
   const [selectedQuoteLeadType, setSelectedQuoteLeadType] = useState<AssetLeadType | null>(null);
+  const [financeChoice, setFinanceChoice] = useState<FinanceAudience | 'choose' | null>(null);
+  const financeAudience = financeChoice === 'choose' ? null : financeChoice;
   const [quoteDirectoryStage, setQuoteDirectoryStage] = useState<QuoteDirectoryStage>('location');
   const [quoteLocationInput, setQuoteLocationInput] = useState('');
   const [quoteLocationError, setQuoteLocationError] = useState('');
@@ -8717,7 +8719,7 @@ export default function AssetRegisterClient({
     });
 
     return () => window.cancelAnimationFrame(animationFrame);
-  }, [assetShareDestination, isQuoteModalOpen, isQuoteTrackingSettingsOpen, isRegisterShareModalOpen, isShareModalFocusOpen, quoteDirectoryStage, quoteLeadStep, selectedQuoteOption]);
+  }, [assetShareDestination, financeChoice, isQuoteModalOpen, isQuoteTrackingSettingsOpen, isRegisterShareModalOpen, isShareModalFocusOpen, quoteDirectoryStage, quoteLeadStep, selectedQuoteOption]);
 
   useEffect(() => {
     if (!anyModalOpen) {
@@ -8903,7 +8905,7 @@ export default function AssetRegisterClient({
     return () => {
       document.removeEventListener('keydown', handleEscape);
     };
-  }, [partsOpen, assetShareDestination, selectedQuoteOption, isExporting, isSendingQuoteLead, assetUpdateMenuEnabled, showAssetUpdateMenu, manualAssetStep, assetAutosaveState, activeAsset, anyModalOpen, assetRegisterMoveAsset, isCreatingUmbrellaFromMove, isCreatingRegisterFromMove, deleteCandidateAsset, disposalCandidateAsset, acquisitionDetailsAsset, isSavingAcquisitionDetails, isAcquisitionChoiceOpen, isAddAssetDestinationModalOpen, isAddChoiceModalOpen, isAssetGroupModalOpen, isAssetFilterOpen, isChangeRegisterModalOpen, isAssetModalOpen, isSavingAssetStatus, isAssetReportModalOpen, isExportModalOpen, isPricingModalOpen, saleabilityAsset, pricingPreview, isQrModalOpen, isRegisterShareModalOpen, isSummaryModalOpen, marketplaceAsset, ownerAssetCommandPanel, documentUploadAsset, assetDocumentListId, projectionAsset, isQuoteModalOpen, isQuoteTrackingSettingsOpen, quoteLeadStep, isAssetSettingsModalOpen, pendingUsageOverride, isManualConversionConfirmOpen, isSavingAssetSettings, replacementPriceRevaluePrompt, photoViewer]);
+  }, [partsOpen, assetShareDestination, financeChoice, selectedQuoteOption, isExporting, isSendingQuoteLead, assetUpdateMenuEnabled, showAssetUpdateMenu, manualAssetStep, assetAutosaveState, activeAsset, anyModalOpen, assetRegisterMoveAsset, isCreatingUmbrellaFromMove, isCreatingRegisterFromMove, deleteCandidateAsset, disposalCandidateAsset, acquisitionDetailsAsset, isSavingAcquisitionDetails, isAcquisitionChoiceOpen, isAddAssetDestinationModalOpen, isAddChoiceModalOpen, isAssetGroupModalOpen, isAssetFilterOpen, isChangeRegisterModalOpen, isAssetModalOpen, isSavingAssetStatus, isAssetReportModalOpen, isExportModalOpen, isPricingModalOpen, saleabilityAsset, pricingPreview, isQrModalOpen, isRegisterShareModalOpen, isSummaryModalOpen, marketplaceAsset, ownerAssetCommandPanel, documentUploadAsset, assetDocumentListId, projectionAsset, isQuoteModalOpen, isQuoteTrackingSettingsOpen, quoteLeadStep, isAssetSettingsModalOpen, pendingUsageOverride, isManualConversionConfirmOpen, isSavingAssetSettings, replacementPriceRevaluePrompt, photoViewer]);
 
   useEffect(() => {
     if (!isAssetSettingsModalOpen || assetSettingsView !== 'locationMap' || !assetSettingsMapElementRef.current) {
@@ -11410,7 +11412,8 @@ export default function AssetRegisterClient({
     void loadQuotePartners(leadType, '', undefined, area, false);
   }
 
-  function resetAssetQuoteState(nextScope: QuoteScope = 'asset') {
+  function resetAssetQuoteState(nextScope: QuoteScope = 'asset', nextFinanceChoice: typeof financeChoice = null) {
+    setFinanceChoice(nextFinanceChoice);
     setDirectoryBusiness(null);
     quotePartnerRequestRef.current += 1;
     quoteDirectoryBoundsRef.current = null;
@@ -11474,6 +11477,10 @@ export default function AssetRegisterClient({
       setQuoteDirectoryStage('directory');
       return;
     }
+    if (assetShareDestination === 'inside' && financeChoice === 'choose') {
+      setFinanceChoice(null);
+      return;
+    }
     if (assetShareDestination !== 'choice') {
       setAssetShareDestination('choice');
       return;
@@ -11488,6 +11495,7 @@ export default function AssetRegisterClient({
     bounds?: { west: number; south: number; east: number; north: number },
     areaValue = quoteLocationInput,
     preserveSelections = true,
+    audience: FinanceAudience | null = leadType === 'finance' ? financeAudience : null,
   ): Promise<PartnerDirectoryEntry[]> {
     const option = quoteOptionForLeadType(leadType);
 
@@ -11503,6 +11511,7 @@ export default function AssetRegisterClient({
 
     try {
       const params = new URLSearchParams({ type: option.partnerType, scope: 'internal' });
+      if (audience) params.set('audience', audience);
       if (searchValue.trim()) params.set('search', searchValue.trim());
       if (areaValue.trim()) params.set('area', areaValue.trim());
       const effectiveBounds = bounds ?? quoteDirectoryBoundsRef.current;
@@ -11523,7 +11532,8 @@ export default function AssetRegisterClient({
 
       if (requestId !== quotePartnerRequestRef.current) return [];
 
-      const loadedPartners = data.partners.filter(partner => partner.shareAudience && !partner.isExternalBusiness);
+      const loadedPartners = data.partners.filter(partner =>
+        partner.shareAudience && !partner.isExternalBusiness && (!audience || partner.shareAudience === audience));
       setQuotePartners((current) => {
         const preservedSelections = preserveSelections ? current.filter((partner) => selectedQuotePartnerIds.includes(partner.userId)) : [];
         const nextPartners = new Map(
@@ -11565,21 +11575,31 @@ export default function AssetRegisterClient({
     document.getElementById('partner-directory-area')?.focus();
   }
 
-  function openInternalShareDirectory(leadType: AssetLeadType, scope: QuoteScope) {
+  function openInternalShareDirectory(leadType: AssetLeadType, scope: QuoteScope, audience: FinanceAudience | null = null) {
     const sharedAssets = scope === 'register' ? activeShareAssets : quoteAsset ? [quoteAsset] : [];
     const firstAsset = sharedAssets[0];
     if (!firstAsset) return;
 
-    resetAssetQuoteState(scope);
+    resetAssetQuoteState(scope, audience);
     setIsRegisterShareModalOpen(false);
     setQuoteAsset(firstAsset);
     setSelectedDealerShareAssetIds(sharedAssets.map(asset => asset.id));
     setSelectedQuoteLeadType(leadType);
     setQuoteDirectoryStage('directory');
-    void loadQuotePartners(leadType, '', undefined, '', false);
+    void loadQuotePartners(leadType, '', undefined, '', false, audience);
   }
 
   function insideShareChoices(scope: QuoteScope) {
+    if (financeChoice === 'choose') {
+      return (['Financier', 'Accountant'] as const).map(role => ({
+        id: role,
+        tone: 'finance',
+        title: role,
+        description: role === 'Financier' ? 'Bank or finance provider' : 'Accountant or accounting practice',
+        icon: role === 'Financier' ? <MoneyBagIcon className={styles.buttonIcon} /> : <AssetDetailIcon kind="calculator" />,
+        onSelect: () => openInternalShareDirectory('finance', scope, role),
+      }));
+    }
     return ASSET_QUOTE_OPTIONS.map(({leadType, title}) => ({
       id: leadType,
       title,
@@ -11590,7 +11610,7 @@ export default function AssetRegisterClient({
         license_renewal: 'Share with a licence renewal partner',
       }[leadType],
       icon: renderQuoteOptionIcon(leadType, styles.buttonIcon),
-      onSelect: () => openInternalShareDirectory(leadType, scope),
+      onSelect: () => leadType === 'finance' ? setFinanceChoice('choose') : openInternalShareDirectory(leadType, scope),
     }));
   }
 
@@ -11624,13 +11644,16 @@ export default function AssetRegisterClient({
   }
 
   function goBackToQuoteOptions() {
+    const previousChoice = financeAudience ? 'choose' : null;
     if (isFullRegisterQuoteLead) {
       setQuoteAsset(null);
-      resetAssetQuoteState('asset');
+      resetAssetQuoteState('asset', previousChoice);
       setIsRegisterShareModalOpen(true);
       return;
     }
 
+    setFinanceChoice(previousChoice);
+    quotePartnerRequestRef.current += 1;
     setSelectedQuoteLeadType(null);
     setQuoteDirectoryStage('location');
     setQuoteLocationInput('');
@@ -19700,7 +19723,7 @@ export default function AssetRegisterClient({
             <div className={`${styles.modalHeader} ${styles.optionsModalHeader} ${styles.assetQuoteModalHeader} ${isExternalAssetShareView ? styles.registerShareModalHeader : ''}`}>
               <div className={styles.modalHeaderText}>
                 <h3 id="asset-quote-title" tabIndex={-1}>{selectedQuoteOption
-                  ? selectedQuoteOption.mapTitle
+                  ? (financeAudience === 'Financier' ? 'Choose a financier.' : financeAudience === 'Accountant' ? 'Choose an accountant.' : selectedQuoteOption.mapTitle)
                   : assetShareDestination === 'inside'
                     ? 'Share inside Aim4price'
                     : assetShareDestination === 'outside'

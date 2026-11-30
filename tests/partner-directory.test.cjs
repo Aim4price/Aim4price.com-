@@ -2,9 +2,9 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const client=fs.readFileSync('app/asset-register/asset-register-client.tsx','utf8');
 const start=client.indexOf('  async function loadQuotePartners('),end=client.indexOf('  function applyQuoteDirectoryFilters',start);
 const code=ts.transpileModule(client.slice(start,end),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
-function fixture({bounds=null,selected=[],initial=[]}={}){
+function fixture({bounds=null,selected=[],initial=[],financeAudience=null}={}){
  const state={partners:initial,requests:[],search:'',stage:'',location:'George'},pending=[];
- const context={quoteLocationInput:'',selectedQuoteLeadType:'replacement_quote',quotePartnerSearch:'',quoteOptionForLeadType:()=>({partnerType:'dealer'}),quoteDirectoryBoundsRef:{current:bounds},quotePartnerRequestRef:{current:0},selectedQuotePartnerIds:selected,
+ const context={financeAudience,quoteLocationInput:'',selectedQuoteLeadType:'replacement_quote',quotePartnerSearch:'',quoteOptionForLeadType:leadType=>({partnerType:leadType==='finance'?'finance':'dealer'}),quoteDirectoryBoundsRef:{current:bounds},quotePartnerRequestRef:{current:0},selectedQuotePartnerIds:selected,
  setQuotePartners:v=>state.partners=typeof v==='function'?v(state.partners):v,setSelectedQuotePartnerIds:()=>{},setIsLoadingQuotePartners:()=>{},setNotice:()=>{},extractApiError:()=> 'Failed',setQuoteLocationInput:v=>state.location=v,setQuotePartnerSearch:v=>state.search=v,setDirectoryBusiness:()=>{},setQuoteDirectoryStage:v=>state.stage=v,
  // The extracted owner directory handlers use the guarded owner transport.
  ownerFetch:(url)=>{state.requests.push(url);return new Promise(resolve=>pending.push(partners=>resolve({ok:true,json:async()=>({ok:true,partners:partners.map(partner=>({shareAudience:'Dealer',...partner}))})})));}};
@@ -14,6 +14,15 @@ test('directory name searches preserve area and include businesses without coord
  const x=fixture({bounds:{west:20,east:24,south:-35,north:-32}}),request=x.loadQuotePartners('replacement_quote','Workshop');
  const url=new URL(x.state.requests[0],'https://test');assert.equal(url.searchParams.get('search'),'Workshop');assert.equal(url.searchParams.get('west'),'20');
  x.pending.shift()([{userId:'no-coordinates',businessName:'Workshop'}]);await request;assert.equal(x.state.partners[0].userId,'no-coordinates');
+});
+test('finance directory searches keep the chosen audience', async () => {
+ const x = fixture({financeAudience:'Financier'});
+ const request = x.loadQuotePartners('finance','Local');
+ const url = new URL(x.state.requests[0],'https://test');
+ assert.equal(url.searchParams.get('audience'),'Financier');
+ x.pending.shift()([{userId:'lender',shareAudience:'Financier'},{userId:'books',shareAudience:'Accountant'}]);
+ await request;
+ assert.deepEqual(x.state.partners.map(partner=>partner.userId),['lender']);
 });
 test('browse all clears area while retaining selected umbrella recipients',async()=>{
  const chosen={userId:'chosen'};const x=fixture({bounds:{west:20,east:24,south:-35,north:-32},selected:['chosen'],initial:[chosen]});
@@ -71,6 +80,7 @@ test('internal business categories use registered account identities, approved l
    INSERT INTO account_directory_listings VALUES('books',1,''),('hidden',2,'');`);
   for(const [id,type,subtype,enabled,status] of [
    ['books','business','accounting-services',false,'active'],['bank','finance','bank',true,'active'],
+   ['legacy-books','finance','accountant',true,'active'],['lender','business','finance-services',true,'active'],
    ['dealer','dealer','machinery-dealer',true,'active'],['insurer','dealer','insurance-services',true,'active'],
    ['renew','business','licensing-services',true,'active'],['hidden','dealer','machinery-dealer',true,'active'],
    ['inactive','business','accounting-services',true,'suspended'],['sender','finance','bank',true,'active'],
@@ -78,10 +88,15 @@ test('internal business categories use registered account identities, approved l
     await db.query('INSERT INTO "user" VALUES($1,$2)',[id,id+'@example.test']);
     await db.query("INSERT INTO account_profiles(user_id,account_type,account_subtype,partner_directory_enabled,account_status,partner_directory_status,display_name) VALUES($1,$2,$3,$4,$5,'approved',$1)",[id,type,subtype,enabled,status]);
   }
-  for(const [type,wanted] of Object.entries({finance:['Accountant','Financier'],dealer:['Dealer'],insurance:['Insurer'],licensing:['Licence renewal partner']})){
+  for(const [type,wanted] of Object.entries({finance:['Accountant','Accountant','Financier','Financier'],dealer:['Dealer'],insurance:['Insurer'],licensing:['Licence renewal partner']})){
    const rows=await list({currentUserId:'sender',partnerType:type,internalShare:true});
    assert.deepEqual(rows.map(p=>p.shareAudience).sort(),wanted.sort());
    for(const row of rows)assert.equal((await recipients.registerShareRecipient(row.userId,'sender')).audience,row.shareAudience);
+  }
+  for (const [audience, expected] of Object.entries({Financier: ['bank','lender'], Accountant: ['books','legacy-books']})) {
+    const rows = await list({currentUserId:'sender', partnerType:'finance', internalShare:true, financeAudience:audience});
+    assert.deepEqual(rows.map(row=>row.userId).sort(), expected);
+    assert.ok(rows.every(row=>row.shareAudience===audience));
   }
   const books=await list({currentUserId:'sender',partnerType:'finance',search:'Published books',internalShare:true});
   assert.deepEqual(books.map(p=>p.userId),['books']);
