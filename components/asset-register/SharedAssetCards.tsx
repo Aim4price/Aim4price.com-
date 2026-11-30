@@ -2,6 +2,8 @@
 import { creditAction,CreditNotice } from '../BusinessCreditControls';
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { PublicAssetShare } from "../../lib/asset-share-links";
+import RoleAssetActions from '../RoleAssetActions';
+import type {Audience} from '../../lib/register-paperwork';
 import SharedAssetValueDialog from "../leads/SharedAssetValueDialog";
 import SharedCardValue from "../leads/SharedCardValue";
 import SharedProblems from "../leads/SharedProblems";
@@ -38,7 +40,7 @@ export default function SharedAssetCards({
   example = false,
   senderName = "",
   allowBusinessDetails = false,
-  guestReturnTo, creditToken, shareToken, initialAssetId, trackViews, inline = false, canRemove,
+  roleAccess, guestReturnTo, creditToken, shareToken, initialAssetId, trackViews, inline = false, canRemove,
 }: {
   example?: boolean;
   share: PublicAssetShare | null;
@@ -49,6 +51,7 @@ export default function SharedAssetCards({
   allowBusinessDetails?: boolean;
   canRemove?: boolean;
   inline?: boolean; initialAssetId?: string; trackViews?: boolean;
+  roleAccess?:{audience:Audience;canDownload:boolean;actions:string[];showFiles:boolean};
   guestReturnTo?: string; creditToken?: string; shareToken?: string;
 }) {
   const router=useRouter();
@@ -239,7 +242,8 @@ export default function SharedAssetCards({
                           <div
                             className={`${assetStyles.assetHeaderActions} ${inline ? `${leadStyles.leadAssetHeaderActions} ${leadStyles.exportHeaderActions}` : sharedStyles.registerActions}`}
                           >
-                            <SharedAssetExport availabilityUrl={availabilityUrl(item.assetId, true)} creditTarget={creditToken?{token:creditToken,assetKey:item.assetId||String(index)}:undefined} signInReturnTo={guestReturnTo} title={item.title} photos={item.photoUrls} asset={item} attachments={enquiry && enquiry.permissions.reports && ['owner','active','read-only'].includes(enquiry.access) ? enquiry.reports.map(report => ({name:report.label, url:`/api/asset-share-links/${enquiry.token}/reports/${report.id}`})) : []}/>
+                            {roleAccess && shareToken && item.assetId && <RoleAssetActions token={shareToken} id={item.assetId} title={item.title} {...roleAccess} guestReturnTo={guestReturnTo}/>}
+                            {(!roleAccess || roleAccess.canDownload) && <SharedAssetExport availabilityUrl={availabilityUrl(item.assetId, true)} creditTarget={creditToken?{token:creditToken,assetKey:item.assetId||String(index)}:undefined} signInReturnTo={guestReturnTo} title={item.title} photos={item.photoUrls} asset={item} attachments={enquiry && enquiry.permissions.reports && ['owner','active','read-only'].includes(enquiry.access) ? enquiry.reports.map(report => ({name:report.label, url:`/api/asset-share-links/${enquiry.token}/reports/${report.id}`})) : []}/>}
                             <button type="button"
                               className={`${assetStyles.expandButton} ${assetStyles.cardViewDetailsButton} ${leadStyles.leadQuickActionButton}`}
                               aria-expanded={showDetails} aria-controls={`${panelPrefix}-${index}`}

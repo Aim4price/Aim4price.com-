@@ -1527,8 +1527,9 @@ const INSURED_VALUE_SPEC_KEYS = [
 ] as const;
 
 function normalizeInsuredValueExVat(value: unknown): number | null {
+  if (value == null || value === '') return null;
   const numeric = asNumber(value);
-  return numeric !== null && numeric > 0 ? Math.round(numeric) : null;
+  return numeric !== null && numeric >= 0 ? Math.round(numeric) : null;
 }
 
 function insuredValueFromSpecs(specs: Record<string, unknown>): number | null {

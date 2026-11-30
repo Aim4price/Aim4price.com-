@@ -5,9 +5,9 @@ import actionStyles from './leads/ManageActionGrid.module.css';
 import { createPortal } from './WebsitePortal';
 import ui from './AssetPaperworkFields.module.css';
 import DateInput from './DateInput';
-import ModalSelect from './AssetModalSelect';
+import AssetChoiceCards from './asset-register/AssetChoiceCards';
 import styles from '../app/asset-register/page.module.css';
-export type AssetStatusChoice = 'yes'|'no'|'unknown'|'not_applicable';
+export type AssetStatusChoice = 'yes'|'no'|'unknown'|'not_applicable'|'expired'|'deregistered';
 export type FinanceStatusChoice = AssetStatusChoice|'paid';
 export type AssetStatusDraft = {
   financeStatus: FinanceStatusChoice;
@@ -39,21 +39,23 @@ const QUICK_FINANCE_STATUS_OPTIONS: Array<{ value: FinanceStatusChoice; label: s
   { value: 'yes', label: 'Financed', description: 'This asset has active finance or forms part of financed group debt.' },
   { value: 'paid', label: 'Paid off', description: 'Finance has been settled and is retained as history.' },
   { value: 'no', label: 'Not financed', description: 'This asset is not currently financed.' },
-  { value: 'unknown', label: 'Not sure', description: 'You can confirm the finance status later.' },
+  { value: 'unknown', label: 'Unknown', description: 'You can confirm the finance status later.' },
   { value: 'not_applicable', label: 'Not applicable', description: 'Finance status does not apply to this asset.' },
 ];
 
 const QUICK_INSURANCE_STATUS_OPTIONS: Array<{ value: AssetStatusChoice; label: string; description: string }> = [
   { value: 'yes', label: 'Insured', description: 'This asset is covered on an insurance policy.' },
   { value: 'no', label: 'Not insured', description: 'This asset is not currently insured.' },
-  { value: 'unknown', label: 'Not sure', description: 'You can confirm the insurance status later.' },
+  { value: 'unknown', label: 'Unknown', description: 'You can confirm the insurance status later.' },
   { value: 'not_applicable', label: 'Not applicable', description: 'Insurance status does not apply to this asset.' },
 ];
 
 const QUICK_LICENSE_STATUS_OPTIONS: Array<{ value: AssetStatusChoice; label: string; description: string }> = [
   { value: 'yes', label: 'Licensed', description: 'This asset has an active licence or registration.' },
-  { value: 'no', label: 'Not licensed', description: 'This asset is not currently licensed.' },
-  { value: 'unknown', label: 'Not sure', description: 'You can confirm the licence status later.' },
+  {value:'expired',label:'Expired',description:'The previous licence has expired.'},
+  {value:'deregistered',label:'Scrapped / deregistered',description:'The asset has been deregistered.'},
+  { value: 'no', label: 'Unlicensed', description: 'This asset is not currently licensed.' },
+  { value: 'unknown', label: 'Unknown', description: 'You can confirm the licence status later.' },
   { value: 'not_applicable', label: 'Not applicable', description: 'Licensing does not apply to this asset.' },
 ];
 
@@ -61,7 +63,7 @@ const FINANCE_TYPE_OPTIONS: Array<{ value: string; label: string; description: s
   { value: '', label: 'Select finance type', description: 'Optional.' },
   { value: 'asset_specific', label: 'Asset-specific finance', description: 'Finance is linked to this specific asset.' },
   { value: 'bulk_group', label: 'Bulk / group finance', description: 'Finance covers more than one asset.' },
-  { value: 'unknown', label: 'Not sure', description: 'Confirm the finance type later.' },
+  { value: 'unknown', label: 'Unknown', description: 'Confirm the finance type later.' },
 ];
 
 type Section = 'finance' | 'insurance' | 'license';
@@ -85,6 +87,7 @@ type Props = {
   summaries: Record<Section, string>;
   documentControls?: Partial<Record<Section, ReactNode>>;
   bulkFinanceControl?: ReactNode;
+  ownerQuestions?: (section: Section | 'accounting') => void;
   showReturnAction?: boolean;
   onReturn?: () => void;
   footerHost?: HTMLElement | null;
@@ -112,6 +115,10 @@ export default function AssetPaperworkFields(props: Props) {
                   <span><strong>{PAPERWORK_LABELS[section]}</strong><small>{summaries[section]}</small></span>
                 </button>
               ))}
+            {props.ownerQuestions && <button type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={() => props.ownerQuestions?.('accounting')}>
+              <AssetActionIcon action="addDocuments" className={styles.buttonIcon} />
+              <span><strong>Accounting</strong><small>Classification and book figures</small></span>
+            </button>}
           </div>
         </div>
       ) : (assetStatusEditView !== 'license' || assetLicenseApplicable) && (
@@ -129,7 +136,7 @@ function PaperworkEditor({
   section, assetStatusDraft: draft, updateAssetStatusDraftField: update, setAssetFinanceStatus,
   setAssetFinanceType, setAssetInsuranceStatus, setAssetLicenseStatus, formatRegisterValueInput,
   handleInsuredValueChange, documentControls, bulkFinanceControl, isSavingAssetStatus, footerHost,
-  finishAssetStatusSection, onReturn, showReturnAction,
+  finishAssetStatusSection, onReturn, showReturnAction, ownerQuestions,
 }: Props & { section: Section }) {
   const [pageIndex, setPageIndex] = useState(0);
   const [includeTerms, setIncludeTerms] = useState(false);
@@ -169,8 +176,8 @@ function PaperworkEditor({
     pages.push({
       title: 'Finance',
       fields: <>
-        <ModalSelect className={ui.field} label="Finance status" buttonLabel="Finance status" value={draft.financeStatus}
-          options={QUICK_FINANCE_STATUS_OPTIONS} onChange={setAssetFinanceStatus} showDescriptions={false} usePortal />
+        <AssetChoiceCards confirmLabel="Save status" className={ui.field} label="Finance status" value={draft.financeStatus}
+          options={QUICK_FINANCE_STATUS_OPTIONS} onChange={setAssetFinanceStatus} />
         {date('financeBoughtWhen', 'Acquisition date')}
         {field('financeBoughtForExVat', 'Acquisition amount excluding VAT', { kind: 'amount' })}
       </>,
@@ -180,8 +187,8 @@ function PaperworkEditor({
       pages.push({
         title: 'Finance agreement',
         fields: <>
-          <ModalSelect className={ui.field} label="Finance type" buttonLabel="Finance type" value={draft.financeType}
-            options={FINANCE_TYPE_OPTIONS} onChange={setAssetFinanceType} placeholder="Select finance type" showDescriptions={false} usePortal />
+          <AssetChoiceCards confirmLabel="Save status" className={ui.field} label="Finance type" value={draft.financeType}
+            options={FINANCE_TYPE_OPTIONS} onChange={setAssetFinanceType} placeholder="Select finance type" />
           {field('financierName', 'Financier', { placeholder: 'Bank or finance house' })}
           {draft.financeStatus === 'yes' && field('financeCurrentOutstandingExVat', 'Outstanding balance excluding VAT', { kind: 'amount' })}
           {bulkFinanceControl}
@@ -215,8 +222,8 @@ function PaperworkEditor({
     pages.push({
       title: 'Insurance',
       fields: <>
-        <ModalSelect className={ui.field} label="Insurance status" buttonLabel="Insurance status" value={draft.insuranceStatus}
-          options={QUICK_INSURANCE_STATUS_OPTIONS} onChange={setAssetInsuranceStatus} showDescriptions={false} usePortal />
+        <AssetChoiceCards confirmLabel="Save status" className={ui.field} label="Insurance status" value={draft.insuranceStatus}
+          options={QUICK_INSURANCE_STATUS_OPTIONS} onChange={setAssetInsuranceStatus} />
         {showNotes && <>
           {field('insuredValueExVat', 'Insured amount excluding VAT', { kind: 'amount' })}
           {field('insuranceInsurerName', 'Insurer name')}
@@ -231,12 +238,12 @@ function PaperworkEditor({
       </>,
     });
   } else {
-    showNotes = draft.licenseStatus === 'yes';
+    showNotes = !['unknown','not_applicable'].includes(draft.licenseStatus);
     pages.push({
       title: 'Licence',
       fields: <>
-        <ModalSelect className={ui.field} label="Licence status" buttonLabel="Licence status" value={draft.licenseStatus}
-          options={QUICK_LICENSE_STATUS_OPTIONS} onChange={setAssetLicenseStatus} showDescriptions={false} usePortal />
+        <AssetChoiceCards confirmLabel="Save status" className={ui.field} label="Licence status" value={draft.licenseStatus}
+          options={QUICK_LICENSE_STATUS_OPTIONS} onChange={setAssetLicenseStatus} />
         {showNotes && <>
           {field('licenseRegistrationNumber', 'Registration number', { kind: 'registration', placeholder: 'Example: CAW 124120' })}
           {date('licenseRenewalDate', 'Renewal / expiry date')}
@@ -282,6 +289,9 @@ function PaperworkEditor({
       <div className={ui.editor}>
         <h4 ref={heading} tabIndex={-1} className={ui.heading}>{page.title}</h4>
         <fieldset className={ui.fields} disabled={isSavingAssetStatus} aria-label={page.title}>{page.fields}</fieldset>
+        {ownerQuestions && current === 0 && <button type="button" className={styles.secondaryButton} onClick={() => ownerQuestions(section)}>
+          {section === 'insurance' ? 'Listing and cover details' : section === 'finance' ? 'Acquisition, security and dates' : 'Licence type and renewal'}
+        </button>}
       </div>
       {footerHost ? createPortal(navigation, footerHost) : navigation}
     </>

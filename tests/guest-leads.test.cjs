@@ -9,6 +9,7 @@ function load(file,mocks={}){
  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  new Function('require','exports',code)(name=>{
   if(name in mocks)return mocks[name];
+  if(name==='./register-paperwork')return load('lib/register-paperwork.ts');
   if(name==='./access-email')return load('lib/access-email.ts',{'./email-brand':load('lib/email-brand.ts')});
   if(name==='./guest-enquiry-credits')return {guestEnquiryAccess:async()=>({access:'sign-in'})};
   if(name==='./external-share-permissions')return load('lib/external-share-permissions.ts');

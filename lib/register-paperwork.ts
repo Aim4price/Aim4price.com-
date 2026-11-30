@@ -1,0 +1,154 @@
+export const audiences = ['Owner', 'Dealer', 'Insurer', 'Financier', 'Accountant', 'Licence renewal partner'] as const;
+export type Audience = typeof audiences[number];
+export type PaperworkSection = 'accounting' | 'finance' | 'insurance' | 'license';
+
+type Field = {
+  key: string;
+  label: string;
+  type?: 'date' | 'money' | 'number';
+  options?: readonly string[];
+  when?: [string, string];
+};
+
+export const paperworkFields: Record<PaperworkSection, Field[][]> = {
+  accounting: [
+    [
+      {key:'acquisitionDate', label:'Acquisition date', type:'date'},
+      {key:'acquisitionCost', label:'Acquisition cost excl. VAT', type:'money'},
+      {key:'supplier', label:'Supplier'},
+      {key:'reference', label:'Accounting reference'},
+      {key:'assetClass', label:'Asset class'},
+      {key:'treatment', label:'Accounting treatment', options:['Fixed asset','Inventory','Expensed','Other','Needs review']},
+      {key:'vatBasis', label:'Purchase VAT basis', options:['Excluding VAT','Including VAT','No VAT','Unknown']},
+    ],
+    [
+      {key:'depreciates', label:'Does depreciation apply?', options:['Yes','No','Unknown'], when:['treatment','Fixed asset']},
+      {key:'available', label:'Available for use', type:'date', when:['depreciates','Yes']},
+      {key:'start', label:'Depreciation start date', type:'date', when:['depreciates','Yes']},
+      {key:'method', label:'Depreciation method', when:['depreciates','Yes']},
+      {key:'life', label:'Useful life in years', type:'number', when:['depreciates','Yes']},
+      {key:'residual', label:'Residual value', type:'money', when:['depreciates','Yes']},
+      {key:'fullyDepreciated', label:'Fully depreciated?', options:['Yes','No','Unknown'], when:['depreciates','Yes']},
+      {key:'inUse', label:'Still in use?', options:['Yes','No','Unknown']},
+    ],
+    [
+      {key:'note', label:'Accounting note'},
+      {key:'disposalDate', label:'Disposal date', type:'date'},
+      {key:'proceeds', label:'Disposal proceeds', type:'money'},
+      {key:'disposalReference', label:'Disposal reference'},
+    ],
+  ],
+  finance: [[
+    {key:'financierName',label:'Financier'},
+    {key:'financeReferenceNumber',label:'Agreement reference'},
+    {key:'financeCurrentOutstandingExVat',label:'Outstanding balance excl. VAT',type:'money'},
+    {key:'settled',label:'Confirmed settlement date',type:'date'},
+    {key:'released',label:'Security release date',type:'date'},
+    {key:'acquired', label:'Acquisition method', options:['Bought outright','Leased','Other','Unknown']},
+    {key:'pledged', label:'Pledged as security?', options:['Yes','No','Unknown']},
+    {key:'facility', label:'Facility reference'},
+    {key:'balanceDate', label:'Balance as at', type:'date'},
+    {key:'agreementEnd', label:'Agreement end date', type:'date'},
+    {key:'quote', label:'Settlement quote amount', type:'money'},
+    {key:'quoteExpiry', label:'Settlement quote expiry', type:'date'},
+  ]],
+  insurance: [[
+    {key:'insuranceStatus',label:'Insurance status',options:['Insured','Not insured','Unknown','Not applicable']},
+    {key:'insuredValueExVat',label:'Scheduled amount excluding VAT',type:'money'},
+    {key:'insuranceInsurerName',label:'Insurer name'},
+    {key:'insurancePolicyNumber',label:'Policy number'},
+    {key:'insuranceRenewalDate',label:'Policy renewal date',type:'date'},
+    {key:'listing', label:'How is it listed?', options:['Individually','Under a group','Unknown']},
+    {key:'group', label:'Group reference', when:['listing','Under a group']},
+    {key:'groupLimit',label:'Group insurance limit',type:'money',when:['listing','Under a group']},
+    {key:'section', label:'Policy section or schedule item'},
+    {key:'cover', label:'Confirmed cover type'},
+    {key:'requested', label:'Requested cover'},
+    {key:'basis', label:'Valuation basis'},
+    {key:'vatBasis', label:'Scheduled amount VAT basis', options:['Excluding VAT','Including VAT','No VAT','Unknown']},
+    {key:'excess', label:'Asset-specific excess'},
+  ]],
+  license: [[
+    {key:'licenseStatus',label:'Licence status',options:['Licensed','Expired','Unlicensed','Scrapped / deregistered','Not applicable','Unknown']},
+    {key:'licenseRegistrationNumber',label:'Registration number'},
+    {key:'licenseRenewalDate',label:'Expiry date',type:'date'},
+    {key:'type', label:'Licence type'},
+    {key:'renewalNote',label:'Renewal note'},
+    {key:'submitted', label:'Renewal submitted?', options:['Yes','No','Unknown']},
+    {key:'submissionDate', label:'Submission date', type:'date', when:['submitted','Yes']},
+  ]],
+};
+
+export type Answers = Record<string, string>;
+export const bookFields: Field[] = [
+  {key:'bookDate', label:'Reporting date', type:'date'},
+  {key:'carrying', label:'Carrying amount', type:'money'},
+  {key:'accumulated', label:'Accumulated depreciation', type:'money'},
+];
+
+export function visibleQuestion(field: Field, answers: Answers) {
+  if (!field.when) return true;
+  const [key, value] = field.when;
+  return answers[key] === value && (key !== 'depreciates' || answers.treatment === 'Fixed asset');
+}
+
+export function validateAnswers(section: PaperworkSection, input: unknown): Answers {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error('Invalid answers.');
+  const fields = [...paperworkFields[section].flat(), ...(section === 'accounting' ? bookFields : [])];
+  const result: Answers = {};
+  for (const [key, raw] of Object.entries(input)) {
+    const field = fields.find(item => item.key === key);
+    if (!field || typeof raw !== 'string' || raw.length > 2000) throw Error('Invalid paperwork field.');
+    const value = raw.trim();
+    if (value && field.options && !field.options.includes(value)) throw Error('Choose a valid '+field.label+'.');
+    if (value && field.type === 'date' && (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0,10) !== value)) throw Error('Enter a valid '+field.label+'.');
+    if (value && (field.type === 'money' || field.type === 'number') && !/^\d{1,12}(\.\d{1,2})?$/.test(value)) throw Error('Enter a valid '+field.label+'.');
+    result[key] = value;
+  }
+  if ((result.carrying || result.accumulated || result.bookDate) && (!result.bookDate || !result.carrying)) throw Error('Enter the reporting date and carrying amount together.');
+  return result;
+}
+
+export function accountAudience(type:string,subtype:string): Audience | null {
+  if (type === 'owner') return 'Owner';
+  if (type === 'licensing') return 'Licence renewal partner';
+  if (type === 'insurance') return 'Insurer';
+  if (type === 'finance') return subtype === 'accountant' ? 'Accountant' : 'Financier';
+  if (type === 'dealer' || type === 'business') {
+    const roles:Record<string,Audience> = {'accounting-services':'Accountant','finance-services':'Financier','insurance-services':'Insurer','licensing-services':'Licence renewal partner',
+      'machinery-dealer':'Dealer','motor-dealer':'Dealer','auctioneer':'Dealer','auction-house':'Dealer','maintenance-services':'Dealer','equipment-middleman':'Dealer','contributor':'Dealer'};
+    return roles[subtype] ?? null;
+  }
+  return null;
+}
+
+export const specialistActions: Partial<Record<Audience,Record<string,string>>> = {
+  Insurer:{cover:'Update insurance details',upload:'Upload insurance documents',history:'View insurance history'},
+  Financier:{agreement:'Update agreement details',balance:'Record balance or settlement quote',settle:'Record settlement or security release',upload:'Upload finance documents',history:'View finance history'},
+  Accountant:{classify:'Update acquisition and classification',books:'Update book figures',dispose:'Record disposal details',upload:'Upload accounting documents',history:'View accounting history'},
+  'Licence renewal partner':{licence:'Update licence details',renew:'Record a renewal',upload:'Upload licence documents',history:'View licence history'},
+};
+export function actionFields(section:PaperworkSection,action:string):string[] {
+  const fields=paperworkFields[section];
+  if(section==='accounting') {
+    if(action==='classify')return fields[0].map(f=>f.key);
+    if(action==='books')return [...fields[1],...bookFields].map(f=>f.key);
+    if(action==='dispose')return fields[2].map(f=>f.key);
+  }
+  if(section==='finance') {
+    if(action==='balance')return ['financeCurrentOutstandingExVat','balanceDate','quote','quoteExpiry'];
+    if(action==='settle')return ['settled','released'];
+    if(action==='agreement')return fields.flat().map(f=>f.key).filter(k=>!['financeCurrentOutstandingExVat','balanceDate','quote','quoteExpiry','settled','released'].includes(k));
+  }
+  if(section==='license') {
+    if(action==='renew')return ['submitted','submissionDate','renewalNote'];
+    if(action==='licence')return fields.flat().map(f=>f.key).filter(k=>!['submitted','submissionDate','renewalNote'].includes(k));
+  }
+  return section==='insurance' && action==='cover' ? fields.flat().map(f=>f.key).filter(key=>key!=='groupLimit') : [];
+}
+export function documentForAudience(audience:Audience,category:string,type:string|null) {
+  if(audience==='Owner' || audience==='Dealer')return true;
+  if(audience==='Accountant')return category==='tax-accounting'||type==='invoice-proof-of-purchase';
+  return category===({Insurer:'insurance',Financier:'finance','Licence renewal partner':'licence'} as const)[audience];
+}

@@ -73,7 +73,7 @@ export async function PATCH(request: NextRequest) {
         const { reports, documents, allReports, directUpdates, ...editable } = normalized || {};
         await ensureGuestLeadSchema();
         const result = await getDb().query(`UPDATE asset_share_links
-            SET lead_details=CASE WHEN $3::boolean THEN jsonb_set(
+            SET lead_details=CASE WHEN $3::boolean AND coalesce(lead_details->>'audience','Dealer') IN ('Owner','Dealer') THEN jsonb_set(
                 coalesce(lead_details, '{"accessMode":"owner-approval"}'::jsonb),
                 '{permissions}', coalesce(lead_details->'permissions','{}'::jsonb) || $4::jsonb) ELSE lead_details END,
                 password_hash=CASE WHEN $5::boolean THEN $6 ELSE password_hash END

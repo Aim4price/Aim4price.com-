@@ -42,6 +42,10 @@ import {loadLeaflet} from '../../lib/asset-location-map';
 import AssetUsageTypeDialog, { needsNoUsageReading, USAGE_TYPE_OPTIONS, type UsageTypeChoice } from '../../components/AssetUsageTypeDialog';
 import AssetLocationEditor from '../../components/AssetLocationEditor';
 import ModalSelect, {type ModalSelectOption} from '../../components/AssetModalSelect';
+import InternalRegisterShare from '../../components/InternalRegisterShare';
+import RegisterPaperworkDialog from '../../components/RegisterPaperworkDialog';
+import RegisterAudienceReport, {AudiencePicker} from '../../components/RegisterAudienceReport';
+import type { Audience, PaperworkSection } from '../../lib/register-paperwork';
 import AssetPaperworkFields, {type AssetStatusDraft} from '../../components/AssetPaperworkFields';
 import AssetActionIcon from '../../components/asset-register/AssetActionIcon';
 import LeadActionDialog from '../../components/leads/LeadActionDialog';
@@ -110,7 +114,7 @@ import AssetGroupManagerModal, {
   type AssetGroupReportKind,
 } from '../../components/asset-register/AssetGroupManagerModal';
 import groupModalStyles from '../../components/asset-register/AssetGroupManagerModal.module.css';
-import InsideShareDialog from '../../components/asset-register/InsideShareDialog';
+
 import BusinessListingInvite from '../../components/business-network/BusinessListingInvite';
 import ShareDestinationDialog from '../../components/asset-register/ShareDestinationDialog';
 import AssetExternalShare, {
@@ -424,7 +428,7 @@ const PROJECTION_CONDITION_OPTIONS = conditionOptions.map((option) => ({
 type UsageMetric = 'hours' | 'km';
 type AssetDraftUsageMetric = UsageTypeChoice;
 type ProjectionUsageMetric = UsageMetric | 'percent';
-type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable';
+type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered';
 type FinanceStatusChoice = AssetStatusChoice | 'paid';
 type InsuranceUseContext = 'business' | 'home' | 'mixed';
 type InsuranceMobility = 'premises' | 'portable' | 'moves_between_locations' | 'fixed';
@@ -3402,6 +3406,8 @@ function readLicenseStatusChoice(asset: RegisterAsset): AssetStatusChoice {
 
   const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
 
+  const saved = specs.licenseStatus ?? specs.license_status;
+  if (saved === 'expired' || saved === 'deregistered') return saved;
   return normalizeAssetStatusChoice(
     specs.licenseStatus ??
       specs.license_status ??
@@ -3545,13 +3551,15 @@ function buildAssetStatusDraftFromAsset(asset: RegisterAsset): AssetStatusDraft 
     insuranceRenewalDate: insuranceStatus === 'yes' ? readSpecsText(asset, ['insuranceRenewalDate', 'insurance_renewal_date']) : '',
     insuranceNote: insuranceStatus === 'yes' ? readInsuranceNote(asset) : '',
     licenseStatus,
-    licenseRegistrationNumber: licenseStatus === 'yes' ? readLicenseRegistrationNumber(asset) : '',
-    licenseRenewalDate: licenseStatus === 'yes' ? readSpecsText(asset, ['licenseRenewalDate', 'license_renewal_date', 'licenceRenewalDate', 'licence_renewal_date']) : '',
-    licenseNote: licenseStatus === 'yes' ? readLicenseNote(asset) : '',
+    licenseRegistrationNumber: readLicenseRegistrationNumber(asset),
+    licenseRenewalDate: readSpecsText(asset, ['licenseRenewalDate', 'license_renewal_date', 'licenceRenewalDate', 'licence_renewal_date']),
+    licenseNote: readLicenseNote(asset),
   };
 }
 
 function statusChoiceSentenceLabel(value: AssetStatusChoice, labels: { yes: string; no: string; unknown: string; notApplicable: string }): string {
+  if (value === 'expired') return 'Expired';
+  if (value === 'deregistered') return 'Scrapped / deregistered';
   if (value === 'yes') return labels.yes;
   if (value === 'no') return labels.no;
   if (value === 'not_applicable') return labels.notApplicable;
@@ -3631,7 +3639,7 @@ function buildStatusSpecsFragment(draft: AssetStatusDraft, licenseApplicable: bo
   const insuranceStatus = draft.insuranceStatus;
   const licenseStatus: AssetStatusChoice = licenseApplicable ? draft.licenseStatus : 'not_applicable';
   const insuredValueExVat = insuranceStatus === 'yes' ? optionalMoneyForStatusPayload(draft.insuredValueExVat) : null;
-  const licenseRegistrationNumber = licenseStatus === 'yes' ? normalizeLicenseRegistrationText(draft.licenseRegistrationNumber) : '';
+  const licenseRegistrationNumber = normalizeLicenseRegistrationText(draft.licenseRegistrationNumber);
   const financeCurrentOutstandingExVat = financeStatus === 'yes' ? optionalMoneyForStatusPayload(draft.financeCurrentOutstandingExVat) : null;
   const financeBoughtForExVat = optionalMoneyForStatusPayload(draft.financeBoughtForExVat);
   const financeOriginalAmountExVat = hasFinanceHistory ? optionalMoneyForStatusPayload(draft.financeOriginalAmountExVat) : null;
@@ -3707,14 +3715,16 @@ function buildStatusSpecsFragment(draft: AssetStatusDraft, licenseApplicable: bo
     registration_number: licenseRegistrationNumber,
     numberPlate: licenseRegistrationNumber,
     number_plate: licenseRegistrationNumber,
-    licenseRenewalDate: licenseStatus === 'yes' ? statusOptionalText(draft.licenseRenewalDate) : '',
-    license_renewal_date: licenseStatus === 'yes' ? statusOptionalText(draft.licenseRenewalDate) : '',
-    licenseNote: licenseStatus === 'yes' ? statusOptionalText(draft.licenseNote) : '',
-    license_note: licenseStatus === 'yes' ? statusOptionalText(draft.licenseNote) : '',
+    licenseRenewalDate: statusOptionalText(draft.licenseRenewalDate),
+    license_renewal_date: statusOptionalText(draft.licenseRenewalDate),
+    licenseNote: statusOptionalText(draft.licenseNote),
+    license_note: statusOptionalText(draft.licenseNote),
   };
 }
 
 function statusChoiceLabel(value: AssetStatusChoice): string {
+  if(value==='expired')return 'Expired';
+  if(value==='deregistered')return 'Scrapped / deregistered';
   if (value === 'yes') return 'Yes';
   if (value === 'no') return 'No';
   if (value === 'not_applicable') return 'N/A';
@@ -3728,9 +3738,11 @@ function statusChoiceReportLabel(value: FinanceStatusChoice): string {
 }
 
 function renderAssetStatusMark(value: FinanceStatusChoice) {
-  const status = value === 'paid' ? 'paid' : normalizeAssetStatusChoice(value);
+  const status = value === 'paid' || value === 'expired' || value === 'deregistered' ? value : normalizeAssetStatusChoice(value);
   const config = {
     yes: { label: '✓', className: styles.statusMarkYes, title: 'Yes' },
+    expired: {label:'!',className:styles.statusMarkNo,title:'Expired'},
+    deregistered: {label:'×',className:styles.statusMarkNo,title:'Scrapped / deregistered'},
     paid: { label: '✓', className: styles.statusMarkYes, title: 'Paid off' },
     no: { label: '×', className: styles.statusMarkNo, title: 'No' },
     unknown: { label: '?', className: styles.statusMarkUnknown, title: 'Not sure' },
@@ -4846,7 +4858,7 @@ function buildDraftFromAsset(asset: RegisterAsset): AssetDraft {
     financeStatus,
     insuranceStatus,
     licenseStatus,
-    licenseRegistrationNumber: licenseStatus === 'yes' ? readLicenseRegistrationNumber(asset) : '',
+    licenseRegistrationNumber: readLicenseRegistrationNumber(asset),
     financeNote: ['yes', 'paid'].includes(financeStatus) ? asset.financeNote : '',
     insuranceNote: insuranceStatus === 'yes' ? insuranceNote : '',
     photos: normalizePhotos(asset.photos),
@@ -6388,6 +6400,8 @@ export default function AssetRegisterClient({
   const [assetStatusDraft, setAssetStatusDraft] = useState<AssetStatusDraft>(initialAssetStatusDraft);
   const [assetDetailFocusTarget, setAssetDetailFocusTarget] = useState<AssetDetailEditTarget | null>(null);
   const [assetStatusEditView, setAssetStatusEditView] = useState<AssetStatusEditView>('hub');
+  const [reportRequest,setReportRequest] = useState<{mode:'summary'|'download';audience?:Audience} | null>(null);
+  const [ownerPaperwork, setOwnerPaperwork] = useState<PaperworkSection | null>(null);
   const [paperworkFooter, setPaperworkFooter] = useState<HTMLDivElement | null>(null);
   const [assetStatusQuickOrigin, setAssetStatusQuickOrigin] = useState<AssetStatusQuickOrigin>(null);
   const [assetStatusAdvancedOpen, setAssetStatusAdvancedOpen] = useState(false);
@@ -7762,7 +7776,7 @@ export default function AssetRegisterClient({
     [quoteAsset],
   );
   const selectedQuoteOption = useMemo(() => quoteOptionForLeadType(selectedQuoteLeadType), [selectedQuoteLeadType]);
-  const directoryInvitationAssetIds = assetShareDestination === 'link' && isRegisterShareModalOpen
+  const directoryInvitationAssetIds = (assetShareDestination === 'link' || assetShareDestination === 'inside') && isRegisterShareModalOpen
     ? activeShareAssets.map(asset => asset.id)
     : isFullRegisterQuoteLead
     ? selectedQuoteOption?.leadType === 'replacement_quote' || selectedQuoteOption?.leadType === 'license_renewal'
@@ -9110,151 +9124,6 @@ export default function AssetRegisterClient({
     );
   }, [assetGroupMemberships, assets]);
 
-  const registerBasicSummary = useMemo(
-    () => buildRegisterBasicSummary(assets, assetGroups),
-    [assetGroups, assets],
-  );
-
-  const registerSummarySections = useMemo<RegisterSummaryDisplaySection[]>(
-    () => {
-      const moneyPair = (valueExVat: number) => ({
-        valueExVat: money(valueExVat),
-        valueInclVat: money(summaryValueInclVat(valueExVat)),
-      });
-
-      return [
-        {
-          id: 'values',
-          tabLabel: 'Values',
-          title: 'Register values',
-          description: 'Key asset values, excluding and including VAT.',
-          rows: [
-            {
-              label: 'Total assets',
-              count: registerBasicSummary.totalAssets.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.currentValueExVat),
-            },
-            {
-              label: 'Replacement value',
-              count: registerBasicSummary.replacementPricedAssets.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.replacementValueExVat),
-            },
-            {
-              label: 'Insured value',
-              count: registerBasicSummary.assetsInsured.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.insuredAssetsValueExVat),
-            },
-            {
-              label: 'Financed value',
-              count: registerBasicSummary.assetsFinanced.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.financedValueExVat),
-            },
-          ],
-        },
-        {
-          id: 'status',
-          tabLabel: 'Status',
-          title: 'Status',
-          description: 'Insurance, licence and finance coverage.',
-          rows: [
-            {
-              label: 'Assets insured',
-              count: registerBasicSummary.assetsInsured.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.insuredAssetsValueExVat),
-            },
-            {
-              label: 'Assets licensed',
-              count: registerBasicSummary.assetsLicensed.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.licensedValueExVat),
-            },
-            {
-              label: 'Assets financed',
-              count: registerBasicSummary.assetsFinanced.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.financedValueExVat),
-            },
-          ],
-        },
-        {
-          id: 'valuation',
-          tabLabel: 'Valuation',
-          title: 'Valuation source',
-          description: 'Aim4price and manually added assets.',
-          rows: [
-            {
-              label: 'Aim4price assets',
-              count: registerBasicSummary.aim4priceAssets.count.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.aim4priceAssets.valueExVat),
-            },
-            {
-              label: 'Manual assets',
-              count: registerBasicSummary.manualAssets.count.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.manualAssets.valueExVat),
-            },
-          ],
-        },
-        {
-          id: 'asset-types',
-          tabLabel: 'Asset types',
-          title: 'Asset types',
-          description: 'Values grouped by asset type.',
-          rows: [
-            {
-              label: 'Property',
-              count: registerBasicSummary.assetTypes.property.count.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.assetTypes.property.valueExVat),
-            },
-            {
-              label: 'Equipment',
-              count: registerBasicSummary.assetTypes.equipment.count.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.assetTypes.equipment.valueExVat),
-            },
-            {
-              label: 'Tools',
-              count: registerBasicSummary.assetTypes.tools.count.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.assetTypes.tools.valueExVat),
-            },
-            {
-              label: 'Stock',
-              count: registerBasicSummary.assetTypes.stock.count.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.assetTypes.stock.valueExVat),
-            },
-            {
-              label: 'Vehicles',
-              count: registerBasicSummary.assetTypes.vehicles.count.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.assetTypes.vehicles.valueExVat),
-            },
-            {
-              label: 'Boats',
-              count: registerBasicSummary.assetTypes.boat.count.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.assetTypes.boat.valueExVat),
-            },
-            {
-              label: 'Other',
-              count: registerBasicSummary.assetTypes.other.count.toLocaleString('en-ZA'),
-              ...moneyPair(registerBasicSummary.assetTypes.other.valueExVat),
-            },
-          ],
-        },
-        {
-          id: 'supporting',
-          tabLabel: 'Supporting',
-          title: 'Supporting information',
-          description: 'Saved maps, photos and documents.',
-          rows: [
-            { label: 'Assets mapped', count: registerBasicSummary.assetsMapped.toLocaleString('en-ZA') },
-            { label: 'Assets with photos', count: registerBasicSummary.assetsWithPhotos.toLocaleString('en-ZA') },
-            { label: 'Assets with documents', count: registerBasicSummary.assetsWithDocuments.toLocaleString('en-ZA') },
-          ],
-          hasValueColumn: false,
-        },
-      ];
-    },
-    [registerBasicSummary],
-  );
-
-  const activeRegisterSummarySection =
-    registerSummarySections[activeSummarySectionIndex] ?? registerSummarySections[0]!;
-
   useEffect(() => {
     if (!isSummaryModalOpen) {
       return undefined;
@@ -9426,7 +9295,7 @@ export default function AssetRegisterClient({
     }
 
     if (currentAssetAutosaveSignature === assetAutosaveBaselineRef.current) {
-      if (assetAutosaveState === 'pending') setAssetAutosaveState('saved');
+      if (assetAutosaveState === 'pending') setAssetAutosaveState('idle');
       return;
     }
 
@@ -9535,6 +9404,151 @@ export default function AssetRegisterClient({
   const filteredAssets = useMemo(() => {
     return sortAssetsByRegisterPriority(assetFilters.reduce((matches, filter) => filterAssetsByRegisterFilter(matches, filter), searchMatchedAssets), assetSort);
   }, [assetFilters, assetSort, searchMatchedAssets]);
+  const registerBasicSummary = useMemo(
+    () => buildRegisterBasicSummary(filteredAssets, projectAssetGroupsToAssets(assetGroups,filteredAssets)),
+    [assetGroups, filteredAssets],
+  );
+
+  const registerSummarySections = useMemo<RegisterSummaryDisplaySection[]>(
+    () => {
+      const moneyPair = (valueExVat: number) => ({
+        valueExVat: money(valueExVat),
+        valueInclVat: money(summaryValueInclVat(valueExVat)),
+      });
+
+      return [
+        {
+          id: 'values',
+          tabLabel: 'Values',
+          title: 'Register values',
+          description: 'Key asset values, excluding and including VAT.',
+          rows: [
+            {
+              label: 'Total assets',
+              count: registerBasicSummary.totalAssets.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.currentValueExVat),
+            },
+            {
+              label: 'Replacement value',
+              count: registerBasicSummary.replacementPricedAssets.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.replacementValueExVat),
+            },
+            {
+              label: 'Insured value',
+              count: registerBasicSummary.assetsInsured.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.insuredAssetsValueExVat),
+            },
+            {
+              label: 'Financed value',
+              count: registerBasicSummary.assetsFinanced.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.financedValueExVat),
+            },
+          ],
+        },
+        {
+          id: 'status',
+          tabLabel: 'Status',
+          title: 'Status',
+          description: 'Insurance, licence and finance coverage.',
+          rows: [
+            {
+              label: 'Assets insured',
+              count: registerBasicSummary.assetsInsured.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.insuredAssetsValueExVat),
+            },
+            {
+              label: 'Assets licensed',
+              count: registerBasicSummary.assetsLicensed.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.licensedValueExVat),
+            },
+            {
+              label: 'Assets financed',
+              count: registerBasicSummary.assetsFinanced.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.financedValueExVat),
+            },
+          ],
+        },
+        {
+          id: 'valuation',
+          tabLabel: 'Valuation',
+          title: 'Valuation source',
+          description: 'Aim4price and manually added assets.',
+          rows: [
+            {
+              label: 'Aim4price assets',
+              count: registerBasicSummary.aim4priceAssets.count.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.aim4priceAssets.valueExVat),
+            },
+            {
+              label: 'Manual assets',
+              count: registerBasicSummary.manualAssets.count.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.manualAssets.valueExVat),
+            },
+          ],
+        },
+        {
+          id: 'asset-types',
+          tabLabel: 'Asset types',
+          title: 'Asset types',
+          description: 'Values grouped by asset type.',
+          rows: [
+            {
+              label: 'Property',
+              count: registerBasicSummary.assetTypes.property.count.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.assetTypes.property.valueExVat),
+            },
+            {
+              label: 'Equipment',
+              count: registerBasicSummary.assetTypes.equipment.count.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.assetTypes.equipment.valueExVat),
+            },
+            {
+              label: 'Tools',
+              count: registerBasicSummary.assetTypes.tools.count.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.assetTypes.tools.valueExVat),
+            },
+            {
+              label: 'Stock',
+              count: registerBasicSummary.assetTypes.stock.count.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.assetTypes.stock.valueExVat),
+            },
+            {
+              label: 'Vehicles',
+              count: registerBasicSummary.assetTypes.vehicles.count.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.assetTypes.vehicles.valueExVat),
+            },
+            {
+              label: 'Boats',
+              count: registerBasicSummary.assetTypes.boat.count.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.assetTypes.boat.valueExVat),
+            },
+            {
+              label: 'Other',
+              count: registerBasicSummary.assetTypes.other.count.toLocaleString('en-ZA'),
+              ...moneyPair(registerBasicSummary.assetTypes.other.valueExVat),
+            },
+          ],
+        },
+        {
+          id: 'supporting',
+          tabLabel: 'Supporting',
+          title: 'Supporting information',
+          description: 'Saved maps, photos and documents.',
+          rows: [
+            { label: 'Assets mapped', count: registerBasicSummary.assetsMapped.toLocaleString('en-ZA') },
+            { label: 'Assets with photos', count: registerBasicSummary.assetsWithPhotos.toLocaleString('en-ZA') },
+            { label: 'Assets with documents', count: registerBasicSummary.assetsWithDocuments.toLocaleString('en-ZA') },
+          ],
+          hasValueColumn: false,
+        },
+      ];
+    },
+    [registerBasicSummary],
+  );
+
+  const activeRegisterSummarySection =
+    registerSummarySections[activeSummarySectionIndex] ?? registerSummarySections[0]!;
+
   const groupedFilteredAssets = useMemo(
     () => individualView ? filteredAssets : orderAssetsByGroups(filteredAssets, displayAssetGroups),
     [displayAssetGroups, filteredAssets, individualView],
@@ -9746,6 +9760,7 @@ export default function AssetRegisterClient({
   }, [assetGroupMemberships, assets, individualView, isShowingAllAssets, numericPageSize, standalonePaginationEntries]);
 
   function resetEditor() {
+    setOwnerPaperwork(null);
     setEditorPhotoUrl(null);
     setAssetDetailsPage('identity');
     if (assetAutosaveTimerRef.current) {
@@ -10738,7 +10753,7 @@ export default function AssetRegisterClient({
       insuranceNote: insuranceStatus === 'yes' ? nextStatusDraft.insuranceNote : '',
       licenseStatus,
       isLicensed: licenseStatus === 'yes',
-      licenseRegistrationNumber: licenseStatus === 'yes' ? normalizeLicenseRegistrationText(nextStatusDraft.licenseRegistrationNumber) : '',
+      licenseRegistrationNumber: normalizeLicenseRegistrationText(nextStatusDraft.licenseRegistrationNumber),
     };
   }
 
@@ -10752,23 +10767,7 @@ export default function AssetRegisterClient({
 
   function setAssetFinanceStatus(nextStatus: FinanceStatusChoice) {
     const keepFinanceHistory = nextStatus === 'yes' || nextStatus === 'paid';
-    setAssetStatusDraftWithSync((current) => ({
-      ...current,
-      financeStatus: nextStatus,
-      financeType: keepFinanceHistory ? current.financeType : '',
-      financeCurrentOutstandingExVat: nextStatus === 'yes' ? current.financeCurrentOutstandingExVat : '',
-      financierName: keepFinanceHistory ? current.financierName : '',
-      financeNote: keepFinanceHistory ? current.financeNote : '',
-      financeBoughtWhen: current.financeBoughtWhen,
-      financeBoughtForExVat: current.financeBoughtForExVat,
-      financeOriginalAmountExVat: keepFinanceHistory ? current.financeOriginalAmountExVat : '',
-      financeMonthlyPaymentExVat: keepFinanceHistory ? current.financeMonthlyPaymentExVat : '',
-      financeInterestRatePercent: keepFinanceHistory ? current.financeInterestRatePercent : '',
-      financeTermMonths: keepFinanceHistory ? current.financeTermMonths : '',
-      financeBalloonPaymentExVat: keepFinanceHistory ? current.financeBalloonPaymentExVat : '',
-      financeSettlementDate: keepFinanceHistory ? current.financeSettlementDate : '',
-      financeReferenceNumber: keepFinanceHistory ? current.financeReferenceNumber : '',
-    }));
+    setAssetStatusDraftWithSync(current=>({...current,financeStatus:nextStatus}));
     if (!keepFinanceHistory) {
       setBulkFinanceAssetIds(editingAsset ? [editingAsset.id] : []);
       setBulkFinanceAssetPickerOpen(false);
@@ -10793,15 +10792,7 @@ export default function AssetRegisterClient({
   }
 
   function setAssetInsuranceStatus(nextStatus: AssetStatusChoice) {
-    setAssetStatusDraftWithSync((current) => ({
-      ...current,
-      insuranceStatus: nextStatus,
-      insuredValueExVat: nextStatus === 'yes' ? current.insuredValueExVat : '',
-      insuranceInsurerName: nextStatus === 'yes' ? current.insuranceInsurerName : '',
-      insurancePolicyNumber: nextStatus === 'yes' ? current.insurancePolicyNumber : '',
-      insuranceRenewalDate: nextStatus === 'yes' ? current.insuranceRenewalDate : '',
-      insuranceNote: nextStatus === 'yes' ? current.insuranceNote : '',
-    }));
+    setAssetStatusDraftWithSync(current=>({...current,insuranceStatus:nextStatus}));
   }
 
   function handleInsuredValueChange(value: string) {
@@ -10818,14 +10809,7 @@ export default function AssetRegisterClient({
 
   function setAssetLicenseStatus(nextStatus: AssetStatusChoice) {
     const licenseApplicable = assetKindSupportsLicensing(assetFormKind);
-    setAssetStatusDraftWithSync((current) => ({
-      ...current,
-      licenseStatus: licenseApplicable ? nextStatus : 'not_applicable',
-      licenseRegistrationNumber:
-        licenseApplicable && nextStatus === 'yes' ? normalizeLicenseRegistrationText(current.licenseRegistrationNumber) : '',
-      licenseRenewalDate: licenseApplicable && nextStatus === 'yes' ? current.licenseRenewalDate : '',
-      licenseNote: licenseApplicable && nextStatus === 'yes' ? current.licenseNote : '',
-    }));
+    setAssetStatusDraftWithSync(current=>({...current,licenseStatus:licenseApplicable ? nextStatus : 'not_applicable'}));
   }
 
   function updateAssetStatusDraftField<K extends keyof AssetStatusDraft>(field: K, value: AssetStatusDraft[K]) {
@@ -11024,9 +11008,9 @@ export default function AssetRegisterClient({
       section,
       licenseStatus: licenseApplicable ? draft.licenseStatus : 'not_applicable',
       licenseRegistrationNumber:
-        licenseApplicable && draft.licenseStatus === 'yes' ? normalizeLicenseRegistrationText(draft.licenseRegistrationNumber) : '',
-      licenseRenewalDate: licenseApplicable && draft.licenseStatus === 'yes' ? statusOptionalText(draft.licenseRenewalDate) : '',
-      licenseNote: licenseApplicable && draft.licenseStatus === 'yes' ? statusOptionalText(draft.licenseNote) : '',
+        licenseApplicable ? normalizeLicenseRegistrationText(draft.licenseRegistrationNumber) : '',
+      licenseRenewalDate: statusOptionalText(draft.licenseRenewalDate),
+      licenseNote: statusOptionalText(draft.licenseNote),
       specsJson: statusSpecsJson,
     };
   }
@@ -14993,8 +14977,8 @@ export default function AssetRegisterClient({
   }
 
   function openSummaryModal() {
-    if (desktopAccess) return;
     setActiveSummarySectionIndex(0);
+    if (desktopAccess) return;
     setIsSummaryModalOpen(true);
   }
 
@@ -15070,6 +15054,7 @@ export default function AssetRegisterClient({
     setIsExporting(true);
 
     try {
+      if (!desktopAccess && !filteredAssets.length) throw Error('No assets match these filters.');
       const ownerSummaryUrl = buildAssetRegisterSummaryExportUrl(
         activeRegister?.id || activeRegisterId,
         'html',
@@ -15078,7 +15063,7 @@ export default function AssetRegisterClient({
       const summaryParams = new URLSearchParams(ownerSummaryUrl.split('?')[1]);
       const url = desktopAccess
         ? `/api/team-workspaces/${encodeURIComponent(desktopAccess.membership)}/export?${summaryParams}`
-        : ownerSummaryUrl;
+        : ownerSummaryUrl + (filteredAssets.length !== assets.length ? '&assetIds='+filteredAssets.map(asset=>asset.id).join(',') : '');
       const didOpen = openCanonicalReportUrl(url);
 
       if (!didOpen) {
@@ -15212,7 +15197,7 @@ export default function AssetRegisterClient({
     }
     const isCustomAssetSelection = Boolean(overrideAssets);
     const reportOption = overrideReportDetails ? { value: reportKind, ...overrideReportDetails } : getPdfReportOption(reportKind);
-    const reportAssets = overrideAssets ?? filterAssetsByPdfReportKind(assets, reportKind);
+    const reportAssets = overrideAssets ?? filterAssetsByPdfReportKind(filteredAssets, reportKind);
 
     if (!reportAssets.length) {
       throw new Error(`No assets match the ${reportOption.label.toLowerCase()} report.`);
@@ -15428,11 +15413,12 @@ export default function AssetRegisterClient({
   }
 
   async function handleExportXlsx(options: { entityName?: string; groupId?: string } = {}) {
+    if (!filteredAssets.length) throw Error('No assets match these filters.');
     const reportUrl = buildAssetRegisterExportUrl(
       activeRegister?.id || activeRegisterId,
       options.entityName ?? exportEntityName,
       assetRegisters.map((register) => register.id),
-      options.groupId,
+      options.groupId, 'xlsx', filteredAssets.length !== assets.length ? filteredAssets.map(asset=>asset.id) : [],
     );
 
     if (externalShareReportScope === 'register') {
@@ -15979,7 +15965,7 @@ export default function AssetRegisterClient({
         ? 'Saving...'
         : assetAutosaveState === 'error'
           ? 'Check fields'
-          : 'Saved automatically';
+          : assetAutosaveState === 'saved' ? 'Saved automatically' : '';
   const isAssetAutosaveBusy = Boolean(editingAsset) && (assetAutosaveState === 'pending' || assetAutosaveState === 'saving');
   const isAssetStatusFocusedView = manualAssetStep === 3 && assetStatusEditView !== 'hub';
   const isPagedAssetForm = isPagedAssetDetails || (!showAssetUpdateMenu && isAssetStatusFocusedView);
@@ -16187,7 +16173,7 @@ export default function AssetRegisterClient({
                 ref={summaryTriggerRef}
                 type="button"
                 className={`${styles.secondaryButton} ${styles.summaryTriggerButton} ${styles.headerOptionsButton}`}
-                onClick={desktopAccess ? handleDownloadRegisterSummary : openSummaryModal}
+                onClick={desktopAccess ? handleDownloadRegisterSummary : () => setReportRequest({mode:'summary'})}
                 data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportAssets ? "true" : undefined}
                 disabled={isLoading || isExporting || Boolean(desktopAccess && !desktopAccess.data.permissions.exportAssets)}
                 data-tooltip={desktopAccess ? "Get a quick overview of your permitted assets." : "Get a quick overview of the assets in this register."}
@@ -16226,7 +16212,7 @@ export default function AssetRegisterClient({
               <button
                 type="button"
                 className={`${styles.secondaryButton} ${styles.headerDownloadButton}`}
-                onClick={openExportModal}
+                onClick={desktopAccess ? openExportModal : () => setReportRequest({mode:'download'})}
                 data-tooltip="Download all or selected assets as Excel or PDF."
                 data-tooltip-style="description"
                 data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportAssets ? "true" : undefined} disabled={!assets.length || isLoading || isExporting || Boolean(desktopAccess && !desktopAccess.data.permissions.exportAssets)}
@@ -17194,7 +17180,7 @@ export default function AssetRegisterClient({
                               const manualAssetNote = getManualAssetNote(asset.note);
                               const licenseStatus = readLicenseStatusChoice(asset);
                               const rules = assetFieldRules(asset.kind, asset.specsJson);
-                              const registrationNumber = asset.kind !== 'property' && licenseStatus === 'yes' ? readLicenseRegistrationNumber(asset) : '';
+                              const registrationNumber = asset.kind !== 'property' && readLicenseRegistrationNumber(asset);
                               const mappedStatus: AssetStatusChoice = hasAssetMapCoordinates(asset) ? 'yes' : 'no';
                               const renderAssetDetailRow = (
                                 target: AssetDetailEditTarget,
@@ -17984,22 +17970,11 @@ export default function AssetRegisterClient({
           onOutside={() => { directoryShareReturnRef.current = null; setExternalBusinessRecipient(null); setDirectoryShareAssetIds(null); setAssetShareDestination('outside'); }}
         />
       ) : isRegisterShareModalOpen && assetShareDestination === 'inside' ? (
-        <InsideShareDialog
-          titleId="asset-register-share-title"
-          subject={activeShareName}
-          disabled={isExporting || isSendingQuoteLead}
-          onClose={backFromShareModal}
-          options={[
-            { id: 'finance', title: 'Finance & accounting', description: 'Accountant, financier or bank' },
-            { id: 'insurance', title: 'Insurance', description: 'Insurer or broker' },
-            { id: 'replacement_quote', title: 'Dealer', description: isAssetGroupShare ? 'Share grouped assets' : 'Choose assets to share' },
-            { id: 'license_renewal', title: 'Licence renewal', description: 'Renewal date required' },
-          ].map(option => ({ ...option,
-            icon: renderQuoteOptionIcon(option.id as AssetLeadType, styles.buttonIcon),
-            onSelect: () => openFullRegisterQuotePartnerPicker(option.id as AssetLeadType),
-          }))}
-        />
-      ) : isRegisterShareModalOpen && assetShareDestination === 'link' ? (
+        <InternalRegisterShare assetIds={directoryInvitationAssetIds} onDismiss={backFromShareModal}
+          umbrellaId={isAssetGroupShare ? assetGroupShareTarget?.id : undefined}
+          reportAssets={assets.filter(asset=>directoryInvitationAssetIds.includes(asset.id))}
+          reportUmbrellaName={directoryReportGroup?.name}/>
+      ) : isRegisterShareModalOpen && assetShareDestination === 'link'  ? (
         <BusinessListingInvite sendLink onDismiss={backFromShareModal}
           assetIds={directoryInvitationAssetIds}
           umbrellaId={isAssetGroupShare ? assetGroupShareTarget?.id : undefined}
@@ -18260,6 +18235,24 @@ export default function AssetRegisterClient({
         </div>
       ) : null}
 
+      {reportRequest && (reportRequest.audience ? <RegisterAudienceReport mode={reportRequest.mode}
+        audience={reportRequest.audience} ids={filteredAssets.map(asset=>asset.id)} onClose={()=>setReportRequest(null)}/> :
+        <AudiencePicker title="Who is this report for?" onClose={()=>setReportRequest(null)} onSelect={audience=>{
+          if (audience === 'Owner') {setReportRequest(null);if (reportRequest.mode === 'summary') openSummaryModal(); else openExportModal();}
+          else setReportRequest({...reportRequest,audience});
+        }}/>)}
+      {ownerPaperwork && editingAsset && isAssetModalOpen && !desktopAccess && <RegisterPaperworkDialog
+        key={editingAsset.id+ownerPaperwork} section={ownerPaperwork} asset={editingAsset}
+        onClose={() => setOwnerPaperwork(null)}
+        onSaved={item => {
+          if(item){const next={...editingAsset,...item};syncSettingsUpdatedAsset(next);const draft=buildDraftFromAsset(next);const status=buildAssetStatusDraftFromAsset(next);
+            assetAutosaveBaselineRef.current=buildAssetAutosaveSignature(draft,status);setAssetDraft(draft);setAssetStatusDraft(status);}
+          setOwnerPaperwork(null);setNotice({tone:'success',message:'Paperwork saved.'});
+        }}
+        documents={<label className={styles.filePickerButton}>Add accounting documents
+          <input type="file" multiple className={styles.fileInput} onChange={event => handleDocumentFilesSelected(event,'accounting')} disabled={isUploadingDocuments || manualDraftDocumentCount >= MAX_DOCUMENTS} />
+        </label>}
+      />}
       {assetFlow.feedback}
       {isAddAssetDestinationModalOpen ? (
         <AddAssetRegisterPicker
@@ -19023,6 +19016,7 @@ export default function AssetRegisterClient({
 
                 {manualAssetStep === 3 ? (
                   <AssetPaperworkFields
+                    ownerQuestions={editingAsset && !desktopAccess && !isAssetAutosaveBusy && assetAutosaveState!=='error' ? setOwnerPaperwork : undefined}
                     footerHost={paperworkFooter}
                     showReturnAction={Boolean(editingAsset) && assetStatusQuickOrigin !== 'detail-card'}
                     assetStatusDraft={assetStatusDraft}
@@ -19633,22 +19627,11 @@ export default function AssetRegisterClient({
           onOutside={() => { directoryShareReturnRef.current = null; setExternalBusinessRecipient(null); setDirectoryShareAssetIds(null); setAssetShareDestination('outside'); }}
         />
       ) : isQuoteModalOpen && !selectedQuoteOption && assetShareDestination === 'inside' ? (
-        <InsideShareDialog
-          titleId="asset-quote-title"
-          subject={quoteAsset?.title || 'Asset'}
-          disabled={isSendingQuoteLead}
-          onClose={backFromShareModal}
-          options={availableAssetQuoteOptions.map(option => ({
-            id: option.leadType,
-            title: option.title,
-            description: option.leadType === 'finance' ? 'Accountant, financier or bank'
-              : option.leadType === 'insurance' ? 'Insurer or broker'
-                : option.leadType === 'license_renewal' ? 'Renewal date required' : 'Share with a dealer',
-            icon: renderQuoteOptionIcon(option.leadType, styles.buttonIcon),
-            onSelect: () => openQuotePartnerPicker(option.leadType),
-          }))}
-        />
-      ) : isQuoteModalOpen && !selectedQuoteOption && assetShareDestination === 'link' ? (
+        <InternalRegisterShare assetIds={directoryInvitationAssetIds} onDismiss={backFromShareModal}
+          umbrellaId={isAssetGroupShare ? assetGroupShareTarget?.id : undefined}
+          reportAssets={assets.filter(asset=>directoryInvitationAssetIds.includes(asset.id))}
+          reportUmbrellaName={directoryReportGroup?.name}/>
+      ) : isQuoteModalOpen && !selectedQuoteOption && assetShareDestination === 'link'  ? (
         <BusinessListingInvite sendLink onDismiss={backFromShareModal}
           assetIds={directoryInvitationAssetIds}
           umbrellaId={isAssetGroupShare ? assetGroupShareTarget?.id : undefined}

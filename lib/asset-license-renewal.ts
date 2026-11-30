@@ -148,6 +148,8 @@ function normalizeStatusChoice(value: unknown): 'yes' | 'no' | 'unknown' | 'not_
 
   if (['yes', 'y', 'true', 'licensed', 'licenced', 'is_licensed'].includes(normalized)) return 'yes';
   if (['no', 'n', 'false', 'not_licensed', 'not_licenced', 'unlicensed', 'unlicenced'].includes(normalized)) return 'no';
+  if (normalized==='expired')return 'yes';
+  if (normalized==='deregistered')return 'not_applicable';
   if (['na', 'n_a', 'not_applicable', 'does_not_apply'].includes(normalized)) return 'not_applicable';
   if (['unknown', 'not_sure', 'unsure'].includes(normalized)) return 'unknown';
 

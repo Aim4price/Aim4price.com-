@@ -1,0 +1,45 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getServerSession } from '../../../../../lib/auth-session';
+import { getAssetRegisterAccountAccess } from '../../../../../lib/asset-register-account-access';
+import { getAssetRegisterItemById } from '../../../../../lib/asset-register-db';
+import { isTrustedRequestOrigin } from '../../../../../lib/trusted-request-origin';
+import { paperworkFields, validateAnswers, type PaperworkSection } from '../../../../../lib/register-paperwork';
+import { readPaperwork, savePaperwork } from '../../../../../lib/register-paperwork-db';
+
+export const dynamic = 'force-dynamic';
+type Context = { params: { assetId: string } };
+const reply = (body: unknown, status = 200) => NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
+
+async function access(request: NextRequest, context: Context) {
+  const session = await getServerSession({requireActive:true});
+  if (!session || !await getAssetRegisterAccountAccess(session)) return reply({error:'Sign in to your register.'},403);
+  const {assetId} = await context.params;
+  const section = request.nextUrl.searchParams.get('section') ?? '';
+  if (!Object.hasOwn(paperworkFields,section) || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(assetId)) return reply({error:'Invalid paperwork request.'},400);
+  if (!await getAssetRegisterItemById(session.user.id,assetId)) return reply({error:'Asset unavailable.'},404);
+  return {owner:session.user.id,assetId,section:section as PaperworkSection};
+}
+
+export async function GET(request: NextRequest, context: Context) {
+  const scope = await access(request,context);
+  if (scope instanceof Response) return scope;
+  return reply(await readPaperwork(scope.owner,scope.assetId,scope.section));
+}
+
+export async function PUT(request: NextRequest, context: Context) {
+  if (!isTrustedRequestOrigin(request.headers.get('origin'),request.nextUrl.origin)) return reply({error:'Invalid origin.'},403);
+  const scope = await access(request,context);
+  if (scope instanceof Response) return scope;
+  const body = await request.json().catch(() => null);
+  if (typeof body?.version !== 'string') return reply({error:'Missing revision.'},400);
+  let answers;
+  try { answers = validateAnswers(scope.section,body.answers); }
+  catch (error) { return reply({error:(error as Error).message},400); }
+  try {
+    const version=await savePaperwork(scope.owner,scope.assetId,scope.owner,scope.section,answers,body.version);
+    return reply({version,item:await getAssetRegisterItemById(scope.owner,scope.assetId)});
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('Another user')) return reply({error:error.message},409);
+    return reply({error:'Could not save paperwork. Try again.'},500);
+  }
+}

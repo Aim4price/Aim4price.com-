@@ -13,7 +13,7 @@ const styles = readFileSync(
 
 const summarySections = client.slice(
   client.indexOf('const registerSummarySections'),
-  client.indexOf('const quickPdfReportOptions'),
+  client.indexOf('const activeRegisterSummarySection'),
 );
 const summaryHandlers = client.slice(
   client.indexOf('function openSummaryModal()'),
@@ -69,7 +69,7 @@ test('register summary supports keyboard navigation and restores focus', () => {
   assert.match(client, /const summaryDialogRef = useRef<HTMLDivElement \| null>\(null\);/);
   assert.match(client, /const summaryTabRefs = useRef<Array<HTMLButtonElement \| null>>\(\[\]\);/);
   assert.match(
-    summarySections,
+    client,
     /window\.requestAnimationFrame\(\(\) => \{\s*summaryTabRefs\.current\[0\]\?\.focus\(\);/,
   );
   assert.match(summaryHandlers, /summaryTriggerRef\.current\?\.focus\(\)/);

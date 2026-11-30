@@ -85,3 +85,19 @@
   color: white;
 }
 .confirmChoice .grid button[aria-pressed="true"] small { color: #e4f4ec; }
+
+.dialog.confirmChoice .grid button[aria-pressed="true"],
+.dialog.confirmChoice .grid button[aria-pressed="true"] :is(strong, small) {
+  background: #14543f;
+  color: white;
+}
+.confirmButton {
+  background: #14543f;
+  color: white;
+  border: 0;
+  border-radius: 1rem;
+  padding: .65rem 1.2rem;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}

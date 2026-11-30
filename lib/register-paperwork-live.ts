@@ -1,0 +1,66 @@
+import type {PoolClient} from 'pg';
+import {getAssetRegisterItemById,updateAssetRegisterItemStatusDetails,type UpdateAssetRegisterItemStatusDetailsInput} from './asset-register-db';
+import {getAssetAcquisitionDetails,saveAssetAcquisitionDetails} from './asset-lifecycle';
+import {withDatabaseClient} from './db';
+import type {Answers,PaperworkSection} from './register-paperwork';
+
+const liveKeys:Record<PaperworkSection,string[]> = {
+  finance:['financierName','financeReferenceNumber','financeCurrentOutstandingExVat'],
+  insurance:['insuranceStatus','insuredValueExVat','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate'],
+  license:['licenseStatus','licenseRegistrationNumber','licenseRenewalDate'],
+  accounting:['acquisitionDate','acquisitionCost'],
+};
+const statusLabels:Record<string,Record<string,string>>={
+  insurance:{yes:'Insured',no:'Not insured',unknown:'Unknown',not_applicable:'Not applicable'},
+  license:{yes:'Licensed',no:'Unlicensed',expired:'Expired',deregistered:'Scrapped / deregistered',unknown:'Unknown',not_applicable:'Not applicable'},
+};
+
+export async function livePaperwork(owner:string,id:string,section:PaperworkSection,client?:PoolClient):Promise<Answers> {
+  const asset=await getAssetRegisterItemById(owner,id,client);
+  if(!asset)throw Error('Asset unavailable.');
+  const answers:Answers={};
+  for(const key of liveKeys[section]) {
+    let value=asset.specsJson[key] ?? asset.specsJson[key.replace(/[A-Z]/g,c=>'_'+c.toLowerCase())];
+    if(key==='insuredValueExVat')value=asset.insuredValueExVat ?? value;
+    if(key==='licenseRegistrationNumber')value=asset.licenseRegistrationNumber || value;
+    if(key===section+'Status')value=statusLabels[section][String(value)] ?? (section==='license' && asset.isLicensed?'Licensed':section==='insurance' && asset.isInsured?'Insured':'Unknown');
+    answers[key]=String(value ?? '');
+  }
+  if(section==='finance' && (asset.specsJson.financeType ?? asset.specsJson.finance_type)==='bulk_group')answers.sharedFacility='Yes';
+  if(section==='accounting'){
+    const acquisition=await getAssetAcquisitionDetails(owner,id);
+    answers.acquisitionDate=acquisition?.acquisitionDate || String(asset.specsJson.financeBoughtWhen ?? '');
+    answers.acquisitionCost=String(acquisition?.acquisitionAmountExVat ?? asset.specsJson.financeBoughtForExVat ?? '');
+  }
+  return answers;
+}
+
+export async function applyLivePaperwork(db:PoolClient,owner:string,id:string,section:PaperworkSection,previous:Answers,next:Answers) {
+  const specs:Record<string,unknown>={};
+  const patch:UpdateAssetRegisterItemStatusDetailsInput={assetId:id,specsJson:specs};
+  function pair(key:string,value:unknown){specs[key]=value;specs[key.replace(/[A-Z]/g,c=>'_'+c.toLowerCase())]=value;}
+  for(const key of liveKeys[section]) {
+    if((previous[key] || '')===(next[key] || ''))continue;
+    const text=next[key] || '';
+    if(key===section+'Status') {
+      const status=Object.entries(statusLabels[section]).find(([,label])=>label===text)?.[0] || 'unknown';
+      pair(key,status);
+      if(section==='insurance')patch.isInsured=status==='yes';else patch.isLicensed=status==='yes';
+    } else if(key==='insuredValueExVat'){patch.insuredValueExVat=text ? Number(text) : null;pair(key,patch.insuredValueExVat);}
+    else if(key==='licenseRegistrationNumber'){patch.licenseRegistrationNumber=text;pair(key,text);}
+    else if(key==='acquisitionDate')pair('financeBoughtWhen',text);
+    else if(key==='acquisitionCost')pair('financeBoughtForExVat',text?Number(text):null);
+    else pair(key,text || null);
+  }
+  if(section==='finance' && next.settled && next.settled!==previous.settled){patch.isFinanced=false;pair('financeStatus','paid');}
+  if(section==='finance' && next.released && next.released!==previous.released)next.pledged='No';
+  if(Object.keys(specs).length)await updateAssetRegisterItemStatusDetails(owner,patch,db);
+  if(section==='accounting' && (Object.hasOwn(specs,'financeBoughtWhen')||Object.hasOwn(specs,'financeBoughtForExVat'))){
+    if(!next.acquisitionDate)throw Error('Enter the acquisition date when updating acquisition details.');
+    await withDatabaseClient(db,async()=>{
+      const current=await getAssetAcquisitionDetails(owner,id);
+      await saveAssetAcquisitionDetails({ownerUserId:owner,assetId:id,newlyAcquired:current?.newlyAcquired ?? false,acquisitionDate:next.acquisitionDate,
+        acquisitionAmountExVat:next.acquisitionCost,note:current?.note,sourceDocumentReference:current?.sourceDocumentReference});
+    });
+  }
+}
