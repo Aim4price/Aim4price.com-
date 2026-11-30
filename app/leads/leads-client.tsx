@@ -3514,6 +3514,7 @@ export default function LeadsClient({
     const isLeadDone = !isDealerLeadsMode && isCompletedLead(lead);
     const isLeadActive = !isLeadNew && !isLeadDone;
     const isTrackingRequest = isTrackingLead(lead);
+    const fullRegister = isFullRegisterLead(lead);
     const isMarkingThisLeadDone = markingLeadDoneId === lead.id;
     const assetIdentifier = leadAssetIdentifier(lead);
     const collapsedAsset = isDealerLeadsMode && !isLeadOpen;
@@ -3533,7 +3534,8 @@ export default function LeadsClient({
          {!standalone && !dealerWorkspaceMode && <span aria-hidden="true" className={`${assetStyles.controlTooltip} ${assetStyles.cardToggleHint}`} data-tooltip={isLeadOpen ? 'Close lead' : 'Open asset'} />}
         {collapsedAsset && dealerWorkspaceMode ? (
           <SharedInboxRow title={assetTitle(lead)} sender={lead.ownerBusinessName || ownerDisplayName(lead)}
-            date={formatDate(lead.createdAtIso)} shareType={isTrackingRequest ? 'Maintenance tracking' : formatLeadDisplayType(lead)} href={pageHref} />
+            date={formatDate(lead.createdAtIso)} fullRegister={fullRegister} assetCount={fullRegister ? registerLeadCount(lead) : undefined}
+            shareType={isTrackingRequest ? 'Applicable for maintenance tracking' : formatLeadDisplayType(lead)} href={pageHref} />
         ) : collapsedAsset ? (
           <div className={sharedStyles.card}>
             <span className={sharedStyles.icon} aria-hidden="true">

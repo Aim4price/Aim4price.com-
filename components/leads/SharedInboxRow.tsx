@@ -8,14 +8,17 @@ type Props = {
   href: string;
   shareType?: string;
   assetCount?: number;
+  fullRegister?: boolean;
 };
 
-export default function SharedInboxRow({ title, sender, date, href, shareType, assetCount }: Props) {
+export default function SharedInboxRow({ title, sender, date, href, shareType, assetCount, fullRegister }: Props) {
   return (
     <section className={`${styles.card} ${styles.inboxRow}`}>
       <span className={styles.icon} aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-          {assetCount === undefined ? (
+          {fullRegister ? (
+            <path d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1-2-2V5Zm0 14a2 2 0 0 1 2-2h12M9 7h6M9 10h6" />
+          ) : assetCount === undefined ? (
             <path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5M12 12v10" />
           ) : (
             <>
