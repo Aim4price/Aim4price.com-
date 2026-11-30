@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import { conversionFamily } from '../../../lib/manual-asset-conversion';
 import { listConversionFamilies } from '../../../lib/asset-options-db';
 import { getAccountProfile } from '../../../lib/account-profile';
@@ -11,6 +12,8 @@ import {
   createAssetRegisterItemFromGenericValuation,
   createAssetRegisterItemFromValuation,
   getAssetRegisterItemById,
+  withAssetInputTransaction,
+  type AssetRegisterItem,
   updateAssetRegisterItemFromGenericValuation,
   updateAssetRegisterItemFromValuation,
 } from '../../../lib/asset-register-db';
@@ -321,9 +324,35 @@ async function recordSavedValuationUsage(input: {
   await recordAdminUsageEventsSafely(events);
 }
 
+type SavedRun = { runId: number; selectedValueExVat: number; createdAtIso: string };
+
+async function persistRegisterEstimate(
+  userId: string,
+  reviewedValue: number | null,
+  saveRun: (transaction?: PoolClient) => Promise<SavedRun>,
+  saveAsset: (run: SavedRun, transaction?: PoolClient) => Promise<AssetRegisterItem>,
+) {
+  if (reviewedValue !== null) {
+    return withAssetInputTransaction(async transaction => {
+      await transaction.query("SELECT set_config('aim4price.valuation_write','resolved',true)");
+      const savedRun = await saveRun(transaction);
+      if (savedRun.selectedValueExVat !== reviewedValue) throw new Error('The estimate changed. Preview the value again before saving.');
+      return { savedRun, asset: await saveAsset(savedRun, transaction) };
+    });
+  }
+  const savedRun = await saveRun();
+  try {
+    return { savedRun, asset: await saveAsset(savedRun) };
+  } catch (error) {
+    await deleteValuationRunById(userId, savedRun.runId);
+    throw error;
+  }
+}
+
 function buildFriendlyError(error: unknown): { status: number; message: string } {
   const message = formatUnknownError(error);
 
+  if (message.includes('The asset changed.') || message.includes('The estimate changed.')) return { status: 409, message };
   if (message.includes('MODEL_NOT_FOUND')) {
     return {
       status: 404,
@@ -348,7 +377,7 @@ function buildFriendlyError(error: unknown): { status: number; message: string }
   if (message.includes('CONVERSION_ASSET_NOT_FOUND')) {
     return {
       status: 404,
-      message: 'The manual asset being converted could not be found.',
+      message: 'The asset being updated could not be found.',
     };
   }
 
@@ -428,6 +457,8 @@ export async function POST(request: NextRequest) {
       photos?: unknown;
       conversionAssetId?: unknown;
       conversionMode?: unknown;
+      expectedUpdatedAtIso?: unknown;
+      reviewedValueExVat?: unknown;
       accountantShareId?: unknown;
       registerId?: unknown;
       saleabilityAnswers?: unknown;
@@ -480,16 +511,28 @@ export async function POST(request: NextRequest) {
     }
 
     const conversionAssetId = requestedConversionAssetId;
-    const conversionAsset = conversionAssetId
+    const changeType = body.conversionMode === 'change-asset-type';
+    const reviewedValue = typeof body.reviewedValueExVat === 'number' && changeType ? body.reviewedValueExVat : null;
+    if (changeType && (!conversionAssetId || typeof body.expectedUpdatedAtIso !== 'string' || !body.expectedUpdatedAtIso ||
+        reviewedValue === null || !Number.isSafeInteger(reviewedValue) || reviewedValue < 0)) {
+      return badRequest('Reopen the asset and preview the value before saving.');
+    }
+    const conversionAsset = changeType ? await getAssetRegisterItemById(effectiveOwnerUserId, conversionAssetId) : conversionAssetId
       ? await getManualConversionAsset(effectiveOwnerUserId, conversionAssetId)
       : null;
+    if (changeType && !conversionAsset) throw new Error('CONVERSION_ASSET_NOT_FOUND');
+    if (changeType && conversionAsset?.updatedAtIso !== body.expectedUpdatedAtIso) throw new Error('The asset changed. Reopen the value preview and try again.');
     const effectiveSaveForMarketplace = conversionAsset ? false : saveForMarketplace;
     const effectivePhotoUrls = conversionAsset ? [] : photoUrls;
 
     const catalogModeUsed = String(body.catalogModeUsed ?? '').trim();
 
     const generic = catalogModeUsed === 'generic_specs' || catalogModeUsed === 'hybrid_generic';
-    if (conversionAsset) {
+    if (changeType) {
+      const supported = await listConversionFamilies();
+      if (!supported.some(family => family.familyKey === (generic ? body.familyKey : 'tractors') &&
+          family.sectorKey === (generic ? body.sectorKey : 'agricultural'))) return badRequest('Choose a supported Aim4price asset type.');
+    } else if (conversionAsset) {
       const family = conversionFamily(conversionAsset, await listConversionFamilies());
       if (!family) return badRequest('This asset has no supported Aim4price valuation family.');
       if (family.familyKey !== (generic ? body.familyKey : 'tractors') ||
@@ -538,18 +581,19 @@ export async function POST(request: NextRequest) {
         advancedAssumptions: body.advancedAssumptions ?? null,
       });
 
-      const savedRun = await saveGenericValuationRunFromResult({
-        userId: effectiveOwnerUserId,
-        result: genericResult,
-        selectedMethod,
-        valuationVersion: String(body.valuationVersion ?? 'generic-v1').trim() || 'generic-v1',
-      });
-
-      try {
-        const asset = conversionAsset
-          ? await updateAssetRegisterItemFromGenericValuation({
+      const { savedRun, asset } = await persistRegisterEstimate(effectiveOwnerUserId, reviewedValue,
+        transaction => saveGenericValuationRunFromResult({
+          userId: effectiveOwnerUserId,
+          result: genericResult,
+          selectedMethod,
+          valuationVersion: String(body.valuationVersion ?? 'generic-v1').trim() || 'generic-v1',
+        }, transaction),
+        (savedRun, transaction) => conversionAsset
+          ? updateAssetRegisterItemFromGenericValuation({
               userId: effectiveOwnerUserId,
               assetId: conversionAsset.id,
+              transaction,
+              changeAssetType: changeType,
               expectedUpdatedAtIso: conversionAsset.updatedAtIso,
               valuationRunId: savedRun.runId,
               result: genericResult,
@@ -557,7 +601,7 @@ export async function POST(request: NextRequest) {
               selectedValueExVat: savedRun.selectedValueExVat,
               saveReplacementPrice: true,
             })
-          : await createAssetRegisterItemFromGenericValuation({
+          : createAssetRegisterItemFromGenericValuation({
               userId: effectiveOwnerUserId,
               registerId: targetRegister?.id ?? null,
               valuationRunId: savedRun.runId,
@@ -566,40 +610,28 @@ export async function POST(request: NextRequest) {
               selectedValueExVat: savedRun.selectedValueExVat,
               note: '',
               photos: effectivePhotoUrls,
-            });
+            }),
+      );
 
-        const warning = await saveValuationSaleability(effectiveOwnerUserId, assessmentActorId, asset, saleabilityAnswers);
+      const warning = await saveValuationSaleability(effectiveOwnerUserId, assessmentActorId, asset, saleabilityAnswers);
 
-        await recordSavedValuationUsage({
-          userId: getUsageUserId(session),
-          assetId: asset.id,
-          runId: savedRun.runId,
-          selectedMethod,
-          valuationMode: 'generic',
-          saveForMarketplace: effectiveSaveForMarketplace,
-        });
+      await recordSavedValuationUsage({
+        userId: getUsageUserId(session),
+        assetId: asset.id,
+        runId: savedRun.runId,
+        selectedMethod,
+        valuationMode: 'generic',
+        saveForMarketplace: effectiveSaveForMarketplace,
+      });
 
-        return NextResponse.json<SaveValuationRunApiResponse>({
-          ok: true,
-          runId: savedRun.runId,
-          assetId: asset.id,
-          warning,
-          createdAtIso: savedRun.createdAtIso,
-          selectedValueExVat: savedRun.selectedValueExVat,
-        });
-      } catch (assetSaveError) {
-        console.error('generic asset register save failed after valuation run save', assetSaveError);
-
-        try {
-          await deleteValuationRunById(effectiveOwnerUserId, savedRun.runId);
-        } catch (rollbackError) {
-          console.error('generic valuation run rollback failed after asset save failure', rollbackError);
-        }
-
-        throw assetSaveError instanceof Error
-          ? assetSaveError
-          : new Error(formatUnknownError(assetSaveError));
-      }
+      return NextResponse.json<SaveValuationRunApiResponse>({
+        ok: true,
+        runId: savedRun.runId,
+        assetId: asset.id,
+        warning,
+        createdAtIso: savedRun.createdAtIso,
+        selectedValueExVat: savedRun.selectedValueExVat,
+      });
     }
 
     const input = buildInput(body);
@@ -620,19 +652,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const savedRun = await saveValuationRunFromResult(
-      {
-        ...input,
-        userId: effectiveOwnerUserId,
-      },
-      valuationResult,
-    );
-
-    try {
-      const asset = conversionAsset
-        ? await updateAssetRegisterItemFromValuation({
+    const { savedRun, asset } = await persistRegisterEstimate(effectiveOwnerUserId, reviewedValue,
+      transaction => saveValuationRunFromResult({ ...input, userId: effectiveOwnerUserId }, valuationResult, transaction),
+      (savedRun, transaction) => conversionAsset
+        ? updateAssetRegisterItemFromValuation({
             userId: effectiveOwnerUserId,
             assetId: conversionAsset.id,
+            transaction,
+            changeAssetType: changeType,
             expectedUpdatedAtIso: conversionAsset.updatedAtIso,
             valuationRunId: savedRun.runId,
             result: valuationResult,
@@ -644,7 +671,7 @@ export async function POST(request: NextRequest) {
             condition: input.condition,
             saveReplacementPrice: true,
           })
-        : await createAssetRegisterItemFromValuation({
+        : createAssetRegisterItemFromValuation({
             userId: effectiveOwnerUserId,
             registerId: targetRegister?.id ?? null,
             valuationRunId: savedRun.runId,
@@ -656,40 +683,28 @@ export async function POST(request: NextRequest) {
             hours: input.hours,
             note: '',
             photos: effectivePhotoUrls,
-          });
+          }),
+    );
 
-      const warning = await saveValuationSaleability(effectiveOwnerUserId, assessmentActorId, asset, saleabilityAnswers);
+    const warning = await saveValuationSaleability(effectiveOwnerUserId, assessmentActorId, asset, saleabilityAnswers);
 
-      await recordSavedValuationUsage({
-        userId: getUsageUserId(session),
-        assetId: asset.id,
-        runId: savedRun.runId,
-        selectedMethod: input.selectedMethod,
-        valuationMode: 'tractor',
-        saveForMarketplace: effectiveSaveForMarketplace,
-      });
+    await recordSavedValuationUsage({
+      userId: getUsageUserId(session),
+      assetId: asset.id,
+      runId: savedRun.runId,
+      selectedMethod: input.selectedMethod,
+      valuationMode: 'tractor',
+      saveForMarketplace: effectiveSaveForMarketplace,
+    });
 
-      return NextResponse.json<SaveValuationRunApiResponse>({
-        ok: true,
-        runId: savedRun.runId,
-        assetId: asset.id,
-        warning,
-        createdAtIso: savedRun.createdAtIso,
-        selectedValueExVat,
-      });
-    } catch (assetSaveError) {
-      console.error('asset register save failed after valuation run save', assetSaveError);
-
-      try {
-        await deleteValuationRunById(effectiveOwnerUserId, savedRun.runId);
-      } catch (rollbackError) {
-        console.error('valuation run rollback failed after asset save failure', rollbackError);
-      }
-
-      throw assetSaveError instanceof Error
-        ? assetSaveError
-        : new Error(formatUnknownError(assetSaveError));
-    }
+    return NextResponse.json<SaveValuationRunApiResponse>({
+      ok: true,
+      runId: savedRun.runId,
+      assetId: asset.id,
+      warning,
+      createdAtIso: savedRun.createdAtIso,
+      selectedValueExVat,
+    });
   } catch (error) {
     console.error('valuation-runs route failed', error);
 

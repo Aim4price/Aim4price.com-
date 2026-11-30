@@ -1,4 +1,5 @@
 'use client';
+import { resolveAssetUsage, confirmedAssetUsage } from '../../lib/asset-usage';
 import { conversionFamily, type ConversionFamily } from '../../lib/manual-asset-conversion';
 import ContourCardSurface from '../../components/ContourCardSurface';
 import { PageHelpHeading } from '../../components/PageHelp';
@@ -391,6 +392,8 @@ type SaveValuationRunApiResponse = {
 };
 
 type ConversionSourceAsset = {
+  updatedAtIso: string;
+  registerId: string | null;
   id: string;
   title: string;
   selectedMethod?: string | null;
@@ -410,8 +413,7 @@ type ConversionSourceAsset = {
 
 type AssetRegisterListApiResponse = {
   ok: boolean;
-  items?: ConversionSourceAsset[];
-  assets?: ConversionSourceAsset[];
+  item?: ConversionSourceAsset;
   error?: string;
 };
 
@@ -1125,7 +1127,7 @@ function readConversionReplacementPrice(asset: ConversionSourceAsset): number | 
 }
 
 function readConversionLifeWorkedPercent(asset: ConversionSourceAsset): number | null {
-  const direct = Number(asset.lifeWorkedPercent);
+  const direct = asset.lifeWorkedPercent == null ? NaN : Number(asset.lifeWorkedPercent);
   if (Number.isFinite(direct)) return Math.min(100, Math.max(0, Math.round(direct * 10) / 10));
 
   const fromSpecs = readNumberFromRecord(asset.specsJson, [
@@ -2013,6 +2015,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [marketplaceMode, setMarketplaceMode] = useState(false);
+  const [changeAssetType, setChangeAssetType] = useState(false);
+  const [registerEntry, setRegisterEntry] = useState(false);
   const [conversionAssetId, setConversionAssetId] = useState<string | null>(null);
   const [conversionTarget, setConversionTarget] = useState<ConversionFamily | null>(null);
   const [conversionSourceAsset, setConversionSourceAsset] = useState<ConversionSourceAsset | null>(null);
@@ -2806,6 +2810,9 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     setDealerSaveTargetRegisterId(requestedRegisterId);
     setDealerSaveTargetMode(requestedDealerMode === 'dealer' || requestedDealerMode === 'client' ? requestedDealerMode : null);
     const nextConversionAssetId = normalizeText(searchParams.get('convertAssetId') ?? searchParams.get('conversionAssetId'));
+    const changeType = searchParams.get('conversion') === 'change-asset-type';
+    setChangeAssetType(changeType);
+    setRegisterEntry(changeType || searchParams.get('from') === 'add-asset');
     const nextConversionMode = searchParams.get('conversion') === 'manual-to-aim4price' || Boolean(nextConversionAssetId);
     const nextMarketplaceMode = !nextConversionMode && (searchParams.get('marketplace') === '1' || searchParams.get('marketplaceListing') === '1');
     let cancelled = false;
@@ -2815,95 +2822,47 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
     if (nextConversionMode && nextConversionAssetId) {
       setMarketplaceIntroOpen(false);
-      setMessage('Conversion mode: complete the Aim4price estimate, then Save to update the existing manual asset.');
+      setMessage('');
       setConversionPrefillLoaded(false);
 
       void (async () => {
         try {
-          const response = await fetch('/api/asset-register', { credentials: 'include', cache: 'no-store' });
+          const response = await fetch('/api/asset-register?assetId=' + encodeURIComponent(nextConversionAssetId), { credentials: 'include', cache: 'no-store' });
           const data = (await response.json()) as AssetRegisterListApiResponse;
 
           if (!response.ok || !data.ok) {
-            throw new Error(data.error ?? 'Could not load the manual asset for conversion.');
+            throw new Error(data.error ?? 'Could not load the saved asset.');
           }
 
           if (cancelled) return;
 
-          const sourceAsset = [...(data.items ?? []), ...(data.assets ?? [])].find((asset) => asset.id === nextConversionAssetId) ?? null;
-          if (!sourceAsset) {
-            throw new Error('The manual asset being converted could not be found.');
+          const sourceAsset = data.item;
+          if (!sourceAsset || sourceAsset.id !== nextConversionAssetId) {
+            throw new Error('The asset being updated could not be found.');
           }
 
-          const catalogue = await fetch('/api/equipment-families?experience=conversion', { cache: 'no-store' });
-          if (!catalogue.ok) throw new Error('Could not load the valuation catalogue.');
-          const options = await catalogue.json() as { families: ConversionFamily[] };
-          if (cancelled) return;
-          const target = conversionFamily(sourceAsset, options.families);
-          if (!target) {
-            window.location.replace('/asset-register');
-            return;
+          if (!changeType) {
+            const catalogue = await fetch('/api/equipment-families?experience=conversion', { cache: 'no-store' });
+            if (!catalogue.ok) throw new Error('Could not load the valuation catalogue.');
+            const options = await catalogue.json() as { families: ConversionFamily[] };
+            if (cancelled) return;
+            const target = conversionFamily(sourceAsset, options.families);
+            if (!target) {
+              window.location.replace('/asset-register');
+              return;
+            }
+            setConversionTarget(target);
+            setSelectedSector(target.sectorKey as SectorKey);
           }
-          setConversionTarget(target);
-          setSelectedSector(target.sectorKey as SectorKey);
           setConversionSourceAsset(sourceAsset);
-
-          const specsJson = sourceAsset.specsJson ?? {};
-          const brandName = normalizeText(
-            sourceAsset.brandName ?? specsJson.brandName ?? specsJson.brand_name ?? specsJson.brand ?? specsJson.make,
-          );
-          const modelName = normalizeText(
-            sourceAsset.modelName ?? sourceAsset.typedModelName ?? specsJson.modelName ?? specsJson.model_name ?? specsJson.model ?? sourceAsset.title,
-          );
-          const assetYear = Number(sourceAsset.yearModel);
-          const assetHours = Number(sourceAsset.hours);
-          const assetLifeWorkedPercent = readConversionLifeWorkedPercent(sourceAsset);
-          const assetCondition = normalizeConversionCondition(sourceAsset.condition ?? specsJson.condition);
-          const assetReplacementPrice = readConversionReplacementPrice(sourceAsset);
-
-          if (brandName) {
-            setBrandSearch(brandName);
-            setUnlistedBrandName(brandName);
+          if (sourceAsset.registerId) {
+            setRequestedRegisterId(sourceAsset.registerId);
+            setDealerSaveTargetRegisterId(sourceAsset.registerId);
           }
-
-          if (modelName) {
-            setTypedModelName(modelName);
-            setModelQuery(modelName);
-            setGenericModelQuery(modelName);
-            setMotorCanonicalQuery(modelName);
-          }
-
-          if (Number.isInteger(assetYear) && assetYear > 1800) {
-            setYear(String(assetYear));
-            setYearModelUnknown(false);
-            setYearStepComplete(true);
-          }
-
-          if (assetLifeWorkedPercent !== null) {
-            setLifeWorkedPercent(String(assetLifeWorkedPercent));
-            setUsageModalMode('percent');
-            setUsageStepComplete(true);
-          } else if (Number.isFinite(assetHours) && assetHours >= 0) {
-            setUsageAmount(String(Math.round(assetHours)));
-            setUsageModalMode('hours');
-            setUsageStepComplete(true);
-          }
-
-          if (assetCondition) {
-            setCondition(assetCondition);
-            setConditionUnspecified(false);
-            setConditionStepComplete(true);
-          }
-
-          if (assetReplacementPrice !== null) {
-            setUserReplacementPrice(String(assetReplacementPrice));
-            setReplacementPriceBasis('user');
-          }
-
           setConversionPrefillLoaded(true);
         } catch (error) {
           if (!cancelled) {
-            setMessage(error instanceof Error ? error.message : 'Could not load the manual asset for conversion.');
-            setConversionPrefillLoaded(true);
+            setMessage(error instanceof Error ? error.message : 'Could not load the asset.');
           }
         }
       })();
@@ -3277,6 +3236,75 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       ignore = true;
     };
   }, [basicEstimateActive, compactAppMode, selectedFamily, selectedSector]);
+
+  function prefillFromRegister(sourceAsset: ConversionSourceAsset, includeIdentity: boolean) {
+    const specsJson = sourceAsset.specsJson ?? {};
+    const brandName = normalizeText(
+      sourceAsset.brandName || specsJson.brandName || specsJson.brand_name || specsJson.brand || specsJson.make,
+    );
+    const modelName = normalizeText(
+      sourceAsset.modelName || sourceAsset.typedModelName || specsJson.modelName || specsJson.model_name || specsJson.model || sourceAsset.title,
+    );
+    const assetYear = Number(sourceAsset.yearModel);
+    const usage = resolveAssetUsage(sourceAsset);
+    const assetHours = confirmedAssetUsage(sourceAsset);
+    const assetLifeWorkedPercent = usage.metric === 'percentage' ? usage.value : readConversionLifeWorkedPercent(sourceAsset);
+    const assetCondition = normalizeConversionCondition(sourceAsset.condition ?? specsJson.condition);
+    const assetReplacementPrice = readConversionReplacementPrice(sourceAsset);
+
+    if (includeIdentity) {
+      if (brandName) {
+        setBrandSearch(brandName);
+        setUnlistedBrandName(brandName);
+      }
+
+      if (modelName) {
+        setTypedModelName(modelName);
+        setModelQuery(modelName);
+        setGenericModelQuery(modelName);
+        if (!isMotorSector(selectedSector) || basicEstimateActive) setGenericModelMode('manual');
+      }
+    }
+
+    if (Number.isInteger(assetYear) && assetYear > 1800) {
+      setYear(String(assetYear));
+      setYearModelUnknown(false);
+      setYearStepComplete(true);
+    } else if (specsJson.yearModelUnknown === true || specsJson.year_model_unknown === true) {
+      setYearModelUnknown(true);
+      setYearStepComplete(true);
+    }
+
+    if (!basicUsageNotRequired && (basicUsesPercentageWorked || usage.metric === 'percentage') && assetLifeWorkedPercent !== null) {
+      setLifeWorkedPercent(String(assetLifeWorkedPercent));
+      setUsageModalMode('percent');
+      setUsageStepComplete(true);
+    } else if (!basicUsageNotRequired && !basicUsesPercentageWorked && assetHours != null && usage.metric === selectedUsageDisplayUnit && assetHours >= 0) {
+      setUsageAmount(String(Math.round(assetHours)));
+      setUsageModalMode('hours');
+      setUsageStepComplete(true);
+    }
+
+    if (assetCondition) {
+      setCondition(assetCondition);
+      setConditionUnspecified(false);
+      setConditionStepComplete(true);
+    }
+
+    if (assetReplacementPrice !== null) {
+      setBasicReplacementVatMode('excl');
+      setBasicReplacementPrice(String(assetReplacementPrice));
+      setUserReplacementPrice(String(assetReplacementPrice));
+      setReplacementPriceBasis('user');
+    }
+
+    const level = BASIC_SPECIFICATION_LEVELS.find(option => option.key === specsJson.basic_specification_level);
+    if (basicEstimateActive && level) setBasicSpecLevel(level.key);
+  }
+
+  useEffect(() => {
+    if (selectedFamily && conversionSourceAsset) prefillFromRegister(conversionSourceAsset, true);
+  }, [selectedFamily, conversionSourceAsset, basicEstimateActive]);
 
   useEffect(() => {
     if (!basicEstimateActive || !selectedFamily || !selectedSector || selectedFamily.basicCatalogue) {
@@ -3770,6 +3798,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     clearDetailedAssessment();
     setActiveDetailsModal(null);
     setUsageModalMode('hours');
+    if (conversionSourceAsset) prefillFromRegister(conversionSourceAsset, false);
     resetResult();
   }
 
@@ -4243,7 +4272,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     const conversionFields = conversionAssetId
       ? {
           conversionAssetId,
-          conversionMode: 'manual-to-aim4price',
+          conversionMode: changeAssetType ? 'change-asset-type' : 'manual-to-aim4price',
+          ...(changeAssetType ? { expectedUpdatedAtIso: conversionSourceAsset?.updatedAtIso, reviewedValueExVat: Math.round(headlineValue ?? NaN) } : {}),
         }
       : {};
 
@@ -4266,7 +4296,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       };
     }
 
-    const replacementPriceForSave = resultState.result.userReplacementPriceExVat ?? null;
+    const catalogueBasis = conversionAssetId && changeAssetType && replacementPriceBasis === 'aim4price' && resultState.result.aim4priceReplacementCalculation;
+    const replacementPriceForSave = catalogueBasis ? null : resultState.result.userReplacementPriceExVat ?? null;
     const replacementPriceYearForSave = replacementPriceForSave ? resultState.result.userReplacementPriceYear ?? CURRENT_YEAR : null;
 
     return {
@@ -4991,11 +5022,11 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       if (!options.saveForMarketplace && completedMarketAssessment?.result === resultState && completedMarketAssessment.value === headlineValue) {
         savePayload.saleabilityAnswers = completedMarketAssessment.answers;
       }
-      const resolvedTargetRegisterId = isDealerAccount
+      const resolvedTargetRegisterId = conversionSourceAsset?.registerId || (isDealerAccount
         ? options.saveForMarketplace
           ? dealerOwnedRegister?.id || ''
           : dealerSaveTargetRegisterId || requestedRegisterId
-        : requestedRegisterId;
+        : requestedRegisterId);
       if (resolvedTargetRegisterId) {
         savePayload.registerId = resolvedTargetRegisterId;
       }
@@ -6060,6 +6091,13 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         return;
       }
 
+      if (changeAssetType && conversionAssetId) {
+        const params = new URLSearchParams({ convertedAssetId: conversionAssetId });
+        if (requestedRegisterId) params.set('registerId', requestedRegisterId);
+        if (dealerSaveTargetMode) params.set('dealerView', dealerSaveTargetMode);
+        router.push('/asset-register?' + params);
+        return;
+      }
       router.push(ownerAppMode ? ownerAppBackHref : appHomePath);
       return;
     }
@@ -8299,9 +8337,9 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                       <strong className={styles.advancedQuestionHeading}><span>{advancedQuestion?.label}</span></strong>
                     </div>
                     <p className={styles.advancedQuestionHint}>{['How well does it work?', 'How sound are the body and structure?', 'How much usable life remains?', 'What service records are available?', 'What work is needed before use?'][advancedQuestionIndex]}</p>
-                    <div className={styles.conditionQuestionProgressTrack} aria-hidden="true">
+                    {!registerEntry && <div className={styles.conditionQuestionProgressTrack} aria-hidden="true">
                       <span style={{ width: `${advancedQuestionProgress}%` }} />
-                    </div>
+                    </div>}
                   </div>
 
                   <div className={styles.conditionQuestionCard}>
@@ -9384,8 +9422,12 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         <aside className={styles.resultsSide}>
           <section className={styles.resultFinalActions} aria-label="Estimate actions">
             <div className={styles.resultFinalActionsCopy}>
-              <h3>{conversionAssetId ? 'Save converted asset' : 'What would you like to do?'}</h3>
-              {conversionAssetId ? <p>Update the existing manual asset with this estimate.</p> : null}
+              <h3>{changeAssetType ? 'Review value change' : conversionAssetId ? 'Save converted asset' : 'What would you like to do?'}</h3>
+              {changeAssetType && conversionSourceAsset ? <>
+                <p>{conversionSourceAsset.title}</p>
+                <p>Current register value: {money(conversionSourceAsset.value ?? null)} excl. VAT</p>
+                <p>New Aim4price value: {money(headlineValue)} excl. VAT</p>
+              </> : conversionAssetId ? <p>Update the existing manual asset with this estimate.</p> : null}
             </div>
 
             <div className={styles.resultFinalActionsButtons}>
@@ -9397,7 +9439,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                     onClick={() => void saveConversionToAssetRegister()}
                     disabled={saveLoading || replacementRecalculateLoading || advancedRecalculateLoading || !canSaveToAssetRegister || headlineValue === null || !conversionPrefillLoaded}
                   >
-                    {renderResultActionIcon('save')}<span className={styles.resultActionCopy}><strong>{saveLoading && finalSaveIntent === 'asset-register' ? 'Saving...' : 'Save'}</strong><small>Update your existing asset</small></span>
+                    {renderResultActionIcon('save')}<span className={styles.resultActionCopy}><strong>{saveLoading && finalSaveIntent === 'asset-register' ? 'Saving...' : changeAssetType ? 'Save changes' : 'Save'}</strong><small>Update your existing asset</small></span>
                   </button>
                 ) : (
                   <div className={styles.resultSignedOutNotice}>
@@ -9683,6 +9725,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       <div className={styles.container}>
         <section className={`${styles.wizardShell} ${styles.sectorWizardShell}`}>
           <div id="valuation-wizard-card" data-valuation-entry={step === 1 ? !selectedSector ? 'sector' : !estimateExperience ? 'mode' : 'family' : undefined} tabIndex={-1} className={`${styles.wizardCard} ${styles.sectorWizardCard}`}>
+            {changeAssetType && conversionSourceAsset && <p>Change asset type · {conversionSourceAsset.title}</p>}
             {step > 1 || (compactAppMode && selectedSector && estimateExperience) ? (
               <div className={styles.wizardHeader}>
                 {compactAppMode ? (

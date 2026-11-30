@@ -89,7 +89,6 @@ export default function AssetSheetDialog({ registerId, registerName, initialStag
   const size = 20;
   const pages = Math.max(1, Math.ceil((stage === 'review' ? filled : rows).length / size));
   const currentPage = Math.min(page, pages - 1);
-  const router = useRouter();
   const transition = useAssetFlowTransition();
   const dialog = useLeadDialog(onClose, busy || transition.pending);
   useLayoutEffect(() => {
@@ -127,7 +126,7 @@ export default function AssetSheetDialog({ registerId, registerName, initialStag
     setPage(0);
     setError('');
   }
-  const cards = stage === 'choose' || stage === 'one' || stage === 'multiple' ? choices[stage] : null;
+  const cards = stage === 'choose' || stage === 'multiple' ? choices[stage] : null;
   const importStep = stage === 'file' || stage === 'map';
   const sheetStep = stage === 'edit' || stage === 'review';
   const sheetReturnLabel = stage === 'review' ? 'Edit sheet' : history.at(-1) === 'map' ? 'Change mapping' : null;
@@ -328,27 +327,15 @@ export default function AssetSheetDialog({ registerId, registerName, initialStag
       <header className={parts.dialogHeader}>
         <h2 ref={heading} tabIndex={-1} id="add-asset-choice-title">{{ choose: 'Add assets', one: 'Add 1 asset', multiple: 'Add multiple assets', file: 'Import assets', map: 'Import assets', edit: 'Add in a sheet', review: 'Review assets' }[stage]}</h2>
         <p>{registerName}</p>
-        {!importStep && <div className={parts.partsProgress} aria-hidden="true">
-          <span style={{ width: ({ choose: 25, one: 50, multiple: 50, file: 60, map: 65, edit: 80, review: 100 }[stage]) + '%' }} />
-        </div>}
       </header>
-      <div key={stage} className={cards ? css.choiceScroll : importStep ? css.importScroll : css.sheetBody}>
+      <div key={stage} className={(cards || stage === 'one') ? css.choiceScroll : importStep ? css.importScroll : css.sheetBody}>
       <fieldset disabled={busy || transition.pending} data-parts-import={importStep || undefined} className={css.body}>
-        {cards && <div className={`${parts.shareChoices} ${parts.entryMethods} ${parts.partsIntent} ${css.pair}`}>
-          {cards.map(([next, label, hint, tone, path]) => {
-            const content = <>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={path} /></svg>
-              <span><strong>{label}</strong><small>{hint}</small></span>
-            </>;
-            if (next === 'valuation') {
-              return <Link key={next} className={parts.choiceLink} data-tone={tone} href={valuationHref} onClick={event => {
-                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                transition.start(event.currentTarget, label, () => router.push(valuationHref));
-              }}>{content}</Link>;
-            }
-            return <button key={next} type="button" data-tone={tone} onClick={event => transition.start(event.currentTarget, label, () => next === 'manual' ? onManual() : change(next))}>{content}</button>;
-          })}
+        {stage === 'one' ? <ValueMethodCards valuationHref={valuationHref} onManual={onManual} transition={transition} /> : cards && <div className={`${parts.shareChoices} ${parts.entryMethods} ${parts.partsIntent} ${css.pair}`}>
+          {cards.map(([next, label, hint, tone, path]) => <button key={next} type="button" data-tone={tone}
+            onClick={event => transition.start(event.currentTarget, label, () => change(next))}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={path} /></svg>
+            <span><strong>{label}</strong><small>{hint}</small></span>
+          </button>)}
         </div>}
         {stage === 'multiple' && <div className={css.example}>
             <button type="button" aria-controls="asset-sheet-example" aria-expanded={example} onClick={() => setExample(!example)}>See an example</button>
@@ -468,6 +455,53 @@ export default function AssetSheetDialog({ registerId, registerName, initialStag
         {stage === 'map' && <p className={uploadStyles.footerStatus} role="status">{mappingIssue || (headingsOnly ? 'Headings only. Add your first asset in the sheet.' : 'Columns matched')}</p>}
         {stage === 'map' && <button className={parts.primary} disabled={busy || transition.pending || !!mappingIssue} onClick={mapTable}>{headingsOnly ? 'Start blank sheet' : 'Edit sheet'}</button>}
       </footer>}
+    </section>
+  </div>;
+}
+
+type ValueMethodProps = {
+  valuationHref: string;
+  onManual: () => void;
+  current?: 'valuation' | 'manual';
+};
+
+function ValueMethodCards({ valuationHref, onManual, current, transition }: ValueMethodProps & {
+  transition: ReturnType<typeof useAssetFlowTransition>;
+}) {
+  const router = useRouter();
+  return (
+    <div className={`${parts.shareChoices} ${parts.entryMethods} ${parts.partsIntent} ${css.pair}`}>
+      {choices.one.map(([method, label, addHint, tone, path]) => {
+        const hint = current ? method === 'manual' ? 'Choose a category and enter the value.' : 'Choose an asset type and preview its value.' : addHint;
+        const content = <>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d={path} /></svg>
+          <span><strong>{label}</strong><small>{hint}</small>{current === method && <small className={css.currentMethod}>Current choice</small>}</span>
+        </>;
+        if (method === 'manual') return <button key={method} type="button" data-tone={tone} disabled={transition.pending}
+          onClick={event => transition.start(event.currentTarget, label, onManual)}>{content}</button>;
+        return <Link key={method} className={parts.choiceLink} data-tone={tone} href={valuationHref} onClick={event => {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          transition.start(event.currentTarget, label, () => router.push(valuationHref));
+        }}>{content}</Link>;
+      })}
+    </div>
+  );
+}
+
+export function ChangeAssetMethodDialog({ assetTitle, onBack, onClose, ...choices }: ValueMethodProps & {
+  assetTitle: string; onBack: () => void; onClose: () => void;
+}) {
+  const transition = useAssetFlowTransition();
+  const dialog = useLeadDialog(onClose, transition.pending);
+  return <div className={`${registerStyles.modalOverlay} ${registerStyles.assetEntryOverlay} ${css.overlay}`} data-website-overlay>
+    <div className={registerStyles.modalBackdrop} data-website-overlay onClick={() => { if (!transition.pending) onClose(); }} />
+    <section ref={dialog} tabIndex={-1} className={`${parts.modal} ${parts.entryModal} ${css.dialog}`} role="dialog" aria-modal="true" aria-labelledby="change-method-title">
+      {transition.feedback}
+      <div className={parts.closeWrap}><ShareModalCloseButton aria-label="Close change asset type" disabled={transition.pending} onClick={onClose} /></div>
+      <header className={parts.dialogHeader}><h2 id="change-method-title">Change asset type</h2><p>{assetTitle}</p></header>
+      <div className={css.choiceScroll}><ValueMethodCards {...choices} transition={transition} /></div>
+      <footer className={parts.entryFooter}><button type="button" disabled={transition.pending} onClick={onBack}>Back</button></footer>
     </section>
   </div>;
 }

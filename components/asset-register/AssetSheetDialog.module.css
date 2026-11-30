@@ -355,3 +355,10 @@
 .orderList { list-style: none; margin: 0; padding: 0; }
 .orderList li { padding: 8px 4px; border-bottom: 1px solid var(--app-border, #cbded4); }
 .orderList li strong { margin-inline-end: auto; }
+
+.dialog .pair .currentMethod {
+  display: inline-block;
+  margin-top: .4rem;
+  color: var(--app-text, #155c45);
+  font-weight: 700;
+}
