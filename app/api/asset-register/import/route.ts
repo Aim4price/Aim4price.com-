@@ -99,13 +99,14 @@ export async function POST(req: NextRequest) {
           serialNumber: row.serial, hours: unit === 'percentage' ? null : reading,
           lifeWorkedPercent: unit === 'percentage' ? reading : null, usageMetric: unit === 'km' ? 'km' : 'hours',
           value: sheetAmountExVat(row, 'value', basis) ?? 0, replacementPriceExVat: sheetAmountExVat(row, 'replacement', basis),
-          condition: conditionKey(row.condition) ?? null, note: row.note,
+          condition: sheetAssetKind(row.category) === 'stock' ? null : sheetAssetKind(row.category) === 'property' && row.condition.trim().toLowerCase() === 'poor' ? 'serious' : conditionKey(row.condition) ?? null, note: row.note,
           isInsured: insurance === 'yes', insuredValueExVat: sheetAmountExVat(row, 'insuredValue', basis),
           isFinanced: finance === 'yes', financeNote: row.financeNote,
           isLicensed: license === 'yes', licenseRegistrationNumber: row.registration,
           specsJson: {
             ...(custom.length ? { assetSheetFields: custom.map(key => ({ name: columnLabel(key), value: row[key] })) } : {}),
-            ...sheetClassification(row.category,row.subtype), ...(row.size ? {propertySize: row.size} : {}),
+            ...sheetClassification(row.category,row.subtype),
+            ...(sheetAssetKind(row.category) === 'stock' ? {stockCondition: row.condition.trim().toLowerCase() === 'not assessed' ? '' : row.condition.trim().toLowerCase()} : {}), ...(row.size ? {propertySize: row.size} : {}),
             assetImportKey: checks[i].key, importedCategory: row.category, usageTypeConfirmed: Boolean(unit),
             usageMode: unit === 'percentage' ? 'percent' : unit, insuranceStatus: insurance, insuranceNote: row.insuranceNote,
             financeStatus: finance, licenseStatus: license

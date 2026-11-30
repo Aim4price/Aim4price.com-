@@ -94,7 +94,7 @@ test('card detail values truncate on one line and preserve their full value', ()
   assert.match(styles, /\.assetDocumentsCardShell\s*\{[\s\S]*?position:\s*relative;/);
   assert.match(client, /<strong title=\{title\}>\{displayedValue\}<\/strong>/);
   assert.match(client, /renderAssetDetailRow\('usage', 'Usage', buildAssetUsageValue\(asset\)\)/);
-  assert.match(client, /conditionLabel\(asset\.condition\) \|\| 'Not provided'/);
+  assert.match(client, /assetConditionDisplay\(asset\) \|\| 'Not provided'/);
 });
 
 test('owner detail rows open the existing update form at the selected field', () => {

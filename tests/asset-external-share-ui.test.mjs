@@ -29,7 +29,7 @@ test('outside sharing stays in one simple modal with optional photos, controlled
   assert.match(client, /serialNumber: asset\.serialNumber/);
   assert.match(client, /yearModel: asset\.yearModel/);
   assert.match(client, /usage: buildAssetUsageValue\(asset\)/);
-  assert.match(client, /condition: conditionLabel\(asset\.condition\)/);
+  assert.match(client, /condition: assetConditionDisplay\(asset\)/);
   assert.match(client, /replacementPriceExVat: readAssetReplacementPriceExVat\(asset\)/);
   assert.match(client, /valueExVat: asset\.value/);
   assert.match(client, /normalizePhotos\(asset\.photos\)\.flatMap/);

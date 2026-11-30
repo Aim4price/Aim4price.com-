@@ -1,4 +1,4 @@
-import {assetFieldRules} from './asset-field-rules';
+import {assetFieldRules, registerConditionLabel} from './asset-field-rules';
 import type { AssetRegisterItem } from './asset-register-db';
 import type { ExternalAssetShareItem } from './asset-external-share';
 import { formatResolvedAssetUsage, resolveAssetUsage } from './asset-usage';
@@ -16,7 +16,7 @@ export function assetShareSnapshot(asset: AssetRegisterItem, includePhotos: bool
     serialNumber: asset.serialNumber,
     yearModel: asset.yearModel,
     usage: formatResolvedAssetUsage(resolveAssetUsage(asset), 'Not saved'),
-    condition: asset.condition ? conditionLabel(asset.condition) : 'Not saved',
+    condition: registerConditionLabel(asset.kind, asset.specsJson, asset.condition, asset.condition ? conditionLabel(asset.condition) : '') || 'Not saved',
     replacementPriceExVat: asset.replacementPriceExVat,
     valueExVat: asset.value,
     photoUrls: includePhotos ? asset.photos.filter(url => {

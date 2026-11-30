@@ -18,7 +18,8 @@ import { automaticValuationPending, automaticValuationLabel, AUTOMATIC_VALUATION
 import AssetDetailIcon from '../../components/asset-register/AssetDetailIcon';
 import AssetMarketDetail from '../../components/asset-register/AssetMarketDetail';
 import AssetContextFields, { readContextAnswers } from '../../components/asset-register/AssetContextFields';
-import { assetFieldRules } from '../../lib/asset-field-rules';
+import PropertyAreaField from '../../components/asset-register/PropertyAreaField';
+import { assetFieldRules, registerConditionLabel, stockConditionOptions, propertyConditionOptions } from '../../lib/asset-field-rules';
 import { realisticSellingAssessment, reportSellingAssessment, sellingPriceComparison } from '../../lib/selling-price';
 import { assetSaleabilityInput, saleabilityBasis, type SavedSaleability } from '../../lib/asset-saleability';
 import disposalStyles from '../../components/MarketplaceOutcomeModal.module.css';
@@ -1122,6 +1123,7 @@ type MarketplacePublishDraft = {
 };
 
 type AssetDraft = {
+  stockCondition: string;
   contextAnswers: Record<string, string>;
   customAssetType: string;
   sheetDetails: AssetSheetDetail[];
@@ -1813,6 +1815,7 @@ const QUOTE_TONE_STYLES: Record<PartnerType, QuoteToneStyle> = {
 };
 
 const initialAssetDraft: AssetDraft = {
+  stockCondition: '',
   contextAnswers: {},
   customAssetType: '',
   sheetDetails: [],
@@ -3747,6 +3750,10 @@ function conditionLabel(value: AssetConditionValue): string {
   );
 }
 
+function assetConditionDisplay(asset: RegisterAsset) {
+  return registerConditionLabel(asset.kind, asset.specsJson, asset.condition, conditionLabel(asset.condition));
+}
+
 function formatDrive(value: string): string {
   if (value === '4wd') return '4WD';
   if (value === '2wd') return '2WD';
@@ -4797,6 +4804,7 @@ function buildDraftFromAsset(asset: RegisterAsset): AssetDraft {
 
   return {
     sheetDetails: savedSheetDetails(asset.specsJson),
+    stockCondition: String(specs.stockCondition ?? ''),
     contextAnswers: readContextAnswers(specs.contextAnswers),
     customAssetType: asset.kind === 'other' && typeof specs.customAssetType === 'string' ? specs.customAssetType : '',
     kind: normalizeDraftKind(asset.kind),
@@ -5180,7 +5188,7 @@ function buildAssetMeta(asset: RegisterAsset): string {
   const parts = [
     rules.year && asset.yearModel ? `${assetYearLabel(asset)}: ${asset.yearModel}` : '',
     asset.kind === 'property' ? (propertySize ? `Size: ${propertySize}` : '') : rules.usage ? buildAssetUsageMeta(asset) : '',
-    rules.condition && asset.condition ? `Condition: ${conditionLabel(asset.condition)}` : '',
+    rules.condition && (asset.condition || asset.specsJson?.stockCondition) ? `Condition: ${assetConditionDisplay(asset)}` : '',
   ].filter(Boolean);
 
   return parts.join(' • ') || assetFamilyLabel(asset);
@@ -5195,7 +5203,7 @@ function buildMarketplaceListingTitle(asset: RegisterAsset, includeMissingDetail
   const titleDetails = [
     asset.yearModel ? String(asset.yearModel) : includeMissingDetails ? 'Year not set' : '',
     usageValue !== '—' ? usageValue : includeMissingDetails ? 'Usage not set' : '',
-    asset.condition ? conditionLabel(asset.condition) : includeMissingDetails ? 'Condition not set' : '',
+    (asset.condition || asset.specsJson.stockCondition) ? assetConditionDisplay(asset) : includeMissingDetails && assetFieldRules(asset.kind, asset.specsJson).condition ? 'Condition not set' : '',
   ].filter(Boolean);
 
   return titleDetails.length ? `${baseTitle} · ${titleDetails.join(' · ')}` : baseTitle;
@@ -5255,7 +5263,7 @@ function buildSearchableText(asset: RegisterAsset): string {
     getAssetUsageMetric(asset),
     asset.lifeWorkedPercent !== null && typeof asset.lifeWorkedPercent !== 'undefined' ? String(asset.lifeWorkedPercent) : '',
     buildAssetUsageMeta(asset),
-    conditionLabel(asset.condition),
+    assetConditionDisplay(asset),
     kindLabel(asset.kind),
     methodLabel(asset.selectedMethod),
   ]
@@ -5816,7 +5824,7 @@ function buildExternalShareAsset(asset: RegisterAsset): ExternalAssetShareItem {
     serialNumber: asset.serialNumber,
     yearModel: asset.yearModel,
     usage: buildAssetUsageValue(asset),
-    condition: conditionLabel(asset.condition),
+    condition: assetConditionDisplay(asset),
     replacementPriceExVat: readAssetReplacementPriceExVat(asset),
     valueExVat: asset.value,
     photoUrls: normalizePhotos(asset.photos).flatMap((photoUrl) => {
@@ -8984,7 +8992,7 @@ export default function AssetRegisterClient({
       categoryLabel: assetKindLabel(asset),
       yearModel: asset.yearModel,
       usageLabel: buildAssetUsageValue(asset),
-      conditionLabel: asset.condition ? conditionLabel(asset.condition) : '',
+      conditionLabel: (asset.condition || asset.specsJson.stockCondition) ? assetConditionDisplay(asset) : '',
       sourceLabel: methodLabel(asset.selectedMethod),
       serialNumber: asset.serialNumber,
       registrationNumber: readLicenseRegistrationNumber(asset),
@@ -9328,15 +9336,13 @@ export default function AssetRegisterClient({
     assetFormKind !== 'property' &&
     assetFormKind !== 'stock';
 
-  const showConditionField = useMemo(() => {
-    return assetFormKind !== 'stock' && !(assetFormKind === 'property' && assetDraft.propertyAssetSubtype === 'land');
-  }, [assetDraft.propertyAssetSubtype, assetFormKind]);
+  const showConditionField = assetFieldRules(assetFormKind, assetDraft).condition;
 
   const showLifeWorkedPercentField = false;
   const assetDetailsPages = [
     { id: 'identity', label: 'Asset identity' },
     ...(!desktopAccess ? [{ id: 'classification', label: 'Asset classification' }] : []),
-    ...(assetFormKind !== 'stock' ? [{ id: 'condition', label: assetFormKind === 'property' ? 'Property details' : 'Year, usage and condition' }] : []),
+    ...(assetFormKind !== 'stock' || showConditionField ? [{ id: 'condition', label: assetFormKind === 'property' ? 'Property details' : assetFormKind === 'stock' ? 'Stock condition' : 'Year, usage and condition' }] : []),
     { id: 'values', label: 'Asset values' },
     { id: 'notes', label: 'Asset notes' },
   ];
@@ -12423,7 +12429,13 @@ export default function AssetRegisterClient({
       if (!editingAsset) return false;
       const p = desktopAccess.data.permissions;
       const patch: Record<string, unknown> = {};
-      if (p.editDetails) Object.assign(patch, {title: assetDraft.title.trim(), brand: assetDraft.brandName.trim(), model: assetDraft.modelName.trim(), yearModel: assetDraft.yearModel === '' ? null : Number(assetDraft.yearModel), condition: assetDraft.condition});
+      if (p.editDetails) Object.assign(patch, {title: assetDraft.title.trim(), brand: assetDraft.brandName.trim(), model: assetDraft.modelName.trim(), yearModel: assetDraft.yearModel === '' ? null : Number(assetDraft.yearModel)});
+      if (p.editDetails && showConditionField) {
+        const stock = assetFormKind === 'stock';
+        const next = stock ? assetDraft.stockCondition : assetDraft.condition;
+        const previous = stock ? editingAsset.specsJson.stockCondition : editingAsset.condition;
+        if (next !== (previous || '')) patch.condition = next;
+      }
       if (p.updateUsage && !assetFormUsageNotApplicable) {const reading = assetDraft.usageMetric === 'percentage' ? assetDraft.lifeWorkedPercent : assetDraft.hours; if (String(reading).trim() !== '') patch.usage = parseUsageAmountInput(reading);}
       if (!Object.keys(patch).length) return false;
       setIsSavingAsset(true);
@@ -12581,6 +12593,7 @@ export default function AssetRegisterClient({
       ? normalizeLicenseRegistrationText(assetStatusDraft.licenseRegistrationNumber)
       : '';
     const specsJson: Record<string, unknown> = {
+      ...(assetFormKind === 'stock' && showConditionField ? {stockCondition: assetDraft.stockCondition} : {}),
       contextAnswers: assetDraft.contextAnswers,
       ...(assetFormKind === 'other' && assetDraft.customAssetType ? { customAssetType: assetDraft.customAssetType } : {}),
       ...(editingAsset && assetDraft.sheetDetails.length ? { assetSheetFields: assetDraft.sheetDetails } : {}),
@@ -12778,7 +12791,7 @@ export default function AssetRegisterClient({
         usageMetric: isPropertyAsset || !showUsageHoursField ? null : assetDraft.usageMetric === 'km' ? 'km' : 'hours',
         lifeWorkedPercent: roundedLifeWorkedPercent,
         specsJson,
-        condition: showConditionField ? assetDraft.condition || null : null,
+        condition: showConditionField && !isStockAsset ? assetDraft.condition || null : null,
       };
 
       const previousReplacementPriceExVat = editingAsset ? readAssetReplacementPriceExVat(editingAsset) : null;
@@ -14079,7 +14092,7 @@ export default function AssetRegisterClient({
           { label: 'Category', value: familyLabel },
           { label: reportRules.yearLabel, value: asset.yearModel ? String(asset.yearModel) : '—' },
           { label: 'Size', value: propertySizeDisplay(asset) },
-          { label: 'Condition', value: conditionLabel(asset.condition) || '—' },
+          ...(reportRules.condition ? [{ label: 'Condition', value: assetConditionDisplay(asset) || '—' }] : []),
           { label: 'Replacement Price', value: readAssetReplacementPriceExVat(asset) !== null ? `${money(readAssetReplacementPriceExVat(asset) ?? 0)} excl. VAT` : 'Not set' },
           { label: 'Insured', value: statusChoiceReportLabel(readInsuranceStatusChoice(asset)) },
           { label: 'Insured Value', value: readAssetInsuredValueExVat(asset) !== null ? `${money(readAssetInsuredValueExVat(asset) ?? 0)} excl. VAT` : 'Not set' },
@@ -14097,7 +14110,7 @@ export default function AssetRegisterClient({
           ...(asset.cab ? [{ label: 'Cab', value: formatCab(asset.cab) }] : []),
           { label: 'Year', value: asset.yearModel ? String(asset.yearModel) : '—' },
           { label: 'Usage', value: buildAssetUsageValue(asset) },
-          { label: 'Condition', value: conditionLabel(asset.condition) || '—' },
+          ...(reportRules.condition ? [{ label: 'Condition', value: assetConditionDisplay(asset) || '—' }] : []),
           { label: 'Replacement Price', value: readAssetReplacementPriceExVat(asset) !== null ? `${money(readAssetReplacementPriceExVat(asset) ?? 0)} excl. VAT` : 'Not set' },
           { label: 'Serial Number', value: asset.serialNumber || '—' },
           { label: 'Insured', value: statusChoiceReportLabel(readInsuranceStatusChoice(asset)) },
@@ -15292,7 +15305,7 @@ export default function AssetRegisterClient({
           size: isPropertyAsset ? readAssetPropertySize(asset) : undefined,
           year: asset.yearModel ? String(asset.yearModel) : '—',
           usage: isPropertyAsset ? '—' : buildAssetUsageValue(asset),
-          condition: conditionLabel(asset.condition) || '—',
+          condition: assetConditionDisplay(asset) || '—',
           serial: isPropertyAsset ? '—' : asset.serialNumber || '—',
           insured: statusChoiceReportLabel(readInsuranceStatusChoice(asset)),
           insuredValue: readAssetInsuredValueExVat(asset) !== null ? money(readAssetInsuredValueExVat(asset) ?? 0) : '—',
@@ -15914,7 +15927,7 @@ export default function AssetRegisterClient({
   const assetFormSummary = [
     draftRules.year && assetDraft.yearModel.trim() && `${yearFieldLabel}: ${assetDraft.yearModel}`,
     assetFormKind !== 'property' && assetFormKind !== 'stock' && draftUsage !== '—' && `Usage: ${draftUsage}`,
-    showConditionField && assetDraft.condition && `Condition: ${conditionLabel(assetDraft.condition)}`,
+    showConditionField && (assetDraft.condition || assetDraft.stockCondition) && `Condition: ${registerConditionLabel(assetFormKind, assetDraft, assetDraft.condition, conditionLabel(assetDraft.condition))}`,
   ].filter(Boolean).join(' • ');
   const replacementPriceRequiredForDraft = assetFormKind !== 'stock' && !isLandPropertyDraft;
   const assetLicenseApplicable = assetKindSupportsLicensing(assetFormKind);
@@ -17387,8 +17400,8 @@ export default function AssetRegisterClient({
                                         {rules.condition && renderAssetDetailRow(
                                           'condition',
                                           'Condition',
-                                          conditionLabel(asset.condition),
-                                          conditionLabel(asset.condition) || 'Not provided',
+                                          assetConditionDisplay(asset),
+                                          assetConditionDisplay(asset) || 'Not provided',
                                         )}
                                       </div>
 
@@ -18805,26 +18818,14 @@ export default function AssetRegisterClient({
                             </label>
                           ) : null}
 
-                          <label className={styles.field} ref={node => {if(node) node.inert = Boolean(desktopAccess);}} data-access-restricted={desktopAccess ? "true" : undefined}>
-                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="size"/>Size</span>
-                            <input
-                              type="text"
-                              value={assetDraft.propertySize}
-                              onChange={(event) =>
-                                setAssetDraft((current) => ({
-                                  ...current,
-                                  propertySize: event.target.value,
-                                }))
-                              }
-                              placeholder="Example: 12 ha, 450 m² or 1 200 m² shed"
-                            />
-                          </label>
+                          <PropertyAreaField className={styles.field} disabled={Boolean(desktopAccess)} land={isLandPropertyDraft}
+                            value={assetDraft.propertySize} onChange={propertySize => setAssetDraft(current => ({...current, propertySize}))} />
 
                           {showConditionField ? (
                             <AssetDetailChoiceField<AssetConditionValue>
-                              disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.editDetails)} label="Condition"
+                              disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.editDetails)} label={assetDraft.propertyAssetSubtype === 'building_structure' ? 'Building condition' : assetDraft.propertyAssetSubtype.endsWith('improvement') ? 'Improvement condition' : 'Condition'}
                               value={assetDraft.condition}
-                              options={CONDITION_OPTIONS}
+                              options={[...propertyConditionOptions, ...(assetDraft.condition === 'used' ? [{value:'used' as const,label:'Used (previous rating)'}] : [])]}
                               onChange={(nextCondition) =>
                                 setAssetDraft((current) => ({
                                   ...current,
@@ -18909,6 +18910,10 @@ export default function AssetRegisterClient({
                               assetDetailEditTarget="condition"
                             />}
                         />
+                      ) : showConditionField ? (
+                        <AssetDetailChoiceField label="Stock condition" assetDetailEditTarget="condition" disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.editDetails)}
+                          options={stockConditionOptions} value={assetDraft.stockCondition}
+                          onChange={stockCondition => setAssetDraft(current => ({...current, stockCondition}))} />
                       ) : null}
 
                       </div>

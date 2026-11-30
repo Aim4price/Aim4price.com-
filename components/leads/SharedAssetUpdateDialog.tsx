@@ -1,4 +1,6 @@
 'use client';
+import {stockConditionOptions,propertyConditionOptions} from '../../lib/asset-field-rules';
+import AssetChoiceCards from '../asset-register/AssetChoiceCards';
 import AssetMediaPanel from '../asset-register/AssetMediaPanel';
 import SharedAssetExport from './SharedAssetExport';
 import {useEffect,useRef,useState} from 'react';
@@ -18,7 +20,7 @@ import colours from './ManageActionGrid.module.css';
 import local from './SharedAssetUpdateDialog.module.css';
 
 export type SharedUpdateField='current'|'year'|'usage'|'condition'|'finance'|'insurance'|'license'|'serial'|'replacement'|'documents';
-type Asset={id:string;title:string;kind:string;categoryLabel?:string;brand?:string;model?:string;serialNumber?:string;note?:string;yearModel:number|null;usageReading:number|null;usageMetric:string;usageEstimated?:boolean;lastConfirmedUsage?:number|null;condition:string;replacementPriceExVat?:number|null;currentValue?:number|null;insuredValue?:number|null;photos?:string[]};
+type Asset={conditionApplicable?:boolean;id:string;title:string;kind:string;categoryLabel?:string;brand?:string;model?:string;serialNumber?:string;note?:string;yearModel:number|null;usageReading:number|null;usageMetric:string;usageEstimated?:boolean;lastConfirmedUsage?:number|null;condition:string;replacementPriceExVat?:number|null;currentValue?:number|null;insuredValue?:number|null;photos?:string[]};
 type Draft={title:string;brand:string;model:string;note:string;year:string;usage:string;condition:string};
 type Document={id:string;title:string;fileName:string};
 function draftFor(a:Asset):Draft{return {title:a.title,brand:a.brand||'',model:a.model||'',note:a.note||'',year:String(a.yearModel??''),usage:a.usageEstimated?'':String(a.usageReading??''),condition:a.condition||''};}
@@ -119,7 +121,7 @@ export default function SharedAssetUpdateDialog({endpoint,assetTitle,onClose,onS
         <label className={styles.field} data-asset-detail-edit-target="serial"><span>Serial</span><input value={serial} readOnly={!permissions.serialNumber} disabled={busy} onChange={e=>setSerial(e.target.value)}/>{permissions.serialNumber&&serial!==(asset.serialNumber||'')&&<button className={styles.secondaryButton} disabled={busy||serial===(asset.serialNumber||'')} onClick={()=>void saveCorrection('serialNumber')}>Save serial number</button>}</label>
         {(['brand','model'] as const).map(key=><label key={key} className={styles.field}><span>{key==='brand'?'Brand':'Model'}</span><input value={draft[key]} maxLength={240} readOnly={!permissions[key]} disabled={busy} onChange={e=>update(key,e.target.value)}/></label>)}
        </div>
-       <fieldset disabled={busy} className={local.fieldset}><AssetDetailsFields className={`${styles.assetTripleGrid} ${refinements.compactGrid}`} year={draft.year} usage={draft.usage} condition={draft.condition} canYear={permissions.yearModel} canUsage={permissions.usage&&asset.usageMetric!=='none'} canCondition={permissions.condition} usageLabel={`Usage (${asset.usageMetric})`} onYear={v=>update('year',v)} onUsage={v=>update('usage',v)} onCondition={v=>update('condition',v)}/></fieldset>
+       <fieldset disabled={busy} className={local.fieldset}><AssetDetailsFields className={`${styles.assetTripleGrid} ${refinements.compactGrid}`} year={draft.year} usage={draft.usage} condition={draft.condition} canYear={permissions.yearModel} canUsage={permissions.usage&&asset.usageMetric!=='none'} canCondition={permissions.condition && asset.conditionApplicable !== false} conditionControl={asset.kind === 'stock' || asset.kind === 'property' ? <div data-asset-detail-edit-target="condition"><AssetChoiceCards label="Condition" value={draft.condition} options={asset.kind === 'stock' ? stockConditionOptions : [...propertyConditionOptions, ...(draft.condition==='used'?[{value:'used',label:'Used (previous rating)'}]:[])]} onChange={v=>update('condition',v)} /></div> : undefined} usageLabel={`Usage (${asset.usageMetric})`} onYear={v=>update('year',v)} onUsage={v=>update('usage',v)} onCondition={v=>update('condition',v)}/></fieldset>
        <div className={`${styles.assetValueBoxGrid} ${refinements.valueGrid}`}>
         <SharedAssetVatField label="Current value" value={asset.currentValue==null?'':String(asset.currentValue)} className={styles.manualCurrentValueField} onOpen={permissions.suggestValue||permissions.owner?()=>setValueField('current'):undefined} disabled={busy||changed}/>
         <SharedAssetVatField label="Replacement price" target="replacement" value={replacement} onOpen={permissions.replacementPrice?()=>setValueField('replacement'):undefined} disabled={busy||changed} className={styles.manualReplacementValueField}/>

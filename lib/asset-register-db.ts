@@ -1,3 +1,4 @@
+import {assetFieldRules, stockConditionOptions} from './asset-field-rules';
 import {installAssetHistoryTriggers} from './asset-history-schema';
 import { resolveAssetUsage as resolveSharedAssetUsage, confirmedAssetUsage, confirmedUsageTypeChange } from './asset-usage';
 import { hydrateLegacyValuationRow, normalizeSavedValuationMethod } from './asset-register-legacy-valuation';
@@ -4093,9 +4094,15 @@ export async function updateSharedAssetDetails(client: import('pg').PoolClient, 
  if(patch.usage!==undefined && ((!options.allowUsageDecrease&&patch.usage<(current||0))||patch.usage<0||!Number.isFinite(patch.usage)||(percentage&&patch.usage>100)))throw new Error('Usage cannot decrease. Ask the owner to correct the reading in Settings.');
  const hours=patch.usage!==undefined&&!percentage?patch.usage:existing.hours;
  const life=patch.usage!==undefined&&percentage?patch.usage:existing.lifeWorkedPercent;
- const condition=patch.condition===undefined?normalizeConditionForDb(existing.condition):normalizeConditionForDb(patch.condition);
+ const stock = existing.kind === 'stock';
+ if(patch.condition!==undefined) {
+   const valid = stock ? stockConditionOptions.some(option=>option.value===patch.condition) : patch.condition==='' || Boolean(normalizeConditionForDb(patch.condition)) && !['new','refurbished','damaged'].includes(patch.condition);
+   if(!assetFieldRules(existing.kind,existing.specsJson).condition || !valid)throw new Error('Choose a condition applicable to this asset.');
+ }
+ const condition=stock || patch.condition===undefined?normalizeConditionForDb(existing.condition):normalizeConditionForDb(patch.condition);
  const now=new Date();
  let specs=buildYearModelSpecsJson(existing.specsJson??{},year,year===null);
+ if(stock && patch.condition!==undefined) specs={...specs,stockCondition:patch.condition};
  if(patch.usage!==undefined)specs={...specs,...(percentage?{lifeWorkedPercent:life,life_worked_percent:life}:{hours,usage:hours,usageAmount:hours,usage_amount:hours})};
  if(patch.title!==undefined)specs={...specs,title:patch.title,assetTitle:patch.title,asset_title:patch.title};
  if(patch.brand!==undefined)specs={...specs,unlisted_brand_name:patch.brand,typed_brand_name:patch.brand,manual_brand_name:patch.brand,brand:patch.brand,brandName:patch.brand,brand_name:patch.brand};
@@ -4109,12 +4116,12 @@ export async function updateSharedAssetDetails(client: import('pg').PoolClient, 
  }
  if(patch.yearModel!==undefined)pushField(fields,schema,['year_model','year'],year);
  if(patch.usage!==undefined)pushField(fields,schema,percentage?['life_worked_percent']:['hours','engine_hours'],percentage?life:hours);
- if(patch.condition!==undefined)pushField(fields,schema,['condition'],condition);
+ if(!stock && patch.condition!==undefined)pushField(fields,schema,['condition'],condition);
  pushField(fields,schema,['specs_json'],specs,'::jsonb');pushField(fields,schema,['updated_at','modified_at','updatedon'],now);
  const update=buildUpdateSetClause(fields);
  if(patch.usage!==undefined)await client.query("SELECT set_config('aim4price.confirm_usage','on',true)");
  const result=await client.query<AssetRegisterRow>(`UPDATE asset_register_items SET ${update.clause} WHERE user_id=$1 AND id=$2 RETURNING ${buildSelectList(schema)}`,[userId,assetId,...update.values]);
- return {before:{title:existing.title,brand:existing.brandName,model:existing.modelName,note:existing.note,yearModel:existing.yearModel,usage:current,condition:existing.condition},after:{title:patch.title??existing.title,brand:patch.brand??existing.brandName,model:patch.model??existing.modelName,note:patch.note??existing.note,yearModel:year,usage:percentage?life:hours,condition},item:mapAssetRegisterRow(result.rows[0])};
+ return {before:{title:existing.title,brand:existing.brandName,model:existing.modelName,note:existing.note,yearModel:existing.yearModel,usage:current,condition:stock?existing.specsJson.stockCondition:existing.condition},after:{title:patch.title??existing.title,brand:patch.brand??existing.brandName,model:patch.model??existing.modelName,note:patch.note??existing.note,yearModel:year,usage:percentage?life:hours,condition:stock?specs.stockCondition:condition},item:mapAssetRegisterRow(result.rows[0])};
 }
 
 /** Called only after owner/admin authorization and a locked revision check. */

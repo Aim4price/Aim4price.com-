@@ -28,7 +28,7 @@ test('Owner App Share reuses the three-option chooser and the simplified externa
   assert.match(detail, /serialNumber: draft\.serialNumber/);
   assert.match(detail, /yearModel: draft\.yearModel/);
   assert.match(detail, /usage: usageText/);
-  assert.match(detail, /condition: conditionLabel\(draft\.condition\)/);
+  assert.match(detail, /condition: registerConditionLabel\(draft\.kind, draft\.specsJson, draft\.condition, conditionLabel\(draft\.condition\)\)/);
   assert.match(detail, /replacementPriceExVat: draft\.replacementPriceExVat/);
   assert.match(detail, /valueExVat: draft\.value/);
   assert.match(detail, /photoUrls: draft\.photos/);

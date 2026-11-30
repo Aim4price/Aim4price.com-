@@ -166,7 +166,7 @@ export async function POST(request: NextRequest) {
       lifeWorkedPercent: usageMetric === 'percentage' ? percentage : null,
       specsJson: {
         ...(assetKind === 'property' && propertyAssetSubtype ? { propertyAssetSubtype } : {}),
-        ...(assetKind === 'stock' ? {stockAssetSubtype:normalizeStockAssetSubtype(body.stockAssetSubtype)} : {}),
+        ...(assetKind === 'stock' ? {stockAssetSubtype:normalizeStockAssetSubtype(body.stockAssetSubtype),stockCondition:text(body.stockCondition)} : {}),
         ...(assetKind === 'manual' ? {generalAssetCategory:normalizeGeneralAssetCategory(body.generalAssetCategory)} : {}),
         ...(assetKind === 'property' ? { propertySize:text(body.propertySize).slice(0,250), propertyInterest:text(body.propertyInterest) } : {}),
         ...(assetKind === 'property' || assetKind === 'manual' ? { insuranceUseContext:text(body.insuranceUseContext) } : {}),

@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ClipboardEvent } from 'react';
-import { columnLabel, isCustomColumn, hasAssetData, blankAsset, columns, populatedMoneyColumns, sheetChoices, maxAssets, type BuiltInColumn, type CustomColumn, rowErrors, type AssetRow, type Column, type SheetBasis } from '../../lib/asset-sheet';
+import { columnLabel, isCustomColumn, hasAssetData, blankAsset, columns, populatedMoneyColumns, sheetConditionOptions, sheetChoices, maxAssets, type BuiltInColumn, type CustomColumn, rowErrors, type AssetRow, type Column, type SheetBasis } from '../../lib/asset-sheet';
 import parts from '../../app/dealer/parts/parts.module.css';
 import AssetSheetVat from './AssetSheetVat';
 import AssetSheetTools, { type AssetTool } from './AssetSheetTools';
@@ -116,7 +116,8 @@ export default function AssetSheetEditor({ draft: { rows, visible: fields, basis
                 onClick={() => setTool({ kind: 'row', index })}>Edit</button>
             </div></td>
             {visible.map(k => <td key={k} data-name-column={k === 'title' || undefined}>
-              <input data-field={k} list={!isCustomColumn(k) && sheetChoices[k] ? 'asset-sheet-options-' + k : undefined} title={r[k] || undefined} aria-label={columnLabel(k) + ' row ' + (index + 1)} value={r[k] ?? ''} placeholder={k === 'unit' ? 'hours, km or %' : undefined}
+               {k === 'condition' && <datalist id={'sheet-condition-' + index}>{sheetConditionOptions(r).map(option=><option key={option} value={option} />)}</datalist>}
+              <input data-field={k} list={k === 'condition' ? 'sheet-condition-' + index : !isCustomColumn(k) && sheetChoices[k] ? 'asset-sheet-options-' + k : undefined} title={r[k] || undefined} aria-label={columnLabel(k) + ' row ' + (index + 1)} value={r[k] ?? ''} placeholder={k === 'unit' ? 'hours, km or %' : undefined}
                 aria-invalid={!!errors[k]} aria-describedby={errors[k] ? 'asset-error-' + index + '-' + k : undefined}
                 onBlur={() => { editing.current = null; }} onPaste={e => { editing.current = null; onPaste(e, index, k, visible); }}
                 onChange={e => {

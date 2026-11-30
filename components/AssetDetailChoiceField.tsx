@@ -43,8 +43,8 @@ export default function AssetDetailChoiceField<T extends string>({
     </button>
     {open && <AssetChoiceDialog title={`Choose ${label.toLowerCase()}`} value={value}
       options={displayOptions.map(option => ({
-        ...option, label: isCondition && !option.value ? 'Not specified' : option.label,
-        description: (isCondition && conditionDescriptions[option.value]) || option.description,
+        ...option, label: isCondition && !option.value && option.label === 'Select condition' ? 'Not specified' : option.label,
+        description: option.description || (isCondition && options.some(item => item.value === 'excellent') && conditionDescriptions[option.value]) || undefined,
       }))}
       onClose={() => setOpen(false)} onBack={() => setOpen(false)}
       onSelect={next => { onChange(next); setOpen(false); }} />}

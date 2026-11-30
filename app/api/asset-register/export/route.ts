@@ -1,4 +1,4 @@
-import {assetFieldRules} from '../../../../lib/asset-field-rules';
+import {assetFieldRules, registerConditionLabel} from '../../../../lib/asset-field-rules';
 import {generalAssetCategoryLabel,propertyAssetSubtypeLabel,stockAssetSubtypeLabel} from '../../../../lib/general-asset-catalogue';
 import { importPending } from '../../../../lib/asset-sheet';
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -1099,7 +1099,7 @@ function buildAssetRow(item: AssetRegisterItem, index: number): XlsxCellValue[] 
     isProperty ? naCell() : textOrNaCell(formatDrive(item.drive)),
     usage.value === null ? naCell() : numberCell(usage.value),
     textOrNaCell(usage.unit),
-    textOrNaCell(conditionLabel(item.condition)),
+    textOrNaCell(registerConditionLabel(item.kind, item.specsJson, item.condition, conditionLabel(item.condition))),
     importPending(item) ? textCell('Awaiting valuation') : moneyCell(item.value),
     vatIncludedFormulaCell(REGISTER_VALUE_EX_VAT_COLUMN, rowNumber, importPending(item) ? null : item.value),
     statusCellForChoice(financeStatus, 'Financed', 'Not financed'),
@@ -1595,7 +1595,7 @@ function buildPdfAssetLines(item: AssetRegisterItem, index: number): Array<{ tex
   const licenseStatus = statusPdfLabel(readLicenseStatusChoice(item), 'Licensed', 'Not licensed');
   const registration = readLicenseRegistrationNumber(item);
   const year = item.yearModel ? String(item.yearModel) : 'N/A';
-  const condition = conditionLabel(item.condition) || 'N/A';
+  const condition = registerConditionLabel(item.kind, item.specsJson, item.condition, conditionLabel(item.condition)) || 'N/A';
   const serial = cleanText(item.serialNumber) || 'N/A';
   const docs = Array.isArray(item.documents) ? item.documents.length : 0;
   const replacementPrice = replacementPriceExVat(item);
@@ -1622,7 +1622,7 @@ function buildPdfAssetLines(item: AssetRegisterItem, index: number): Array<{ tex
   if (isProperty || item.kind === 'stock') {
     const rules = assetFieldRules(item.kind,item.specsJson);
     const facts = [exportSubtype(item) || kindLabel(item), isProperty && `Size: ${propertySizeDisplay(item)}`,
-      rules.year && item.yearModel && `${rules.yearLabel}: ${year}`, rules.condition && item.condition && condition].filter(Boolean);
+      rules.year && item.yearModel && `${rules.yearLabel}: ${year}`, rules.condition && condition !== 'N/A' && condition].filter(Boolean);
     return [
       { text: `${index + 1}. ${cleanText(item.title) || 'Asset'}`, font: 'F2', size: 11.2 },
       { text: facts.join(' | '), font: 'F1', size: 9.2 },
@@ -2776,7 +2776,7 @@ function buildSourceAssetRow(row: SourceAssetRow, index: number): XlsxCellValue[
     isProperty ? naCell() : textOrNaCell(formatDrive(item.drive)),
     usage.value === null ? naCell() : numberCell(usage.value),
     textOrNaCell(usage.unit),
-    textOrNaCell(conditionLabel(item.condition)),
+    textOrNaCell(registerConditionLabel(item.kind, item.specsJson, item.condition, conditionLabel(item.condition))),
     importPending(item) ? textCell('Awaiting valuation') : moneyCell(item.value),
     registerValue === null ? naCell() : moneyCell(moneyInclVatTotal(registerValue)),
     statusCellForChoice(financeStatus, 'Financed', 'Not financed'),

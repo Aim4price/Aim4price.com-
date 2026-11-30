@@ -1,3 +1,4 @@
+import {assetFieldRules} from './asset-field-rules';
 import {restoreAssetDetails} from './asset-history-restore';
 import {listUnifiedAssetHistory,historyPaperworkFields,type HistoryCategory} from './asset-history';
 import type { NextRequest } from 'next/server';
@@ -79,7 +80,7 @@ export async function sharedAssetWork(request: NextRequest, target: Contribution
                 catch (error) { if (!(error instanceof ExternalLeadAccessError)) throw error; }
             }
             const usage = resolveAssetUsage(asset);
-            return businessJson({ asset: { ...mapMyInvoiceAssetOption(asset), usageMetric: usage.metric === 'not_applicable' ? 'none' : usage.metric, usageReading: action === 'maintenance' && usage.estimated ? Number((asset.specsJson?.trackingUsage as {baselineValue?:number}|undefined)?.baselineValue ?? 0) : usage.value, usageEstimated: usage.estimated === true, lastConfirmedUsage: (asset.specsJson?.trackingUsage as {baselineValue?:number}|undefined)?.baselineValue ?? null, condition: asset.condition || '', title:asset.title, serialNumber:asset.serialNumber, brand:asset.brandName, model:asset.modelName, note:detailsScope?asset.note:'', replacementPriceExVat:asset.replacementPriceExVat, currentValue:asset.selectedValueExVat, manual:asset.selectedMethod==='manual',revision:asset.updatedAtIso, insuredValue:detailsScope?asset.insuredValueExVat:null, photos:asset.photos, maintenanceIdentity: maintenanceIdentity(asset) }, permissions: {...Object.fromEntries(fields.map((f, i) => [f, Boolean(scopes[i])])), updateDetails: Boolean(detailsScope), addPhotos: Boolean(extras.addPhotos), serialNumber:Boolean(extras.serialNumber), replacementPrice:Boolean(extras.replacementPrice), addDocuments:canAddDocuments, suggestValue:Boolean(extras.suggestValue), owner:scope.user.id===scope.ownerId} });
+            return businessJson({ asset: { ...mapMyInvoiceAssetOption(asset), usageMetric: usage.metric === 'not_applicable' ? 'none' : usage.metric, usageReading: action === 'maintenance' && usage.estimated ? Number((asset.specsJson?.trackingUsage as {baselineValue?:number}|undefined)?.baselineValue ?? 0) : usage.value, usageEstimated: usage.estimated === true, lastConfirmedUsage: (asset.specsJson?.trackingUsage as {baselineValue?:number}|undefined)?.baselineValue ?? null, conditionApplicable:assetFieldRules(asset.kind,asset.specsJson).condition, condition: asset.kind === 'stock' ? String(asset.specsJson?.stockCondition ?? '') : asset.condition || '', title:asset.title, serialNumber:asset.serialNumber, brand:asset.brandName, model:asset.modelName, note:detailsScope?asset.note:'', replacementPriceExVat:asset.replacementPriceExVat, currentValue:asset.selectedValueExVat, manual:asset.selectedMethod==='manual',revision:asset.updatedAtIso, insuredValue:detailsScope?asset.insuredValueExVat:null, photos:asset.photos, maintenanceIdentity: maintenanceIdentity(asset) }, permissions: {...Object.fromEntries(fields.map((f, i) => [f, Boolean(scopes[i])])), updateDetails: Boolean(detailsScope), addPhotos: Boolean(extras.addPhotos), serialNumber:Boolean(extras.serialNumber), replacementPrice:Boolean(extras.replacementPrice), addDocuments:canAddDocuments, suggestValue:Boolean(extras.suggestValue), owner:scope.user.id===scope.ownerId} });
         }
         await limitBusinessAction(`shared-work:${scope.user.id}`, 30);
         const body = await businessBody(request), id = String(body.requestId || body.clientEventId || '');
@@ -127,7 +128,7 @@ export async function sharedAssetWork(request: NextRequest, target: Contribution
             throw new Error('Enter a valid year.');
         if ('usage' in patch && (typeof patch.usage !== 'number' || !Number.isFinite(patch.usage) || patch.usage < 0))
             throw new Error('Enter a valid usage reading.');
-        if ('condition' in patch && !['excellent', 'good', 'fair', 'used', 'serious'].includes(String(patch.condition)))
+        if ('condition' in patch && !['', 'excellent', 'good', 'fair', 'used', 'serious', 'new', 'refurbished', 'damaged'].includes(String(patch.condition)))
             throw new Error('Choose a valid condition.');
         const client = await getDb().connect();
         try {
