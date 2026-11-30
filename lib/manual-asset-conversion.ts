@@ -38,3 +38,21 @@ export function conversionFamily(asset: ConversionAsset, families: readonly Conv
   return first && matches.every(match => match.familyKey === first.familyKey && match.sectorKey === first.sectorKey)
     ? first : null;
 }
+
+/** Older Basic assets can store either the asset-only price or the total including extras. */
+export function basicReplacementDraft(specs: Record<string, unknown>, savedPrice: number | null) {
+  const amount = Number(specs.basic_extra_replacement_price_ex_vat);
+  const raw = Array.isArray(specs.basic_extras) ? specs.basic_extras
+    : amount > 0 ? [{ name: specs.basic_extra_name, replacementPriceExVat: amount }] : [];
+  const extras = raw.flatMap(entry => {
+    const name = typeof entry?.name === 'string' ? entry.name.trim() : '';
+    const price = Number(entry?.replacementPriceExVat);
+    return name && Number.isFinite(price) && price > 0 ? [{ name, price }] : [];
+  });
+  if (!raw.length) return { base: savedPrice, extras };
+  const base = Number(specs.basic_asset_replacement_price_ex_vat);
+  const total = base + extras.reduce((sum, extra) => sum + extra.price, 0);
+  const knownBasis = savedPrice !== null && extras.length === raw.length && base > 0 &&
+    (Math.abs(savedPrice - base) <= 1 || Math.abs(savedPrice - total) <= 1);
+  return { base: knownBasis ? base : null, extras };
+}

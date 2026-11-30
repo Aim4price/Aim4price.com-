@@ -1,6 +1,6 @@
 'use client';
 import { resolveAssetUsage, confirmedAssetUsage } from '../../lib/asset-usage';
-import { conversionFamily, type ConversionFamily } from '../../lib/manual-asset-conversion';
+import { basicReplacementDraft, conversionFamily, type ConversionFamily } from '../../lib/manual-asset-conversion';
 import ContourCardSurface from '../../components/ContourCardSurface';
 import { PageHelpHeading } from '../../components/PageHelp';
 
@@ -3296,14 +3296,30 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     }
 
     if (assetReplacementPrice !== null) {
-      setBasicReplacementVatMode('excl');
-      setBasicReplacementPrice(String(assetReplacementPrice));
       setUserReplacementPrice(String(assetReplacementPrice));
       setReplacementPriceBasis('user');
     }
+    const savedStars = Number(normalizeGenericSpecsRecord(specsJson.aim4priceSaleabilityInputs).popularityStars);
+    if (Number.isInteger(savedStars) && savedStars >= 1 && savedStars <= 5) setPopularityStars(savedStars);
+    if (!basicEstimateActive) return;
 
+    const { base, extras } = basicReplacementDraft(specsJson, assetReplacementPrice);
+    setBasicReplacementVatMode('excl');
+    setBasicReplacementPrice(base === null ? '' : String(base));
+    const [first, ...additional] = extras;
+    if (first) {
+      const familyExtra = first.name === basicFamilyExtra?.label;
+      setBasicExtraChoice(familyExtra ? 'family' : 'other');
+      setOtherExtraEnabled(!familyExtra);
+      if (familyExtra) setBasicFamilyExtraReplacementPrice(String(first.price));
+      else {
+        setOtherExtraName(first.name);
+        setOtherExtraReplacementPrice(String(first.price));
+      }
+      setAdditionalBasicExtras(additional.map((extra, index) => ({ id: `saved-${index}`, name: extra.name, price: String(extra.price) })));
+    } else if (specsJson.basic_extra_choice === 'none') setBasicExtraChoice('none');
     const level = BASIC_SPECIFICATION_LEVELS.find(option => option.key === specsJson.basic_specification_level);
-    if (basicEstimateActive && level) setBasicSpecLevel(level.key);
+    if (level) setBasicSpecLevel(level.key);
   }
 
   useEffect(() => {
@@ -6465,7 +6481,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
         {renderSpecificationChoices(basicSpecLevel, (level) => {
           setBasicSpecLevel(level);
-          setBasicReplacementPrice(null);
+          if (!conversionSourceAsset || !readConversionReplacementPrice(conversionSourceAsset)) setBasicReplacementPrice(null);
           setMessage('');
           resetResult();
         })}
