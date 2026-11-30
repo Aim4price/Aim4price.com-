@@ -5,6 +5,10 @@ import { getAccountProfile } from "../../lib/account-profile";
 import { requireActivePageAccess } from "../../lib/account-access";
 import { isMiddlemanAccountSubtype } from "../../lib/middleman-account";
 import { listAssetLeadsForUser } from "../../lib/partner-access";
+import SharedEnquiryLanding from "../../components/SharedEnquiryLanding";
+import AppHeader from "../../components/AppHeader";
+import { sharedRegisterSnapshot } from "../../lib/shared-register-prototype";
+import { receivedUmbrella } from "./shared-asset-rows";
 import LeadsClient from "./leads-client";
 
 export const runtime = "nodejs";
@@ -12,7 +16,7 @@ export const runtime = "nodejs";
 const PARTNER_ACCOUNT_TYPES = new Set(["dealer", "business"]);
 const INITIAL_LEAD_BATCH_SIZE = 10;
 
-export default async function LeadsPage({ searchParams }: { searchParams?: { asset?: string; group?: string } }) {
+export default async function LeadsPage({ searchParams }: { searchParams?: { asset?: string; group?: string; welcome?: string } }) {
   const { session } = await requireActivePageAccess({ allowBusiness: true });
 
   const profile = await getAccountProfile({
@@ -34,6 +38,15 @@ export default async function LeadsPage({ searchParams }: { searchParams?: { ass
     if ((asset && group) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
     const members = await listAssetLeadsForUser(session.user.id, asset ? {receivedAsset:id} : {receivedGroup:id});
     if (!members.length) notFound();
+    if (searchParams?.welcome === '1') {
+      const first = members[0];
+      const register = asset ? sharedRegisterSnapshot(first) : null;
+      const title = register?.title || String(first.assetSnapshot.title || 'Shared asset');
+      const destination = '/leads?' + new URLSearchParams(asset ? {asset:id} : {group:id});
+      return <><AppHeader active="leads"/><SharedEnquiryLanding access="active" returnTo={destination}
+        summary={{senderName:first.ownerBusinessName || first.ownerName, umbrellaName:group ? receivedUmbrella(first)?.name || 'Asset group' : register?.title || '',
+          assetTitles:[title], assetCount:register?.assetCount ?? members.length}}/></>;
+    }
     return <LeadsClient key={id + (asset ? 'asset' : 'group')} standalone={asset ? 'asset' : 'group'}
       meterBusinessCredits={profile.accountType === "business"} dealerWorkspaceMode
       allowDealerCosts={profile.accountType !== "business"} initialLeads={members} initialSessionUserId={session.user.id}/>;
