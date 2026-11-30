@@ -306,10 +306,9 @@ test('Manage routes every asset to the focused map for location setup', () => {
 });
 
 test('Manage map setup is a focused workflow without the Settings back button', () => {
-  const settingsModal = client.slice(
-    client.indexOf('{isAssetSettingsModalOpen && editingAsset ?'),
-    client.indexOf('{activeAsset && isAccountantWorkspace', client.indexOf('{isAssetSettingsModalOpen && editingAsset ?')),
-  );
+  const settingsStart = client.indexOf('className={`${styles.modalOverlay} ${styles.assetSettingsOverlay}`}');
+  assert.ok(settingsStart >= 0);
+  const settingsModal = client.slice(settingsStart, client.indexOf('{activeAsset && isAccountantWorkspace', settingsStart));
   const directMapStylesStart = styles.indexOf('/* Focused Map Asset flow opened from the Manage modal. */');
   const directMapStyles = styles.slice(
     directMapStylesStart,

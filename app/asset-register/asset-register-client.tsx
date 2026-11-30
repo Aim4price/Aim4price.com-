@@ -3084,6 +3084,12 @@ function getManualAssetOption(kind: AssetKind) {
   return MANUAL_ASSET_TYPE_OPTIONS.find((option) => option.value === normalizedKind) ?? MANUAL_ASSET_TYPE_OPTIONS[0];
 }
 
+function savedAssetTypeChoice(asset: RegisterAsset) {
+  const subtype = asset.specsJson.stockAssetSubtype ?? asset.specsJson.stock_asset_subtype;
+  return asset.kind === 'stock' && normalizeStockAssetSubtype(subtype) === 'livestock'
+    ? 'livestock' : getManualAssetOption(asset.kind).value;
+}
+
 function isSavedManualAsset(asset: RegisterAsset | null | undefined): asset is RegisterAsset {
   if (!asset || asset.valuationRunId) return false;
   return asset.selectedMethod !== 'aim4price';
@@ -6393,7 +6399,7 @@ export default function AssetRegisterClient({
   const [isAssetModalOpen, setIsAssetModalOpen] = useState(false);
   const [assetDetailsPage, setAssetDetailsPage] = useState('identity');
   const [isAssetSettingsModalOpen, setIsAssetSettingsModalOpen] = useState(false);
-  const [assetSettingsTypeDraft, setAssetSettingsTypeDraft] = useState<AssetKind>('equipment');
+  const [assetSettingsTypeDraft, setAssetSettingsTypeDraft] = useState<AssetKind | 'livestock'>('equipment');
   const [assetSettingsUsageInput, setAssetSettingsUsageInput] = useState('');
   const [assetLifetimeInput, setAssetLifetimeInput] = useState('');
   const [assetSettingsError, setAssetSettingsError] = useState('');
@@ -10111,7 +10117,7 @@ export default function AssetRegisterClient({
     setBulkFinanceAssetIds([asset.id]);
     setBulkFinanceAssetPickerOpen(false);
     setBulkFinanceAssetSearch('');
-    setAssetSettingsTypeDraft(getManualAssetOption(asset.kind).value);
+    setAssetSettingsTypeDraft(savedAssetTypeChoice(asset));
     setAssetSettingsUsageInput(formatAssetSettingsUsageInput(asset, usageMode));
     setAssetSettingsError('');
     setAssetSettingsLocationState('idle');
@@ -10251,7 +10257,7 @@ export default function AssetRegisterClient({
   function openAssetSettingsTypeView() {
     if (isAssetSettingsBusy || !isSavedManualAsset(editingAsset)) return;
     setAssetSettingsView('type');
-    setAssetSettingsTypeDraft(getManualAssetOption(editingAsset.kind).value);
+    setAssetSettingsTypeDraft(savedAssetTypeChoice(editingAsset));
     setAssetSettingsError('');
     clearAssetSettingsLocationFeedback();
   }
@@ -10536,18 +10542,24 @@ export default function AssetRegisterClient({
       return;
     }
 
-    const nextKind = assetSettingsTypeDraft;
+    const nextKind = assetSettingsTypeDraft === 'livestock' ? 'stock' : assetSettingsTypeDraft;
     const nextKindHasNoItemIdentity = nextKind === 'property' || nextKind === 'stock';
     const nextKindSupportsLicensing = assetKindSupportsLicensing(nextKind);
     const replacementPrice = readAssetReplacementPriceExVat(editingAsset);
 
-    if (!replacementPrice || replacementPrice <= 0) {
+    if (assetFieldRules(nextKind, editingAsset.specsJson).replacement && (!replacementPrice || replacementPrice <= 0)) {
       setAssetSettingsError('This asset needs a saved replacement price before its type can be changed.');
       return;
     }
 
     const usage = getAssetSettingsUsageForKind(editingAsset, nextKind);
     const nextSpecsJson = buildAssetSettingsSpecsJson(editingAsset, nextKind, usage.usageMetric, usage.lifeWorkedPercent);
+
+    if (assetSettingsTypeDraft === 'livestock' || (nextKind === 'stock' && normalizeStockAssetSubtype(nextSpecsJson.stockAssetSubtype ?? nextSpecsJson.stock_asset_subtype) === 'livestock')) {
+      const subtype = assetSettingsTypeDraft === 'livestock' ? 'livestock' : 'other_stock';
+      nextSpecsJson.stockAssetSubtype = subtype;
+      nextSpecsJson.stock_asset_subtype = subtype;
+    }
 
     setIsSavingAssetSettings(true);
     setAssetSettingsError('');
@@ -10592,7 +10604,7 @@ export default function AssetRegisterClient({
 
       syncUpdatedAsset(data.item);
       setAssetDraft(buildDraftFromAsset(data.item));
-      setAssetSettingsTypeDraft(data.item.kind);
+      setAssetSettingsTypeDraft(savedAssetTypeChoice(data.item));
       setNotice({ tone: 'success', message: 'Asset type updated.' });
       closeAssetSettingsModal();
     } catch (error) {
@@ -19234,7 +19246,18 @@ export default function AssetRegisterClient({
         </div>
       ) : null}
 
-      {isAssetSettingsModalOpen && editingAsset ? (
+      {isAssetSettingsModalOpen && assetSettingsView === 'type' && isSavedManualAsset(editingAsset) ? (
+        <AssetChoiceDialog<AssetKind | 'livestock'>
+          title="Change asset type" subtitle={editingAsset.title}
+          value={assetSettingsTypeDraft} options={ADD_ASSET_TYPE_OPTIONS} busy={isAssetSettingsBusy}
+          onBack={goBackFromAssetSettingsSubView} onClose={closeAssetSettingsModal}
+          onSelect={next => { setAssetSettingsTypeDraft(next); setAssetSettingsError(''); }}
+          error={assetSettingsError}
+          confirmAction={<button type="button" className={styles.primaryButton}
+            disabled={isAssetSettingsBusy || assetSettingsTypeDraft === savedAssetTypeChoice(editingAsset)}
+            onClick={() => void saveManualAssetTypeSetting()}>{isSavingAssetSettings ? 'Saving…' : 'Save type'}</button>}
+        />
+      ) : isAssetSettingsModalOpen && editingAsset ? (
         <div className={`${styles.modalOverlay} ${styles.assetSettingsOverlay}`} data-website-overlay data-account-asset-modal>
           <div className={styles.modalBackdrop} data-website-overlay onClick={closeAssetSettingsModal} />
 
@@ -19392,36 +19415,6 @@ export default function AssetRegisterClient({
               {['location','locationManual','locationMap'].includes(assetSettingsView) ? (
                 <AssetLocationEditor modeAssetId={canUseOwnerOnlyAssetActions ? editingAsset.id : undefined} fixedLocation={editingAsset.fixedLocation} onModeChange={item=>setAssets(current=>current.map(asset=>asset.id===editingAsset.id?{...asset,...item}:asset))} onTracking={canUseOwnerOnlyAssetActions ? () => setAssetSettingsView('tracking') : undefined} viewMapHref={buildFocusedAssetMapHref(editingAsset)} key={editingAsset.id} location={{latitude:editingAsset.lastKnownLat,longitude:editingAsset.lastKnownLng,locationText:editingAsset.lastKnownLocationText}}
                   onSave={async input => { await persistAssetSettingsGpsPosition({...input,assetId:editingAsset.id,clientCapturedAt:new Date().toISOString()}); }} />
-              ) : null}
-
-              {assetSettingsView === 'type' && isSavedManualAsset(editingAsset) ? (
-                <section className={styles.assetSettingsSection}>
-                  <div className={styles.assetSettingsSectionCopy}>
-                    <span>Manual asset</span>
-                    <h4>Asset Type</h4>
-                    <p>Change the saved type on this same asset record. Existing values, files, notes, finance and insurance details are preserved. Licence details are only kept for non-property assets.</p>
-                  </div>
-
-                  <ModalSelect<AssetKind>
-                    label="Asset type"
-                    value={assetSettingsTypeDraft}
-                    options={MANUAL_ASSET_TYPE_OPTIONS}
-                    onChange={setAssetSettingsTypeDraft}
-                    className={styles.assetSettingsSelectField}
-                    usePortal
-                  />
-
-                  <div className={styles.assetSettingsActions}>
-                    <button
-                      type="button"
-                      className={styles.primaryButton}
-                      onClick={() => void saveManualAssetTypeSetting()}
-                      disabled={isAssetSettingsBusy || assetSettingsTypeDraft === editingAsset.kind}
-                    >
-                      {isSavingAssetSettings ? 'Saving...' : 'Save type'}
-                    </button>
-                  </div>
-                </section>
               ) : null}
 
               {assetSettingsView === 'conversion' && isSavedManualAsset(editingAsset) ? (
