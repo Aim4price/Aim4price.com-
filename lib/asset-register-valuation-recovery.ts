@@ -1,3 +1,4 @@
+import { valuationKind } from './valued-asset-type';
 import { tractorLifetimeHours } from './valuation/shared';
 import { getBasicUsageProfile } from './basic-usage-profiles';
 import { getDb } from './db';
@@ -12,7 +13,8 @@ export async function recoverLegacyValuationInput(userId: string, asset: AssetRe
   const reason = legacyValuationRecoveryReason({ ...asset, valuationRunId: null });
   if (reason) throw new LegacyValuationRecoveryError(reason);
   const saved = asset.specsJson ?? {};
-  const tractor = asset.kind === 'tractor' || asset.equipmentFamilyKey === 'tractors';
+  const kind = valuationKind(asset);
+  const tractor = kind === 'tractor' || asset.equipmentFamilyKey === 'tractors';
   const familyKey = saved.familyKey || saved.family_key || asset.equipmentFamilyKey || (tractor ? 'tractors' : '');
   let sectorKey = saved.sectorKey || saved.sector_key || (tractor ? 'agricultural' : '');
   if (!sectorKey && asset.equipmentFamilyId) {
@@ -32,7 +34,7 @@ export async function recoverLegacyValuationInput(userId: string, asset: AssetRe
     brandSlug = brands.rows.length === 1 ? brands.rows[0].slug : 'unknown';
   }
   let lifetime = asset.maxLifetimeHours;
-  let metric = saved.usageMetricType || saved.usage_metric_type || (tractor ? 'hours' : asset.kind === 'vehicle' ? 'km' : '');
+  let metric = saved.usageMetricType || saved.usage_metric_type || (tractor ? 'hours' : kind === 'vehicle' ? 'km' : '');
   try {
     const profile = getBasicUsageProfile(String(sectorKey), String(familyKey));
     metric = profile.primaryMetric;

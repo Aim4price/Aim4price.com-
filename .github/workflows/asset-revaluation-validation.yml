@@ -18,6 +18,8 @@ on:
       - 'lib/asset-revaluation-save.ts'
       - 'lib/asset-register-revaluation.ts'
       - 'lib/asset-register-db.ts'
+      - 'lib/valued-asset-type.ts'
+      - 'tests/valued-asset-type.test.cjs'
       - 'lib/asset-depreciation-timeline.ts'
       - 'lib/valuation-runs.ts'
       - 'lib/approved-value-baseline.ts'
@@ -42,7 +44,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: node --test tests/automatic-valuation.test.cjs tests/automatic-valuation-access.test.cjs tests/asset-revaluation-save.test.cjs tests/approved-value-baseline.test.cjs tests/asset-history.test.cjs tests/asset-saleability.test.cjs
+      - run: node --test tests/automatic-valuation.test.cjs tests/automatic-valuation-access.test.cjs tests/asset-revaluation-save.test.cjs tests/valued-asset-type.test.cjs tests/approved-value-baseline.test.cjs tests/asset-history.test.cjs tests/asset-saleability.test.cjs
 
       - run: node --experimental-strip-types --test tests/asset-register-brand-recovery.test.mjs
       - run: node --experimental-strip-types --test tests/recalculate-question-flow.test.mjs tests/pricing-vat.test.mjs tests/asset-register-vat-controls.test.mjs

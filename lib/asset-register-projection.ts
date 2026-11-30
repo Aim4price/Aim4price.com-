@@ -1,3 +1,4 @@
+import { valuationKind } from './valued-asset-type';
 import {readApprovedValueBaseline} from './approved-value-baseline';
 import {revalueAssetRegisterItem} from './asset-register-revaluation';
 import { recoverLegacyValuationInput } from './asset-register-valuation-recovery';
@@ -1071,6 +1072,7 @@ export async function calculateFuturePriceForAsset(input: {
     throw new Error('FUTURE_PRICE_UNAVAILABLE');
   }
 
+  asset = { ...asset, kind: valuationKind(asset) };
   const linkedRow = asset.valuationRunId ? await fetchValuationRunRow(input.userId, asset.valuationRunId) : null;
   const valuationRow = linkedRow ?? await recoverLegacyValuationInput(input.userId, asset);
   if (!linkedRow) {
