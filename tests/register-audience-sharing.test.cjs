@@ -137,6 +137,7 @@ test('document list and direct download enforce the saved selection and uploader
     class Denied extends Error{constructor(message,status){super(message);this.status=status;}}
     const documents=['selected','uploaded','later'].map(id=>({id,title:id,category,documentType,fileName:'private-name',assetLinks:[{id:'other'}]}));
     const handler=load('lib/shared-asset-documents.ts',{
+      './register-share-documents':{embeddedShareDocuments:async()=>[]},
       './register-share-access':{registerShareAccess:async()=>{if(revoked)throw new Denied('revoked',403);return {owner:'owner',user:{id:actor},lead}}},
       './guest-leads':{readLeadPage:async()=>lead},
       './register-paperwork':policy,'./db':{getDb:()=>({query:async(sql,params)=>({rows:params[1]==='recipient'?[{document_id:'uploaded'}]:[]})})},
@@ -178,4 +179,20 @@ test('saved paperwork reopens with the same zero book figure and retains prior r
     const entry=await db.query('SELECT actor_id,answers FROM asset_paperwork_revisions WHERE id=$1',[renewal]);
     assert.equal(entry.rows[0].actor_id,'recipient');assert.equal(entry.rows[0].answers.submissionDate,'2026-10-05');
   } finally {await db.close()}
+});
+
+test('existing asset attachments retain their asset and owner scope when selected',async()=>{
+  const db=new PGlite();
+  try{
+    await db.exec("CREATE TABLE asset_register_uploads(id text,user_id text);INSERT INTO asset_register_uploads VALUES('mine','owner'),('theirs','someone-else')");
+    const files=['mine','theirs'].map(key=>({id:key,url:'/api/asset-register/uploads/'+key,fileName:key,category:'accounting',documentType:'other'}));
+    const store=load('lib/register-share-documents.ts',{'./db':{getDb:()=>db},'./account-documents':{},'./asset-register-db':{
+      getAssetRegisterItemsByRefs:async refs=>refs.map(ref=>({id:ref.assetId,documents:files}))
+    }});
+    const first=await store.embeddedShareDocuments('owner',[id],'Accountant');
+    assert.deepEqual(first.map(d=>d.fileName),['mine']);
+    assert.deepEqual(await store.embeddedShareDocuments('owner',[id],'Dealer'),first);
+    assert.deepEqual(await store.embeddedShareDocuments('owner',[id],'Financier'),[]);
+    assert.notEqual(first[0].id,(await store.embeddedShareDocuments('owner',['other-asset'],'Accountant'))[0].id);
+  }finally{await db.close();}
 });

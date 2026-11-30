@@ -26,10 +26,12 @@ export async function sharedAssetDocuments(request:NextRequest,target:Contributi
    const own=roleScope ? (await getDb().query('SELECT document_id FROM asset_share_uploaded_documents WHERE token=$1 AND actor_id=$2 AND asset_id=$3',[scope.token,scope.user.id,scope.assetId])).rows.map(row=>String(row.document_id)) : [];
    const permitted=new Set([...(roleLead?.details?.documentIds || []),...own]);
    const documents=(await listAccountDocuments(scope.ownerId,{assetId:scope.assetId})).filter(d=>role ? permitted.has(d.id) && documentForAudience(role,d.category,d.documentType) : d.documentType!=='invoice-proof-of-purchase');
+   const embedded=role ? (await (await import('./register-share-documents')).embeddedShareDocuments(scope.ownerId,[scope.assetId],role)).filter(d=>permitted.has(d.id)) : [];
    const id=request.nextUrl.searchParams.get('id');
-   if(!id)return businessJson({documents:documents.map(d=>role ? {id:d.id,title:d.title,documentType:d.documentType} : {...d,assetLinks:d.assetLinks.filter(a=>a.id===scope.assetId)})});
-   if(!documents.some(d=>d.id===id))throw new ExternalLeadAccessError('Document unavailable.',404);
-   const reference=await getAccountDocumentUploadReference(scope.ownerId,id);
+   if(!id)return businessJson({documents:[...embedded.map(({id,title,documentType})=>({id,title,documentType})),...documents.map(d=>role ? {id:d.id,title:d.title,documentType:d.documentType} : {...d,assetLinks:d.assetLinks.filter(a=>a.id===scope.assetId)})]});
+   const old=embedded.find(d=>d.id===id);
+   if(!old && !documents.some(d=>d.id===id))throw new ExternalLeadAccessError('Document unavailable.',404);
+   const reference=old || await getAccountDocumentUploadReference(scope.ownerId,id);
    if(!reference)throw new ExternalLeadAccessError('Document unavailable.',404);
    const resolved=await resolveAssetRegisterUploadBytes(reference.uploadId);
    if(resolved.status!=='ready')throw new ExternalLeadAccessError('Document unavailable.',503);
