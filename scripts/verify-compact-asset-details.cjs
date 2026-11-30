@@ -196,13 +196,22 @@ async function click(page, text) {
       await page.waitForSelector('[data-settings-action="location"]');
       if (kind === 'stock') {
         await page.click('[data-settings-action="type"]');
-        const group = '[role="group"][aria-label="Change asset type"]';
+        await page.waitForSelector('#change-method-title');
+        assert.match(await page.$eval('[href*="conversion=change-asset-type"]', el => el.href), /convertAssetId=1/);
+        await click(page, 'Manual Value');
+        const group = '[role="group"][aria-label="Choose asset category"]';
         await page.waitForSelector(group);
         assert.equal(await page.$$eval(group + ' button', buttons => buttons.length), 9);
         assert.equal(await page.$eval(group + ' [aria-pressed="true"]', button => button.title), 'Stock');
         await page.click(group + ' [title="Livestock"]');
         assert.equal(await page.$eval(group + ' [aria-pressed="true"]', button => button.title), 'Livestock');
         await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector + ' [aria-pressed="true"]')).backgroundColor === 'rgb(24, 94, 71)', {}, group);
+        await click(page, 'Next');
+        await page.waitForSelector('button:not(:disabled)', { visible: true });
+        await click(page, 'Back');
+        await page.waitForSelector(group);
+        await click(page, 'Back');
+        await page.waitForSelector('#change-method-title');
         await click(page, 'Back');
         await page.waitForSelector('[data-settings-action="location"]');
       }

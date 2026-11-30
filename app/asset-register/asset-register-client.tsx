@@ -4,7 +4,7 @@ import { appendReportCategories } from '../../lib/cost-categories';
 import OwnershipReportCategories from '../../components/OwnershipReportCategories';
 import categoryStyles from '../my-invoices/cost-categories.module.css';
 import AssetMediaPanel from '../../components/asset-register/AssetMediaPanel';
-import AssetSheetDialog, { type AssetSheetEntry } from '../../components/asset-register/AssetSheetDialog';
+import AssetSheetDialog, { ChangeAssetMethodDialog, type AssetSheetEntry } from '../../components/asset-register/AssetSheetDialog';
 import { importPending, savedSheetDetails, type AssetSheetDetail, type CustomColumn } from '../../lib/asset-sheet';
 import { useMeteredManage } from '../../components/BusinessCreditControls';
 import AssetAverageUsage from '../../components/asset-register/AssetAverageUsage';
@@ -1428,7 +1428,7 @@ const USAGE_OVERRIDE_CONFIRMATION_TEXT =
 
 type AssetSettingsUsageMode = 'percent' | 'hours' | 'km' | 'none';
 type AssetSettingsLocationState = 'idle' | 'capturing' | 'savingManual' | 'savingDevice' | 'savingMap';
-type AssetSettingsView = 'average' | 'tracking' | 'menu' | 'location' | 'locationManual' | 'locationMap' | 'type' | 'conversion' | 'usage' | 'lifetime';
+type AssetSettingsView = 'average' | 'tracking' | 'menu' | 'location' | 'locationManual' | 'locationMap' | 'valueMethod' | 'manualValue' | 'type' | 'conversion' | 'usage' | 'lifetime';
 type AssetUsageOverrideRequest = {
   mode: Exclude<AssetSettingsUsageMode, 'none'>;
   value: number;
@@ -3165,133 +3165,6 @@ function getAssetSettingsUsageSuccessMessage(mode: AssetSettingsUsageMode): stri
   if (mode === 'hours') return 'Machine hours updated.';
   if (mode === 'km') return 'Odometer reading updated.';
   return 'Usage updated.';
-}
-
-function getAssetSettingsUsageForKind(asset: RegisterAsset, nextKind: AssetKind): {
-  hours: number | null;
-  usageMetric: UsageMetric | null;
-  lifeWorkedPercent: number | null;
-  condition: AssetConditionValue | null;
-} {
-  const existingPercent = getAssetLifeWorkedPercent(asset);
-
-  if (nextKind === 'vehicle') {
-    return {
-      hours: asset.hours ?? null,
-      usageMetric: 'km',
-      lifeWorkedPercent: null,
-      condition: asset.condition || null,
-    };
-  }
-
-  if (nextKind === 'equipment' || nextKind === 'tractor' || nextKind === 'boat') {
-    return {
-      hours: asset.hours ?? null,
-      usageMetric: 'hours',
-      lifeWorkedPercent: existingPercent,
-      condition: asset.condition || null,
-    };
-  }
-
-  if (nextKind === 'tools') {
-    return {
-      hours: null,
-      usageMetric: null,
-      lifeWorkedPercent: existingPercent,
-      condition: asset.condition || null,
-    };
-  }
-
-  return {
-    hours: null,
-    usageMetric: null,
-    lifeWorkedPercent: null,
-    condition: asset.condition || null,
-  };
-}
-
-function buildAssetSettingsSpecsJson(asset: RegisterAsset, nextKind: AssetKind, usageMetric: UsageMetric | null, lifeWorkedPercent: number | null): Record<string, unknown> {
-  const specs = isPlainRecord(asset.specsJson) ? { ...asset.specsJson } : {};
-
-  if (nextKind !== 'manual') {
-    GENERAL_ASSET_INSURANCE_SPEC_KEYS.forEach((key) => delete specs[key]);
-  }
-
-  specs.manualAssetKind = nextKind;
-  specs.manual_asset_kind = nextKind;
-  specs.usageMetric = usageMetric;
-  specs.usage_metric = usageMetric;
-
-  if (lifeWorkedPercent === null) {
-    delete specs.lifeWorkedPercent;
-    delete specs.life_worked_percent;
-    delete specs.workedPercent;
-    delete specs.worked_percent;
-    delete specs.percentWorked;
-    delete specs.percent_worked;
-    delete specs.lifetimeWorkedPercent;
-    delete specs.lifetime_worked_percent;
-    delete specs.lifetimeUsedPercent;
-    delete specs.lifetime_used_percent;
-
-    if (usageMetric) {
-      specs.usageMode = usageMetric;
-      specs.usage_mode = usageMetric;
-      specs.usageBasis = 'reading';
-      specs.usage_basis = 'reading';
-    } else {
-      delete specs.usageMode;
-      delete specs.usage_mode;
-      delete specs.usageBasis;
-      delete specs.usage_basis;
-    }
-  } else {
-    specs.usageMode = 'percent';
-    specs.usage_mode = 'percent';
-    specs.usageBasis = 'percent';
-    specs.usage_basis = 'percent';
-    specs.lifeWorkedPercent = lifeWorkedPercent;
-    specs.life_worked_percent = lifeWorkedPercent;
-    specs.workedPercent = lifeWorkedPercent;
-    specs.worked_percent = lifeWorkedPercent;
-    specs.percentWorked = lifeWorkedPercent;
-    specs.percent_worked = lifeWorkedPercent;
-    specs.lifetimeWorkedPercent = lifeWorkedPercent;
-    specs.lifetime_worked_percent = lifeWorkedPercent;
-    specs.lifetimeUsedPercent = lifeWorkedPercent;
-    specs.lifetime_used_percent = lifeWorkedPercent;
-  }
-
-  if (nextKind === 'property') {
-    specs.licenseStatus = 'not_applicable';
-    specs.license_status = 'not_applicable';
-    specs.licensedStatus = 'not_applicable';
-    specs.licensed_status = 'not_applicable';
-    specs.licenceStatus = 'not_applicable';
-    specs.licence_status = 'not_applicable';
-    specs.licencedStatus = 'not_applicable';
-    specs.licenced_status = 'not_applicable';
-    specs.licenseRegistrationNumber = '';
-    specs.license_registration_number = '';
-    specs.licenceRegistrationNumber = '';
-    specs.licence_registration_number = '';
-    specs.licenseRegistration = '';
-    specs.license_registration = '';
-    specs.registrationNumber = '';
-    specs.registration_number = '';
-    specs.numberPlate = '';
-    specs.number_plate = '';
-    delete specs.brandName;
-    delete specs.brand_name;
-    delete specs.brand;
-    delete specs.modelName;
-    delete specs.model_name;
-    delete specs.model;
-    delete specs.typedModelName;
-    delete specs.typed_model_name;
-  }
-
-  return specs;
 }
 
 function normalizeAssetStatusChoice(value: unknown, fallback: AssetStatusChoice = 'unknown'): AssetStatusChoice {
@@ -6356,6 +6229,8 @@ export default function AssetRegisterClient({
   const [assetDetailsPage, setAssetDetailsPage] = useState('identity');
   const [isAssetSettingsModalOpen, setIsAssetSettingsModalOpen] = useState(false);
   const [assetSettingsTypeDraft, setAssetSettingsTypeDraft] = useState<AssetKind | 'livestock'>('equipment');
+  const [manualValueInput, setManualValueInput] = useState('');
+  const [methodDraftRevision, setMethodDraftRevision] = useState('');
   const [assetSettingsUsageInput, setAssetSettingsUsageInput] = useState('');
   const [assetLifetimeInput, setAssetLifetimeInput] = useState('');
   const [assetSettingsError, setAssetSettingsError] = useState('');
@@ -7671,7 +7546,7 @@ export default function AssetRegisterClient({
   const isQuoteModalOpen = Boolean(quoteAsset);
   const isFullRegisterQuoteLead = quoteScope === 'register';
   const addAssetValuationHref = (() => {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({ from: 'add-asset' });
 
     const targetRegisterId = String(
       addAssetTargetRegisterId
@@ -10235,7 +10110,9 @@ export default function AssetRegisterClient({
 
   function openAssetSettingsTypeView() {
     if (isAssetSettingsBusy || !editingAsset || desktopAccess) return;
-    setAssetSettingsView('type');
+    setAssetSettingsView('valueMethod');
+    setManualValueInput(formatRegisterValueInput(editingAsset.value));
+    setMethodDraftRevision(editingAsset.updatedAtIso);
     setAssetSettingsTypeDraft(savedAssetTypeChoice(editingAsset));
     setAssetSettingsError('');
     clearAssetSettingsLocationFeedback();
@@ -10515,63 +10392,26 @@ export default function AssetRegisterClient({
     }
   }
 
-  function manualAssetTypePayload(editingAsset: RegisterAsset) {
-    const nextKind = assetSettingsTypeDraft === 'livestock' ? 'stock' : assetSettingsTypeDraft;
-    const nextKindHasNoItemIdentity = nextKind === 'property' || nextKind === 'stock';
-    const nextKindSupportsLicensing = assetKindSupportsLicensing(nextKind);
-    const replacementPrice = readAssetReplacementPriceExVat(editingAsset);
-
-    const usage = getAssetSettingsUsageForKind(editingAsset, nextKind);
-    const nextSpecsJson = buildAssetSettingsSpecsJson(editingAsset, nextKind, usage.usageMetric, usage.lifeWorkedPercent);
-
-    if (assetSettingsTypeDraft === 'livestock' || (nextKind === 'stock' && normalizeStockAssetSubtype(nextSpecsJson.stockAssetSubtype ?? nextSpecsJson.stock_asset_subtype) === 'livestock')) {
-      const subtype = assetSettingsTypeDraft === 'livestock' ? 'livestock' : 'other_stock';
-      nextSpecsJson.stockAssetSubtype = subtype;
-      nextSpecsJson.stock_asset_subtype = subtype;
-    }
-
-    return {
-      assetId: editingAsset.id,
-      kind: nextKind,
-      title: editingAsset.title,
-      value: Math.round(Number(editingAsset.value || 0)),
-      replacementPriceExVat: replacementPrice,
-      insuredValueExVat: readAssetInsuredValueExVat(editingAsset),
-      note: getManualAssetNote(editingAsset.note),
-      serialNumber: nextKindHasNoItemIdentity ? '' : editingAsset.serialNumber,
-      brandName: nextKindHasNoItemIdentity || deriveAssetReportBrandName(editingAsset) === '—' ? '' : deriveAssetReportBrandName(editingAsset),
-      modelName: nextKindHasNoItemIdentity || deriveAssetReportModelName(editingAsset) === '—' ? '' : deriveAssetReportModelName(editingAsset),
-      isFinanced: readFinanceStatusChoice(editingAsset) === 'yes',
-      isInsured: readInsuranceStatusChoice(editingAsset) === 'yes',
-      isLicensed: nextKindSupportsLicensing ? readLicenseStatusChoice(editingAsset) === 'yes' : false,
-      licenseRegistrationNumber:
-        !nextKindSupportsLicensing || readLicenseStatusChoice(editingAsset) !== 'yes' ? '' : readLicenseRegistrationNumber(editingAsset),
-      financeNote: editingAsset.financeNote ?? null,
-      photos: normalizePhotos(editingAsset.photos),
-      documents: assetDocuments(editingAsset),
-      yearModel: nextKind === 'stock' ? null : editingAsset.yearModel ?? null,
-      hours: usage.hours,
-      usageMetric: usage.usageMetric,
-      lifeWorkedPercent: usage.lifeWorkedPercent,
-      specsJson: nextSpecsJson,
-      condition: nextKind === 'stock' ? null : usage.condition,
-    };
+  function changeAssetValuationHref(asset: RegisterAsset) {
+    const params = new URLSearchParams({ conversion: 'change-asset-type', convertAssetId: asset.id });
+    if (asset.registerId) params.set('registerId', asset.registerId);
+    if (isDealerAccountRegister) params.set('dealerRegisterMode', dealerRegisterMode || (asset.registerId === dealerOwnedRegister?.id ? 'dealer' : 'client'));
+    return `/valuation?${params}`;
   }
 
   async function saveAssetTypeSetting() {
     if (!editingAsset || desktopAccess || isAssetSettingsBusy) return;
-    const valued = isSavedAim4priceAsset(editingAsset);
+    const manualValue = parseRegisterValueInput(manualValueInput);
+    if (manualValue <= 0) return;
     setIsSavingAssetSettings(true);
     setAssetSettingsError('');
 
     try {
       const response = await ownerFetch('/api/asset-register', {
-        method: valued ? 'PATCH' : 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify(valued
-          ? { assetId: editingAsset.id, registerType: assetSettingsTypeDraft }
-          : manualAssetTypePayload(editingAsset)),
+        body: JSON.stringify({ assetId: editingAsset.id, registerType: assetSettingsTypeDraft, manualValue, expectedUpdatedAtIso: methodDraftRevision }),
       });
       const data = (await response.json()) as AssetRegisterApiResponse;
 
@@ -19224,16 +19064,30 @@ export default function AssetRegisterClient({
         </div>
       ) : null}
 
-      {isAssetSettingsModalOpen && assetSettingsView === 'type' && editingAsset && !desktopAccess ? (
+      {isAssetSettingsModalOpen && assetSettingsView === 'valueMethod' && editingAsset && !desktopAccess ? (
+        <ChangeAssetMethodDialog assetTitle={editingAsset.title} current={editingAsset.selectedMethod === 'manual' || !isSavedAim4priceAsset(editingAsset) ? 'manual' : 'valuation'}
+          valuationHref={changeAssetValuationHref(editingAsset)} onManual={() => setAssetSettingsView('type')}
+          onBack={goBackFromAssetSettingsSubView} onClose={closeAssetSettingsModal} />
+      ) : isAssetSettingsModalOpen && assetSettingsView === 'manualValue' && editingAsset && !desktopAccess ? (
+        <LeadActionDialog title="Manual Value" assetTitle={editingAsset.title} busy={isAssetSettingsBusy} onClose={closeAssetSettingsModal}
+          footer={<>
+            <button type="button" className={styles.secondaryButton} disabled={isAssetSettingsBusy} onClick={() => setAssetSettingsView('type')}>Back</button>
+            <button type="button" className={styles.primaryButton} disabled={isAssetSettingsBusy || parseRegisterValueInput(manualValueInput) <= 0}
+              onClick={() => void saveAssetTypeSetting()}>{isSavingAssetSettings ? 'Saving…' : 'Save changes'}</button>
+          </>}>
+          <AssetVatValueField label="Register value" value={manualValueInput} onChange={setManualValueInput}
+            initialVatMode="excluded" className={styles.field} placeholder="Enter the value" disabled={isAssetSettingsBusy} />
+          {assetSettingsError && <p role="alert">{assetSettingsError}</p>}
+        </LeadActionDialog>
+      ) : isAssetSettingsModalOpen && assetSettingsView === 'type' && editingAsset && !desktopAccess ? (
         <AssetChoiceDialog<AssetKind | 'livestock'>
-          title="Change asset type" subtitle={editingAsset.title}
+          title="Choose asset category" subtitle={editingAsset.title}
           value={assetSettingsTypeDraft} options={ADD_ASSET_TYPE_OPTIONS} busy={isAssetSettingsBusy}
-          onBack={goBackFromAssetSettingsSubView} onClose={closeAssetSettingsModal}
+          onBack={() => setAssetSettingsView('valueMethod')} onClose={closeAssetSettingsModal}
           onSelect={next => { setAssetSettingsTypeDraft(next); setAssetSettingsError(''); }}
           error={assetSettingsError}
           confirmAction={<button type="button" className={styles.primaryButton}
-            disabled={isAssetSettingsBusy || assetSettingsTypeDraft === savedAssetTypeChoice(editingAsset)}
-            onClick={() => void saveAssetTypeSetting()}>{isSavingAssetSettings ? 'Saving…' : 'Save type'}</button>}
+            disabled={isAssetSettingsBusy} onClick={() => setAssetSettingsView('manualValue')}>Next</button>}
         />
       ) : isAssetSettingsModalOpen && editingAsset ? (
         <div className={`${styles.modalOverlay} ${styles.assetSettingsOverlay}`} data-website-overlay data-account-asset-modal>
@@ -19311,7 +19165,7 @@ export default function AssetRegisterClient({
                       <OptionsIcon className={styles.assetSettingsOptionIcon} />
                       <span>
                         <strong>Change asset type</strong>
-                        <small>Change the category in your register.</small>
+                        <small>Choose how this asset is valued and categorised.</small>
                       </span>
                     </button>}
 

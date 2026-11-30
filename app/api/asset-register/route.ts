@@ -28,6 +28,7 @@ import {
 } from '../../../lib/asset-register-uploads';
 import {
   changeValuedAssetType,
+  setAssetManualValue,
   createManualAssetRegisterItem,
   getAssetRegisterItemById,
   listAssetRegisterItems,
@@ -541,6 +542,11 @@ export async function GET(request: NextRequest) {
 
 async function readAssetRegister(request: NextRequest, userId: string) {
   const { searchParams } = new URL(request.url);
+  const assetId = searchParams.get('assetId');
+  if (assetId) {
+    const item = await getAssetRegisterItemById(userId, assetId);
+    return item ? NextResponse.json({ ok: true, item }) : NextResponse.json({ ok: false, error: 'Asset not found.' }, { status: 404 });
+  }
   const scope = String(searchParams.get('scope') ?? '').trim().toLowerCase();
   if (scope === 'combined') {
     const registers = await listAssetRegisters(userId);
@@ -916,6 +922,8 @@ export async function PATCH(request: NextRequest) {
   const body = (await request.json()) as {
     assetId?: unknown;
     registerType?: unknown;
+    manualValue?: unknown;
+    expectedUpdatedAtIso?: unknown;
     includeInRegisterTotal?: unknown;
     assetFlagged?: unknown;
     isFlagged?: unknown;
@@ -937,11 +945,22 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Choose a valid asset type.' }, { status: 400 });
     }
     try {
+      if ('manualValue' in body) {
+        if (typeof body.manualValue !== 'number' || !Number.isSafeInteger(body.manualValue) || body.manualValue <= 0 ||
+            typeof body.expectedUpdatedAtIso !== 'string' || !body.expectedUpdatedAtIso) {
+          return NextResponse.json({ ok: false, error: 'Reopen the asset and enter a positive register value.' }, { status: 400 });
+        }
+        const item = await setAssetManualValue(session.user.id, assetId, body.registerType, body.manualValue, body.expectedUpdatedAtIso);
+        return NextResponse.json({ ok: true, item });
+      }
       const item = await changeValuedAssetType(session.user.id, assetId, body.registerType);
       return NextResponse.json({ ok: true, item });
     } catch (error) {
       if (error instanceof Error && error.message === 'ASSET_NOT_FOUND') {
         return NextResponse.json({ ok: false, error: 'Asset not found.' }, { status: 404 });
+      }
+      if (error instanceof Error && error.message === 'ASSET_REVISION_CHANGED') {
+        return NextResponse.json({ ok: false, error: 'This asset changed. Reopen it to review the latest value.' }, { status: 409 });
       }
       if (error instanceof Error && error.message === 'VALUED_ASSET_REQUIRED') {
         return NextResponse.json({ ok: false, error: 'Reopen the asset to update its type.' }, { status: 409 });

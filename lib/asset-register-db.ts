@@ -1181,13 +1181,11 @@ function buildCurrentValuationSpecs(
     yearModelUnknown?: boolean | null;
     yearModel?: number | null;
     now: Date;
+    changeAssetType?: boolean;
   },
 ): Record<string, unknown> {
   const merged = buildYearModelSpecsJson(
-    stripValuationMetadata({
-      ...valuationSpecs,
-      ...existingSpecs,
-    }),
+    stripValuationMetadata(context.changeAssetType ? { ...existingSpecs, ...valuationSpecs } : { ...valuationSpecs, ...existingSpecs }),
     context.yearModel ?? null,
     Boolean(context.yearModelUnknown),
   );
@@ -2414,7 +2412,17 @@ function copySharedFieldsFromValuationRun(
   assetSchema: TableSchema,
   valuationSchema: TableSchema,
   valuationRow: GenericDbRow,
+  changeAssetType = false,
 ): void {
+  if (changeAssetType) {
+    // Operational fields belong to the register entry. Only replace its valuation model links and inputs.
+    for (const column of ['sector_id', 'equipment_family_id', 'equipment_model_id', 'model_id', 'typed_model_name',
+      'normalized_typed_model_name', 'drive_type', 'tractor_type', 'cab_type', 'power_kw', 'depreciation_method_used',
+      'life_worked_percent', 'life_remaining_percent', 'user_replacement_price_year']) {
+      pushExactField(fields, assetSchema, column, valuationRow[column] ?? null);
+    }
+    return;
+  }
   const excludedColumns = new Set([
     'id',
     'created_at',
@@ -2829,6 +2837,69 @@ export async function updateAssetRegisterItemMedia(
   }
 
   return mapAssetRegisterRow(row);
+}
+
+export async function setAssetManualValue(userId: string, assetId: string, choice: RegisterTypeChoice, value: number, revision: string) {
+  return withAssetInputTransaction(async transaction => {
+    const existing = await getAssetRegisterItemById(userId, assetId, transaction);
+    if (!existing) throw new Error('ASSET_NOT_FOUND');
+    if (existing.updatedAtIso !== revision) throw new Error('ASSET_REVISION_CHANGED');
+    const kind = choice === 'livestock' ? 'stock' : choice;
+    const subtype = existing.specsJson.stockAssetSubtype ?? existing.specsJson.stock_asset_subtype;
+    const wasValued = existing.selectedMethod !== 'manual' || !!existing.valuationRunId;
+    if (!wasValued && existing.kind === kind && existing.value === value &&
+        (kind !== 'stock' || (subtype === 'livestock') === (choice === 'livestock'))) return existing;
+
+    const schema = await getAssetRegisterSchema();
+    const fields: SqlField[] = [];
+    const specs = stripValuationMetadata(existing.specsJson);
+    delete specs.valuationAssetKind;
+    delete specs.approved_value_baseline;
+    if (wasValued) {
+      delete specs.basic_family_label;
+      // Materialise legacy register details that were previously read from the linked run.
+      pushField(fields, schema, ['title', 'name', 'asset_name'], existing.title);
+      pushField(fields, schema, ['brand_name', 'brand'], existing.brandName);
+      pushField(fields, schema, ['model_name', 'model'], existing.modelName);
+      pushField(fields, schema, ['hours', 'engine_hours'], existing.hours);
+      pushField(fields, schema, ['year_model', 'year'], existing.yearModel);
+      pushField(fields, schema, ['condition'], normalizeConditionForDb(existing.condition));
+      pushField(fields, schema, ['life_worked_percent'], existing.lifeWorkedPercent);
+      pushField(fields, schema, ['max_lifetime_hours'], existing.maxLifetimeHours);
+      pushField(fields, schema, ['replacement_price_used_ex_vat', 'replacement_price_ex_vat', 'official_replacement_price_ex_vat'], existing.replacementPriceExVat);
+      for (const column of ['valuation_run_id', 'run_id', 'equipment_family_id', 'equipment_model_id', 'sector_id', 'aim4price_value_ex_vat', 'aim4price_value', 'market_mid_ex_vat']) {
+        pushExactField(fields, schema, column, null);
+      }
+    }
+    // Keep the recorded unit when the new category has a different default.
+    const usage = resolveSharedAssetUsage(existing);
+    if (usage.metric === 'hours' || usage.metric === 'km') {
+      Object.assign(specs, buildReadingUsageSpecsJson({}, usage.metric), { usageMetric: usage.metric, usage_metric: usage.metric });
+    }
+    if (choice === 'livestock' || (kind === 'stock' && subtype === 'livestock')) {
+      specs.stockAssetSubtype = specs.stock_asset_subtype = choice === 'livestock' ? 'livestock' : 'other_stock';
+      delete specs.stockAssetSubtypeLabel;
+      delete specs.stock_asset_subtype_label;
+    }
+    pushField(fields, schema, ['kind', 'equipment_type', 'asset_type', 'item_type'], kind);
+    pushField(fields, schema, ['selected_method', 'method', 'valuation_method'], 'manual');
+    pushField(fields, schema, ['source_type', 'source', 'origin', 'entry_source'], 'manual');
+    pushField(fields, schema, ['value', 'selected_value_ex_vat', 'selected_value', 'saved_value_ex_vat'], value);
+    pushField(fields, schema, ['selected_value_ex_vat', 'selected_value', 'saved_value_ex_vat', 'value'], value);
+    pushField(fields, schema, ['specs_json'], specs, '::jsonb');
+    pushField(fields, schema, ['updated_at', 'modified_at', 'updatedon'], new Date());
+    const update = buildUpdateSetClause(fields);
+    const result = await transaction.query<AssetRegisterRow>(
+      `UPDATE asset_register_items SET ${update.clause} WHERE user_id = $1 AND id = $2 RETURNING ${buildSelectList(schema)}`,
+      [userId, assetId, ...update.values],
+    );
+    const item = mapAssetRegisterRow(result.rows[0]);
+    const { spendBusinessCredit } = await import('./business-credits');
+    await spendBusinessCredit(transaction, userId, 'Updated asset details', 'asset-edit:' + crypto.randomUUID());
+    await captureAssetDepreciationLogEntry({ transaction, previousAsset: existing, asset: item, eventType: 'manual_asset_updated',
+      eventSource: 'asset-register-change-value-method', metadata: { previousValuationRunId: existing.valuationRunId, previousMethod: existing.selectedMethod } });
+    return item;
+  });
 }
 
 export async function changeValuedAssetType(userId: string, assetId: string, choice: RegisterTypeChoice) {
@@ -3433,8 +3504,17 @@ export async function updateAssetRegisterItem(
 }
 
 
+async function registerSpecsForNewValuation(existing: AssetRegisterItem, transaction?: import('pg').PoolClient) {
+  const previousRun = existing.valuationRunId
+    ? await fetchValuationRunRowById(existing.userId, existing.valuationRunId, transaction) : null;
+  const previousInputs = isRecord(previousRun?.specs_json) ? previousRun.specs_json : {};
+  return Object.fromEntries(Object.entries(existing.specsJson).filter(([key]) =>
+    !(key in previousInputs) && !/^(basic_|family_|sector_|valuationAssetKind$|approved_value_baseline$|aim4priceSaleabilityInputs$|usage(Metric|Mode|Unit|Basis)|usage_|life_?worked|worked_?percent|replacement_?price|user_?replacement|advanced_?assumptions|expected_?lifetime|max_?lifetime)/i.test(key)));
+}
+
 export async function updateAssetRegisterItemFromValuation(input: {
   transaction?: import('pg').PoolClient;
+  changeAssetType?: boolean;
   userId: string;
   assetId: string;
   valuationRunId: number;
@@ -3491,6 +3571,7 @@ export async function updateAssetRegisterItemFromValuation(input: {
 
   if (
     input.allowUsageDecrease !== true &&
+    (!input.changeAssetType || resolveSharedAssetUsage(existing).metric === 'hours') &&
     existing.hours !== null &&
     savedUsage !== null && savedUsage < (confirmedAssetUsage(existing) ?? existing.hours)
   ) {
@@ -3500,10 +3581,12 @@ export async function updateAssetRegisterItemFromValuation(input: {
   const fields: SqlField[] = [];
   const valuationSpecsJson = isRecord(valuationRow.specs_json) ? valuationRow.specs_json : {};
 
-  copySharedFieldsFromValuationRun(fields, schema, valuationSchema, valuationRow);
+  if (input.changeAssetType) assetIdentity.title = existing.title;
+  copySharedFieldsFromValuationRun(fields, schema, valuationSchema, valuationRow, input.changeAssetType);
+  const retainedSpecs = input.changeAssetType ? await registerSpecsForNewValuation(existing, input.transaction) : existing.specsJson;
 
   pushField(fields, schema, ['valuation_run_id', 'run_id'], input.valuationRunId);
-  pushField(fields, schema, ['kind', 'equipment_type', 'asset_type', 'item_type'], existing.specsJson.valuationAssetKind ? existing.kind : 'tractor');
+  pushField(fields, schema, ['kind', 'equipment_type', 'asset_type', 'item_type'], !input.changeAssetType && existing.specsJson.valuationAssetKind ? existing.kind : 'tractor');
   pushField(fields, schema, ['title', 'name', 'asset_name'], assetIdentity.title);
   pushField(fields, schema, ['value', 'selected_value_ex_vat', 'selected_value', 'saved_value_ex_vat'], selectedValueExVat);
   pushField(fields, schema, ['selected_method', 'method', 'valuation_method'], input.selectedMethod);
@@ -3533,7 +3616,8 @@ export async function updateAssetRegisterItemFromValuation(input: {
     ['specs_json'],
     stripMarketValuationSpecs(
       withPersistedAssetIdentitySpecs(
-        buildCurrentValuationSpecs(existing.specsJson, withSaleabilityValuationInputs(valuationSpecsJson, input.result.advancedAssumptions), {
+        buildCurrentValuationSpecs(retainedSpecs, withSaleabilityValuationInputs(valuationSpecsJson, input.result.advancedAssumptions), {
+          changeAssetType: input.changeAssetType,
           valuationRunId: input.valuationRunId,
           selectedValueExVat,
           hours: input.hours,
@@ -3604,6 +3688,7 @@ export async function updateAssetRegisterItemFromValuation(input: {
 
 export async function updateAssetRegisterItemFromGenericValuation(input: {
   transaction?: import('pg').PoolClient;
+  changeAssetType?: boolean;
   userId: string;
   assetId: string;
   valuationRunId: number;
@@ -3638,7 +3723,7 @@ export async function updateAssetRegisterItemFromGenericValuation(input: {
   const revisionColumn = resolveColumn(schema, 'updated_at', 'modified_at', 'updatedon');
   const now = new Date();
   const valuationResult = input.result;
-  const nextKind = existing.specsJson.valuationAssetKind ? existing.kind : getGenericAssetRegisterKind(valuationResult);
+  const nextKind = !input.changeAssetType && existing.specsJson.valuationAssetKind ? existing.kind : getGenericAssetRegisterKind(valuationResult);
   const equipmentModelId = getGenericEquipmentModelId(valuationResult);
   const selectedValueExVat = Math.round(Number(input.selectedValueExVat) || 0);
   const yearModelUnknown = isGenericYearModelUnknown(valuationResult);
@@ -3657,12 +3742,15 @@ export async function updateAssetRegisterItemFromGenericValuation(input: {
   }
 
   const existingUsageAmount = existing.hours;
-  const nextUsageAmount = input.preserveUsageReading ? existing.hours : valuationResult.usageAmount ?? null;
+  const nextUsageAmount = input.preserveUsageReading ? existing.hours : valuationResult.usageAmount ?? (input.changeAssetType ? existing.hours : null);
+  const previousMetric = resolveSharedAssetUsage(existing).metric;
+  const nextMetric = resolveSharedAssetUsage({ kind: nextKind, specsJson: withGenericUsageMetadata({}, valuationResult) }).metric;
   const existingLifeWorkedPercent = existing.lifeWorkedPercent ?? percentFromSpecs(existing.specsJson);
   const shouldProtectLifeWorkedPercent = !genericValuationResultUsesUsageReading(valuationResult);
 
   if (
     input.allowUsageDecrease !== true &&
+    (!input.changeAssetType || previousMetric === nextMetric) &&
     nextUsageAmount !== null &&
     existingUsageAmount !== null &&
     nextUsageAmount < (confirmedAssetUsage(existing) ?? existingUsageAmount)
@@ -3672,6 +3760,7 @@ export async function updateAssetRegisterItemFromGenericValuation(input: {
 
   if (
     input.allowUsageDecrease !== true &&
+    (!input.changeAssetType || previousMetric === 'percentage') &&
     shouldProtectLifeWorkedPercent &&
     valuationResult.lifeWorkedPercent !== null &&
     existingLifeWorkedPercent !== null &&
@@ -3682,7 +3771,9 @@ export async function updateAssetRegisterItemFromGenericValuation(input: {
 
   const fields: SqlField[] = [];
 
-  copySharedFieldsFromValuationRun(fields, schema, valuationSchema, valuationRow);
+  if (input.changeAssetType) assetIdentity.title = existing.title;
+  copySharedFieldsFromValuationRun(fields, schema, valuationSchema, valuationRow, input.changeAssetType);
+  const retainedSpecs = input.changeAssetType ? await registerSpecsForNewValuation(existing, input.transaction) : existing.specsJson;
 
   pushField(fields, schema, ['valuation_run_id', 'run_id'], input.valuationRunId);
   pushField(fields, schema, ['sector_id'], valuationResult.sector.id);
@@ -3705,7 +3796,8 @@ export async function updateAssetRegisterItemFromGenericValuation(input: {
     stripMarketValuationSpecs(
       withPersistedAssetIdentitySpecs(
         withGenericUsageMetadata(
-          buildCurrentValuationSpecs(existing.specsJson, withSaleabilityValuationInputs(valuationResult.specsJson ?? {}, valuationResult.advancedAssumptions), {
+          buildCurrentValuationSpecs(retainedSpecs, withSaleabilityValuationInputs(valuationResult.specsJson ?? {}, valuationResult.advancedAssumptions), {
+            changeAssetType: input.changeAssetType,
             valuationRunId: input.valuationRunId,
             selectedValueExVat,
             hours: valuationResult.usageAmount ?? null,
