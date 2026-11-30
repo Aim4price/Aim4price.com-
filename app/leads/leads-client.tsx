@@ -3507,7 +3507,7 @@ export default function LeadsClient({
   }
 
   function renderLead(lead: AssetLead, insideUmbrella = false) {
-    const isLeadOpen = standalone === 'asset' || openLeadId === lead.id;
+    const isLeadOpen = Boolean(standalone) || openLeadId === lead.id;
     const pageHref = '/leads?' + new URLSearchParams({asset:lead.id});
     const showLeadDetails = !isDealerLeadsMode || expandedLeadDetailsId === lead.id;
     const isLeadNew = isNewLead(lead);
@@ -3525,16 +3525,12 @@ export default function LeadsClient({
           const target = event.target;
           if (!(target instanceof Element) || !event.currentTarget.contains(target)) return;
           if (target.closest('button, a, input, select, textarea, label, summary, [role="button"], [contenteditable], [role="dialog"], [data-website-overlay]')) return;
-          if (standalone === 'asset') return;
-          if (dealerWorkspaceMode) {
-            event.currentTarget.querySelector<HTMLAnchorElement>('a[target="_blank"]')?.click();
-            return;
-          }
+          if (standalone || dealerWorkspaceMode) return;
           if (isLeadOpen) setOpenLeadId(null);
           else void openLead(lead);
         }}
-        className={collapsedAsset ? sharedStyles.frame : `${assetStyles.cardToggleSurface} ${useDealerWorkspaceStyles ? workspaceStyles.card : ''} ${styles.leadThread} ${''} ${isLeadNew ? styles.leadThreadNew : ''} ${isLeadActive ? styles.leadThreadActive : ''} ${isLeadDone ? styles.leadThreadDone : ''} ${isTrackingRequest ? styles.leadThreadTracking : ''} ${isLeadOpen ? styles.leadThreadOpen : ''} ${openLeadId && !isLeadOpen ? styles.leadThreadMuted : ''}`}>
-         {standalone !== 'asset' && <span aria-hidden="true" className={`${assetStyles.controlTooltip} ${assetStyles.cardToggleHint}`} data-tooltip={isLeadOpen ? 'Close lead' : 'Open asset'} />}
+        className={standalone ? sharedStyles.registerRow : collapsedAsset ? sharedStyles.frame : `${assetStyles.cardToggleSurface} ${useDealerWorkspaceStyles ? workspaceStyles.card : ''} ${styles.leadThread} ${''} ${isLeadNew ? styles.leadThreadNew : ''} ${isLeadActive ? styles.leadThreadActive : ''} ${isLeadDone ? styles.leadThreadDone : ''} ${isTrackingRequest ? styles.leadThreadTracking : ''} ${isLeadOpen ? styles.leadThreadOpen : ''} ${openLeadId && !isLeadOpen ? styles.leadThreadMuted : ''}`}>
+         {!standalone && !dealerWorkspaceMode && <span aria-hidden="true" className={`${assetStyles.controlTooltip} ${assetStyles.cardToggleHint}`} data-tooltip={isLeadOpen ? 'Close lead' : 'Open asset'} />}
         {collapsedAsset ? (
           <div className={sharedStyles.card}>
             <span className={sharedStyles.icon} aria-hidden="true">
@@ -3562,7 +3558,7 @@ export default function LeadsClient({
                 <button type="button" className={sharedStyles.toggle} onClick={() => void openLead(lead)}>Open</button>}
             </div>
           </div>
-        ) : standalone === 'asset' ? null : (<LeadCardSummary headerClassName={''} identityClassName={`${''} ${isTrackingRequest ? styles.trackingLeadIdentity : ''}`} identity={isLeadOpen ? null : <>
+        ) : standalone ? null : (<LeadCardSummary headerClassName={''} identityClassName={`${''} ${isTrackingRequest ? styles.trackingLeadIdentity : ''}`} identity={isLeadOpen ? null : <>
               <div className={styles.leadCardTitleRow}>
                 <h3>{assetTitle(lead)}</h3>
               </div>
@@ -3641,15 +3637,15 @@ export default function LeadsClient({
               </div>
         } />)}
 
-        {lead.maintenanceAccess?.isActive && lead.maintenanceAccess.permissions.canViewLoggedProblems && <SharedProblems endpoint={`/api/asset-leads/${lead.id}/problems`} assetTitle={assetTitle(lead)} notesOnly detailsVisible={isLeadOpen}/>}
+        {!standalone && lead.maintenanceAccess?.isActive && lead.maintenanceAccess.permissions.canViewLoggedProblems && <SharedProblems endpoint={`/api/asset-leads/${lead.id}/problems`} assetTitle={assetTitle(lead)} notesOnly detailsVisible={isLeadOpen}/>}
 
         {isLeadOpen ? (
-          <LeadAssetCard expanded={showLeadDetails} className={isFullRegisterLead(lead) ? styles.fullRegisterLeadCard : ''}
+          <LeadAssetCard registerLayout={Boolean(standalone)} expanded={showLeadDetails} className={isFullRegisterLead(lead) ? styles.fullRegisterLeadCard : ''}
             identity={<>
                 <h2>{assetTitle(lead)}</h2>
-                {assetIdentifier && <p className={sharedStyles.detailIdentity}>{assetIdentifier}</p>}
-                {!insideUmbrella && <p className={sharedStyles.detailIdentity}>{lead.ownerBusinessName || ownerDisplayName(lead)}</p>}
-                {lead.ownerMessage && <p className={sharedStyles.message}><strong>Owner message</strong> · {lead.ownerMessage}</p>}
+                {!standalone && assetIdentifier && <p className={sharedStyles.detailIdentity}>{assetIdentifier}</p>}
+                {!standalone && !insideUmbrella && <p className={sharedStyles.detailIdentity}>{lead.ownerBusinessName || ownerDisplayName(lead)}</p>}
+                {!standalone && lead.ownerMessage && <p className={sharedStyles.message}><strong>Owner message</strong> · {lead.ownerMessage}</p>}
                 {dealerAppMode && !isFullRegisterLead(lead) ? (
                   <dl className={styles.expandedLeadFacts}>
                     <div><dt>{asText(lead.assetSnapshot.kind).toLowerCase() === 'property' ? 'Year built' : 'Year'}</dt><dd>{lead.assetSnapshot.yearModel ? String(lead.assetSnapshot.yearModel) : 'Not recorded'}</dd></div>
@@ -3667,7 +3663,7 @@ export default function LeadsClient({
                   <SharedCardValue onOpen={lead.maintenanceAccess?.isActive&&lead.maintenanceAccess.permissions.canSuggestCurrentValue?()=>setValueLead(lead):undefined} value={assetValue(lead)} included={!!vatIncluded[lead.id]} onToggle={()=>setVatIncluded(current=>({...current,[lead.id]:!current[lead.id]}))}/>
                 )}
 
-                <div className={`${assetStyles.assetHeaderActions} ${styles.leadAssetHeaderActions} ${styles.exportHeaderActions}`}>
+                <div className={standalone ? `${assetStyles.assetHeaderActions} ${sharedStyles.registerActions}` : `${assetStyles.assetHeaderActions} ${styles.leadAssetHeaderActions} ${styles.exportHeaderActions}`}>
                   <SharedAssetExport availabilityUrl={`/api/asset-leads/${lead.id}`} title={assetTitle(lead)} photos={[...assetPhotos(lead), ...leadSharedPhotoUrls(lead)]} asset={{serialNumber:asText(lead.assetSnapshot.serialNumber),yearModel:asNumber(lead.assetSnapshot.yearModel),usage:assetUsageValue(lead),condition:conditionLabel(lead.assetSnapshot.condition),valueExVat:assetValue(lead),replacementPriceExVat:snapshotReplacementPrice(lead.assetSnapshot)}}/>
                   {isDealerLeadsMode ? (
                     <button
@@ -3700,6 +3696,8 @@ export default function LeadsClient({
             </>}
           >
             <div id={`lead-details-${lead.id}`} hidden={!showLeadDetails}>
+              {standalone && showLeadDetails && lead.maintenanceAccess?.isActive && lead.maintenanceAccess.permissions.canViewLoggedProblems &&
+                <SharedProblems endpoint={`/api/asset-leads/${lead.id}/problems`} assetTitle={assetTitle(lead)} notesOnly detailsVisible/>}
               {showLeadDetails ? renderLeadDetails(lead) : null}
             </div>
           </LeadAssetCard>
@@ -3731,7 +3729,6 @@ export default function LeadsClient({
         ) : null}
 
         {standalone ? <section className={assetStyles.registerPanel}>
-          {standalone === 'group' && <a href="/leads" className={assetStyles.secondaryButton}>Back to Shared Assets</a>}
           {standalone === 'group' && <h1>{receivedUmbrella(initialLeads[0])?.name}</h1>}
           <div className={styles.leadStack}>{initialLeads.slice().sort((a,b) =>
             (receivedUmbrella(a)?.position ?? 0) - (receivedUmbrella(b)?.position ?? 0)

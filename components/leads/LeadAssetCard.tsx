@@ -5,31 +5,33 @@ import styles from "../../app/leads/page.module.css";
 /** Shared by signed-in Leads and public enquiries. Controls and permitted data are supplied by each caller. */
 export default function LeadAssetCard({
   expanded = true,
+  registerLayout = false,
   identity,
   aside,
   children,
   className = "",
 }: {
   expanded?: boolean;
+  registerLayout?: boolean;
   identity: ReactNode;
   aside: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <div
-      className={`${assetStyles.assetCard} ${styles.leadAssetCard} ${className} ${expanded ? assetStyles.assetCardExpanded : ""}`}
+    <div data-shared-register-card={registerLayout || undefined}
+      className={`${assetStyles.assetCard} ${registerLayout ? '' : styles.leadAssetCard} ${className} ${expanded ? assetStyles.assetCardExpanded : ""}`}
     >
       <div
-        className={`${assetStyles.assetHeader} ${styles.leadAssetHeader} ${styles.expandedLeadHeader}`}
+        className={registerLayout ? assetStyles.assetHeader : `${assetStyles.assetHeader} ${styles.leadAssetHeader} ${styles.expandedLeadHeader}`}
       >
         <div
-          className={`${assetStyles.assetTitleBlock} ${styles.expandedLeadIdentity}`}
+          className={registerLayout ? assetStyles.assetTitleBlock : `${assetStyles.assetTitleBlock} ${styles.expandedLeadIdentity}`}
         >
           {identity}
         </div>
         <div
-          className={`${assetStyles.assetHeaderAside} ${styles.leadAssetHeaderAside} ${styles.expandedLeadAside}`}
+          className={registerLayout ? assetStyles.assetHeaderAside : `${assetStyles.assetHeaderAside} ${styles.leadAssetHeaderAside} ${styles.expandedLeadAside}`}
         >
           {aside}
         </div>

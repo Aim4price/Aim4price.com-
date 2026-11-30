@@ -139,3 +139,11 @@
   font-weight: 750;
   overflow-wrap: anywhere;
 }
+
+.registerRow { min-width: 0; container: dealer-lead / inline-size; }
+.registerRow .registerActions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: flex-end; }
+@container dealer-lead (max-width: 54rem) {
+  .registerRow [data-shared-register-card] > :first-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .registerRow [data-shared-register-card] > :first-child > * { min-width: 0; max-width: 100%; }
+  .registerRow .registerActions { justify-content: flex-start; }
+}
