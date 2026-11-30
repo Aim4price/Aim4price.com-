@@ -15,9 +15,20 @@ async function handle(request:NextRequest,{params}:Context) {
     const {owner,user,section,lock}=await registerShareAccess(params.token,params.assetId,action);
     if(!section)return new Response(null,{status:403});
     if(action==='history' && request.method==='GET'){
-      const rows=await getDb().query(`SELECT r.id::text,r.recorded_at,u.name, r.answers FROM asset_paperwork_revisions r LEFT JOIN "user" u ON u.id=r.actor_id
+      const rows=await getDb().query(`SELECT r.id::text,r.recorded_at,coalesce(u.name,r.actor_id) AS name,r.answers,
+        lag(r.answers) OVER (ORDER BY r.id) AS previous FROM asset_paperwork_revisions r LEFT JOIN "user" u ON u.id=r.actor_id
         WHERE owner_id=$1 AND asset_id=$2 AND section=$3 ORDER BY r.id DESC LIMIT 100`,[owner,params.assetId,section]);
-      return NextResponse.json({history:rows.rows.map(row=>{const answers={...row.answers};delete answers.groupLimit;if(answers.sharedFacility==='Yes')delete answers.financeCurrentOutstandingExVat;if(answers.listing==='Under a group')delete answers.insuredValueExVat;return {...row,answers};})},{headers:{'Cache-Control':'private, no-store'}});
+      const history=rows.rows.map(row=>{
+        const {previous,answers,...event}=row;
+        const changes=Object.fromEntries(Object.entries(answers).filter(([key,value])=>{
+          if(['groupLimit','sharedFacility'].includes(key))return false;
+          if(key==='financeCurrentOutstandingExVat' && answers.sharedFacility==='Yes')return false;
+          if(key==='insuredValueExVat' && answers.listing==='Under a group')return false;
+          return value!==(previous?.[key] ?? '');
+        }));
+        return {...event,answers:changes};
+      }).filter(event=>Object.keys(event.answers).length);
+      return NextResponse.json({history},{headers:{'Cache-Control':'private, no-store'}});
     }
     const keys=actionFields(section,action);
     if(!keys.length)return new Response(null,{status:403});

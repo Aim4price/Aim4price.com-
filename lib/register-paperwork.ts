@@ -60,6 +60,7 @@ export const paperworkFields: Record<PaperworkSection, Field[][]> = {
     {key:'insuranceRenewalDate',label:'Policy renewal date',type:'date'},
     {key:'listing', label:'How is it listed?', options:['Individually','Under a group','Unknown']},
     {key:'group', label:'Group reference', when:['listing','Under a group']},
+    {key:'assetGroupAmount',label:'Asset-specific amount under group cover excl. VAT',type:'money',when:['listing','Under a group']},
     {key:'groupLimit',label:'Group insurance limit',type:'money',when:['listing','Under a group']},
     {key:'section', label:'Policy section or schedule item'},
     {key:'cover', label:'Confirmed cover type'},

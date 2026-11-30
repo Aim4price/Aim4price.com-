@@ -1,3 +1,4 @@
+import {readContextAnswers} from './asset-context';
 import {formatResolvedAssetUsage,resolveAssetUsage} from './asset-usage';
 import type { AssetRegisterItem } from './asset-register-db';
 import type { Answers, Audience, PaperworkSection } from './register-paperwork';
@@ -37,15 +38,25 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
   if (audience === 'Accountant') return {...row,'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),
     'Acquisition cost excl. VAT':display(answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat')),
     'Carrying amount':display(answers.carrying),'Accumulated depreciation':display(answers.accumulated),'Book figure date':display(answers.bookDate)};
+  const context=readContextAnswers(asset.specsJson.contextAnswers);
+  const valuationDate=display(spec(asset,'valuationLastUpdatedAt'));
   if (audience === 'Insurer') return {...row,Status:status(asset,'insuranceStatus',asset.isInsured,'Insured','Not insured'),
+    Location:display(asset.lastKnownLocationText),Use:display(context.machineryUse || context.use),
+    Mobility:display(spec(asset,'insuranceMobility') || context.leavesPremises),
     Insurer:display(spec(asset,'insuranceInsurerName')),Policy:display(spec(asset,'insurancePolicyNumber')),
     'Individual sum insured excl. VAT':answers.listing === 'Under a group' ? 'Group cover' : answers.listing === 'Individually' ? display(asset.insuredValueExVat) : missing,
     'Recorded scheduled amount excl. VAT':answers.listing === 'Under a group' ? 'Group cover' : display(asset.insuredValueExVat),'Replacement value excl. VAT':display(asset.replacementPriceExVat),
     Renewal:display(spec(asset,'insuranceRenewalDate')),'Insurance note':display(spec(asset,'insuranceNote'))};
+  const shared=spec(asset,'financeType')==='bulk_group';
+  const balance=spec(asset,'financeCurrentOutstandingExVat');
+  const comparable=!shared && balance!=null && balance!=='' && Number.isFinite(Number(balance)) && asset.value>0 &&
+    typeof valuationDate==='string' && answers.balanceDate===valuationDate.slice(0,10);
   if (audience === 'Financier') return {...row,Status:status(asset,'financeStatus',asset.isFinanced,'Financed','Not financed'),
+    'Asset valuation excl. VAT':display(asset.value),'Valuation date':valuationDate,
+    ...(comparable ? {'Indicative loan-to-value %':Math.round(Number(balance)/asset.value*1000)/10} : {}),
     'Acquisition date':display(spec(asset,'financeBoughtWhen')),'Purchase amount excl. VAT':display(spec(asset,'financeBoughtForExVat')),
-    'Original amount excl. VAT':display(spec(asset,'financeOriginalAmountExVat')),'Instalment excl. VAT':display(spec(asset,'financeMonthlyPaymentExVat')),
-    'Interest rate %':display(spec(asset,'financeInterestRatePercent')),'Term in months':display(spec(asset,'financeTermMonths')),'Balloon excl. VAT':display(spec(asset,'financeBalloonPaymentExVat')),
+    'Original amount excl. VAT':shared ? 'Shared facility' : display(spec(asset,'financeOriginalAmountExVat')),'Instalment excl. VAT':shared ? 'Shared facility' : display(spec(asset,'financeMonthlyPaymentExVat')),
+    'Interest rate %':display(spec(asset,'financeInterestRatePercent')),'Term in months':display(spec(asset,'financeTermMonths')),'Balloon excl. VAT':shared ? 'Shared facility' : display(spec(asset,'financeBalloonPaymentExVat')),
     Financier:display(spec(asset,'financierName')),Agreement:display(spec(asset,'financeReferenceNumber')),
     'Outstanding balance excl. VAT':spec(asset,'financeType') === 'bulk_group' ? 'Shared facility' : display(spec(asset,'financeCurrentOutstandingExVat')),
     'Recorded settlement / expiry date':display(spec(asset,'financeSettlementDate'))};
@@ -77,6 +88,12 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
     if (audience === 'Insurer') {
       count('Listing · '+row['How is it listed?']);
       amount('Individual sums insured excl. VAT',row['Individual sum insured excl. VAT']);
+      if (row['How is it listed?']==='Individually' && row['Scheduled amount VAT basis']==='Excluding VAT' &&
+        /^(replacement|replacement (cost|value))$/i.test(String(row['Valuation basis'])) &&
+        row['Individual sum insured excl. VAT']!==missing && row['Replacement value excl. VAT']!==missing &&
+        Number(row['Individual sum insured excl. VAT'])!==Number(row['Replacement value excl. VAT'])) {
+        count('Scheduled amount differs from replacement value');follow(row,'Review scheduled amount',row.Renewal);
+      }
       if (near(row.Renewal)) {count('Upcoming renewals');follow(row,'Policy renewal',row.Renewal);}
       if (row.Status === 'Insured' && row['Recorded scheduled amount excl. VAT'] === missing) count('Insured amount missing');
     } else if (audience === 'Licence renewal partner') {

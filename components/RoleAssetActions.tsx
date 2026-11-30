@@ -64,7 +64,7 @@ export default function RoleAssetActions({token,id,title,audience,actions,showFi
     </LeadActionDialog>}
     {view==='history' && <LeadActionDialog title="Paperwork history" assetTitle={title} onClose={()=>setView('menu')}>
       {history.map(entry=><details key={entry.id}><summary>{new Date(entry.recorded_at).toLocaleString('en-ZA')} · {entry.name}</summary>
-        {fieldLabels.filter(f=>entry.answers[f.key]).map(f=><p key={f.key}>{f.label} · {entry.answers[f.key]}</p>)}</details>)}
+        {fieldLabels.filter(f=>Object.hasOwn(entry.answers,f.key)).map(f=><p key={f.key}>{f.label} · {entry.answers[f.key] || 'Cleared'}</p>)}</details>)}
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>}
     {section && actions.includes(view) && !['files','history','upload'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} section={section}

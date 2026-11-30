@@ -33,6 +33,10 @@ export async function sharedAssetDocuments(request:NextRequest,target:Contributi
    if(!reference)throw new ExternalLeadAccessError('Document unavailable.',404);
    const resolved=await resolveAssetRegisterUploadBytes(reference.uploadId);
    if(resolved.status!=='ready')throw new ExternalLeadAccessError('Document unavailable.',503);
+   if(roleScope && 'token' in target) {
+     const current=await registerShareAccess(target.token,target.assetId,'files');
+     if(!own.includes(id) && !current.lead.details?.documentIds?.includes(id))throw new ExternalLeadAccessError('Document unavailable.',404);
+   }
    return new NextResponse(resolved.upload.data,{headers:{'Content-Type':resolved.upload.mimeType||'application/octet-stream','Content-Disposition':`attachment; filename="${encodeURIComponent(reference.fileName.replace(/[\r\n"\\/]/g,'-'))}"`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }
   await limitBusinessAction(`shared-documents:${scope.user.id}`,30);

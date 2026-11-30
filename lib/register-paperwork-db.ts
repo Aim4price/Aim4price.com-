@@ -39,7 +39,10 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
     const current = await readPaperwork(owner,assetId,section,db);
     if (current.version !== version) throw Error('Another user updated these details. Reopen the section to review their changes.');
     if(actor!==owner && current.answers.sharedFacility==='Yes' && answers.financeCurrentOutstandingExVat!==undefined && answers.financeCurrentOutstandingExVat!==current.answers.financeCurrentOutstandingExVat)throw Error('Record a facility balance in the finance agreement.');
+    const renewed=section==='license' && answers.licenseRenewalDate && current.answers.licenseRenewalDate &&
+      answers.licenseRenewalDate>current.answers.licenseRenewalDate && current.answers.submitted==='Yes' && !Object.hasOwn(answers,'submitted');
     answers={...current.answers,...answers};
+    if(renewed){answers.submitted='No';answers.submissionDate='';}
     if (section==='insurance' && actor===owner && answers.listing==='Under a group' && answers.groupLimit && answers.groupLimit!==current.answers.groupLimit) {
       if(!answers.group)throw Error('Enter the group reference before saving a group limit.');
       await db.query('INSERT INTO asset_insurance_group_limits(owner_id,reference,amount) VALUES($1,$2,$3) ON CONFLICT(owner_id,reference) DO UPDATE SET amount=EXCLUDED.amount',[owner,answers.group,answers.groupLimit]);

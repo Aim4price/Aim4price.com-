@@ -67,3 +67,64 @@ test('share access checks the current asset, action, account and revocation',asy
     lead=null;await assert.rejects(store.registerShareAccess('token',id,'history'));
   }
 });
+
+test('both share creation routes bind the intended audience and internal account',async()=>{
+  const root='../../../../lib/';
+  let selected,recipient;
+  const deps={
+    'auth-session':{getServerSession:async()=>({user:{id:'owner',name:'Owner',email:'owner@example.test'}})},
+    'asset-register-account-access':{getAssetRegisterAccountAccess:async()=>true},
+    'business-network-api':{businessJson:(data,status=200)=>({data,status}),businessError:e=>{throw e}},
+    'trusted-request-origin':{isTrustedRequestOrigin:()=>true},
+    'guest-leads':{validateLeadDetails:d=>d,createGuestLead:async(...args)=>{selected=args;return {token:'test'}}},
+    'business-network':{limitBusinessAction:async()=>{}},
+    'account-profile':{getAccountProfile:async()=>({businessName:'Owner'})},
+    'register-share-recipient':{registerShareRecipient:async()=>recipient},
+    'asset-groups':{},'asset-share-snapshot':{}
+  };
+  const handler=load('app/api/asset-share-links/leads/route.ts',Object.fromEntries(Object.entries(deps).map(([name,d])=>[root+name,d])));
+  async function create(audience,internal) {
+    const form=new FormData();form.set('details',JSON.stringify({audience}));form.set('assetIds',JSON.stringify([id]));
+    if(internal)form.set('internalRecipient','recipient@example.test');
+    const req=new Request('https://example.test',{method:'POST',body:form});req.nextUrl=new URL(req.url);
+    return handler.POST(req);
+  }
+  for(const audience of policy.audiences) {
+    recipient={audience,email:'recipient@example.test',id:'recipient',name:'Business'};
+    assert.equal((await create(audience,false)).status,200);
+    assert.equal(selected[3].audience,audience);assert.equal(selected[8],undefined);
+    assert.equal((await create(audience,true)).status,200);
+    assert.equal(selected[3].recipientEmail,recipient.email);assert.equal(selected[8],recipient.id);
+    assert.equal((await create('wrong audience',true)).status,409);
+  }
+});
+
+test('shared report endpoint fixes the audience and enforces membership, downloads and revocation',async()=>{
+  const root='../../../../../lib/';
+  let lead,access='active',revokeDuringExport=false;
+  const records=[];
+  const handler=load('app/api/asset-share-links/[token]/audience-report/route.ts',{
+    [root+'guest-leads']:{readLeadPage:async()=>lead},
+    [root+'external-lead-access']:{externalLeadAccess:async()=>({user:{id:'recipient'},access})},
+    [root+'trusted-request-origin']:{isTrustedRequestOrigin:()=>true},
+    [root+'register-audience-data']:{buildAudienceReport:async(owner,ids,audience,date)=>{records.push({ids,audience});return {audience,date,rows:[],summary:[]}}},
+    [root+'register-audience-export']:{audienceExport:async()=>{if(revokeDuringExport)lead=null;return new Response('export')}}
+  });
+  async function call(body={}) {
+    const req=new Request('https://example.test',{method:'POST',body:JSON.stringify({date:'2026-11-30',audience:'Owner',ids:[id],...body})});
+    req.nextUrl=new URL(req.url);return handler.POST(req,{params:{token:'test'}});
+  }
+  for(const audience of policy.audiences) {
+    access='active';revokeDuringExport=false;
+    lead={ownerId:'owner',share:{assets:[{assetId:id}]},details:{audience,downloadReports:false}};
+    assert.equal((await call()).status,200);assert.equal(records.at(-1).audience,audience);
+    assert.equal((await call({ids:['unshared']})).status,403);
+    for(const format of ['pdf','xlsx'])assert.equal((await call({format})).status,403);
+    lead.details.downloadReports=true;
+    assert.equal((await call({format:'pdf',summary:true,expectedSummary:[{Metric:'stale'}]})).status,409);
+    assert.equal((await call({format:'xlsx'})).status,200);
+    access='wrong-recipient';assert.equal((await call()).status,403);
+    access='active';revokeDuringExport=true;assert.equal((await call({format:'pdf'})).status,403);
+    assert.equal((await call()).status,404);
+  }
+});
