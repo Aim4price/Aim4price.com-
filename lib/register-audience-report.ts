@@ -1,0 +1,146 @@
+import {readContextAnswers} from './asset-context';
+import {formatResolvedAssetUsage,resolveAssetUsage} from './asset-usage';
+import type { AssetRegisterItem } from './asset-register-db';
+import type { Answers, Audience, PaperworkSection } from './register-paperwork';
+import { paperworkFields, visibleQuestion } from './register-paperwork';
+
+export const specialistSection: Partial<Record<Audience,PaperworkSection>> = {
+  Insurer:'insurance', Financier:'finance', Accountant:'accounting', 'Licence renewal partner':'license',
+};
+type Cell = string | number;
+type Row = Record<string,Cell>;
+export type AudienceReport = {audience:Audience; date:string; rows:Row[]; summary:Row[]};
+const missing = 'Not recorded';
+function display(value: unknown): Cell {
+  return typeof value === 'number' && Number.isFinite(value) ? value : typeof value === 'string' && value.trim() ? value : missing;
+}
+function spec(asset:AssetRegisterItem,key:string) {
+  const snake = key.replace(/[A-Z]/g, x => '_'+x.toLowerCase());
+  return asset.specsJson[key] ?? asset.specsJson[snake];
+}
+function status(asset:AssetRegisterItem,key:string,flag:boolean,yes:string,no:string) {
+  const raw = spec(asset,key);
+  const labels:Record<string,string> = {yes,no,unknown:'Unknown',not_applicable:'Not applicable',paid:'Paid off',expired:'Expired',deregistered:'Scrapped / deregistered'};
+  return raw ? labels[String(raw)] ?? String(raw) : flag ? yes : 'Unknown';
+}
+export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:Answers): Row {
+  const row:Row = {Asset:asset.title,'Serial / VIN':display(asset.serialNumber)};
+  const section = specialistSection[audience];
+  if (section) for (const field of paperworkFields[section].flat()) {
+    if (['groupLimit','financeCurrentOutstandingExVat','insuredValueExVat','licenseStatus','insuranceStatus','licenseRenewalDate','licenseRegistrationNumber','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','financierName','financeReferenceNumber','acquisitionCost','acquisitionDate'].includes(field.key)) continue;
+    if (visibleQuestion(field,answers)) row[field.label] = display(answers[field.key]);
+  }
+  if (audience === 'Licence renewal partner') {
+    return {...row,Make:display(asset.brandName),Model:display(asset.modelName),Year:display(asset.yearModel),
+      Registration:display(asset.licenseRegistrationNumber),Status:status(asset,'licenseStatus',asset.isLicensed,'Licensed','Unlicensed'),
+      Expiry:display(spec(asset,'licenseRenewalDate')),'Licence note':display(spec(asset,'licenseNote'))};
+  }
+  if (audience === 'Accountant') return {...row,'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),
+    'Acquisition cost excl. VAT':display(answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat')),
+    'Carrying amount':display(answers.carrying),'Accumulated depreciation':display(answers.accumulated),'Book figure date':display(answers.bookDate)};
+  const context=readContextAnswers(asset.specsJson.contextAnswers);
+  const valuationDate=display(spec(asset,'valuationLastUpdatedAt'));
+  if (audience === 'Insurer') return {...row,Status:status(asset,'insuranceStatus',asset.isInsured,'Insured','Not insured'),
+    Location:display(asset.lastKnownLocationText),Use:display(context.machineryUse || context.use),
+    Mobility:display(spec(asset,'insuranceMobility') || context.leavesPremises),
+    Insurer:display(spec(asset,'insuranceInsurerName')),Policy:display(spec(asset,'insurancePolicyNumber')),
+    'Individual sum insured excl. VAT':answers.listing === 'Under a group' ? 'Group cover' : answers.listing === 'Individually' ? display(asset.insuredValueExVat) : missing,
+    'Recorded scheduled amount excl. VAT':answers.listing === 'Under a group' ? 'Group cover' : display(asset.insuredValueExVat),'Replacement value excl. VAT':display(asset.replacementPriceExVat),
+    Renewal:display(spec(asset,'insuranceRenewalDate')),'Insurance note':display(spec(asset,'insuranceNote'))};
+  const shared=spec(asset,'financeType')==='bulk_group';
+  const balance=spec(asset,'financeCurrentOutstandingExVat');
+  const comparable=!shared && balance!=null && balance!=='' && Number.isFinite(Number(balance)) && asset.value>0 &&
+    typeof valuationDate==='string' && answers.balanceDate===valuationDate.slice(0,10);
+  if (audience === 'Financier') return {...row,Status:status(asset,'financeStatus',asset.isFinanced,'Financed','Not financed'),
+    'Asset valuation excl. VAT':display(asset.value),'Valuation date':valuationDate,
+    ...(comparable ? {'Indicative loan-to-value %':Math.round(Number(balance)/asset.value*1000)/10} : {}),
+    'Acquisition date':display(spec(asset,'financeBoughtWhen')),'Purchase amount excl. VAT':display(spec(asset,'financeBoughtForExVat')),
+    'Original amount excl. VAT':shared ? 'Shared facility' : display(spec(asset,'financeOriginalAmountExVat')),'Instalment excl. VAT':shared ? 'Shared facility' : display(spec(asset,'financeMonthlyPaymentExVat')),
+    'Interest rate %':display(spec(asset,'financeInterestRatePercent')),'Term in months':display(spec(asset,'financeTermMonths')),'Balloon excl. VAT':shared ? 'Shared facility' : display(spec(asset,'financeBalloonPaymentExVat')),
+    Financier:display(spec(asset,'financierName')),Agreement:display(spec(asset,'financeReferenceNumber')),
+    'Outstanding balance excl. VAT':spec(asset,'financeType') === 'bulk_group' ? 'Shared facility' : display(spec(asset,'financeCurrentOutstandingExVat')),
+    'Recorded settlement / expiry date':display(spec(asset,'financeSettlementDate'))};
+  if(audience==='Owner')Object.assign(row,{
+    'Insurance status':status(asset,'insuranceStatus',asset.isInsured,'Insured','Not insured'),
+    'Finance status':status(asset,'financeStatus',asset.isFinanced,'Financed','Not financed'),
+    'Licence status':status(asset,'licenseStatus',asset.isLicensed,'Licensed','Unlicensed'),
+    'Valuation method':asset.selectedMethod,'Asset type':asset.kind,
+    Mapped:Number.isFinite(asset.lastKnownLat)&&Number.isFinite(asset.lastKnownLng)?'Yes':'No',
+    'Current value incl. VAT':Math.round(asset.value*1.15)
+  });
+  return {...row,Make:display(asset.brandName),Model:display(asset.modelName),Year:display(asset.yearModel),
+    Usage:formatResolvedAssetUsage(resolveAssetUsage(asset),missing),Condition:display(asset.condition),'Current value excl. VAT':display(asset.value),'Replacement value excl. VAT':display(asset.replacementPriceExVat)};
+}
+
+export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[] {
+  const metrics = new Map<string,number>([['Assets',rows.length]]);
+  const count = (key:string) => metrics.set(key,(metrics.get(key) ?? 0)+1);
+  const totals = new Map<string,number>();
+  const amount = (key:string,value:Cell) => {if (value !== missing && value !== '' && Number.isFinite(Number(value))) totals.set(key,(totals.get(key) ?? 0)+Number(value));};
+  const end=new Date(date+'T00:00:00Z');end.setUTCMonth(end.getUTCMonth()+1);
+  const horizon=end.toISOString().slice(0,10);
+  const near=(value:Cell)=>typeof value==='string' && value>=date && value<=horizon;
+  const scopeYear=date.slice(0,4);
+  const followups:Row[]=[];
+  const follow=(row:Row,reason:string,when:Cell)=>followups.push({Metric:String(row.Asset)+' · '+reason,Count:when});
+  for (const row of rows) {
+    if (row.Status) count(String(row.Status));
+    if (audience === 'Insurer') {
+      count('Listing · '+row['How is it listed?']);
+      amount('Individual sums insured excl. VAT',row['Individual sum insured excl. VAT']);
+      if (row['How is it listed?']==='Individually' && row['Scheduled amount VAT basis']==='Excluding VAT' &&
+        /^(replacement|replacement (cost|value))$/i.test(String(row['Valuation basis'])) &&
+        row['Individual sum insured excl. VAT']!==missing && row['Replacement value excl. VAT']!==missing &&
+        Number(row['Individual sum insured excl. VAT'])!==Number(row['Replacement value excl. VAT'])) {
+        count('Scheduled amount differs from replacement value');follow(row,'Review scheduled amount',row.Renewal);
+      }
+      if (near(row.Renewal)) {count('Upcoming renewals');follow(row,'Policy renewal',row.Renewal);}
+      if (row.Status === 'Insured' && row['Recorded scheduled amount excl. VAT'] === missing) count('Insured amount missing');
+    } else if (audience === 'Licence renewal partner') {
+      if (row['Renewal submitted?'] === 'Yes') count('Renewal submitted');
+      if (row.Status !== 'Not applicable' && row.Status !== 'Scrapped / deregistered') {
+        if (row.Expiry === missing) count('Expiry unknown');
+        else if (String(row.Expiry)<date) {count('Expiry date passed');follow(row,String(row.Registration)+' · Expired',row.Expiry);}
+        else if(near(row.Expiry)){count('Upcoming expiries');follow(row,String(row.Registration)+' · Renewal due',row.Expiry);}
+      }
+    } else if (audience === 'Financier') {
+      amount('Recorded asset-specific balances excl. VAT',row['Outstanding balance excl. VAT']);
+      if(near(row['Agreement end date']))count('Upcoming agreement ends');
+      if(near(row['Settlement quote expiry']))count('Expiring settlement quotes');
+      if (row['Pledged as security?'] === 'Yes') count('Pledged');
+      if (row.Status === 'Financed' && row['Balance as at'] === missing) count('Statement date missing');
+    } else if (audience === 'Accountant') {
+      const assetClass=String(row['Asset class']);
+      count('Class · '+assetClass);
+      amount(assetClass+' · Acquisition cost excl. VAT',row['Acquisition cost excl. VAT']);
+      amount(assetClass+' · Carrying amount',row['Carrying amount']);
+      amount(assetClass+' · Accumulated depreciation',row['Accumulated depreciation']);
+      if(String(row['Acquisition date']).startsWith(scopeYear) && String(row['Acquisition date'])<=date)count('Additions year to date');
+      if(String(row['Disposal date']).startsWith(scopeYear) && String(row['Disposal date'])<=date)count('Disposals year to date');
+      if (row['Carrying amount'] === missing) count('Carrying amount missing');
+      else if (String(row['Book figure date'])<date) count('Earlier book figure');
+      if (row['Fully depreciated?'] === 'Yes' && row['Still in use?'] === 'Yes') count('Fully depreciated and still in use');
+    } else {
+      amount('Current value excl. VAT',row['Current value excl. VAT']);
+      amount('Replacement value excl. VAT',row['Replacement value excl. VAT']);
+      if(row['Serial / VIN']===missing)count('Identification missing');
+      if(row.Year===missing || row.Condition===missing)count('Valuation inputs missing');
+      if(Number(row['Maintenance due'])>0)count('Assets with maintenance due');
+      if(Number(row['Unresolved problems'])>0)count('Assets with unresolved problems');
+      if(audience==='Owner'){
+        for(const key of ['Insurance status','Finance status','Licence status','Asset type','Valuation method'])count(key+' · '+row[key]);
+        amount('Current value incl. VAT',row['Current value incl. VAT']);
+        if(row.Mapped==='Yes')count('Mapped assets');
+      }
+    }
+  }
+  const result:Row[]=[...Array.from(metrics,([Metric,Count]) => ({Metric,Count})),...Array.from(totals,([Metric,total])=>({Metric,Count:'R '+total.toLocaleString('en-ZA',{maximumFractionDigits:2})})),...followups];
+  if(audience==='Owner') {
+    for(const row of result){
+      const key=String(row.Metric);
+      row.Section=key.startsWith('Asset type ·')?'Asset types':key.startsWith('Valuation method ·') || key==='Valuation inputs missing'?'Valuation':
+        key.includes('status ·')?'Status':key==='Assets' || key.includes('VAT')?'Values':'Supporting';
+    }
+  }
+  return result;
+}

@@ -1,3 +1,4 @@
+import ReceivedShareCard from '../../components/asset-register/ReceivedShareCard';
 import SharedAccountHero from '../../components/SharedAccountHero';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -17,8 +18,13 @@ export default async function SharedEnquiries() {
         redirect('/business');
     if (profile.accountStatus === 'suspended')
         redirect('/pending-payment');
-    if (await sharingPlan(session.user.id, profile.accountType) !== 'free')
-        redirect('/leads');
+    if (await sharingPlan(session.user.id, profile.accountType) !== 'free') {
+        const shares=await listReceivedSharedEnquiries();
+        return <><AppHeader active="none"/><main><SharedAccountHero count={shares.reduce((sum,share)=>sum+share.assetCount,0)}/>
+          <section className={styles.panel}><h2>Shared Assets</h2>
+            {shares.length ? shares.map(share=><ReceivedShareCard key={share.token} share={share}/>) : <p>No assets shared with you yet.</p>}
+          </section></main></>;
+    }
     const enquiries = session.user.emailVerified ? await listReceivedSharedEnquiries() : [];
     const usage = await sharingUsageSummary(session.user.id);
     const assetCount = enquiries.reduce((total, share) => total + share.assetCount, 0);

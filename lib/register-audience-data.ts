@@ -1,0 +1,122 @@
+import { getAssetRegisterItemsByRefs } from './asset-register-db';
+import {attachUpcomingMaintenanceAlertsToAssets} from './asset-maintenance';
+import {attachOpenIssueNoteStatusToAssets} from './asset-issue-notes';
+import type {ExternalSharePermissions} from './external-share-permissions';
+import {eligibleShareDocuments} from './register-share-documents';
+import {listFinanceAgreements} from './accounting-collaboration';
+import { getDb } from './db';
+import { audienceRow, audienceSummary, specialistSection } from './register-audience-report';
+import type { Answers, Audience } from './register-paperwork';
+
+export async function accountingDisposals(owner:string,registerIds:string[],date:string) {
+  const result=await getDb().query(`SELECT DISTINCT e.asset_register_item_id AS id
+    FROM asset_lifecycle_events e JOIN asset_register_items a ON a.id=e.asset_register_item_id AND a.user_id=e.owner_user_id
+    WHERE e.owner_user_id=$1 AND e.register_id=ANY($2::uuid[]) AND a.lifecycle_state='disposed'
+    AND e.event_type='disposed' AND e.effective_date BETWEEN date_trunc('year',$3::date)::date AND $3::date`,[owner,registerIds,date]);
+  return getAssetRegisterItemsByRefs(result.rows.map(row=>({userId:owner,assetId:row.id})));
+}
+
+export async function buildAudienceReport(owner:string,ids:string[],audience:Audience,date:string,scope?:{permissions?:ExternalSharePermissions;includeGroupFigures?:boolean;documentIds?:string[];token:string;actorId?:string;sharedValues?:ReadonlyArray<{assetId?:string;valueExVat?:number|null;replacementPriceExVat?:number|null;photoUrls?:string[]}>}) {
+  const db = getDb();
+  const assets = await getAssetRegisterItemsByRefs(ids.map(assetId => ({userId:owner,assetId})),Boolean(scope) || audience!=='Accountant');
+  if (assets.length !== ids.length) throw Error('Asset selection changed.');
+  const section = specialistSection[audience];
+  const byAsset = new Map<string,Answers>();
+  if (section) {
+    const revisions = await db.query('SELECT DISTINCT ON (asset_id) asset_id,answers FROM asset_paperwork_revisions WHERE owner_id=$1 AND asset_id=ANY($2::uuid[]) AND section=$3 ORDER BY asset_id,id DESC',[owner,ids,section]);
+    for (const row of revisions.rows) {
+      const {bookDate,carrying,accumulated,...answers} = row.answers;
+      byAsset.set(row.asset_id,answers);
+    }
+  }
+  if (audience === 'Accountant') {
+    const figures = await db.query(`SELECT DISTINCT ON (asset_id) asset_id, amount::text, depreciation::text, day::text FROM (
+      SELECT asset_register_item_id AS asset_id, accounting_book_value AS amount, accumulated_depreciation AS depreciation,
+        book_value_date AS day, created_at AS recorded FROM asset_accounting_value_snapshots
+        WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND book_value_date <= $3::date
+      UNION ALL SELECT asset_register_item_id,carrying_value,accumulated_depreciation,as_at_date,updated_at FROM asset_accounting_values
+        WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND as_at_date <= $3::date) f
+      ORDER BY asset_id,day DESC,recorded DESC`,[owner,ids,date]);
+    for (const row of figures.rows) byAsset.set(row.asset_id,{...byAsset.get(row.asset_id),carrying:row.amount,accumulated:row.depreciation,bookDate:row.day});
+    const acquired = await db.query(`SELECT DISTINCT ON (asset_register_item_id) asset_register_item_id, effective_date::text, amount_ex_vat::text
+      FROM asset_lifecycle_events WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND event_type IN ('acquired','existing_added')
+      ORDER BY asset_register_item_id,created_at DESC`,[owner,ids]);
+    for (const row of acquired.rows) byAsset.set(row.asset_register_item_id,{...byAsset.get(row.asset_register_item_id),acquisitionDate:row.effective_date,acquisitionCost:row.amount_ex_vat});
+    const disposals=await db.query(`SELECT DISTINCT ON (asset_register_item_id) asset_register_item_id, effective_date::text, amount_ex_vat::text
+      FROM asset_lifecycle_events WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND event_type='disposed' AND effective_date <= $3::date
+      ORDER BY asset_register_item_id,effective_date DESC,created_at DESC`,[owner,ids,date]);
+    for(const row of disposals.rows) {
+      const answers=byAsset.get(row.asset_register_item_id) ?? {};
+      byAsset.set(row.asset_register_item_id,{...answers,disposalDate:answers.disposalDate || row.effective_date,proceeds:answers.proceeds || row.amount_ex_vat});
+    }
+  }
+  const records = new Map(assets.map(asset => [asset.id,asset]));
+  const rows = ids.map(id => audienceRow(records.get(id)!,audience,byAsset.get(id) ?? {}));
+  const index=new Map(ids.map((id,i)=>[id,i]));
+  if(audience==='Dealer' || audience==='Owner'){
+    if(!scope || scope.permissions?.maintenanceReports || scope.permissions?.addMaintenance){
+      for(const asset of await attachUpcomingMaintenanceAlertsToAssets(owner,assets)){
+        const row=rows[index.get(asset.id)!];row['Maintenance due']=asset.maintenanceAlerts.length;
+        if(asset.maintenanceAlerts.length)row['Maintenance records']=asset.maintenanceAlerts.map(m=>[m.heading,m.dueDate,m.computedStatusLabel].filter(Boolean).join(' · ')).join('; ');
+      }
+    }
+    if(!scope || scope.permissions?.loggedProblems){
+      for(const asset of await attachOpenIssueNoteStatusToAssets(assets)){
+        const row=rows[index.get(asset.id)!];row['Unresolved problems']=asset.issueNoteStatuses.length;
+        if(asset.issueNoteStatuses.length)row['Problem records']=asset.issueNoteStatuses.map(issue=>issue.summary).join('; ');
+      }
+    }
+  }
+  if(scope && (audience==='Owner' || audience==='Dealer')) {
+    const visible=new Map(scope.sharedValues?.map(asset=>[asset.assetId,asset]));
+    for(const [id,i] of index) {
+      const asset=visible.get(id);
+      if(asset?.valueExVat==null) {
+        delete rows[i]['Current value excl. VAT'];
+        delete rows[i]['Current value incl. VAT'];
+      }
+      if(asset?.replacementPriceExVat==null)delete rows[i]['Replacement value excl. VAT'];
+    }
+  }
+  const summary=audienceSummary(audience,rows,date);
+  const includeGroupFigures=!scope || scope.includeGroupFigures===true;
+  if(audience==='Insurer' && includeGroupFigures) {
+    const references=[...new Set(ids.flatMap(id=>{const a=byAsset.get(id);return a?.listing==='Under a group' && a.group?[a.group]:[];}))];
+    if(references.length) {
+      const limits=await db.query('SELECT reference,amount::text FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=ANY($2::text[])',[owner,references]);
+      for(const g of limits.rows){
+        const row=rows.find(r=>r['Group reference']===g.reference);
+        if(row)row['Group limit']=g.amount;
+        summary.push({Metric:'Group limit · '+g.reference,Count:'R '+g.amount});
+      }
+    }
+  }
+  if(audience==='Financier' && includeGroupFigures) {
+    for(const facility of await listFinanceAgreements(owner)){
+      const scoped=facility.links.filter(link=>records.has(link.assetId));
+      if(!scoped.length || facility.outstandingBalance===null)continue;
+      const row=rows[ids.indexOf(scoped[0].assetId)];
+      row['Facility · '+facility.agreementName]=facility.outstandingBalance;
+      summary.push({Metric:'Facility · '+facility.agreementName+' · '+(facility.latestBalanceDate || 'Date not recorded'),Count:'R '+facility.outstandingBalance});
+    }
+  }
+  const selected=new Set(scope?.documentIds);
+  if(scope?.actorId) {
+    const own=await db.query('SELECT document_id FROM asset_share_uploaded_documents WHERE token=$1 AND actor_id=$2 AND asset_id=ANY($3::uuid[])',[scope.token,scope.actorId,ids]);
+    for(const item of own.rows)selected.add(item.document_id);
+  }
+  if(!scope || selected.size){
+    const index=new Map(ids.map((id,i)=>[id,i]));
+    for(const doc of await eligibleShareDocuments(owner,ids,audience)){
+      if(scope && !selected.has(doc.id))continue;
+      const row=rows[index.get(doc.assetId)!];
+      row.Documents=row.Documents ? row.Documents+', '+doc.title : doc.title;
+    }
+  }
+  if(audience==='Owner'){
+    const photos=new Set(scope ? scope.sharedValues?.filter(a=>a.photoUrls?.length).map(a=>a.assetId) : assets.filter(a=>a.photos?.length).map(a=>a.id));
+    summary.push({Section:'Supporting',Metric:'Assets with photos',Count:ids.filter(id=>photos.has(id)).length},
+      {Section:'Supporting',Metric:'Assets with shared documents',Count:rows.filter(r=>r.Documents).length});
+  }
+  return {audience,date,rows,summary};
+}

@@ -209,7 +209,9 @@ export default function Validation(){
   assert.deepEqual(cards.map(c=>c.text),['Copy link','Inside Aim4price','Outside Aim4price']);
   assert.ok(cards.every(c=>Math.abs(c.width-cards[0].width)<1&&Math.abs(c.y-cards[0].y)<1));
   await page.screenshot({path:path.join(output,'send-link-options.png')});
-  await click('Copy link');await click('Choose permissions');await click('Continue view only');
+  await click('Copy link');
+  await page.waitForFunction(()=>document.body.textContent.includes('Who will receive this link?'));
+  await click('Owner');await click('Choose permissions');await click('Continue view only');
   await click('Continue');
    await page.waitForSelector('dialog[open] [data-share-consent]',{visible:true});
   assert.equal(await page.$eval('dialog button[type="submit"], dialog button:not([type])',b=>b.disabled),true);

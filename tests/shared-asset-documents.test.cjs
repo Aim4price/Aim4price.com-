@@ -5,7 +5,7 @@ test('shared document uploads enforce access, exclude invoices, keep owner scope
  class Denied extends Error{constructor(message,status=403){super(message);this.status=status;}}
  const taxonomy=load('lib/account-document-taxonomy.ts',{});
  const client={query:async(sql,args)=>({rows:sql.includes('FROM shared_asset_activity')?events.filter(e=>e.id===args[0]).map(e=>({owner_id:e.ownerId,asset_id:e.assetId,actor_id:e.actorId,action:e.action,after_data:e.after})):[]})};
- const api=load('lib/shared-asset-documents.ts',{
+ const api=load('lib/shared-asset-documents.ts',{'./guest-leads':{readLeadPage:async()=>null},'./register-share-access':{},'./register-paperwork':{},'./db':{},
   'next/server':{NextResponse:class{}},
   './shared-asset-contributions':{contributionScope:async(target,permission)=>{if(!(permission==='addDocuments' ? allowed : permission==='updateDetails' && canRead))throw new Denied('not allowed');return{ownerId:'owner',assetId:'asset',user:{id:'recipient',name:'Business',email:'r@test'},token:'link',lock:async()=>{if(revoked)throw new Denied('revoked');}};}},
   './account-documents':{

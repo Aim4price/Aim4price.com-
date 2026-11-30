@@ -1,3 +1,5 @@
+import { specialistActions, audiences, type Audience } from './register-paperwork';
+import { EMPTY_EXTERNAL_PERMISSIONS } from './external-share-permissions';
 import { ensureSharingFoundation, recordDeliveredAssets } from './sharing-foundation';
 import { assetLinkPermissions, normalizeExternalPermissions, type ExternalSharePermissions } from './external-share-permissions';
 import { canBusinessRead } from './business-accounts';
@@ -10,20 +12,26 @@ import { assetShareSnapshot,parseShareAssetIds } from './asset-share-snapshot';
 import { readPublicAssetShare, liveShareOwnershipSql, originalReportAssetsLiveSql, hashAssetSharePassword, assetSharePasswordIsUnlocked } from './asset-share-links';
 import { getServerSession } from './auth-session';
 import { getAssetRegisterAccountAccess } from './asset-register-account-access';
-export type LeadDetails={accessMode?:'owner-approval'|'signed-in';recipientUserId?:string;permissions?:ExternalSharePermissions;recipientName:string;recipientEmail:string;recipientWhatsApp?:string;allowSubmissions?:boolean;request:string;replyName:string;replyEmail:string;replyPhone:string;allowReply:boolean};
+export type LeadDetails={audience?:Audience;roleActions?:string[];documentIds?:string[];includeGroupFigures?:boolean;downloadReports?:boolean;accessMode?:'owner-approval'|'signed-in';recipientUserId?:string;permissions?:ExternalSharePermissions;recipientName:string;recipientEmail:string;recipientWhatsApp?:string;allowSubmissions?:boolean;request:string;replyName:string;replyEmail:string;replyPhone:string;allowReply:boolean};
 export type LeadReport={id:string;label:string};
 export type LeadAccess='owner'|'active'|'sign-in'|'wrong-recipient'|'payment-required';
 export function validateLeadDetails(input:Record<string,unknown>):LeadDetails{
  const ownerApproval=input.accessMode==='owner-approval'||input.accessMode==='signed-in';
- const details={...(ownerApproval?{accessMode:input.accessMode as 'owner-approval'|'signed-in'}:{}),recipientName:businessText(input.recipientName),recipientEmail:businessText(input.recipientEmail)?businessEmail(input.recipientEmail):'',recipientWhatsApp:businessText(input.recipientWhatsApp).replace(/[\s()-]/g,''),allowSubmissions:input.allowSubmissions===true,request:String(input.request||'').trim(),replyName:businessText(input.replyName),replyEmail:businessEmail(input.replyEmail),replyPhone:businessText(input.replyPhone),allowReply:input.allowReply===true};
+ const audience = audiences.find(value=>value===input.audience);
+ if(input.audience && !audience) throw Error('Invalid share audience.');
+ const allowedActions = audience ? specialistActions[audience] ?? {upload:'Upload documents'} : {};
+ const roleActions = Array.isArray(input.roleActions) ? Object.keys(allowedActions).filter(key=>(input.roleActions as unknown[]).includes(key)) : [];
+ const documentIds = Array.isArray(input.documentIds) ? [...new Set(input.documentIds.filter((id):id is string=>typeof id==='string' && /^[0-9a-f-]{36}$/i.test(id)))] : [];
+ const details={...(audience?{audience,roleActions,documentIds,includeGroupFigures:input.includeGroupFigures===true,downloadReports:input.downloadReports===true}:{}),...(ownerApproval?{accessMode:input.accessMode as 'owner-approval'|'signed-in'}:{}),recipientName:businessText(input.recipientName),recipientEmail:businessText(input.recipientEmail)?businessEmail(input.recipientEmail):'',recipientWhatsApp:businessText(input.recipientWhatsApp).replace(/[\s()-]/g,''),allowSubmissions:input.allowSubmissions===true,request:String(input.request||'').trim(),replyName:businessText(input.replyName),replyEmail:businessEmail(input.replyEmail),replyPhone:businessText(input.replyPhone),allowReply:input.allowReply===true};
  if(!details.request||details.request.length>3000||!details.replyName||details.replyName.length>150||details.recipientName.length>200||details.replyPhone.length>40)throw new Error('Enter your request, name and valid contact details.');
  if(!ownerApproval&&!details.recipientEmail&&!details.recipientWhatsApp)throw new Error('Enter a recipient email or confirmed WhatsApp number.');
  if(details.recipientWhatsApp&&!/^\+[1-9]\d{7,14}$/.test(details.recipientWhatsApp))throw new Error('Enter the confirmed WhatsApp number with country code, for example +27821234567.');
  if(!ownerApproval&&details.allowSubmissions&&!details.recipientEmail)throw new Error('Enter the recipient email to protect document submissions.');
  if(input.permissions !== undefined) {
-  const normalized=normalizeExternalPermissions(input.permissions);
+  const normalized=normalizeExternalPermissions(audience && audience!=='Owner' && audience!=='Dealer' ? EMPTY_EXTERNAL_PERMISSIONS : input.permissions);
   const permissions=normalized.allReports ? assetLinkPermissions(normalized) : normalized;
   if(!ownerApproval&&Object.values(permissions).some(Boolean)&&!details.recipientEmail)throw new Error('Enter the recipient email to protect the selected actions.');
+  if(audience && !specialistActions[audience] && permissions.addDocuments && !roleActions.includes('upload'))roleActions.push('upload');
   return {...details,permissions,allowSubmissions:permissions.documents};
  }
  return details;
@@ -35,8 +43,10 @@ export function sharedReportContentType(report:LeadPdf) {
  if(!pdf&&!xlsx)throw new Error('Choose valid PDF or Excel reports.');
  return pdf?'application/pdf':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 }
-export async function createGuestLead(ownerId:string,idsInput:unknown,includePhotos:boolean,details:LeadDetails,reports:LeadPdf[],umbrella?:{id:string;name:string},displayOptions?:{valuation:boolean;replacementPrice:boolean;mainPhotoOnly:boolean},password?:unknown){
+export async function createGuestLead(ownerId:string,idsInput:unknown,includePhotos:boolean,details:LeadDetails,reports:LeadPdf[],umbrella?:{id:string;name:string},displayOptions?:{valuation:boolean;replacementPrice:boolean;mainPhotoOnly:boolean},password?:unknown,recipientId?:string){
  const ids=parseShareAssetIds(idsInput),safe=validateLeadDetails(details);
+ if(recipientId)safe.recipientUserId=recipientId;
+ if(safe.audience && !['Owner','Dealer'].includes(safe.audience) && reports.length) throw Error('Use the audience register report.');
  if(safe.permissions?.allReports) includePhotos=true;
  if(safe.permissions && reports.length && !safe.permissions.reports)throw new Error('Enable Reports before attaching reports.');
  if(safe.permissions?.reports && !safe.permissions.allReports && !reports.length)throw new Error('Choose at least one report or switch Reports off.');
@@ -44,10 +54,15 @@ export async function createGuestLead(ownerId:string,idsInput:unknown,includePho
  if(reports.length>6||reports.reduce((n,r)=>n+r.data.length,0)>30*1024*1024||reports.some(r=>r.data.length>8*1024*1024||r.data.length<5||!r.label||r.label.length>200||r.fileName.length>200))throw new Error('Choose up to six PDF or Excel reports, each under 8 MB and 30 MB in total.');
  reports.forEach(sharedReportContentType);
  const assets=await getAssetRegisterItemsByRefs(ids.map(assetId=>({userId:ownerId,assetId})),true);
+ if(safe.audience && safe.documentIds?.length){
+  const {eligibleShareDocuments}=await import('./register-share-documents');
+  const allowed=new Set((await eligibleShareDocuments(ownerId,ids,safe.audience)).map(doc=>doc.id));
+  if(safe.documentIds.some(id=>!allowed.has(id))) throw Error('Some selected files are no longer available for this audience.');
+ }
  if(assets.length!==ids.length)throw new Error('This account does not own all the selected assets.');
  await ensureGuestLeadSchema();await ensureSharingFoundation();const passwordHash=password===undefined?null:await hashAssetSharePassword(password);const db=await getDb().connect(),token=randomBytes(32).toString('base64url');
  try{await db.query('BEGIN');
- await db.query(`INSERT INTO asset_share_links(token,user_id,selection_key,asset_ids,snapshot,lead_details,umbrella_name,umbrella_id,include_photos,display_options,password_hash) VALUES($1,$2,$3,$4::uuid[],$5::jsonb,$6::jsonb,$7,$8::uuid,$9,$10::jsonb,$11)`,[token,ownerId,`lead:${randomUUID()}`,ids,JSON.stringify(ids.map(id=>assetShareSnapshot(assets.find(a=>a.id===id)!,includePhotos))),JSON.stringify(safe),umbrella?.name||null,umbrella?.id||null,includePhotos,displayOptions?JSON.stringify(displayOptions):null,passwordHash]);
+ await db.query(`INSERT INTO asset_share_links(token,user_id,selection_key,asset_ids,snapshot,lead_details,umbrella_name,umbrella_id,include_photos,display_options,password_hash) VALUES($1,$2,$3,$4::uuid[],$5::jsonb,$6::jsonb,$7,$8::uuid,$9,$10::jsonb,$11)`,[token,ownerId,`lead:${randomUUID()}`,ids,JSON.stringify(safe.audience ? [] : ids.map(id=>assetShareSnapshot(assets.find(a=>a.id===id)!,includePhotos))),JSON.stringify(safe),umbrella?.name||null,umbrella?.id||null,includePhotos,displayOptions?JSON.stringify(displayOptions):null,passwordHash]);
  for(const report of reports)await db.query('INSERT INTO asset_share_reports(id,token,label,file_name,pdf,content_type) VALUES($1,$2,$3,$4,$5,$6)',[randomUUID(),token,report.label,report.fileName,report.data,sharedReportContentType(report)]);
  if(safe.recipientEmail)await recordDeliveredAssets(safe.recipientEmail,token,ids,db);
  await db.query('COMMIT');return{token,created_at:new Date().toISOString()};

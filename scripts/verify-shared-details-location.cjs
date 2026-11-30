@@ -32,7 +32,13 @@ export default function Page(){const [action,setAction]=useState('');return <><b
 };});
  async function click(text){await page.waitForFunction(text=>[...document.querySelectorAll('button')].some(n=>n.textContent.trim()===text||n.querySelector('strong')?.textContent===text),{},text);await page.$$eval('button',(nodes,text)=>nodes.find(n=>n.textContent.trim()===text||n.querySelector('strong')?.textContent===text).click(),text)}
  async function fill(label,value){const handle=await page.evaluateHandle(label=>[...document.querySelectorAll('label')].find(n=>n.querySelector('span')?.textContent.startsWith(label))?.querySelector('input,textarea'),label);const input=handle.asElement();assert(input,'Missing input '+label);await input.click({clickCount:3});await input.type(value);}
- async function choose(label,option){await page.$$eval('div',(nodes,label)=>{const field=nodes.find(n=>n.firstElementChild?.tagName==='SPAN'&&n.firstElementChild.textContent===label&&n.querySelector('button[aria-haspopup=listbox]'));if(!field)throw Error('Missing dropdown '+label);field.querySelector('button').click()},label);await page.waitForSelector('[role=option]');await click(option);}
+ async function choose(label,option){
+  await page.click('button[aria-haspopup="dialog"][aria-label^="'+label+' —"]');
+  const card='[role="group"][aria-label="'+label+'"] button[title="'+option+'"]';
+  await page.waitForSelector(card,{visible:true});await page.click(card);
+  assert.equal(await page.$eval(card,e=>e.getAttribute('aria-pressed')),'true');
+  await click('Save status');await page.waitForSelector(card,{hidden:true});
+ }
  await page.setViewport({width:1440,height:900});await page.goto('http://127.0.0.1:3043/business/shared-settings-validation',{waitUntil:'networkidle0',timeout:120000});
  await click('Details');
  await click('Paperwork');

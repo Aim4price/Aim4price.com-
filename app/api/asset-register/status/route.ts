@@ -15,7 +15,7 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable';
+type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered';
 type FinanceStatusChoice = AssetStatusChoice | 'paid';
 type StatusSection = 'finance' | 'insurance' | 'license';
 
@@ -273,7 +273,7 @@ function buildInsuranceSpecsUpdate(body: StatusRequestBody, insuranceStatus: Ass
 
 function buildLicenseSpecsUpdate(body: StatusRequestBody, licenseStatus: AssetStatusChoice, isPropertyAsset: boolean): Record<string, unknown> {
   const resolvedStatus: AssetStatusChoice = isPropertyAsset ? 'not_applicable' : licenseStatus;
-  const isLicensed = resolvedStatus === 'yes';
+  const isLicensed = !isPropertyAsset;
   const registrationNumber = isLicensed ? normalizeLicenseRegistrationNumber(body.licenseRegistrationNumber) : '';
   const renewalDate = isLicensed ? normalizeOptionalDate(body.licenseRenewalDate, 'License renewal date') : '';
   const licenseNote = isLicensed ? normalizeOptionalText(body.licenseNote, 1000) : '';
@@ -372,7 +372,7 @@ export async function PATCH(request: NextRequest) {
       });
       statusMetadata = { ...statusMetadata, insuranceStatus };
     } else {
-      const requestedLicenseStatus = normalizeAssetStatusChoice(body.licenseStatus, existing.isLicensed ? 'yes' : 'unknown');
+      const requestedLicenseStatus = body.licenseStatus === 'expired' || body.licenseStatus === 'deregistered' ? body.licenseStatus : normalizeAssetStatusChoice(body.licenseStatus, existing.isLicensed ? 'yes' : 'unknown');
       const licenseStatus: AssetStatusChoice = isPropertyAsset ? 'not_applicable' : requestedLicenseStatus;
       const licenseRegistrationNumber = licenseStatus === 'yes'
         ? normalizeLicenseRegistrationNumber(body.licenseRegistrationNumber)

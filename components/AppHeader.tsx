@@ -249,6 +249,7 @@ const ACCOUNT_MENU_ITEMS: AccountMenuItem[] = [
   { href: '/ad-studio', label: 'Advert Studio', accountTypes: ['dealer'] },
   { href: '/my-showroom', label: 'My Showroom', accountTypes: ['dealer'] },
   { href: '/leads', label: 'Shared Assets', accountTypes: ['dealer'] },
+  { href: '/shared-enquiries', label: 'Shared Assets', accountTypes: ['owner', 'finance', 'insurance', 'licensing'] },
   { href: '/dealer-costs', label: 'Cost Ledger', accountTypes: ['dealer'] },
 ];
 

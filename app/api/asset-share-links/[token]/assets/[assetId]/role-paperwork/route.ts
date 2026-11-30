@@ -1,0 +1,51 @@
+import {NextRequest,NextResponse} from 'next/server';
+import {actionFields,validateAnswers} from '../../../../../../../lib/register-paperwork';
+import {readPaperwork,savePaperwork} from '../../../../../../../lib/register-paperwork-db';
+import {registerShareAccess} from '../../../../../../../lib/register-share-access';
+import {ExternalLeadAccessError} from '../../../../../../../lib/external-lead-access';
+import {requireBusinessOrigin} from '../../../../../../../lib/business-network-api';
+import {getDb} from '../../../../../../../lib/db';
+
+export const dynamic='force-dynamic';
+type Context={params:{token:string;assetId:string}};
+async function handle(request:NextRequest,{params}:Context) {
+  try{
+    if(request.method!=='GET')requireBusinessOrigin(request);
+    const action=request.nextUrl.searchParams.get('action') || '';
+    const {owner,user,section,lock}=await registerShareAccess(params.token,params.assetId,action);
+    if(!section)return new Response(null,{status:403});
+    if(action==='history' && request.method==='GET'){
+      const rows=await getDb().query(`SELECT r.id::text,r.recorded_at,coalesce(u.name,r.actor_id) AS name,r.answers,
+        lag(r.answers) OVER (ORDER BY r.id) AS previous FROM asset_paperwork_revisions r LEFT JOIN "user" u ON u.id=r.actor_id
+        WHERE owner_id=$1 AND asset_id=$2 AND section=$3 ORDER BY r.id DESC LIMIT 100`,[owner,params.assetId,section]);
+      const history=rows.rows.map(row=>{
+        const {previous,answers,...event}=row;
+        const changes=Object.fromEntries(Object.entries(answers).filter(([key,value])=>{
+          if(['groupLimit','sharedFacility'].includes(key))return false;
+          if(key==='financeCurrentOutstandingExVat' && answers.sharedFacility==='Yes')return false;
+          if(key==='insuredValueExVat' && answers.listing==='Under a group')return false;
+          return value!==(previous?.[key] ?? '');
+        }));
+        return {...event,answers:changes};
+      }).filter(event=>Object.keys(event.answers).length);
+      return NextResponse.json({history},{headers:{'Cache-Control':'private, no-store'}});
+    }
+    const keys=actionFields(section,action);
+    if(!keys.length)return new Response(null,{status:403});
+    if(request.method==='GET'){
+      const value=await readPaperwork(owner,params.assetId,section);
+      const answers=Object.fromEntries(Object.entries(value.answers).filter(([key])=>(keys.includes(key) || (action==='books' && key==='treatment')) && !(value.answers.sharedFacility==='Yes' && key==='financeCurrentOutstandingExVat') && !(value.answers.listing==='Under a group' && key==='insuredValueExVat')));
+      return NextResponse.json({...value,answers},{headers:{'Cache-Control':'private, no-store'}});
+    }
+    const body=await request.json();
+    const answers=validateAnswers(section,body.answers);
+    if(typeof body.version!=='string'||Object.keys(answers).some(key=>!keys.includes(key)))return new Response(null,{status:403});
+    const version=await savePaperwork(owner,params.assetId,user.id,section,answers,body.version,lock);
+    return NextResponse.json({version});
+  }catch(error){
+    if(error instanceof ExternalLeadAccessError)return NextResponse.json({error:error.message},{status:error.status});
+    return NextResponse.json({error:'Could not complete this paperwork request. Review the fields and retry.'},{status:400});
+  }
+}
+export const GET=handle;
+export const PUT=handle;

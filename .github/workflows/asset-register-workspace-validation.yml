@@ -35,6 +35,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Verify audience-scoped sharing and dated paperwork
+        run: node --test tests/register-audience-sharing.test.cjs
       - run: npm run typecheck
       - name: Canonical layout, overlays and native boundaries
         run: node --experimental-strip-types --test tests/site-workspace-zoom.test.mjs tests/responsive-foundation.test.mjs tests/desktop-site-viewport.test.mjs tests/dropdown-overlay.test.mjs tests/compact-desktop-continuity.test.mjs tests/homepage-asset-register-hero.test.mjs tests/estimate-report-enhancement.test.mjs

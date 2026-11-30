@@ -1,3 +1,4 @@
+import { registerShareRecipient } from '../../../../lib/register-share-recipient';
 import { getAssetGroupById } from '../../../../lib/asset-groups';
 import { parseShareAssetIds } from '../../../../lib/asset-share-snapshot';
 import { getAccountProfile } from '../../../../lib/account-profile';
@@ -27,8 +28,12 @@ export async function POST(request:NextRequest){
  const umbrellaId=String(form.get('umbrellaId')||'');
  const umbrella=umbrellaId?await getAssetGroupById(user.id,umbrellaId):undefined;
  if(umbrellaId&&(!umbrella||parseShareAssetIds(ids).some(id=>!umbrella.members.some(m=>m.assetId===id))))return businessJson({error:'The selected assets do not belong to this group.'},403);
+ const target=form.get('internalRecipient');
+ const recipient=target ? await registerShareRecipient(String(target)) : null;
+ if(target && (!recipient || recipient.audience!==details.audience))return businessJson({error:'The recipient account changed. Select it again.'},409);
+ if(recipient){details.recipientEmail=recipient.email;details.recipientName=recipient.name;}
  const profile=await getAccountProfile(user);
- const share=await createGuestLead(user.id,ids,form.get('includePhotos')==='true',{...details,replyName:profile.businessName||user.name||details.replyName},reports,umbrella?{id:umbrella.id,name:umbrella.name}:undefined,undefined,String(form.get('password')??''));
+ const share=await createGuestLead(user.id,ids,form.get('includePhotos')==='true',{...details,replyName:profile.businessName||user.name||details.replyName},reports,umbrella?{id:umbrella.id,name:umbrella.name}:undefined,undefined,String(form.get('password')??''),recipient?.id);
  return businessJson({share:{...share,sender_name:profile.businessName||user.name||''}});
  }catch(e){return businessError(e);}
 }

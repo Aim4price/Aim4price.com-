@@ -186,11 +186,14 @@ export async function readPublicAssetShare(token: string): Promise<PublicAssetSh
   const byId = new Map(assets.map(asset => [asset.id, asset]));
   ids = ids.filter(id => byId.has(id));
   const includePhotos = row.include_photos ?? (Array.isArray(row.snapshot) && row.snapshot.some((asset: ExternalAssetShareItem) => asset.photoUrls?.length));
-  const marketAssessments = await sharedMarketAssessments(row.user_id, assets, row.display_options?.valuation !== false);
+  const specialist = row.lead_details?.audience && !['Owner','Dealer'].includes(row.lead_details.audience);
+  const marketAssessments = specialist ? {} : await sharedMarketAssessments(row.user_id, assets, row.display_options?.valuation !== false);
   return {
     assets: ids.map(id => {
       const asset = byId.get(id)!;
       const item = assetShareSnapshot(asset, includePhotos);
+      if (specialist) return {assetId:id,title:item.title,serialNumber:item.serialNumber,yearModel:null,usage:'',condition:'',
+        replacementPriceExVat:null,valueExVat:null,photoUrls:row.display_options?.mainPhotoOnly ? item.photoUrls.slice(0,1) : item.photoUrls,publicUrl:null};
       if (marketAssessments[id]) item.marketAssessment = marketAssessments[id];
       if (row.display_options?.valuation === false) { item.valueExVat = null; item.replacementPriceExVat = null; }
       if (row.display_options?.replacementPrice === false) item.replacementPriceExVat = null;

@@ -1,0 +1,21 @@
+import type {PoolClient} from 'pg';
+import {readLeadPage} from './guest-leads';
+import {externalLeadAccess,ExternalLeadAccessError} from './external-lead-access';
+import {specialistSection} from './register-audience-report';
+
+export async function registerShareAccess(token:string,id:string,action:string) {
+  const lead=await readLeadPage(token);
+  const audience=lead?.details?.audience;
+  if(!lead || !audience || !lead.share.assets.some(asset=>asset.assetId===id))throw new ExternalLeadAccessError('Share unavailable.',404);
+  const {user,access}=await externalLeadAccess(lead);
+  if(!user || !['active','owner','read-only'].includes(access) || (access==='read-only' && !['history','files'].includes(action)))throw new ExternalLeadAccessError('Sign in to use this action.',403);
+  if(action!=='files' && !lead.details?.roleActions?.includes(action))throw new ExternalLeadAccessError('Permission required.',403);
+  const lock=async(db:PoolClient)=>{
+    const result=await db.query(`SELECT token,umbrella_id FROM asset_share_links WHERE token=$1 AND user_id=$2 AND revoked_at IS NULL
+      AND lead_details->>'audience'=$3 AND ($4='files' OR lead_details->'roleActions' ? $4)
+      AND (umbrella_id IS NOT NULL OR $5::uuid=ANY(asset_ids)) FOR SHARE`,[token,lead.ownerId,audience,action,id]);
+    if(!result.rowCount)throw new ExternalLeadAccessError('Permission changed.',403);
+    if(result.rows[0].umbrella_id && !(await db.query('SELECT asset_id FROM asset_group_members WHERE group_id=$1 AND asset_id=$2 FOR SHARE',[result.rows[0].umbrella_id,id])).rowCount)throw new ExternalLeadAccessError('Asset unavailable.',403);
+  };
+  return {lead,owner:lead.ownerId,user,audience,section:specialistSection[audience],lock};
+}
