@@ -226,8 +226,8 @@ async function main(){
       await page.keyboard.press('Escape');
       await page.goto(inboxUrl.replace('view=leads','view=lead-group'), {waitUntil:'networkidle0'});
       await page.waitForSelector('[data-shared-register-card]');
-      assert.equal(await page.$eval('[data-shared-register-card]', cards=>cards.length),9);
-      assert.equal(await page.$eval('[data-shared-register-card] a[target="_blank"]',links=>links.filter(a=>a.textContent.trim()==='Open').length),0);
+      assert.equal(await page.$$eval('[data-shared-register-card]', cards=>cards.length),9);
+      assert.equal(await page.$$eval('[data-shared-register-card] a[target="_blank"]',links=>links.filter(a=>a.textContent.trim()==='Open').length),0);
       await page.$eval('[aria-controls="lead-details-member-4"]',button=>button.click());
       assert.equal(await page.$eval('#lead-details-member-4',panel=>panel.hidden),false);
       assert.equal(await page.$eval('#lead-details-member-0',panel=>panel.hidden),true);
