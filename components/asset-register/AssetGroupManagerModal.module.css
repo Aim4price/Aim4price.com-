@@ -166,8 +166,14 @@
   color: var(--app-text, #087553);
   background: linear-gradient(180deg, var(--app-surface-soft, #eff9f5) 0%, var(--app-surface-soft, #e5f5ed) 100%);
   box-shadow: inset 0 1px 0 var(--app-shadow-colour, rgba(255, 255, 255, 0.92));
-  font-size: 17px;
-  font-weight: 900;
+}
+
+.stepNumber,
+.stepCopy strong {
+  font-family: var(--font-heading), sans-serif;
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1.25;
 }
 
 .stepCopy {
@@ -178,17 +184,7 @@
 
 .stepCopy strong {
   color: var(--app-text, #0b4437);
-  font-size: 19px;
-  font-weight: 900;
-  line-height: 1.18;
   letter-spacing: -0.025em;
-}
-
-.stepCopy small {
-  color: var(--app-muted, #667b73);
-  font-size: 13px;
-  font-weight: 650;
-  line-height: 1.45;
 }
 
 .selectedCount {
@@ -503,15 +499,18 @@
 .choice strong,
 .choiceActive strong {
   color: var(--app-text, #0b4437);
-  font-size: 16px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.35;
 }
 
+.stepCopy small,
 .choice small,
 .choiceActive small {
-  color: var(--app-muted, #647a73);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.45;
+  color: var(--app-muted, #64746a);
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.5;
 }
 
 .assetSection {
@@ -1361,11 +1360,6 @@
     width: 40px;
     height: 40px;
     border-radius: 13px;
-    font-size: 15px;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .stepCopy strong {
-    font-size: 17px;
   }
 
   :global(:where(html:not(:has([data-website-canvas])))) .stepCard {
@@ -1474,16 +1468,17 @@
 }
 .accountModal .field > span {
   color: var(--app-text, #405950);
-  font-size: 0.7rem;
-  font-weight: 850;
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.45;
 }
 .accountModal .field input {
   min-height: 3.2rem;
   border-color: var(--app-info-line, #e5ebf1);
   border-radius: 0.92rem;
+  font-size: 1rem;
   font-weight: 400;
+  line-height: 1.45;
 }
 .accountModal .footer,
 .accountModal .reportActions {
