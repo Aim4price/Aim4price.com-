@@ -1,4 +1,5 @@
 'use client';
+import { conversionFamily, type ConversionFamily } from '../../lib/manual-asset-conversion';
 import ContourCardSurface from '../../components/ContourCardSurface';
 import { PageHelpHeading } from '../../components/PageHelp';
 
@@ -2013,6 +2014,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [marketplaceMode, setMarketplaceMode] = useState(false);
   const [conversionAssetId, setConversionAssetId] = useState<string | null>(null);
+  const [conversionTarget, setConversionTarget] = useState<ConversionFamily | null>(null);
   const [conversionSourceAsset, setConversionSourceAsset] = useState<ConversionSourceAsset | null>(null);
   const [conversionPrefillLoaded, setConversionPrefillLoaded] = useState(false);
   const [accountType, setAccountType] = useState('public');
@@ -2832,6 +2834,17 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
             throw new Error('The manual asset being converted could not be found.');
           }
 
+          const catalogue = await fetch('/api/equipment-families?experience=conversion', { cache: 'no-store' });
+          if (!catalogue.ok) throw new Error('Could not load the valuation catalogue.');
+          const options = await catalogue.json() as { families: ConversionFamily[] };
+          if (cancelled) return;
+          const target = conversionFamily(sourceAsset, options.families);
+          if (!target) {
+            window.location.replace('/asset-register');
+            return;
+          }
+          setConversionTarget(target);
+          setSelectedSector(target.sectorKey as SectorKey);
           setConversionSourceAsset(sourceAsset);
 
           const specsJson = sourceAsset.specsJson ?? {};
@@ -3111,7 +3124,9 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         const data = (await response.json()) as FamiliesApiResponse;
         if (!response.ok || !data.ok || !Array.isArray(data.families)) throw new Error(data.error ?? 'Failed to load families.');
         if (ignore) return;
-        setFamilies(data.families);
+        setFamilies(conversionTarget ? data.families.filter(family =>
+          family.sectorKey === conversionTarget.sectorKey && family.familyKey === conversionTarget.familyKey
+        ) : data.families);
       } catch (error) {
         console.error(error);
         if (!ignore) setMessage(error instanceof Error ? error.message : 'Failed to load families.');
@@ -3124,7 +3139,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     return () => {
       ignore = true;
     };
-  }, [compactAppMode, browseSector, basicEstimateActive]);
+  }, [compactAppMode, browseSector, basicEstimateActive, conversionTarget]);
 
   useEffect(() => {
     if (!selectedFamily || !selectedSector) return;

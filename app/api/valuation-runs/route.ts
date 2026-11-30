@@ -1,3 +1,5 @@
+import { conversionFamily } from '../../../lib/manual-asset-conversion';
+import { listConversionFamilies } from '../../../lib/asset-options-db';
 import { getAccountProfile } from '../../../lib/account-profile';
 import { validCurrentSaleabilityAnswers } from '../../../lib/asset-saleability';
 import { saveValuationSaleability } from '../../../lib/server/save-valuation-saleability';
@@ -486,7 +488,17 @@ export async function POST(request: NextRequest) {
 
     const catalogModeUsed = String(body.catalogModeUsed ?? '').trim();
 
-    if (catalogModeUsed === 'generic_specs' || catalogModeUsed === 'hybrid_generic') {
+    const generic = catalogModeUsed === 'generic_specs' || catalogModeUsed === 'hybrid_generic';
+    if (conversionAsset) {
+      const family = conversionFamily(conversionAsset, await listConversionFamilies());
+      if (!family) return badRequest('This asset has no supported Aim4price valuation family.');
+      if (family.familyKey !== (generic ? body.familyKey : 'tractors') ||
+          family.sectorKey !== (generic ? body.sectorKey : 'agricultural')) {
+        return badRequest(`Choose the saved asset’s valuation family: ${family.familyLabel}.`);
+      }
+    }
+
+    if (generic) {
       const sectorKey = String(body.sectorKey ?? '').trim();
       const familyKey = String(body.familyKey ?? '').trim();
       const brandSlug = String(body.brandSlug ?? '').trim();
@@ -538,6 +550,7 @@ export async function POST(request: NextRequest) {
           ? await updateAssetRegisterItemFromGenericValuation({
               userId: effectiveOwnerUserId,
               assetId: conversionAsset.id,
+              expectedUpdatedAtIso: conversionAsset.updatedAtIso,
               valuationRunId: savedRun.runId,
               result: genericResult,
               selectedMethod,
@@ -620,6 +633,7 @@ export async function POST(request: NextRequest) {
         ? await updateAssetRegisterItemFromValuation({
             userId: effectiveOwnerUserId,
             assetId: conversionAsset.id,
+            expectedUpdatedAtIso: conversionAsset.updatedAtIso,
             valuationRunId: savedRun.runId,
             result: valuationResult,
             selectedMethod: input.selectedMethod,

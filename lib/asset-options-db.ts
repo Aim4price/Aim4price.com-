@@ -53,6 +53,13 @@ export async function listValuationOptions(mode: 'basic' | 'advanced', sector: s
   }));
 }
 
+export async function listConversionFamilies() {
+  return (await readOptions()).filter(({ family, option }) => family.isActive && !option.archived)
+    .map(({ family, option }) => ({
+      sectorKey: family.sectorKey, familyKey: family.familyKey, familyLabel: option.label,
+    }));
+}
+
 export class OptionError extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
 }
