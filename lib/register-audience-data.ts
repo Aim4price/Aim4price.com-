@@ -8,7 +8,7 @@ import { getDb } from './db';
 import { audienceRow, audienceSummary, specialistSection } from './register-audience-report';
 import type { Answers, Audience } from './register-paperwork';
 
-export async function buildAudienceReport(owner:string,ids:string[],audience:Audience,date:string,scope?:{permissions?:ExternalSharePermissions;includeGroupFigures?:boolean;documentIds?:string[];token:string;actorId?:string;sharedValues?:ReadonlyArray<{assetId?:string;valueExVat?:number|null;replacementPriceExVat?:number|null}>}) {
+export async function buildAudienceReport(owner:string,ids:string[],audience:Audience,date:string,scope?:{permissions?:ExternalSharePermissions;includeGroupFigures?:boolean;documentIds?:string[];token:string;actorId?:string;sharedValues?:ReadonlyArray<{assetId?:string;valueExVat?:number|null;replacementPriceExVat?:number|null;photoUrls?:string[]}>}) {
   const db = getDb();
   const assets = await getAssetRegisterItemsByRefs(ids.map(assetId => ({userId:owner,assetId})),true);
   if (assets.length !== ids.length) throw Error('Asset selection changed.');
@@ -104,6 +104,11 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       const row=rows[index.get(doc.assetId)!];
       row.Documents=row.Documents ? row.Documents+', '+doc.title : doc.title;
     }
+  }
+  if(audience==='Owner'){
+    const photos=new Set(scope ? scope.sharedValues?.filter(a=>a.photoUrls?.length).map(a=>a.assetId) : assets.filter(a=>a.photos?.length).map(a=>a.id));
+    summary.push({Section:'Supporting',Metric:'Assets with photos',Count:ids.filter(id=>photos.has(id)).length},
+      {Section:'Supporting',Metric:'Assets with shared documents',Count:rows.filter(r=>r.Documents).length});
   }
   return {audience,date,rows,summary};
 }

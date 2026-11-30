@@ -134,5 +134,13 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
       }
     }
   }
-  return [...Array.from(metrics,([Metric,Count]) => ({Metric,Count})),...Array.from(totals,([Metric,total])=>({Metric,Count:'R '+total.toLocaleString('en-ZA',{maximumFractionDigits:2})})),...followups];
+  const result:Row[]=[...Array.from(metrics,([Metric,Count]) => ({Metric,Count})),...Array.from(totals,([Metric,total])=>({Metric,Count:'R '+total.toLocaleString('en-ZA',{maximumFractionDigits:2})})),...followups];
+  if(audience==='Owner') {
+    for(const row of result){
+      const key=String(row.Metric);
+      row.Section=key.startsWith('Asset type ·')?'Asset types':key.startsWith('Valuation method ·') || key==='Valuation inputs missing'?'Valuation':
+        key.includes('status ·')?'Status':key==='Assets' || key.includes('VAT')?'Values':'Supporting';
+    }
+  }
+  return result;
 }

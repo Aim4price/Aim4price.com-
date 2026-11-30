@@ -14,6 +14,7 @@ export function AudiencePicker({title,onSelect,onClose}:{title:string;onSelect:(
 export default function RegisterAudienceReport({ids,audience,mode,onClose,token,canDownload=true}:{ids:string[];audience:Audience;mode:'summary'|'download';onClose:()=>void;token?:string;canDownload?:boolean}) {
   const [date,setDate] = useState(()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'}));
   const [report,setReport] = useState<AudienceReport|null>(null);
+  const [activeSection,setActiveSection]=useState('Values');
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const [attempt,setAttempt] = useState(0);
@@ -44,7 +45,11 @@ export default function RegisterAudienceReport({ids,audience,mode,onClose,token,
       {canDownload && mode==='download' && <button type="button" className={styles.secondaryButton} disabled={busy || !date} onClick={()=>download('xlsx')}>Excel workbook</button>}</>}>
     {audience==='Accountant' && <label>Reporting date<DateInput value={date} onValueChange={setDate}/></label>}
     {error && <p role="alert">{error} <button type="button" onClick={()=>setAttempt(attempt+1)}>Retry</button></p>}
+    {mode==='summary' && report && audience==='Owner' && <nav className={styles.summarySectionTabs} aria-label="Register summary sections">
+      {['Values','Status','Valuation','Asset types','Supporting'].map(label=><button type="button" key={label} aria-pressed={activeSection===label}
+        className={styles.summarySectionTab+' '+(activeSection===label?styles.summarySectionTabActive:'')} onClick={()=>setActiveSection(label)}>{label}</button>)}
+    </nav>}
     {mode==='summary' && (report ? <table className={styles.summaryDataTable}><thead><tr><th>Metric</th><th>Result</th></tr></thead>
-      <tbody>{report.summary.map(row=><tr key={row.Metric}><th>{row.Metric}</th><td>{row.Count}</td></tr>)}</tbody></table> : !error && <p role="status">Loading summary…</p>)}
+      <tbody>{report.summary.filter(row=>audience!=='Owner' || row.Section===activeSection).map(row=><tr key={row.Metric}><th>{row.Metric}</th><td>{row.Count}</td></tr>)}</tbody></table> : !error && <p role="status">Loading summary…</p>)}
   </LeadActionDialog>;
 }

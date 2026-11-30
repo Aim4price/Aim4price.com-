@@ -14,7 +14,7 @@ export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',s
     await renderReportHtmlToPdf(`<!doctype html><html><head><style>${REPORT_THEME_CSS}
       body{font:12px Arial;color:#173c32}section{break-inside:avoid}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:4px 8px;border-bottom:1px solid #d6e4dd}
       </style></head><body><h1>${escape(title)}</h1><p>${escape(report.date)}</p>${rows.map(row=>summary ?
-      '<p>'+escape(row.Metric)+' · '+escape(row.Count)+'</p>' :
+      '<p>'+(row.Section?escape(row.Section)+' · ':'')+escape(row.Metric)+' · '+escape(row.Count)+'</p>' :
       '<section><h2>'+escape(row.Asset)+'</h2><table>'+Object.entries(row).filter(([key])=>key!=='Asset').map(([key,value])=>'<tr><th>'+escape(key)+'</th><td>'+escape(value)+'</td></tr>').join('')+'</table></section>').join('')}</body></html>`);
   return new Response(new Uint8Array(buffer),{headers:{'Content-Type':format==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/pdf',
     'Content-Disposition':`attachment; filename="Aim4price-${title.replaceAll(' ','-')}.${format}"`,'Cache-Control':'private, no-store'}});

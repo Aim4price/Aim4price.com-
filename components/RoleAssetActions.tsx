@@ -42,16 +42,16 @@ export default function RoleAssetActions({token,id,title,audience,actions,showFi
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
   if(!actions.length && !showFiles && !contact)return null;
-  function open(){if(guestReturnTo){setView('sign-in');return;}setView('menu');}
+  function open(){if(guestReturnTo){setView('sign-in');return;}setView(section?'menu':'files');}
   const fieldLabels=section ? [...paperworkFields[section].flat(),...bookFields] : [];
-  return <><button type="button" className={styles.secondaryButton} onClick={open}>Manage</button>
+  return <><button type="button" className={styles.secondaryButton} onClick={open}>{section?'Manage':'Documents'}</button>
     {view==='sign-in' && guestReturnTo && <LeadActionDialog title="Oops, we need you to sign in..." assetTitle={title} onClose={()=>setView('')}><SharedEnquiryAccess embedded access="sign-in" returnTo={guestReturnTo}/></LeadActionDialog>}
     {view==='menu' && <LeadActionDialog title="Manage" assetTitle={title} onClose={()=>setView('')}>
       <div className={styles.optionsGrid}>{actions.filter(a=>a!=='upload').map(a=><button type="button" key={a} className={styles.optionActionButton} onClick={()=>setView(a)}>{options[a]}</button>)}
         {(showFiles||actions.includes('upload')) && <button type="button" className={styles.optionActionButton} onClick={()=>setView('files')}>Documents</button>}
         {contact && <a className={styles.optionActionButton} href={'mailto:'+encodeURIComponent(contact)}>Contact owner</a>}
       </div></LeadActionDialog>}
-    {view==='files' && <LeadActionDialog title="Documents" assetTitle={title} busy={busy} onClose={()=>setView('menu')}>
+    {view==='files' && <LeadActionDialog title="Documents" assetTitle={title} busy={busy} onClose={()=>setView(section?'menu':'')}>
       {files.map(f=><p key={f.id}><a href={endpoint+'/documents?id='+encodeURIComponent(f.id)}>{f.title}</a></p>)}
       {actions.includes('upload') && <form onSubmit={e=>{e.preventDefault();void upload(e.currentTarget);}}>
         <label className={styles.field}>Document type<select name="documentType">{ACCOUNT_DOCUMENT_TYPES.filter(t=>t.scope!=='general' && documentForAudience(audience,t.category,t.value)).map(t=><option key={t.value} value={t.value}>{t.label}</option>)}</select></label>
