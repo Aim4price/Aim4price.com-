@@ -4,10 +4,9 @@ import SharedAssetOpenLink from './SharedAssetOpenLink';
 
 export default function SharedUmbrellaSummary({title,titles,sender,date,expanded=false,toggle,panelId,href}:{title:string;titles:string[];sender:string;date:string;expanded?:boolean;toggle?:()=>void;panelId?:string;href?:string}) {
   return (<section className={sharedStyles.card} data-expanded={expanded}
-    onClick={event => {
+    onClick={href ? undefined : event => {
       if ((event.target as Element).closest('button,a') || window.getSelection()?.toString()) return;
-      if (href) event.currentTarget.querySelector<HTMLAnchorElement>('a[href]')?.click();
-      else toggle?.();
+      toggle?.();
     }}>
     <span className={sharedStyles.icon} aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
