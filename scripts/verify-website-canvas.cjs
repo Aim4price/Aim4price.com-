@@ -80,7 +80,7 @@ async function check(browser, url) {
       })});
     }
     if(target.pathname.startsWith('/api/')) {
-      const body = target.pathname==='/api/me' ? {ok:true,signedIn,user:signedIn?user:null} : target.pathname==='/api/account-profile' ? {ok:true,profile} : {ok:true,register:{id:'canvas-register',name:'Test farm',businessName:'Test farm'},items:[],assets:[],groups:[],registers:[{id:'canvas-register',name:'Test farm',businessName:'Test farm'}],notifications:[],listings:[],storages:[],recentEvents:[],recentFuelSlips:[],requests:[],budgets:[],scanPin:{enabled:false,hasPin:false,updatedAtIso:null},enabled:false,hasPin:false};
+      const body = target.pathname==='/api/me' ? {ok:true,signedIn,user:signedIn?user:null} : target.pathname==='/api/account-profile' ? {ok:true,profile} : {ok:true,register:{id:'canvas-register',name:'Test farm',businessName:'Test farm',assetCount:0},items:[],assets:[],groups:[],registers:[{id:'canvas-register',name:'Test farm',businessName:'Test farm',assetCount:0}],notifications:[],listings:[],storages:[],recentEvents:[],recentFuelSlips:[],requests:[],budgets:[],scanPin:{enabled:false,hasPin:false,updatedAtIso:null},enabled:false,hasPin:false};
       return request.respond({status:200,contentType:'application/json',body:JSON.stringify(body)});
     }
     // Marketing videos are irrelevant to layout and intentionally not downloaded for CI.
@@ -426,15 +426,12 @@ async function check(browser, url) {
   assert.equal(await page.$eval('[data-site-workspace-zoom-controls]',e=>e.dataset.zoomPreference),'auto');
   // A real Asset Register dialog stays scaled and reachable at both extremes.
   await visit('/canvas-validation?page=register',430,600);
-  const guideTrigger = 'button[aria-haspopup="dialog"]:has(+ dialog)';
-  const guide = 'dialog[open]:has([data-entry="edit"])';
+  const firstChoice = 'button[data-entry="one"]';
   async function openAssetChoice(entry) {
     if (entry) {
-      await page.click(guideTrigger);
-      await page.waitForSelector(guide, {visible: true});
-      await page.click(guide + ' [data-entry="' + entry + '"]');
+      await page.click('button[data-entry="' + entry + '"]');
     } else {
-      await page.$$eval('button',elements=>elements.find(e=>e.textContent.trim()==='Add Assets')?.click());
+      await page.$eval('button[data-tooltip="Add assets to your register."]', button => button.click());
     }
     const destination = '[role="dialog"]';
     await page.waitForFunction(()=>Array.from(document.querySelectorAll('[role="dialog"]')).some(dialog=>dialog.textContent.includes('Choose asset register')));
@@ -455,15 +452,15 @@ async function check(browser, url) {
     await page.waitForSelector('[aria-labelledby="add-asset-choice-title"]');
     assert.equal(await page.$(registers),null,'Continuing with the selected register closes the picker and opens Add Asset options');
   }
-  await page.waitForSelector(guideTrigger, {visible: true});
-  assert.equal(await page.$(guide), null, 'The guide opens on request');
-  await page.focus(guideTrigger);
+  await page.waitForSelector(firstChoice, {visible:true});
+  assert.equal(await page.$eval(firstChoice, button => button.closest('section')?.querySelector('h2')?.textContent), 'Start here');
+  await page.focus(firstChoice);
   await page.keyboard.press('Enter');
-  await page.waitForSelector(guide, {visible:true});
-  assert.ok(await page.$eval(guide, node => node.matches(':modal')));
+  const registerSearch = '[role="dialog"] input[aria-label="Search asset registers"]';
+  await page.waitForFunction(selector => document.activeElement?.matches(selector), {}, registerSearch);
   await page.keyboard.press('Escape');
-  await page.waitForSelector(guide, {hidden:true});
-  assert.ok(await page.$eval(guideTrigger, node => document.activeElement === node));
+  await page.waitForSelector(registerSearch, {hidden:true});
+  assert.ok(await page.$eval(firstChoice, button => document.activeElement === button), 'Closing the picker returns focus to the onboarding choice');
   for (const [entry, title] of [['one','Add 1 asset'], ['edit','Add in a sheet'], ['file','Import assets']]) {
     await openAssetChoice(entry);
     assert.equal(await page.$eval('#add-asset-choice-title', el => el.textContent), title);

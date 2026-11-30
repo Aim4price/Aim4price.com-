@@ -22,6 +22,7 @@ async function check(browser, url) {
   const click = async selector => { console.log('CLICK', selector); await page.locator(selector).click(); };
   await page.evaluateOnNewDocument(()=>document.addEventListener('click',event=>{const e=event.target;console.log('CLICK_TARGET',e?.tagName,e?.className,e?.closest('a')?.href,e?.textContent?.slice(0,90));},true));
   let failRegisterRefresh = false;
+  let registerResponse;
   await page.setRequestInterception(true);
   page.on('request',request=>{
     const target=new URL(request.url());
@@ -30,6 +31,9 @@ async function check(browser, url) {
       if (target.pathname === '/api/asset-register' && failRegisterRefresh) {
         failRegisterRefresh = false;
         return request.respond({status:503,contentType:'application/json',body:JSON.stringify({ok:false,error:'Register temporarily unavailable.'})});
+      }
+      if (target.pathname === '/api/asset-register' && registerResponse) {
+        return request.respond({status:200, contentType:'application/json', body:JSON.stringify(registerResponse)});
       }
       if(target.pathname==='/api/asset-groups' && request.method()==='PATCH') {const data=JSON.parse(request.postData());groups=groups.map(g=>({...g,isFlagged:data.isFlagged}));}
       const body=target.pathname==='/api/asset-register/saleability'?{ok:true,items:[]}:target.pathname==='/api/me'?{ok:true,signedIn:true,user}:target.pathname==='/api/account-profile'?{ok:true,profile}:{ok:true,register:{id:'canvas-register',name:'Test farm'},items:assets,assets,groups,registers:[{id:'canvas-register',name:'Test farm'}],notifications:[],listings:[],storages:[],recentEvents:[],recentFuelSlips:[],requests:[],budgets:[],scanPin:{enabled:false,hasPin:false},enabled:false,hasPin:false};
@@ -45,21 +49,21 @@ async function check(browser, url) {
     // and pointer dispatch, especially on slower CI runners.
     await page.addStyleTag({content:'html { scroll-behavior: auto !important; }'});
     const viewSwitch = '[role="group"][aria-label="Asset list view"]';
-    await click(viewSwitch+' button:last-child');
+    await click(viewSwitch+' button[value="individual"]');
     await page.waitForSelector('#asset-card-member');
     assert.equal(await page.$('[data-asset-group-id="umbrella"]'), null);
     for (const {id} of assets) assert.equal(await page.$$eval('#asset-card-'+id, cards=>cards.length), 1);
     assert.ok(await page.$('#asset-card-member [data-tooltip="Manage asset group"]'));
     await page.reload({waitUntil:'networkidle2'});
     await page.waitForSelector('#asset-card-member');
-    assert.equal(await page.$eval(viewSwitch+' button:last-child', el=>el.getAttribute('aria-pressed')), 'true');
+    assert.equal(await page.$eval(viewSwitch+' button[value="individual"]', el=>el.getAttribute('aria-pressed')), 'true');
     failRegisterRefresh = true;
     await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
     await page.waitForSelector('[role="alert"] button');
     assert.ok(await page.$('#asset-card-member'));
     await click('[role="alert"] button');
     await page.waitForSelector('[role="alert"] button',{hidden:true});
-    await click(viewSwitch+' button:first-child');
+    await click(viewSwitch+' button[value="grouped"]');
     await page.waitForSelector('[data-asset-group-id="umbrella"]');
     assert.equal(await page.$('#asset-card-member'), null);
     await page.$eval('[data-asset-group-id="umbrella"]',e=>e.scrollIntoView({block:'start'}));
@@ -280,6 +284,39 @@ async function check(browser, url) {
     await page.waitForSelector('[aria-label="Unflag Asset umbrella"]');
     groups[0].isFlagged=false;
   }
+  const register = { id: 'canvas-register', businessName: 'Test farm', assetCount: 0 };
+  const otherRegister = { id: 'second-register', businessName: 'Second farm', assetCount: 1 };
+  const guideChoice = 'button[data-entry="one"]';
+  registerResponse = { ok: true, register, registers: [register, otherRegister], items: [], groups: [] };
+  await page.setViewport({width:1440, height:1000});
+  await page.goto(url + '/canvas-validation?page=register&registerId=canvas-register', {waitUntil:'networkidle2'});
+  await page.waitForFunction(() => document.body.textContent.includes('No assets in this register'));
+  assert.equal(await page.$(guideChoice), null);
+  assert.equal(await page.$('[data-tooltip="Group related assets together."]'), null);
+  assert.ok(await page.$('[data-tooltip="Add assets to your register."]'));
+
+  const reloadRegister = () => page.evaluate(() => window.dispatchEvent(new Event('aim4price:asset-register-updated')));
+  otherRegister.assetCount = 0;
+  await reloadRegister();
+  await page.waitForSelector(guideChoice);
+  for (const [entry, title] of [['one', 'Add 1 asset'], ['edit', 'Add in a sheet'], ['file', 'Import assets']]) {
+    await click('button[data-entry="' + entry + '"]');
+    await click('[aria-label="Available asset registers"] button');
+    await click('[role="dialog"] footer button');
+    await page.waitForFunction(expected => document.querySelector('#add-asset-choice-title')?.textContent === expected, {}, title);
+    await click('[aria-label="Close add asset options"]');
+  }
+  registerResponse.items = [assets[2]];
+  register.assetCount = 1;
+  await reloadRegister();
+  await page.waitForSelector('#asset-card-normal');
+  assert.equal(await page.$(guideChoice), null);
+  assert.ok(await page.$('[data-tooltip="Group related assets together."]'));
+  assert.equal(await page.$('[aria-label="Asset list view"]'), null);
+  await page.type('[aria-label="Search asset register"]', 'no-matching-asset');
+  await page.waitForFunction(() => document.body.textContent.includes('No assets match your search or filter'));
+  assert.equal(await page.$(guideChoice), null);
+  console.log('PASS account onboarding, empty register, persisted view and empty search');
   assert.deepEqual(errors,[]);console.log('PASS card layout, inherited red flags, independent flag preservation, outside dismissal, card toggles, hover labels and modal preservation');await page.close();
 }
 async function main() {

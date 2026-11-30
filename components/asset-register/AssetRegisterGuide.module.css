@@ -20,86 +20,17 @@
   :global(:where(html:not(:has([data-website-canvas])))) .accessSummary .accessHint { flex-basis: 100%; order: 2; }
 }
 
-.launcher, .guideDialog {
-  color: var(--app-text, #153c31);
-  font-family: var(--font-body), sans-serif;
-}
-
-.launcher {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  width: 100%;
-  margin: .25rem 0 1rem;
-  padding: .7rem 1.25rem;
-  border: 1px solid var(--app-line, #cadfd4);
-  border-radius: 1.25rem;
-  background: linear-gradient(105deg, var(--app-surface, #fff) 35%, var(--app-surface-soft, #f2f8f5));
-  box-shadow: var(--shadow-card);
-  text-align: start;
-  cursor: pointer;
-}
-.launcher strong {
-  font: 800 1.15rem/1.25 var(--font-heading), sans-serif;
-  letter-spacing: -.025em;
-}
-.openLabel {
-  display: inline-grid;
-  place-items: center;
-  min-height: var(--control-min-height);
-  padding-inline: 1rem;
-  border: 1px solid var(--app-success-line, #9ccab7);
-  border-radius: .9rem;
-  background: linear-gradient(180deg, var(--app-surface, #fff), var(--app-success-soft, #e9f3ed));
-  font: 780 1rem/1.2 var(--font-body), sans-serif;
-  white-space: nowrap;
-}
-.launcher:hover { border-color: var(--app-success-line, #79af98); }
-.launcher:hover .openLabel { background: var(--app-success-soft, #e1efea); }
-.launcher:focus-visible, .guideDialog button:focus-visible {
-  outline: 3px solid var(--app-accent, #267755);
-  outline-offset: 3px;
-}
-
-.guideDialog {
-  --guide-gutter: 2rem;
-  width: min(64rem, calc(var(--website-visible-width, 100vw) - 2rem));
-  max-width: calc(100% - 2rem);
-  max-height: calc(var(--website-visible-height, 100dvh) - 2rem);
-  margin: auto;
-  padding: 0;
-  overflow: hidden;
+.onboarding {
   container-type: inline-size;
+  padding: clamp(1.15rem, 2%, 2rem);
   border: 1px solid var(--app-line, #c8dcd0);
-  border-radius: 1.75rem;
-  background: linear-gradient(145deg, var(--app-surface, #fff) 35%, var(--app-surface-soft, #f5f9f7));
-  box-shadow: 0 30px 80px var(--app-shadow-colour, rgb(15 41 33 / 26%));
+  border-radius: 1.25rem;
+  background: var(--app-surface, #fff);
+  color: var(--app-text, #153c31);
 }
-.guideDialog[open] { display: flex; flex-direction: column; }
-.guideDialog::backdrop {
-  background: var(--modal-backdrop-color);
-  backdrop-filter: var(--modal-backdrop-filter);
-}
-.guideDialog .dialogHeader {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex: none;
-  gap: 1rem;
-  margin: 0 var(--guide-gutter);
-  padding: var(--guide-gutter) 0 1.35rem;
-  border-color: var(--app-line, #d5e4db);
-}
-.dialogHeader h2 { font-family: var(--font-heading), sans-serif; letter-spacing: -.04em; line-height: 1.15; }
-.dialogHeader p { color: var(--app-muted, #526b60); line-height: 1.45; }
-.guideContent {
-  min-height: 0;
-  padding: 1.45rem var(--guide-gutter) var(--guide-gutter);
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-.guideDialog .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.onboarding h2 { margin: 0; font: 800 1.4rem/1.2 var(--font-heading), sans-serif; }
+.onboarding header p { margin: .4rem 0 1rem; }
+.onboarding .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .choices button.method {
   display: flex;
   align-items: flex-start;
@@ -116,7 +47,7 @@
 .notes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--guide-gutter);
+  gap: 1.5rem;
   margin-top: 1.5rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--app-line, #d5e4db);
@@ -124,7 +55,6 @@
 .notes h3 { margin: 0 0 .35rem; font: 750 1.05rem/1.3 var(--font-heading), sans-serif; letter-spacing: -.015em; }
 .notes p { margin: 0; font-size: 1rem; font-weight: 550; line-height: 1.5; text-wrap: balance; color: var(--app-muted, #38574b); }
 @container (max-width: 40rem) {
-  .guideDialog .dialogHeader, .guideContent { --guide-gutter: 1.15rem; }
-  .guideDialog .choices, .notes { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  .onboarding .choices, .notes { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
   .choices button.method { min-height: auto; padding: .9rem 1rem; }
 }
