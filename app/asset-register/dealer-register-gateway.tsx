@@ -47,7 +47,7 @@ export default function DealerRegisterGateway({
               <div className={`${valuationStyles.sectorStart} ${entryStyles.entryStart}`}>
                 <div className={`${valuationStyles.sectorIntro} ${entryStyles.entryIntro}`}>
                   <PageHelpHeading topic="dealerRegisterChoice"><h1 className={`${valuationStyles.stepTitle} ${entryStyles.entryTitle}`}>Choose an Asset Register</h1></PageHelpHeading>
-                  <p className={`${valuationStyles.stepText} ${entryStyles.entryText}`}>
+                  <p className={`${valuationStyles.stepText} ${entryStyles.entryText}`} style={{ maxWidth: 'none' }}>
                     Work with your business&apos;s own assets or open an Asset Register managed for a client.
                   </p>
                 </div>
