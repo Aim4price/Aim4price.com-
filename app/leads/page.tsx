@@ -43,7 +43,7 @@ export default async function LeadsPage({ searchParams }: { searchParams?: { ass
       const register = asset ? sharedRegisterSnapshot(first) : null;
       const title = register?.title || String(first.assetSnapshot.title || 'Shared asset');
       const destination = '/leads?' + new URLSearchParams(asset ? {asset:id} : {group:id});
-      return <><AppHeader active="leads"/><SharedEnquiryLanding access="active" returnTo={destination}
+      return <><AppHeader active="leads"/><SharedEnquiryLanding access="active" fullRegister={Boolean(register)} returnTo={destination}
         summary={{senderName:first.ownerBusinessName || first.ownerName, umbrellaName:group ? receivedUmbrella(first)?.name || 'Asset group' : register?.title || '',
           assetTitles:[title], assetCount:register?.assetCount ?? members.length}}/></>;
     }
