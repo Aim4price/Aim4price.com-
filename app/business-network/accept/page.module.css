@@ -43,3 +43,21 @@
 :global([data-app-pattern]):has(.page) { flex:0 0 auto; }
 :global([data-website-canvas]):has(.page) > :global(footer),
 :global(.appRoot):has(.page) > :global(footer) { margin-top:0; }
+
+.layout.enquiryLayout { max-width:76rem; }
+.enquiryLayout .sender { margin-top:1.5rem; font-weight:600; }
+.enquiryLayout .sender, .enquiryLayout .sender strong,
+.enquiryLayout .summary h2, .enquiryLayout .summary li { color:var(--app-text,#123b2e); }
+.enquiryLayout .summary { margin-top:.85rem; gap:.75rem; }
+.enquiryLayout .summary h2 { margin:0; font-size:1.1rem; overflow-wrap:anywhere; }
+.enquiryLayout .summary h2 span { white-space:nowrap; font-size:1rem; font-weight:650; }
+.enquiryLayout .summary ul { margin-top:.35rem; font-weight:600; }
+.enquiryLayout .action { min-height:12rem; padding:1.25rem; }
+@media(max-width:760px) {
+  :global(body:not(:has([data-website-canvas]))) .enquiryLayout .action {
+    min-height:5rem; flex-direction:row; gap:1rem;
+  }
+  :global(body:not(:has([data-website-canvas]))) .enquiryLayout .actionIcon {
+    width:3rem; height:3rem; margin:0;
+  }
+}
