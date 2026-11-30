@@ -18584,7 +18584,7 @@ export default function AssetRegisterClient({
                             </p>
                           </div>
 
-                          <div className={styles.assetInsuranceClassificationGrid}>
+                          <div className={styles.assetInsuranceClassificationGrid} data-asset-kind={assetFormKind}>
                             {assetFormKind === 'manual' ? (
                               <>
                                 <AssetChoiceCards<GeneralAssetCategoryKey>

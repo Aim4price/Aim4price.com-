@@ -26480,6 +26480,10 @@ button.documentOpenLink {
   align-items: end;
 }
 
+.assetInsuranceClassificationGrid[data-asset-kind="property"] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
 .assetInsuranceClassificationGrid > .customSelectField {
   min-width: 0;
 }
