@@ -40,12 +40,13 @@ export default function SharedAssetCards({
   example = false,
   senderName = "",
   allowBusinessDetails = false,
-  roleAccess, guestReturnTo, creditToken, shareToken, initialAssetId, trackViews, inline = false, canRemove,
+  reportActions, roleAccess, guestReturnTo, creditToken, shareToken, initialAssetId, trackViews, inline = false, canRemove,
 }: {
   example?: boolean;
   share: PublicAssetShare | null;
   request?: ReactNode;
   actions?: ReactNode;
+  reportActions?: ReactNode;
   enquiry?: ExternalLeadActionData;
   senderName?: string;
   allowBusinessDetails?: boolean;
@@ -179,6 +180,7 @@ export default function SharedAssetCards({
         </section>
       ) : (
         <>
+          {reportActions}
           {!inline && <header className={styles.shareHeader}>
             <div className={styles.intro}>
               <h1>

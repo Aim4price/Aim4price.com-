@@ -5,6 +5,14 @@ const ts = require('typescript');
 const React = require('react');
 const {renderToStaticMarkup} = require('react-dom/server');
 function load(file, mocks = {}) {
+  const roleComponents={
+    '../RoleAssetActions':()=>null,'../ShareDocumentPicker':()=>null,
+    '../RegisterAudienceReport':{AudiencePicker:'audience-picker'},
+    '../../../components/SharedAudienceRegister':{__esModule:true,default:()=>null,SharedReportButtons:()=>null},
+    '../../../lib/register-audience-data':{},
+  };
+  if(file.endsWith('BusinessListingInvite.tsx'))roleComponents['../../lib/register-paperwork']=load('lib/register-paperwork.ts');
+  mocks={...roleComponents,...mocks};
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
   const exports = {};
   new Function('require','exports',code)(name => name in mocks ? mocks[name] : name.endsWith('.css') ? {} : require(name), exports);
@@ -180,6 +188,7 @@ test('Send link creates protected read-only enquiries, requires consent and hand
    const render=()=>{cursor=0;view=Invite({sendLink:true,assetIds:['asset-a'],umbrellaId:'fleet',onDismiss:()=>{closed=true;}});};
    const button=text=>walk(view,n=>n.type==='button'&&React.Children.toArray(n.props.children).includes(text));
    render();assert.equal(sent,undefined);
+   assert.equal(view.type,'audience-picker');view.props.onSelect('Owner');render();
    button('Continue view only').props.onClick();render();
    walk(view,n=>n.type===ShareLinkPasswordStep).props.onChoiceChange('set');render();
    assert.equal(button('Continue').props.disabled,true);
@@ -196,7 +205,7 @@ test('Send link creates protected read-only enquiries, requires consent and hand
    assert.equal(sent.body.get('password'),'fixture-pass');
    assert.deepEqual(JSON.parse(sent.body.get('assetIds')),['asset-a']);
    const details=JSON.parse(sent.body.get('details'));
-   assert.equal(details.accessMode,'signed-in');assert.equal(details.permissions.allReports,true);assert.equal(sent.body.get('includePhotos'),'true');for(const key of ['serialNumber','replacementPrice','maintenanceSchedules','documents'])assert.equal(details.permissions[key],false);
+   assert.equal(details.accessMode,'signed-in');assert.notEqual(details.permissions.allReports,true);assert.equal(details.downloadReports,false);assert.equal(sent.body.get('includePhotos'),'true');for(const key of ['serialNumber','replacementPrice','maintenanceSchedules','documents'])assert.equal(details.permissions[key],false);
    if(failed){assert.ok(walk(view,n=>n.props?.role==='alert'));assert.ok(!button('Copy link'));}
    else {
     assert.equal(walk(view,n=>n.type==='share-delivery').props.link,`https://aim4price.test/asset-share/${token}`);

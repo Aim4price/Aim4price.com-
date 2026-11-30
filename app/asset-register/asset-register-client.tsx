@@ -7776,7 +7776,7 @@ export default function AssetRegisterClient({
     [quoteAsset],
   );
   const selectedQuoteOption = useMemo(() => quoteOptionForLeadType(selectedQuoteLeadType), [selectedQuoteLeadType]);
-  const directoryInvitationAssetIds = (assetShareDestination === 'link' || assetShareDestination === 'inside') && isRegisterShareModalOpen
+  const directoryInvitationAssetIds = (assetShareDestination === 'link' || (assetShareDestination === 'inside' && !isFullRegisterQuoteLead)) && isRegisterShareModalOpen
     ? activeShareAssets.map(asset => asset.id)
     : isFullRegisterQuoteLead
     ? selectedQuoteOption?.leadType === 'replacement_quote' || selectedQuoteOption?.leadType === 'license_renewal'

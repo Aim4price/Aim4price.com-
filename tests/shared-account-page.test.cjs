@@ -5,6 +5,8 @@ function load(file,mocks){const exports={};mocks={ '../../lib/billing':{getBilli
 const token='a'.repeat(43);
 const lead={share:{senderName:'Private sender',assets:[{title:'Private tractor',serialNumber:'PRIVATE-SERIAL'}]},details:{recipientEmail:'private@example.test',request:'Private request'},reports:[{id:'report',label:'Private report'}]};
 const mocks={
+ '../../../components/SharedAudienceRegister':{default:'AudienceRegister',SharedReportButtons:'AudienceReportButtons'},
+ '../../../lib/register-audience-data':{},
  '../../../lib/dealer-maintenance-tracker':{listActiveDealerMaintenanceLeadAccess:async()=>[]},
  '../../../components/SharedEnquiryLive':{default:'Live'},
  '../../../components/SharedEnquiryLanding':{default:'Landing'},
