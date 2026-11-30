@@ -1,3 +1,4 @@
+import { editReplacementPrice } from './asset-edit-replacement';
 import {assetFieldRules, stockConditionOptions} from './asset-field-rules';
 import {installAssetHistoryTriggers} from './asset-history-schema';
 import { resolveAssetUsage as resolveSharedAssetUsage, confirmedAssetUsage, confirmedUsageTypeChange } from './asset-usage';
@@ -3228,18 +3229,12 @@ export async function updateAssetRegisterItem(
   const now = new Date();
   const nextKind = existing.valuationRunId ? existing.kind : normalizeKind(input.kind);
   const nextValue = existing.selectedMethod === 'manual' ? Math.round(Number(input.value) || 0) : existing.value;
-  const nextReplacementPriceExVat = normalizeReplacementPriceExVat(input.replacementPriceExVat);
-  const mergedReplacementSpecs = {
-    ...(isRecord(existing.specsJson) ? existing.specsJson : {}),
-    ...(isRecord(input.specsJson) ? input.specsJson : {}),
-  };
-  const replacementPriceNotApplicable = assetReplacementPriceNotApplicable(nextKind, mergedReplacementSpecs);
+  const mergedReplacementSpecs = { ...existing.specsJson, ...input.specsJson };
+  const { applicable, price: nextReplacementPriceExVat } = editReplacementPrice(
+    nextKind, mergedReplacementSpecs, input.replacementPriceExVat, existing.replacementPriceExVat,
+  );
   const nextIsInsured = Boolean(input.isInsured);
   const nextInsuredValueExVat = nextIsInsured ? normalizeInsuredValueExVat(input.insuredValueExVat) : null;
-
-  if (nextReplacementPriceExVat === null && !replacementPriceNotApplicable && !existing.specsJson?.assetImportKey) {
-    throw new Error('REPLACEMENT_PRICE_REQUIRED');
-  }
 
   const usageChange = confirmedUsageTypeChange(existing, {
     kind: nextKind, hours: input.hours, lifeWorkedPercent: input.lifeWorkedPercent,
@@ -3252,7 +3247,13 @@ export async function updateAssetRegisterItem(
   const incomingCondition = normalizeConditionForDb(input.condition);
   const existingCondition = normalizeConditionForDb(existing.condition);
   const nextCondition = typeof input.condition === 'undefined' ? existingCondition : incomingCondition;
-  const baseSpecsJson = buildManualSpecsJson(input, nextKind, existing.specsJson);
+  mergedReplacementSpecs.replacementPriceNotApplicable = !applicable;
+  mergedReplacementSpecs.replacement_price_not_applicable = !applicable;
+  if (applicable && nextReplacementPriceExVat === null) {
+    delete mergedReplacementSpecs.replacementPriceBasis;
+    delete mergedReplacementSpecs.replacement_price_basis;
+  }
+  const baseSpecsJson = buildManualSpecsJson({ ...input, replacementPriceExVat: nextReplacementPriceExVat, specsJson: mergedReplacementSpecs }, nextKind);
   if (input.preserveUsageReading && !usageChange) {
     for (const key of ['hours','usageAmount','usage_amount','engine_hours','km','kilometres','kilometers']) baseSpecsJson[key] = nextHours;
   }

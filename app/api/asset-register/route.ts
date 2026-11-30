@@ -1,3 +1,4 @@
+import { editReplacementPrice } from '../../../lib/asset-edit-replacement';
 import { getDb } from '../../../lib/db';
 import { retryDatabaseRead, isTransientDatabaseReadError } from '../../../lib/database-read-retry';
 import { attachOpenAssetAlerts } from '../../../lib/asset-register-alerts';
@@ -778,10 +779,7 @@ export async function PUT(request: NextRequest) {
     ? normalizeLicenseRegistrationNumber((body as { licenseRegistrationNumber?: unknown }).licenseRegistrationNumber)
     : null;
   const lifeWorkedPercent = normalizeLifeWorkedPercent((body as { lifeWorkedPercent?: unknown }).lifeWorkedPercent);
-  const replacementPriceExVat = normalizeReplacementPrice(
-    (body as { replacementPriceExVat?: unknown; replacementPrice?: unknown }).replacementPriceExVat ??
-      (body as { replacementPrice?: unknown }).replacementPrice,
-  );
+  const incomingReplacementPrice = body.replacementPriceExVat ?? (body as { replacementPrice?: unknown }).replacementPrice;
   const insuredValueExVat = normalizeReplacementPrice(
     (body as { insuredValueExVat?: unknown; insuredValue?: unknown; insuranceValue?: unknown }).insuredValueExVat ??
       (body as { insuredValue?: unknown; insuranceValue?: unknown }).insuredValue ??
@@ -817,21 +815,6 @@ export async function PUT(request: NextRequest) {
   if (!title || (value <= 0 && !pendingImport)) return NextResponse.json({ok:false,error:'Enter an asset title and a positive current value.'},{status:400});
 
   const kind = existing.valuationRunId ? existing.kind : normalizeKind(body.kind);
-  const canOmitReplacementPrice = replacementPriceNotApplicable(kind, normalizedSpecsJson);
-  const effectiveReplacementPriceExVat = canOmitReplacementPrice
-    ? replacementPriceExVat
-    : replacementPriceExVat ?? normalizeReplacementPrice(existing.replacementPriceExVat);
-
-  if (effectiveReplacementPriceExVat === null && !canOmitReplacementPrice && !existing.specsJson?.assetImportKey) {
-    return NextResponse.json(
-      {
-        ok: false,
-        error: 'Replacement price is required and must be greater than zero.',
-      },
-      { status: 400 },
-    );
-  }
-
   const nextPhotos = normalizePhotos(body.photos);
   const nextDocuments = normalizeDocuments(body.documents);
   const nextDocumentUrls = documentUrls(nextDocuments);
@@ -841,6 +824,8 @@ export async function PUT(request: NextRequest) {
   ]);
 
   try {
+    const { price: effectiveReplacementPriceExVat } = editReplacementPrice(kind,
+      { ...existing.specsJson, ...normalizedSpecsJson }, incomingReplacementPrice, existing.replacementPriceExVat);
     const item = await updateAssetRegisterItem(session.user.id, {
       assetId,
       usageTypeChangeConfirmed: body.usageTypeChangeConfirmed === true,

@@ -1,3 +1,4 @@
+import { editReplacementPrice } from '../../../../../lib/asset-edit-replacement';
 import { loadTeamScope, teamDocuments } from '../../../../../lib/team-access';
 import { projectManagerAsset, projectManagerMaintenance } from '../../../../../lib/manager-permissions';
 import { resolveReportLogoUrlForHtml } from '../../../../../lib/report-logo';
@@ -162,15 +163,16 @@ export async function PUT(request: NextRequest, { params }: { params: { assetId:
   }
   const incomingSpecs = { ...asRecord(existing.specsJson), ...asRecord(body.specsJson) };
   const nextKind = existing.valuationRunId ? existing.kind : kind(body.kind, existing.kind);
-  const replacementNotApplicable = nextKind === 'stock' || (nextKind === 'property' && text(incomingSpecs.propertyAssetSubtype ?? incomingSpecs.property_asset_subtype) === 'land') || boolean(incomingSpecs.replacementPriceNotApplicable ?? incomingSpecs.replacement_price_not_applicable);
   const title = text(body.title);
   const value = Math.round(Number(body.value) || 0);
-  const replacementPriceExVat = replacementNotApplicable ? numberOrNull(body.replacementPriceExVat) : numberOrNull(body.replacementPriceExVat) ?? existing.replacementPriceExVat;
-  if (!title || value <= 0 || (!replacementNotApplicable && (!replacementPriceExVat || replacementPriceExVat <= 0))) {
-    return NextResponse.json({ ok: false, error: 'Asset name, current value and replacement price are required.' }, { status: 400 });
+  if (!title || value <= 0) return NextResponse.json({ ok: false, error: 'Asset name and current value are required.' }, { status: 400 });
+  let replacementPriceExVat;
+  try {
+    replacementPriceExVat = editReplacementPrice(nextKind, incomingSpecs, body.replacementPriceExVat, existing.replacementPriceExVat).price;
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Enter a positive replacement price.' }, { status: 400 });
   }
-
-  const specs = { ...asRecord(existing.specsJson), ...asRecord(body.specsJson) };
+  const specs = incomingSpecs;
   const selectedUsageMetric = usageMetric(body.usageMetric, existing, specs);
   if (selectedUsageMetric === 'not_applicable') {
     Object.assign(specs, {
