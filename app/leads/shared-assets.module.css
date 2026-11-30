@@ -140,6 +140,7 @@
   overflow-wrap: anywhere;
 }
 
+.openedPanel.openedPanel { padding-inline:0 !important; }
 .registerRow { min-width: 0; container: dealer-lead / inline-size; }
 .registerRow .registerActions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: flex-end; }
 @container dealer-lead (max-width: 54rem) {

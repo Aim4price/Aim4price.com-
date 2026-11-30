@@ -193,7 +193,7 @@ export default function SharedAssetCards({
             </div>
             {request}
           </header>}
-          <div className={inline ? undefined : assetStyles.registerPanel}><div className={leadStyles.leadStack}>
+          <div className={inline ? undefined : `${assetStyles.registerPanel} ${sharedStyles.openedPanel}`}><div className={leadStyles.leadStack}>
             {share.assets.map((item, index) => {
               if (inline && item.assetId !== initialAssetId) return null;
               const isOpen = opened === index;
@@ -205,8 +205,8 @@ export default function SharedAssetCards({
                   id={item.assetId ? `asset-${item.assetId}` : undefined}
                   ref={isOpen ? openedCardRef : null}
                   className={inline
-                    ? `${assetStyles.cardToggleSurface} ${workspaceStyles.card} ${leadStyles.leadThread} ${leadStyles.leadThreadActive} ${leadStyles.leadThreadTracking} ${leadStyles.leadThreadOpen}`
-                    : sharedStyles.registerRow}
+                    ? `${assetStyles.assetCardRow} ${assetStyles.cardToggleSurface} ${workspaceStyles.card} ${leadStyles.leadThread} ${leadStyles.leadThreadActive} ${leadStyles.leadThreadTracking} ${leadStyles.leadThreadOpen}`
+                    : `${assetStyles.assetCardRow} ${sharedStyles.registerRow}`}
                 >
                   {inline && <div className={sharedStyles.detailActions}>
                     <div className={`${leadStyles.clientActionRow} ${leadStyles.trackingLeadActions} ${leadStyles.trackingLeadActionsOpen} ${leadStyles.trackingLeadActionsSingle}`}>

@@ -203,7 +203,7 @@ async function main(){
         const card=document.querySelector('[data-shared-register-card]');
         const outer=card.closest('article').getBoundingClientRect();
         const bounds=card.getBoundingClientRect();
-        const targets=[card.querySelector('[class*="assetHeader"]:first-child'),...card.querySelectorAll('[class*="leadValueBlock"], [class*="registerActions"] > button, [class*="assetDetailRow"]')];
+        const targets=[card.querySelector('[class*="assetTitleBlock"]'),...card.querySelectorAll('[class*="leadValueBlock"] strong, [class*="registerActions"] > button, [class*="assetDetailRow"]')];
         const clipped=targets.filter(el=>{const r=el.getBoundingClientRect();return r.left<bounds.left-2||r.right>bounds.right+2||el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2;}).map(el=>el.textContent.trim());
         const buttons=[...card.querySelectorAll('[class*="registerActions"] > button')];
         const rects=buttons.map(el=>el.getBoundingClientRect());

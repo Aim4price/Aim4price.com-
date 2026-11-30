@@ -270,16 +270,20 @@ export default function Validation(){
    assert.match(details,/DEMO-001/);
    assert.match(details,/85 000 km/);
    assert.match(details,/Replacement price/);
-   assert.ok(await page.evaluate(id=>{const card=document.getElementById(id)?.closest('article');return card&&card.scrollWidth<=card.clientWidth+1;},panelId),'Expanded details fit the lead card in the website canvas');
+   assert.ok(await page.evaluate(id=>{const panel=document.getElementById(id);return panel&&panel.scrollWidth<=panel.clientWidth+1;},panelId),'Expanded details fit the lead card in the website canvas');
    await page.screenshot({path:path.join(output,`enquiry-expanded-${width}.png`),fullPage:true});
    const layout=await page.$eval(manageCard,button=>{
     const card=button.closest('[data-shared-register-card]');
     const value=card.querySelector('[class*="leadValueBlock"]');
     const shell=card.closest('[class*="shell"]');
+    const edge=card.getBoundingClientRect();
+    const toggle=value.querySelector('button[aria-pressed]').getBoundingClientRect();
+    const enquiry=shell.querySelector('header').getBoundingClientRect();
     const b=button.getBoundingClientRect(),v=value.getBoundingClientRect(),c=shell.getBoundingClientRect();
     const canvas=document.querySelector('[data-website-canvas]').getBoundingClientRect();
-    return {rightGap:Math.abs(b.right-v.right),below:b.top>=v.bottom,leftGutter:c.left-canvas.left,rightGutter:canvas.right-c.right};
+    return {externalToggle:(toggle.left+toggle.right)/2>edge.right,aligned:Math.abs(edge.right-enquiry.right)<2&&Math.abs(edge.left-enquiry.left)<2,rightGap:Math.abs(b.right-v.right),below:b.top>=v.bottom,leftGutter:c.left-canvas.left,rightGutter:canvas.right-c.right};
    });
+   assert.ok(layout.externalToggle&&layout.aligned,'Shared cards align with the enquiry and place the VAT chevron outside');
    assert.ok(layout.rightGap<3&&layout.below,'Manage sits at the far right below the value');
    assert.ok(layout.leftGutter>0&&Math.abs(layout.leftGutter-layout.rightGutter)<3,'Standard shell has equal side gutters');
    await page.click(manageCard);await page.waitForSelector('[role="dialog"] [aria-label="Close lead management"]');

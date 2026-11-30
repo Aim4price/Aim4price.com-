@@ -3530,7 +3530,7 @@ export default function LeadsClient({
           if (isLeadOpen) setOpenLeadId(null);
           else void openLead(lead);
         }}
-        className={standalone ? sharedStyles.registerRow : collapsedAsset ? sharedStyles.frame : `${assetStyles.cardToggleSurface} ${useDealerWorkspaceStyles ? workspaceStyles.card : ''} ${styles.leadThread} ${''} ${isLeadNew ? styles.leadThreadNew : ''} ${isLeadActive ? styles.leadThreadActive : ''} ${isLeadDone ? styles.leadThreadDone : ''} ${isTrackingRequest ? styles.leadThreadTracking : ''} ${isLeadOpen ? styles.leadThreadOpen : ''} ${openLeadId && !isLeadOpen ? styles.leadThreadMuted : ''}`}>
+        className={standalone ? `${assetStyles.assetCardRow} ${sharedStyles.registerRow}` : collapsedAsset ? sharedStyles.frame : `${assetStyles.cardToggleSurface} ${useDealerWorkspaceStyles ? workspaceStyles.card : ''} ${styles.leadThread} ${''} ${isLeadNew ? styles.leadThreadNew : ''} ${isLeadActive ? styles.leadThreadActive : ''} ${isLeadDone ? styles.leadThreadDone : ''} ${isTrackingRequest ? styles.leadThreadTracking : ''} ${isLeadOpen ? styles.leadThreadOpen : ''} ${openLeadId && !isLeadOpen ? styles.leadThreadMuted : ''}`}>
          {!standalone && !dealerWorkspaceMode && <span aria-hidden="true" className={`${assetStyles.controlTooltip} ${assetStyles.cardToggleHint}`} data-tooltip={isLeadOpen ? 'Close lead' : 'Open asset'} />}
         {collapsedAsset && dealerWorkspaceMode ? (
           <SharedInboxRow title={assetTitle(lead)} sender={lead.ownerBusinessName || ownerDisplayName(lead)}
@@ -3732,7 +3732,7 @@ export default function LeadsClient({
           </div>
         ) : null}
 
-        {standalone ? <section className={assetStyles.registerPanel}>
+        {standalone ? <section className={`${assetStyles.registerPanel} ${sharedStyles.openedPanel}`}>
           {standalone === 'group' && <h1>{receivedUmbrella(initialLeads[0])?.name}</h1>}
           <div className={styles.leadStack}>{initialLeads.slice().sort((a,b) =>
             (receivedUmbrella(a)?.position ?? 0) - (receivedUmbrella(b)?.position ?? 0)
