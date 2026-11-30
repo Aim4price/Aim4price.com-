@@ -9721,7 +9721,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
             <div onBlurCapture={(event) => { if (!activeDetailsModal && event.target instanceof HTMLInputElement && !event.target.validity.valid) setRequiredFeedback(true); }} data-required-feedback={(!activeDetailsModal && requiredFeedback) || undefined} className={`${styles.stepContent} ${isSectorIntroStep ? styles.sectorStepContent : ''}`}>
               {renderStepBody()}
-              {!activeDetailsModal && nextRequiredMessage() && step > 1 && step < 6 ? <p id="valuation-required-summary" className={`${styles.requiredSummary} ${requiredFeedback ? styles.requiredHint : styles.fieldHint}`} role="status">{requiredFeedback ? 'Required: ' : ''}{nextRequiredMessage()}</p> : null}
               {message ? <div className={styles.message}>{message}</div> : null}
             </div>
 
