@@ -47,12 +47,9 @@ test('Maintenance uses concise attention copy and the Leads filter control', () 
   assert.doesNotMatch(filterButton, /ChevronDownIcon|filterChevron/);
 });
 
-test('dealer Asset Register gateway reuses the Marketplace entry design without videos', () => {
-  assert.match(registerGateway, /import valuationStyles from '\.\.\/valuation\/page\.module\.css'/);
-  assert.match(registerGateway, /import entryStyles from '\.\.\/marketplace\/marketplace-entry\.module\.css'/);
-  assert.match(registerGateway, /entryStyles\.entryContainer/);
-  assert.match(registerGateway, /valuationStyles\.sectorBigCard/);
-  assert.match(registerGateway, /entryStyles\.entryChoiceCard/);
+test('dealer Asset Register gateway uses Workspace cards and layout', () => {
+  assert.match(registerGateway, /<WorkspaceTile/);
+  assert.match(registerGateway, /className=\{styles.grid\}/);
   assert.match(registerGateway, /Business Asset Register/);
   assert.match(registerGateway, /Client Asset Registers/);
   assert.doesNotMatch(registerGateway, /<video/);
