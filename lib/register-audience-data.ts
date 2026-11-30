@@ -8,7 +8,7 @@ import { getDb } from './db';
 import { audienceRow, audienceSummary, specialistSection } from './register-audience-report';
 import type { Answers, Audience } from './register-paperwork';
 
-export async function buildAudienceReport(owner:string,ids:string[],audience:Audience,date:string,scope?:{permissions?:ExternalSharePermissions;includeGroupFigures?:boolean;documentIds?:string[];token:string;actorId?:string}) {
+export async function buildAudienceReport(owner:string,ids:string[],audience:Audience,date:string,scope?:{permissions?:ExternalSharePermissions;includeGroupFigures?:boolean;documentIds?:string[];token:string;actorId?:string;sharedValues?:ReadonlyArray<{assetId?:string;valueExVat?:number|null;replacementPriceExVat?:number|null}>}) {
   const db = getDb();
   const assets = await getAssetRegisterItemsByRefs(ids.map(assetId => ({userId:owner,assetId})),true);
   if (assets.length !== ids.length) throw Error('Asset selection changed.');
@@ -57,6 +57,17 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
         const row=rows[index.get(asset.id)!];row['Unresolved problems']=asset.issueNoteStatuses.length;
         if(asset.issueNoteStatuses.length)row['Problem records']=asset.issueNoteStatuses.map(issue=>issue.summary).join('; ');
       }
+    }
+  }
+  if(scope && (audience==='Owner' || audience==='Dealer')) {
+    const visible=new Map(scope.sharedValues?.map(asset=>[asset.assetId,asset]));
+    for(const [id,i] of index) {
+      const asset=visible.get(id);
+      if(asset?.valueExVat==null) {
+        delete rows[i]['Current value excl. VAT'];
+        delete rows[i]['Current value incl. VAT'];
+      }
+      if(asset?.replacementPriceExVat==null)delete rows[i]['Replacement value excl. VAT'];
     }
   }
   const summary=audienceSummary(audience,rows,date);

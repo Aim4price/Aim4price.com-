@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const ts=require('typescript');
 const {PGlite}=require('@electric-sql/pglite');
-function load(file,mocks={}){const exports={};new Function('require','exports',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(n=>n in mocks?mocks[n]:n==='./asset-history-schema'?load('lib/asset-history-schema.ts',{'./db':mocks['./db']}):n==='./shared-asset-activity'?load('lib/shared-asset-activity.ts',{'./db':mocks['./db']}):n==='./asset-replacement-mail'?{notifyReplacementSuggestion:async()=>{}}:n==='./guest-enquiry-credits'?{guestEnquiryAccess:async()=>({access:'sign-in'})}:require(n),exports);return exports;}
+function load(file,mocks={}){const exports={};new Function('require','exports',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(n=>n in mocks?mocks[n]:n==='./register-paperwork'?load('lib/register-paperwork.ts',{}):n==='./asset-history-schema'?load('lib/asset-history-schema.ts',{'./db':mocks['./db']}):n==='./shared-asset-activity'?load('lib/shared-asset-activity.ts',{'./db':mocks['./db']}):n==='./asset-replacement-mail'?{notifyReplacementSuggestion:async()=>{}}:n==='./guest-enquiry-credits'?{guestEnquiryAccess:async()=>({access:'sign-in'})}:require(n),exports);return exports;}
 const permissions=load('lib/external-share-permissions.ts');
 const A='10000000-0000-4000-8000-000000000001',B='10000000-0000-4000-8000-000000000002';
 async function setup(){

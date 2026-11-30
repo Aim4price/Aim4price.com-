@@ -19,12 +19,12 @@ export async function POST(request:NextRequest,{params}:{params:{token:string}})
   const ids=lead.share.assets.flatMap(asset=>asset.assetId?[asset.assetId]:[]);
   const selected=Array.isArray(body.ids)?new Set(body.ids):new Set(ids);
   if([...selected].some(id=>typeof id!=='string'||!ids.includes(id)))return new Response(null,{status:403});
-  const report=await buildAudienceReport(lead.ownerId,ids.filter(id=>selected.has(id)),audience,body.date,{...lead.details,token:params.token,actorId:user?.id});
+  const report=await buildAudienceReport(lead.ownerId,ids.filter(id=>selected.has(id)),audience,body.date,{...lead.details,token:params.token,actorId:user?.id,sharedValues:lead.share.assets});
   if(body.format && body.summary && JSON.stringify(report.summary)!==JSON.stringify(body.expectedSummary))return NextResponse.json({error:'The summary changed. Refresh it before downloading.'},{status:409});
   if (body.format) {
     const file=await audienceExport(report,body.format,body.summary===true);
     const current=await readLeadPage(params.token);
-    if(!current?.details?.downloadReports || current.details.audience!==audience || [...selected].some(id=>!current.share.assets.some(asset=>asset.assetId===id)))return new Response(null,{status:403});
+    if(!current?.details?.downloadReports || JSON.stringify(current.details)!==JSON.stringify(lead.details) || JSON.stringify(current.share.assets)!==JSON.stringify(lead.share.assets) || current.details.audience!==audience || [...selected].some(id=>!current.share.assets.some(asset=>asset.assetId===id)))return new Response(null,{status:403});
     if(!['active','owner','read-only'].includes((await externalLeadAccess(current)).access))return new Response(null,{status:403});
     return file;
   }

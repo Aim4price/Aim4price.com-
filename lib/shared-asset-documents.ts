@@ -27,7 +27,7 @@ export async function sharedAssetDocuments(request:NextRequest,target:Contributi
    const permitted=new Set([...(roleLead?.details?.documentIds || []),...own]);
    const documents=(await listAccountDocuments(scope.ownerId,{assetId:scope.assetId})).filter(d=>role ? permitted.has(d.id) && documentForAudience(role,d.category,d.documentType) : d.documentType!=='invoice-proof-of-purchase');
    const id=request.nextUrl.searchParams.get('id');
-   if(!id)return businessJson({documents:documents.map(d=>({...d,assetLinks:d.assetLinks.filter(a=>a.id===scope.assetId)}))});
+   if(!id)return businessJson({documents:documents.map(d=>role ? {id:d.id,title:d.title,documentType:d.documentType} : {...d,assetLinks:d.assetLinks.filter(a=>a.id===scope.assetId)})});
    if(!documents.some(d=>d.id===id))throw new ExternalLeadAccessError('Document unavailable.',404);
    const reference=await getAccountDocumentUploadReference(scope.ownerId,id);
    if(!reference)throw new ExternalLeadAccessError('Document unavailable.',404);

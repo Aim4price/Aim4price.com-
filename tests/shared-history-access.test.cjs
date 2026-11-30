@@ -26,7 +26,7 @@ function fixture(){
  './external-lead-access':{ExternalLeadAccessError:Denied},
  };
  for(const name of ['asset-usage','db','my-invoices','maintenance-catalogue','asset-checklist-db','asset-maintenance','shared-asset-activity','sharing-foundation','business-network'])mocks['./'+name]={};
- const {sharedAssetWork}=load('lib/shared-asset-work.ts',mocks);
+ const {sharedAssetWork}=load('lib/shared-asset-work.ts',{...mocks,'./guest-leads':{readLeadPage:async()=>null}});
  return {state,call:(target,method='GET',query='')=>sharedAssetWork({method,nextUrl:new URL('https://example.test/history'+query),json:async()=>({eventId:'10000000-0000-4000-8000-000000000001',confirmed:true})},target,'history')};
 }
 for(const target of [{leadId:'lead'},{token:'token',assetId:'asset'}])test(`history API requires explicit permission and rejects recipient restores (${Object.keys(target)[0]})`,async()=>{
