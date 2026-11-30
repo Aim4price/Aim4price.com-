@@ -49,7 +49,7 @@ test('Maintenance uses concise attention copy and the Leads filter control', () 
 
 test('dealer Asset Register gateway uses Workspace cards and layout', () => {
   assert.match(registerGateway, /<WorkspaceTile/);
-  assert.match(registerGateway, /className=\{styles.grid\}/);
+  assert.match(registerGateway, /valuationStyles\.sectorLargeGrid.*entryStyles\.largeChoiceGrid/);
   assert.match(registerGateway, /Business Asset Register/);
   assert.match(registerGateway, /Client Asset Registers/);
   assert.doesNotMatch(registerGateway, /<video/);

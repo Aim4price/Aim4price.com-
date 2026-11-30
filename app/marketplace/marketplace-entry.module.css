@@ -271,7 +271,8 @@
   gap: clamp(1.2rem, calc(var(--website-design-vw, 1vw) * 1.8), 1.65rem);
 }
 
-.entryChoiceCard.entryChoiceCard {
+.entryChoiceCard.entryChoiceCard,
+.largeChoiceGrid > article {
   min-height: clamp(19rem, calc(var(--website-design-vw, 1vw) * 22), 21.5rem);
 }
 
@@ -285,7 +286,8 @@
     width: min(calc(100% - 2rem), 1180px);
   }
 
-  :global(:where(html:not(:has([data-website-canvas])))) .entryChoiceCard.entryChoiceCard {
+  :global(:where(html:not(:has([data-website-canvas])))) .entryChoiceCard.entryChoiceCard,
+  :global(:where(html:not(:has([data-website-canvas])))) .largeChoiceGrid > article {
     min-height: clamp(16rem, 25vw, 18rem);
   }
 }
@@ -299,7 +301,8 @@
     padding: 1.35rem 1rem 1.2rem;
   }
 
-  :global(:where(html:not(:has([data-website-canvas])))) .entryChoiceCard.entryChoiceCard {
+  :global(:where(html:not(:has([data-website-canvas])))) .entryChoiceCard.entryChoiceCard,
+  :global(:where(html:not(:has([data-website-canvas])))) .largeChoiceGrid > article {
     min-height: 14.5rem;
   }
 }
@@ -325,7 +328,8 @@
     gap: 0.85rem;
   }
 
-  :global(:where(html:not(:has([data-website-canvas])))) .entryChoiceCard.entryChoiceCard {
+  :global(:where(html:not(:has([data-website-canvas])))) .entryChoiceCard.entryChoiceCard,
+  :global(:where(html:not(:has([data-website-canvas])))) .largeChoiceGrid > article {
     min-height: 13.2rem;
   }
 }
@@ -336,3 +340,35 @@
   }
 }
 
+
+.largeChoiceGrid > article {
+  --contour-size: 55% 82%;
+  border-radius: 1.35rem;
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+.largeChoiceGrid > article > a {
+  gap: 0.34rem;
+  padding: clamp(1.7rem, 4cqi, 3.2rem);
+}
+
+.largeChoiceGrid > article > a strong {
+  font-size: clamp(1.8rem, calc(var(--website-design-vw, 1vw) * 2.55), 2.45rem);
+  letter-spacing: -0.05em;
+}
+
+.largeChoiceGrid > article > a span {
+  color: white;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .largeChoiceGrid > article:hover {
+    transform: perspective(65rem) translateY(-3px) rotateX(1deg) rotateY(-1.4deg);
+    box-shadow: 0 1rem 2rem rgb(13 53 39 / 22%);
+  }
+  .largeChoiceGrid > article:nth-child(even):hover {
+    transform: perspective(65rem) translateY(-3px) rotateX(1deg) rotateY(1.4deg);
+  }
+}
