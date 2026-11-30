@@ -204,13 +204,17 @@ export default function SharedAssetCards({
                   key={item.assetId || index}
                   id={item.assetId ? `asset-${item.assetId}` : undefined}
                   ref={isOpen ? openedCardRef : null}
-                  className={sharedStyles.registerRow}
+                  className={inline
+                    ? `${assetStyles.cardToggleSurface} ${workspaceStyles.card} ${leadStyles.leadThread} ${leadStyles.leadThreadActive} ${leadStyles.leadThreadTracking} ${leadStyles.leadThreadOpen}`
+                    : sharedStyles.registerRow}
                 >
                   {inline && <div className={sharedStyles.detailActions}>
-                    <SharedAssetControls open workspace removing={removing} onToggle={closeCard}
+                    <div className={`${leadStyles.clientActionRow} ${leadStyles.trackingLeadActions} ${leadStyles.trackingLeadActionsOpen} ${leadStyles.trackingLeadActionsSingle}`}>
+                      <SharedAssetControls open workspace removing={removing} onToggle={closeCard}
                       onRemove={canRemove && item.assetId ? () => void removeAsset(item.assetId!, item.title) : undefined}/>
+                    </div>
                   </div>}
-                  <LeadAssetCard registerLayout expanded={showDetails}
+                  <LeadAssetCard registerLayout={!inline} expanded={showDetails}
                       identity={
                         <>
                           <h2>{item.title}</h2>
@@ -233,7 +237,7 @@ export default function SharedAssetCards({
                         <>
                           <SharedCardValue onOpen={enquiry&&item.assetId&&(enquiry.access==='owner'||(enquiry.access==='active'&&enquiry.permissions.suggestValue))?()=>setValueAsset({id:item.assetId!,title:item.title}):undefined} value={item.valueExVat} included={!!vatIncluded[item.assetId||String(index)]} onToggle={()=>setVatIncluded(current=>({...current,[item.assetId||String(index)]:!current[item.assetId||String(index)]}))}/>
                           <div
-                            className={`${assetStyles.assetHeaderActions} ${sharedStyles.registerActions}`}
+                            className={`${assetStyles.assetHeaderActions} ${inline ? `${leadStyles.leadAssetHeaderActions} ${leadStyles.exportHeaderActions}` : sharedStyles.registerActions}`}
                           >
                             <SharedAssetExport availabilityUrl={availabilityUrl(item.assetId, true)} creditTarget={creditToken?{token:creditToken,assetKey:item.assetId||String(index)}:undefined} signInReturnTo={guestReturnTo} title={item.title} photos={item.photoUrls} asset={item} attachments={enquiry && enquiry.permissions.reports && ['owner','active','read-only'].includes(enquiry.access) ? enquiry.reports.map(report => ({name:report.label, url:`/api/asset-share-links/${enquiry.token}/reports/${report.id}`})) : []}/>
                             <button type="button"
