@@ -256,6 +256,19 @@ export function resolveAssetUsage(input: AssetUsageInput): ResolvedAssetUsage {
     ? {...usage, estimated: true} : usage;
 }
 
+/** Average estimates require a meter; an inferred default unit alone is insufficient. */
+export function averageUsageMetric(input: AssetUsageInput): 'hours' | 'km' | null {
+  const kind = normalizeToken(input.kind);
+  const specs = asRecord(input.specsJson);
+  if (['property', 'stock', 'livestock'].includes(kind) || specs.usageApplicable === false || specs.usage_applicable === false) return null;
+  const usage = resolveBaseAssetUsage(input);
+  if (usage.metric !== 'hours' && usage.metric !== 'km') return null;
+  const explicitUnit = firstExplicitBasis(specs, ['usageMetric', 'usage_metric', 'usageUnit', 'usage_unit']);
+  const metered = ['equipment', 'tractor', 'vehicle', 'boat'].includes(kind)
+    || usage.value !== null || explicitUsageBasis(specs)?.basis === 'reading' || Boolean(explicitUnit?.metric);
+  return metered ? usage.metric : null;
+}
+
 export function formatResolvedAssetUsage(
   usage: ResolvedAssetUsage,
   emptyLabel = 'Not captured',

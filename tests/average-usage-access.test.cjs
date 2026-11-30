@@ -13,7 +13,7 @@ test('average setup is owner-only even when a dealer has usage or maintenance ac
 });
 test('UI exposes setup only in Advanced settings and resolves percentage eligibility canonically',()=>{
  const source=fs.readFileSync('app/asset-register/asset-register-client.tsx','utf8');
- assert.match(source,/!desktopAccess && \['hours','km'\]\.includes\(resolveAssetUsage\(editingAsset\)\.metric\)/);
+ assert.match(source,/!desktopAccess && averageUsageMetric\(editingAsset\)/);
  assert.equal((source.match(/<AssetAverageUsage /g)||[]).length,1);
  assert.match(source,/assetSettingsView === 'average'/);
  const route=fs.readFileSync('app/api/asset-register/[assetId]/average-usage/route.ts','utf8');assert.match(route,/trackingOwner\(request,params.assetId\)/);

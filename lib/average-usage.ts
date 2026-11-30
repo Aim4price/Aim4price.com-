@@ -1,5 +1,5 @@
 import type {PoolClient} from 'pg';
-import {resolveAssetUsage} from './asset-usage';
+import {averageUsageMetric} from './asset-usage';
 import {estimatedAverageUsage, usageToday, validUsageDate, validWorkingDays} from './average-usage-math';
 
 export type AverageUsageInput = {action: 'enable' | 'pause' | 'confirm'; reading?: number; readingDate?: string; dailyUsage?: number; workingDays?: number[]};
@@ -16,8 +16,8 @@ export function validateAverageUsage(input: AverageUsageInput, metric: string) {
 export async function configureAverageUsage(client: PoolClient, ownerId: string, assetId: string, input: AverageUsageInput) {
   const asset = (await client.query('SELECT * FROM public.asset_register_items WHERE id=$1 AND user_id=$2 FOR UPDATE', [assetId,ownerId])).rows[0];
   if (!asset) throw Error('Asset unavailable.');
-  const metric = resolveAssetUsage({hours:asset.hours, kind:asset.kind, specsJson:asset.specs_json}).metric;
-  validateAverageUsage(input, metric);
+  const metric = averageUsageMetric({hours:asset.hours, kind:asset.kind, lifeWorkedPercent:asset.life_worked_percent, specsJson:asset.specs_json});
+  validateAverageUsage(input, metric ?? 'not_applicable');
   const config = (await client.query('SELECT * FROM public.asset_tracking_usage WHERE asset_id=$1 FOR UPDATE',[assetId])).rows[0];
   if (input.action === 'pause') {
     await refreshAverageUsage(client, ownerId, assetId);
@@ -57,8 +57,8 @@ export async function refreshAverageUsage(client: PoolClient, owner: string, id:
   if (!asset) return;
   const config = (await client.query("SELECT * FROM public.asset_tracking_usage WHERE asset_id=$1 AND owner_id=$2 AND enabled=true AND mode='average' FOR UPDATE",[id,owner])).rows[0];
   if (!config) return;
-  const usage = resolveAssetUsage({hours:asset.hours,kind:asset.kind,specsJson:asset.specs_json});
-  if (usage.metric !== config.metric || (asset.lifecycle_state && asset.lifecycle_state !== 'active')) {
+  const metric = averageUsageMetric({hours:asset.hours,kind:asset.kind,lifeWorkedPercent:asset.life_worked_percent,specsJson:asset.specs_json});
+  if (metric !== config.metric || (asset.lifecycle_state && asset.lifecycle_state !== 'active')) {
     await client.query('UPDATE public.asset_tracking_usage SET enabled=false WHERE asset_id=$1',[id]); return;
   }
   const start = usageToday(new Date(config.baseline_at));

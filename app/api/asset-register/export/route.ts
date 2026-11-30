@@ -1121,7 +1121,7 @@ function buildAssetRow(item: AssetRegisterItem, index: number): XlsxCellValue[] 
     textCell(item.realisticSellingAssessment?.needsReview ? 'Update needed' : realisticPrice(item) === null ? 'Not assessed' : 'Current'),
     textOrNaCell(item.realisticSellingAssessment?.assessedAt),
     textOrNaCell(exportSubtype(item)),
-    isProperty ? textOrNaCell(propertySizeDisplay(item)) : naCell(),
+    assetFieldRules(item.kind,item.specsJson).area ? textOrNaCell(propertySizeDisplay(item)) : naCell(),
   ];
 }
 
@@ -1559,7 +1559,8 @@ function statusPdfLabel(status: AssetStatusChoice, positiveLabel: string, negati
 
 function assetModelPdfLabel(item: AssetRegisterItem): string {
   if (item.kind === 'property') {
-    return `Size: ${propertySizeDisplay(item)}`;
+    const rules = assetFieldRules(item.kind,item.specsJson);
+    return rules.area ? `${rules.areaLabel}: ${propertySizeDisplay(item)}` : exportSubtype(item);
   }
 
   return [item.brandName, item.modelName || item.typedModelName]
@@ -1621,7 +1622,7 @@ function buildPdfAssetLines(item: AssetRegisterItem, index: number): Array<{ tex
 
   if (isProperty || item.kind === 'stock') {
     const rules = assetFieldRules(item.kind,item.specsJson);
-    const facts = [exportSubtype(item) || kindLabel(item), isProperty && `Size: ${propertySizeDisplay(item)}`,
+    const facts = [exportSubtype(item) || kindLabel(item), rules.area && `${rules.areaLabel}: ${propertySizeDisplay(item)}`,
       rules.year && item.yearModel && `${rules.yearLabel}: ${year}`, rules.condition && condition !== 'N/A' && condition].filter(Boolean);
     return [
       { text: `${index + 1}. ${cleanText(item.title) || 'Asset'}`, font: 'F2', size: 11.2 },
@@ -2798,7 +2799,7 @@ function buildSourceAssetRow(row: SourceAssetRow, index: number): XlsxCellValue[
     textCell(item.realisticSellingAssessment?.needsReview ? 'Update needed' : realisticPrice(item) === null ? 'Not assessed' : 'Current'),
     textOrNaCell(item.realisticSellingAssessment?.assessedAt),
     textOrNaCell(exportSubtype(item)),
-    isProperty ? textOrNaCell(propertySizeDisplay(item)) : naCell(),
+    assetFieldRules(item.kind,item.specsJson).area ? textOrNaCell(propertySizeDisplay(item)) : naCell(),
   ];
 }
 

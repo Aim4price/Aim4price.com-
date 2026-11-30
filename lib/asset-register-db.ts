@@ -2637,7 +2637,7 @@ export async function createManualAssetRegisterItem(
   pushField(fields, schema, ['valuation_run_id', 'run_id'], null);
   pushField(fields, schema, ['kind', 'equipment_type', 'asset_type', 'item_type'], nextKind);
   const propertySubtype = incomingSpecsJson.propertyAssetSubtype ?? incomingSpecsJson.property_asset_subtype;
-  pushField(fields, schema, ['fixed_location'], nextKind === 'property' && ['land', 'building_structure', 'fixed_improvement'].includes(String(propertySubtype)));
+  pushField(fields, schema, ['fixed_location'], nextKind === 'property' && ['land', 'building_structure', 'fixed_improvement', 'solar_installation'].includes(String(propertySubtype)));
   pushField(fields, schema, ['title', 'name', 'asset_name'], asText(input.title));
   pushField(fields, schema, ['brand_name', 'brand'], asText(input.brandName) || null);
   pushField(fields, schema, ['model_name', 'model'], asText(input.modelName) || null);

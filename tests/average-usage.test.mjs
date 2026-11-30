@@ -46,3 +46,16 @@ test('paused average estimation can switch back to GPS without counting average 
  assert.equal((await status(id)).mode,'tracking');assert.equal((await status(id)).reading,90050);
  await tx(()=>api.refreshAverageUsage(adapter,'owner',id));assert.equal((await status(id)).reading,90050);
 });
+
+test('changing a metered asset to property or stock stops average estimates despite saved meter details',async()=>{
+  for (const kind of ['property','stock']) {
+    const id=await fixture();
+    await config(id);
+    await db.query('UPDATE asset_register_items SET kind=$2 WHERE id=$1',[id,kind]);
+    const before=await status(id);
+    assert.equal(before.enabled,false);
+    await tx(()=>api.refreshAverageUsage(adapter,'owner',id,'2027-02-01'));
+    assert.equal((await status(id)).reading,before.reading);
+    await assert.rejects(config(id),/only available/);
+  }
+});
