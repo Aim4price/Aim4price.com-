@@ -13,7 +13,8 @@ const user = { id:'canvas-fixture', name:'Canvas Test Owner', email:'canvas@exam
 const profile = { userId:user.id,name:user.name,displayName:user.name,email:user.email,accountType:'owner',accountSubtype:'',logoUrl:'',extraPhotoUrls:[],businessName:'Test farm',phone:'',province:'Gauteng',townCity:'Test town',addressLine1:'',addressLine2:'',websiteUrl:'',vatNumber:'',notes:'',marketplaceSellerName:'',marketplacePhone:'',marketplaceEmail:'',marketplaceLocation:'',partnerServices:'',partnerBrandFocus:'',partnerDescription:'',partnerDirectoryStatus:'inactive',partnerLatitude:null,partnerLongitude:null,partnerServiceRadiusKm:null,discoveryParticipationEnabled:false,partnerDirectoryEnabled:false,createdAtIso:null,updatedAtIso:null };
 const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
 async function check(browser, url) {
-  const page=await browser.newPage(); const errors=[]; const requests=[];page.on('pageerror',e=>errors.push(e.message));
+  const page=await browser.newPage(); const errors=[]; const requests=[];
+  let expectedAudience;page.on('pageerror',e=>errors.push(e.message));
   const make=(id,title,value,extra={})=>({id,userId:user.id,registerId:'canvas-register',title,kind:'tractor',value,selectedValueExVat:value,aim4priceValueExVat:value,replacementPriceExVat:500000,selectedMethod:'aim4price',specsJson:{},brandName:'New Holland',modelName:'TT4.90',equipmentFamilyKey:'tractor',equipmentFamilyLabel:'Tractors',yearModel:2022,hours:1276,condition:'good',note:'',serialNumber:'',marketplaceStatus:'draft',photos:[],documents:[],createdAtIso:'2026-09-13T00:00:00Z',updatedAtIso:'2026-09-13T00:00:00Z',...extra});
   const assets=[make('member','2018 Massey Ferguson 4708',194438),make('member2','Farm trailer',15000,{specsJson:{assetFlagged:true}}),make('normal','2022 New Holland TT4.90 4WD Openstation',327133),make('live','Year Unknown Zimmatic 6-Tower + Overhang',459000,{marketplaceStatus:'live',isPublishedToMarketplace:true})];
   let groups=[{id:'umbrella',userId:user.id,registerId:'canvas-register',name:'Asset umbrella',valueMode:'separate',isFlagged:false,members:[{assetId:'member',role:'primary',relationship:'primary',countsTowardTotal:true,sortOrder:0},{assetId:'member2',role:'member',relationship:'works_with',countsTowardTotal:true,sortOrder:1}],createdAtIso:'2026-09-13T00:00:00Z',updatedAtIso:'2026-09-13T00:00:00Z'}];
@@ -27,7 +28,9 @@ async function check(browser, url) {
       if (target.pathname === '/api/partners') {
         assert.equal(target.searchParams.get('scope'), 'internal');
         const roles = {finance: ['Accountant', 'Financier'], insurance: ['Insurer'], dealer: ['Dealer'], licensing: ['Licence renewal partner']};
-        const partners = roles[target.searchParams.get('type')].map(shareAudience => ({
+        const audience = target.searchParams.get('audience');
+        if (target.searchParams.get('type') === 'finance') assert.equal(audience,expectedAudience);
+        const partners = roles[target.searchParams.get('type')].filter(role=>!audience || role===audience).map(shareAudience => ({
           userId: 'account-' + shareAudience, businessName: 'Test ' + shareAudience, shareAudience,
           partnerType: target.searchParams.get('type'), townCity: 'George', province: 'Western Cape',
           phone: '', email: '', websiteUrl: '', addressLine1: '', services: '', logoUrl: '',
@@ -36,8 +39,8 @@ async function check(browser, url) {
       }
       if (target.pathname === '/api/asset-share-links/leads' && request.method() === 'POST') {
         const bytes = request.postData() || Buffer.from((request.postDataEntries() || []).map(e=>e.bytes || '').join(''), 'base64').toString();
-        assert.match(bytes, /name="internalRecipientId"\r?\n\r?\naccount-Accountant/);
-        assert.match(bytes, /"audience":"Accountant"/);
+        assert.ok(bytes.includes('name="internalRecipientId"\r\n\r\naccount-'+expectedAudience+'\r\n'));
+        assert.ok(bytes.includes('"audience":"'+expectedAudience+'"'));
         return request.respond({status:200, contentType:'application/json', body:JSON.stringify({share:{token:'fixture-share'}})});
       }
       if(target.pathname==='/api/asset-groups' && request.method()==='PATCH') {const data=JSON.parse(request.postData());groups=groups.map(g=>({...g,isFlagged:data.isFlagged}));}
@@ -54,7 +57,16 @@ async function check(browser, url) {
       !b.disabled && (b.textContent.trim() === text || b.querySelector('strong')?.textContent === text)), {}, label);
     await control.evaluate(button => button.click());
   };
-  const categories = {'Finance & accounting':'Accountant', Insurance:'Insurer', Dealer:'Dealer', 'Licence renewal':'Licence renewal partner'};
+  const categories = ['Finance & accounting', 'Insurance', 'Dealer', 'Licence renewal'];
+  const paths = [
+    ['Finance & accounting','Financier'], ['Finance & accounting','Accountant'],
+    ['Insurance','Insurer'], ['Dealer','Dealer'], ['Licence renewal','Licence renewal partner'],
+  ];
+  const financeCards = '[role="dialog"] button[data-tone="finance"] strong';
+  async function assertFinanceChoices() {
+    await page.waitForFunction(selector=>document.querySelectorAll(selector).length===2,{},financeCards);
+    assert.deepEqual(await page.$$eval(financeCards,nodes=>nodes.map(n=>n.textContent)),['Financier','Accountant']);
+  }
   for (const width of [1440, 390]) {
     await page.setViewport({width,height:900,deviceScaleFactor:1});
     for (const scope of ['asset','register','group']) {
@@ -66,13 +78,22 @@ async function check(browser, url) {
       if (scope === 'register') await click('Share');
       await clickText('Inside Aim4price');
       await page.waitForFunction(()=>document.querySelector('[role="dialog"] h3')?.textContent==='Share inside Aim4price');
-      for (const [category,role] of Object.entries(categories)) {
+      for (const [category,role] of paths) {
         const actual = await page.$$eval('[role="dialog"] button[data-tone] strong',nodes=>nodes.map(n=>n.textContent));
-        assert.deepEqual(actual,Object.keys(categories));
+        assert.deepEqual(actual,categories);
+        const finance = category === 'Finance & accounting';
+        expectedAudience = role;
+        const directoryRequestsBefore = requests.filter(path=>path==='/api/partners').length;
         await clickText(category);
+        if (finance) {
+          await assertFinanceChoices();
+          assert.equal(requests.filter(path=>path==='/api/partners').length,directoryRequestsBefore);
+          await clickText(role);
+        }
         await page.waitForFunction(name=>document.querySelector('[aria-label="Available companies"]')?.textContent.includes(name),{},'Test '+role);
-        if (category === 'Finance & accounting') {
-          assert.ok(await page.evaluate(()=>document.body.innerText.includes('Test Financier')));
+        if (finance) {
+          const list = await page.$eval('[aria-label="Available companies"]',el=>el.textContent);
+          assert.ok(!list.includes(role==='Financier' ? 'Test Accountant' : 'Test Financier'));
         }
         await clickText('Select');
         await clickText('Continue with 1');
@@ -81,7 +102,7 @@ async function check(browser, url) {
         await page.waitForFunction(name=>document.querySelector('[role="dialog"]')?.textContent.includes(name+' · '),{},'Test '+role);
         const rect=await page.$eval('[role="dialog"]',e=>e.getBoundingClientRect().toJSON());
         assert.ok(rect.left>=-1 && rect.right<=width+1);
-        if(width===1440 && scope==='asset' && role==='Accountant') {
+        if(width===1440 && scope==='asset' && finance) {
           await clickText('Continue view only');
           await page.waitForSelector('dialog[open] input[type="checkbox"]');
           await page.click('dialog[open] input[type="checkbox"]');
@@ -95,13 +116,17 @@ async function check(browser, url) {
           await page.click('[aria-label="Close Asset link settings"]');
           await page.waitForSelector('[aria-label="Available companies"]');
           await page.click('[aria-label="Back to previous share step"]');
+          if (finance) {
+            await assertFinanceChoices();
+            await page.keyboard.press('Escape');
+          }
         }
         await page.waitForSelector('[role="dialog"] button[data-tone]');
       }
     }
   }
   assert.deepEqual(errors,[]);
-  console.log('PASS four internal categories across asset, group and register sharing at 1440px and 390px, recipient permissions and fixture delivery');
+  console.log('PASS internal sharing categories, both finance roles and Back navigation across asset, group and register sharing at 1440px and 390px, recipient permissions and fixture delivery');
   await page.close();
 }
 

@@ -1,5 +1,6 @@
 export const audiences = ['Owner', 'Dealer', 'Insurer', 'Financier', 'Accountant', 'Licence renewal partner'] as const;
 export type Audience = typeof audiences[number];
+export type FinanceAudience = Extract<Audience, 'Financier' | 'Accountant'>;
 export type PaperworkSection = 'accounting' | 'finance' | 'insurance' | 'license';
 
 export type PaperworkField = {

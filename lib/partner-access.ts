@@ -1,4 +1,4 @@
-import { accountAudience, businessAudienceBySubtype, type Audience } from './register-paperwork';
+import { accountAudience, businessAudienceBySubtype, type Audience, type FinanceAudience } from './register-paperwork';
 import { licenceShareMissingDetails } from './licence-share-readiness';
 import { internalDirectoryProfiles } from './register-share-recipient';
 import { ensureBusinessNetwork, listExternalBusinesses } from './business-network';
@@ -1222,6 +1222,7 @@ export async function listPartnerDirectory(input: {
   bounds?: PartnerMapBounds | null;
   includeExternal?: boolean;
   internalShare?: boolean;
+  financeAudience?: FinanceAudience | null;
 }): Promise<PartnerDirectoryEntry[]> {
   await ensurePartnerAccessTables();
   const db = getDb();
@@ -1238,11 +1239,19 @@ export async function listPartnerDirectory(input: {
     };
     if (!partnerType) return [];
     await ensureBusinessNetwork();
+    const financeAudience = partnerType === 'finance' ? input.financeAudience : null;
+    const audiences: Audience[] = financeAudience ? [financeAudience] : audiencesByCategory[partnerType];
     const subtypes = Object.keys(businessAudienceBySubtype).filter(subtype =>
-      audiencesByCategory[partnerType].includes(businessAudienceBySubtype[subtype]));
+      audiences.includes(businessAudienceBySubtype[subtype]));
     params.push(partnerType, subtypes);
     filters.push(
       "((account_type = $2 AND account_type IN ('finance','insurance','licensing')) OR (account_type IN ('dealer','business') AND account_subtype = ANY($3::text[])))");
+    if (financeAudience) {
+      // Legacy finance profiles distinguish accountants by subtype. Banks and other finance profiles are financiers.
+      filters.push(financeAudience === 'Accountant'
+        ? "(account_type <> 'finance' OR account_subtype = 'accountant')"
+        : "(account_type <> 'finance' OR account_subtype IS DISTINCT FROM 'accountant')");
+    }
   } else {
     filters.push("account_type = 'dealer'", "partner_directory_enabled = true", "partner_directory_status = 'approved'");
   }

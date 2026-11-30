@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import base from './ShareDestinationDialog.module.css';
 import styles from './InsideShareDialog.module.css';
 
-type Option = { id: string; title: string; description: string; icon: ReactNode; onSelect: () => void };
+type Option = { id: string; tone?: string; title: string; description: string; icon: ReactNode; onSelect: () => void };
 
 export default function InsideShareDialog({ titleId, subject, options, disabled = false, onClose }: {
   titleId: string;
@@ -27,7 +27,7 @@ export default function InsideShareDialog({ titleId, subject, options, disabled 
         </header>
         <div className={styles.grid}>
           {options.map(option => (
-            <button key={option.id} type="button" className={styles.card} data-tone={option.id} onClick={option.onSelect} disabled={disabled}>
+            <button key={option.id} type="button" className={styles.card} data-tone={option.tone ?? option.id} onClick={option.onSelect} disabled={disabled}>
               <span className={styles.icon} aria-hidden="true">{option.icon}</span>
               <span className={styles.copy}><strong>{option.title}</strong><small>{option.description}</small></span>
             </button>
