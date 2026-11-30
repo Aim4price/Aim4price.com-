@@ -8572,6 +8572,7 @@ export default function AssetRegisterClient({
     Boolean(pricingPreview) ||
     isQrModalOpen ||
     isSummaryModalOpen ||
+    Boolean(reportRequest) ||
     isRegisterShareModalOpen ||
     isExportModalOpen ||
     Boolean(projectionAsset) ||
@@ -16167,7 +16168,7 @@ export default function AssetRegisterClient({
                 data-tooltip={desktopAccess ? "Get a quick overview of your permitted assets." : "Get a quick overview of the assets in this register."}
                 data-tooltip-style="description"
                 aria-haspopup="dialog"
-                aria-expanded={isSummaryModalOpen}
+                aria-expanded={isSummaryModalOpen || reportRequest?.mode === 'summary'}
                 aria-controls="asset-register-summary-dialog"
               >
                 <svg className={styles.buttonIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -16201,6 +16202,8 @@ export default function AssetRegisterClient({
                 type="button"
                 className={`${styles.secondaryButton} ${styles.headerDownloadButton}`}
                 onClick={desktopAccess ? openExportModal : () => setReportRequest({mode:'download'})}
+                aria-haspopup="dialog"
+                aria-expanded={isExportModalOpen || reportRequest?.mode === 'download'}
                 data-tooltip="Download all or selected assets as Excel or PDF."
                 data-tooltip-style="description"
                 data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportAssets ? "true" : undefined} disabled={!assets.length || isLoading || isExporting || Boolean(desktopAccess && !desktopAccess.data.permissions.exportAssets)}
@@ -18208,7 +18211,7 @@ export default function AssetRegisterClient({
 
       {reportRequest && (reportRequest.audience ? <RegisterAudienceReport mode={reportRequest.mode}
         audience={reportRequest.audience} registerIds={isCombinedRegisterView?assetRegisters.filter(r=>r.id!==COMBINED_REGISTER_ID).map(r=>r.id):[activeRegister?.id || activeRegisterId].filter(Boolean)} filterDisposals={filterAccountingDisposals} ids={filteredAssets.map(asset=>asset.id)} onClose={()=>setReportRequest(null)}/> :
-        <AudiencePicker title="Who is this report for?" onClose={()=>setReportRequest(null)} onSelect={audience=>{
+        <AudiencePicker mode={reportRequest.mode} onClose={()=>setReportRequest(null)} onSelect={audience=>{
           if (audience === 'Owner') {setReportRequest(null);if (reportRequest.mode === 'summary') openSummaryModal(); else openExportModal();}
           else setReportRequest({...reportRequest,audience});
         }}/>)}

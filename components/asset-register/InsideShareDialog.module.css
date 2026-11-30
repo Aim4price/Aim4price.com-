@@ -3,6 +3,7 @@
 .header.header p { margin-top:.65rem; font-size:1rem; }
 .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.1rem; padding-top:1.6rem; min-height:0; overflow-y:auto; }
 .card { --tone:#178361; --border:color-mix(in srgb,var(--app-surface, #fff) 40%,var(--tone)); --tint:color-mix(in srgb,var(--app-surface, #fff) 87%,var(--tone)); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.75rem; min-width:0; min-height:9rem; padding:1.25rem; border:2px solid var(--border); border-radius:1rem; background:linear-gradient(135deg,var(--app-surface, #fff),var(--tint)); color:var(--app-text, #12352d); font-family:var(--font-body, 'Montserrat'),sans-serif; cursor:pointer; transition:box-shadow .15s,border-color .15s; }
+.card[data-tone=owner] { --tone:#245b47; }
 .card[data-tone=finance], .card[data-tone=link] { --tone:#c47b23; }
 .card[data-tone=outside], .card[data-tone=insurance] { --tone:#347bc4; }
 .card[data-tone=license_renewal] { --tone:#7950b5; }
@@ -40,7 +41,6 @@
 .card .copy strong,.card .copy small { display:block; margin:0; padding:0; }
 .pickerGrid { padding-top:0; }
 
-/* Only the destination chooser has three columns; partner choices keep their grid. */
 .destinationGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .destinationBody { padding-top: 1.6rem; min-height: 0; overflow-y: auto; }
 @media (max-width: 640px) {
