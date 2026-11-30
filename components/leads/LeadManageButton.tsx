@@ -29,7 +29,7 @@ export default function LeadManageButton({
   return (
     <button
       type="button"
-      className={`${assetStyles.optionsButton} ${assetStyles.controlTooltip} ${styles.leadControlTooltip} ${styles.leadManageButton} ${styles.leadQuickActionButton}`}
+      className={`${assetStyles.optionsButton} ${assetStyles.cardManageButton} ${assetStyles.controlTooltip} ${styles.leadControlTooltip} ${styles.leadManageButton} ${styles.leadQuickActionButton}`}
       onClick={onClick}
       aria-label={label}
       data-tooltip={label}
