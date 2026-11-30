@@ -41,6 +41,7 @@ export async function GET(request: NextRequest) {
     const partners = await listPartnerDirectory({
       currentUserId: session.user.id,
       partnerType,
+      internalShare: searchParams.get('scope') === 'internal',
       search,
       area: searchParams.get('area'),
       bounds,

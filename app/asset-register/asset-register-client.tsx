@@ -42,7 +42,7 @@ import {loadLeaflet} from '../../lib/asset-location-map';
 import AssetUsageTypeDialog, { needsNoUsageReading, USAGE_TYPE_OPTIONS, type UsageTypeChoice } from '../../components/AssetUsageTypeDialog';
 import AssetLocationEditor from '../../components/AssetLocationEditor';
 import ModalSelect, {type ModalSelectOption} from '../../components/AssetModalSelect';
-import InternalRegisterShare from '../../components/InternalRegisterShare';
+import InsideShareDialog from '../../components/asset-register/InsideShareDialog';
 import RegisterPaperworkDialog from '../../components/RegisterPaperworkDialog';
 import RegisterAudienceReport, {AudiencePicker} from '../../components/RegisterAudienceReport';
 import type { Audience, PaperworkSection } from '../../lib/register-paperwork';
@@ -334,6 +334,7 @@ function disposalAmountLabel(reason: DisposalDraft['reason']): string {
 }
 
 type PartnerDirectoryEntry = {
+  shareAudience?: Audience;
   serviceAreaNotice?: string;
   isExternalBusiness?: boolean;
   businessHeadings?: string[];
@@ -11504,7 +11505,7 @@ export default function AssetRegisterClient({
     setIsLoadingQuotePartners(true);
 
     try {
-      const params = new URLSearchParams({ type: option.partnerType });
+      const params = new URLSearchParams({ type: option.partnerType, scope: 'internal' });
       if (searchValue.trim()) params.set('search', searchValue.trim());
       if (areaValue.trim()) params.set('area', areaValue.trim());
       const effectiveBounds = bounds ?? quoteDirectoryBoundsRef.current;
@@ -11525,7 +11526,7 @@ export default function AssetRegisterClient({
 
       if (requestId !== quotePartnerRequestRef.current) return [];
 
-      const loadedPartners = data.partners;
+      const loadedPartners = data.partners.filter(partner => partner.shareAudience && !partner.isExternalBusiness);
       setQuotePartners((current) => {
         const preservedSelections = preserveSelections ? current.filter((partner) => selectedQuotePartnerIds.includes(partner.userId)) : [];
         const nextPartners = new Map(
@@ -11565,6 +11566,35 @@ export default function AssetRegisterClient({
     const filter = document.getElementById('partner-directory-area-filter');
     if (filter instanceof HTMLDetailsElement) filter.open = true;
     document.getElementById('partner-directory-area')?.focus();
+  }
+
+  function openInternalShareDirectory(leadType: AssetLeadType, scope: QuoteScope) {
+    const sharedAssets = scope === 'register' ? activeShareAssets : quoteAsset ? [quoteAsset] : [];
+    const firstAsset = sharedAssets[0];
+    if (!firstAsset) return;
+
+    resetAssetQuoteState(scope);
+    setIsRegisterShareModalOpen(false);
+    setQuoteAsset(firstAsset);
+    setSelectedDealerShareAssetIds(sharedAssets.map(asset => asset.id));
+    setSelectedQuoteLeadType(leadType);
+    setQuoteDirectoryStage('directory');
+    void loadQuotePartners(leadType, '', undefined, '', false);
+  }
+
+  function insideShareChoices(scope: QuoteScope) {
+    return ASSET_QUOTE_OPTIONS.map(({leadType, title}) => ({
+      id: leadType,
+      title,
+      description: {
+        finance: 'Accountant, financier or bank',
+        insurance: 'Insurer or broker',
+        replacement_quote: 'Share with a dealer',
+        license_renewal: 'Share with a licence renewal partner',
+      }[leadType],
+      icon: renderQuoteOptionIcon(leadType, styles.buttonIcon),
+      onSelect: () => openInternalShareDirectory(leadType, scope),
+    }));
   }
 
   function openQuotePartnerPicker(leadType: AssetLeadType) {
@@ -17976,10 +18006,8 @@ export default function AssetRegisterClient({
           onOutside={() => { directoryShareReturnRef.current = null; setExternalBusinessRecipient(null); setDirectoryShareAssetIds(null); setAssetShareDestination('outside'); }}
         />
       ) : isRegisterShareModalOpen && assetShareDestination === 'inside' ? (
-        <InternalRegisterShare assetIds={directoryInvitationAssetIds} onDismiss={backFromShareModal}
-          umbrellaId={isAssetGroupShare ? assetGroupShareTarget?.id : undefined}
-          reportAssets={assets.filter(asset=>directoryInvitationAssetIds.includes(asset.id))}
-          reportUmbrellaName={directoryReportGroup?.name}/>
+        <InsideShareDialog titleId="asset-register-share-title" subject={activeShareName}
+          options={insideShareChoices('register')} onClose={backFromShareModal}/>
       ) : isRegisterShareModalOpen && assetShareDestination === 'link'  ? (
         <BusinessListingInvite sendLink onDismiss={backFromShareModal}
           assetIds={directoryInvitationAssetIds}
@@ -19633,10 +19661,8 @@ export default function AssetRegisterClient({
           onOutside={() => { directoryShareReturnRef.current = null; setExternalBusinessRecipient(null); setDirectoryShareAssetIds(null); setAssetShareDestination('outside'); }}
         />
       ) : isQuoteModalOpen && !selectedQuoteOption && assetShareDestination === 'inside' ? (
-        <InternalRegisterShare assetIds={directoryInvitationAssetIds} onDismiss={backFromShareModal}
-          umbrellaId={isAssetGroupShare ? assetGroupShareTarget?.id : undefined}
-          reportAssets={assets.filter(asset=>directoryInvitationAssetIds.includes(asset.id))}
-          reportUmbrellaName={directoryReportGroup?.name}/>
+        <InsideShareDialog titleId="asset-quote-title" subject={quoteAsset?.title || 'Asset'}
+          options={insideShareChoices('asset')} onClose={backFromShareModal}/>
       ) : isQuoteModalOpen && !selectedQuoteOption && assetShareDestination === 'link'  ? (
         <BusinessListingInvite sendLink onDismiss={backFromShareModal}
           assetIds={directoryInvitationAssetIds}
@@ -19644,6 +19670,18 @@ export default function AssetRegisterClient({
           reportAssets={assets.filter(asset => directoryInvitationAssetIds.includes(asset.id)).map(asset => ({id: asset.id, title: asset.title}))}
           reportUmbrellaName={directoryReportGroup?.name} onChooseReport={openDirectoryReport}
         />
+      ) : isQuoteModalOpen && quoteLeadStep === 'message' && selectedQuotePartner?.shareAudience ? (
+        <BusinessListingInvite key={selectedQuotePartner.userId} sendLink
+          internalRecipient={{id: selectedQuotePartner.userId, name: quotePartnerName(selectedQuotePartner), audience: selectedQuotePartner.shareAudience}}
+          assetIds={directoryInvitationAssetIds} umbrellaId={directoryReportGroup?.id}
+          reportAssets={activeShareAssets} reportUmbrellaName={directoryReportGroup?.name}
+          onDismiss={closeQuoteLeadStep} onShared={() => {
+            if (selectedQuotePartners.length > 1) {
+              setSelectedQuotePartnerIds(ids => ids.filter(id => id !== selectedQuotePartner.userId));
+            } else {
+              closeAssetQuoteModal();
+            }
+          }}/>
       ) : isQuoteModalOpen ? (
         <div className={`${styles.modalOverlay} ${isExternalAssetShareView ? styles.assetEntryOverlay : ''}`} data-website-overlay>
           <div className={styles.modalBackdrop} data-website-overlay onClick={backFromShareModal} />

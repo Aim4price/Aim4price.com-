@@ -111,15 +111,27 @@ export function validateAnswers(section: PaperworkSection, input: unknown): Answ
   return result;
 }
 
+export const businessAudienceBySubtype: Record<string, Audience> = {
+  'accounting-services': 'Accountant',
+  'finance-services': 'Financier',
+  'insurance-services': 'Insurer',
+  'licensing-services': 'Licence renewal partner',
+  'machinery-dealer': 'Dealer',
+  'motor-dealer': 'Dealer',
+  auctioneer: 'Dealer',
+  'auction-house': 'Dealer',
+  'maintenance-services': 'Dealer',
+  'equipment-middleman': 'Dealer',
+  contributor: 'Dealer',
+};
+
 export function accountAudience(type:string,subtype:string): Audience | null {
   if (type === 'owner') return 'Owner';
   if (type === 'licensing') return 'Licence renewal partner';
   if (type === 'insurance') return 'Insurer';
   if (type === 'finance') return subtype === 'accountant' ? 'Accountant' : 'Financier';
   if (type === 'dealer' || type === 'business') {
-    const roles:Record<string,Audience> = {'accounting-services':'Accountant','finance-services':'Financier','insurance-services':'Insurer','licensing-services':'Licence renewal partner',
-      'machinery-dealer':'Dealer','motor-dealer':'Dealer','auctioneer':'Dealer','auction-house':'Dealer','maintenance-services':'Dealer','equipment-middleman':'Dealer','contributor':'Dealer'};
-    return roles[subtype] ?? null;
+    return businessAudienceBySubtype[subtype] ?? null;
   }
   return null;
 }

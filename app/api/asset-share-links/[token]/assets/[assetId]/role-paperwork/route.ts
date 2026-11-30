@@ -34,7 +34,8 @@ async function handle(request:NextRequest,{params}:Context) {
     if(!keys.length)return new Response(null,{status:403});
     if(request.method==='GET'){
       const value=await readPaperwork(owner,params.assetId,section);
-      const answers=Object.fromEntries(Object.entries(value.answers).filter(([key])=>(keys.includes(key) || (action==='books' && key==='treatment')) && !(value.answers.sharedFacility==='Yes' && key==='financeCurrentOutstandingExVat') && !(value.answers.listing==='Under a group' && key==='insuredValueExVat')));
+      const readOnlyKeys = section === 'license' && action === 'renew' ? ['licenseStatus', 'licenseRenewalDate'] : [];
+      const answers=Object.fromEntries(Object.entries(value.answers).filter(([key])=>(keys.includes(key) || readOnlyKeys.includes(key) || (action==='books' && key==='treatment')) && !(value.answers.sharedFacility==='Yes' && key==='financeCurrentOutstandingExVat') && !(value.answers.listing==='Under a group' && key==='insuredValueExVat')));
       return NextResponse.json({...value,answers},{headers:{'Cache-Control':'private, no-store'}});
     }
     const body=await request.json();
