@@ -188,7 +188,7 @@ async function main(){
       assert.equal(page.url(), inboxUrl);
       await detailTab.close();
       await page.goto(detailUrl, {waitUntil:'networkidle0'});
-      await page.waitForSelector('[class*="expandedLeadHeader"]');
+      await page.waitForSelector('[data-shared-register-card]');
       const extraActions = await page.$$eval('main a, main button', controls => controls
         .map(control => control.textContent.trim())
         .filter(label => label === 'Back to Shared Assets' || label === 'Remove'));
@@ -200,12 +200,12 @@ async function main(){
       assert.equal(await page.$eval('[id^="lead-details-"]',panel=>panel.hidden),false);
       await page.evaluate(()=>document.fonts.ready);
       const result=await page.evaluate(()=>{
-        const card=document.querySelector('[class*="leadAssetCard"]');
+        const card=document.querySelector('[data-shared-register-card]');
         const outer=card.closest('article').getBoundingClientRect();
         const bounds=card.getBoundingClientRect();
-        const targets=[card.querySelector('[class*="expandedLeadHeader"]'),...card.querySelectorAll('[class*="leadValueBlock"], [class*="leadAssetHeaderActions"] > button, [class*="assetDetailRow"]')];
+        const targets=[card.querySelector('[class*="assetHeader"]:first-child'),...card.querySelectorAll('[class*="leadValueBlock"], [class*="registerActions"] > button, [class*="assetDetailRow"]')];
         const clipped=targets.filter(el=>{const r=el.getBoundingClientRect();return r.left<bounds.left-2||r.right>bounds.right+2||el.scrollWidth>el.clientWidth+2||el.scrollHeight>el.clientHeight+2;}).map(el=>el.textContent.trim());
-        const buttons=[...card.querySelectorAll('[class*="leadAssetHeaderActions"] > button')];
+        const buttons=[...card.querySelectorAll('[class*="registerActions"] > button')];
         const rects=buttons.map(el=>el.getBoundingClientRect());
         const overlaps=rects.some((r,i)=>rects.slice(i+1).some(s=>r.left<s.right&&r.right>s.left&&r.top<s.bottom&&r.bottom>s.top));
         card.scrollIntoView({block:'start'});
@@ -218,12 +218,19 @@ async function main(){
       assert.deepEqual(result.actions,['Share','Hide details','Manage'],'Share, Hide details and Manage must all fit');
       await clickText('Hide details');
       await page.waitForFunction(()=>document.querySelector('[aria-controls^="lead-details-"]')?.getAttribute('aria-expanded')==='false');
-      await page.click('[class*="leadAssetCard"] [aria-label="Manage lead"]');
+      await page.click('[data-shared-register-card] [aria-label="Manage lead"]');
       await page.waitForSelector('[data-manage-action="sendNote"]');
       await page.click('[data-manage-action="sendNote"]');
       await page.waitForSelector('#lead-note-title');
       assert.equal(await page.$eval('#lead-note-title',node=>node.textContent.trim()),'Send note');
       await page.keyboard.press('Escape');
+      await page.goto(inboxUrl.replace('view=leads','view=lead-group'), {waitUntil:'networkidle0'});
+      await page.waitForSelector('[data-shared-register-card]');
+      assert.equal(await page.$eval('[data-shared-register-card]', cards=>cards.length),9);
+      assert.equal(await page.$eval('[data-shared-register-card] a[target="_blank"]',links=>links.filter(a=>a.textContent.trim()==='Open').length),0);
+      await page.$eval('[aria-controls="lead-details-member-4"]',button=>button.click());
+      assert.equal(await page.$eval('#lead-details-member-4',panel=>panel.hidden),false);
+      assert.equal(await page.$eval('#lead-details-member-0',panel=>panel.hidden),true);
       console.log(`PASS dealer details toggle and Manage Send note at ${width}px`);
     }
     assert.deepEqual(errors,[],'Browser runtime errors');
