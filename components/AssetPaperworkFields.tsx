@@ -5,6 +5,9 @@ import actionStyles from './leads/ManageActionGrid.module.css';
 import { createPortal } from './WebsitePortal';
 import ui from './AssetPaperworkFields.module.css';
 import DateInput from './DateInput';
+import { RegisterPaperworkField, usePaperworkRecord } from './RegisterPaperworkRecord';
+import { bookFields, paperworkFields, visibleQuestion, type PaperworkSection } from '../lib/register-paperwork';
+import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
 import styles from '../app/asset-register/page.module.css';
 export type AssetStatusChoice = 'yes'|'no'|'unknown'|'not_applicable'|'expired'|'deregistered';
@@ -66,12 +69,12 @@ const FINANCE_TYPE_OPTIONS: Array<{ value: string; label: string; description: s
   { value: 'unknown', label: 'Unknown', description: 'Confirm the finance type later.' },
 ];
 
-type Section = 'finance' | 'insurance' | 'license';
+type Section = Exclude<PaperworkSection, 'accounting'>;
 const PAPERWORK_LABELS: Record<Section, string> = { finance: 'Finance', insurance: 'Insurance', license: 'Licence' };
 
 type Props = {
   assetStatusDraft: AssetStatusDraft;
-  assetStatusEditView: Section | 'hub';
+  assetStatusEditView: PaperworkSection | 'hub';
   assetLicenseApplicable: boolean;
   openAssetStatusEditView: (section: Section) => void;
   updateAssetStatusDraftField: <K extends keyof AssetStatusDraft>(key: K, value: AssetStatusDraft[K]) => void;
@@ -85,9 +88,16 @@ type Props = {
   isSavingAssetStatus: boolean;
   assetStatusError: string;
   summaries: Record<Section, string>;
-  documentControls?: Partial<Record<Section, ReactNode>>;
+  documentControls?: Partial<Record<PaperworkSection, ReactNode>>;
   bulkFinanceControl?: ReactNode;
-  ownerQuestions?: (section: Section | 'accounting') => void;
+  ownerPaperwork?: {
+    assetId: string;
+    openAccounting: () => void;
+    returnToPaperwork: () => void;
+    onSaved: (item: RegisterAsset) => void;
+    setSaving: (busy: boolean) => void;
+    assetSavePending: boolean;
+  };
   showReturnAction?: boolean;
   onReturn?: () => void;
   footerHost?: HTMLElement | null;
@@ -115,14 +125,14 @@ export default function AssetPaperworkFields(props: Props) {
                   <span><strong>{PAPERWORK_LABELS[section]}</strong><small>{summaries[section]}</small></span>
                 </button>
               ))}
-            {props.ownerQuestions && <button type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={() => props.ownerQuestions?.('accounting')}>
+            {props.ownerPaperwork && <button type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={props.ownerPaperwork.openAccounting}>
               <AssetActionIcon action="addDocuments" className={styles.buttonIcon} />
               <span><strong>Accounting</strong><small>Classification and book figures</small></span>
             </button>}
           </div>
         </div>
       ) : (assetStatusEditView !== 'license' || assetLicenseApplicable) && (
-        <PaperworkEditor key={assetStatusEditView} {...props} section={assetStatusEditView} />
+        <PaperworkEditor key={`${props.ownerPaperwork?.assetId ?? ''}/${assetStatusEditView}`} {...props} section={assetStatusEditView} />
       )}
     </section>
   );
@@ -136,12 +146,15 @@ function PaperworkEditor({
   section, assetStatusDraft: draft, updateAssetStatusDraftField: update, setAssetFinanceStatus,
   setAssetFinanceType, setAssetInsuranceStatus, setAssetLicenseStatus, formatRegisterValueInput,
   handleInsuredValueChange, documentControls, bulkFinanceControl, isSavingAssetStatus, footerHost,
-  finishAssetStatusSection, onReturn, showReturnAction, ownerQuestions,
-}: Props & { section: Section }) {
-  const [pageIndex, setPageIndex] = useState(0);
+  finishAssetStatusSection, onReturn, showReturnAction, ownerPaperwork: ownerContext,
+}: Props & { section: PaperworkSection }) {
+  const endpoint = ownerContext && `/api/asset-register/${encodeURIComponent(ownerContext.assetId)}/paperwork?section=${section}`;
+  const record = usePaperworkRecord(endpoint, section);
+  const ownerPaperwork = record.accessDenied && section !== 'accounting' ? undefined : ownerContext;
+  const [pageTitle, setPageTitle] = useState('');
   const [includeTerms, setIncludeTerms] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, [pageIndex]);
+  useEffect(() => { heading.current?.focus(); }, [pageTitle]);
 
   function field(key: TextFieldKey, label: string, { kind, placeholder = 'Optional' }: FieldOptions = {}) {
     const numeric = kind === 'percent' || kind === 'months';
@@ -171,6 +184,22 @@ function PaperworkEditor({
   }
 
   const pages: PaperworkPage[] = [];
+  const definitions = [...paperworkFields[section].flat(), ...(section === 'accounting' ? bookFields : [])];
+  function questionFields(...keys: string[]) {
+    if (!ownerPaperwork) return [];
+    return keys.flatMap(key => {
+      const field = definitions.find(field => field.key === key);
+      if (!field || !visibleQuestion(field, record.answers)) return [];
+      return <RegisterPaperworkField key={key} field={field} value={record.answers[key] ?? ''}
+        onChange={value => record.change(key, value)} />;
+    });
+  }
+
+  function questions(title: string, ...keys: string[]) {
+    const fields = questionFields(...keys);
+    if (fields.length) pages.push({ title, fields });
+  }
+
   let showNotes = false;
   if (section === 'finance') {
     pages.push({
@@ -190,7 +219,8 @@ function PaperworkEditor({
           <AssetChoiceCards confirmLabel="Save status" className={ui.field} label="Finance type" value={draft.financeType}
             options={FINANCE_TYPE_OPTIONS} onChange={setAssetFinanceType} placeholder="Select finance type" />
           {field('financierName', 'Financier', { placeholder: 'Bank or finance house' })}
-          {draft.financeStatus === 'yes' && field('financeCurrentOutstandingExVat', 'Outstanding balance excluding VAT', { kind: 'amount' })}
+          {!ownerPaperwork && draft.financeStatus === 'yes' && field('financeCurrentOutstandingExVat', 'Outstanding balance excluding VAT', { kind: 'amount' })}
+          {ownerPaperwork && field('financeReferenceNumber', 'Agreement / reference number')}
           {bulkFinanceControl}
           <label className={ui.advanced}>
             <input type="checkbox" checked={includeTerms} onChange={event => setIncludeTerms(event.target.checked)} />
@@ -212,11 +242,21 @@ function PaperworkEditor({
             {field('financeTermMonths', 'Finance term months', { kind: 'months' })}
             {field('financeBalloonPaymentExVat', 'Balloon / residual amount excluding VAT', { kind: 'amount' })}
             {date('financeSettlementDate', 'Settlement / expiry date')}
-            {field('financeReferenceNumber', 'Agreement / reference number')}
+            {!ownerPaperwork && field('financeReferenceNumber', 'Agreement / reference number')}
           </>,
         });
       }
     }
+    questions('Acquisition and security', 'acquired', 'pledged', 'facility');
+    if (ownerPaperwork) pages.push({
+      title: 'Balance and agreement dates',
+      fields: <>
+        {draft.financeStatus === 'yes' && field('financeCurrentOutstandingExVat', 'Outstanding balance excluding VAT', { kind: 'amount' })}
+        {questionFields('balanceDate', 'agreementEnd')}
+      </>,
+    });
+    questions('Settlement quote', 'quote', 'quoteExpiry');
+    questions('Settlement and release', 'settled', 'released');
   } else if (section === 'insurance') {
     showNotes = draft.insuranceStatus === 'yes';
     pages.push({
@@ -237,7 +277,11 @@ function PaperworkEditor({
         {date('insuranceRenewalDate', 'Renewal / expiry date')}
       </>,
     });
-  } else {
+    questions('Policy listing', 'listing', 'section');
+    questions('Group cover', 'group', 'assetGroupAmount', 'groupLimit');
+    questions('Cover details', 'cover', 'requested', 'excess');
+    questions('Valuation and VAT', 'basis', 'vatBasis');
+  } else if (section === 'license') {
     showNotes = !['unknown','not_applicable'].includes(draft.licenseStatus);
     pages.push({
       title: 'Licence',
@@ -246,52 +290,94 @@ function PaperworkEditor({
           options={QUICK_LICENSE_STATUS_OPTIONS} onChange={setAssetLicenseStatus} />
         {showNotes && <>
           {field('licenseRegistrationNumber', 'Registration number', { kind: 'registration', placeholder: 'Example: CAW 124120' })}
-          {date('licenseRenewalDate', 'Renewal / expiry date')}
+          {ownerPaperwork
+            ? <label className={`${styles.field} ${ui.field}`}><span>Renewal / expiry date</span>
+                <DateInput value={record.answers.licenseRenewalDate ?? ''} onValueChange={value => record.change('licenseRenewalDate', value)} />
+              </label>
+            : date('licenseRenewalDate', 'Renewal / expiry date')}
         </>}
       </>,
     });
+    questions('Licence type and renewal', 'type', 'submitted', 'submissionDate');
+  } else {
+    questions('Accounting · Acquisition', 'acquisitionDate', 'acquisitionCost', 'supplier');
+    questions('Classification', 'reference', 'assetClass', 'treatment');
+    questions('VAT and asset use', 'vatBasis', 'inUse', 'depreciates');
+    questions('Depreciation dates', 'available', 'start', 'fullyDepreciated');
+    questions('Depreciation details', 'method', 'life', 'residual');
+    questions('Book figures', 'bookDate', 'carrying', 'accumulated');
+    questions('Disposal', 'disposalDate', 'proceeds', 'disposalReference');
+    pages.push({
+      title: 'Accounting notes and documents',
+      fields: <>{questionFields('note')}{documentControls?.accounting}</>,
+    });
   }
 
-  if (showNotes) {
+  if (section !== 'accounting' && (showNotes || (ownerPaperwork && documentControls?.[section]))) {
     const noteKey = `${section}Note` as const;
     const label = PAPERWORK_LABELS[section];
+    const renewalNote = section === 'license' && ownerPaperwork ? questionFields('renewalNote') : null;
     pages.push({
-      title: documentControls?.[section] ? `${label} notes and documents` : `${label} notes`,
+      title: !showNotes && !renewalNote ? `${label} documents` : documentControls?.[section] ? `${label} notes and documents` : `${label} notes`,
       fields: <>
-        <label className={`${styles.field} ${ui.field} ${ui.wide}`}>
+        {renewalNote}
+        {showNotes && <label className={`${styles.field} ${ui.field} ${ui.wide}`}>
           <span>{label} note <small>(optional)</small></span>
           <textarea rows={3} value={draft[noteKey]} onChange={event => update(noteKey, event.target.value)} placeholder="Optional" />
-        </label>
+        </label>}
         {documentControls?.[section]}
       </>,
     });
   }
 
-  const current = Math.min(pageIndex, pages.length - 1);
+  const current = Math.max(0, pages.findIndex(page => page.title === pageTitle));
   const page = pages[current];
-  const finish = () => void finishAssetStatusSection(section);
+  const loading = Boolean(ownerPaperwork && !record.loaded);
+  const busy = isSavingAssetStatus || Boolean(ownerPaperwork?.assetSavePending && record.dirty);
+  const lastPage = current === pages.length - 1;
+  const finish = () => section === 'accounting' ? ownerContext?.returnToPaperwork() : finishAssetStatusSection(section);
+  const returnToPaperwork = onReturn ?? ownerPaperwork?.returnToPaperwork ?? finish;
+
+  async function navigate(destination: () => void | Promise<void>) {
+    if (busy) return;
+    if (heading.current?.parentElement?.querySelector<HTMLInputElement>('input:invalid')?.reportValidity() === false) return;
+    if (record.dirty && ownerPaperwork) {
+      ownerPaperwork.setSaving(true);
+      try {
+        const item = await record.save();
+        if (item) ownerPaperwork.onSaved(item);
+      } catch (error) {
+        record.setError(error instanceof Error ? error.message : 'Could not save paperwork. Try again.');
+        return;
+      } finally {
+        ownerPaperwork.setSaving(false);
+      }
+    }
+    await destination();
+  }
+
   const navigation = (
     <div className={styles.assetUpdateFooterActions}>
       {current > 0 ? (
-        <button type="button" className={styles.secondaryButton} disabled={isSavingAssetStatus} onClick={() => setPageIndex(current - 1)}>Back</button>
+        <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => navigate(() => setPageTitle(pages[current - 1].title))}>Back</button>
       ) : (showReturnAction || onReturn) && (
-        <button type="button" className={styles.secondaryButton} disabled={isSavingAssetStatus} onClick={onReturn ?? finish}>Back to paperwork</button>
+        <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => navigate(returnToPaperwork)}>Back to paperwork</button>
       )}
-      {current < pages.length - 1 ? (
-        <button type="button" className={styles.primaryButton} disabled={isSavingAssetStatus} onClick={() => setPageIndex(current + 1)}>Next</button>
-      ) : (
-        <button type="button" className={styles.primaryButton} disabled={isSavingAssetStatus} onClick={finish}>{isSavingAssetStatus ? 'Saving…' : 'Done'}</button>
-      )}
+      <button type="button" className={styles.primaryButton} disabled={busy || loading || (lastPage && ownerPaperwork?.assetSavePending)}
+        onClick={() => navigate(lastPage ? finish : () => setPageTitle(pages[current + 1].title))}>
+        {isSavingAssetStatus ? 'Saving…' : lastPage ? 'Done' : 'Next'}
+      </button>
     </div>
   );
   return (
     <>
       <div className={ui.editor}>
-        <h4 ref={heading} tabIndex={-1} className={ui.heading}>{page.title}</h4>
-        <fieldset className={ui.fields} disabled={isSavingAssetStatus} aria-label={page.title}>{page.fields}</fieldset>
-        {ownerQuestions && current === 0 && <button type="button" className={styles.secondaryButton} onClick={() => ownerQuestions(section)}>
-          {section === 'insurance' ? 'Listing and cover details' : section === 'finance' ? 'Acquisition, security and dates' : 'Licence type and renewal'}
-        </button>}
+        <h4 ref={heading} tabIndex={-1} className={ui.heading}>{page?.title}</h4>
+        {ownerPaperwork && record.error && <p role="alert" className={styles.assetStatusError}>{record.error}</p>}
+        {loading ? record.error
+          ? <button type="button" className={styles.secondaryButton} onClick={record.retry}>Retry</button>
+          : <p role="status">Loading paperwork…</p>
+          : <fieldset className={ui.fields} disabled={isSavingAssetStatus} aria-label={page?.title}>{page?.fields}</fieldset>}
       </div>
       {footerHost ? createPortal(navigation, footerHost) : navigation}
     </>

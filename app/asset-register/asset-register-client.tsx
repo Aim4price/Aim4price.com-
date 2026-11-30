@@ -43,7 +43,6 @@ import AssetUsageTypeDialog, { needsNoUsageReading, USAGE_TYPE_OPTIONS, type Usa
 import AssetLocationEditor from '../../components/AssetLocationEditor';
 import ModalSelect, {type ModalSelectOption} from '../../components/AssetModalSelect';
 import InsideShareDialog from '../../components/asset-register/InsideShareDialog';
-import RegisterPaperworkDialog from '../../components/RegisterPaperworkDialog';
 import RegisterAudienceReport, {AudiencePicker} from '../../components/RegisterAudienceReport';
 import type { Audience, PaperworkSection } from '../../lib/register-paperwork';
 import AssetPaperworkFields, {type AssetStatusDraft} from '../../components/AssetPaperworkFields';
@@ -438,7 +437,7 @@ type PropertyInterest = 'owned_occupied' | 'owned_let' | 'leased_occupied' | 'te
 type StockValuationBasis = 'purchase_cost' | 'replacement_cost' | 'selling_price' | 'market_value' | 'other' | 'unknown';
 type StockMovement = 'one_location' | 'multiple_locations' | 'regular_transit' | 'seasonal_locations' | 'unknown';
 type AssetStatusSection = 'finance' | 'insurance' | 'license';
-type AssetStatusEditView = 'hub' | AssetStatusSection;
+type AssetStatusEditView = 'hub' | PaperworkSection;
 type AssetStatusQuickOrigin = 'detail-card' | null;
 type ManualAssetStep = 1 | 2 | 3 | 4;
 type AssetDetailEditTarget = 'serial' | 'year' | 'usage' | 'condition' | 'replacement' | 'notes';
@@ -6402,7 +6401,6 @@ export default function AssetRegisterClient({
   const [assetDetailFocusTarget, setAssetDetailFocusTarget] = useState<AssetDetailEditTarget | null>(null);
   const [assetStatusEditView, setAssetStatusEditView] = useState<AssetStatusEditView>('hub');
   const [reportRequest,setReportRequest] = useState<{mode:'summary'|'download';audience?:Audience} | null>(null);
-  const [ownerPaperwork, setOwnerPaperwork] = useState<PaperworkSection | null>(null);
   const [paperworkFooter, setPaperworkFooter] = useState<HTMLDivElement | null>(null);
   const [assetStatusQuickOrigin, setAssetStatusQuickOrigin] = useState<AssetStatusQuickOrigin>(null);
   const [assetStatusAdvancedOpen, setAssetStatusAdvancedOpen] = useState(false);
@@ -8905,7 +8903,7 @@ export default function AssetRegisterClient({
     return () => {
       document.removeEventListener('keydown', handleEscape);
     };
-  }, [partsOpen, assetShareDestination, selectedQuoteOption, isExporting, isSendingQuoteLead, assetUpdateMenuEnabled, showAssetUpdateMenu, manualAssetStep, assetAutosaveState, activeAsset, anyModalOpen, assetRegisterMoveAsset, isCreatingUmbrellaFromMove, isCreatingRegisterFromMove, deleteCandidateAsset, disposalCandidateAsset, acquisitionDetailsAsset, isSavingAcquisitionDetails, isAcquisitionChoiceOpen, isAddAssetDestinationModalOpen, isAddChoiceModalOpen, isAssetGroupModalOpen, isAssetFilterOpen, isChangeRegisterModalOpen, isAssetModalOpen, isAssetReportModalOpen, isExportModalOpen, isPricingModalOpen, saleabilityAsset, pricingPreview, isQrModalOpen, isRegisterShareModalOpen, isSummaryModalOpen, marketplaceAsset, ownerAssetCommandPanel, documentUploadAsset, assetDocumentListId, projectionAsset, isQuoteModalOpen, isQuoteTrackingSettingsOpen, quoteLeadStep, isAssetSettingsModalOpen, pendingUsageOverride, isManualConversionConfirmOpen, isSavingAssetSettings, replacementPriceRevaluePrompt, photoViewer]);
+  }, [partsOpen, assetShareDestination, selectedQuoteOption, isExporting, isSendingQuoteLead, assetUpdateMenuEnabled, showAssetUpdateMenu, manualAssetStep, assetAutosaveState, activeAsset, anyModalOpen, assetRegisterMoveAsset, isCreatingUmbrellaFromMove, isCreatingRegisterFromMove, deleteCandidateAsset, disposalCandidateAsset, acquisitionDetailsAsset, isSavingAcquisitionDetails, isAcquisitionChoiceOpen, isAddAssetDestinationModalOpen, isAddChoiceModalOpen, isAssetGroupModalOpen, isAssetFilterOpen, isChangeRegisterModalOpen, isAssetModalOpen, isSavingAssetStatus, isAssetReportModalOpen, isExportModalOpen, isPricingModalOpen, saleabilityAsset, pricingPreview, isQrModalOpen, isRegisterShareModalOpen, isSummaryModalOpen, marketplaceAsset, ownerAssetCommandPanel, documentUploadAsset, assetDocumentListId, projectionAsset, isQuoteModalOpen, isQuoteTrackingSettingsOpen, quoteLeadStep, isAssetSettingsModalOpen, pendingUsageOverride, isManualConversionConfirmOpen, isSavingAssetSettings, replacementPriceRevaluePrompt, photoViewer]);
 
   useEffect(() => {
     if (!isAssetSettingsModalOpen || assetSettingsView !== 'locationMap' || !assetSettingsMapElementRef.current) {
@@ -9767,7 +9765,6 @@ export default function AssetRegisterClient({
   }, [assetGroupMemberships, assets, individualView, isShowingAllAssets, numericPageSize, standalonePaginationEntries]);
 
   function resetEditor() {
-    setOwnerPaperwork(null);
     setEditorPhotoUrl(null);
     setAssetDetailsPage('identity');
     if (assetAutosaveTimerRef.current) {
@@ -9980,7 +9977,7 @@ export default function AssetRegisterClient({
   }
 
   function navigateBackFromAssetForm() {
-    if (assetAutosaveState === 'pending' || assetAutosaveState === 'saving') return;
+    if (isSavingAssetStatus || assetAutosaveState === 'pending' || assetAutosaveState === 'saving') return;
     if (licenceReviewAssetIds) { closeAssetModal(); return; }
     if (assetUpdateMenuEnabled && !showAssetUpdateMenu) {
       returnToAssetUpdateMenu();
@@ -10826,7 +10823,7 @@ export default function AssetRegisterClient({
     }));
   }
 
-  function openAssetStatusEditView(section: AssetStatusSection) {
+  function openAssetStatusEditView(section: PaperworkSection) {
     if (section === 'license' && !assetKindSupportsLicensing(assetFormKind)) return;
     if (section === 'finance' && editingAsset) void loadFinanceAcquisitionDetails(editingAsset);
     setAssetStatusEditView(section);
@@ -18275,18 +18272,6 @@ export default function AssetRegisterClient({
           if (audience === 'Owner') {setReportRequest(null);if (reportRequest.mode === 'summary') openSummaryModal(); else openExportModal();}
           else setReportRequest({...reportRequest,audience});
         }}/>)}
-      {ownerPaperwork && editingAsset && isAssetModalOpen && !desktopAccess && <RegisterPaperworkDialog
-        key={editingAsset.id+ownerPaperwork} section={ownerPaperwork} asset={editingAsset}
-        onClose={() => setOwnerPaperwork(null)}
-        onSaved={item => {
-          if(item){const next={...editingAsset,...item};syncSettingsUpdatedAsset(next);const draft=buildDraftFromAsset(next);const status=buildAssetStatusDraftFromAsset(next);
-            assetAutosaveBaselineRef.current=buildAssetAutosaveSignature(draft,status);setAssetDraft(draft);setAssetStatusDraft(status);}
-          setOwnerPaperwork(null);setNotice({tone:'success',message:'Paperwork saved.'});
-        }}
-        documents={<label className={styles.filePickerButton}>Add accounting documents
-          <input type="file" multiple className={styles.fileInput} onChange={event => handleDocumentFilesSelected(event,'accounting')} disabled={isUploadingDocuments || manualDraftDocumentCount >= MAX_DOCUMENTS} />
-        </label>}
-      />}
       {assetFlow.feedback}
       {isAddAssetDestinationModalOpen ? (
         <AddAssetRegisterPicker
@@ -18453,7 +18438,7 @@ export default function AssetRegisterClient({
                 className={`${accountStyles.modalCloseButton} ${accountStyles.passwordModalCloseButton}`}
                 onClick={navigateBackFromAssetForm}
                 aria-label={assetUpdateMenuEnabled ? showAssetUpdateMenu ? 'Close update asset menu' : 'Back to update asset menu' : 'Close asset form'}
-                disabled={isAssetAutosaveBusy}
+                disabled={isAssetAutosaveBusy || isSavingAssetStatus}
                 data-modal-close="true"
               >
                 <span aria-hidden="true">×</span>
@@ -18477,7 +18462,7 @@ export default function AssetRegisterClient({
               </div>
             ) : (
             <div className={`${styles.modalScrollBody} ${styles.manualStepScrollBody} ${useCompactAssetDialog ? updateStyles.pagedBody : ''} ${manualAssetStep === 1 ? styles.manualStepScrollBodyNoScroll : ''}`}>
-              {manualAssetStep > 1 && !assetUpdateMenuEnabled && !isPagedAssetDetails && !editorPhotoUrl ? (
+              {manualAssetStep > 1 && !assetUpdateMenuEnabled && !isPagedAssetForm && !editorPhotoUrl ? (
                 <nav className={styles.assetFormSectionTabs} aria-label="Asset form sections">
                   {ASSET_FORM_SECTION_TABS.map((section, index) => {
                     const isActive = manualAssetStep === section.step;
@@ -19050,7 +19035,22 @@ export default function AssetRegisterClient({
 
                 {manualAssetStep === 3 ? (
                   <AssetPaperworkFields
-                    ownerQuestions={editingAsset && !desktopAccess && !isAssetAutosaveBusy && assetAutosaveState!=='error' ? setOwnerPaperwork : undefined}
+                    ownerPaperwork={editingAsset && !desktopAccess ? {
+                      assetId: editingAsset.id,
+                      openAccounting: () => openAssetStatusEditView('accounting'),
+                      returnToPaperwork: () => setAssetStatusEditView('hub'),
+                      assetSavePending: isAssetAutosaveBusy || assetAutosaveState === 'error',
+                      setSaving: setIsSavingAssetStatus,
+                      onSaved: item => {
+                        const next = { ...editingAsset, ...item };
+                        const draft = buildDraftFromAsset(next);
+                        const status = buildAssetStatusDraftFromAsset(next);
+                        syncSettingsUpdatedAsset(next);
+                        assetAutosaveBaselineRef.current = buildAssetAutosaveSignature(draft, status);
+                        setAssetDraft(draft);
+                        setAssetStatusDraft(status);
+                      },
+                    } : undefined}
                     footerHost={paperworkFooter}
                     showReturnAction={Boolean(editingAsset) && assetStatusQuickOrigin !== 'detail-card'}
                     assetStatusDraft={assetStatusDraft}
@@ -19068,7 +19068,11 @@ export default function AssetRegisterClient({
                     isSavingAssetStatus={isSavingAssetStatus}
                     assetStatusError={assetStatusError}
                     summaries={{finance:financeStatusSummary(assetStatusDraft),insurance:insuranceStatusSummary(assetStatusDraft),license:licenseStatusSummary(assetStatusDraft)}}
-                    documentControls={{finance: (<div className={`${styles.assetStatusDocumentUpload} ${styles.assetStatusWideField}`}>
+                    documentControls={{accounting: <label className={`${styles.secondaryButton} ${styles.filePickerButton} ${styles.assetStatusDocumentPicker}`}>
+                      <DocumentIcon className={styles.buttonIcon} />Add accounting documents
+                      <input type="file" multiple className={styles.fileInput} onChange={event => handleDocumentFilesSelected(event, 'accounting')}
+                        disabled={isUploadingDocuments || manualDraftDocumentCount >= MAX_DOCUMENTS} />
+                    </label>, finance: (<div className={`${styles.assetStatusDocumentUpload} ${styles.assetStatusWideField}`}>
                                 <div className={styles.assetStatusDocumentUploadCopy}>
                                   <strong>Finance documents</strong>
                                   <small>Agreements, statements or settlement letters</small>
