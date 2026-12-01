@@ -50,8 +50,6 @@
 .permission input { width:20px; height:20px; flex-shrink:0; accent-color:var(--app-accent,#176b4d); }
 .permission strong { display:block; font-size:15px; line-height:1.4; }
 .permission small { display:block; font-size:13px; line-height:1.5; margin-top:6px; color:var(--app-muted,#657b72); }
-.primary { min-height:44px; margin-left:auto; padding:12px 22px; border:0; border-radius:10px; font:inherit; font-size:var(--share-text-size,14px); font-weight:750; background:var(--app-accent,#176b4d); color:white; cursor:pointer; }
-.primary:disabled { opacity:.5; cursor:not-allowed; }
 .form fieldset { margin:0; padding:0; border:0; display:grid; gap:16px; min-width:0; }
 @media(max-width:560px) { :global(body:not(:has([data-website-canvas]))) .permissions { grid-template-columns:1fr; } }
 .history { margin-bottom:20px; font-size:13px; }
@@ -64,10 +62,36 @@
 
 .inviteDialog { width:min(1100px,calc(100% - 32px)); scrollbar-width:none; }
 .inviteDialog::-webkit-scrollbar { display:none; }
-.form { margin-top:var(--share-section-gap,22px); }
-.form fieldset > div:first-child { margin:0 0 6px; padding:22px; }
-.form fieldset > div:first-child p:first-child { margin-top:0; }
-.form fieldset > div:first-child label { margin-top:20px; padding-top:18px; border-top:1px solid var(--app-line,#dce5e1); }
+.form { margin-top: var(--share-section-gap, 1rem); }
+.form fieldset > legend { margin-bottom: .65rem; font-weight: 750; }
+.form fieldset > legend + button { justify-self: start; }
+.form fieldset > label {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  cursor: pointer;
+}
+.form fieldset > label input { flex: none; accent-color: var(--app-accent, #176b4d); }
+.confirmActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding-top: var(--share-section-gap, 1rem);
+  border-top: 1px solid var(--app-line, #dce5e1);
+}
+/* Final actions name what will be shared, so let their labels set the width. */
+@layer aim4price-step-actions {
+  .confirmActions > [data-step-action='primary'] {
+    width: auto !important;
+    min-width: min(8.75rem, 100%) !important;
+    white-space: normal !important;
+  }
+}
+
 .reportButton { text-align:left; font:inherit; color:inherit; width:100%; }
 .reportIndicator { width:20px; flex-shrink:0; font-size:20px; color:var(--app-accent,#176b4d); }
 .reportSummary { font-size:12px; color:var(--app-muted,#657b72); line-height:1.6; }

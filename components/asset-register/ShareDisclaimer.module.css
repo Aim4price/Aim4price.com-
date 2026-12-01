@@ -2,3 +2,43 @@
 .notice p { margin: 10px 0; font-size: var(--share-text-size,13px); line-height: 1.6; }
 .notice label { display: flex; align-items: flex-start; gap: 10px; font-size: var(--share-text-size,13px); line-height: 1.5; cursor: pointer; }
 .notice input { flex: 0 0 auto; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--app-accent, #176b4d); }
+
+/* The confirmation dialog supplies its own heading and outer frame. */
+.review {
+  display: grid;
+  gap: .85rem;
+  min-width: 0;
+  color: var(--app-text, #173f31);
+  font-size: var(--share-text-size, 1rem);
+  line-height: 1.55;
+}
+.review p { margin: 0; font-weight: 550; }
+.review p:first-child { font-weight: 650; }
+.review label {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  min-height: 3rem;
+  padding: .8rem 1rem;
+  border: 1px solid var(--app-line, #c9dbd1);
+  border-radius: .9rem;
+  background: var(--app-surface-soft, #f3f7f5);
+  font-weight: 700;
+  cursor: pointer;
+}
+.review input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  accent-color: var(--app-accent, #176b4d);
+}
+.review label:has(input:checked) {
+  background: var(--app-success-soft, #e6f3ec);
+  border-color: var(--app-success-line, #68a18a);
+}
+.review label:has(input:focus-visible) {
+  outline: 2px solid var(--app-accent, #176b4d);
+  outline-offset: -2px;
+}
+.review label:has(input:disabled) { cursor: default; }

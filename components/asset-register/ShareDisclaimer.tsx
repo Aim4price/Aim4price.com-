@@ -1,11 +1,11 @@
 'use client';
 import styles from './ShareDisclaimer.module.css';
 
-export default function ShareDisclaimer({accepted, onChange, disabled = false, publicLink = false, ownerApproval = false, disclosure}: {
-  accepted: boolean; onChange: (accepted: boolean) => void; disabled?: boolean; publicLink?: boolean; ownerApproval?: boolean; disclosure?: string;
+export default function ShareDisclaimer({accepted, onChange, disabled = false, publicLink = false, ownerApproval = false, standalone = false, disclosure}: {
+  accepted: boolean; onChange: (accepted: boolean) => void; disabled?: boolean; publicLink?: boolean; ownerApproval?: boolean; standalone?: boolean; disclosure?: string;
 }) {
-  return <div className={styles.notice}>
-    {!ownerApproval && <strong>Before you share</strong>}
+  return <div className={standalone ? styles.review : styles.notice}>
+    {!standalone && !ownerApproval && <strong>Before you share</strong>}
     <p>{disclosure || (publicLink
       ? 'Anyone with this link can view the selected asset details and included photos, and can forward the link. Any contact details you choose to include will also be visible. Reports keep their separate access restrictions.'
       : 'The recipient can view the latest saved asset details and any photos or reports you include. They may save or forward this information.')}</p>
