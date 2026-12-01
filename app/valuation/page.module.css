@@ -15867,12 +15867,3 @@
 .page :where(button, input, select, textarea) {
   font-family: inherit;
 }
-
-.assetChangeHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem;
-}
-.assetChangeHeader p { margin: 0; font-weight: 650; }

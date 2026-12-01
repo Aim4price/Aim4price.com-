@@ -42,7 +42,7 @@ export default function PartsShareFlow({name,count,network,api,onClose}:{name:st
  }
  const footer=<footer className={ownerStyles.confirmActions}>
    <button type="button" className={assetStyles.secondaryButton} disabled={busy} onClick={()=>{setError('');setAccepted(false);setStep('password');}}>Back</button>
-   <button type="button" data-share-confirm className={assetStyles.primaryButton} disabled={!accepted||busy} onClick={()=>void run(async()=>{
+   <button type="button" data-step-action="primary" className={assetStyles.primaryButton} disabled={!accepted||busy} onClick={()=>void run(async()=>{
      const data=await api({action:'create-share',network,channel,email,allowDownload:download,allowEnquiry:enquiry,password:passwordChoice==='set'?password:'',accepted});
      setUrl(data.url);setStep('send');
    })}>{busy ? 'Creating link…' : 'Create parts link'}</button>

@@ -214,7 +214,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
                 setError('');
                 setStep(internalRecipient ? 'permissions' : 'password');
               }}>Back</button>
-              <button type="submit" data-share-confirm className={assetStyles.primaryButton} disabled={!accepted || busy}>
+              <button type="submit" data-step-action="primary" className={assetStyles.primaryButton} disabled={!accepted || busy}>
                 {busy ? (internalRecipient ? 'Sharing assets…' : 'Creating link…') : internalRecipient ? 'Share assets' : sendLink ? 'Create asset link' : 'Create invitation link'}
               </button>
             </footer>

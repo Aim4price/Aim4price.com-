@@ -19066,10 +19066,10 @@ export default function AssetRegisterClient({
           valuationHref={changeAssetValuationHref(editingAsset)} onManual={() => setAssetSettingsView('type')}
           onBack={goBackFromAssetSettingsSubView} onClose={closeAssetSettingsModal} />
       ) : isAssetSettingsModalOpen && assetSettingsView === 'manualValue' && editingAsset && !desktopAccess ? (
-        <LeadActionDialog title="Manual Value" assetTitle={editingAsset.title} busy={isAssetSettingsBusy} onClose={closeAssetSettingsModal}
+        <LeadActionDialog title="Manual Value" assetTitle={editingAsset.title} className={advancedStyles.manualValueDialog} busy={isAssetSettingsBusy} onClose={closeAssetSettingsModal}
           footer={<>
             <button type="button" className={styles.secondaryButton} disabled={isAssetSettingsBusy} onClick={() => setAssetSettingsView('type')}>Back</button>
-            <button type="button" className={styles.primaryButton} disabled={isAssetSettingsBusy || parseRegisterValueInput(manualValueInput) <= 0}
+            <button type="button" data-step-action="primary" className={styles.primaryButton} disabled={isAssetSettingsBusy || parseRegisterValueInput(manualValueInput) <= 0}
               onClick={() => void saveAssetTypeSetting()}>{isSavingAssetSettings ? 'Saving…' : 'Save changes'}</button>
           </>}>
           <AssetVatValueField label="Register value" value={manualValueInput} onChange={setManualValueInput}
@@ -19083,7 +19083,7 @@ export default function AssetRegisterClient({
           onBack={() => setAssetSettingsView('valueMethod')} onClose={closeAssetSettingsModal}
           onSelect={next => { setAssetSettingsTypeDraft(next); setAssetSettingsError(''); }}
           error={assetSettingsError}
-          confirmAction={<button type="button" className={styles.primaryButton}
+          confirmAction={<button type="button" data-step-action="primary" className={styles.primaryButton}
             disabled={isAssetSettingsBusy} onClick={() => setAssetSettingsView('manualValue')}>Next</button>}
         />
       ) : isAssetSettingsModalOpen && editingAsset ? (
@@ -19141,7 +19141,7 @@ export default function AssetRegisterClient({
                     <MapPinIcon className={styles.assetSettingsOptionIcon} />
                     <span>
                       <strong>Location</strong>
-                      <small>GPS and tracking device.</small>
+                      <small>GPS and tracking</small>
                     </span>
                   </button>
 
@@ -19149,7 +19149,7 @@ export default function AssetRegisterClient({
 
                   {editingAsset.kind !== 'property' && editingAsset.kind !== 'stock' ? <button type="button" className={styles.assetSettingsOptionButton} data-settings-action="usage-type" disabled={isAssetSettingsBusy} onClick={() => { openUpdater(editingAsset, 'usage'); setUsageTypeDialogOpen(true); }}>
                     <ManageIcon className={styles.assetSettingsOptionIcon}/>
-                    <span><strong>Change usage type</strong><small>Hours, kilometers or percentage.</small></span>
+                    <span><strong>Change usage type</strong><small>Hours, km or %</small></span>
                   </button> : null}
 
                   {!desktopAccess &&
@@ -19162,7 +19162,7 @@ export default function AssetRegisterClient({
                       <OptionsIcon className={styles.assetSettingsOptionIcon} />
                       <span>
                         <strong>Change asset type</strong>
-                        <small>Choose how this asset is valued and categorised.</small>
+                        <small>Category and valuation</small>
                       </span>
                     </button>}
 
@@ -19175,21 +19175,21 @@ export default function AssetRegisterClient({
                     <TrendIcon className={styles.assetSettingsOptionIcon} />
                     <span>
                       <strong>Aim4price Valuation</strong>
-                      <small>Run an Aim4price valuation.</small>
+                      <small>Value this asset</small>
                     </span>
                   </button>}
 
                   {!desktopAccess && averageUsageMetric(editingAsset) ? (
                     <button type="button" className={styles.assetSettingsOptionButton} data-settings-action="average" onClick={() => setAssetSettingsView('average')} disabled={isAssetSettingsBusy}>
                       <TrendIcon className={styles.assetSettingsOptionIcon}/>
-                      <span><strong>Average usage</strong><small>Estimate usage between actual readings.</small></span>
+                      <span><strong>Average usage</strong><small>Estimate usage</small></span>
                     </button>
                   ) : null}
 
                   {isSavedAim4priceAsset(editingAsset) && shouldShowRevalueLifetimeInput(editingAsset) ? (
                     <button type="button" className={styles.assetSettingsOptionButton} data-settings-action="lifetime" onClick={openAssetLifetimeView} disabled={isAssetSettingsBusy}>
                       <TrendIcon className={styles.assetSettingsOptionIcon} />
-                      <span><strong>Lifetime expectancy</strong><small>Total working life.</small></span>
+                      <span><strong>Lifetime expectancy</strong><small>Total working life</small></span>
                     </button>
                   ) : null}
 
@@ -19203,7 +19203,7 @@ export default function AssetRegisterClient({
                       <ManageIcon className={styles.assetSettingsOptionIcon} />
                       <span>
                         <strong>Correct reading</strong>
-                        <small>Fix saved usage.</small>
+                        <small>Edit saved usage</small>
                       </span>
                     </button>
                   ) : null}

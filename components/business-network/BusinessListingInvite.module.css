@@ -83,6 +83,15 @@
   padding-top: var(--share-section-gap, 1rem);
   border-top: 1px solid var(--app-line, #dce5e1);
 }
+/* Final actions name what will be shared, so let their labels set the width. */
+@layer aim4price-step-actions {
+  .confirmActions > [data-step-action='primary'] {
+    width: auto !important;
+    min-width: min(8.75rem, 100%) !important;
+    white-space: normal !important;
+  }
+}
+
 .reportButton { text-align:left; font:inherit; color:inherit; width:100%; }
 .reportIndicator { width:20px; flex-shrink:0; font-size:20px; color:var(--app-accent,#176b4d); }
 .reportSummary { font-size:12px; color:var(--app-muted,#657b72); line-height:1.6; }
