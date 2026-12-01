@@ -1842,6 +1842,27 @@ export async function getAssetLeadLogoForUser(input: {
   return '';
 }
 
+export async function markReceivedGroupOpened(currentUserId: string, leadId: string) {
+  await ensurePartnerAccessTables();
+  const result = await getDb().query<{ found: boolean }>(`
+    WITH origin AS (
+      SELECT l.owner_user_id, l.partner_user_id, l.included_sections_json #>> '{assetGroupShare,batchId}' AS batch
+      FROM public.asset_leads l ${liveLeadSourceSql}
+      WHERE l.id = $2::uuid AND l.partner_user_id = $1
+        AND nullif(trim(l.included_sections_json #>> '{assetGroupShare,batchId}'), '') IS NOT NULL
+    ), receipt AS (
+      UPDATE public.asset_leads target
+      SET included_sections_json = jsonb_set(target.included_sections_json, '{assetGroupShare,opened}', 'true'::jsonb)
+      FROM origin
+      WHERE target.partner_user_id = origin.partner_user_id AND target.owner_user_id = origin.owner_user_id
+        AND target.included_sections_json #>> '{assetGroupShare,batchId}' = origin.batch
+        AND target.included_sections_json #> '{assetGroupShare,opened}' IS DISTINCT FROM 'true'::jsonb
+    )
+    SELECT EXISTS (SELECT 1 FROM origin) AS found
+  `, [currentUserId, leadId]);
+  return result.rows[0].found;
+}
+
 export async function updateAssetLeadStatus(input: {
   currentUserId: string;
   leadId: string;

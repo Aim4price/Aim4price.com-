@@ -42,20 +42,19 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
     years.add(year);
     return (!applied.year || applied.year === year) && (!applied.month || applied.month === month);
   });
-  const members = periodShares.flatMap(share=>share.assets);
-  const viewed = members.filter(member=>member.viewed).length;
   const needle = query.trim().toLowerCase();
-  const rows = periodShares.flatMap(share=>{
-    const group = Boolean(share.umbrella) || share.assets.length > 1;
-    if ((kind==='Asset groups' && !group) || (kind==='Individual assets' && group)) return [];
-    const assets = share.assets.filter(item=>
-      (status==='all' || item.viewed===(status==='viewed')) &&
-      [share.sender,share.umbrella,item.title,item.serial].some(field=>field?.toLowerCase().includes(needle)));
-    return assets.length ? [{share,assets,group}] : [];
+  const matchingShares = periodShares.flatMap(share => {
+    const assets = share.assets;
+    const group = Boolean(share.umbrella) || assets.length > 1;
+    if ((kind === 'Asset groups' && !group) || (kind === 'Individual assets' && group)) return [];
+    const matches = assets.some(item =>
+      [share.sender, share.umbrella, item.title, item.serial].some(field => field?.toLowerCase().includes(needle)));
+    return matches ? [{ share, assets, group }] : [];
   });
-  const individualCount = rows.filter(row=>!row.group).length;
-  const umbrellaCount = rows.length-individualCount;
-  const assetCount = rows.reduce((count,row)=>count+row.assets.length,0);
+  const newCount = matchingShares.filter(({ share }) => !share.viewed).length;
+  const rows = matchingShares.filter(({ share }) => status === 'all' || share.viewed === (status === 'viewed'));
+  const individualCount = rows.filter(row => !row.group).length;
+  const umbrellaCount = rows.length - individualCount;
   function memberCard(share:Share,item:Share['assets'][number],date:string) {
     const query = new URLSearchParams({share:share.token,asset:item.id || ''});
     const href = item.id ? '/business?' + query : '/asset-share/' + share.token;
@@ -65,7 +64,7 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
     <section className={`${asset.shell} ${workspaceStyles.shell}`}><section id="received-enquiries" className={`${asset.registerPanel} ${lead.leadsRegisterPanel}`}>
       <WorkspaceTitlePanel title="Shared Assets" helpTopic="sharedEnquiries"/>
       {notice ? <p role="status" className={asset.notice}>{notice}</p> : <>
-        <SharedAssetStatus statusFilter={status} chooseLeadStatusFilter={status=>setApplied(previous=>({...previous,status}))} newLeadCount={members.length-viewed} viewedLeadCount={viewed} total={members.length}/>
+        <SharedAssetStatus statusFilter={status} chooseLeadStatusFilter={status=>setApplied(previous=>({...previous,status}))} newCount={newCount} total={matchingShares.length}/>
         <div className={`${asset.toolbar} ${workspaceStyles.controlsRow} ${lead.leadSearchToolbar}`}>
           <label className={`${asset.searchWrap} ${workspaceStyles.searchField}`}><input className={asset.searchInput} type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search shared assets" placeholder="Search sender, asset group, asset or serial"/></label>
           <div className={lead.leadToolbarActions}><button type="button" className={`${card.toggle} ${card.secondary}`} disabled={refreshing} onClick={()=>startTransition(()=>router.refresh())}>{refreshing?'Refreshing…':'Refresh'}</button>
@@ -74,7 +73,7 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
               Filter shared assets
             </button></div>
         </div>
-        <div className={`${lead.leadResultSummary} ${lead.leadResultSummaryDealer}`}><strong>{assetCount} shared {assetCount===1?'asset':'assets'} · {individualCount} individual {individualCount===1?'asset':'assets'} · {umbrellaCount} {umbrellaCount===1?'asset group':'asset groups'}</strong></div>
+        <div className={`${lead.leadResultSummary} ${lead.leadResultSummaryDealer}`}><strong>{rows.length} {rows.length===1?'share':'shares'} · {individualCount} individual {individualCount===1?'asset':'assets'} · {umbrellaCount} {umbrellaCount===1?'asset group':'asset groups'}</strong></div>
         <div className={lead.leadStack}>{rows.map(({share,assets,group})=>{
           const date=receivedDate.format(new Date(share.created_at));
           if (!group) return <div key={share.token}>{memberCard(share,assets[0],date)}</div>;
@@ -83,7 +82,7 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
               href={'/business?' + new URLSearchParams({group:share.token})}/>
           </div>;
         })}</div>
-        {!rows.length && <p className={asset.emptyState}>{shares.length?'No assets match your search or filters.':'Assets shared with your business will appear here.'}</p>}
+        {!rows.length && <p className={asset.emptyState}>{shares.length?'No shares match your search or filters.':'Assets shared with your business will appear here.'}</p>}
       </>}
     </section></section>
     {draft && <FilterFlow overview title="Filter shared assets" onClose={()=>setDraft(null)}

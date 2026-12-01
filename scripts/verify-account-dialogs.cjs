@@ -24,12 +24,17 @@ async function main(){
     const page=await browser.newPage(),errors=[],mutations=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.setRequestInterception(true);
+    let groupOpens = 0;
     page.on('request',r=>{
       const u=new URL(r.url());
       if(!u.pathname.startsWith('/api/'))return r.continue();
       // The native shell renews its session on mount. Stub that lifecycle call
       // separately; every business-data mutation must still fail this check.
       if(u.pathname==='/api/owner-app/session')return r.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true})});
+      if(u.pathname==='/api/asset-leads/member-0' && r.method()==='PATCH' && r.postData()==='{"groupOpened":true}'){
+        groupOpens++;
+        return r.respond({status:200,contentType:'application/json',body:'{"ok":true}'});
+      }
       if(!['GET','HEAD'].includes(r.method()))mutations.push({path:u.pathname,method:r.method()});
       // Leads mounts the private Parts inbox alongside asset leads. Keep its
       // response shape realistic so this read-only dialog fixture can render.
@@ -167,11 +172,12 @@ async function main(){
           count: Number(button.querySelector('strong').textContent),
         })));
       assert.deepEqual(summary.map(item => item.title), ['New', 'Viewed', 'All shared']);
-      assert.equal(summary[0].count + summary[1].count, summary[2].count);
+      assert.deepEqual(summary.map(item => item.count), [0, 2, 2]);
+      assert.ok(await page.evaluate(() => document.body.textContent.includes('2 shares · 1 individual asset · 1 asset group')));
       assert.equal(await page.evaluate(() => [...document.querySelectorAll('button')].some(button => button.textContent.trim() === 'Mark handled')), false);
       await page.$eval('[aria-label="Shared asset summary"] button:nth-child(2)', button => button.click());
       await page.waitForFunction(() => document.querySelector('[aria-label="Shared asset summary"] button:nth-child(2)')?.getAttribute('aria-pressed') === 'true');
-      assert.equal(await page.$$eval('[class*="leadStack"] article:has(h3)', cards => cards.length), summary[1].count);
+      assert.equal(await page.$$eval('[class*="leadStack"] a[href^="/leads?"]', cards => cards.length), summary[1].count);
       await page.$eval('[aria-label="Shared asset summary"] button:nth-child(3)', button => button.click());
       const openLink = 'a[href="/leads?asset=fixture-lead"]';
       assert.equal(await page.$eval(openLink, link => link.textContent.trim()), 'Open');
@@ -241,7 +247,9 @@ async function main(){
       await page.waitForSelector('#lead-note-title');
       assert.equal(await page.$eval('#lead-note-title',node=>node.textContent.trim()),'Send note');
       await page.keyboard.press('Escape');
+      const previousOpens = groupOpens;
       await page.goto(inboxUrl.replace('view=leads','view=lead-group'), {waitUntil:'networkidle0'});
+      assert.equal(groupOpens, previousOpens + 1, 'Opening the group records one share receipt');
       await page.waitForSelector('[data-shared-register-group]');
       assert.equal(await page.$('[data-shared-register-card]'),null);
       await page.click('[data-shared-register-group] button[aria-expanded="false"]');

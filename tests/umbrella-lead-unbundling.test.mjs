@@ -60,9 +60,7 @@ test('legacy umbrella shares are recognised as independent asset leads without a
   assert.doesNotMatch(leadsClient, /assetGroupShareInfo|orderAssetGroupLeadChildren/);
 });
 
-test('every shared asset counts independently in lead summaries and dealer badges', () => {
-  assert.match(leadsClient, /summaryLeads\.filter\(\(lead\) => isNewLead\(lead\)\)\.length/);
-  assert.match(leadsClient, /of \{periodLeads\.length\} \{isDealerLeadsMode \? 'shared assets' : 'leads'\} for the selected period/);
+test('dealer work badges keep their existing per-lead scope', () => {
   assert.match(dealerHome, /const newLeadCount = leads\.filter\([\s\S]*?\)\.length/);
   assert.match(partnerAccess, /from public\.asset_leads[\s\S]*where partner_user_id = \$1/);
   assert.doesNotMatch(partnerAccess, /notification_key|group by notification_key/);
@@ -83,7 +81,7 @@ test('filtering and paginating preserve a complete delivery in sender order', as
   const { outputText } = ts.transpileModule(await read('app/leads/shared-asset-rows.ts'), {
     compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.ESNext },
   });
-  const { sharedAssetRows } = await import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'));
+  const { sharedAssetRows, isNewShare } = await import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'));
   const child = (id, batchId, childIndex, ownerUserId = 'owner') => ({
     id, ownerUserId, partnerUserId: 'dealer',
     includedSections: { assetGroupShare: { name: 'Verkoop', batchId, childIndex } },
@@ -99,4 +97,21 @@ test('filtering and paginating preserve a complete delivery in sender order', as
   assert.deepEqual(rows[1].members, members);
   assert.deepEqual(sharedAssetRows(received, [members[12]], true)[0].members, members);
   assert.equal(sharedAssetRows(received, received, false).length, received.length);
+
+  // One individual and nine assets delivered together make two inbox entries.
+  const delivery = members.slice(0, 9).map(member => ({...member, status: 'sent'}));
+  const inbox = [{...single, status: 'viewed'}, ...delivery];
+  const isNew = row => isNewShare(row, lead => lead.status === 'sent');
+  const totals = () => {
+    const rows = sharedAssetRows(inbox, inbox, true);
+    return [rows.filter(isNew).length, rows.filter(row => !isNew(row)).length, rows.length];
+  };
+  assert.deepEqual(totals(), [1, 1, 2]);
+  delivery[8].status = 'viewed';
+  assert.deepEqual(totals(), [0, 2, 2]);
+  assert.equal(isNew(sharedAssetRows(inbox, [delivery[0]], true)[0]), false);
+  delivery[8].status = 'sent';
+  delivery.forEach(member => { member.includedSections.assetGroupShare.opened = true; });
+  assert.deepEqual(totals(), [0, 2, 2]);
+  assert.equal(sharedAssetRows(inbox, [delivery[0]], true)[0].members.length, 9);
 });

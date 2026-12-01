@@ -153,3 +153,36 @@ test('a legacy register lead keeps its surviving members when its original ancho
     assert.equal(await leads.canViewLiveAssetLead('dealer',leadId,null),false);
   } finally { await pg.close(); }
 });
+
+test('opening a group records one recipient’s delivery and preserves individual work statuses', async () => {
+  const pg = new PGlite();
+  const mocks = new Proxy({
+    './db': {getDb: () => pg},
+    './account-profile': {ensureAccountProfileColumns: async () => {}},
+    './database-schema-readiness': {isDatabaseSchemaReady: async () => true},
+  }, {has: () => true, get: (obj, key) => obj[key] ?? {}});
+  const { markReceivedGroupOpened } = load('lib/partner-access.ts', mocks);
+  try {
+    await pg.exec(`CREATE TABLE asset_register_access_grants(partner_type text);
+      CREATE TABLE asset_register_items(id uuid primary key, user_id text);
+      CREATE TABLE asset_leads(id uuid primary key, owner_user_id text, partner_user_id text, asset_register_item_id uuid,
+        asset_snapshot_json jsonb, included_sections_json jsonb, lead_type text, status text);`);
+    await pg.query("INSERT INTO asset_register_items VALUES($1,'owner'),($2,'other')", [A, B]);
+    const add = async (owner, recipient, asset, batchId, status) => {
+      const id = require('node:crypto').randomUUID();
+      await pg.query("INSERT INTO asset_leads VALUES($1,$2,$3,$4,'{}',$5,'finance',$6)",
+        [id, owner, recipient, asset, {assetGroupShare: {batchId}}, status]);
+      return id;
+    };
+    const first = await add('owner', 'dealer', A, 'batch', 'sent');
+    const handled = await add('owner', 'dealer', A, 'batch', 'quoted');
+    await add('owner', 'dealer', A, 'another batch', 'sent');
+    await add('owner', 'another dealer', A, 'batch', 'sent');
+    await add('other', 'dealer', B, 'batch', 'sent');
+    assert.equal(await markReceivedGroupOpened('another dealer', first), false);
+    assert.equal(await markReceivedGroupOpened('dealer', first), true);
+    assert.equal(await markReceivedGroupOpened('dealer', handled), true);
+    const result = await pg.query("SELECT id, status FROM asset_leads WHERE included_sections_json #> '{assetGroupShare,opened}' = 'true'::jsonb");
+    assert.deepEqual(new Map(result.rows.map(row => [row.id, row.status])), new Map([[first, 'sent'], [handled, 'quoted']]));
+  } finally { await pg.close(); }
+});
