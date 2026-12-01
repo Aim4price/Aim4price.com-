@@ -1,3 +1,4 @@
+import { registerAssetFacts, type AssetDisplayFact } from './asset-display-details';
 import {setAssetHistoryActor} from './asset-history-schema';
 import {ensureMaintenanceReminders,saveMaintenanceSource} from './maintenance-reminders';
 import { ensureSharingFoundation, recordSharingUsage } from './sharing-foundation';
@@ -166,6 +167,7 @@ export type DealerMaintenanceTrackedAsset = {
   ownerEmail: string;
   assetTitle: string;
   assetKind: string;
+  detailFacts: AssetDisplayFact[];
   maintenanceIdentity?: MaintenanceIdentity;
   brandName: string;
   modelName: string;
@@ -1616,6 +1618,7 @@ async function buildTrackedAsset(row: DealerMaintenanceAccessRow, shared = false
     ownerEmail: asText(row.owner_email),
     assetTitle: asset.title,
     assetKind: asset.kind,
+    detailFacts: registerAssetFacts(asset),
     maintenanceIdentity: records[0]?.maintenanceIdentity || maintenanceIdentity(asset),
     brandName: asset.brandName,
     modelName: asset.modelName || asset.typedModelName,

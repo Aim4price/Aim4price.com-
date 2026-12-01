@@ -364,9 +364,7 @@ export type AssetGroupModalAsset = {
   registerName?: string | null;
   value: number;
   categoryLabel?: string | null;
-  yearModel?: number | null;
-  usageLabel?: string | null;
-  conditionLabel?: string | null;
+  detailLine?: string;
   sourceLabel?: string | null;
   serialNumber?: string | null;
   registrationNumber?: string | null;
@@ -432,17 +430,6 @@ function money(value: number): string {
   }).format(Math.round(Number(value) || 0)).replace('ZAR', 'R');
 }
 
-function assetDetailLine(asset: AssetGroupModalAsset): string {
-  const usageLabel = String(asset.usageLabel ?? '').trim();
-  const parts = [
-    asset.yearModel ? `Year Model: ${asset.yearModel}` : '',
-    usageLabel && usageLabel !== '—' ? `Usage: ${usageLabel}` : '',
-    asset.conditionLabel ? `Condition: ${asset.conditionLabel}` : '',
-  ].filter(Boolean);
-
-  return parts.join(' · ') || 'No key details saved yet';
-}
-
 function assetSourceLine(asset: AssetGroupModalAsset, combinedMode: boolean): string {
   return [
     asset.categoryLabel,
@@ -468,9 +455,7 @@ function assetMatchesSearch(asset: AssetGroupModalAsset, search: string): boolea
   const searchableText = normalizeAssetSearch([
     asset.title,
     asset.categoryLabel,
-    asset.yearModel,
-    asset.usageLabel,
-    asset.conditionLabel,
+    asset.detailLine,
     asset.sourceLabel,
     asset.serialNumber,
     asset.registrationNumber,
@@ -1158,7 +1143,7 @@ export default function AssetGroupManagerModal({
                             />
                             <span className={styles.assetCopy} data-asset-choice-copy="true">
                               <strong>{asset.title}</strong>
-                              <small data-asset-choice-meta="true">{assetDetailLine(asset)}</small>
+                              {asset.detailLine && <small data-asset-choice-meta="true">{asset.detailLine}</small>}
                               <AssetPickerDetail>{assetSourceLine(asset, combinedMode)}</AssetPickerDetail>
                               <AssetSerialNumber value={asset.serialNumber} />
                               {movingFromAnotherGroup ? (

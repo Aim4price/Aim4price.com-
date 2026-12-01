@@ -1,5 +1,6 @@
 'use client';
 
+import { registerAssetDetailLine, registerAssetFacts, savedPropertySize, savedDetail } from '../../../../lib/asset-display-details';
 import { managerAssetSectionAllowed } from '../../../../lib/manager-mobile-policy';
 import { automaticValuationPending, automaticValuationLabel, AUTOMATIC_VALUATION_NOTICE } from '../../../../lib/automatic-valuation-status';
 import AppMaintenanceActions from '../../../../components/AppMaintenanceActions';
@@ -1027,7 +1028,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
           <div className={styles.detailHeroBody}>
             <div className={styles.detailIdentity}>
               <h1 tabIndex={0} title={draft.title}><BalancedHeadingText text={draft.title} /></h1>
-              <p className={styles.assetQuickMeta}>{[draft.serialNumber, usageText].filter(Boolean).join(' · ')}</p>
+              <p className={styles.assetQuickMeta}>{[rules.serial && savedDetail(draft.serialNumber), registerAssetDetailLine(draft)].filter(Boolean).join(' · ')}</p>
             </div>
 
             <nav className={`${mobile.grid} ${mobile.assetActions}`} aria-label="Quick asset actions">
@@ -1165,10 +1166,8 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
 
                 <AccessLink allowed={can('editDetails')} className={styles.assetDetailsEditLink} href={`${manageBase}/details`}>
                   <div className={styles.assetMirrorDetailGrid}>
-                    {rules.serial && <div><span><OwnerIcon name="serial" />{rules.serialLabel}</span><strong>{draft.serialNumber || 'Not saved'}</strong></div>}
-                    {rules.year && <div><span><OwnerIcon name="calendar" />{rules.yearLabel}</span><strong>{draft.yearModel || 'Not saved'}</strong></div>}
-                    {rules.usage && <div><span><OwnerIcon name="usage" />Usage</span><strong>{usageText}</strong></div>}
-                    {rules.condition && <div><span><OwnerIcon name="shield" />Condition</span><strong>{registerConditionLabel(draft.kind, draft.specsJson, draft.condition, conditionLabel(draft.condition))}</strong></div>}
+                    {rules.serial && savedDetail(draft.serialNumber) && <div><span><OwnerIcon name="serial" />{rules.serialLabel}</span><strong>{draft.serialNumber}</strong></div>}
+                    {registerAssetFacts(draft).map(fact => <div key={fact.key}><span><OwnerIcon name={fact.key === 'year' ? 'calendar' : fact.key === 'condition' ? 'shield' : 'usage'} />{fact.label}</span><strong>{fact.value}</strong></div>)}
                   </div>
                   <small>{can('editDetails') ? 'Open asset details ›' : 'Read only'}</small>
                 </AccessLink>
@@ -1335,6 +1334,8 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
           assetId,
           title: draft.title,
           serialNumber: draft.serialNumber,
+          fieldRules: rules,
+          propertySize: rules.area ? savedPropertySize(draft.specsJson) : undefined,
           yearModel: draft.yearModel,
           usage: usageText,
           condition: registerConditionLabel(draft.kind, draft.specsJson, draft.condition, conditionLabel(draft.condition)),
@@ -1353,7 +1354,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
   }
 
   if (view === 'manage') {
-    const manageMeta = [draft.serialNumber ? `Serial: ${draft.serialNumber}` : '', draft.yearModel ? `Year: ${draft.yearModel}` : '', usageText !== 'Not saved' ? `Usage: ${usageText}` : ''].filter(Boolean).join(' · ');
+    const manageMeta = [rules.serial && savedDetail(draft.serialNumber) ? `${rules.serialLabel}: ${draft.serialNumber}` : '', registerAssetDetailLine(draft)].filter(Boolean).join(' · ');
     const availableManageSections = MANAGE_SECTIONS.filter((item) => (
       (item.id !== 'marketplace' || draft.kind !== 'property')
       && (item.id !== 'dealer-tracking' || dealerTrackingAccess.length > 0)

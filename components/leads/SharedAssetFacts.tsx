@@ -1,4 +1,5 @@
 'use client';
+import { savedDetail } from '../../lib/asset-display-details';
 import {useState,useEffect,useCallback, type ReactNode} from 'react';
 import {createPortal} from '../WebsitePortal';
 import dynamic from 'next/dynamic';
@@ -16,8 +17,8 @@ import type {SharedMarketAssessment} from '../../lib/shared-market-assessment';
 import styles from '../../app/asset-register/page.module.css';
 export type FactField = 'serial'|'year'|'usage'|'condition'|'replacement'|'finance'|'insurance'|'license'|'location';
 export type FactPermissions = Partial<Record<FactField | 'market', boolean>>;
-export default function SharedAssetFacts({fieldRules,financeStatus,documentTarget,assetTitle,serial,year,usage,condition,replacementPrice,marketAssessment,vatIncluded=false,statuses,permissions={},endpoint,sourceId,externalShare,directUpdates=false,correction,onSaved}: {
- fieldRules?: ExternalAssetShareItem['fieldRules']; financeStatus?:string;
+export default function SharedAssetFacts({propertySize,fieldRules,financeStatus,documentTarget,assetTitle,serial,year,usage,condition,replacementPrice,marketAssessment,vatIncluded=false,statuses,permissions={},endpoint,sourceId,externalShare,directUpdates=false,correction,onSaved}: {
+ propertySize?: string; fieldRules?: ExternalAssetShareItem['fieldRules']; financeStatus?:string;
  documentTarget?:{assetId:string;client:string};
  assetTitle:string;serial:string;year:ReactNode;usage:ReactNode;condition:ReactNode;replacementPrice:number|null;marketAssessment?:SharedMarketAssessment;vatIncluded?:boolean;
  statuses:{finance:ReactNode;insurance:ReactNode;license:ReactNode;location:ReactNode};permissions?:FactPermissions;
@@ -33,10 +34,11 @@ export default function SharedAssetFacts({fieldRules,financeStatus,documentTarge
  },[endpoint]);
  useEffect(()=>{const controller=new AbortController();setLive(null);void refresh(controller.signal);return()=>controller.abort();},[refresh]);
  const saved=()=>{void refresh();onSaved?.();};
- if(live){fieldRules=live.fieldRules ?? fieldRules;financeStatus=live.financeStatus;serial=live.serialNumber||'';year=live.yearModel;usage=live.usage;condition=live.condition;replacementPrice=live.replacementPriceExVat??null;marketAssessment=live.marketAssessment;statuses={finance:factStatusMark(live.financeStatus),insurance:factStatusMark(live.insuranceStatus),license:factStatusMark(live.licenseStatus),location:factStatusMark(live.mapped?'yes':'no')};}
+ if(live){propertySize=live.propertySize;fieldRules=live.fieldRules ?? fieldRules;financeStatus=live.financeStatus;serial=live.serialNumber||'';year=live.yearModel;usage=live.usage;condition=live.condition;replacementPrice=live.replacementPriceExVat??null;marketAssessment=live.marketAssessment;statuses={finance:factStatusMark(live.financeStatus),insurance:factStatusMark(live.insuranceStatus),license:factStatusMark(live.licenseStatus),location:factStatusMark(live.mapped?'yes':'no')};}
  const [field,setField]=useState<FactField|null>(null);
  const close=()=>setField(null);
  function row(key:FactField,label:string,value:ReactNode,status=false){
+  if (!status && !permissions[key] && !savedDetail(value)) return null;
   const classes=status?styles.assetStatusRow:styles.assetDetailRow;
   const contents=<><span className={cardLayout.detailLabel}><AssetDetailIcon kind={key}/ >{label}</span>{status?value:<strong>{value}</strong>}</>;
   return permissions[key] ? <button key={key} type="button" className={`${classes} ${status?styles.assetStatusRowButton:styles.assetDetailRowButton}`} aria-label={`Edit ${label.toLowerCase()} for ${assetTitle}`} onClick={()=>setField(key)}>{contents}</button> : <div key={key} className={classes}>{contents}</div>;
@@ -46,10 +48,10 @@ export default function SharedAssetFacts({fieldRules,financeStatus,documentTarge
  return <>
   {readError&&<p role="alert">{readError}</p>}
   <div className={`${styles.assetDetailsGrid} ${cardLayout.statusFacts}`} data-shared-asset-facts>
-   <div className={styles.assetPrimaryDetails}>{fieldRules?.serial !== false && row('serial',serialLabel,serial||'Not saved')}{fieldRules?.year !== false && row('year',fieldRules?.yearLabel || 'Year',year||'Not saved')}{fieldRules?.usage !== false && row('usage','Usage',usage||'Not saved')}{fieldRules?.condition !== false && row('condition','Condition',condition||'Not saved')}</div>
+   <div className={styles.assetPrimaryDetails}>{fieldRules?.serial !== false && row('serial',serialLabel,serial||'Not saved')}{fieldRules?.year !== false && row('year',fieldRules?.yearLabel || 'Year',year||'Not saved')}{fieldRules?.area && savedDetail(propertySize) && <div className={styles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind="size"/>{fieldRules.areaLabel}</span><strong>{propertySize}</strong></div>}{fieldRules?.usage !== false && row('usage','Usage',usage||'Not saved')}{fieldRules?.condition !== false && row('condition','Condition',condition||'Not saved')}</div>
    <div className={styles.assetStatusDetails}>{row('finance',financeStatus === 'paid' ? 'Paid off' : 'Financed',statuses.finance,true)}{row('insurance','Insured',statuses.insurance,true)}{fieldRules?.licensed !== false && row('license','Licensed',statuses.license,true)}{row('location','Mapped',statuses.location,true)}</div>
   </div>
-  {fieldRules?.replacement !== false && (permissions.replacement?<button type="button" className={`${styles.assetReplacementPriceBubble} ${styles.assetReplacementPriceButton}`} aria-label={`Edit replacement price for ${assetTitle}`} onClick={()=>setField('replacement')}>{price}</button>:<div className={styles.assetReplacementPriceBubble}>{price}</div>)}
+  {fieldRules?.replacement !== false && (permissions.replacement || replacementPrice != null) && (permissions.replacement?<button type="button" className={`${styles.assetReplacementPriceBubble} ${styles.assetReplacementPriceButton}`} aria-label={`Edit replacement price for ${assetTitle}`} onClick={()=>setField('replacement')}>{price}</button>:<div className={styles.assetReplacementPriceBubble}>{price}</div>)}
   {fieldRules?.market !== false && (marketAssessment || permissions.market) && <SharedMarketPrice assessment={marketAssessment} assetTitle={assetTitle} vatIncluded={vatIncluded} editEndpoint={permissions.market ? `${endpoint}/market-price` : undefined} onSaved={saved}/>}
   {documentTarget && <button type="button" className={styles.assetDetailRowButton} onClick={()=>setUploading(true)}>Add document</button>}
   {uploading && documentTarget && createPortal(<DocumentUpload assetId={documentTarget.assetId} assetTitle={`${documentTarget.client} · ${assetTitle}`} endpoint={endpoint+'/documents'} onClose={()=>setUploading(false)} onUploaded={(_,result)=>{if(result.complete){setUploading(false);saved();}}}/>,document.body)}

@@ -1,4 +1,5 @@
 'use client';
+import { assetDetailLine } from '../lib/asset-display-details';
 import MaintenanceEntryChoice from './MaintenanceEntryChoice';
 import { useLeadDialog } from './leads/useLeadDialog';
 import ScheduleDatePicker from '../app/maintenance/ScheduleDatePicker';
@@ -164,14 +165,6 @@ function usageUnitLabel(metric: DealerMaintenanceTrackedAsset['usageMetric']): s
   return 'hours';
 }
 
-function titleCase(value: string): string {
-  return value
-    .split(/[_\s-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-    .join(' ');
-}
-
 function formatUsage(value: number | null, metric: DealerMaintenanceTrackedAsset['usageMetric']): string {
   if (value === null || !Number.isFinite(value)) return '-';
   if (metric === 'percentage') {
@@ -181,12 +174,7 @@ function formatUsage(value: number | null, metric: DealerMaintenanceTrackedAsset
 }
 
 function selectedAssetLabel(asset: DealerMaintenanceTrackedAsset): string {
-  const details = [
-    asset.yearModel ? `Year Model: ${asset.yearModel}` : '',
-    asset.currentUsage !== null ? `Usage: ${formatUsage(asset.currentUsage, asset.usageMetric)}` : '',
-    asset.condition ? `Condition: ${titleCase(asset.condition)}` : '',
-  ].filter(Boolean);
-  return details.length ? details.join(' • ') : asset.assetTitle;
+  return assetDetailLine(asset.detailFacts ?? []);
 }
 
 function ProposalDropdown({

@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
+import loadTs from './helpers/load-ts.cjs';
+const display = loadTs('lib/asset-display-details.ts');
+const usage = loadTs('lib/asset-usage.ts');
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -129,6 +132,8 @@ async function renderDirectory(role, assets, groups) {
   const module = { exports: {} };
   new Function('require', 'module', 'exports', output)((name) => {
     if (name.endsWith('/AppAssetChoice')) return choiceModule.exports;
+    if (name.endsWith('/asset-display-details')) return display;
+    if (name.endsWith('/asset-usage')) return usage;
     if (name === 'react') return react;
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
     if (name.endsWith('.css')) return { __esModule: true, default: styles };

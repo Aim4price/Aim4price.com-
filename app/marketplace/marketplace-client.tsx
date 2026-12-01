@@ -1,4 +1,5 @@
 'use client';
+import { savedDetail } from '../../lib/asset-display-details';
 import PageHelp from '../../components/PageHelp';
 import StudioIcon from '../../components/StudioIcon';
 import { marketplaceDealComparison } from '../../lib/selling-price';
@@ -3387,8 +3388,7 @@ export default function MarketplaceClient({
                       <h3>{listingDisplayTitle(listing)}</h3>
                       <p className={styles.cardLocation}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg><span>{formatLocation(listing)}</span></p>
                       <p className={styles.cardMeta}>
-                        {listing.yearModel || 'Year not saved'} · {formatUsage(listing)} ·{' '}
-                        {formatConditionLabel(conditionKey)}
+                        {[listing.yearModel, formatUsage(listing), formatConditionLabel(conditionKey)].map(savedDetail).filter(Boolean).join(' · ')}
                       </p>
                     </div>
                     <div className={styles.cardComparisonFooter} aria-hidden={listing.showDealRating === false ? true : undefined}>
@@ -3608,18 +3608,13 @@ export default function MarketplaceClient({
               </div>
 
               <div className={styles.detailGrid}>
-                <div className={styles.detailItem}>
-                  <span>Year</span>
-                  <strong>{activeListing.yearModel || 'N/A'}</strong>
-                </div>
-                <div className={styles.detailItem}>
-                  <span>{listingUsageLabel(activeListing)}</span>
-                  <strong>{formatUsage(activeListing)}</strong>
-                </div>
-                <div className={styles.detailItem}>
-                  <span>Condition</span>
-                  <strong>{formatConditionLabel(getListingConditionKey(activeListing))}</strong>
-                </div>
+                {[
+                  ['Year', activeListing.yearModel],
+                  [listingUsageLabel(activeListing), formatUsage(activeListing)],
+                  ['Condition', formatConditionLabel(getListingConditionKey(activeListing))],
+                ].map(([label, value]) => savedDetail(value) && <div key={label} className={styles.detailItem}>
+                  <span>{label}</span><strong>{value}</strong>
+                </div>)}
                 <div className={styles.detailItem}>
                   <span>Family</span>
                   <strong>{getListingPrimaryFamilyLabel(activeListing)}</strong>

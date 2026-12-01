@@ -1,5 +1,6 @@
 'use client';
 import {useState} from 'react';
+import { savedDetail } from '../lib/asset-display-details';
 import type {Audience} from '../lib/register-paperwork';
 import type {AudienceReport} from '../lib/register-audience-report';
 import RegisterAudienceReport from './RegisterAudienceReport';
@@ -22,7 +23,6 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
   const {audience}=report;
   const valueKey=audience==='Insurer'?'Individual sum insured excl. VAT':audience==='Accountant'?'Carrying amount':audience==='Financier'?'Outstanding balance excl. VAT':'Expiry';
   function cardValue(value:string | number) {
-    if(value === 'Not recorded') return audience === 'Licence renewal partner' ? 'Expiry unknown' : 'Amount not recorded';
     if(audience !== 'Licence renewal partner' && Number.isFinite(Number(value))) {
       return new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:2}).format(Number(value));
     }
@@ -32,18 +32,27 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
     <header className={shareStyles.intro}><h1>{audience} · Shared assets</h1>
       <SharedReportButtons {...{ids,audience,token,canDownload}}/>
     </header>
-    <div className={leadStyles.leadStack}>{report.rows.map((row,i)=><LeadAssetCard registerLayout expanded={false} key={ids[i]} identity={<>
+    <div className={leadStyles.leadStack}>{report.rows.map((row,i) => {
+      const identity = [row['Serial / VIN'], row.Status ?? row['Asset class']].map(savedDetail).filter(Boolean).join(' · ');
+      const renewal = [
+        savedDetail(row.Registration),
+        row['Renewal submitted?'] === 'Yes' ? 'Renewal submitted' : '',
+        row['Renewal submitted?'] === 'Yes' ? savedDetail(row['Submission date']) : '',
+      ].filter(Boolean).join(' · ');
+      const date = savedDetail(audience === 'Accountant' ? row['Book figure date'] : audience === 'Financier' ? row['Balance as at'] : '');
+      const details = Object.entries(row).filter(([key, value]) => key !== 'Asset' && savedDetail(value));
+      return <LeadAssetCard registerLayout expanded={false} key={ids[i]} identity={<>
       {photos[i] && <img src={photos[i]} width="80" height="64" alt="" style={{objectFit:'cover'}}/>}
-      <h2>{row.Asset}</h2><span>{row['Serial / VIN']} · {row.Status ?? (row['Asset class']==='Not recorded'?'Needs review':row['Asset class'])}</span>
-      {audience==='Licence renewal partner' && <span>{row.Registration}{row['Renewal submitted?']==='Yes' && ' · Renewal submitted'+(row['Submission date']==='Not recorded'?'':' · '+row['Submission date'])}</span>}
+      <h2>{row.Asset}</h2>{identity && <span>{identity}</span>}
+      {audience==='Licence renewal partner' && renewal && <span>{renewal}</span>}
       {audience==='Financier' && row['Pledged as security?']==='Yes' && <span>Pledged</span>}
-      {audience==='Insurer' && row.Renewal!=='Not recorded' && <span>Renews {row.Renewal}</span>}
+      {audience==='Insurer' && savedDetail(row.Renewal) && <span>Renews {row.Renewal}</span>}
       {audience==='Accountant' && row['Fully depreciated?']==='Yes' && row['Still in use?']==='Yes' && <span>Fully depreciated · Still in use</span>}
-    </>} aside={<><strong>{cardValue(row[valueKey])}</strong><small>{valueKey}</small>
-      {audience==='Accountant' && <span>{row['Book figure date']}</span>}
-      {audience==='Financier' && <span>{row['Balance as at']}</span>}</>}>
-      <details><summary>Asset details</summary><dl>{Object.entries(row).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></details>
+    </>} aside={<>{savedDetail(row[valueKey]) && <><strong>{cardValue(row[valueKey])}</strong><small>{valueKey}</small></>}
+      {date && <span>{date}</span>}</>}>
+      {details.length > 0 && <details><summary>Asset details</summary><dl>{details.map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl></details>}
       <RoleAssetActions {...{token,audience,actions,showFiles,contact,guestReturnTo}} title={String(row.Asset)} id={ids[i]}/>
-    </LeadAssetCard>)}</div>
+    </LeadAssetCard>;
+    })}</div>
   </div></section></main>;
 }

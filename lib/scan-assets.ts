@@ -1,3 +1,4 @@
+import { registerAssetDetailLine } from './asset-display-details';
 import { operationalAssetSql } from './operational-asset';
 import { isHistoricalScan } from './scan-current-inputs';
 import { maintenanceIdentity, validateMaintenanceWork, type MaintenanceIdentity, type MaintenanceWorkSnapshot } from './maintenance-catalogue';
@@ -29,6 +30,7 @@ export type ScanAccessMode = "owner_session" | "scan_pin" | "field_manager";
 export type ScanEventActorType = ScanAccessMode | "admin_session";
 
 export type ScanSafeAsset = {
+  detailLine?: string;
   maintenanceIdentity?: MaintenanceIdentity;
   id: string;
   userId: string;
@@ -64,6 +66,7 @@ export type ScanSafeAsset = {
 };
 
 export type ScanAssetAccessContext = {
+  managerDetailLine: string;
   asset: ScanSafeAsset;
   scanPinHash: string;
   scanPinEnabled: boolean;
@@ -1324,6 +1327,11 @@ async function getScanAssetAccessContextForResolvedOwner(
 
   return {
     asset: mapScanSafeAsset(row),
+    managerDetailLine: registerAssetDetailLine({
+      kind: asText(row.kind), specsJson: asRecord(row.maintenance_specs_json ?? row.specs_json),
+      yearModel: row.year_model, hours: row.hours, lifeWorkedPercent: row.life_worked_percent,
+      depreciationMethodUsed: row.depreciation_method_used, condition: row.condition,
+    }),
     scanPinHash: asText(row.scan_pin_hash),
     scanPinEnabled:
       Boolean(row.scan_pin_enabled) && Boolean(asText(row.scan_pin_hash)),

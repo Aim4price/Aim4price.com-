@@ -43,9 +43,10 @@ test('asset selector is accessible and remains usable for long registers', () =>
   assert.match(selectorSource, /type="checkbox"/);
   assert.match(selectorSource, /Select all/);
   assert.match(selectorSource, /Clear all/);
-  assert.match(selectorSource, /Serial \$\{asset\.serialNumber\}/);
+  assert.match(selectorSource, /AssetSerialNumber value=\{asset\.serialNumber\}/);
   assert.match(selectorSource, /Reg \$\{asset\.registrationNumber\}/);
   assert.match(selectorStyles, /overflow-y: auto/);
-  assert.match(selectorStyles, /scrollbar-width: thin/);
+  assert.match(selectorSource, /data-asset-choice-meta="true"/);
+  assert.match(selectorStyles, /max-height: 24rem/);
   assert.match(selectorStyles, /::-webkit-scrollbar-thumb/);
 });

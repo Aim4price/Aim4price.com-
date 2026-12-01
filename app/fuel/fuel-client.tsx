@@ -115,6 +115,7 @@ type FuelLedgerEvent = {
 };
 
 type FuelLedgerAsset = {
+  detailLine: string;
   id: string;
   title: string;
   kind: string;
@@ -1469,37 +1470,6 @@ function matchesSearch(storage: FuelLedgerStorage, searchTerm: string): boolean 
   return searchableText.includes(normalizedSearch);
 }
 
-function titleCaseText(value: string): string {
-  return value
-    .split(/[_\s-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-    .join(' ');
-}
-
-function formatFuelSlipAssetUsage(asset: FuelLedgerAsset): string {
-  if (asset.usageMetric === 'percentage') {
-    if (typeof asset.lifeWorkedPercent !== 'number' || !Number.isFinite(asset.lifeWorkedPercent)) return '';
-    return `Usage: ${asset.lifeWorkedPercent.toLocaleString('en-ZA', { maximumFractionDigits: 1 })}%`;
-  }
-
-  if (typeof asset.hours !== 'number' || !Number.isFinite(asset.hours) || asset.hours <= 0) return '';
-
-  const value = asset.hours.toLocaleString('en-ZA', { maximumFractionDigits: 0 });
-  if (asset.usageMetric === 'km') return `Usage: ${value} km`;
-  if (asset.usageMetric === 'both') return `Usage: ${value}`;
-  if (asset.usageMetric === 'hours') return `Usage: ${value} hours`;
-  return '';
-}
-
-function fuelSlipAssetMeta(asset: FuelLedgerAsset): string {
-  return [
-    typeof asset.yearModel === 'number' ? `Year Model: ${asset.yearModel}` : '',
-    formatFuelSlipAssetUsage(asset),
-    asset.condition ? `Condition: ${titleCaseText(asset.condition)}` : '',
-  ].filter(Boolean).join(' • ');
-}
-
 function fuelSlipAssetDetail(asset: FuelLedgerAsset): string {
   return [
     asset.assetTypeLabel || 'Asset',
@@ -1697,7 +1667,7 @@ export default function FuelClient({
   const [assets, setAssets] = useState<FuelLedgerAsset[]>([]);
   const reportAssets = useMemo(() => assets.map(asset => ({
     ...asset,
-    meta: [fuelSlipAssetMeta(asset), asset.assetTypeLabel].filter(Boolean).join(' · '),
+    meta: [asset.detailLine, asset.assetTypeLabel].filter(Boolean).join(' · '),
   })), [assets]);
   const [recentFuelSlips, setRecentFuelSlips] = useState<FuelSlipRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -4103,7 +4073,7 @@ export default function FuelClient({
                   {selectedExclusionAssets.map((asset) => (
                     <div key={asset.id}>
                       <strong>{asset.title}</strong>
-                      <small>{fuelSlipAssetMeta(asset) || 'Asset details not set'}</small>
+                      {asset.detailLine && <small>{asset.detailLine}</small>}
                     </div>
                   ))}
                 </div>
@@ -4170,7 +4140,7 @@ export default function FuelClient({
                       >
                         <span className={styles.assetInfo} data-asset-choice-copy="true">
                           <strong>{asset.title}</strong>
-                          <small data-asset-choice-meta="true">{fuelSlipAssetMeta(asset) || 'Asset details not set'}</small>
+                          {asset.detailLine && <small data-asset-choice-meta="true">{asset.detailLine}</small>}
                           <AssetPickerDetail>{asset.workUseExcluded ? asset.workUseExclusionReason || 'Not used for work purposes' : 'Fuel entries currently count as work use'}</AssetPickerDetail>
                           <AssetSerialNumber value={asset.serialNumber} />
                         </span>
@@ -4484,7 +4454,7 @@ export default function FuelClient({
         <div className={`${styles.fuelSlipFlowBackdrop} ${styles.accountFuelBackdrop}`} data-website-overlay role="dialog" aria-modal="true" aria-labelledby="asset-add-fuel-title">
           <div className={`${styles.downloadModal} ${styles.sourceChoiceModal} ${styles.fuelSlipChoiceModal} ${styles.accountFuelModal} ${accountStyles.modalTheme}`}>
             <div className={styles.modalHeader}>
-              <div><h2 id="asset-add-fuel-title">{modalMode === 'add-fuel-choice' ? 'Add fuel' : 'Choose fuel storage'}</h2><p>{quickLaunchAsset.title}</p><p>{fuelSlipAssetMeta(quickLaunchAsset)}</p></div>
+              <div><h2 id="asset-add-fuel-title">{modalMode === 'add-fuel-choice' ? 'Add fuel' : 'Choose fuel storage'}</h2><p>{quickLaunchAsset.title}</p>{quickLaunchAsset.detailLine && <p>{quickLaunchAsset.detailLine}</p>}</div>
               <button type="button" className={`${styles.closeButton} ${styles.accountFuelClose} ${accountStyles.modalCloseButton}`} onClick={dismissModal} aria-label="Close add fuel" data-modal-close="true">×</button>
 
             </div>
@@ -4596,7 +4566,7 @@ export default function FuelClient({
                     >
                       <span className={styles.assetInfo} data-asset-choice-copy="true">
                         <strong>{asset.title}</strong>
-                        <small data-asset-choice-meta="true">{fuelSlipAssetMeta(asset) || 'Asset details not set'}</small>
+                        {asset.detailLine && <small data-asset-choice-meta="true">{asset.detailLine}</small>}
                         <AssetPickerDetail>{fuelSlipAssetDetail(asset)}</AssetPickerDetail>
                         <AssetSerialNumber value={asset.serialNumber} />
                       </span>

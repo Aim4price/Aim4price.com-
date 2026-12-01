@@ -1,3 +1,4 @@
+import { registerAssetDetailLine } from './asset-display-details';
 import {estimatedServiceDate} from './average-usage-math';
 import {installMaintenanceAssetLifecycle} from './maintenance-asset-lifecycle';
 import {installAssetHistoryTriggers} from './asset-history-schema';
@@ -565,12 +566,6 @@ function formatUsage(value: number | null | undefined, metric: AssetMaintenanceU
   return `${Math.round(value).toLocaleString('en-ZA')} ${unit}`;
 }
 
-function formatAssetUsage(value: number | null | undefined, metric: AssetMaintenanceUsageMetric): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return '';
-  if (metric !== 'percentage' && value <= 0) return '';
-  return formatUsage(value, metric);
-}
-
 function formatDateLabel(value: string | null | undefined): string {
   if (!value) return '';
   const parsed = new Date(`${value}T00:00:00Z`);
@@ -582,23 +577,6 @@ function formatDateLabel(value: string | null | undefined): string {
     year: 'numeric',
     timeZone: 'UTC',
   }).format(parsed);
-}
-
-function assetYearLabel(asset: Pick<AssetMaintenanceAssetOption, 'categoryLabel'>): string {
-  const category = asText(asset.categoryLabel).toLowerCase();
-  return category.includes('property') || category.includes('building') ? 'Year Built' : 'Year Model';
-}
-
-function buildAssetMeta(asset: Pick<AssetMaintenanceAssetOption, 'title' | 'categoryLabel' | 'yearModel' | 'usageReading' | 'usageMetric' | 'condition'>): string {
-  const usageLabel = formatAssetUsage(asset.usageReading, asset.usageMetric);
-  const details = [
-    typeof asset.yearModel === 'number' && Number.isFinite(asset.yearModel) && asset.yearModel > 0 ? `${assetYearLabel(asset)}: ${asset.yearModel}` : '',
-    usageLabel ? `Usage: ${usageLabel}` : '',
-    asset.condition ? `Condition: ${asset.condition}` : '',
-    asset.categoryLabel || '',
-  ].filter(Boolean);
-
-  return details.length ? details.join(' • ') : asset.title;
 }
 
 function mapAssetOption(asset: AssetRegisterItem): AssetMaintenanceAssetOption {
@@ -620,13 +598,9 @@ function mapAssetOption(asset: AssetRegisterItem): AssetMaintenanceAssetOption {
     value,
     selectedMethod: asText(asset.selectedMethod) || 'aim4price',
     serialNumber: asText(asset.serialNumber),
-    meta: '',
+    meta: registerAssetDetailLine(asset),
   };
-
-  return {
-    ...option,
-    meta: buildAssetMeta(option),
-  };
+  return option;
 }
 
 function assetOptionFromMaintenanceRow(row: MaintenanceRow): AssetMaintenanceAssetOption {
@@ -666,7 +640,10 @@ function assetOptionFromMaintenanceRow(row: MaintenanceRow): AssetMaintenanceAss
     meta: '',
   };
 
-  return { ...option, meta: buildAssetMeta(option) };
+  return { ...option, meta: registerAssetDetailLine({
+    kind, specsJson: specs, yearModel: option.yearModel, condition: asText(row.asset_condition),
+    hours: asNumber(row.asset_hours), lifeWorkedPercent: asNumber(row.asset_life_worked_percent),
+  }) };
 }
 
 function statusLabel(status: AssetMaintenanceComputedStatus): string {

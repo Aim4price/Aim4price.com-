@@ -119,6 +119,7 @@ test('actual maintenance SQL saves snapshots, preserves them on retry and leaves
     insert into asset_register_items values('${assetId}','${owner}','Test tractor','tractor',100,'{}',38,1);`);
   const asset = { id: assetId, title: 'Test tractor', userId: owner, kind: 'tractor', hours: 100, equipmentFamilyId: 38, sectorId: 1, specsJson: {} };
   const mod = load('lib/asset-maintenance.ts', {
+    './asset-display-details': require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),
     './db': { getDb: () => db }, './maintenance-catalogue': shared, './average-usage-math': load('lib/average-usage-math.ts'),
     './asset-register-db': { getAssetRegisterItemById: async (user, id) => user === owner && id === assetId ? asset : null },
     './asset-registers': {}, './asset-usage': load('lib/asset-usage.ts'),
@@ -222,6 +223,7 @@ test('scan insertion and history queries retain checklist snapshots without chan
     const result = await pg.query(insert, [assetId,'owner_session','Tester',null,null,null,'Checked\nChecked items: Ploughshares','[]',-25.7,28.2,'GPS','event-one',null,10,null,null,null,null,'percentage','asset_qr_scan','QR Scan',JSON.stringify(work)]);
     assert.deepEqual(result.rows[0].maintenance_work,work);
     const scan = load('lib/scan-assets.ts', {
+      './asset-display-details': require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),
       './scan-current-inputs': load('lib/scan-current-inputs.ts'),
       './db': { getDb: () => pg }, './maintenance-catalogue': shared,
       './asset-display-title': {}, './asset-owner-resolver': {}, './asset-register-uploads': {MAX_ASSET_REGISTER_PHOTOS:12},

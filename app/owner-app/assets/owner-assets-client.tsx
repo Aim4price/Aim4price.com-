@@ -1,5 +1,7 @@
 'use client';
 
+import { formatResolvedAssetUsage } from '../../../lib/asset-usage';
+import { registerAssetFacts, savedDetail, type AssetDisplayFact } from '../../../lib/asset-display-details';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import BalancedHeadingText from '../balanced-heading';
@@ -7,6 +9,7 @@ import OwnerServiceLocationModal from '../owner-service-location-modal';
 import styles from '../owner-app.module.css';
 
 type Asset = {
+  detailFacts?: AssetDisplayFact[];
   id: string;
   title: string;
   kind: string;
@@ -63,23 +66,6 @@ function searchHaystack(asset: Asset): string {
     asset.registerName,
     asset.note,
   ].join(' ').toLowerCase();
-}
-
-function serialDisplayText(asset: Asset): string {
-  return asset.serialNumber || 'Not captured';
-}
-
-function yearDisplayText(asset: Asset): string {
-  if (asset.yearModel) return String(asset.yearModel);
-  return asset.title.match(/\b(?:19|20)\d{2}\b/)?.[0] || 'Not captured';
-}
-
-function usageDisplayText(asset: Asset): string {
-  if (asset.usageMetric === 'not_applicable') return 'Not applicable';
-  if (asset.usage === null) return 'Not captured';
-  const value = asset.usage.toLocaleString('en-ZA');
-  if (asset.usageMetric === 'percentage') return `${value}% worked`;
-  return `${value} ${asset.usageMetric}`;
 }
 
 export default function OwnerAssetsClient({
@@ -242,23 +228,16 @@ export default function OwnerAssetsClient({
   }
 
   function renderAssetCard(asset: Asset) {
+    const facts = asset.detailFacts ?? registerAssetFacts(asset, formatResolvedAssetUsage({
+      value: asset.usage, metric: asset.usageMetric,
+    }, ''));
     return (
       <article key={asset.id} className={`${styles.managerAssetCard} ${hasSearch && matchingAssetIds.has(asset.id) ? styles.assetDirectorySearchMatch : ''}`}>
         <h2 title={asset.title}><BalancedHeadingText text={asset.title} /></h2>
 
         <div className={`${styles.managerAssetMetaGrid} ${styles.ownerAssetMetaStack}`}>
-          <div>
-            <span>Serial / VIN</span>
-            <strong>{serialDisplayText(asset)}</strong>
-          </div>
-          <div>
-            <span>Year</span>
-            <strong>{yearDisplayText(asset)}</strong>
-          </div>
-          <div>
-            <span>Usage</span>
-            <strong>{usageDisplayText(asset)}</strong>
-          </div>
+          {savedDetail(asset.serialNumber) && <div><span>Serial / VIN</span><strong>{asset.serialNumber}</strong></div>}
+          {facts.map(fact => <div key={fact.key}><span>{fact.label}</span><strong>{fact.value}</strong></div>)}
         </div>
 
         {mode !== 'assets' ? (

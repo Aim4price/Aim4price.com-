@@ -1,4 +1,5 @@
 "use client";
+import { assetDisplayFacts, assetDetailLine } from '../../lib/asset-display-details';
 import { creditAction,CreditNotice } from '../BusinessCreditControls';
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { PublicAssetShare } from "../../lib/asset-share-links";
@@ -154,6 +155,7 @@ export default function SharedAssetCards({
   const photoTrigger = useRef<HTMLElement | null>(null);
   const panelPrefix = useId();
   const asset = managed == null ? null : share?.assets[managed];
+  const managedDetails = asset ? assetDetailLine(assetDisplayFacts(asset)) : "";
   const viewedAsset = photoViewer
     ? share?.assets[photoViewer.assetIndex]
     : null;
@@ -201,6 +203,7 @@ export default function SharedAssetCards({
           <div className={inline ? undefined : `${assetStyles.registerPanel} ${sharedStyles.openedPanel}`}><div className={leadStyles.leadStack}>
             {share.assets.map((item, index) => {
               if (inline && item.assetId !== initialAssetId) return null;
+              const details = assetDetailLine(assetDisplayFacts(item));
               const isOpen = opened === index;
               const showDetails = isOpen;
               const photoIndex = photoIndexes[index] ?? 0;
@@ -223,11 +226,7 @@ export default function SharedAssetCards({
                       identity={
                         <>
                           <h2>{item.title}</h2>
-                          <p>
-                            Year Model: {item.yearModel || "Not saved"} · Usage:{" "}
-                            {item.usage || "Not saved"} · Condition:{" "}
-                            {item.condition || "Not saved"}
-                          </p>
+                          {details && <p>{details}</p>}
                           <div className={assetStyles.assetMetaRow}>
                             <span className={assetStyles.assetValueMethodLabel}>
                               Saved estimate
@@ -294,7 +293,7 @@ export default function SharedAssetCards({
                         details={<>
                           {enquiry && item.assetId && (enquiry.permissions.loggedProblems || enquiry.access === 'owner') && ['owner','active','read-only'].includes(enquiry.access) && <SharedProblems endpoint={`/api/asset-share-links/${enquiry.token}/assets/${item.assetId}/problems`} assetTitle={item.title} notesOnly canWrite={enquiry.access !== 'read-only'}/>}
 
-                          <SharedAssetFacts fieldRules={item.fieldRules} financeStatus={item.financeStatus} documentTarget={item.assetId && enquiry && (enquiry.access === 'owner' || (enquiry.access === 'active' && enquiry.permissions.addDocuments)) ? {assetId:item.assetId,client:senderName || 'Client'} : undefined} vatIncluded={!!vatIncluded[item.assetId||String(index)]} assetTitle={item.title} serial={item.serialNumber} year={item.yearModel} usage={item.usage} condition={item.condition} replacementPrice={item.replacementPriceExVat} marketAssessment={item.marketAssessment}
+                          <SharedAssetFacts propertySize={item.propertySize} fieldRules={item.fieldRules} financeStatus={item.financeStatus} documentTarget={item.assetId && enquiry && (enquiry.access === 'owner' || (enquiry.access === 'active' && enquiry.permissions.addDocuments)) ? {assetId:item.assetId,client:senderName || 'Client'} : undefined} vatIncluded={!!vatIncluded[item.assetId||String(index)]} assetTitle={item.title} serial={item.serialNumber} year={item.yearModel} usage={item.usage} condition={item.condition} replacementPrice={item.replacementPriceExVat} marketAssessment={item.marketAssessment}
                             statuses={{finance:statusMark(item.financeStatus),insurance:statusMark(item.insuranceStatus),license:statusMark(item.licenseStatus),location:statusMark(item.mapped===undefined?'unknown':item.mapped?'yes':'no')}}
                             permissions={enquiry && item.assetId && ['active','owner'].includes(enquiry.access) ? {
                               serial:enquiry.access==='owner'||enquiry.permissions.serialNumber,
@@ -346,11 +345,11 @@ export default function SharedAssetCards({
       )}
       {asset &&
         createPortal(
-          <LeadManageDialog suspended={manageSuspended} title={asset.title} description={`Year Model: ${asset.yearModel || "Not saved"} • Usage: ${asset.usage || "Not saved"} • Condition: ${asset.condition || "Not saved"}`} onClose={() => { closeVisit(); setManaged(null); trigger.current?.focus(); }}>
+          <LeadManageDialog suspended={manageSuspended} title={asset.title} description={managedDetails} onClose={() => { closeVisit(); setManaged(null); trigger.current?.focus(); }}>
               {visit.current && enquiry?.reply && asset.assetId && <div className={assetStyles.assetHeaderActions}>
                 <SharedAssetSend enquiry={enquiry} assetId={asset.assetId} assetTitle={asset.title} creditTarget={{...visit.current,visitId:visit.current.requestId}} onDialogChange={setManageSuspended}/>
               </div>}
-              {enquiry ? <ExternalLeadActions creditVisit={visit.current||undefined} key={asset.assetId||managed} {...enquiry} onDialogChange={setManageSuspended} assetSubtitle={`Year Model: ${asset.yearModel || "Not saved"} • Usage: ${asset.usage || "Not saved"} • Condition: ${asset.condition || "Not saved"}`} assetTitle={asset.title} assetIndex={managed!} assetId={asset.assetId} serialNumber={asset.serialNumber||''} replacementPrice={asset.replacementPriceExVat}/> : actions ? (
+              {enquiry ? <ExternalLeadActions creditVisit={visit.current||undefined} key={asset.assetId||managed} {...enquiry} onDialogChange={setManageSuspended} assetSubtitle={managedDetails} assetTitle={asset.title} assetIndex={managed!} assetId={asset.assetId} serialNumber={asset.serialNumber||''} replacementPrice={asset.replacementPriceExVat}/> : actions ? (
                 <section aria-label="Enquiry actions">
                   <p className={styles.note}>
                     These actions apply to the shared enquiry.

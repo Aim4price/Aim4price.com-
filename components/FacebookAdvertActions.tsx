@@ -1,5 +1,6 @@
 'use client';
 
+import { assetDisplayFacts } from '../lib/asset-display-details';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { MarketplaceListing } from '../lib/marketplace';
@@ -108,9 +109,10 @@ export function MarketplaceShareDialog({ listing, onClose, whatsappUrl, prepareA
       setFeedback('Sharing is unavailable. Download the files and attach them in WhatsApp.');
     }
   }
+  const details = assetDisplayFacts({yearModel: asset.year, usage: asset.usage, condition: asset.condition});
   const canShareFiles = files.length > 0 && typeof navigator.canShare === 'function' && navigator.canShare({ files });
   return createPortal(<dialog ref={ref} className={styles.dialog} aria-labelledby="facebook-share-title" onCancel={onClose} onKeyDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
-    <header className={styles.header}><div><h2 id="facebook-share-title">{isWhatsApp ? 'Share on WhatsApp' : 'Share on Facebook'}</h2><div className={styles.assetHeading}><strong>{asset.title}</strong><p><span>Year Model: {asset.year === 'N/A' ? 'Not recorded' : asset.year || 'Not recorded'}</span><span>Usage: {asset.usage || 'Not recorded'}</span><span>Condition: {asset.condition || 'Not recorded'}</span></p></div></div><button type="button" className={styles.close} data-modal-close="true" aria-label="Close sharing" onClick={onClose}>×</button></header>
+    <header className={styles.header}><div><h2 id="facebook-share-title">{isWhatsApp ? 'Share on WhatsApp' : 'Share on Facebook'}</h2><div className={styles.assetHeading}><strong>{asset.title}</strong>{details.length > 0 && <p>{details.map(fact => <span key={fact.key}>{fact.label}: {fact.value}</span>)}</p>}</div></div><button type="button" className={styles.close} data-modal-close="true" aria-label="Close sharing" onClick={onClose}>×</button></header>
     <div className={styles.body}>
       {isWhatsApp && mode && <div className={styles.stageLabel}><Icon kind={mode === 'ad' ? 'photo' : 'details'} /><span>{mode === 'ad' ? 'Send Ad' : 'Send Marketplace Ad Details'}</span></div>}
       {isWhatsApp && !mode ? <div className={styles.options}>

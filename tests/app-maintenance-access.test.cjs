@@ -34,6 +34,7 @@ test('native checklist scope preserves role, assignment and separate record/sche
 test('native checklist mutations require trusted origin, edit permission and a fresh asset scope',async()=>{
  let editable=true, trusted=true, revoked=false, writes=0, removable=false;
  const api=load('lib/app-maintenance-checklist-api.ts',{
+   './asset-display-details':require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),
  './app-maintenance-access':{resolveAppMaintenanceAccess:async()=>({ownerId:revoked?'other':'owner',assetId:'asset',canRemove:removable,canEdit:editable,canRecord:editable,canSchedule:editable})},
  './external-lead-access':{ExternalLeadAccessError:Denied},'./trusted-request-origin':{isTrustedRequestOrigin:()=>trusted},
  './asset-checklist-db':{changeAssetChecklistItem:async(owner,id,input,check)=>{assert.equal(owner,'owner');assert.equal(id,'asset');if(input.revoke)removable=false;await check();writes++;return [];},addAssetChecklistItem:async(owner,id,input,check)=>{assert.equal(owner,'owner');assert.equal(id,'asset');if(input.revoke)revoked=true;await check();writes++;return input;},removeAssetChecklistItem:async()=>{},listAssetChecklistItems:async()=>[]},

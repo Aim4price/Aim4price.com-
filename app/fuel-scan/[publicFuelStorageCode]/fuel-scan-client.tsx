@@ -194,8 +194,7 @@ function assetSerialText(asset: FuelLedgerAsset): string {
 function assetYearText(asset: FuelLedgerAsset): string {
   if (asset.yearModel) return String(asset.yearModel);
 
-  const titleYear = asset.title.match(/\b(?:19|20)\d{2}\b/);
-  return titleYear?.[0] || 'Not captured';
+  return '';
 }
 
 function assetUsageText(asset: FuelLedgerAsset): string {

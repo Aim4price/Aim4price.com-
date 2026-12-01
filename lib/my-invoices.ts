@@ -1,3 +1,4 @@
+import { registerAssetDetailLine } from './asset-display-details';
 import { costCategory } from './cost-categories';
 import type { WorkspaceWriteGuard } from './team-write-guard';
 import {installAssetHistoryTriggers} from './asset-history-schema';
@@ -490,19 +491,6 @@ function assetUsageReading(asset: AssetRegisterItem, metric: AssetUsageMetric): 
   return asNumber(asset.hours);
 }
 
-function formatAssetUsage(value: number | null | undefined, metric: AssetUsageMetric): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return '';
-
-  if (metric === 'percentage') {
-    return `${value.toLocaleString('en-ZA', { maximumFractionDigits: 1 })}%`;
-  }
-
-  if (value <= 0) return '';
-
-  const unit = metric === 'km' ? 'km' : 'hours';
-  return `${Math.round(value).toLocaleString('en-ZA')} ${unit}`;
-}
-
 function labelFromAssetKind(value: unknown): string {
   const kind = asText(value).toLowerCase();
   if (kind === 'tractor') return 'Tractor';
@@ -529,22 +517,6 @@ function assetConditionLabel(value: string): string {
   return asText(value);
 }
 
-function buildAssetMeta(asset: AssetRegisterItem): string {
-  const parts: string[] = [];
-
-  if (asset.yearModel) parts.push(`Year Model: ${asset.yearModel}`);
-  const usageMetric = assetUsageMetric(asset);
-  const usageLabel = formatAssetUsage(assetUsageReading(asset, usageMetric), usageMetric);
-  if (usageLabel) {
-    parts.push(`Usage: ${usageLabel}`);
-  }
-
-  const condition = assetConditionLabel(asset.condition);
-  if (condition) parts.push(`Condition: ${condition}`);
-
-  return parts.join(' • ') || assetCategoryLabel(asset);
-}
-
 export function mapMyInvoiceAssetOption(asset: AssetRegisterItem): MyInvoiceAssetOption {
   const usageMetric = assetUsageMetric(asset);
   const categoryLabel = assetCategoryLabel(asset);
@@ -561,7 +533,7 @@ export function mapMyInvoiceAssetOption(asset: AssetRegisterItem): MyInvoiceAsse
     value: Math.round(asset.selectedValueExVat || asset.value || 0),
     selectedMethod: asset.selectedMethod,
     serialNumber: asset.serialNumber || '',
-    meta: buildAssetMeta(asset),
+    meta: registerAssetDetailLine(asset),
   };
 }
 

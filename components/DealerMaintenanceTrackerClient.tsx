@@ -1,4 +1,5 @@
 'use client';
+import { assetDetailLine, savedDetail } from '../lib/asset-display-details';
 import AssetDetailIcon from './asset-register/AssetDetailIcon';
 import cardLayout from './asset-register/AssetCardDetails.module.css';
 import MaintenanceDetailsCard from './MaintenanceDetailsCard';
@@ -204,25 +205,7 @@ function formatUsage(value: number | null, metric: string | null): string {
 }
 
 function trackingAssetMeta(asset: DealerMaintenanceTrackedAsset): string {
-  return [
-    `Year Model: ${asset.yearModel ?? 'Not recorded'}`,
-    `Current Usage: ${formatUsage(asset.currentUsage, asset.usageMetric)}`,
-    `Condition: ${asset.condition || 'Not recorded'}`,
-  ].join(' • ');
-}
-
-function trackingDeleteAssetMeta(asset: DealerMaintenanceTrackedAsset): string {
-  const details: string[] = [];
-  const usage = formatUsage(asset.currentUsage, asset.usageMetric);
-  const condition = asset.condition?.trim();
-
-  if (usage !== 'Not recorded') details.push(usage);
-  if (condition) {
-    const conditionLabel = `${condition.charAt(0).toUpperCase()}${condition.slice(1)}`;
-    details.push(/condition$/i.test(conditionLabel) ? conditionLabel : `${conditionLabel} condition`);
-  }
-
-  return details.length ? details.join(' · ') : 'Shared maintenance tracking';
+  return assetDetailLine(asset.detailFacts ?? []);
 }
 
 function cleanPhoneForTel(value: string): string {
@@ -1327,9 +1310,7 @@ export default function DealerMaintenanceTrackerClient({ initialAssets, dealerAp
                           <p className={sharedStyles.detailIdentity}>{asset.ownerName}</p>
                           {dealerAppMode ? (
                             <dl className={styles.trackerAssetFacts}>
-                              <div><dt>Year</dt><dd>{asset.yearModel ?? 'Not recorded'}</dd></div>
-                              <div><dt>Usage</dt><dd>{formatUsage(asset.currentUsage, asset.usageMetric)}</dd></div>
-                              <div><dt>Condition</dt><dd>{asset.condition || 'Not recorded'}</dd></div>
+                              {asset.detailFacts?.map(fact => <div key={fact.key}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
                             </dl>
                           ) : <p>{trackingAssetMeta(asset)}</p>}
                           {asset.grantedByName && asset.grantedByName !== asset.ownerName && <div className={assetStyles.assetMetaRow}><span className={assetStyles.assetSavedDateLabel}>Tracking shared by {asset.grantedByName}</span></div>}
@@ -1465,10 +1446,9 @@ export default function DealerMaintenanceTrackerClient({ initialAssets, dealerAp
                           <div className={`${assetStyles.assetDetailsGrid} ${styles.trackerDetailsGrid}`}>
                             <div className={assetStyles.assetPrimaryDetails}>
                               <div className={styles.detailGroupHeader}><h3>Asset details</h3></div>
-                              <div className={assetStyles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind="serial"/>Serial / VIN</span><strong>{asset.serialNumber || 'Not saved'}</strong></div>
-                              <div className={assetStyles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind="registration"/>Registration</span><strong>{asset.registrationNumber || 'Not saved'}</strong></div>
-                              <div className={assetStyles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind="year"/>Year</span><strong>{asset.yearModel || 'Not saved'}</strong></div>
-                              <div className={assetStyles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind="usage"/>Current usage</span><strong>{formatUsage(asset.currentUsage, asset.usageMetric)}</strong></div>
+                              {savedDetail(asset.serialNumber) && <div className={assetStyles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind="serial"/>Serial / VIN</span><strong>{asset.serialNumber}</strong></div>}
+                              {savedDetail(asset.registrationNumber) && <div className={assetStyles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind="registration"/>Registration</span><strong>{asset.registrationNumber}</strong></div>}
+                              {asset.detailFacts?.map(fact => <div key={fact.key} className={assetStyles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind={fact.key}/>{fact.label}</span><strong>{fact.value}</strong></div>)}
                             </div>
 
                             <div className={assetStyles.assetPrimaryDetails}>
@@ -1568,7 +1548,7 @@ export default function DealerMaintenanceTrackerClient({ initialAssets, dealerAp
               <div className={`${assetStyles.deleteConfirmAsset} ${leadStyles.leadDeleteSummary}`}>
                 <span>Selected tracking</span>
                 <strong>{deleteTrackingTarget.ownerName}</strong>
-                <small>{deleteTrackingTarget.assetTitle} · {trackingDeleteAssetMeta(deleteTrackingTarget)}</small>
+                <small>{[deleteTrackingTarget.assetTitle, trackingAssetMeta(deleteTrackingTarget)].filter(Boolean).join(' · ')}</small>
               </div>
 
               <div className={leadStyles.leadDeleteWarning}>

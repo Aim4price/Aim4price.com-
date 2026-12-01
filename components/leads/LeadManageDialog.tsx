@@ -22,7 +22,7 @@ export default function LeadManageDialog({title, description, suspended = false,
     <div className={assetStyles.modalBackdrop} data-website-overlay onClick={onClose}/>
     <section ref={dialogRef} tabIndex={-1} className={`${assetStyles.optionsModal} ${assetStyles.ownerCommandModal} ${ownerLayout ? styles.ownerManage : ''} ${classes.modal ?? (ownerLayout ? `${assetStyles.managementAccountModal} ${accountStyles.modalTheme}` : `${leadStyles.leadManageModal} ${dialogStyles.surface} ${dialogStyles.flush}`)}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <header className={`${assetStyles.modalHeader} ${assetStyles.optionsModalHeader} ${classes.header ?? (ownerLayout ? '' : dialogStyles.header)}`}>
-        <div className={assetStyles.modalHeaderText}><h3 id={titleId}>{title}</h3><p>{description}</p></div>
+        <div className={assetStyles.modalHeaderText}><h3 id={titleId}>{title}</h3>{description && <p>{description}</p>}</div>
         <ShareModalCloseButton onClick={onClose} aria-label={closeLabel}/>
       </header>
       <div className={`${assetStyles.modalScrollBody} ${assetStyles.optionsScrollBody} ${assetStyles.ownerCommandScrollBody} ${classes.body ?? (ownerLayout ? '' : `${leadStyles.leadManageScrollBody} ${dialogStyles.body}`)}`}>{children}</div>

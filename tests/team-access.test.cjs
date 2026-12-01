@@ -7,6 +7,7 @@ const {PGlite}=require('@electric-sql/pglite');
 function load(file,mocks={}) {
  const out={};new Function('require','exports',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React}}).outputText)(n=>{if(n in mocks)return mocks[n];throw Error('Unexpected dependency '+n);},out);return out;
 }
+const display=require('./helpers/load-ts.cjs')('lib/asset-display-details.ts');
 const policy=load('lib/team-access-policy.ts');
 const {TEAM_ACCESS_SCHEMA}=load('lib/team-access-schema.ts',{'./db':{}});
 const member={id:'member',email:'staff@example.com',emailVerified:true,name:'Workshop staff'};
@@ -355,6 +356,7 @@ test('desktop creation and reactivation stay silent; only manual invitation send
  const route=load('app/api/team-access/route.ts',{
   '../../../lib/fuel-ledger':{listFuelLedger:async()=>({storages:[]})},'../../../lib/parts-network':{ensurePartsNetwork:async()=>{}},
   '../../../lib/asset-usage':load('lib/asset-usage.ts'),
+  '../../../lib/asset-display-details':display,
   'next/server':{},'../../../lib/db':{getDb:()=>f.pool},'../../../lib/team-access':f.service,
   '../../../lib/team-client-work':{listTeamClientWork:async()=>[]},
   '../../../lib/team-access-http':{teamJson:json,teamError:e=>json({error:e.message},e.status||500)},'../../../lib/team-access-policy':policy,
@@ -414,6 +416,7 @@ test('desktop directory returns only owned umbrella assets and names the affecte
  const route=load('app/api/team-access/route.ts',{
   '../../../lib/fuel-ledger':{listFuelLedger:async()=>({storages:[]})},'../../../lib/parts-network':{ensurePartsNetwork:async()=>{}},
   '../../../lib/asset-usage':load('lib/asset-usage.ts'),
+  '../../../lib/asset-display-details':display,
   'next/server':{},'../../../lib/db':{getDb:()=>f.pool},'../../../lib/team-access':f.service,
   '../../../lib/team-client-work':{listTeamClientWork:async()=>[]},
   '../../../lib/team-access-http':{teamJson:body=>({body,status:200}),teamError:e=>({body:{error:e.message},status:e.status||500})},'../../../lib/team-access-policy':policy,
@@ -423,8 +426,9 @@ test('desktop directory returns only owned umbrella assets and names the affecte
   '../../../lib/business-network-api':{},'../../../lib/business-network':{},'../../../lib/email':{},
  });
  const result=await route.GET();assert.equal(result.status,200);
- assert.deepEqual(result.body.assets.map(a=>Object.keys(a).sort()),result.body.assets.map(()=>['id','title','registerId','kind','yearModel','serialNumber','usage','usageMetric'].sort()));
+ assert.deepEqual(result.body.assets.map(a=>Object.keys(a).sort()),result.body.assets.map(()=>['id','title','registerId','kind','detailFacts','yearModel','serialNumber','usage','usageMetric'].sort()));
  const pickerAsset=result.body.assets.find(a=>a.id===aId);
+ assert.deepEqual(pickerAsset.detailFacts.map(f => f.key), ['year', 'usage', 'condition']);
  assert.equal(pickerAsset.yearModel,2024);assert.equal(pickerAsset.serialNumber,'SERIAL');
  assert.equal(pickerAsset.usage,500);assert.equal(pickerAsset.usageMetric,'hours');
  assert.equal(result.body.groups.length,1);assert.deepEqual(result.body.groups[0].memberAssetIds,[aId]);

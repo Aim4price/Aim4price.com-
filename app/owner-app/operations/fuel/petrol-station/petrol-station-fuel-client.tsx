@@ -85,7 +85,7 @@ function assetMeta(asset: FuelAsset): string {
 function yearDisplayText(asset: FuelAsset): string {
     if (asset.yearModel)
         return String(asset.yearModel);
-    return asset.title.match(/\b(?:19|20)\d{2}\b/)?.[0] || 'Not captured';
+    return '';
 }
 function hasMeter(asset: FuelAsset | null): boolean {
     return Boolean(asset && ['hours', 'km', 'both'].includes(asset.usageMetric));

@@ -1,3 +1,4 @@
+import { assetDisplayFacts, savedDetail } from './asset-display-details';
 import type { SharedMarketAssessment } from './shared-market-assessment';
 
 export type ExternalAssetShareItem = {
@@ -9,6 +10,7 @@ export type ExternalAssetShareItem = {
   licenseStatus?: string;
   mapped?: boolean;
   title: string;
+  propertySize?: string;
   serialNumber: string;
   yearModel: number | null;
   usage: string;
@@ -36,9 +38,9 @@ function cleanText(value: unknown): string {
 
 function formatMoney(value: number | null | undefined): string {
   const amount = Number(value);
-  return Number.isFinite(amount) && amount > 0
+  return value != null && Number.isFinite(amount) && amount >= 0
     ? `R ${String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}`
-    : 'Not saved';
+    : '';
 }
 
 function savedText(value: unknown): string {
@@ -51,15 +53,17 @@ function buildAssetBlock(asset: ExternalAssetShareItem, index: number, includeNu
   const rules = asset.fieldRules;
   const serialLabel = rules?.serialLabel === 'Serial / reference' ? 'Serial' : rules?.serialLabel ?? 'Serial number';
 
+  const facts = assetDisplayFacts(asset);
+  const serial = savedDetail(asset.serialNumber);
+  const replacement = formatMoney(asset.replacementPriceExVat);
+  const value = formatMoney(asset.valueExVat);
   return [
     includeNumber ? `${index + 1}. ${title}` : title,
-    ...(rules?.serial === false ? [] : [`${serialLabel}: ${savedText(asset.serialNumber)}`]),
-    ...(rules?.year === false ? [] : [`${rules?.yearLabel ?? 'Year'}: ${asset.yearModel && asset.yearModel > 0 ? Math.round(asset.yearModel) : 'Not saved'}`]),
-    ...(rules?.usage === false ? [] : [`Usage: ${savedText(asset.usage)}`]),
-    ...(rules?.condition === false ? [] : [`Condition: ${savedText(asset.condition)}`]),
-    ...(rules?.replacement === false ? [] : [`${rules?.replacementLabel ?? 'Replacement price'} (excl. VAT): ${formatMoney(asset.replacementPriceExVat)}`]),
-    `Current value (excl. VAT): ${formatMoney(asset.valueExVat)}`,
-  ];
+    rules?.serial !== false && serial ? `${serialLabel}: ${serial}` : '',
+    ...facts.map(fact => `${fact.key === 'year' && !rules ? 'Year' : fact.label}: ${fact.value}`),
+    rules?.replacement !== false && replacement ? `${rules?.replacementLabel ?? 'Replacement price'} (excl. VAT): ${replacement}` : '',
+    value ? `Current value (excl. VAT): ${value}` : '',
+  ].filter(Boolean);
 }
 
 function buildAttachmentLine(options: ExternalAssetShareCopyOptions): string {

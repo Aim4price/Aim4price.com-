@@ -1,3 +1,4 @@
+import { registerAssetDetailLine } from './asset-display-details';
 import {installAssetHistoryTriggers} from './asset-history-schema';
 import { randomUUID } from 'node:crypto';
 import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
@@ -235,17 +236,6 @@ function buildAssetMeta(row: {
   return parts.join(' · ');
 }
 
-function assetConditionLabel(value: unknown): string {
-  const normalized = cleanText(value, 40).toLowerCase();
-  return ({
-    excellent: 'Excellent',
-    good: 'Good',
-    fair: 'Fair',
-    used: 'Used',
-    serious: 'Requires attention',
-  } as Record<string, string>)[normalized] ?? '';
-}
-
 function assetFamilyLabel(asset: AssetRegisterItem): string {
   const savedLabel = cleanText(asset.equipmentFamilyLabel, 120);
   if (savedLabel) return savedLabel;
@@ -259,53 +249,6 @@ function assetFamilyLabel(asset: AssetRegisterItem): string {
     tools: 'Tools',
     stock: 'Stock',
   } as Record<string, string>)[cleanText(asset.kind, 40).toLowerCase()] ?? 'Other';
-}
-
-function assetUsageLabel(asset: AssetRegisterItem): string {
-  const kind = cleanText(asset.kind, 40).toLowerCase();
-  if (kind === 'property') return '';
-
-  const hours = nullableNumberValue(asset.hours);
-  const lifeWorkedPercent = nullableNumberValue(asset.lifeWorkedPercent);
-  const depreciationMethod = cleanText(asset.depreciationMethodUsed, 80).toLowerCase();
-  const usesPercentage = depreciationMethod === 'semi_depreciation' || depreciationMethod === 'percentage_depreciation';
-
-  if (kind === 'vehicle' && hours !== null && hours > 0) {
-    return `${Math.round(hours).toLocaleString('en-ZA')} km`;
-  }
-
-  if (lifeWorkedPercent !== null && (usesPercentage || hours === null || hours <= 0)) {
-    const formatted = Number.isInteger(lifeWorkedPercent)
-      ? String(lifeWorkedPercent)
-      : lifeWorkedPercent.toFixed(1).replace(/\.0$/, '');
-    return `${formatted}%`;
-  }
-
-  if (hours !== null && hours > 0) {
-    return `${Math.round(hours).toLocaleString('en-ZA')} hours`;
-  }
-
-  if (lifeWorkedPercent !== null) {
-    const formatted = Number.isInteger(lifeWorkedPercent)
-      ? String(lifeWorkedPercent)
-      : lifeWorkedPercent.toFixed(1).replace(/\.0$/, '');
-    return `${formatted}%`;
-  }
-
-  return '';
-}
-
-function buildAssetPickerDetail(asset: AssetRegisterItem): string {
-  const yearModel = nullableNumberValue(asset.yearModel);
-  const usage = assetUsageLabel(asset);
-  const condition = assetConditionLabel(asset.condition);
-  const parts = [
-    yearModel !== null ? `${cleanText(asset.kind, 40).toLowerCase() === 'property' ? 'Year built' : 'Year Model'}: ${Math.round(yearModel)}` : '',
-    usage ? `Usage: ${usage}` : '',
-    condition ? `Condition: ${condition}` : '',
-  ].filter(Boolean);
-
-  return parts.join(' • ') || 'No key details saved yet';
 }
 
 function mapDocumentRow(row: AccountDocumentRow, assetLinks: AccountDocumentAssetLink[]): AccountDocument {
@@ -451,7 +394,7 @@ export async function listAccountDocumentAssetOptions(userId: string): Promise<A
     id: asset.id,
     title: cleanText(asset.title, 180) || 'Untitled asset',
     meta: buildAssetMeta(asset),
-    detail: buildAssetPickerDetail(asset),
+    detail: registerAssetDetailLine(asset),
     serialNumber: asset.serialNumber ?? null,
     categoryLabel: assetFamilyLabel(asset),
     methodLabel: asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price',

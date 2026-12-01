@@ -1,3 +1,4 @@
+import { registerAssetFacts, type AssetDisplayFact } from '../../../lib/asset-display-details';
 import {resolveAssetUsage, formatResolvedAssetUsage} from '../../../lib/asset-usage';
 import { resolveOwnerWorkspaceContext, getWorkspaceAssetIds } from '../../../lib/owner-workspace-access';
 import {getDb} from '../../../lib/db';
@@ -54,6 +55,7 @@ type AssetMapItem = {
   lifeWorkedPercent: number | null;
   usageMetric: AssetMapUsageMetric;
   usageDisplay: string;
+  detailFacts: AssetDisplayFact[];
   fuelPercent: number | null;
   serialNumber: string;
   brandName: string;
@@ -291,6 +293,7 @@ function mapAssetForMap(
     lifeWorkedPercent: item.lifeWorkedPercent,
     usageMetric: readUsageMetric(item),
     usageDisplay: formatUsageDisplay(item),
+    detailFacts: registerAssetFacts(item),
     fuelPercent: item.fuelPercent,
     serialNumber: item.serialNumber,
     brandName: item.brandName,
