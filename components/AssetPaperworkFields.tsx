@@ -56,13 +56,13 @@ const QUICK_INSURANCE_STATUS_OPTIONS: Array<{ value: AssetStatusChoice; label: s
 ];
 
 const QUICK_LICENSE_STATUS_OPTIONS: Array<{ value: AssetStatusChoice; label: string; description: string }> = [
-  { value: 'yes', label: 'Licensed', description: 'This asset has a current licence disc.' },
-  {value:'expired',label:'Expired',description:'The previous licence has expired.'},
-  { value:'deregistration_pending', label:'Deregistration pending', description:'Deregistration still needs confirmation.' },
-  { value:'deregistered', label:'Deregistered', description:'Deregistration has been confirmed.' },
-  { value: 'no', label: 'Unlicensed', description: 'No current licence. Choose Expired for a lapsed disc.' },
-  { value: 'unknown', label: 'Unknown', description: 'You can confirm the licence status later.' },
-  { value: 'not_applicable', label: 'Not applicable', description: 'Licensing does not apply to this asset.' },
+  { value: 'yes', label: 'Licensed', description: 'Valid licence disc' },
+  { value: 'expired', label: 'Expired', description: 'Disc has expired' },
+  { value: 'deregistration_pending', label: 'Deregistration pending', description: 'Awaiting confirmation' },
+  { value: 'deregistered', label: 'Deregistered', description: 'Deregistration confirmed' },
+  { value: 'no', label: 'Unlicensed', description: 'No licence held' },
+  { value: 'unknown', label: 'Unknown', description: 'Confirm later' },
+  { value: 'not_applicable', label: 'Not applicable', description: 'No licence required' },
 ];
 
 const FINANCE_TYPE_OPTIONS: Array<{ value: string; label: string; description: string }> = [
