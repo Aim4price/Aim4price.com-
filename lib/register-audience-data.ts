@@ -4,6 +4,7 @@ import {attachOpenIssueNoteStatusToAssets} from './asset-issue-notes';
 import type {ExternalSharePermissions} from './external-share-permissions';
 import {eligibleShareDocuments} from './register-share-documents';
 import {listFinanceAgreements} from './accounting-collaboration';
+import { licenceSummaryRows } from './licence-summary';
 import { getDb } from './db';
 import { audienceRow, audienceSummary, specialistSection } from './register-audience-report';
 import {ownerAssetDetails, ownerOverview} from './register-owner-report';
@@ -101,7 +102,7 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       if(asset?.replacementPriceExVat==null)delete rows[i]['Replacement value excl. VAT'];
     }
   }
-  const summary=audienceSummary(audience,rows,date);
+  const summary = audience === 'Licence renewal partner' ? licenceSummaryRows(rows,date) : audienceSummary(audience,rows,date);
   const includeGroupFigures=!scope || scope.includeGroupFigures===true;
   if((audience==='Insurer' || fullOwner) && includeGroupFigures) {
     const references=[...new Set(ids.flatMap(id=>{const a=paperwork.insurance.get(id);return a?.listing==='Under a group' && a.group?[a.group]:[];}))];

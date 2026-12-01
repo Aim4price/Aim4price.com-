@@ -1,0 +1,36 @@
+.dialog.dialog {
+  width: min(60rem, var(--website-dialog-reference-width, 100%));
+}
+
+.content { container-type: inline-size; min-width: 0; }
+.tabs.tabs { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+.panel { display: grid; gap: 1rem; margin-top: 1rem; }
+.highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 0; }
+.highlights > div, .group, .empty {
+  border: 1px solid var(--app-line, #d5e3dc);
+  border-radius: .9rem;
+  background: var(--app-surface, #fff);
+}
+.highlights > div { padding: .85rem 1rem; background: var(--app-surface-soft, #f2f7f4); }
+.highlights dt, .group header small { font-size: .85rem; font-weight: 650; color: var(--app-muted, #50665d); }
+.highlights dd { margin: .25rem 0 0; font-size: 1.6rem; font-weight: 800; line-height: 1.15; }
+.group { min-width: 0; overflow: hidden; }
+.group header { display: flex; align-items: baseline; justify-content: space-between; padding: .9rem 1rem; gap: .75rem; }
+.group header h3 { font-size: 1rem; margin: 0; color: var(--app-text, #173d32); }
+.group table { width: 100%; border-collapse: collapse; font-size: .87rem; }
+.group th, .group td { padding: .7rem 1rem; border-top: 1px solid var(--app-line, #dce6e0); text-align: left; overflow-wrap: anywhere; }
+.group thead th { background: var(--app-surface-soft, #f2f7f4); color: var(--app-muted, #50665d); font-size: .78rem; }
+.group tbody th { font-weight: 650; }
+.counts :is(td, th):last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.counts tbody tr:first-child { font-weight: 800; }
+.details { table-layout: fixed; }
+.details th:first-child { width: 28%; }
+.group p, .empty { margin: 0; padding: 1rem; }
+@container (max-width: 38rem) {
+  .details, .details tbody, .details tr { display: block; }
+  .details thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .details tbody th:first-child { display: block; width: auto; padding: .8rem 1rem .35rem; }
+  .details tbody td { display: grid; grid-template-columns: minmax(7rem, 42%) 1fr; gap: .6rem; border: 0; padding: .25rem 1rem; }
+  .details tbody td::before { content: attr(data-label); font-weight: 600; color: var(--app-muted, #50665d); }
+  .details tbody td:last-child { padding-bottom: .8rem; }
+}
