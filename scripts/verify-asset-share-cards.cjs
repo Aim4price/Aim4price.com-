@@ -183,6 +183,9 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    assert.ok(layout.beforeSwitch>0 && layout.beforeSwitch<=24 && layout.afterSearch>0 && layout.afterSearch<=24,'Owner spacing at '+width+': '+JSON.stringify(layout));
    assert.notEqual(layout.activeColor,'rgb(255, 255, 255)','Active register view uses the pale owner treatment');
    await page.screenshot({path:'/tmp/aim4price-group-collapsed-'+width+'.png'});
+   await page.click(group+' button[aria-label="Show incl. VAT"]');
+   assert.match(await page.$eval(group,e=>e.innerText.replace(/\s+/g,' ')),/R 465 290.*Incl\. VAT/);
+   await page.click(group+' button[aria-label="Show excl. VAT"]');
    await click('Open');assert.equal(await page.$$eval('[data-shared-register-card]',n=>n.length),2);
    await click('Hide details');assert.equal(await page.$('[data-shared-register-card]'),null);
    await click('Manage');await page.waitForSelector('[role="dialog"]');assert.match(await page.$eval('[role="dialog"]',e=>e.innerText),/Loader/);
