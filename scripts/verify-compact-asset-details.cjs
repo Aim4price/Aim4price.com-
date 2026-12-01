@@ -110,6 +110,19 @@ async function checkRegisterActionDialogs(page, width) {
   console.log('PASS six register action dialogs at ' + width + 'px');
 }
 
+async function checkChangeFooter(page, label) {
+  const footer = 'section[role="dialog"] footer:has([data-step-action="primary"])';
+  await page.waitForSelector(footer + ' [data-step-action="back"]', {visible: true});
+  const buttons = await page.$$eval(footer + ' button', elements => elements.map(el => {
+    const rect = el.getBoundingClientRect();
+    return {text: el.textContent.trim(), x: rect.x, y: rect.y, right: rect.right, width: rect.width, height: rect.height};
+  }));
+  assert.deepEqual(buttons.map(b => b.text), ['Back', label]);
+  const [back, primary] = buttons;
+  assert.ok(Math.abs(back.width - primary.width) <= 1 && Math.abs(back.height - primary.height) <= 1);
+  assert.ok(Math.abs(back.y - primary.y) <= 1 && primary.x > back.right && primary.x - back.right < primary.width / 3);
+}
+
 async function click(page, text) {
  await page.waitForFunction(text => {
    const roots=[...document.querySelectorAll('[role="dialog"], [data-download-dialog="true"]')].filter(e=>e.getBoundingClientRect().width);
@@ -231,6 +244,7 @@ async function click(page, text) {
       }
       await page.$eval('#asset-card-1 [data-tooltip="Manage asset"]',e=>e.click());
       await page.waitForSelector('[data-manage-action="details"]');
+      const [manageChoice] = await readActionLayout(page, '[aria-labelledby="asset-manage-title"]', '[data-manage-action="details"]');
       if (width === 1920 || width === 430) await checkRegisterActionDialogs(page, width);
       else await page.$eval('[data-manage-action="details"]',e=>e.click());
       await page.waitForSelector('[data-asset-update-section="2"]');
@@ -283,6 +297,16 @@ async function click(page, text) {
       assert.equal(await page.$eval('[data-details-section="identity"] input',e=>e.value),'Vehicle 01');
       await page.click('[aria-label="Advanced asset settings"]');
       await page.waitForSelector('[data-settings-action="location"]');
+      const settings = await readActionLayout(page, '[aria-labelledby="asset-settings-title"]', '[data-settings-action]');
+      for (const card of settings) {
+        assert.ok(card.fits, 'Advanced settings text overflows on ' + card.label);
+        assert.deepEqual(card.dimensions, manageChoice.dimensions, 'Advanced settings uses Manage card sizing');
+      }
+      assert.deepEqual(await page.$$eval('[data-settings-action] :is(strong, small)', labels => labels.filter(label => {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        return range.getClientRects().length !== 1;
+      }).map(label => label.textContent)), [], 'Advanced settings labels fit on one line');
       if (kind === 'stock') {
         await page.click('[data-settings-action="type"]');
         await page.waitForSelector('#change-method-title');
@@ -295,8 +319,9 @@ async function click(page, text) {
         await page.click(group + ' [title="Livestock"]');
         assert.equal(await page.$eval(group + ' [aria-pressed="true"]', button => button.title), 'Livestock');
         await page.waitForFunction(selector => getComputedStyle(document.querySelector(selector + ' [aria-pressed="true"]')).backgroundColor === 'rgb(24, 94, 71)', {}, group);
+        await checkChangeFooter(page, 'Next');
         await click(page, 'Next');
-        await page.waitForSelector('button:not(:disabled)', { visible: true });
+        await checkChangeFooter(page, 'Save changes');
         await click(page, 'Back');
         await page.waitForSelector(group);
         await click(page, 'Back');

@@ -67,8 +67,7 @@
     width: 100% !important;
     font-family: inherit !important;
     text-align: left !important;
-    white-space: normal !important;
-    text-wrap: wrap !important;
+    white-space: var(--register-action-white-space, normal) !important;
     overflow: visible !important;
     overflow-wrap: anywhere;
   }

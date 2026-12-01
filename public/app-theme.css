@@ -204,7 +204,7 @@
       align-items: center !important;
       white-space: nowrap !important;
     }
-    [data-step-action='continue'] {
+    [data-step-action='continue'], [data-step-action='primary'] {
       border-color: #17523f !important;
       background: linear-gradient(180deg, #1a5944, #124334) !important;
       color: #fff !important;

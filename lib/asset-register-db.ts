@@ -3581,7 +3581,8 @@ export async function updateAssetRegisterItemFromValuation(input: {
   const fields: SqlField[] = [];
   const valuationSpecsJson = isRecord(valuationRow.specs_json) ? valuationRow.specs_json : {};
 
-  if (input.changeAssetType) assetIdentity.title = existing.title;
+  // Keep a custom register name, but let a model-derived name follow the new valuation.
+  if (input.changeAssetType && existing.title !== buildAssetIdentityTitle(existing)) assetIdentity.title = existing.title;
   copySharedFieldsFromValuationRun(fields, schema, valuationSchema, valuationRow, input.changeAssetType);
   const retainedSpecs = input.changeAssetType ? await registerSpecsForNewValuation(existing, input.transaction) : existing.specsJson;
 
@@ -3771,7 +3772,8 @@ export async function updateAssetRegisterItemFromGenericValuation(input: {
 
   const fields: SqlField[] = [];
 
-  if (input.changeAssetType) assetIdentity.title = existing.title;
+  // Keep a custom register name, but let a model-derived name follow the new valuation.
+  if (input.changeAssetType && existing.title !== buildAssetIdentityTitle(existing)) assetIdentity.title = existing.title;
   copySharedFieldsFromValuationRun(fields, schema, valuationSchema, valuationRow, input.changeAssetType);
   const retainedSpecs = input.changeAssetType ? await registerSpecsForNewValuation(existing, input.transaction) : existing.specsJson;
 

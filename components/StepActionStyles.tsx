@@ -5,6 +5,8 @@ import { useEffect } from 'react';
 const controls = 'button, a[href], [role="button"], input[type="submit"], input[type="button"]';
 
 function markStepAction(control: Element) {
+  // Explicit primary actions keep the standard style while their label changes during save.
+  if (control.getAttribute('data-step-action') === 'primary') return;
   const visibleLabel = control instanceof HTMLInputElement ? control.value : control.textContent;
   const label = (visibleLabel?.trim() || control.getAttribute('aria-label') || '')
     .replace(/^[←‹«❮\s]+|[→›»❯\s]+$/g, '').toLowerCase();
