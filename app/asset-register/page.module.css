@@ -22741,19 +22741,26 @@ button.documentOpenLink {
 
 .toolbarViewSwitch {
   display: inline-grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   box-sizing: border-box;
-  height: var(--register-toolbar-height);
+  inline-size: 17rem;
+  max-inline-size: 100%;
+  height: var(--register-toolbar-height, 3.55rem);
+  padding: .22rem;
   border: 1px solid var(--app-line, #bfcec6);
   border-radius: 1.15rem;
   background: var(--app-surface, #fff);
 }
 
 .toolbarViewSwitch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
   min-width: 0;
-  padding-inline: 1rem;
+  padding: 0 .45rem;
   border: 0;
-  border-radius: inherit;
+  border-radius: .9rem;
   background: transparent;
   color: var(--app-text, #244037);
   font: inherit;
@@ -22762,17 +22769,29 @@ button.documentOpenLink {
   cursor: pointer;
 }
 
-.toolbarViewSwitch button:first-child { border-start-end-radius: .35rem; border-end-end-radius: .35rem; }
-.toolbarViewSwitch button:last-child { border-start-start-radius: .35rem; border-end-start-radius: .35rem; }
-.toolbarViewSwitch button:hover { background: var(--app-surface-soft, #f2f7f4); }
+.toolbarViewSwitch button[aria-pressed="false"]:hover {
+  background: var(--app-surface-soft, #f2f7f4);
+}
+
 .toolbarViewSwitch button[aria-pressed="true"] {
   color: var(--app-success, #11543e);
-  background: var(--app-success-soft, #e1f2e9);
-  box-shadow: inset 0 0 0 1px var(--app-success, #11543e);
+  background: var(--app-success-soft, #dceee5);
 }
+
+.toolbarViewSwitch button[aria-pressed="true"]::before {
+  content: "";
+  box-sizing: border-box;
+  flex: none;
+  width: .85rem;
+  height: .46rem;
+  border: solid currentColor;
+  border-width: 0 0 .15rem .15rem;
+  transform: translateY(-.1rem) rotate(-45deg);
+}
+
 .toolbarViewSwitch button:focus-visible {
   outline: 2px solid var(--app-accent, #267755);
-  outline-offset: 2px;
+  outline-offset: 1px;
   z-index: 1;
 }
 
