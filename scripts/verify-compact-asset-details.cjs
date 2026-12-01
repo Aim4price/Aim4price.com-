@@ -61,6 +61,8 @@ async function checkUpdateMenuText(page, width, choices = '[data-asset-update-se
     return {
       widthRem: parseFloat(getComputedStyle(dialog).width) / parseFloat(getComputedStyle(document.documentElement).fontSize),
       columns: getComputedStyle(buttons[0].parentElement).gridTemplateColumns.split(' ').length,
+      rows: new Set(buttons.map(button => button.offsetTop)).size,
+      choices: buttons.length,
       wrapped: labels.filter(label => !singleLine(label)).map(label => label.textContent),
       overflow: dialog.scrollWidth - dialog.clientWidth,
     };
@@ -69,7 +71,8 @@ async function checkUpdateMenuText(page, width, choices = '[data-asset-update-se
   assert.ok(layout.overflow <= 1, width + 'px Update asset fits horizontally');
   if (width === 1920) {
     assert.ok(layout.widthRem > 72, 'Update menu is wider than the 72rem editor');
-    assert.equal(layout.columns, expectedColumns, 'All menu choices fit side by side at 106%');
+    assert.equal(layout.columns, expectedColumns, 'Menu column count at 106%');
+    assert.equal(layout.rows, Math.ceil(layout.choices / expectedColumns), 'Menu row count at 106%');
   }
 }
 
@@ -92,7 +95,7 @@ async function checkRegisterActionDialogs(page, width) {
   const paperwork = await readActionLayout(page, '[role="dialog"][aria-label="Update asset"]', paperworkChoices);
   assert.deepEqual(paperwork.map(row => row.label), ['Finance', 'Insurance', 'Licence', 'Accounting']);
   assert.equal(await page.$eval(paperworkChoices + '[data-manage-action="license"] small', node => node.textContent), 'Licensed · CAW 35092');
-  await checkUpdateMenuText(page, width, paperworkChoices, 4);
+  await checkUpdateMenuText(page, width, paperworkChoices, 2);
   rows.push(...paperwork);
   await page.click('[aria-label="Back to update asset menu"]');
   await page.waitForSelector('[data-asset-update-section="2"]');
