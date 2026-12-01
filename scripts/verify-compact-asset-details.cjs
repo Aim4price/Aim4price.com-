@@ -391,7 +391,7 @@ async function click(page, text) {
     await page.$eval('[data-asset-update-section="3"]',e=>e.click());
     await page.$eval('[data-asset-paperwork] [data-manage-action="finance"]',e=>e.click());
     const financeDialog = '[role="dialog"][aria-label="Update asset"]';
-    for (const title of ['Finance','Finance type','Agreement','Group assets']) {
+    for (const title of ['Finance','Agreement','Group assets']) {
       await page.waitForFunction(t=>document.querySelector('[data-finance-slide] h4')?.textContent===t,{},title);
       await assertFinancePageFits(page,financeDialog);
       if(title!=='Group assets') await click(page,'Next');

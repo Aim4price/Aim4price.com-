@@ -1,7 +1,7 @@
 'use client';
 import { assetFinanceStatus, financeLabels, financeQuestionApplies } from '../lib/asset-finance-status';
 import { licenceLabels, licenceCanRenew, licenceShowsRegistration, parseLicenceStatus } from '../lib/licence-share-readiness';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import AssetUpdateSectionIcon from './asset-register/AssetUpdateSectionIcon';
 import RegisterActionButton from './asset-register/RegisterActionButton';
 import actionStyles from './leads/ManageActionGrid.module.css';
@@ -12,6 +12,7 @@ import { RegisterPaperworkField, usePaperworkRecord } from './RegisterPaperworkR
 import { bookFields, paperworkFields, visibleQuestion, type PaperworkSection } from '../lib/register-paperwork';
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
+import { useDialogPageSize } from './asset-register/useDialogPageSize';
 import styles from '../app/asset-register/page.module.css';
 export type AssetStatusChoice = 'yes'|'no'|'unknown'|'not_applicable'|'expired'|'deregistered' | 'deregistration_pending';
 export type FinanceStatusChoice = AssetStatusChoice|'paid';
@@ -149,6 +150,16 @@ type TextFieldKey = Exclude<keyof AssetStatusDraft, 'financeStatus' | 'insurance
 type FieldOptions = { kind?: 'amount' | 'percent' | 'months' | 'registration'; placeholder?: string };
 type PaperworkPage = { title: string; fields: ReactNode };
 
+function FinanceOption({title, caption, checked, onChange}: {
+  title: string; caption: string; checked: boolean; onChange: (checked: boolean) => void;
+}) {
+  const id = useId();
+  return <label className={ui.financeOption}>
+    <input type="checkbox" aria-labelledby={id} aria-describedby={id+'-caption'} checked={checked} onChange={e=>onChange(e.target.checked)} />
+    <span><strong id={id}>{title}</strong><small id={id+'-caption'}>{caption}</small></span>
+  </label>;
+}
+
 function PaperworkEditor({
   section, assetStatusDraft: draft, updateAssetStatusDraftField: update, setAssetFinanceStatus,
   setAssetFinanceType, setAssetInsuranceStatus, setAssetLicenseStatus, formatRegisterValueInput,
@@ -159,8 +170,13 @@ function PaperworkEditor({
   const record = usePaperworkRecord(endpoint, section);
   const ownerPaperwork = record.accessDenied && section !== 'accounting' ? undefined : ownerContext;
   const [pageTitle, setPageTitle] = useState('');
-  const [includeTerms, setIncludeTerms] = useState(false);
-  const [showQuote, setShowQuote] = useState(false);
+  const layout = useDialogPageSize(section === 'finance', 140, 250, 2, 355);
+  const roomy = layout.size >= 4;
+  const [termsChoice, setTermsChoice] = useState<boolean>();
+  const [quoteChoice, setQuoteChoice] = useState<boolean>();
+  const includeTerms = termsChoice ?? [draft.financeOriginalAmountExVat, draft.financeMonthlyPaymentExVat, draft.financeInterestRatePercent,
+    draft.financeTermMonths, draft.financeBalloonPaymentExVat, record.answers.agreementEnd, draft.financeSettlementDate].some(Boolean);
+  const showQuote = quoteChoice ?? Boolean(record.answers.quote || record.answers.quoteExpiry);
   const [showSettlement, setShowSettlement] = useState(false);
   const pledged = record.answers.pledged === 'Yes';
   const hasRelease = Boolean(record.answers.released);
@@ -219,66 +235,68 @@ function PaperworkEditor({
     ? parseLicenceStatus(record.answers.licenseStatus) ?? 'unknown' : draft.licenseStatus;
   let showNotes = false;
   if (section === 'finance') {
-    pages.push({
-      title: 'Finance',
-      fields: <>
-        <AssetChoiceCards singleLine confirmLabel="Save status" className={ui.field} label="Finance status" value={draft.financeStatus}
-          options={QUICK_FINANCE_STATUS_OPTIONS} onChange={value => {
-            if (ownerPaperwork?.finishFinanceStatus && (value==='unknown' || value==='not_applicable')) {
-              void ownerPaperwork.finishFinanceStatus(value);
-            } else setAssetFinanceStatus(value);
-          }} />
-      </>,
-    });
     const active = draft.financeStatus === 'yes';
     const paid = draft.financeStatus === 'paid';
+    const securityApplies = active || paid || draft.financeStatus === 'no';
     showNotes = active || paid;
-    if (active) pages.push({title:'Finance type', fields:
-      <AssetChoiceCards singleLine confirmLabel="Save type" className={ui.field} label="Finance type"
-        value={draft.financeType} options={FINANCE_TYPE_OPTIONS} onChange={setAssetFinanceType} placeholder="Select finance type" />});
-    if (paid) questions('Settlement', 'settled');
+    pages.push({title:'Finance', fields:<>
+      <AssetChoiceCards singleLine confirmLabel="Save status" className={ui.field} label="Finance status" value={draft.financeStatus}
+        options={QUICK_FINANCE_STATUS_OPTIONS} onChange={value => {
+          if (ownerPaperwork?.finishFinanceStatus && (value==='unknown' || value==='not_applicable')) {
+            void ownerPaperwork.finishFinanceStatus(value);
+          } else setAssetFinanceStatus(value);
+        }} />
+      {active && <AssetChoiceCards singleLine confirmLabel="Save type" className={ui.field} label="Finance type"
+        value={draft.financeType} options={FINANCE_TYPE_OPTIONS} onChange={setAssetFinanceType} placeholder="Select finance type" />}
+      {paid && questionFields('settled')}
+      {securityApplies && (roomy || draft.financeStatus === 'no') && questionFields('pledged')}
+    </>});
+    if (!roomy && (active || paid)) questions('Security','pledged');
+    if (securityApplies && (pledged || hasRelease)) {
+      questions('Security details', ...(pledged ? ['facility','released'] : ['released']));
+    }
+
+    const balance = active && !groupFinance && <>
+      {field('financeCurrentOutstandingExVat', 'Balance excl. VAT', {kind:'amount'})}
+      {questionFields('balanceDate')}
+    </>;
     if (active || paid) pages.push({title:'Agreement', fields:<>
       {field('financierName', 'Financier', {placeholder:'Bank or finance house'})}
       {field('financeReferenceNumber', 'Agreement reference')}
+      {roomy && balance}
     </>});
+    if (balance && !roomy) pages.push({title:'Balance', fields:balance});
+
     if (active && groupFinance && bulkFinanceControl) {
       pages.push({title:'Group assets', fields:bulkFinanceControl});
-      if (facilityBalanceControl) pages.push({title:'Facility balance', fields:facilityBalanceControl});
-      if (facilityDateControl) pages.push({title:'Statement date', fields:facilityDateControl});
+      if (facilityBalanceControl || facilityDateControl) {
+        pages.push({title:'Facility balance', fields:<>{facilityBalanceControl}{facilityDateControl}</>});
+      }
     }
     if (active && !groupFinance) {
-      pages.push({title:'Balance', fields:<>
-        {field('financeCurrentOutstandingExVat', 'Balance excl. VAT', {kind:'amount'})}
-        {questionFields('balanceDate')}
-      </>}, {title:'Payment terms', fields:<label className={ui.advanced}>
-        <input type="checkbox" checked={includeTerms} onChange={event=>setIncludeTerms(event.target.checked)} />Include payment terms
-      </label>});
+      pages.push({title:'Optional details', fields:<div className={ui.financeOptions}>
+        <FinanceOption title="Payment terms" caption="Instalment, rate & term" checked={includeTerms} onChange={setTermsChoice} />
+        {ownerPaperwork && <>
+          <FinanceOption title="Settlement quote" caption="Amount & expiry" checked={showQuote} onChange={setQuoteChoice} />
+          <FinanceOption title="Record settlement" caption="Date paid in full" checked={showSettlement} onChange={setShowSettlement} />
+        </>}
+      </div>});
       if (includeTerms) {
+        const interest = field('financeInterestRatePercent','Interest rate %',{kind:'percent'});
+        const term = field('financeTermMonths','Finance term (months)',{kind:'months'});
         pages.push({title:'Payments', fields:<>
           {field('financeOriginalAmountExVat','Loan amount excl. VAT',{kind:'amount'})}
           {field('financeMonthlyPaymentExVat','Monthly payment',{kind:'amount'})}
-        </>}, {title:'Rate and term', fields:<>
-          {field('financeInterestRatePercent','Interest rate %',{kind:'percent'})}
-          {field('financeTermMonths','Finance term (months)',{kind:'months'})}
-        </>}, {title:'End of agreement', fields:<>
+          {roomy && interest}
+        </>});
+        if (!roomy) pages.push({title:'Rate and term', fields:<>{interest}{term}</>});
+        pages.push({title:'End of agreement', fields:<>
+          {roomy && term}
           {field('financeBalloonPaymentExVat','Balloon excl. VAT',{kind:'amount'})}
           {ownerPaperwork ? questionFields('agreementEnd') : date('financeSettlementDate','Agreement end')}
         </>});
       }
-    }
-    if (active || paid || draft.financeStatus === 'no') {
-      questions('Security','pledged');
-      if (pledged) questions('Facility reference','facility');
-      if (pledged || hasRelease) questions('Security release','released');
-    }
-    if (ownerPaperwork && active && !groupFinance) {
-      const recordedQuote = Boolean(record.answers.quote || record.answers.quoteExpiry);
-      pages.push({title:'Settlement options',fields:<>
-        <label className={ui.advanced}><input type="checkbox" checked={showQuote || recordedQuote}
-          disabled={recordedQuote} onChange={e=>setShowQuote(e.target.checked)} />Settlement quote</label>
-        <label className={ui.advanced}><input type="checkbox" checked={showSettlement} onChange={e=>setShowSettlement(e.target.checked)}/>Record settlement</label>
-      </>});
-      if (showQuote || recordedQuote) questions('Settlement quote','quote','quoteExpiry');
+      if (showQuote) questions('Settlement quote','quote','quoteExpiry');
       if (showSettlement) questions('Confirm settlement','settled');
     }
   } else if (section === 'insurance') {
@@ -341,12 +359,15 @@ function PaperworkEditor({
   }
 
   if (section === 'finance') {
-    if (showNotes) pages.push({title:'Notes',fields:
-      <label className={`${styles.field} ${ui.field} ${ui.wide}`}>
-        <span>Finance note</span><textarea rows={2} value={draft.financeNote} onChange={e=>update('financeNote',e.target.value)} placeholder="Optional" />
-      </label>});
-    if (documentControls?.finance && (showNotes || (draft.financeStatus === 'no' && pledged))) {
-      pages.push({title:'Documents',fields:documentControls.finance});
+    const note = showNotes && <label className={`${styles.field} ${ui.field}`}>
+      <span>Finance note</span><textarea rows={2} value={draft.financeNote} onChange={e=>update('financeNote',e.target.value)} placeholder="Optional" />
+    </label>;
+    const files = (showNotes || (draft.financeStatus === 'no' && pledged)) && documentControls?.finance;
+    if (note && files && roomy) {
+      pages.push({title:'Notes and documents', fields:<div className={ui.financeFiles}>{note}{files}</div>});
+    } else {
+      if (note) pages.push({title:'Notes',fields:note});
+      if (files) pages.push({title:'Documents',fields:files});
     }
   } else if (section !== 'accounting' && (showNotes || (section === 'insurance' && ownerPaperwork && documentControls?.[section]))) {
     const noteKey = `${section}Note` as const;
@@ -365,7 +386,11 @@ function PaperworkEditor({
     });
   }
 
-  const current = Math.max(0, pages.findIndex(page => page.title === pageTitle));
+  // Keep the same topic when a resize combines fields into a larger slide.
+  const groupedPage: Record<string,string> = {Balance:'Agreement', 'Rate and term':'Payments', Security:'Finance',
+    Notes:'Notes and documents', Documents:'Notes and documents', 'Notes and documents':'Notes'};
+  const title = pages.some(p=>p.title===pageTitle) ? pageTitle : section === 'finance' ? groupedPage[pageTitle] : '';
+  const current = Math.max(0, pages.findIndex(p=>p.title===title));
   const page = pages[current];
   const loading = Boolean(ownerPaperwork && !record.loaded);
   const busy = isSavingAssetStatus || Boolean(ownerPaperwork?.assetSavePending && record.dirty);
@@ -406,7 +431,7 @@ function PaperworkEditor({
   );
   return (
     <>
-      <div className={ui.editor}>
+      <div ref={section === 'finance' ? layout.ref : undefined} className={ui.editor}>
         <h4 ref={heading} tabIndex={-1} className={ui.heading}>{page?.title}</h4>
         {ownerPaperwork && record.error && <p role="alert" className={styles.assetStatusError}>{record.error}</p>}
         {loading ? record.error
