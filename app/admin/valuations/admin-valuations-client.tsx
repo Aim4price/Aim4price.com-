@@ -1,5 +1,6 @@
 'use client';
 
+import { savedDetail } from '../../../lib/asset-display-details';
 import AdminSelect from "../../../components/AdminSelect";
 import ListPagination from '../../../components/ListPagination';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -698,14 +699,18 @@ export default function AdminValuationsClient({
               <section>
                 <h3>Asset</h3>
                 <dl>
-                  <div><dt>Asset</dt><dd>{assetTitle(selectedValuation)}</dd></div>
-                  <div><dt>Sector</dt><dd>{selectedValuation.asset.sectorLabel}</dd></div>
-                  <div><dt>Category</dt><dd>{selectedValuation.asset.familyLabel}</dd></div>
-                  <div><dt>Condition</dt><dd>{selectedValuation.asset.condition ? titleCase(selectedValuation.asset.condition) : 'Not recorded'}</dd></div>
-                  <div><dt>Usage</dt><dd>{formatUsage(selectedValuation)}</dd></div>
-                  <div><dt>Replacement price</dt><dd>{formatAdminValuationMoney(selectedValuation.estimate.replacementPriceExVat)}</dd></div>
-                  <div><dt>Estimated range</dt><dd>{formatRange(selectedValuation)}</dd></div>
-                  <div><dt>Confidence</dt><dd>{selectedValuation.estimate.confidenceLabel ? titleCase(selectedValuation.estimate.confidenceLabel) : 'Not recorded'}</dd></div>
+                  {[
+                    ['Asset', assetTitle(selectedValuation)],
+                    ['Sector', selectedValuation.asset.sectorLabel],
+                    ['Category', selectedValuation.asset.familyLabel],
+                    ['Condition', titleCase(selectedValuation.asset.condition || '')],
+                    ['Usage', formatUsage(selectedValuation)],
+                    ['Replacement price', formatAdminValuationMoney(selectedValuation.estimate.replacementPriceExVat)],
+                    ['Estimated range', formatRange(selectedValuation)],
+                    ['Confidence', titleCase(selectedValuation.estimate.confidenceLabel || '')],
+                  ].filter(([, value]) => savedDetail(value)).map(([label, value]) => (
+                    <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+                  ))}
                 </dl>
               </section>
             </div>
