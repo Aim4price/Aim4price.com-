@@ -6,7 +6,9 @@ import {eligibleShareDocuments} from './register-share-documents';
 import {listFinanceAgreements} from './accounting-collaboration';
 import { getDb } from './db';
 import { audienceRow, audienceSummary, specialistSection } from './register-audience-report';
-import type { Answers, Audience } from './register-paperwork';
+import {ownerAssetDetails, ownerOverview} from './register-owner-report';
+import type {ReportTopic} from './register-audience-report';
+import type { Answers, Audience, PaperworkSection } from './register-paperwork';
 
 export async function accountingDisposals(owner:string,registerIds:string[],date:string) {
   const result=await getDb().query(`SELECT DISTINCT e.asset_register_item_id AS id
@@ -20,16 +22,23 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
   const db = getDb();
   const assets = await getAssetRegisterItemsByRefs(ids.map(assetId => ({userId:owner,assetId})),Boolean(scope) || audience!=='Accountant');
   if (assets.length !== ids.length) throw Error('Asset selection changed.');
+  const fullOwner = audience === 'Owner' && !scope;
   const section = specialistSection[audience];
-  const byAsset = new Map<string,Answers>();
-  if (section) {
-    const revisions = await db.query('SELECT DISTINCT ON (asset_id) asset_id,answers FROM asset_paperwork_revisions WHERE owner_id=$1 AND asset_id=ANY($2::uuid[]) AND section=$3 ORDER BY asset_id,id DESC',[owner,ids,section]);
+  const paperwork: Record<PaperworkSection,Map<string,Answers>> = {
+    finance:new Map(), accounting:new Map(), insurance:new Map(), license:new Map(),
+  };
+  const sections = fullOwner ? Object.keys(paperwork) : section ? [section] : [];
+  if (sections.length) {
+    const revisions = await db.query(`SELECT DISTINCT ON (asset_id,section) asset_id,section,answers
+      FROM asset_paperwork_revisions WHERE owner_id=$1 AND asset_id=ANY($2::uuid[]) AND section=ANY($3::text[])
+      ORDER BY asset_id,section,id DESC`,[owner,ids,sections]);
     for (const row of revisions.rows) {
       const {bookDate,carrying,accumulated,...answers} = row.answers;
-      byAsset.set(row.asset_id,answers);
+      paperwork[row.section as PaperworkSection].set(row.asset_id,answers);
     }
   }
-  if (audience === 'Accountant') {
+  if (audience === 'Accountant' || fullOwner) {
+    const byAsset = paperwork.accounting;
     const figures = await db.query(`SELECT DISTINCT ON (asset_id) asset_id, amount::text, depreciation::text, day::text FROM (
       SELECT asset_register_item_id AS asset_id, accounting_book_value AS amount, accumulated_depreciation AS depreciation,
         book_value_date AS day, created_at AS recorded FROM asset_accounting_value_snapshots
@@ -51,7 +60,21 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
     }
   }
   const records = new Map(assets.map(asset => [asset.id,asset]));
-  const rows = ids.map(id => audienceRow(records.get(id)!,audience,byAsset.get(id) ?? {}));
+  function rowsFor(role: Audience) {
+    const section = specialistSection[role];
+    return ids.map(id => audienceRow(records.get(id)!,role,section ? paperwork[section].get(id) ?? {} : {}));
+  }
+  const rows = rowsFor(audience);
+  const topics: ReportTopic[] = [];
+  const insuranceRows = fullOwner ? rowsFor('Insurer') : rows;
+  const financeRows = fullOwner ? rowsFor('Financier') : rows;
+  if (fullOwner) {
+    for (const [i,id] of ids.entries()) ownerAssetDetails(rows[i],records.get(id)!);
+    const licenceRows = rowsFor('Licence renewal partner');
+    for (const [i,row] of licenceRows.entries()) row.Status = rows[i]['Licence status'];
+    topics.push({name:'Finance',rows:financeRows}, {name:'Accounting',rows:rowsFor('Accountant')},
+      {name:'Insurance',rows:insuranceRows}, {name:'Licensing',rows:licenceRows});
+  }
   const index=new Map(ids.map((id,i)=>[id,i]));
   if(audience==='Dealer' || audience==='Owner'){
     if(!scope || scope.permissions?.maintenanceReports || scope.permissions?.addMaintenance){
@@ -80,24 +103,24 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
   }
   const summary=audienceSummary(audience,rows,date);
   const includeGroupFigures=!scope || scope.includeGroupFigures===true;
-  if(audience==='Insurer' && includeGroupFigures) {
-    const references=[...new Set(ids.flatMap(id=>{const a=byAsset.get(id);return a?.listing==='Under a group' && a.group?[a.group]:[];}))];
+  if((audience==='Insurer' || fullOwner) && includeGroupFigures) {
+    const references=[...new Set(ids.flatMap(id=>{const a=paperwork.insurance.get(id);return a?.listing==='Under a group' && a.group?[a.group]:[];}))];
     if(references.length) {
       const limits=await db.query('SELECT reference,amount::text FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=ANY($2::text[])',[owner,references]);
       for(const g of limits.rows){
-        const row=rows.find(r=>r['Group reference']===g.reference);
+        const row=insuranceRows.find(r=>r['Group reference']===g.reference);
         if(row)row['Group limit']=g.amount;
-        summary.push({Metric:'Group limit · '+g.reference,Count:'R '+g.amount});
+        summary.push({...(fullOwner ? {Section:'Insurance'} : {}),Metric:'Group limit · '+g.reference,Count:'R '+g.amount});
       }
     }
   }
-  if(audience==='Financier' && includeGroupFigures) {
+  if((audience==='Financier' || fullOwner) && includeGroupFigures) {
     for(const facility of await listFinanceAgreements(owner)){
       const scoped=facility.links.filter(link=>records.has(link.assetId));
       if(!scoped.length || facility.outstandingBalance===null)continue;
-      const row=rows[ids.indexOf(scoped[0].assetId)];
+      const row=financeRows[index.get(scoped[0].assetId)!];
       row['Facility · '+facility.agreementName]=facility.outstandingBalance;
-      summary.push({Metric:'Facility · '+facility.agreementName+' · '+(facility.latestBalanceDate || 'Date not recorded'),Count:'R '+facility.outstandingBalance});
+      summary.push({...(fullOwner ? {Section:'Finance'} : {}),Metric:'Facility · '+facility.agreementName+' · '+(facility.latestBalanceDate || 'Date not recorded'),Count:'R '+facility.outstandingBalance});
     }
   }
   const selected=new Set(scope?.documentIds);
@@ -116,7 +139,14 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
   if(audience==='Owner'){
     const photos=new Set(scope ? scope.sharedValues?.filter(a=>a.photoUrls?.length).map(a=>a.assetId) : assets.filter(a=>a.photos?.length).map(a=>a.id));
     summary.push({Section:'Supporting',Metric:'Assets with photos',Count:ids.filter(id=>photos.has(id)).length},
-      {Section:'Supporting',Metric:'Assets with shared documents',Count:rows.filter(r=>r.Documents).length});
+      {Section:'Supporting',Metric:scope ? 'Assets with shared documents' : 'Assets with documents',Count:rows.filter(r=>r.Documents).length});
+  }
+  if (fullOwner) {
+    const overview = ownerOverview(rows,topics,date);
+    const roleByTopic = {Finance:'Financier', Accounting:'Accountant', Insurance:'Insurer', Licensing:'Licence renewal partner'} as const;
+    const topicMetrics = topics.flatMap(topic =>
+      audienceSummary(roleByTopic[topic.name],topic.rows,date).map(row=>({...row,Section:topic.name})));
+    return {audience,date,rows,topics,summary:[...overview,...topicMetrics,...summary.filter(row=>row.Section!=='Values')]};
   }
   return {audience,date,rows,summary};
 }
