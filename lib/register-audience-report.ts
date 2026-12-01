@@ -1,3 +1,4 @@
+import {insuranceStatusLabel,insuranceCoverProfile,liabilityOnly} from './asset-insurance-cover';
 import {assetFinanceStatus,financeLabels,financeQuestionApplies,isGroupFinance} from './asset-finance-status';
 import { assetLicenceStatus, licenceLabels } from './licence-share-readiness';
 import { licenceReportRow } from './licence-report';
@@ -5,7 +6,7 @@ import {readContextAnswers} from './asset-context';
 import {formatResolvedAssetUsage,resolveAssetUsage} from './asset-usage';
 import type { AssetRegisterItem } from './asset-register-db';
 import type { Answers, Audience, PaperworkSection } from './register-paperwork';
-import { paperworkFields, visibleQuestion } from './register-paperwork';
+import { bookFields, paperworkFields, visibleQuestion } from './register-paperwork';
 
 export const specialistSection: Partial<Record<Audience,PaperworkSection>> = {
   Insurer:'insurance', Financier:'finance', Accountant:'accounting', 'Licence renewal partner':'license',
@@ -23,34 +24,36 @@ function spec(asset:AssetRegisterItem,key:string) {
   const snake = key.replace(/[A-Z]/g, x => '_'+x.toLowerCase());
   return asset.specsJson[key] ?? asset.specsJson[snake];
 }
-function status(asset:AssetRegisterItem,key:string,flag:boolean,yes:string,no:string) {
-  const raw = spec(asset,key);
-  const labels:Record<string,string> = {yes,no,unknown:'Unknown',not_applicable:'Not applicable',paid:'Paid off',expired:'Expired',deregistered:'Scrapped / deregistered'};
-  return raw ? labels[String(raw)] ?? String(raw) : flag ? yes : 'Unknown';
-}
 export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:Answers): Row {
   if (audience === 'Licence renewal partner') return licenceReportRow(asset,answers);
   const row:Row = {Asset:asset.title,'Serial / VIN':display(asset.serialNumber)};
   const section = specialistSection[audience];
   const financeStatus = financeLabels[assetFinanceStatus(asset)];
   const shared = isGroupFinance(spec(asset,'financeType'));
+  if (section === 'insurance') answers={...answers,insuranceStatus:insuranceStatusLabel(asset),coverProfile:insuranceCoverProfile(asset)};
   if (section) for (const field of paperworkFields[section].flat()) {
     if (['groupLimit','financeCurrentOutstandingExVat','insuredValueExVat','licenseStatus','insuranceStatus','licenseRenewalDate','licenseRegistrationNumber','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','financierName','financeReferenceNumber','acquisitionCost','acquisitionDate'].includes(field.key)) continue;
+    if (field.key === 'insuranceNote') continue;
     if (section === 'finance' && !financeQuestionApplies(field.key,financeStatus,shared,answers)) continue;
-    if (visibleQuestion(field,answers)) row[field.label] = display(answers[field.key]);
+    if (visibleQuestion(field,answers)) row[field.label] = display(['cover','requested'].includes(field.key) ? answers[field.key]?.split('\n').join(' · ') : answers[field.key]);
   }
   if (audience === 'Accountant') return {...row,'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),
     'Acquisition cost excl. VAT':display(answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat')),
-    'Carrying amount':display(answers.carrying),'Accumulated depreciation':display(answers.accumulated),'Book figure date':display(answers.bookDate)};
+    ...Object.fromEntries(bookFields.filter(field=>visibleQuestion(field,answers)).map(field=>[field.key==='bookDate'?'Book figure date':field.label,display(answers[field.key])]))};
   const context=readContextAnswers(asset.specsJson.contextAnswers);
   const valuationDate=display(spec(asset,'valuationLastUpdatedAt'));
-  if (audience === 'Insurer') return {...row,Status:status(asset,'insuranceStatus',asset.isInsured,'Insured','Not insured'),
-    Location:display(asset.lastKnownLocationText),Use:display(context.machineryUse || context.use),
-    Mobility:display(spec(asset,'insuranceMobility') || context.leavesPremises),
+  if (audience === 'Insurer') {
+    Object.assign(row,{Status:answers.insuranceStatus, Location:display(asset.lastKnownLocationText),Use:display(context.machineryUse || context.use),
+      Mobility:display(spec(asset,'insuranceMobility') || context.leavesPremises),'Replacement value excl. VAT':display(asset.replacementPriceExVat)});
+    const liability = liabilityOnly(answers);
+    if (liability) delete row['Replacement value excl. VAT'];
+    if (answers.insuranceStatus !== 'Insured') return row;
+    return {...row,
     Insurer:display(spec(asset,'insuranceInsurerName')),Policy:display(spec(asset,'insurancePolicyNumber')),
-    'Individual sum insured excl. VAT':answers.listing === 'Under a group' ? 'Group cover' : answers.listing === 'Individually' ? display(asset.insuredValueExVat) : missing,
-    'Recorded scheduled amount excl. VAT':answers.listing === 'Under a group' ? 'Group cover' : display(asset.insuredValueExVat),'Replacement value excl. VAT':display(asset.replacementPriceExVat),
+    ...(!liability ? {'Individual sum insured excl. VAT':answers.listing === 'Under a group' ? 'Group cover' : answers.listing === 'Individually' ? display(asset.insuredValueExVat) : missing,
+    'Recorded scheduled amount excl. VAT':answers.listing === 'Under a group' ? 'Group cover' : display(asset.insuredValueExVat)} : {}),
     Renewal:display(spec(asset,'insuranceRenewalDate')),'Insurance note':display(spec(asset,'insuranceNote'))};
+  }
   const balance=spec(asset,'financeCurrentOutstandingExVat');
   const comparable=!shared && balance!=null && balance!=='' && Number.isFinite(Number(balance)) && asset.value>0 &&
     typeof valuationDate==='string' && answers.balanceDate===valuationDate.slice(0,10);
@@ -78,7 +81,7 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
     return row;
   }
   if(audience==='Owner')Object.assign(row,{
-    'Insurance status':status(asset,'insuranceStatus',asset.isInsured,'Insured','Not insured'),
+    'Insurance status':insuranceStatusLabel(asset),
     'Finance status':financeStatus,
     'Licence status':licenceLabels[assetLicenceStatus(asset)],
     'Valuation method':asset.selectedMethod,'Asset type':asset.kind,
@@ -99,10 +102,13 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
   const near=(value:Cell)=>typeof value==='string' && value>=date && value<=horizon;
   const scopeYear=date.slice(0,4);
   const followups:Row[]=[];
-  const follow=(row:Row,reason:string,when:Cell)=>followups.push({Metric:String(row.Asset)+' · '+reason,Count:when});
+  const follow=(row:Row,reason:string,when:Cell)=>followups.push({Metric:String(row.Asset)+' · '+reason,Count:when,...(audience==='Insurer' || audience==='Accountant' ? {Asset:row.Asset,Action:reason,Date:when} : {})});
   for (const row of rows) {
     if (row.Status) count(String(row.Status));
     if (audience === 'Insurer') {
+      if (row['Requested cover'] && row['Requested cover']!==missing) {count('Assets requesting cover');follow(row,'Review requested cover','Outstanding');}
+      if (row.Status === 'Unknown') follow(row,'Confirm insurance status','Outstanding');
+      if (row.Status !== 'Insured') continue;
       count('Listing · '+row['How is it listed?']);
       amount('Individual sums insured excl. VAT',row['Individual sum insured excl. VAT']);
       if (row['How is it listed?']==='Individually' && row['Scheduled amount VAT basis']==='Excluding VAT' &&
@@ -139,8 +145,12 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
       amount(assetClass+' · Accumulated depreciation',row['Accumulated depreciation']);
       if(String(row['Acquisition date']).startsWith(scopeYear) && String(row['Acquisition date'])<=date)count('Additions year to date');
       if(String(row['Disposal date']).startsWith(scopeYear) && String(row['Disposal date'])<=date)count('Disposals year to date');
-      if (row['Carrying amount'] === missing) count('Carrying amount missing');
-      else if (String(row['Book figure date'])<date) count('Earlier book figure');
+      if (row['Accounting treatment'] === missing || row['Accounting treatment'] === 'Needs review') follow(row,'Review accounting treatment','Outstanding');
+      if (row['Carrying amount'] === missing) {
+        count('Carrying amount missing');
+        if (['Fixed asset','Inventory'].includes(String(row['Accounting treatment']))) follow(row,'Record book value','Outstanding');
+      }
+      else if (row['Book figure date'] && String(row['Book figure date'])<date) count('Earlier book figure');
       if (row['Fully depreciated?'] === 'Yes' && row['Still in use?'] === 'Yes') count('Fully depreciated and still in use');
     } else {
       amount('Current value excl. VAT',row['Current value excl. VAT']);

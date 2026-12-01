@@ -167,3 +167,6 @@
   display: grid; align-content: start; gap: .45rem; padding: .75rem 1rem;
   border: 1px solid var(--app-info-line, #d6e1e9); border-radius: 1rem; background: var(--app-surface, white);
 }
+
+.financeOption small { white-space: nowrap; }
+.field > button > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -1,3 +1,4 @@
+import {recordSummaryRows} from './partner-summary';
 import {financeSummaryRows,type FacilityBalance} from './finance-summary';
 import { getAssetRegisterItemsByRefs } from './asset-register-db';
 import {attachUpcomingMaintenanceAlertsToAssets} from './asset-maintenance';
@@ -113,7 +114,7 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
   const summary = audience === 'Licence renewal partner' ? licenceSummaryRows(rows,date) : audience === 'Financier' ? [] : audienceSummary(audience,rows,date);
   const includeGroupFigures=!scope || scope.includeGroupFigures===true;
   if((audience==='Insurer' || fullOwner) && includeGroupFigures) {
-    const references=[...new Set(ids.flatMap(id=>{const a=paperwork.insurance.get(id);return a?.listing==='Under a group' && a.group?[a.group]:[];}))];
+    const references=[...new Set(insuranceRows.flatMap(row=>row.Status==='Insured' && row['How is it listed?']==='Under a group' && row['Group reference'] && row['Group reference']!=='Not recorded' ? [row['Group reference']] : []))];
     if(references.length) {
       const limits=await db.query('SELECT reference,amount::text FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=ANY($2::text[])',[owner,references]);
       for(const g of limits.rows){
@@ -165,5 +166,5 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       audienceSummary(roleByTopic[topic.name],topic.rows,date).map(row=>({...row,Section:topic.name})));
     return {audience,date,rows,topics,summary:[...overview,...topicMetrics,...summary.filter(row=>row.Section!=='Values')]};
   }
-  return {audience,date,rows,summary:audience==='Financier' ? financeSummaryRows(rows,date,facilities) : summary};
+  return {audience,date,rows,summary:audience==='Financier' ? financeSummaryRows(rows,date,facilities) : audience==='Insurer' || audience==='Accountant' ? recordSummaryRows(audience,summary,rows) : summary};
 }

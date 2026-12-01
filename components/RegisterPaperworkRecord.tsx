@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { bookFields, paperworkFields, visibleQuestion, validateAnswers, type Answers, type PaperworkSection, type PaperworkField } from '../lib/register-paperwork';
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
+import InsuranceCoverField from './InsuranceCoverField';
 import DateInput from './DateInput';
 import styles from '../app/asset-register/page.module.css';
 import ui from './AssetPaperworkFields.module.css';
@@ -53,13 +54,13 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   async function save(overrides: Answers = {}): Promise<RegisterAsset | undefined> {
     if (!endpoint || !record) throw Error('Wait for the saved details to load.');
     Object.assign(changes, overrides);
-    if (section === 'license') {
+    if (section !== 'finance') {
       const next = {...answers, ...overrides};
-      for (const field of paperworkFields.license.flat()) if (!visibleQuestion(field,next)) delete changes[field.key];
+      for (const field of paperworkFields[section].flat()) if (!visibleQuestion(field,next)) delete changes[field.key];
     }
     if (!Object.keys(changes).length) return;
     if (section === 'accounting' && bookFields.some(({ key }) => key in changes)) {
-      for (const { key } of bookFields) changes[key] = answers[key] ?? '';
+      for (const { key } of bookFields) if (visibleQuestion(bookFields.find(field=>field.key===key)!,answers)) changes[key] = answers[key] ?? '';
     }
     setError('');
     const patch = validateAnswers(section, changes);
@@ -78,12 +79,13 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   return { loaded: Boolean(record), accessDenied, answers, dirty: Boolean(Object.keys(changes).length), error, setError, change, save, retry: () => setAttempt(n => n + 1) };
 }
 
-export function RegisterPaperworkField({ field, value, onChange, pagedChoices = false }: {
-  field: PaperworkField; value: string; onChange: (value: string) => void; pagedChoices?: boolean;
+export function RegisterPaperworkField({ field, value, onChange, coverProfile, pagedChoices = false }: {
+  field: PaperworkField; value: string; onChange: (value: string) => void; pagedChoices?: boolean; coverProfile?: string;
 }) {
+  if (field.key === 'cover' || field.key === 'requested') return <InsuranceCoverField label={field.label} value={value} profile={coverProfile} onChange={onChange} />;
   if (field.options) return <AssetChoiceCards singleLine={pagedChoices} className={ui.field} label={field.label} value={value}
     options={field.options.map(value => ({ value, label: value }))} confirmLabel="Save choice" onChange={onChange} />;
-  const note = field.key === 'note' || field.key === 'renewalNote' || field.key === 'licenseNote';
+  const note = field.key === 'note' || field.key === 'renewalNote' || field.key === 'licenseNote' || field.key === 'insuranceNote';
   return <label className={`${styles.field} ${ui.field} ${note ? ui.wide : ''}`}>
     <span>{field.label}</span>
     {field.type === 'date' ? <DateInput value={value} onValueChange={onChange} /> : note

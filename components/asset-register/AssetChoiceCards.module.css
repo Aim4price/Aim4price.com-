@@ -111,3 +111,6 @@
 .financeChoices.financeChoices .grid button { min-height: 3.65rem; padding-block: .45rem; }
 .financeChoices.financeChoices > div:has(> .grid) { scrollbar-gutter: auto !important; overflow: visible !important; }
 .financeChoices .grid + nav { margin-top: .5rem; }
+
+.check { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border: 2px solid currentColor; border-radius: .3rem; line-height: 1; }
+.check[data-checked=true] { background: #195e47; border-color: #195e47; color: white; }

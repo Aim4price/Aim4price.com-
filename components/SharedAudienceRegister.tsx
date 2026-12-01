@@ -55,7 +55,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
       actions:audience==='Financier' ? actions.filter(action=>{
         const keys=actionFields('finance',action);
         return !keys.length || keys.some(key=>financeQuestionApplies(key,String(row.Status),row['Finance type']==='Shared facility',{pledged:pledged?'Yes':'No',released:released || ''}));
-      }) : undefined,
+      }) : audience==='Accountant' && !Object.hasOwn(row,'Carrying amount') ? actions.filter(action=>action!=='books') : undefined,
       canRenew:audience==='Licence renewal partner' ? licenceCanRenew(parseLicenceStatus(row.Status) ?? 'unknown') : undefined,
       summary:summary.filter(Boolean).join(' · '), value, valueLabel,
       date:savedDetail(audience==='Accountant' ? row['Book figure date'] : audience==='Financier' ? row['Balance as at'] : ''),

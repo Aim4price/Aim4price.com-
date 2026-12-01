@@ -1,3 +1,4 @@
+import {liabilityOnly} from './asset-insurance-cover';
 import { licenceLabels, parseLicenceStatus, type LicenceStatus } from './licence-share-readiness';
 export const audiences = ['Owner', 'Dealer', 'Insurer', 'Financier', 'Accountant', 'Licence renewal partner'] as const;
 export type Audience = typeof audiences[number];
@@ -11,6 +12,7 @@ export type PaperworkField = {
   options?: readonly string[];
   when?: [string, string];
   licenceStatuses?: LicenceStatus[];
+  insurance?: 'active' | 'individual' | 'request';
 };
 
 export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
@@ -32,10 +34,11 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
       {key:'life', label:'Useful life in years', type:'number', when:['depreciates','Yes']},
       {key:'residual', label:'Residual value', type:'money', when:['depreciates','Yes']},
       {key:'fullyDepreciated', label:'Fully depreciated?', options:['Yes','No','Unknown'], when:['depreciates','Yes']},
-      {key:'inUse', label:'Still in use?', options:['Yes','No','Unknown']},
+      {key:'inUse', label:'Still in use?', when:['treatment','Fixed asset'], options:['Yes','No','Unknown']},
     ],
     [
       {key:'note', label:'Accounting note'},
+      {key:'disposition', label:'Disposal status', options:['Held','Disposed','Unknown']},
       {key:'disposalDate', label:'Disposal date', type:'date'},
       {key:'proceeds', label:'Disposal proceeds', type:'money'},
       {key:'disposalReference', label:'Disposal reference'},
@@ -57,20 +60,22 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
   ]],
   insurance: [[
     {key:'insuranceStatus',label:'Insurance status',options:['Insured','Not insured','Unknown','Not applicable']},
-    {key:'insuredValueExVat',label:'Scheduled amount excluding VAT',type:'money'},
-    {key:'insuranceInsurerName',label:'Insurer name'},
-    {key:'insurancePolicyNumber',label:'Policy number'},
-    {key:'insuranceRenewalDate',label:'Policy renewal date',type:'date'},
-    {key:'listing', label:'How is it listed?', options:['Individually','Under a group','Unknown']},
-    {key:'group', label:'Group reference', when:['listing','Under a group']},
-    {key:'assetGroupAmount',label:'Asset-specific amount under group cover excl. VAT',type:'money',when:['listing','Under a group']},
-    {key:'groupLimit',label:'Group insurance limit',type:'money',when:['listing','Under a group']},
-    {key:'section', label:'Policy section or schedule item'},
-    {key:'cover', label:'Confirmed cover type'},
-    {key:'requested', label:'Requested cover'},
-    {key:'basis', label:'Valuation basis'},
-    {key:'vatBasis', label:'Scheduled amount VAT basis', options:['Excluding VAT','Including VAT','No VAT','Unknown']},
-    {key:'excess', label:'Asset-specific excess'},
+    {insurance:'individual',key:'insuredValueExVat',label:'Scheduled amount excluding VAT',type:'money'},
+    {insurance:'active',key:'insuranceInsurerName',label:'Insurer name'},
+    {insurance:'active',key:'insurancePolicyNumber',label:'Policy number'},
+    {insurance:'active',key:'insuranceRenewalDate',label:'Policy renewal date',type:'date'},
+    {insurance:'active',key:'listing', label:'How is it listed?', options:['Individually','Under a group','Unknown']},
+    {insurance:'active',key:'group', label:'Group reference', when:['listing','Under a group']},
+    {insurance:'active',key:'assetGroupAmount',label:'Asset-specific amount under group cover excl. VAT',type:'money',when:['listing','Under a group']},
+    {insurance:'active',key:'groupLimit',label:'Group insurance limit',type:'money',when:['listing','Under a group']},
+    {insurance:'active',key:'section', label:'Policy section or schedule item'},
+    {insurance:'active',key:'cover', label:'Confirmed cover type'},
+    {insurance:'request',key:'requested', label:'Requested cover'},
+    {insurance:'active',key:'basis', label:'Valuation basis'},
+    {insurance:'active',key:'vatBasis', label:'Scheduled amount VAT basis', options:['Excluding VAT','Including VAT','No VAT','Unknown']},
+    {insurance:'active',key:'liabilityLimit',label:'Liability limit',type:'money'},
+    {insurance:'active',key:'excess', label:'Asset-specific excess'},
+    {insurance:'active',key:'insuranceNote',label:'Insurance note'},
   ]],
   license: [[
     {key:'licenseStatus', label:'Licence status', options:Object.values(licenceLabels)},
@@ -107,6 +112,18 @@ export function currentLicenceAnswers(saved: Answers, live: Answers): Answers {
 }
 
 export function visibleQuestion(field: PaperworkField, answers: Answers) {
+  if (field.insurance && answers.insuranceStatus !== 'Insured' &&
+      !(field.insurance === 'request' && answers.insuranceStatus === 'Not insured')) return false;
+  if (field.insurance && ['insuredValueExVat','assetGroupAmount','basis','vatBasis'].includes(field.key) && liabilityOnly(answers)) return false;
+  if (field.key === 'liabilityLimit' && !(liabilityOnly(answers) || /liability/i.test(answers.cover || ''))) return false;
+  if (field.insurance === 'individual' && answers.listing === 'Under a group') return false;
+  if (['bookDate','carrying','accumulated'].includes(field.key)) {
+    if (answers.treatment && !['Fixed asset','Inventory'].includes(answers.treatment)) return false;
+    if (field.key === 'accumulated' && answers.treatment &&
+        !(answers.treatment === 'Fixed asset' && (answers.depreciates === 'Yes' || !answers.depreciates && answers.accumulated))) return false;
+  }
+  if (['disposalDate','disposalReference','proceeds'].includes(field.key) &&
+      !(answers.disposition === 'Disposed' || !answers.disposition && (answers.disposalDate || answers.disposalReference || answers.proceeds))) return false;
   if (field.licenceStatuses && !field.licenceStatuses.includes(parseLicenceStatus(answers.licenseStatus) ?? 'unknown')) return false;
   if (!field.when) return true;
   const [key, value] = field.when;
