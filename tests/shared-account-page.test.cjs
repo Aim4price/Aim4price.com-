@@ -19,7 +19,7 @@ const mocks={
  '../../../lib/asset-share-links':{getAssetSharePasswordState:async()=>({exists:false,protected:false,unlocked:true})},
  './page.module.css':{},
 };
-test('protected enquiry page keeps asset data behind access checks and shows the landing before opening',async()=>{
+test('protected enquiry page opens authorized cards directly and keeps protected data behind access checks',async()=>{
  for(const access of ['sign-in','wrong-recipient','verify-email','request-access','suspended','approval-required']){
   const page=load('app/asset-share/[token]/AssetShareView.tsx',{...mocks,'../../../lib/external-lead-access':{externalLeadAccess:async()=>({access}),leadAllows:()=>true}});
   const output=await page.default({params:{token}});
@@ -33,7 +33,8 @@ test('protected enquiry page keeps asset data behind access checks and shows the
  for(const access of ['read-only','active','owner']){
   const page=load('app/asset-share/[token]/AssetShareView.tsx',{...mocks,'../../../lib/external-lead-access':{externalLeadAccess:async()=>({access}),leadAllows:()=>true}});
   const landing=await page.default({params:{token}});
-  assert.equal(landing.props.children[1].type,'Landing');
+  assert.equal(landing.props.children[2].type,'AssetCards');
+  assert.equal(landing.props.children[2].props.share,lead.share);
   const output=await page.default({params:{token},searchParams:{open:'1'}});
   assert.equal(output.props.children[2].props.share,lead.share);
  }
@@ -157,7 +158,8 @@ test('guests can browse standard links while recipient and approval restrictions
  ]) {
   const page=load('app/asset-share/[token]/AssetShareView.tsx',{...mocks,'../../../lib/guest-leads':{readLeadPage:async()=>({...lead,details})}});
   const landing=await page.default({params:{token}});
-  assert.equal(landing.props.children[1].props.access,publicView?'guest-view':'sign-in');
+  if(publicView) assert.equal(landing.props.children[2].type,'AssetCards');
+  else assert.equal(landing.props.children[1].props.access,'sign-in');
   const opened=await page.default({params:{token},searchParams:{open:'1'}});
   if(publicView){
    const cards=opened.props.children[2];
@@ -192,14 +194,11 @@ test('Business opens its inbox directly and only reads shares for active verifie
  paused=true;verified=true;assert.match((await inbox()).notice,/paused/);
  assert.equal(reads,1);
  paused=false;
- for(const [selection,count,destination] of [[{group:token},2,'group='+token],[{share:token,asset:'one'},1,'share='+token+'&asset=one']]){
-   const first=await page.default({searchParams:{...selection,welcome:'1'}});
-   const landing=first.props.children[1];
-   assert.equal(landing.type,'Landing');
-   assert.equal(landing.props.summary.assetCount,count);
-   assert.equal(landing.props.returnTo,'/business?'+destination);
-   const next=await page.default({searchParams:selection});
-   assert.notEqual(next.props.children[1].type,'Landing');
+ for(const [selection,component] of [[{group:token},'Inbox'],[{share:token,asset:'one'},'AssetShareView']]){
+   const legacy=await page.default({searchParams:{...selection,welcome:'1'}});
+   const direct=await page.default({searchParams:selection});
+   assert.equal(legacy.props.children[1].type,component);
+   assert.deepEqual(legacy.props.children[1].props,direct.props.children[1].props);
  }
 });
 
@@ -239,7 +238,7 @@ test('opening an inbox member inline keeps the selected asset and applies the sh
    }},
    '../../../lib/guest-leads':{readLeadPage:async()=>grouped},
    '../../../lib/external-lead-access':{externalLeadAccess:async()=>({access,user:{id:'receiver'}}),leadAllows:()=>false}});
-  const result=await view.default({inline:true,params:{token},searchParams:{open:'1',asset:id}});
+  const result=await view.default({inline:true,backHref:'/business',params:{token},searchParams:{open:'1',asset:id}});
   assert.equal(result.props.children[0],null);
   if(access==='wrong-recipient') assert.equal(result.props.children[1].type,'Landing');
   else {
@@ -247,7 +246,7 @@ test('opening an inbox member inline keeps the selected asset and applies the sh
    assert.equal(card.type,'AssetCards');assert.equal(card.props.initialAssetId,id);
    assert.equal(card.props.canRemove,true);
    assert.equal(card.props.trackingAccessId,undefined);
-   assert.equal(card.props.inline,true);assert.equal(card.props.enquiry.access,access);
+   assert.equal(card.props.backHref,'/business');assert.equal(card.props.enquiry.access,access);
   }
  }
 });
@@ -319,10 +318,8 @@ test('individual and grouped Shared Assets pages load only their recipient-scope
   const {props}=await page.default({searchParams:{[key]:id}});
   assert.deepEqual(calls.pop(),['recipient',{[scope]:id}]);
   const welcome=await page.default({searchParams:{[key]:id,welcome:'1'}});
-  const landing=welcome.props.children[1];
-  assert.equal(landing.type,'Landing');
-  assert.equal(landing.props.returnTo,'/leads?'+key+'='+id);
-  assert.equal(landing.props.summary.senderName,'Sender');
+  assert.equal(welcome.type,'Leads');
+  assert.deepEqual(welcome.props,props);
   assert.equal(props.standalone,key);
   assert.equal(props.initialLeads,records);
   assert.equal(props.meterBusinessCredits,true);

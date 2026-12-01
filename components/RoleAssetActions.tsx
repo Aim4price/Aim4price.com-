@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import LeadActionDialog from './leads/LeadActionDialog';
+import {createPortal} from './WebsitePortal';
 import SharedEnquiryAccess from './SharedEnquiryAccess';
 import RegisterPaperworkDialog from './RegisterPaperworkDialog';
 import {specialistActions,documentForAudience,paperworkFields,bookFields,type Audience} from '../lib/register-paperwork';
@@ -42,16 +43,19 @@ export default function RoleAssetActions({token,id,title,audience,actions,showFi
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
   if(!actions.length && !showFiles && !contact)return null;
-  function open(){if(guestReturnTo){setView('sign-in');return;}setView(section?'menu':'files');}
+  const open = (action:string) => setView(guestReturnTo ? 'sign-in' : action);
+  const close = () => setView('');
   const fieldLabels=section ? [...paperworkFields[section].flat(),...bookFields] : [];
-  return <><button type="button" className={styles.secondaryButton} onClick={open}>{section?'Manage':'Documents'}</button>
-    {view==='sign-in' && guestReturnTo && <LeadActionDialog title="Oops, we need you to sign in..." assetTitle={title} onClose={()=>setView('')}><SharedEnquiryAccess embedded access="sign-in" returnTo={guestReturnTo}/></LeadActionDialog>}
-    {view==='menu' && <LeadActionDialog title="Manage" assetTitle={title} onClose={()=>setView('')}>
-      <div className={styles.optionsGrid}>{actions.filter(a=>a!=='upload').map(a=><button type="button" key={a} className={styles.optionActionButton} onClick={()=>setView(a)}>{options[a]}</button>)}
-        {(showFiles||actions.includes('upload')) && <button type="button" className={styles.optionActionButton} onClick={()=>setView('files')}>Documents</button>}
-        {contact && <a className={styles.optionActionButton} href={'mailto:'+encodeURIComponent(contact)}>Contact owner</a>}
-      </div></LeadActionDialog>}
-    {view==='files' && <LeadActionDialog title="Documents" assetTitle={title} busy={busy} onClose={()=>setView(section?'menu':'')}>
+  return <>{section ? <div className={styles.optionsGrid}>
+    {actions.filter(action=>action!=='upload').map(action=><button type="button" key={action} className={styles.optionActionButton} onClick={()=>open(action)}>{options[action]}</button>)}
+    {(showFiles || actions.includes('upload')) && <button type="button" className={styles.optionActionButton} onClick={()=>open('files')}>Documents</button>}
+    {contact && (guestReturnTo
+      ? <button type="button" className={styles.optionActionButton} onClick={()=>open('sign-in')}>Contact owner</button>
+      : <a className={styles.optionActionButton} href={'mailto:'+encodeURIComponent(contact)}>Contact owner</a>)}
+  </div> : <button type="button" className={styles.secondaryButton} onClick={()=>open('files')}>Documents</button>}
+  {view && createPortal(<>
+    {view==='sign-in' && guestReturnTo && <LeadActionDialog title="Oops, we need you to sign in..." assetTitle={title} onClose={close}><SharedEnquiryAccess embedded access="sign-in" returnTo={guestReturnTo}/></LeadActionDialog>}
+    {view==='files' && <LeadActionDialog title="Documents" assetTitle={title} busy={busy} onClose={close}>
       {files.map(f=><p key={f.id}><a href={endpoint+'/documents?id='+encodeURIComponent(f.id)}>{f.title}</a></p>)}
       {actions.includes('upload') && <form onSubmit={e=>{e.preventDefault();void upload(e.currentTarget);}}>
         <label className={styles.field}>Document type<select name="documentType">{ACCOUNT_DOCUMENT_TYPES.filter(t=>t.scope!=='general' && documentForAudience(audience,t.category,t.value)).map(t=><option key={t.value} value={t.value}>{t.label}</option>)}</select></label>
@@ -62,12 +66,13 @@ export default function RoleAssetActions({token,id,title,audience,actions,showFi
       </form>}
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>}
-    {view==='history' && <LeadActionDialog title="Paperwork history" assetTitle={title} onClose={()=>setView('menu')}>
+    {view==='history' && <LeadActionDialog title="Paperwork history" assetTitle={title} onClose={close}>
       {history.map(entry=><details key={entry.id}><summary>{new Date(entry.recorded_at).toLocaleString('en-ZA')} · {entry.name}</summary>
         {fieldLabels.filter(f=>Object.hasOwn(entry.answers,f.key)).map(f=><p key={f.key}>{f.label} · {entry.answers[f.key] || 'Cleared'}</p>)}</details>)}
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>}
     {section && actions.includes(view) && !['files','history','upload'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} section={section}
-      share={{token,action:view}} onClose={()=>setView('menu')} onSaved={()=>{setView('');router.refresh();}}/>}
+      share={{token,action:view}} onClose={close} onSaved={()=>{setView('');router.refresh();}}/>}
+  </>, document.body)}
   </>;
 }

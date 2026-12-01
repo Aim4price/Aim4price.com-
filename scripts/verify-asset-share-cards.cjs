@@ -39,6 +39,7 @@ function add(file){
 
 add('components/leads/SharedAssetExport');
 add('components/asset-register/SharedAssetCards');
+add('components/SharedAudienceRegister');
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
 const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
@@ -87,37 +88,48 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  });assert.equal(pages.length,5);assert(pages.every(n=>n.includes('RED-17')));assert.deepEqual(await page.evaluate(()=>window.renderedText),['1','1','1','1','1']);
  await click('Reset message');assert((await page.$eval('textarea',e=>e.value)).includes('Landini Super 110'));
  await page.screenshot({path:'/tmp/editable-outside-share.png'});
- // Render the actual Business inbox card under the same desktop style scope as Leads.
- await page.evaluate(()=>{
-   const lead=require('app/leads/page.module.css');
-   const item={...window.assets[0],assetId:'test-tractor'};
-   const inbox=React.createElement(require('components/asset-register/SharedAssetCards').default,{
-     inline:true,canRemove:true,initialAssetId:item.assetId,
-     share:{createdAt:'2026-10-01',senderName:'Farm',assets:[item]},
-   });
-   window.fixtureRoot.render(React.createElement('main',{className:[lead.leadsPage,lead.dealerOwnerParity,lead.dealerDesktopLeads].join(' ')},inbox));
- });
- await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent==='Remove'));
- const appearance=await page.evaluate(()=>{
-   const article=document.getElementById('asset-test-tractor');
-   const button=label=>[...article.querySelectorAll('button')].find(b=>b.textContent.trim()===label);
-   const controls=['Remove','Close'].map(button);
-   const inner=article.querySelector('h2').closest('.'+require('app/leads/page.module.css').leadAssetCard);
-   return {
-     background:getComputedStyle(article).backgroundImage,
-     inset:inner.getBoundingClientRect().left-article.getBoundingClientRect().left,
-     tracking: Boolean(button('Tracking')),
-     widths:controls.map(b=>b.getBoundingClientRect().width),
-     colours:controls.map(b=>getComputedStyle(b).backgroundColor),
-     chevron:!!button('View details').querySelector('svg'),
-   };
- });
- assert.match(appearance.background,/radial-gradient/);
- assert(appearance.inset>5,'The white asset card sits inside the mint frame');
- assert(Math.max(...appearance.widths)-Math.min(...appearance.widths)<2,'Inbox controls have equal widths');
- assert.notEqual(appearance.colours[0],appearance.colours[1],'Remove has the danger colour');
- assert.equal(appearance.tracking,false,'The business asset page omits the Tracking shortcut');
- assert(appearance.chevron);
+ // Both entry points use the same card. The sender request and report actions belong inside Manage.
+ for (const fromInbox of [true,false]) {
+   await page.evaluate(fromInbox=>{
+     const item={...window.assets[0],assetId:'test-tractor',serialNumber:'SKB 19'};
+     window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedAssetCards').default,{
+       canRemove:fromInbox,initialAssetId:fromInbox ? item.assetId : undefined,
+       request:React.createElement('p',null,'Please review this tractor.'),
+       reportActions:React.createElement('button',null,'Summary'),
+       share:{createdAt:'2026-10-01',senderName:'Farm',assets:[item]},
+     }));
+   },fromInbox);
+   const card='#asset-test-tractor [data-shared-register-card]';
+   const toggle=card+' button[aria-expanded]';
+   await page.waitForSelector(toggle);
+   assert.equal(await page.$eval(toggle,b=>b.getAttribute('aria-expanded')),'false');
+   assert.doesNotMatch(await page.$eval('main',e=>e.innerText),/Enquiry from|Please review|Summary|Remove from Shared Assets/);
+   await page.click(toggle);
+   await page.waitForFunction(()=>document.querySelector('[data-shared-register-card]').textContent.includes('SKB 19'));
+   await page.click(toggle);
+   await page.click(card+' button[aria-label^="Manage "]');
+   await page.waitForSelector('[role="dialog"]');
+   const contents=await page.$eval('[role="dialog"]',e=>e.innerText);
+   assert.match(contents,/Please review this tractor/);
+   assert.match(contents,/Summary/);
+   assert.equal(contents.includes('Remove from Shared Assets'),fromInbox);
+   await page.click('[aria-label="Close lead management"]');
+ }
+ // Each specialist amount or expiry must retain its visible meaning on the collapsed card.
+ for (const [audience,label,value] of [
+   ['Insurer','Individual sum insured excl. VAT',0],['Financier','Outstanding balance excl. VAT',400],
+   ['Accountant','Carrying amount',700],['Licence renewal partner','Expiry','2027-01-31'],
+ ]) {
+   await page.evaluate(({audience,label,value})=>{
+     const row={Asset:'Fixture asset',[label]:value};
+     window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
+       key:audience,ids:['a1'],token:'fixture',report:{audience,rows:[row],date:'2026-12-01'},
+       photos:[[]],actions:[],canDownload:false,showFiles:false,
+     }));
+   },{audience,label,value});
+   await page.waitForFunction(label=>document.querySelector('[data-shared-register-card]')?.innerText.includes(label),{},label);
+   assert.equal(await page.$eval('button[aria-expanded]',b=>b.getAttribute('aria-expanded')),'false');
+ }
  // A long register message must scroll within its editor while both share actions stay visible.
  await page.setViewport({width: 1440, height: 650});
  await page.evaluate(() => {
@@ -125,6 +137,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    const details = Array.from({length: 23}, (_, i) => `Asset ${i + 1}\nYear: 2022\nCondition: Good`).join('\n\n');
    window.fixtureRoot.render(React.createElement(Share, {title: 'Combined asset register', details, photos: []}));
  });
+ await page.waitForSelector('[data-shared-register-card]',{hidden:true});
  await click('Share');
  await page.waitForSelector('textarea');
  const layout = await page.evaluate(() => {

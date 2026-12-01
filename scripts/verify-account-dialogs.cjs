@@ -173,7 +173,7 @@ async function main(){
       await page.waitForFunction(() => document.querySelector('[aria-label="Shared asset summary"] button:nth-child(2)')?.getAttribute('aria-pressed') === 'true');
       assert.equal(await page.$$eval('[class*="leadStack"] article:has(h3)', cards => cards.length), summary[1].count);
       await page.$eval('[aria-label="Shared asset summary"] button:nth-child(3)', button => button.click());
-      const openLink = 'a[href="/leads?asset=fixture-lead&welcome=1"]';
+      const openLink = 'a[href="/leads?asset=fixture-lead"]';
       assert.equal(await page.$eval(openLink, link => link.textContent.trim()), 'Open');
       // Direct the verified destination to the isolated detail fixture in the new tab.
       const inboxUrl = page.url();
