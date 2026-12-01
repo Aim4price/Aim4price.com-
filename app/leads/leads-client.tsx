@@ -1,4 +1,7 @@
 'use client';
+import SharedRegisterWorkspace, {type WorkspaceAsset} from '../../components/asset-register/SharedRegisterWorkspace';
+import type {SharedRegisterMessage} from '../../lib/shared-register-messages';
+import { useRouter } from 'next/navigation';
 import { formatAssetCardPrice } from '../../lib/pricing-vat';
 import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
 import registerActions from '../../components/asset-register/RegisterActionButton.module.css';
@@ -1790,6 +1793,7 @@ function leadMatchesSearch(lead: AssetLead, search: string): boolean {
 }
 
 type LeadsClientProps = {
+  workspaceMessages?: SharedRegisterMessage[];
   standalone?: 'asset' | 'group';
   meterBusinessCredits?: boolean;
   dealerAppMode?: boolean;
@@ -1802,6 +1806,7 @@ type LeadsClientProps = {
 
 export default function LeadsClient({
   standalone,
+  workspaceMessages = [],
   meterBusinessCredits = false,
   dealerAppMode = false,
   dealerWorkspaceMode,
@@ -1821,6 +1826,20 @@ export default function LeadsClient({
   const [vatIncluded,setVatIncluded]=useState<Record<string,boolean>>({});
   const [sessionUserId, setSessionUserId] = useState(initialSessionUserId);
   const [leads, setLeads] = useState<AssetLead[]>(initialLeads);
+  const router = useRouter();
+  useEffect(() => {
+    if (!standalone) return;
+    setLeads(initialLeads);
+    const refresh = () => { if (document.visibilityState === 'visible') router.refresh(); };
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('aim4price:problems-updated',refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus',refresh);
+      window.removeEventListener('aim4price:problems-updated',refresh);
+    };
+  }, [standalone, initialLeads, router]);
   const [statusFilter, setStatusFilter] = useState<LeadStatusFilter>('all');
   const [monthFilter, setMonthFilter] = useState('all');
   const [yearFilter, setYearFilter] = useState('all');
@@ -3694,6 +3713,50 @@ export default function LeadsClient({
     );
   }
 
+  function renderStandaloneRegister() {
+    const byId = new Map(leads.map(lead => [lead.id,lead]));
+    const members = initialLeads.flatMap(l => byId.get(l.id) || [])
+      .sort((a,b) => (receivedUmbrella(a)?.position ?? 0) - (receivedUmbrella(b)?.position ?? 0));
+    const messages = new Map(workspaceMessages.map(m => [m.id,m]));
+    const rows: WorkspaceAsset[] = [];
+    for (const member of members) {
+      const title = assetTitle(member);
+      const snapshots = isFullRegisterLead(member) ? registerLeadAssets(member) : [];
+      // Snapshot-wide messages apply to the whole saved register.
+      const assetId = snapshots.length ? undefined : member.id;
+      if (member.ownerMessage?.trim() && !/^please open the shared assets[.!]?$/i.test(member.ownerMessage.trim())) {
+        messages.set(member.id, {id:member.id,assetId,assetTitle:title,title:'Owner message',text:member.ownerMessage,
+          author:member.ownerBusinessName || ownerDisplayName(member),date:member.createdAtIso});
+      }
+      for (const note of member.partnerNotes || []) {
+        const id = member.id+':note:'+note.id;
+        messages.set(id,{id,assetId,assetTitle:title,title:'Partner note',text:note.noteText,
+          author:note.partnerBusinessName || note.partnerName || '',date:note.createdAtIso});
+      }
+      if (snapshots.length) {
+        snapshots.forEach((asset,index) => {
+          const id = member.id+':'+index;
+          const name = snapshotTitle(asset);
+          const expanded = expandedLeadDetailsId === id;
+          rows.push({id,title:name,year:asText(String(asset.yearModel ?? '')),condition:asText(asset.condition),
+            search:searchableAssetSnapshotText(asset),value:snapshotAssetValue(asset),group:{key:member.id,name:title},
+            download:() => openLeadReportModal(member),card:<article className={assetStyles.assetCardRow+' '+sharedStyles.registerRow}>
+              <LeadAssetCard registerLayout expanded={expanded} identity={<h2>{name}</h2>} aside={<div className={assetStyles.assetHeaderActions}>
+                <button type="button" className={assetStyles.cardViewDetailsButton+' '+assetStyles.expandButton} aria-expanded={expanded} onClick={() => setExpandedLeadDetailsId(expanded ? null : id)}>{expanded ? 'Hide details' : 'View details'}</button>
+                <LeadManageButton label="Manage shared register" onClick={() => void openManage(member.id, () => setManagedLead(member))}/>
+              </div>}>{expanded && renderRegisterLeadAssetCard(member,asset,index)}</LeadAssetCard></article>});
+        });
+        continue;
+      }
+      const snapshot = member.assetSnapshot;
+      rows.push({id:member.id,title,search:[leadAssetIdentifier(member),snapshot.brandName,snapshot.modelName,snapshot.typedModelName].join(' '),
+        year:String(snapshot.yearModel ?? ''),condition:asText(snapshot.condition),value:asNumber(snapshot.value ?? snapshot.selectedValueExVat ?? snapshot.aim4priceValueExVat),
+        group:receivedUmbrella(member) ?? undefined,card:renderLead(member),download:() => openLeadReportModal(member)});
+    }
+    const first = members[0];
+    return <SharedRegisterWorkspace businessName={first ? first.ownerBusinessName || ownerDisplayName(first) : ''} assets={rows} messages={[...messages.values()]}/>;
+  }
+
   const assetPhotoModalIndex = assetPhotoModal
     ? Math.min(Math.max(assetPhotoModal.index, 0), assetPhotoModal.urls.length - 1)
     : 0;
@@ -3717,13 +3780,7 @@ export default function LeadsClient({
         ) : null}
 
         {standalone ? <section className={`${assetStyles.registerPanel} ${sharedStyles.openedPanel}`}>
-          {standalone === 'group' && <h1>{receivedUmbrella(initialLeads[0])?.name}</h1>}
-          <div className={styles.leadStack}>{initialLeads.slice().sort((a,b) =>
-            (receivedUmbrella(a)?.position ?? 0) - (receivedUmbrella(b)?.position ?? 0)
-          ).map(initial => {
-            const member = leads.find(lead => lead.id === initial.id);
-            return member ? renderLead(member) : null;
-          })}</div>
+          {renderStandaloneRegister()}
         </section> : <><PartsInbox />
         <section className={`${assetStyles.registerPanel} ${styles.leadsRegisterPanel}`}>
           {useDealerWorkspaceStyles ? (

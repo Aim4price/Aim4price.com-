@@ -22,7 +22,7 @@ const months = Array.from({length:12}, (_, i) => ({
   label: monthNames.format(Date.UTC(2000, i, 1)),
 }));
 
-export default function BusinessSharedAssets({shares,notice,groupToken}:{shares:Share[];notice:string;groupToken?:string}) {
+export default function BusinessSharedAssets({shares,notice}:{shares:Share[];notice:string}) {
   const router = useRouter();
   const [refreshing,startTransition] = useTransition();
   const [applied,setApplied] = useState(defaults);
@@ -58,15 +58,9 @@ export default function BusinessSharedAssets({shares,notice,groupToken}:{shares:
   const assetCount = rows.reduce((count,row)=>count+row.assets.length,0);
   function memberCard(share:Share,item:Share['assets'][number],date:string) {
     const query = new URLSearchParams({share:share.token,asset:item.id || ''});
-    const href = item.id ? '/business?' + query : '/asset-share/' + share.token + (groupToken ? '?open=1' : '');
+    const href = item.id ? '/business?' + query : '/asset-share/' + share.token;
     return <article key={item.id || item.title} className={card.frame}><SharedInboxRow title={item.title} sender={share.sender} date={date} href={href}/></article>;
   }
-  const selectedGroup = shares.find(share => share.token === groupToken);
-  if (selectedGroup) return <main className={asset.page}><section className={asset.shell}>
-    <a href="/business" className={asset.secondaryButton}>Back to Shared Assets</a>
-    <h1>{selectedGroup.title}</h1>
-    <div className={lead.leadStack}>{selectedGroup.assets.map(item => memberCard(selectedGroup, item, receivedDate.format(new Date(selectedGroup.created_at))))}</div>
-  </section></main>;
   return <main className={`${asset.page} ${workspaceStyles.page} ${lead.leadsPage} ${lead.dealerOwnerParity} ${lead.dealerDesktopLeads}`}>
     <section className={`${asset.shell} ${workspaceStyles.shell}`}><section id="received-enquiries" className={`${asset.registerPanel} ${lead.leadsRegisterPanel}`}>
       <WorkspaceTitlePanel title="Shared Assets" helpTopic="sharedEnquiries"/>

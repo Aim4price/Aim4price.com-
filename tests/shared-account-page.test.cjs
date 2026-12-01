@@ -195,7 +195,7 @@ test('Business opens its inbox directly and only reads shares for active verifie
  paused=true;verified=true;assert.match((await inbox()).notice,/paused/);
  assert.equal(reads,1);
  paused=false;
- for(const [selection,component] of [[{group:token},'Inbox'],[{share:token,asset:'one'},'AssetShareView']]){
+ for(const [selection,component] of [[{group:token},'AssetShareView'],[{share:token,asset:'one'},'AssetShareView']]){
    const legacy=await page.default({searchParams:{...selection,welcome:'1'}});
    const direct=await page.default({searchParams:selection});
    assert.equal(legacy.props.children[1].type,component);
@@ -306,6 +306,7 @@ test('individual and grouped Shared Assets pages load only their recipient-scope
  const page=load('app/leads/page.tsx',{
   '../../components/SharedEnquiryLanding':{default:'Landing'}, '../../components/AppHeader':{default:'Header'},
   '../../lib/shared-register-prototype':load('lib/shared-register-prototype.ts',{}),
+  '../../lib/shared-register-messages':{receivedRegisterMessages:async()=>[]},
   './shared-asset-rows':load('app/leads/shared-asset-rows.ts',{}),
   'next/link':{default:'Link'}, './leads-client':{default:'Leads'},
   'next/navigation':{notFound(){throw Error('404')},redirect(path){throw Error(path)}},

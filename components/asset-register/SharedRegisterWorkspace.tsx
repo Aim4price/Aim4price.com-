@@ -1,0 +1,138 @@
+'use client';
+
+import { Fragment, useState, type ReactNode } from 'react';
+import AssetFilterDialog, { ActiveAssetFilters, replaceFilterGroup, type FilterGroup } from '../AssetFilterDialog';
+import RegisterAudienceReport from '../RegisterAudienceReport';
+import { createPortal } from '../WebsitePortal';
+import LeadActionDialog from '../leads/LeadActionDialog';
+import AssetActionIcon from './AssetActionIcon';
+import AssetMessageReader from './AssetMessageReader';
+import type { Audience } from '../../lib/register-paperwork';
+import type { SharedRegisterMessage } from '../../lib/shared-register-messages';
+import owner from '../../app/asset-register/page.module.css';
+import overview from '../../app/asset-register/asset-register-overview.module.css';
+import leads from '../../app/leads/page.module.css';
+import ui from './SharedRegisterWorkspace.module.css';
+
+export type WorkspaceAsset = {
+  id: string;
+  title: string;
+  search?: string;
+  year?: string;
+  condition?: string;
+  value?: number | null;
+  group?: { key: string; name: string };
+  card: ReactNode;
+  download?: () => void;
+};
+
+const sortOptions = [{value:'shared', label:'Share order'}, {value:'az', label:'Asset name A–Z'}, {value:'za', label:'Asset name Z–A'}];
+const money = new Intl.NumberFormat('en-ZA', {style:'currency', currency:'ZAR', maximumFractionDigits:0});
+const plural = (count: number, noun: string) => count + ' ' + noun + (count === 1 ? '' : 's');
+
+function Icon({kind}: {kind: 'messages' | 'assets' | 'next' | 'search' | 'filter'}) {
+  return <svg aria-hidden="true" className={owner.buttonIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    {kind === 'assets' && <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>}
+    {kind === 'messages' && <><path d="M5 6h14M5 12h9M5 18h6"/><circle cx="18" cy="17" r="2.5"/></>}
+    {kind === 'next' && <path d="m9 6 6 6-6 6"/>}
+    {kind === 'search' && <><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></>}
+    {kind === 'filter' && <><path d="M3 6h8m5 0h5M3 17h3m5 0h10"/><circle cx="13.5" cy="6" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></>}
+  </svg>;
+}
+
+export default function SharedRegisterWorkspace({businessName, assets, messages = [], report, files = []}: {
+  businessName: string;
+  assets: WorkspaceAsset[];
+  messages?: SharedRegisterMessage[];
+  report?: {audience: Audience; token: string; canDownload: boolean};
+  files?: {id:string; label:string; url:string}[];
+}) {
+  const [view, setView] = useState<'assets' | 'messages'>('assets');
+  const [grouped, setGrouped] = useState(() => assets.some(a => a.group));
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+  const [sort, setSort] = useState('shared');
+  const [dialog, setDialog] = useState<'summary' | 'download' | 'filters' | null>(null);
+  const close = () => setDialog(null);
+  const groups: FilterGroup<string>[] = [];
+  for (const [field, label] of [['year','Year'], ['condition','Condition']] as const) {
+    const values = [...new Set(assets.map(asset => asset[field]).filter((v): v is string => Boolean(v)))].sort();
+    if (values.length) groups.push({label, section:'details', options:values.map(v => ({value:field+'='+v,label:v}))});
+  }
+  const options = groups.flatMap(group => group.options);
+  const needles = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const visible = assets.filter(asset => {
+    const haystack = [asset.title,asset.search,asset.group?.name].join(' ').toLowerCase();
+    const compact = haystack.replace(/[^a-z0-9]/g,'');
+    return needles.every(term => haystack.includes(term) || (term.length > 1 && compact.includes(term))) && selected.every(value =>
+      value === 'year='+asset.year || value === 'condition='+asset.condition);
+  });
+  if (sort !== 'shared') visible.sort((a,b) => (sort === 'az' ? 1 : -1) * a.title.localeCompare(b.title));
+  const buckets = new Map<string, WorkspaceAsset[]>();
+  for (const asset of visible) {
+    const key = grouped && asset.group ? 'group:'+asset.group.key : 'asset:'+asset.id;
+    const bucket = buckets.get(key);
+    if (bucket) bucket.push(asset);
+    else buckets.set(key,[asset]);
+  }
+  const assetIds = new Set(assets.map(asset => asset.id));
+  const updates = messages.filter(m => !m.assetId || assetIds.has(m.assetId)).sort((a,b) => b.date.localeCompare(a.date));
+  const canDownload = report ? report.canDownload : files.length > 0 || assets.some(asset => asset.download);
+  const title = businessName.trim() || 'Shared Assets';
+  function clearFilters() { setSelected([]); setSort('shared'); }
+  function openDownload() {
+    if (!canDownload) return;
+    if (!report && !files.length && assets.length === 1 && assets[0].download) assets[0].download();
+    else setDialog('download');
+  }
+  return <div className={ui.workspace} data-shared-register-workspace>
+    <header className={owner.registerHeader}>
+    <div className={owner.registerTitleBlock+' '+owner.businessRegisterTitleBlock}><div className={owner.businessRegisterTitleCard}><h1>{title}</h1></div></div>
+    <div className={owner.headerActions+' '+owner.sharedRegisterHeaderActions+' '+ui.actions}>
+      <button type="button" className={owner.secondaryButton+' '+owner.summaryTriggerButton+' '+owner.headerOptionsButton} onClick={() => setDialog('summary')}><AssetActionIcon action="details" className={owner.buttonIcon}/>Summary</button>
+      <button type="button" className={owner.secondaryButton+' '+owner.filterTriggerButton} onClick={() => setDialog('filters')}><Icon kind="filter"/>Filters</button>
+      <button type="button" className={owner.secondaryButton+' '+owner.headerDownloadButton} onClick={openDownload} disabled={!canDownload} title={canDownload ? undefined : 'Downloads have not been shared'}><AssetActionIcon action="reports" className={owner.buttonIcon}/>Download</button>
+    </div>
+    </header>
+    <div className={overview.viewSwitch+' '+ui.switcher} role="group" aria-label="Shared register view">
+      {(['messages','assets'] as const).map(key => <button key={key} type="button" aria-pressed={view===key}
+        className={overview.viewSwitchButton+' '+(view===key ? overview.viewSwitchButtonActive : '')} onClick={() => setView(key)}>
+        <span className={overview.viewSwitchIcon}><Icon kind={key}/></span>
+        <span className={overview.viewSwitchCopy}><strong>{key === 'assets' ? 'Assets' : 'Messages & Notes'}</strong>
+          <small>{key === 'assets' ? plural(assets.length,'asset') : plural(updates.length,'update')}</small></span>
+        <span className={overview.viewSwitchChevron}><Icon kind="next"/></span>
+      </button>)}
+    </div>
+    {view === 'messages' ? <section className={leads.leadStack} aria-label="Shared messages and notes">
+      {updates.map(m => <article className={ui.update} key={m.id}><AssetMessageReader title={m.title} assetTitle={m.assetTitle || title}>
+        <strong>{m.title}</strong><p>{m.text}</p><small>{[m.assetTitle,m.author,m.date && new Date(m.date).toLocaleDateString('en-ZA',{timeZone:'Africa/Johannesburg'})].filter(Boolean).join(' · ')}</small>
+      </AssetMessageReader></article>)}
+      {!updates.length && <p className={owner.emptyState}>No messages or notes have been shared yet.</p>}
+    </section> : <>
+      <div className={owner.toolbar+' '+ui.toolbar}>
+        <label className={owner.searchWrap}><Icon kind="search"/><input type="search" className={owner.searchInput} aria-label="Search shared assets"
+          placeholder="Search by name, brand, model or serial" value={query} onChange={event => setQuery(event.target.value)}/></label>
+        <div className={owner.toolbarViewSwitch+' '+ui.layoutSwitch} role="group" aria-label="Asset list view">{(['Individual','Grouped'] as const).map(label =>
+          <button type="button" key={label} aria-pressed={grouped===(label === 'Grouped')} onClick={() => setGrouped(label === 'Grouped')}>{label}</button>)}</div>
+      </div>
+      <ActiveAssetFilters selected={selected} sort={sort} options={options} sortOptions={sortOptions} onRemove={v => setSelected(current => current.filter(x => x!==v))} onResetSort={() => setSort('shared')} onClear={clearFilters}/>
+      <div className={leads.leadStack}>{Array.from(buckets, ([key, members]) => grouped && members[0].group
+        ? <details key={key} className={ui.group} open><summary>{members[0].group.name} <small>{plural(members.length,'asset')}</small></summary>
+            <div className={leads.leadStack}>{members.map(a => <Fragment key={a.id}>{a.card}</Fragment>)}</div></details>
+        : <Fragment key={key}>{members[0].card}</Fragment>)}
+        {!visible.length && <p className={owner.emptyState}>No shared assets match your search or filters.</p>}
+      </div>
+    </>}
+    {dialog && createPortal(dialog === 'filters'
+      ? <AssetFilterDialog groups={groups} options={options} selected={selected} sort={sort} sortOptions={sortOptions} resultCount={visible.length}
+          onGroupChange={(choices,value) => setSelected(current => replaceFilterGroup(current,choices,value))}
+          onSortChange={value => {setSort(value);setView('assets');}} onClear={clearFilters} onClose={close}/>
+      : report ? <RegisterAudienceReport ids={assets.map(a => a.id)} {...report} mode={dialog} onClose={close}/>
+      : <LeadActionDialog title={dialog === 'summary' ? 'Register summary' : 'Download'} assetTitle={title+' · '+plural(assets.length,'asset')} onClose={close}>
+          {dialog === 'summary' ? <ul className={ui.summary}>{assets.map(a => <li key={a.id}><strong>{a.title}</strong>
+            {a.value != null && <span>{money.format(a.value)} excl. VAT</span>}</li>)}</ul>
+            : <div className={ui.downloads}>{files.map(f => <a className={owner.secondaryButton} href={f.url} key={f.id} download>{f.label}</a>)}
+                {assets.filter(a => a.download).map(a => <button className={owner.secondaryButton} type="button" key={a.id} onClick={() => {close();a.download?.();}}>{a.title}</button>)}</div>}
+        </LeadActionDialog>, document.body)}
+  </div>;
+}

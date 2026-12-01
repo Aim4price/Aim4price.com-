@@ -33,6 +33,9 @@ export default async function BusinessPage({searchParams}:{searchParams?:{return
      ? '/business?' + new URLSearchParams({group:selectedShare.token}) : '/business';
    return <><AppHeader active="leads"/><AssetShareView inline backHref={back} params={{token:selectedShare.token}} searchParams={{asset:selectedAsset.id}}/></>;
  }
- if (!notice && searchParams?.group && !selectedGroup) notFound();
- return <><AppHeader active="leads"/><BusinessSharedAssets shares={shares} notice={notice} {...(searchParams?.group ? {groupToken:searchParams.group} : {})}/></>;
+ if (!notice && searchParams?.group) {
+   if (!selectedGroup) notFound();
+   return <><AppHeader active="leads"/><AssetShareView inline backHref="/business" params={{token:selectedGroup.token}} visibleIds={selectedGroup.assets.map(asset => asset.id)}/></>;
+ }
+ return <><AppHeader active="leads"/><BusinessSharedAssets shares={shares} notice={notice}/></>;
 }

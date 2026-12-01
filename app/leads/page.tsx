@@ -34,7 +34,9 @@ export default async function LeadsPage({ searchParams }: { searchParams?: { ass
     if ((asset && group) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
     const members = await listAssetLeadsForUser(session.user.id, asset ? {receivedAsset:id} : {receivedGroup:id});
     if (!members.length) notFound();
-    return <LeadsClient key={id + (asset ? 'asset' : 'group')} standalone={asset ? 'asset' : 'group'}
+    const {receivedRegisterMessages} = await import('../../lib/shared-register-messages');
+    const messages = await receivedRegisterMessages(members,session.user.id);
+    return <LeadsClient workspaceMessages={messages} key={id + (asset ? 'asset' : 'group')} standalone={asset ? 'asset' : 'group'}
       meterBusinessCredits={profile.accountType === "business"} dealerWorkspaceMode
       allowDealerCosts={profile.accountType !== "business"} initialLeads={members} initialSessionUserId={session.user.id}/>;
   }

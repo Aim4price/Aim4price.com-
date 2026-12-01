@@ -25,3 +25,31 @@ test('shared replies preserve live access, canonical owner notes and retry-safe 
  assert.equal((await pg.query('SELECT * FROM asset_partner_notes')).rows.length,1);
  }finally{await pg.close();}
 });
+
+test('register notes stay within the active share, recipient and selected assets',async()=>{
+ const pg=new PGlite(),first=randomUUID(),second=randomUUID();
+ try {
+  await pg.exec(`CREATE TABLE account_profiles(user_id text,business_name text,display_name text);
+   CREATE TABLE asset_partner_notes(id uuid,owner_user_id text,partner_user_id text,asset_register_item_id uuid,note_text text,created_at timestamptz DEFAULT now());
+   CREATE TABLE sharing_usage_events(account_id text,asset_id uuid,event_key text,metric text,token text);
+   CREATE TABLE asset_groups(id uuid,user_id text,name text); CREATE TABLE asset_group_members(group_id uuid,asset_id uuid);`);
+  async function add(token,recipient,asset,note){
+   const id=randomUUID();
+   await pg.query('INSERT INTO asset_partner_notes(id,owner_user_id,partner_user_id,asset_register_item_id,note_text) VALUES($1,$2,$3,$4,$5)',[id,'owner',recipient,asset,note]);
+   await pg.query("INSERT INTO sharing_usage_events VALUES($1,$2,$3,'contribution',$4)",[recipient,asset,'shared-note:'+id,token]);
+  }
+  await add('active','reader',first,'visible');await add('other','reader',first,'other link');
+  await add('active','another',first,'other recipient');await add('active','reader',second,'other asset');
+  const db={'./db':{getDb:()=>pg}};
+  const svc=load('lib/shared-register-messages.ts',{...db,'./partner-access':{ensurePartnerAccessTables:async()=>{}},'./sharing-foundation':{ensureSharingFoundation:async()=>{}},'./asset-issue-notes':{},'./scan-assets':{}});
+  const items=await svc.sharedLinkNotes('active','owner','reader',[{id:first,title:'Tractor'}]);
+  assert.deepEqual(items.map(x=>[x.text,x.assetTitle]),[['visible','Tractor']]);
+  const group=randomUUID(),third=randomUUID();
+  await pg.query('INSERT INTO asset_groups VALUES($1,$2,$3)',[group,'owner','Tractors']);
+  for(const id of [first,second,third])await pg.query('INSERT INTO asset_group_members VALUES($1,$2)',[group,id]);
+  const groups=load('lib/shared-register-groups.ts',db).sharedRegisterGroups;
+  assert.deepEqual(await groups('owner',[first]),{});
+  assert.deepEqual(await groups('another',[first,second]),{});
+  assert.deepEqual(await groups('owner',[first,second]),{[first]:{key:group,name:'Tractors'},[second]:{key:group,name:'Tractors'}});
+ }finally{await pg.close();}
+});

@@ -54,6 +54,7 @@ test('revoked and missing invitations do not offer a fabricated enquiry',async()
 });
 test('public enquiry renders an expandable Leads card for every selected asset',()=>{
   const Cards=load('components/asset-register/SharedAssetCards.tsx',{
+    './SharedRegisterWorkspace':({assets})=>React.createElement('section',null,assets.map(a=>a.card)),
     '../../lib/asset-display-details':require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),
     '../BusinessCreditControls':{CreditNotice:()=>null},
     '../leads/useOutsideCardDismiss':load('components/leads/useOutsideCardDismiss.ts',{

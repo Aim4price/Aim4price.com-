@@ -3,6 +3,8 @@ import { assetValueMethodLabel, assetDisplayFacts, assetDetailLine } from '../..
 import { creditAction,CreditNotice } from '../BusinessCreditControls';
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { PublicAssetShare } from "../../lib/asset-share-links";
+import SharedRegisterWorkspace, {type WorkspaceAsset} from './SharedRegisterWorkspace';
+import type {SharedRegisterMessage} from '../../lib/shared-register-messages';
 import RoleAssetActions from '../RoleAssetActions';
 import type {Audience} from '../../lib/register-paperwork';
 import SharedAssetValueDialog from "../leads/SharedAssetValueDialog";
@@ -47,12 +49,14 @@ export default function SharedAssetCards({
   example = false,
   senderName = "",
   allowBusinessDetails = false,
-  reportDownload, roleAccess, guestReturnTo, creditToken, shareToken, initialAssetId, trackViews, backHref, canRemove, audienceCards,
+  groups, workspaceMessages, reportDownload, roleAccess, guestReturnTo, creditToken, shareToken, initialAssetId, trackViews, backHref, canRemove, audienceCards,
 }: {
   example?: boolean;
   share: PublicAssetShare | null;
   request?: ReactNode;
   actions?: ReactNode;
+  groups?: Record<string,{key:string; name:string}>;
+  workspaceMessages?: SharedRegisterMessage[];
   reportDownload?: ReactNode;
   enquiry?: ExternalLeadActionData;
   senderName?: string;
@@ -163,6 +167,133 @@ export default function SharedAssetCards({
   const viewedAsset = photoViewer
     ? share?.assets[photoViewer.assetIndex]
     : null;
+  const rows: WorkspaceAsset[] = share?.assets.flatMap((item,index) => {
+    if (!share || (initialAssetId && item.assetId !== initialAssetId)) return [];
+    const audienceCard = audienceCards?.[index];
+    const details = audienceCard?.summary ?? assetDetailLine(assetDisplayFacts(item));
+    const updated = item.updatedAtIso ? new Date(item.updatedAtIso) : undefined;
+    const dated = updated && Number.isFinite(updated.getTime()) ? updated : new Date(share.createdAt);
+    const isOpen = opened === index;
+    const showDetails = isOpen;
+    const photoIndex = photoIndexes[index] ?? 0;
+    const card = (
+      <article
+        key={item.assetId || index}
+        id={item.assetId ? `asset-${item.assetId}` : undefined}
+        ref={isOpen ? openedCardRef : null}
+        className={`${assetStyles.assetCardRow} ${sharedStyles.registerRow}`}
+      >
+        <LeadAssetCard registerLayout expanded={showDetails}
+            identity={
+              <>
+                <h2>{item.title}</h2>
+                {details && <p>{details}</p>}
+                {!audienceCard && <div className={assetStyles.assetMetaRow}>
+                  <span className={assetStyles.assetValueMethodLabel}>
+                    {assetValueMethodLabel(item.selectedMethod)} value
+                  </span>
+                  <span className={assetStyles.assetSavedDateLabel}>
+                    {Number.isFinite(dated.getTime()) && `${updated === dated ? 'Updated' : 'Shared'} ${cardDate.format(dated)}`}
+                  </span>
+                </div>}
+              </>
+            }
+            aside={
+              <>
+                {audienceCard ? <div className={assetStyles.valueBlock}>
+                  <div className={assetStyles.assetValueVatText}>
+                    {audienceCard.value && <><strong>{audienceCard.value}</strong><span>{audienceCard.valueLabel}</span></>}
+                    {audienceCard.date && <span>{audienceCard.date}</span>}
+                  </div>
+                </div> : <SharedCardValue onOpen={enquiry&&item.assetId&&(enquiry.access==='owner'||(enquiry.access==='active'&&enquiry.permissions.suggestValue))?()=>setValueAsset({id:item.assetId!,title:item.title}):undefined} value={item.valueExVat} included={!!vatIncluded[item.assetId||String(index)]} onToggle={()=>setVatIncluded(current=>({...current,[item.assetId||String(index)]:!current[item.assetId||String(index)]}))}/>}
+                <div
+                  className={`${assetStyles.assetHeaderActions} ${sharedStyles.registerActions}`}
+                >
+                  <SharedAssetExport disabled={Boolean(roleAccess && !roleAccess.canDownload && !guestReturnTo)}
+                    details={audienceCard?.facts.map(([label,value]) => `${label}: ${value}`).join('\n')} availabilityUrl={availabilityUrl(item.assetId, true)} creditTarget={creditToken?{token:creditToken,assetKey:item.assetId||String(index)}:undefined} signInReturnTo={guestReturnTo} title={item.title} photos={item.photoUrls} asset={item} attachments={enquiry && enquiry.permissions.reports && ['owner','active','read-only'].includes(enquiry.access) ? enquiry.reports.map(report => ({name:report.label, url:`/api/asset-share-links/${enquiry.token}/reports/${report.id}`})) : []}/>
+                  <button type="button"
+                    className={`${assetStyles.expandButton} ${assetStyles.cardViewDetailsButton} ${leadStyles.leadQuickActionButton}`}
+                    aria-expanded={showDetails} aria-controls={`${panelPrefix}-${index}`}
+                    onClick={() => {
+                      if (showDetails) {
+                        ++openAttempt.current;
+                        setOpened(null);
+                      } else void openAsset(index, item.assetId);
+                    }}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"
+                      className={`${assetStyles.buttonIcon} ${assetStyles.assetDetailsChevron}`}>
+                      <path d={showDetails ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'}/>
+                    </svg>
+                    <span>{showDetails ? 'Hide details' : 'View details'}</span>
+                  </button>
+                  <LeadManageButton
+                    label={`Manage ${item.title}`}
+                    onClick={(event) => {
+                      trigger.current = event.currentTarget;
+                      void openManage(index);
+                    }}
+                  />
+                </div>
+              </>
+            }
+          >
+            {showDetails && <LeadAssetDetails
+              id={`${panelPrefix}-${index}`}
+              title={item.title}
+              photos={item.photoUrls}
+              photoIndex={photoIndex}
+              onPhotoIndexChange={(next) =>
+                setPhotoIndexes((current) => ({
+                  ...current,
+                  [index]: next,
+                }))
+              }
+              onOpenPhoto={(next) => {
+                photoTrigger.current =
+                  document.activeElement as HTMLElement;
+                setPhotoViewer({
+                  assetIndex: index,
+                  photoIndex: next,
+                });
+              }}
+              details={audienceCard ? <div className={assetStyles.assetPrimaryDetails}>
+                {audienceCard.facts.map(([label, value]) => <div className={assetStyles.assetDetailRow} key={label}>
+                  <span>{label}</span><strong>{value}</strong>
+                </div>)}
+              </div> : <>
+                {enquiry && item.assetId && (enquiry.permissions.loggedProblems || enquiry.access === 'owner') && ['owner','active','read-only'].includes(enquiry.access) && <SharedProblems endpoint={`/api/asset-share-links/${enquiry.token}/assets/${item.assetId}/problems`} assetTitle={item.title} notesOnly canWrite={enquiry.access !== 'read-only'}/>}
+
+                <SharedAssetFacts propertySize={item.propertySize} fieldRules={item.fieldRules} financeStatus={item.financeStatus} documentTarget={!roleAccess && item.assetId && enquiry && (enquiry.access === 'owner' || (enquiry.access === 'active' && enquiry.permissions.addDocuments)) ? {assetId:item.assetId,client:senderName || 'Client',canView:enquiry.access==='owner' || enquiry.permissions.updateDetails} : undefined} vatIncluded={!!vatIncluded[item.assetId||String(index)]} assetTitle={item.title} serial={item.serialNumber} year={item.yearModel} usage={item.usage} condition={item.condition} replacementPrice={item.replacementPriceExVat} marketAssessment={item.marketAssessment}
+                  statuses={{finance:statusMark(item.financeStatus),insurance:statusMark(item.insuranceStatus),license:statusMark(item.licenseStatus),location:statusMark(item.mapped===undefined?'unknown':item.mapped?'yes':'no')}}
+                  permissions={enquiry && item.assetId && ['active','owner'].includes(enquiry.access) ? {
+                    serial:enquiry.access==='owner'||enquiry.permissions.serialNumber,
+                    replacement:enquiry.access==='owner'||enquiry.permissions.replacementPrice,
+                    market:enquiry.access==='owner'||enquiry.permissions.marketPrice,
+                    year:enquiry.access==='owner'||enquiry.permissions.updateDetails||enquiry.permissions.yearModel,
+                    usage:enquiry.access==='owner'||enquiry.permissions.updateDetails||enquiry.permissions.usage,
+                    condition:enquiry.access==='owner'||enquiry.permissions.updateDetails||enquiry.permissions.condition,
+                    finance:enquiry.access==='owner'||enquiry.permissions.updateDetails,
+                    insurance:enquiry.access==='owner'||enquiry.permissions.updateDetails,
+                    license:enquiry.access==='owner'||enquiry.permissions.updateDetails,
+                    location:enquiry.access==='owner'||enquiry.permissions.location,
+                  } : {}}
+                  endpoint={`/api/asset-share-links/${enquiry?.token}/assets/${item.assetId}`} sourceId={`${enquiry?.token}:${item.assetId}`} externalShare={enquiry && item.assetId ? {token:enquiry.token,assetId:item.assetId}:undefined} directUpdates={enquiry?.access==='owner'||enquiry?.permissions.directUpdates} onSaved={()=>router.refresh()}/>
+              </>}
+            >
+              {roleAccess && shareToken && item.assetId && (roleAccess.showFiles || roleAccess.actions.includes('upload')) && <SharedAssetDocuments key={shareToken+item.assetId}
+                assetId={item.assetId} title={item.title} endpoint={`/api/asset-share-links/${shareToken}/assets/${item.assetId}/documents`}
+                audience={roleAccess.audience} canView canAdd={roleAccess.actions.includes('upload') && !roleAccess.readOnly}
+                guestReturnTo={guestReturnTo}/>}
+              {enquiry && item.assetId && <SharedAssetSend creditTarget={creditToken?{token:creditToken,assetKey:item.assetId}:undefined} enquiry={enquiry} assetId={item.assetId} assetTitle={`${item.title}${senderName ? ` · ${senderName}` : ""}`}/>}
+            </LeadAssetDetails>}
+          </LeadAssetCard>
+      </article>
+    );
+    const serial = audienceCard?.facts.find(([key]) => key === 'Serial / VIN')?.[1] ?? item.serialNumber;
+    return [{id:item.assetId || String(index),title:item.title,year:item.yearModel?.toString(),condition:item.condition,
+      search:[item.brandName,item.modelName,serial].join(' '), value:item.valueExVat,card,
+      group:share.umbrellaName ? {key:shareToken || share.umbrellaName,name:share.umbrellaName} : groups?.[item.assetId || '']}];
+  }) ?? [];
   return (
     <main
       className={`${assetStyles.page} ${leadStyles.leadsPage} ${leadStyles.dealerOwnerParity} ${leadStyles.dealerDesktopLeads} ${styles.page}`}
@@ -181,131 +312,12 @@ export default function SharedAssetCards({
             <div className={styles.intro}><h1>Example enquiry</h1><span>Fictional assets for illustration.</span></div>
             {request}
           </header>}
-          <div className={`${assetStyles.registerPanel} ${sharedStyles.openedPanel}`}><div className={leadStyles.leadStack}>
-            {share.assets.map((item, index) => {
-              if (initialAssetId && item.assetId !== initialAssetId) return null;
-              const audienceCard = audienceCards?.[index];
-              const details = audienceCard?.summary ?? assetDetailLine(assetDisplayFacts(item));
-              const updated = item.updatedAtIso ? new Date(item.updatedAtIso) : undefined;
-              const dated = updated && Number.isFinite(updated.getTime()) ? updated : new Date(share.createdAt);
-              const isOpen = opened === index;
-              const showDetails = isOpen;
-              const photoIndex = photoIndexes[index] ?? 0;
-              return (
-                <article
-                  key={item.assetId || index}
-                  id={item.assetId ? `asset-${item.assetId}` : undefined}
-                  ref={isOpen ? openedCardRef : null}
-                  className={`${assetStyles.assetCardRow} ${sharedStyles.registerRow}`}
-                >
-                  <LeadAssetCard registerLayout expanded={showDetails}
-                      identity={
-                        <>
-                          <h2>{item.title}</h2>
-                          {details && <p>{details}</p>}
-                          {!audienceCard && <div className={assetStyles.assetMetaRow}>
-                            <span className={assetStyles.assetValueMethodLabel}>
-                              {assetValueMethodLabel(item.selectedMethod)} value
-                            </span>
-                            <span className={assetStyles.assetSavedDateLabel}>
-                              {Number.isFinite(dated.getTime()) && `${updated === dated ? 'Updated' : 'Shared'} ${cardDate.format(dated)}`}
-                            </span>
-                          </div>}
-                        </>
-                      }
-                      aside={
-                        <>
-                          {audienceCard ? <div className={assetStyles.valueBlock}>
-                            <div className={assetStyles.assetValueVatText}>
-                              {audienceCard.value && <><strong>{audienceCard.value}</strong><span>{audienceCard.valueLabel}</span></>}
-                              {audienceCard.date && <span>{audienceCard.date}</span>}
-                            </div>
-                          </div> : <SharedCardValue onOpen={enquiry&&item.assetId&&(enquiry.access==='owner'||(enquiry.access==='active'&&enquiry.permissions.suggestValue))?()=>setValueAsset({id:item.assetId!,title:item.title}):undefined} value={item.valueExVat} included={!!vatIncluded[item.assetId||String(index)]} onToggle={()=>setVatIncluded(current=>({...current,[item.assetId||String(index)]:!current[item.assetId||String(index)]}))}/>}
-                          <div
-                            className={`${assetStyles.assetHeaderActions} ${sharedStyles.registerActions}`}
-                          >
-                            <SharedAssetExport disabled={Boolean(roleAccess && !roleAccess.canDownload && !guestReturnTo)}
-                              details={audienceCard?.facts.map(([label,value]) => `${label}: ${value}`).join('\n')} availabilityUrl={availabilityUrl(item.assetId, true)} creditTarget={creditToken?{token:creditToken,assetKey:item.assetId||String(index)}:undefined} signInReturnTo={guestReturnTo} title={item.title} photos={item.photoUrls} asset={item} attachments={enquiry && enquiry.permissions.reports && ['owner','active','read-only'].includes(enquiry.access) ? enquiry.reports.map(report => ({name:report.label, url:`/api/asset-share-links/${enquiry.token}/reports/${report.id}`})) : []}/>
-                            <button type="button"
-                              className={`${assetStyles.expandButton} ${assetStyles.cardViewDetailsButton} ${leadStyles.leadQuickActionButton}`}
-                              aria-expanded={showDetails} aria-controls={`${panelPrefix}-${index}`}
-                              onClick={() => {
-                                if (showDetails) {
-                                  ++openAttempt.current;
-                                  setOpened(null);
-                                } else void openAsset(index, item.assetId);
-                              }}>
-                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"
-                                className={`${assetStyles.buttonIcon} ${assetStyles.assetDetailsChevron}`}>
-                                <path d={showDetails ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'}/>
-                              </svg>
-                              <span>{showDetails ? 'Hide details' : 'View details'}</span>
-                            </button>
-                            <LeadManageButton
-                              label={`Manage ${item.title}`}
-                              onClick={(event) => {
-                                trigger.current = event.currentTarget;
-                                void openManage(index);
-                              }}
-                            />
-                          </div>
-                        </>
-                      }
-                    >
-                      {showDetails && <LeadAssetDetails
-                        id={`${panelPrefix}-${index}`}
-                        title={item.title}
-                        photos={item.photoUrls}
-                        photoIndex={photoIndex}
-                        onPhotoIndexChange={(next) =>
-                          setPhotoIndexes((current) => ({
-                            ...current,
-                            [index]: next,
-                          }))
-                        }
-                        onOpenPhoto={(next) => {
-                          photoTrigger.current =
-                            document.activeElement as HTMLElement;
-                          setPhotoViewer({
-                            assetIndex: index,
-                            photoIndex: next,
-                          });
-                        }}
-                        details={audienceCard ? <div className={assetStyles.assetPrimaryDetails}>
-                          {audienceCard.facts.map(([label, value]) => <div className={assetStyles.assetDetailRow} key={label}>
-                            <span>{label}</span><strong>{value}</strong>
-                          </div>)}
-                        </div> : <>
-                          {enquiry && item.assetId && (enquiry.permissions.loggedProblems || enquiry.access === 'owner') && ['owner','active','read-only'].includes(enquiry.access) && <SharedProblems endpoint={`/api/asset-share-links/${enquiry.token}/assets/${item.assetId}/problems`} assetTitle={item.title} notesOnly canWrite={enquiry.access !== 'read-only'}/>}
-
-                          <SharedAssetFacts propertySize={item.propertySize} fieldRules={item.fieldRules} financeStatus={item.financeStatus} documentTarget={!roleAccess && item.assetId && enquiry && (enquiry.access === 'owner' || (enquiry.access === 'active' && enquiry.permissions.addDocuments)) ? {assetId:item.assetId,client:senderName || 'Client',canView:enquiry.access==='owner' || enquiry.permissions.updateDetails} : undefined} vatIncluded={!!vatIncluded[item.assetId||String(index)]} assetTitle={item.title} serial={item.serialNumber} year={item.yearModel} usage={item.usage} condition={item.condition} replacementPrice={item.replacementPriceExVat} marketAssessment={item.marketAssessment}
-                            statuses={{finance:statusMark(item.financeStatus),insurance:statusMark(item.insuranceStatus),license:statusMark(item.licenseStatus),location:statusMark(item.mapped===undefined?'unknown':item.mapped?'yes':'no')}}
-                            permissions={enquiry && item.assetId && ['active','owner'].includes(enquiry.access) ? {
-                              serial:enquiry.access==='owner'||enquiry.permissions.serialNumber,
-                              replacement:enquiry.access==='owner'||enquiry.permissions.replacementPrice,
-                              market:enquiry.access==='owner'||enquiry.permissions.marketPrice,
-                              year:enquiry.access==='owner'||enquiry.permissions.updateDetails||enquiry.permissions.yearModel,
-                              usage:enquiry.access==='owner'||enquiry.permissions.updateDetails||enquiry.permissions.usage,
-                              condition:enquiry.access==='owner'||enquiry.permissions.updateDetails||enquiry.permissions.condition,
-                              finance:enquiry.access==='owner'||enquiry.permissions.updateDetails,
-                              insurance:enquiry.access==='owner'||enquiry.permissions.updateDetails,
-                              license:enquiry.access==='owner'||enquiry.permissions.updateDetails,
-                              location:enquiry.access==='owner'||enquiry.permissions.location,
-                            } : {}}
-                            endpoint={`/api/asset-share-links/${enquiry?.token}/assets/${item.assetId}`} sourceId={`${enquiry?.token}:${item.assetId}`} externalShare={enquiry && item.assetId ? {token:enquiry.token,assetId:item.assetId}:undefined} directUpdates={enquiry?.access==='owner'||enquiry?.permissions.directUpdates} onSaved={()=>router.refresh()}/>
-                        </>}
-                      >
-                        {roleAccess && shareToken && item.assetId && (roleAccess.showFiles || roleAccess.actions.includes('upload')) && <SharedAssetDocuments key={shareToken+item.assetId}
-                          assetId={item.assetId} title={item.title} endpoint={`/api/asset-share-links/${shareToken}/assets/${item.assetId}/documents`}
-                          audience={roleAccess.audience} canView canAdd={roleAccess.actions.includes('upload') && !roleAccess.readOnly}
-                          guestReturnTo={guestReturnTo}/>}
-                        {enquiry && item.assetId && <SharedAssetSend creditTarget={creditToken?{token:creditToken,assetKey:item.assetId}:undefined} enquiry={enquiry} assetId={item.assetId} assetTitle={`${item.title}${senderName ? ` · ${senderName}` : ""}`}/>}
-                      </LeadAssetDetails>}
-                    </LeadAssetCard>
-                </article>
-              );
-            })}
-          </div>
+          <div className={`${assetStyles.registerPanel} ${sharedStyles.openedPanel}`}>
+            {example ? <div className={leadStyles.leadStack}>{rows.map(row => row.card)}</div>
+              : <SharedRegisterWorkspace key={shareToken || selectionKey} businessName={senderName || share.senderName || ''} assets={rows} messages={workspaceMessages}
+                  report={roleAccess && shareToken ? {token:shareToken, audience:roleAccess.audience, canDownload:roleAccess.canDownload} : undefined}
+                  files={enquiry?.permissions.reports && ['owner','active','read-only'].includes(enquiry.access)
+                    ? enquiry.reports.map(r => ({...r,url:`/api/asset-share-links/${enquiry.token}/reports/${r.id}`})) : []}/>}
           </div>
           {allowBusinessDetails && (
             <details className={styles.businessDetails}>
