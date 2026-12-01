@@ -41801,6 +41801,44 @@ button.documentOpenLink {
   :global(:where(html:not(:has([data-website-canvas])))) .assetDetailsPanel .assetStatusDetails { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Size expanded register facts against the panel, including inside asset groups. */
+.registerCardFacts {
+  container: register-facts / inline-size;
+  --asset-fact-label-bg: color-mix(in srgb, var(--app-info-soft, #dce9f4) 32%, var(--app-surface, #fff));
+  --asset-fact-line: color-mix(in srgb, var(--app-info-line, #b2c8da) 50%, var(--app-surface, #fff));
+}
+.registerCardFacts .assetDetailsGrid {
+  grid-template-columns: minmax(0, 1fr) 9.5rem;
+}
+.registerCardFacts .assetDetailRow {
+  grid-template-columns: 9.75rem minmax(0, 1fr);
+  border-color: var(--asset-fact-line);
+}
+.registerCardFacts .assetDetailRow > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  background: var(--asset-fact-label-bg);
+  border: 0;
+  border-inline-end: 1px solid var(--asset-fact-line);
+}
+.registerCardFacts .assetDetailRow > strong {
+  height: auto;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+}
+.registerCardFacts .assetStatusDetails { grid-template-columns: minmax(0, 1fr); }
+.registerCardFacts .assetStatusRow { border-color: var(--asset-fact-line); }
+@container register-facts (max-width: 31.5rem) {
+  .registerCardFacts .assetDetailsGrid { grid-template-columns: minmax(0, 1fr); }
+  .registerCardFacts .assetStatusDetails { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); }
+}
+@container register-facts (max-width: 22rem) {
+  .registerCardFacts .assetDetailRow { grid-template-columns: minmax(0, 1fr); }
+  .registerCardFacts .assetDetailRow > span { border-inline-end: 0; border-bottom: 1px solid var(--asset-fact-line); }
+}
+
 /* Compact category choosers retain readable, single-line descriptions. */
 .managementAccountModal.ownerCommandModal:is(.pricingModal, .maintenanceMenuModal) {
   width: min(var(--website-dialog-reference-width, 100%), 68rem) !important;

@@ -51,9 +51,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  const browser=await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH||await chromium.executablePath(),args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage'],headless:true,pipe:true});
  try {
  const page=await browser.newPage();
- await page.setContent('<style>*{box-sizing:border-box}body{margin:0;font-family:Arial}'+sheets.join('\n')+'</style><div id="app"></div>');
+ const font=fs.readFileSync(path.join(root,'public/fonts/montserrat-latin.woff')).toString('base64');
+ await page.setContent('<style>@font-face{font-family:Montserrat;src:url(data:font/woff;base64,'+font+') format("woff");font-weight:100 900}*{box-sizing:border-box}body{margin:0;font-family:Montserrat,Arial,sans-serif}'+sheets.join('\n')+'</style><div id="app"></div>');
  await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});
- await page.addScriptTag({content:runtime+`const h=React.createElement,s=require('app/asset-register/page.module.css'),c=require('components/asset-register/AssetCardDetails.module.css'),Icon=require('components/asset-register/AssetDetailIcon').default,Market=require('components/asset-register/AssetMarketDetail').default;window.opens=0;const root=ReactDOM.createRoot(document.getElementById('app'));window.render=(canvas,saved)=>{document.documentElement.toggleAttribute('data-test-canvas',canvas);root.render(h('div',canvas?{'data-website-canvas':true,style:{width:1440}}:{},h('div',{className:s.assetDetailsPanel,style:{width:canvas?750:'100%',maxWidth:750,margin:'auto',padding:16}},h('div',{className:s.assetDetailsGrid},h('div',{className:s.assetPrimaryDetails},[['serial','Serial / VIN','SKB 4'],['registration','Registration','CAW 122851'],['year','Year','2023'],['usage','Usage','162 602 km'],['condition','Condition','Requires attention']].map(([kind,label,value])=>h('button',{className:s.assetDetailRow,key:kind},h('span',{className:c.detailLabel},h(Icon,{kind}),label),h('strong',null,value)))),h('div',{className:s.assetStatusDetails},[['Financed','No'],['Insured','Unknown'],['Licensed','Yes'],['Mapped','NotApplicable']].map(([label,status])=>h('button',{className:s.assetStatusRow,key:label},h('span',null,label),h('strong',{className:s.assetStatusMark+' '+s['statusMark'+status]},status==='Yes'?'✓':status==='No'?'×':status==='Unknown'?'?':'N/A'))))),h('div',{className:s.assetReplacementPriceBubble},h('span',{className:c.detailLabel},h(Icon,{kind:'replacement'}),'Replacement price'),h('strong',null,'R 450 000'),h('small',null,'Excl. VAT')),h(Market,{saved:saved?{priceExVat:300000}:undefined,stale:saved,included:false,loading:false,error:false,canCalculate:true,onCalculate:()=>window.opens++}))));};window.render(false,false);`});
+ await page.addScriptTag({content:runtime+`const h=React.createElement,s=require('app/asset-register/page.module.css'),c=require('components/asset-register/AssetCardDetails.module.css'),Icon=require('components/asset-register/AssetDetailIcon').default,Market=require('components/asset-register/AssetMarketDetail').default;window.opens=0;const root=ReactDOM.createRoot(document.getElementById('app'));window.render=(canvas,saved)=>{document.documentElement.toggleAttribute('data-test-canvas',canvas);root.render(h('div',canvas?{'data-website-canvas':true,style:{width:1440}}:{},h('div',{className:s.assetDetailsPanel+' '+s.registerCardFacts,style:{width:canvas?750:'100%',maxWidth:750,margin:'auto',padding:16}},h('div',{className:s.assetDetailsGrid},h('div',{className:s.assetPrimaryDetails},[['serial','Serial / VIN','SKB 19'],['registration','Registration','CAW 35092'],['year','Year','2023'],['usage','Usage','162 602 km'],['condition','Condition','Requires attention']].map(([kind,label,value])=>h('button',{className:s.assetDetailRow+' '+s.assetDetailRowButton,key:kind},h('span',{className:c.detailLabel},h(Icon,{kind}),label),h('strong',null,value)))),h('div',{className:s.assetStatusDetails},[['Financed','No'],['Insured','Unknown'],['Licensed','Yes'],['Mapped','NotApplicable']].map(([label,status])=>h('button',{className:s.assetStatusRow+' '+s.assetStatusRowButton,key:label},h('span',null,label),h('strong',{className:s.assetStatusMark+' '+s['statusMark'+status]},status==='Yes'?'✓':status==='No'?'×':status==='Unknown'?'?':'N/A'))))),h('div',{className:c.priceRow},h('span',{className:c.priceLabel},h(Icon,{kind:'replacement'}),'Replacement price'),h('span',{className:c.priceValue},h('strong',null,'R 12 345 678'),h('small',null,'Excl. VAT'))),h(Market,{saved:saved?{priceExVat:300000}:undefined,stale:saved,included:false,loading:false,error:false,canCalculate:true,onCalculate:()=>window.opens++}))));};window.render(false,false);`});
  await page.waitForSelector('[aria-label="Realistic Market Value"]');
  for(const width of [1440,900,390,320]){
   await page.setViewport({width,height:1000});
@@ -62,10 +63,47 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
   const serial=await page.$eval('[data-detail-icon="serial"]',e=>({height:e.parentElement.getBoundingClientRect().height,text:e.parentElement.textContent}));assert.equal(serial.text,'Serial / VIN');
   await page.screenshot({path:'/tmp/asset-polish-'+width+'.png'});
  }
+ await page.evaluate(()=>document.fonts.ready);
+ // Exercise the panel's available width independently of the browser width.
+ await page.setViewport({width:1440,height:1000});
+ for(const width of [750,570,540,530,480,390,320,260]) {
+  for(const zoom of [1,1.06,1.25]) {
+   const issues=await page.evaluate(({width,zoom})=>{
+    const panel=document.querySelector('[class*="registerCardFacts"]');
+    panel.style.width=width+'px';
+    panel.style.zoom=zoom;
+    const issues=[];
+    function checkText(node,text,singleLine) {
+      node.textContent=text;
+      const range=document.createRange();
+      range.selectNodeContents(node);
+      const lines=[...range.getClientRects()];
+      const cell=node.getBoundingClientRect();
+      const row=node.closest('button, [class*="priceRow"]').getBoundingClientRect();
+      const label=node.closest('button, [class*="priceRow"]').firstElementChild.getBoundingClientRect();
+      if(singleLine && lines.length!==1) issues.push(text+' wraps');
+      if(lines.some(line=>line.left<cell.left-1 || line.right>cell.right+1 || line.top<row.top-1 || line.bottom>row.bottom+1 ||
+        (line.top<label.bottom-1 && line.bottom>label.top+1 && line.left<label.right-1))) issues.push(text+' crosses its cell');
+    }
+    const value=kind=>document.querySelector('[data-detail-icon="'+kind+'"]').parentElement.nextElementSibling;
+    checkText(value('serial'),'SKB 19',true);
+    checkText(value('registration'),'CAW35092',true);
+    checkText(value('registration'),'CAW 35092',true);
+    checkText(value('serial'),'1HGCM82633A004352',false);
+    checkText(value('registration'),'CAW 35092 / GP 123456789',false);
+    checkText(document.querySelector('[class*="priceValue"] > strong'),'R 12 345 678',true);
+    for(const cell of panel.querySelectorAll('button, [class*="priceLabel"], [class*="priceValue"]')) {
+      if(cell.scrollWidth>cell.clientWidth+2) issues.push(cell.textContent+' overflows');
+    }
+    return issues;
+   },{width,zoom});
+   assert.deepEqual(issues,[],'panel width '+width+' at zoom '+zoom);
+  }
+ }
  await page.click('[aria-label="Open Realistic Market Value"]');assert.equal(await page.evaluate(()=>window.opens),1);
  await page.evaluate(()=>window.render(true,true));await page.waitForSelector('[role=status]');
  assert(await page.$eval('[role=status]',e=>e.textContent==='Update needed'));
  await page.setViewport({width:1440,height:1000});await page.screenshot({path:'/tmp/asset-polish-canvas.png'});
- console.log('PASS: native widths 1440/900/390/320, canonical canvas, calculation action and stale value status.');
+ console.log('PASS: native and canvas layouts, 24 panel width/zoom combinations, identifier visibility, calculation action and stale value status.');
  } finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

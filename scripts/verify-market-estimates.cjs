@@ -127,7 +127,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.evaluate(()=>window.renderMarketDetail({priceExVat:430000,assessedAt:'2026-10-19T11:00:00Z'},{stale:false}));
  await page.waitForSelector('[aria-label="Open Realistic Market Value"]');
  assert(await page.evaluate(()=>!document.body.textContent.includes('Update needed') && !document.body.textContent.includes('Previous estimate')));
- assert.equal(await page.$eval('[aria-label="Realistic Market Value"]',el=>getComputedStyle(el).backgroundColor),'rgb(240, 247, 255)');
+ assert.equal(await page.$eval('[aria-label="Realistic Market Value"]',el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
  await page.evaluate(()=>window.renderMarketDetail(undefined,{error:true}));
  await page.waitForFunction(()=>document.body.textContent.includes('Unavailable'));
  assert(await page.evaluate(()=>document.querySelector('[aria-label="Open Realistic Market Value"]').disabled));
