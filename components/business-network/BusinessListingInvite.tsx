@@ -162,7 +162,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
     setPermissions(sendLink ? EMPTY_EXTERNAL_PERMISSIONS : readOnlyAssetLinkPermissions(permissions));
     setRoleActions([]);setDownloadReports(false);setAccepted(false);setStep(internalRecipient?'recipient':'password');
   }
-  if(internalRecipient && link) return <AssetAccessSettingsDialog title="Assets shared" assetTitle={internalRecipient.name} onClose={close}
+  if(internalRecipient && link) return <AssetAccessSettingsDialog shareLayout title="Assets shared" assetTitle={internalRecipient.name} onClose={close}
     footer={<button type="button" className={assetStyles.primaryButton} onClick={close}>Done</button>}>
     <p>The {audience} view is available in the recipient’s Shared Assets.</p></AssetAccessSettingsDialog>;
   const assetTitle = reportUmbrellaName || (selection?.assetIds.length === 1
@@ -174,7 +174,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
       <span>{busy ? 'Preparing enquiry…' : 'Business not listed?'}</span><span aria-hidden="true">+</span>
     </button>}
     {error && !selection && <p role="alert">{error}</p>}
-    {selection && <Dialog linkSettings onViewOnly={step==='permissions'?viewOnly:undefined} assetTitle={sendLink && internalRecipient && step === 'permissions' ? `${internalRecipient.name} · ${assetTitle}` : assetTitle} guideLayout={!link && step === 'password'} className={styles.inviteDialog} title={link ? (sendLink ? "Send link" : "Invite a business") : step === 'permissions' ? "Asset link settings" : step === 'password' ? "Protect your asset link" : "Before you share"} titleId={titleId} descriptionId={step === 'permissions' || link ? descriptionId : undefined} closeLabel={sendLink ? "Back to share options" : "Close business invitation"} onClose={close} footer={!link && step === 'permissions' ? (<div data-access-actions className={`${assetStyles.formActions} ${assetStyles.exportActions} ${assetStyles.quoteTrackingSettingsActions}`}>
+    {selection && <Dialog shareLayout linkSettings onViewOnly={step==='permissions'?viewOnly:undefined} assetTitle={sendLink && internalRecipient && step === 'permissions' ? `${internalRecipient.name} · ${assetTitle}` : assetTitle} guideLayout={!link && step === 'password'} className={styles.inviteDialog} title={link ? (sendLink ? "Send link" : "Invite a business") : step === 'permissions' ? "Asset link settings" : step === 'password' ? "Protect your asset link" : "Before you share"} titleId={titleId} descriptionId={step === 'permissions' || link ? descriptionId : undefined} closeLabel={sendLink ? "Back to share options" : "Close business invitation"} onClose={close} footer={!link && step === 'permissions' ? (<div data-access-actions className={`${assetStyles.formActions} ${assetStyles.exportActions} ${assetStyles.quoteTrackingSettingsActions}`}>
             {!sendLink && <button type="button" className={assetStyles.secondaryButton} onClick={viewOnly}>Continue view only</button>}
             <button type="button" className={assetStyles.primaryButton} onClick={()=>setStep(internalRecipient?'recipient':'password')}>Continue</button>
           </div>) : !link && step === 'password' ? (<div data-access-actions className={`${assetStyles.formActions} ${assetStyles.exportActions} ${assetStyles.quoteTrackingSettingsActions}`}>

@@ -92,6 +92,22 @@ async function check(browser, url) {
     });
     assert.deepEqual(problems, [], role + ' headings and options must fit on one line');
   }
+  async function assertDesktopShareHeader(control) {
+    const metrics = await page.$eval(control, el => {
+      const dialog = el.closest('dialog, [role="dialog"]');
+      const header = dialog.firstElementChild;
+      const subject = header.querySelector('p');
+      return {
+        block: parseFloat(getComputedStyle(dialog).paddingTop),
+        inline: parseFloat(getComputedStyle(dialog).paddingLeft),
+        divider: parseFloat(getComputedStyle(header).paddingBottom),
+        title: parseFloat(getComputedStyle(header.querySelector('h2, h3')).fontSize),
+        subject: subject ? parseFloat(getComputedStyle(subject).fontSize) : null,
+      };
+    });
+    assert.deepEqual(metrics, {block: 24, inline: 32, divider: 16, title: 32, subject: metrics.subject === null ? null : 16},
+      'Sharing steps should use the same desktop type sizes and header padding');
+  }
   async function assertChoiceLayout() {
     await page.evaluate(() => document.fonts.ready);
     const layout = await page.$eval('[data-asset-link-dialog]', dialog => {
@@ -123,8 +139,8 @@ async function check(browser, url) {
     assert.equal(layout.gutter, 'auto');
     assert.equal(layout.pageGutter, 'auto');
     assert.ok(layout.horizontalOverflow <= 1);
-    assert.ok(layout.cardHeight >= 72 && layout.cardHeight <= 80, JSON.stringify(layout));
-    if (layout.footerGap !== null) assert.equal(layout.footerGap, 14);
+    assert.ok(layout.cardHeight >= 88 && layout.cardHeight <= 96, JSON.stringify(layout));
+    if (layout.footerGap !== null) assert.equal(layout.footerGap, 16);
   }
   async function assertPermissionSpacing(role) {
     const spacing = await page.$eval('[data-permission-groups]', groups => {
@@ -139,7 +155,7 @@ async function check(browser, url) {
         selectAllToFooter: gap(groups.querySelector('[data-permission-toolbar] label'), dialog.querySelector('[data-access-footer]')),
       };
     });
-    assert.deepEqual(spacing, {titleToSubject: 4, dividerToGroups: 12, selectAllToFooter: 14},
+    assert.deepEqual(spacing, {titleToSubject: 8, dividerToGroups: 16, selectAllToFooter: 16},
       role + ' must use the shared desktop permission spacing');
   }
   const categories = ['Finance & accounting', 'Insurance', 'Dealer', 'Licence renewal'];
@@ -162,8 +178,10 @@ async function check(browser, url) {
       if (scope === 'asset') await page.$eval('#asset-card-normal',card =>
         [...card.querySelectorAll('button')].find(b=>b.textContent.trim()==='Share').click());
       if (scope === 'register') await click('Share');
+      if (width === 1440 && scope === 'asset') await assertDesktopShareHeader('[role="dialog"] button[data-tone="link"]');
       await clickText('Inside Aim4price');
       await page.waitForFunction(()=>document.querySelector('[role="dialog"] h3')?.textContent==='Share inside Aim4price');
+      if (width === 1440 && scope === 'asset') await assertDesktopShareHeader('[role="dialog"] button[data-tone="insurance"]');
       const standardCategories = await cardMarkup();
       let standardFinance;
       for (const [category,role] of paths) {
@@ -204,6 +222,7 @@ async function check(browser, url) {
           }
           await clickText('Continue');
           await page.waitForSelector('dialog[open] fieldset fieldset input');
+          await assertDesktopShareHeader(consent);
           assert.equal(await page.$eval('dialog[open] fieldset fieldset input', checkbox => checkbox.checked), false);
           await page.click(consent);
           await clickText('Select all '+role+' documents');
@@ -241,9 +260,11 @@ async function check(browser, url) {
         }
         await page.waitForSelector('[aria-label="Choose permissions"]');
         if (scope === 'asset' && role === 'Dealer') {
+          if (width === 1440) await assertDesktopShareHeader('[data-access-start]');
           await assertChoiceLayout();
           await page.click('[aria-label="View only"]');
           await page.waitForSelector('[data-link-password-choices]');
+          if (width === 1440) await assertDesktopShareHeader('[data-link-password-choices] button');
           await assertChoiceLayout();
           await clickText('Add a password');
           await page.waitForSelector('input[autocomplete="new-password"]');

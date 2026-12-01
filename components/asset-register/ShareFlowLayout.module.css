@@ -1,0 +1,54 @@
+/* One frame for the register, recipient, access, password and delivery steps. */
+.frame {
+  --share-block-inset: clamp(1rem, calc(var(--website-design-vw, 1vw) * 2), 1.5rem);
+  --share-inline-inset: clamp(1rem, calc(var(--website-design-vw, 1vw) * 3), 2rem);
+  --share-heading-size: clamp(1.75rem, calc(var(--website-design-vw, 1vw) * 2.5), 2rem);
+  --share-choice-size: 1.125rem;
+  --share-text-size: 1rem;
+  --share-section-gap: 1rem;
+}
+
+/* The register, owner app and native dialog shells each supply their own header defaults. */
+@layer asset-sharing {
+  .frame { padding: var(--share-block-inset) var(--share-inline-inset) !important; }
+  .frame > .heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 !important;
+    padding: 0 0 var(--share-section-gap) !important;
+  }
+  .heading > div { display: grid; min-width: 0; gap: .5rem !important; }
+  .frame > .heading :is(h2, h3) {
+    margin: 0 !important;
+    font-size: var(--share-heading-size) !important;
+    line-height: 1.15 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  .frame > .heading p {
+    margin: 0 !important;
+    font-size: var(--share-text-size) !important;
+    line-height: 1.45 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+
+@layer modal-scrollbars {
+  :global(html):has(.frame) { scrollbar-gutter: auto !important; }
+  .frame:is(dialog, [role="dialog"]), .frame:is(dialog, [role="dialog"]) > * {
+    scrollbar-width: none !important;
+    scrollbar-gutter: auto !important;
+  }
+  .frame:is(dialog, [role="dialog"])::-webkit-scrollbar,
+  .frame:is(dialog, [role="dialog"]) > *::-webkit-scrollbar { display: none !important; }
+}
+
+@media (max-height: 450px) {
+  :global(:where(html:not(:has([data-website-canvas])))) .frame {
+    --share-block-inset: .625rem;
+    --share-section-gap: .75rem;
+  }
+}
