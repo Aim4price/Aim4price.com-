@@ -125,7 +125,7 @@ export default function AssetPaperworkFields(props: Props) {
               <RegisterActionButton className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                 data-manage-action="accounting" onClick={props.ownerPaperwork.openAccounting} disabled={isSavingAssetStatus}>
                 <AssetUpdateSectionIcon section="accounting" className={styles.buttonIcon} />
-                <span><strong>Accounting</strong><small>Classification &amp; book value</small></span>
+                <span><strong>Accounting</strong><small>Class &amp; book value</small></span>
               </RegisterActionButton>
             )}
           </div>
