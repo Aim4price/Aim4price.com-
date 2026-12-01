@@ -1,6 +1,7 @@
 'use client';
 
-import { savedDetail, type AssetDisplayFact } from '../../../lib/asset-display-details';
+import { formatResolvedAssetUsage } from '../../../lib/asset-usage';
+import { registerAssetFacts, savedDetail, type AssetDisplayFact } from '../../../lib/asset-display-details';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import BalancedHeadingText from '../balanced-heading';
@@ -227,13 +228,16 @@ export default function OwnerAssetsClient({
   }
 
   function renderAssetCard(asset: Asset) {
+    const facts = asset.detailFacts ?? registerAssetFacts(asset, formatResolvedAssetUsage({
+      value: asset.usage, metric: asset.usageMetric,
+    }, ''));
     return (
       <article key={asset.id} className={`${styles.managerAssetCard} ${hasSearch && matchingAssetIds.has(asset.id) ? styles.assetDirectorySearchMatch : ''}`}>
         <h2 title={asset.title}><BalancedHeadingText text={asset.title} /></h2>
 
         <div className={`${styles.managerAssetMetaGrid} ${styles.ownerAssetMetaStack}`}>
           {savedDetail(asset.serialNumber) && <div><span>Serial / VIN</span><strong>{asset.serialNumber}</strong></div>}
-          {asset.detailFacts?.map(fact => <div key={fact.key}><span>{fact.label}</span><strong>{fact.value}</strong></div>)}
+          {facts.map(fact => <div key={fact.key}><span>{fact.label}</span><strong>{fact.value}</strong></div>)}
         </div>
 
         {mode !== 'assets' ? (

@@ -389,7 +389,7 @@ export async function authorizeOwnerAppScanAccess(
     return {
       ok: true,
       accessMode: "owner_session",
-      asset: context.asset,
+      asset: { ...context.asset, detailLine: context.managerDetailLine },
       ownerUserId: ownerAccess.ownerUserId,
       ownerAppDisplayName: ownerAccess.displayName,
     };

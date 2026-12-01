@@ -64,7 +64,7 @@ type AssetMapItem = {
   lifeWorkedPercent: number | null;
   usageMetric: AssetMapUsageMetric;
   usageDisplay: string;
-  detailFacts: AssetDisplayFact[];
+  detailFacts?: AssetDisplayFact[];
   fuelPercent: number | null;
   serialNumber: string;
   brandName: string;
@@ -464,8 +464,16 @@ function normalizePhotos(photos?: string[] | null): string[] {
   return photos.map((photo) => String(photo ?? "").trim()).filter(Boolean);
 }
 
+function mapAssetFacts(asset: AssetMapItem): AssetDisplayFact[] {
+  return asset.detailFacts ?? assetDisplayFacts({
+    yearModel: asset.yearModel,
+    usage: asset.usageMetric === 'not_applicable' ? '' : asset.usageDisplay,
+    condition: formatCondition(asset.condition),
+  });
+}
+
 function buildAssetMeta(asset: AssetMapItem): string {
-  return assetDetailLine(asset.detailFacts);
+  return assetDetailLine(mapAssetFacts(asset));
 }
 
 function buildAssetRegisterHref(asset: AssetMapItem): string {
@@ -742,13 +750,7 @@ export default function AssetMapClient() {
         const requestedAsset = requestedAssetId
           ? data.assets.find((asset) => asset.id === requestedAssetId) ?? null
           : null;
-        setAssets(data.assets.map(asset => ({
-          ...asset,
-          detailFacts: asset.detailFacts ?? assetDisplayFacts({
-            yearModel: asset.yearModel, usage: asset.usageMetric === 'not_applicable' ? '' : asset.usageDisplay,
-            condition: formatCondition(asset.condition),
-          }),
-        })));
+        setAssets(data.assets);
         setDataStatus("ready");
         setRegisterFilters(nextRegisterFilters);
         setSelectedRegisterId((currentRegisterId) =>
@@ -1818,7 +1820,7 @@ export default function AssetMapClient() {
                                 ) : null}
                               </span>
                               <span className={styles.assetCardMeta}>
-                                {asset.detailFacts.map(fact => <span key={fact.key} aria-label={`${fact.label}: ${fact.value}`}>{fact.value}</span>)}
+                                {mapAssetFacts(asset).map(fact => <span key={fact.key} aria-label={`${fact.label}: ${fact.value}`}>{fact.value}</span>)}
                               </span>
                             </span>
                           </button>
@@ -2045,7 +2047,7 @@ export default function AssetMapClient() {
                               </span>
                             ) : null}
                             <div className={cardActions.metadata}>
-                              {selectedAsset.detailFacts.map(fact => <span key={fact.key} aria-label={`${fact.label}: ${fact.value}`}>
+                              {mapAssetFacts(selectedAsset).map(fact => <span key={fact.key} aria-label={`${fact.label}: ${fact.value}`}>
                                 <AssetDetailIcon kind={fact.key}/>{fact.value}
                               </span>)}
                             </div>

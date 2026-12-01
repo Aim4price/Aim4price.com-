@@ -89,6 +89,7 @@ type PartnerDirectoryEntry = {
 };
 
 type ScanSafeAsset = {
+  detailLine?: string;
   maintenanceIdentity?: MaintenanceIdentity;
   id: string;
   userId: string;
@@ -3162,7 +3163,7 @@ export default function ScanClient({
       : activeEditor === "notes"
         ? "Record any issues, problems or follow-up needed."
         : "Upload existing photos or take new ones.";
-  const fieldManagerAssetMeta = asset ? assetDetailLine(assetDisplayFacts({
+  const fieldManagerAssetMeta = asset ? asset.detailLine ?? assetDetailLine(assetDisplayFacts({
     yearModel: asset.kind === 'property' || asset.kind === 'stock' ? null : asset.yearModel,
     usage: asset.usageMode === 'none' ? '' : savedDetail(formatUsage(asset)),
     condition: asset.kind === 'property' || asset.kind === 'stock' ? '' : asset.condition,

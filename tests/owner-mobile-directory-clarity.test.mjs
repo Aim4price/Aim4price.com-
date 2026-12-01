@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import loadTs from './helpers/load-ts.cjs';
+const display = loadTs('lib/asset-display-details.ts');
+const usage = loadTs('lib/asset-usage.ts');
 const source = readFileSync('app/owner-app/assets/owner-assets-client.tsx', 'utf8');
 const items = [
   { id: 'baler', title: '2021 Krone Fortima 1250MC Baler', serialNumber: 'AB 123', usage: 30, usageMetric: 'percentage' },
@@ -19,6 +22,8 @@ export function fixture(query = '', selected = null) {
   };
   const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022 } }).outputText;
   new Function('require', 'module', 'exports', js)(name => {
+    if (name.endsWith('/asset-display-details')) return display;
+    if (name.endsWith('/asset-usage')) return usage;
     if (name === 'react') return react;
     if (name === 'react/jsx-runtime') return { jsx, jsxs: jsx };
     if (name === 'next/link') return { default: 'a' };
@@ -47,8 +52,8 @@ test('serial search still ignores punctuation and unmatched searches explain the
   assert.ok(nodes(fixture('ab123').render()).some(node => node.props?.href === '/owner-app/assets/baler'));
   assert.match(text(fixture('unmatched').render()), /No assets match this search/);
 });
-test('usage labels distinguish percentage worked, missing readings and not applicable', () => {
+test('usage shows a saved percentage and omits inapplicable readings', () => {
   const f = fixture(); f.states[4] = true;
   const content = text(f.render());
-  assert.match(content, /30% worked/); assert.match(content, /Not applicable/);
+  assert.match(content, /Usage\s+30%/); assert.doesNotMatch(content, /Not applicable|Not captured/i);
 });
