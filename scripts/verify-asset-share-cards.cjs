@@ -165,6 +165,16 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    const workspace='[data-shared-register-workspace]';
    assert.equal(await page.$eval(workspace+' h1',el=>el.textContent),'Example Farm');
    assert.deepEqual(await page.$$eval(workspace+' h1',nodes=>nodes.length),1);
+   const headerActions = await page.$$eval(workspace+' header button', buttons => buttons.map(button => ({
+     label: button.querySelector('span')?.textContent,
+     path: button.querySelector('svg path')?.getAttribute('d'),
+     iconHidden: button.querySelector('svg')?.getAttribute('aria-hidden'),
+   })));
+   assert.deepEqual(headerActions, [
+     {label:'Summary',path:'M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7',iconHidden:'true'},
+     {label:'Filters',path:'M4 5h16M7 12h10M10 19h4',iconHidden:'true'},
+     {label:'Download',path:'M12 3v10',iconHidden:'true'},
+   ]);
    assert.equal(await page.$eval('button[title="Downloads have not been shared"]',b=>b.disabled),true);
    const group='[data-shared-register-group]';
    await click('Grouped');
@@ -212,6 +222,19 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    await page.screenshot({path:'/tmp/aim4price-shared-register-'+width+'.png'});
  }
  await page.setViewport({width:1440,height:1100});
+ // A share with report permission opens its own recipient download options.
+ await page.evaluate(() => {
+   ReactDOM.flushSync(() => window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedRegisterWorkspace').default, {
+     key:'allowed-report', businessName:'Example Farm', assets:[],
+     report:{audience:'Dealer',token:'allowed-report',canDownload:true},
+   })));
+ });
+ assert.equal(await page.$$eval('[data-shared-register-workspace] header button', buttons=>buttons.at(-1).disabled),false);
+ await click('Download');
+ await page.waitForSelector('[role="dialog"]');
+ assert.match(await page.$eval('[role="dialog"]', dialog=>dialog.textContent),/PDF report/);
+ assert.match(await page.$eval('[role="dialog"]', dialog=>dialog.textContent),/Excel workbook/);
+ await page.click('[data-modal-close]');
  // Each specialist amount or expiry must retain its visible meaning on the collapsed card.
  for (const [audience,label,value] of [
    ['Insurer','Individual sum insured excl. VAT',0],['Financier','Outstanding balance excl. VAT',400],
