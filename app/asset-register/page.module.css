@@ -41190,7 +41190,15 @@ button.documentOpenLink {
 }
 
 /* Update asset opens a section menu; each section keeps its own form. */
-.managementAccountModal.assetUpdateMenuModal { height: auto !important; min-height: 0 !important; }
+.managementAccountModal.assetFormModal.assetUpdateMenuModal {
+  width: min(var(--website-dialog-reference-width, 100%), 84rem) !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+.assetUpdateMenuModal .assetUpdateMenuBody .ownerCommandGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)) !important;
+}
 .assetUpdateMenuBody { padding: 1.5rem 2rem !important; }
 /* Read-only classification sits beside Settings with clear label/value hierarchy. */
 .assetClassificationSummary { display: flex; flex-wrap: wrap; align-items: center; gap: .85rem 1.5rem; min-width: 0; margin: 0; padding: .65rem 0; }

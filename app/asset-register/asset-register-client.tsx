@@ -1,4 +1,5 @@
 'use client';
+import AssetUpdateSectionIcon from '../../components/asset-register/AssetUpdateSectionIcon';
 import RegisterActionButton from '../../components/asset-register/RegisterActionButton';
 import { registerAssetDetailLine, savedPropertySize } from '../../lib/asset-display-details';
 import { conversionFamily, type ConversionFamily } from '../../lib/manual-asset-conversion';
@@ -45,7 +46,7 @@ import AssetUsageTypeDialog, { needsNoUsageReading, USAGE_TYPE_OPTIONS, type Usa
 import AssetLocationEditor from '../../components/AssetLocationEditor';
 import ModalSelect, {type ModalSelectOption} from '../../components/AssetModalSelect';
 import ShareRecipientDialog from '../../components/asset-register/ShareRecipientDialog';
-import { DocumentIcon, MoneyBagIcon, ShieldIcon, renderQuoteOptionIcon, type AssetLeadType } from '../../components/asset-register/ShareRecipientIcons';
+import { DocumentIcon, MoneyBagIcon, renderQuoteOptionIcon, type AssetLeadType } from '../../components/asset-register/ShareRecipientIcons';
 import RegisterAudienceReport, {AudiencePicker} from '../../components/RegisterAudienceReport';
 import type { Audience, FinanceAudience, PaperworkSection } from '../../lib/register-paperwork';
 import AssetPaperworkFields, {type AssetStatusDraft} from '../../components/AssetPaperworkFields';
@@ -15750,7 +15751,7 @@ export default function AssetRegisterClient({
   const selectedManualAssetType = assetFormKind === 'other' && assetDraft.customAssetType
     ? { ...manualAssetType, label: assetDraft.customAssetType } : manualAssetType;
   const updateDetailFields = [
-    assetFormKind === 'property' && draftRules.year ? draftRules.yearLabel.toLowerCase() : 'name',
+    assetFormKind === 'property' && draftRules.year ? draftRules.yearLabel : 'Name',
     draftRules.area && draftRules.areaLabel.toLowerCase(),
     draftRules.condition && 'condition',
     draftRules.usage && (showUsageHoursField || showPercentUsageField) && 'usage',
@@ -18235,10 +18236,10 @@ export default function AssetRegisterClient({
                       data-access-restricted={desktopAccess && (section.step === 3 || (section.step === 2 && !(desktopAccess.data.permissions.editDetails || desktopAccess.data.permissions.updateUsage))) ? "true" : undefined}
                       data-asset-update-section={section.step} onClick={() => openAssetFormSection(section.step)}
                       autoFocus={section.step === 2}>
-                      {section.step === 2 ? <UpdateAssetIcon className={styles.buttonIcon} /> : section.step === 3 ? <ShieldIcon className={styles.buttonIcon} /> : <DocumentIcon className={styles.buttonIcon} />}
+                      <AssetUpdateSectionIcon section={section.step === 2 ? 'details' : section.step === 3 ? 'paperwork' : 'documents'} className={styles.buttonIcon} />
                       <span>
                         <strong>{section.step === 2 ? 'Asset details' : section.step === 4 ? 'Documents & photos' : section.label}</strong>
-                        <small>{section.step === 2 ? 'Edit the ' + new Intl.ListFormat('en-GB').format(updateDetailFields) + '.' : section.step === 3 ? 'Manage finance, insurance and licensing.' : 'Upload and view files.'}</small>
+                        <small>{section.step === 2 ? new Intl.ListFormat('en-GB').format(updateDetailFields) : section.step === 3 ? 'Finance, insurance & licensing' : 'Upload and view files'}</small>
                       </span>
                     </RegisterActionButton>
                   ))}

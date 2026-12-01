@@ -46,6 +46,32 @@ async function readActionLayout(page, dialog, choices) {
   return rows;
 }
 
+async function checkUpdateMenuText(page, width) {
+  const layout = await page.$eval('[role="dialog"][aria-label="Update asset"]', dialog => {
+    const buttons = [...dialog.querySelectorAll('[data-asset-update-section]')];
+    const labels = buttons.flatMap(button => [...button.querySelectorAll('strong, small')]);
+    const singleLine = label => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const rects = [...range.getClientRects()].filter(rect => rect.width > 0);
+      const bounds = label.getBoundingClientRect();
+      return rects.length === 1 && rects[0].right <= bounds.right + 1;
+    };
+    return {
+      widthRem: parseFloat(getComputedStyle(dialog).width) / parseFloat(getComputedStyle(document.documentElement).fontSize),
+      columns: getComputedStyle(buttons[0].parentElement).gridTemplateColumns.split(' ').length,
+      wrapped: labels.filter(label => !singleLine(label)).map(label => label.textContent),
+      overflow: dialog.scrollWidth - dialog.clientWidth,
+    };
+  });
+  assert.deepEqual(layout.wrapped, [], width + 'px Update asset titles and captions fit on one line');
+  assert.ok(layout.overflow <= 1, width + 'px Update asset fits horizontally');
+  if (width === 1920) {
+    assert.ok(layout.widthRem > 72, 'Update menu is wider than the 72rem editor');
+    assert.equal(layout.columns, 3, 'All three choices fit side by side at 106%');
+  }
+}
+
 async function checkRegisterActionDialogs(page, width) {
   const manage = '[aria-labelledby="asset-manage-title"]';
   const rows = await readActionLayout(page, manage, '[data-manage-actions] > :is(button,a)');
@@ -195,6 +221,7 @@ async function click(page, text) {
       if (width === 1920 || width === 430) await checkRegisterActionDialogs(page, width);
       else await page.$eval('[data-manage-action="details"]',e=>e.click());
       await page.waitForSelector('[data-asset-update-section="2"]');
+      await checkUpdateMenuText(page, width);
       await page.$eval('[data-asset-update-section="2"]',e=>e.click());
       // The browser-zoom case targets the tracking dialog; Details retains its existing viewport matrix.
       if(width!==1536) {

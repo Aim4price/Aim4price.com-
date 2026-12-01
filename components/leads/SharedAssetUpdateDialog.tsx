@@ -8,7 +8,7 @@ import {useEffect,useRef,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {useLeadDialog} from './useLeadDialog';
 import AssetDetailsFields from '../AssetDetailsFields';
-import AssetActionIcon from '../asset-register/AssetActionIcon';
+import AssetUpdateSectionIcon from '../asset-register/AssetUpdateSectionIcon';
 import SharedAssetValueDialog from './SharedAssetValueDialog';
 import SharedAssetVatField from './SharedAssetVatField';
 import SharedAssetPaperwork from './SharedAssetPaperwork';
@@ -82,7 +82,7 @@ export default function SharedAssetUpdateDialog({endpoint,assetTitle,onClose,onS
  const useCompactDialog = isPaperworkEditor || section === 'documents';
  const shell=`${styles.modalCard} ${styles.assetFormModal} ${styles.managementAccountModal} ${account.modalTheme} ${styles.assetUpdateModal} ${section==='menu'?styles.assetUpdateMenuModal:''} ${local.shell} ${useCompactDialog ? refinements.pagedDialog : ''}`;
  const canDetails=Object.values(permissions).some(Boolean);
- const cards=[{key:'details',label:'Details',copy:'Edit asset details and usage.',icon:'details',allowed:canDetails},{key:'paperwork',label:'Paperwork',copy:'Manage asset paperwork.',icon:'documents',allowed:permissions.updateDetails},{key:'documents',label:'Documents',copy:'Manage documents and photos.',icon:'addPhotos',allowed:permissions.updateDetails||permissions.addDocuments||permissions.addPhotos}] as const;
+ const cards=[{key:'details',label:'Details',copy:'Edit shared asset details',icon:'details',allowed:canDetails},{key:'paperwork',label:'Paperwork',copy:'Finance, insurance & licensing',icon:'documents',allowed:permissions.updateDetails},{key:'documents',label:'Documents',copy:'Upload and view files',icon:'addPhotos',allowed:permissions.updateDetails||permissions.addDocuments||permissions.addPhotos}] as const;
  return <div className={styles.modalOverlay} data-website-overlay data-account-asset-modal>
   <div className={styles.modalBackdrop} data-website-overlay onClick={()=>{if(!changed)close();}}/>
   <section ref={dialog} tabIndex={-1} className={shell} role="dialog" aria-modal="true" aria-label={section==='menu'?'Update asset':title}>
@@ -93,7 +93,7 @@ export default function SharedAssetUpdateDialog({endpoint,assetTitle,onClose,onS
    <div className={`${styles.modalScrollBody} ${section==='menu'?styles.assetUpdateMenuBody:styles.manualStepScrollBody} ${local.body} ${useCompactDialog ? refinements.pagedBody : ''}`}>
     {error&&<p role="alert" className={local.error}>{error}</p>}
     {section==='details' && asset?.usageEstimated && <p role="note">Estimated usage: {asset.usageReading} {asset.usageMetric}. Last confirmed: {asset.lastConfirmedUsage ?? 'Not recorded'} {asset.usageMetric}. Enter the actual meter reading to replace the estimate; it may be lower than the estimate.</p>}
-    {!asset||!draft?<p>Loading asset…</p>:section==='menu'?<div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${colours.grid} ${local.menu} ${registerActions.menu}`} data-manage-actions>{cards.filter(c=>c.allowed).map(c=><button key={c.key} type="button" data-manage-action={c.icon} className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={()=>setSection(c.key)}>{c.key==='paperwork'?<svg className={styles.buttonIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>:<AssetActionIcon action={c.key==='documents'?'documents':'details'} className={styles.buttonIcon}/>}<span><strong>{c.label}</strong><small>{c.copy}</small></span></button>)}</div>:section==='paperwork'?<SharedAssetPaperwork endpoint={endpoint} view={paperFocus} setView={setPaperFocus} footerHost={paperworkFooter} onDirtyChange={setPaperDirty} onUpload={permissions.addDocuments?()=>setUpload(true):undefined} onSaved={saved}/>:section==='documents'?<>
+    {!asset||!draft?<p>Loading asset…</p>:section==='menu'?<div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${colours.grid} ${local.menu} ${registerActions.menu}`} data-manage-actions>{cards.filter(c=>c.allowed).map(c=><button key={c.key} type="button" data-manage-action={c.icon} className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={()=>setSection(c.key)}><AssetUpdateSectionIcon section={c.key} className={styles.buttonIcon} /><span><strong>{c.label}</strong><small>{c.copy}</small></span></button>)}</div>:section==='paperwork'?<SharedAssetPaperwork endpoint={endpoint} view={paperFocus} setView={setPaperFocus} footerHost={paperworkFooter} onDirtyChange={setPaperDirty} onUpload={permissions.addDocuments?()=>setUpload(true):undefined} onSaved={saved}/>:section==='documents'?<>
      <p className={local.notice}><strong>Asset documents only — no invoices.</strong> Use Add cost for invoices and expenses.</p>
      {permissions.addPhotos && <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={busy} onChange={e=>void addPhotos(e.target.files)}/>}
      <AssetMediaPanel
