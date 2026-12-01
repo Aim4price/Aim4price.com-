@@ -198,7 +198,8 @@ export async function readPublicAssetShare(token: string): Promise<PublicAssetSh
       if (row.display_options?.valuation === false) { item.valueExVat = null; item.replacementPriceExVat = null; }
       if (row.display_options?.replacementPrice === false) item.replacementPriceExVat = null;
       if (row.display_options?.mainPhotoOnly === true) item.photoUrls = item.photoUrls.slice(0, 1);
-      return { ...item, assetId: id };
+      return { ...item, assetId: id, updatedAtIso: asset.updatedAtIso,
+        selectedMethod: item.valueExVat != null ? asset.selectedMethod : undefined };
     }),
     umbrellaName,
     senderName: (row.sender_name || '').trim().slice(0, 120),

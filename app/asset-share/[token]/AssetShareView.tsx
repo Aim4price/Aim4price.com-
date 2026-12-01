@@ -1,4 +1,4 @@
-import SharedAudienceRegister,{SharedReportButtons} from '../../../components/SharedAudienceRegister';
+import SharedAudienceRegister,{SharedReportDownload} from '../../../components/SharedAudienceRegister';
 import {buildAudienceReport} from '../../../lib/register-audience-data';
 import SharedEnquiryLive from '../../../components/SharedEnquiryLive';
 import SharedEnquiryLanding from '../../../components/SharedEnquiryLanding';
@@ -6,7 +6,6 @@ import { Suspense } from 'react';
 import AppHeader from '../../../components/AppHeader';
 import { readLeadPage, readProtectedShareSenderName } from '../../../lib/guest-leads';
 import { externalLeadAccess, leadAllows } from '../../../lib/external-lead-access';
-import SharedEnquiryRequest from '../../../components/asset-register/SharedEnquiryRequest';
 import SharedAssetCards from '../../../components/asset-register/SharedAssetCards';
 import SharedAssetPasswordGate from '../../../components/SharedAssetPasswordGate';
 import { getAssetSharePasswordState } from '../../../lib/asset-share-links';
@@ -41,5 +40,5 @@ export default async function AssetShareView({ params, searchParams, inline = fa
     return <>{header}<SharedEnquiryLive token={params.token} recordActivity={!guestView}/><SharedAudienceRegister report={report}
       ids={scopedIds} token={params.token} canDownload={canDownload} photos={visible.map(asset=>asset.photoUrls)} backHref={backHref} actions={details?.roleActions || []} showFiles={Boolean(details?.documentIds?.length)} guestReturnTo={guestView?returnTo:undefined} contact={details?.allowReply?details.replyEmail:undefined}/></>;
   }
-  return <>{header}<SharedEnquiryLive token={params.token} recordActivity={!guestView}/><SharedAssetCards reportActions={audience && <SharedReportButtons ids={selected ? [selected] : ids} token={params.token} audience={audience} canDownload={canDownload}/>} roleAccess={audience?{audience,canDownload,actions:details?.roleActions || [],showFiles:Boolean(details?.documentIds?.length)}:undefined} backHref={backHref} canRemove={inline && Boolean(user) && access !== 'owner'} initialAssetId={selected} trackViews={Boolean(user && business)} shareToken={params.token} creditToken={business ? params.token : undefined} guestReturnTo={guestView ? returnTo : undefined} share={share} senderName={share.senderName || details?.replyName || ''} request={details?<SharedEnquiryRequest sender={share.senderName || details.replyName} request={details.request} recipient={details.recipientName}/>:null} enquiry={details?{token:params.token,access,reports:guestView ? [] : reports,reply:!guestView && details.allowReply?{email:details.replyEmail,phone:details.replyPhone,name:details.replyName}:undefined,permissions:{...details.permissions,reports:leadAllows(lead,'reports'),documents:leadAllows(lead,'documents'),serialNumber:leadAllows(lead,'serialNumber'),replacementPrice:leadAllows(lead,'replacementPrice')}}:undefined}/></>;
+  return <>{header}<SharedEnquiryLive token={params.token} recordActivity={!guestView}/><SharedAssetCards reportDownload={audience && canDownload && <SharedReportDownload ids={selected ? [selected] : ids} token={params.token} audience={audience}/>} roleAccess={audience?{audience,canDownload,actions:details?.roleActions || [],showFiles:Boolean(details?.documentIds?.length)}:undefined} backHref={backHref} canRemove={inline && Boolean(user) && access !== 'owner'} initialAssetId={selected} trackViews={Boolean(user && business)} shareToken={params.token} creditToken={business ? params.token : undefined} guestReturnTo={guestView ? returnTo : undefined} share={share} senderName={share.senderName || details?.replyName || ''} enquiry={details?{token:params.token,access,reports:guestView ? [] : reports,reply:!guestView && details.allowReply?{email:details.replyEmail,phone:details.replyPhone,name:details.replyName}:undefined,permissions:{...details.permissions,reports:leadAllows(lead,'reports'),documents:leadAllows(lead,'documents'),serialNumber:leadAllows(lead,'serialNumber'),replacementPrice:leadAllows(lead,'replacementPrice')}}:undefined}/></>;
 }

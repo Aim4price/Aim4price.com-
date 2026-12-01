@@ -5,7 +5,7 @@ function load(file,mocks){const exports={};mocks={ '../../lib/billing':{getBilli
 const token='a'.repeat(43);
 const lead={share:{senderName:'Private sender',assets:[{title:'Private tractor',serialNumber:'PRIVATE-SERIAL'}]},details:{recipientEmail:'private@example.test',request:'Private request'},reports:[{id:'report',label:'Private report'}]};
 const mocks={
- '../../../components/SharedAudienceRegister':{default:'AudienceRegister',SharedReportButtons:'AudienceReportButtons'},
+ '../../../components/SharedAudienceRegister':{default:'AudienceRegister',SharedReportDownload:'AudienceReportButtons'},
  '../../../lib/register-audience-data':{},
  '../../../lib/dealer-maintenance-tracker':{listActiveDealerMaintenanceLeadAccess:async()=>[]},
  '../../../components/SharedEnquiryLive':{default:'Live'},
@@ -37,6 +37,7 @@ test('protected enquiry page opens authorized cards directly and keeps protected
   assert.equal(landing.props.children[2].props.share,lead.share);
   const output=await page.default({params:{token},searchParams:{open:'1'}});
   assert.equal(output.props.children[2].props.share,lead.share);
+  assert.equal(output.props.children[2].props.request,undefined);
  }
 });
 test('old invitation URLs redirect enquiries before serializing asset names',async()=>{

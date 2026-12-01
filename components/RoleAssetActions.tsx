@@ -10,8 +10,8 @@ import {specialistSection} from '../lib/register-audience-report';
 import {ACCOUNT_DOCUMENT_TYPES} from '../lib/account-document-taxonomy';
 import styles from '../app/asset-register/page.module.css';
 
-export default function RoleAssetActions({token,id,title,audience,actions,showFiles,contact,guestReturnTo}:{
-  token:string;id:string;title:string;audience:Audience;actions:string[];showFiles:boolean;contact?:string;guestReturnTo?:string;
+export default function RoleAssetActions({token,id,title,audience,actions,showFiles,contact,guestReturnTo,filesOnly=false}:{
+  token:string;id:string;title:string;audience:Audience;actions:string[];showFiles:boolean;filesOnly?:boolean;contact?:string;guestReturnTo?:string;
 }) {
   const [view,setView]=useState('');
   const [files,setFiles]=useState<{id:string;title:string}[]>([]);
@@ -23,16 +23,17 @@ export default function RoleAssetActions({token,id,title,audience,actions,showFi
   const section=specialistSection[audience];
   const options=specialistActions[audience] || {};
   const endpoint='/api/asset-share-links/'+token+'/assets/'+id;
+  const listFiles=filesOnly && !guestReturnTo && (showFiles || actions.includes('upload'));
   useEffect(()=>{
-    if(!['files','history'].includes(view))return;
+    if(!listFiles && view!=='history')return;
     const c=new AbortController();
     setError('');
-    fetch(endpoint+(view==='files'?'/documents':'/role-paperwork?action=history'),{signal:c.signal,cache:'no-store'})
-      .then(async r=>{if(!r.ok)throw Error('Could not load '+view+'.');return r.json();})
-      .then(d=>{if(view==='files')setFiles(d.documents);else setHistory(d.history);})
+    fetch(endpoint+(listFiles?'/documents':'/role-paperwork?action=history'),{signal:c.signal,cache:'no-store'})
+      .then(async r=>{if(!r.ok)throw Error(listFiles ? 'Could not load the shared files.' : 'Could not load history.');return r.json();})
+      .then(d=>{if(listFiles)setFiles(d.documents);else setHistory(d.history);})
       .catch(e=>{if(!c.signal.aborted)setError(e.message);});
     return ()=>c.abort();
-  },[view,endpoint,revision]);
+  },[listFiles,view,endpoint,revision]);
   async function upload(form:HTMLFormElement) {
     const body=new FormData(form);body.set('requestId',crypto.randomUUID());
     setBusy(true);setError('');
@@ -46,17 +47,20 @@ export default function RoleAssetActions({token,id,title,audience,actions,showFi
   const open = (action:string) => setView(guestReturnTo ? 'sign-in' : action);
   const close = () => setView('');
   const fieldLabels=section ? [...paperworkFields[section].flat(),...bookFields] : [];
-  return <>{section ? <div className={styles.optionsGrid}>
+  return <>{filesOnly ? <>
+    {listFiles && files.map(file=><p key={file.id}><a href={endpoint+'/documents?id='+encodeURIComponent(file.id)}>{file.title}</a></p>)}
+    {actions.includes('upload') && <button type="button" className={styles.assetDetailRowButton} onClick={()=>open('files')}>Add document</button>}
+    {!actions.includes('upload') && guestReturnTo && showFiles && <button type="button" className={styles.assetDetailRowButton} onClick={()=>open('files')}>Sign in to view shared files</button>}
+    {error && !view && <p role="alert">{error}</p>}
+  </> : section && <div className={styles.optionsGrid}>
     {actions.filter(action=>action!=='upload').map(action=><button type="button" key={action} className={styles.optionActionButton} onClick={()=>open(action)}>{options[action]}</button>)}
-    {(showFiles || actions.includes('upload')) && <button type="button" className={styles.optionActionButton} onClick={()=>open('files')}>Documents</button>}
     {contact && (guestReturnTo
       ? <button type="button" className={styles.optionActionButton} onClick={()=>open('sign-in')}>Contact owner</button>
       : <a className={styles.optionActionButton} href={'mailto:'+encodeURIComponent(contact)}>Contact owner</a>)}
-  </div> : <button type="button" className={styles.secondaryButton} onClick={()=>open('files')}>Documents</button>}
+  </div>}
   {view && createPortal(<>
     {view==='sign-in' && guestReturnTo && <LeadActionDialog title="Oops, we need you to sign in..." assetTitle={title} onClose={close}><SharedEnquiryAccess embedded access="sign-in" returnTo={guestReturnTo}/></LeadActionDialog>}
-    {view==='files' && <LeadActionDialog title="Documents" assetTitle={title} busy={busy} onClose={close}>
-      {files.map(f=><p key={f.id}><a href={endpoint+'/documents?id='+encodeURIComponent(f.id)}>{f.title}</a></p>)}
+    {view==='files' && <LeadActionDialog title="Add document" assetTitle={title} busy={busy} onClose={close}>
       {actions.includes('upload') && <form onSubmit={e=>{e.preventDefault();void upload(e.currentTarget);}}>
         <label className={styles.field}>Document type<select name="documentType">{ACCOUNT_DOCUMENT_TYPES.filter(t=>t.scope!=='general' && documentForAudience(audience,t.category,t.value)).map(t=><option key={t.value} value={t.value}>{t.label}</option>)}</select></label>
         <label className={styles.field}>Document title<input name="title" required/></label>

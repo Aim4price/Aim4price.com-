@@ -420,7 +420,7 @@ export default function Validation(){
    await click('recipient');
    assert.equal(await page.$('section[aria-label^="Request from"]'),null);
    await page.waitForSelector('button[aria-label="Manage Test bakkie"]');await page.click('button[aria-label="Manage Test bakkie"]');
-   await page.waitForSelector('[role="dialog"] section[aria-label^="Request from"]');
+   assert.equal(await page.$('[role="dialog"] section[aria-label^="Request from"]'),null);
    const manageLayout=await page.$eval('[role="dialog"]',dialog=>{const button=dialog.querySelector('button:has(strong)'),title=button.querySelector('strong').getBoundingClientRect(),copy=button.querySelector('small').getBoundingClientRect();return{height:dialog.getBoundingClientRect().height,stacked:copy.top>=title.bottom-1,overflow:dialog.scrollWidth>dialog.clientWidth+1};});
    assert.ok(manageLayout.stacked,'Manage action description sits below its title');assert.equal(manageLayout.overflow,false);
    if(width===1440)assert.ok(manageLayout.height<650,'Manage fits its actions without an empty full-height panel');

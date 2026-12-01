@@ -57,7 +57,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
   window.sent=[];window.renderedText=[];
   const fillText=CanvasRenderingContext2D.prototype.fillText;
   CanvasRenderingContext2D.prototype.fillText=function(text,...rest){window.renderedText.push(text);return fillText.call(this,text,...rest);};
-  window.fetch=async(url)=>{if(url.endsWith('.pdf'))return new Response('%PDF-fixture',{headers:{'Content-Type':'application/pdf'}});const c=document.createElement('canvas');c.width=400;c.height=300;const x=c.getContext('2d');x.fillStyle=url.includes('red')?'red':'blue';x.fillRect(0,0,400,300);const b=await new Promise(r=>c.toBlob(r));return new Response(b,{headers:{'Content-Type':'image/png'}});};
+  window.fetch=async(url)=>{if(url.endsWith('/documents'))return Response.json({documents:[{id:'f1',title:'Policy schedule.pdf'}]});if(url.includes('/activity?'))return new Response(null,{status:204});if(url.endsWith('.pdf'))return new Response('%PDF-fixture',{headers:{'Content-Type':'application/pdf'}});const c=document.createElement('canvas');c.width=400;c.height=300;const x=c.getContext('2d');x.fillStyle=url.includes('red')?'red':'blue';x.fillRect(0,0,400,300);const b=await new Promise(r=>c.toBlob(r));return new Response(b,{headers:{'Content-Type':'image/png'}});};
   Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});
   Object.defineProperty(navigator,'share',{value:async data=>window.sent.push(data),configurable:true});
   window.assets=[{title:'Landini Super 110',serialNumber:'RED-17',yearModel:2024,usage:'439 hours',condition:'Good',valueExVat:404600,replacementPriceExVat:700000,publicUrl:null,photoUrls:['https://photo.test/red.png']},{title:'New Holland T6',serialNumber:'BLUE-19',yearModel:2022,usage:'850 hours',condition:'Good',valueExVat:500000,replacementPriceExVat:800000,publicUrl:null,photoUrls:['https://photo.test/blue.png']}];
@@ -88,30 +88,46 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  });assert.equal(pages.length,5);assert(pages.every(n=>n.includes('RED-17')));assert.deepEqual(await page.evaluate(()=>window.renderedText),['1','1','1','1','1']);
  await click('Reset message');assert((await page.$eval('textarea',e=>e.value)).includes('Landini Super 110'));
  await page.screenshot({path:'/tmp/editable-outside-share.png'});
- // Both entry points use the same card. The sender request and report actions belong inside Manage.
+ // Both entry points use the same card. Manage starts with the permitted asset actions.
  for (const fromInbox of [true,false]) {
    await page.evaluate(fromInbox=>{
-     const item={...window.assets[0],assetId:'test-tractor',serialNumber:'SKB 19'};
-     window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedAssetCards').default,{
+     const item={...window.assets[0],assetId:'test-tractor',serialNumber:'SKB 19',selectedMethod:'aim4price',updatedAtIso:'2026-10-20T12:00:00Z'};
+     ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedAssetCards').default,{
        canRemove:fromInbox,initialAssetId:fromInbox ? item.assetId : undefined,
        request:React.createElement('p',null,'Please review this tractor.'),
-       reportActions:React.createElement('button',null,'Summary'),
+       roleAccess:{audience:'Owner',canDownload:false,actions:['upload'],showFiles:true},
+       guestReturnTo:fromInbox ? undefined : '/asset-share/fixture?open=1',shareToken:'fixture',
        share:{createdAt:'2026-10-01',senderName:'Farm',assets:[item]},
-     }));
+     })));
    },fromInbox);
    const card='#asset-test-tractor [data-shared-register-card]';
    const toggle=card+' button[aria-expanded]';
    await page.waitForSelector(toggle);
    assert.equal(await page.$eval(toggle,b=>b.getAttribute('aria-expanded')),'false');
    assert.doesNotMatch(await page.$eval('main',e=>e.innerText),/Enquiry from|Please review|Summary|Remove from Shared Assets/);
+   const cardText=await page.$eval(card,e=>e.innerText);
+   assert.match(cardText,/Aim4price value/);
+   assert.match(cardText,/Updated 20 Oct 2026/);
+   const share=await page.$eval(card,b=>{
+     const button=Array.from(b.querySelectorAll('button')).find(b=>b.textContent.trim()==='Share');
+     return button ? {disabled:button.disabled} : null;
+   });
+   assert.deepEqual(share,{disabled:fromInbox});
+   if(!fromInbox){
+     await click('Share');
+     await page.waitForSelector('dialog[open]');
+     assert.match(await page.$eval('dialog[open]',e=>e.innerText),/Sign in to share/);
+     await page.click('[aria-label="Back to enquiry"]');
+   }
    await page.click(toggle);
    await page.waitForFunction(()=>document.querySelector('[data-shared-register-card]').textContent.includes('SKB 19'));
+   if(fromInbox) await page.waitForSelector(card+' a[href*="documents?id=f1"]');
+   else assert.equal(await page.$(card+' a[href*="documents?id=f1"]'),null);
    await page.click(toggle);
    await page.click(card+' button[aria-label^="Manage "]');
    await page.waitForSelector('[role="dialog"]');
    const contents=await page.$eval('[role="dialog"]',e=>e.innerText);
-   assert.match(contents,/Please review this tractor/);
-   assert.match(contents,/Summary/);
+   assert.doesNotMatch(contents,/Please review this tractor|Summary|Documents|Add document/);
    assert.equal(contents.includes('Remove from Shared Assets'),fromInbox);
    await page.click('[aria-label="Close lead management"]');
  }
