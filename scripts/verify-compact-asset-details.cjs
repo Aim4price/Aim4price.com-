@@ -123,6 +123,23 @@ async function checkChangeFooter(page, label) {
   assert.ok(Math.abs(back.y - primary.y) <= 1 && primary.x > back.right && primary.x - back.right < primary.width / 3);
 }
 
+async function assertFinancePageFits(page, selector) {
+  const overflow = await page.$eval(selector, dialog => {
+    const box = dialog.getBoundingClientRect();
+    if (box.top < -2 || box.bottom > innerHeight + 2 || box.left < -2 || box.right > innerWidth + 2) return 'dialog bounds';
+    for (const node of [dialog, ...dialog.querySelectorAll('*')]) {
+      if (!node.clientHeight || !node.clientWidth) continue;
+      const style = getComputedStyle(node);
+      if (style.overflowY === 'scroll' || (style.overflowY === 'auto' && node.scrollHeight > node.clientHeight + 2)) return node.className;
+      if (!node.matches('button, input:not([type=hidden])') || style.position === 'absolute') continue;
+      const control = node.getBoundingClientRect();
+      if (control.bottom > box.bottom + 2 || control.top < box.top - 2) return node.textContent || node.tagName;
+    }
+    return null;
+  });
+  assert.equal(overflow, null, 'All Finance controls fit without scrolling');
+}
+
 async function click(page, text) {
  await page.waitForFunction(text => {
    const roots=[...document.querySelectorAll('[role="dialog"], [data-download-dialog="true"]')].filter(e=>e.getBoundingClientRect().width);
@@ -174,6 +191,9 @@ async function click(page, text) {
       const url = new URL(request.url());
       if (url.pathname.startsWith('/api/')) {
         if(request.method() !== 'GET') mutations.push(request.method()+' '+url.pathname);
+        if (request.method() === 'GET' && url.pathname === '/api/asset-register/status') {
+          return request.respond({contentType:'application/json',body:JSON.stringify({members:['1','2'],version:'test',balance:'0',day:''})});
+        }
         const body = url.pathname.endsWith('/tracking') ? (request.method()==='POST' ? {code:'ABCD-EF01-2345-6789',expiresInMinutes:15} : {device:null,assetTitle:assets[0].title}) : {asset:assets[0],ok:true,signedIn:true,user:{id:'test',accountType:'owner'},
           profile:{userId:'test',accountType:'owner',name:'Test owner'},
           items:empty?[]:assets,assets:empty?[]:assets,groups:[],
@@ -359,6 +379,45 @@ async function click(page, text) {
         await click(page,'Back');await checkTracking('pairing-back');await click(page,'Next');await checkTracking('pairing-return');
       }
     }
+    // A short viewport must page a large facility without losing selected members.
+    assets[0].specsJson = {financeStatus:'yes', financeType:'bulk_group'};
+    assets[0].isFinanced = true;
+    await page.setViewport({width:1366,height:640});
+    await page.goto('http://localhost:3036/compact-details-validation?registerId=farm',{waitUntil:'networkidle2',timeout:120000});
+    await page.waitForSelector('#asset-card-1 [data-tooltip="Manage asset"]');
+    await page.$eval('#asset-card-1 [data-tooltip="Manage asset"]',e=>e.click());
+    await page.waitForSelector('[data-manage-action="details"]');
+    await page.$eval('[data-manage-action="details"]',e=>e.click());
+    await page.$eval('[data-asset-update-section="3"]',e=>e.click());
+    await page.$eval('[data-asset-paperwork] [data-manage-action="finance"]',e=>e.click());
+    const financeDialog = '[role="dialog"][aria-label="Update asset"]';
+    for (const title of ['Finance','Finance type','Agreement','Group assets']) {
+      await page.waitForFunction(t=>document.querySelector('[data-finance-slide] h4')?.textContent===t,{},title);
+      await assertFinancePageFits(page,financeDialog);
+      if(title!=='Group assets') await click(page,'Next');
+    }
+    await page.waitForSelector('[data-finance-slide] button:not(:disabled) > strong');
+    await page.$eval('[data-finance-slide] button > strong',e=>e.click());
+    const groupDialog = '[aria-labelledby="bulk-finance-assets-title"]';
+    await page.waitForSelector(groupDialog+' nav');
+    const visited = new Set();
+    for (;;) {
+      await assertFinancePageFits(page,groupDialog);
+      const titles = await page.$$eval(groupDialog+' [data-asset-choice-copy] strong',nodes=>nodes.map(n=>n.textContent));
+      for (const title of titles) visited.add(title);
+      const next = await page.$(groupDialog+' nav button:last-child:not(:disabled)');
+      if (!next) break;
+      await next.click();
+      await page.waitForFunction(first => document.querySelector('[data-asset-choice-list] [data-asset-choice-copy] strong')?.textContent!==first,{},titles[0]);
+    }
+    assert.equal(visited.size,assets.length);
+    await click(page,'Select all');
+    await click(page,'Done');
+    assert.match(await page.$eval('[data-finance-slide]',e=>e.textContent),/25 selected/);
+    await click(page,'Next');
+    await assertFinancePageFits(page,financeDialog);
+    await click(page,'Back');
+    assert.match(await page.$eval('[data-finance-slide]',e=>e.textContent),/25 selected/);
     assert.deepEqual(mutations,Array(4).fill('POST /api/asset-register/1/tracking'),'Only explicit pairing requests mutate data');
     assert.deepEqual(errors,[]);
     console.log('PASS details pages, visible controls, no scrolling at 1920/1366/430, back navigation, 106% tracking setup including 125% browser sizing, visible pairing headings, app sharing, back navigation and no accidental mutations');

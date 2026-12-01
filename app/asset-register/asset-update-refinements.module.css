@@ -352,3 +352,11 @@
 .acquisitionChoices button[aria-pressed='true'] > span {
   background: var(--app-surface, white);
 }
+
+.pagedDialog:has([data-finance-slide]) .pagedBody.pagedBody {
+  flex: 0 0 auto !important; min-height: 0 !important; max-height: none !important;
+  overflow: visible !important; scrollbar-gutter: auto !important;
+}
+.pagedDialog:has([data-finance-slide]) > header,
+.pagedDialog:has([data-finance-slide]) > div:first-child { padding-block: .75rem !important; }
+.pagedDialog:has([data-finance-slide]) > div:last-child { flex: none; padding-block: .65rem !important; }

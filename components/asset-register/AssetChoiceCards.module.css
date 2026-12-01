@@ -103,3 +103,11 @@
 }
 
 .copy.singleLine small { white-space: nowrap; overflow-wrap: normal; }
+
+.financeChoices.financeChoices .grid.grid {
+  grid-template-columns: repeat(var(--finance-columns, 1), minmax(0, 1fr));
+  gap: .45rem;
+}
+.financeChoices.financeChoices .grid button { min-height: 3.65rem; padding-block: .45rem; }
+.financeChoices.financeChoices > div:has(> .grid) { scrollbar-gutter: auto !important; overflow: visible !important; }
+.financeChoices .grid + nav { margin-top: .5rem; }

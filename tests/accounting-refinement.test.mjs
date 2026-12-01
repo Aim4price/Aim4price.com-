@@ -18,13 +18,11 @@ test('owner finance flows support paid-off assets', () => {
   assert.match(ownerRegister, /function renderAssetStatusMark\(value: FinanceStatusChoice\)/);
 });
 
-test('acquisition editing lives inside Finance and no longer opens a separate owner modal', () => {
-
+test('acquisition details stay on the Accounting slide when Finance is paginated', () => {
   const paperwork = read('components/AssetPaperworkFields.tsx');
-  const financePage = paperwork.split("if (section === 'finance') {")[1].split('showNotes =')[0];
-  assert.match(financePage, /financeBoughtWhen/);
-  assert.match(financePage, /financeBoughtForExVat/);
-  assert.match(ownerRegister, /loadFinanceAcquisitionDetails/);
+  const financePage = paperwork.split("if (section === 'finance') {")[1].split("} else if (section === 'insurance')")[0];
+  assert.doesNotMatch(financePage, /financeBoughtWhen|financeBoughtForExVat|acquisitionCost|acquisitionDate/);
+  assert.match(paperwork, /questions\('Accounting · Acquisition', 'acquisitionDate', 'acquisitionCost'/);
   assert.doesNotMatch(ownerRegister, /openAcquisitionDetails\(activeAsset\)/);
   assert.doesNotMatch(ownerRegister, /aria-labelledby="acquisition-details-title"/);
 });
