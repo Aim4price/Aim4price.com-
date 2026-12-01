@@ -76,6 +76,30 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  assert.equal(writes[1].body.financeTermMonths,'48');
 
  await click('Licence');
+ await page.click('button[aria-label^="Licence status —"]');
+ const licenceCards = '[role="group"][aria-label="Licence status"] button';
+ await page.waitForSelector(licenceCards);
+ await page.evaluate(()=>document.fonts.ready);
+ const originalViewport = page.viewport();
+ for (const [width, deviceScaleFactor] of [[1920,1],[960,2],[390,1],[320,1]]) {
+   await page.setViewport({width,height:900,deviceScaleFactor});
+   const captions = await page.$$eval(licenceCards, buttons => buttons.map(button => {
+     const caption = button.querySelector('small');
+     const text = document.createRange();
+     text.selectNodeContents(caption);
+     const bounds = button.getBoundingClientRect();
+     const lines = [...text.getClientRects()];
+     return {
+       label:button.title,
+       fits:lines.length > 0 && lines.every(line => line.left >= bounds.left && line.right <= bounds.right &&
+         line.top >= bounds.top && line.bottom <= bounds.bottom),
+     };
+   }));
+   assert.equal(captions.length,7);
+   for (const {label,fits} of captions) assert.ok(fits,`${label} subtitle overflows its button at ${width}px`);
+ }
+ await page.setViewport(originalViewport);
+ await page.click('button[aria-label="Close Licence status choices"]');
  await choose('Licence status','Licensed');
  await fill('Registration number','test123');
  await page.screenshot({path:'/tmp/shared-settings-license.png'});

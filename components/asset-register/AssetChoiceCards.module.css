@@ -11,7 +11,12 @@
 .dialog .grid button[aria-pressed="true"] { background: color-mix(in srgb, #65bf91 24%, var(--app-surface, white)); color: var(--app-text, #173c32); border-color: #438661; }
 .dialog .grid button[aria-pressed="true"] small { color: var(--app-text, #173c32); }
 .copy.copy strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.copy.copy small { white-space: nowrap; font-weight: 650; color: var(--app-text, #29483e); }
+.copy.copy small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+  color: var(--app-text, #29483e);
+}
 .dialog > header p:empty { display: none; }
 .dialog > footer { display: flex; justify-content: flex-end; }
 .back {
