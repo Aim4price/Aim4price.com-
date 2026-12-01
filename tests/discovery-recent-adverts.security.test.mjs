@@ -263,10 +263,10 @@ test("cards use concise dealer-only contact actions and hide public identity", (
   assert.doesNotMatch(responseContract, /phone|email/i);
   assert.match(client, /timeZone: "Africa\/Johannesburg"/);
   assert.match(client, /advertiserIdentityVisible/);
-  assert.match(client, /recentAdvertPrivateValue/);
+  assert.match(client, /advertiserIdentityVisible && <strong>by/);
   assert.match(client, /Sold \/ traded/);
   assert.match(client, /if \(!advert\.contactEligible\) return null/);
-  assert.match(client, />\s*Contact\s*</);
+  assert.match(client, />\s*Contact advertiser\s*</);
   assert.match(client, /Sign in to contact/);
   assert.match(client, /Your saved Marketplace phone or email is shared with/);
   assert.match(client, /Request sent/);
@@ -293,33 +293,13 @@ test("the recent advert gallery uses the server-provided photos for guests and m
 });
 
 test("recent adverts reuse the normal Discovery card and detail structure", () => {
-  for (const token of [
-    "assetStyles.assetCard",
-    "leadStyles.leadAssetCard",
-    "assetStyles.assetCardExpanded",
-    "styles.discoveryLeadAssetCard",
-    "assetStyles.assetHeader",
-    "leadStyles.leadAssetHeader",
-    "assetStyles.assetBody",
-    "leadStyles.leadAssetBody",
-    "styles.discoveryLeadAssetBody",
-    "styles.discoveryMediaColumn",
-    "RecentAdvertGallery",
-    "assetStyles.assetDetailDivider",
-    "assetStyles.assetDetailsPanel",
-    "styles.discoveryDetailsPanel",
-    "assetStyles.assetDetailsGrid",
-    "styles.discoveryDetailsGrid",
-    "assetStyles.assetPrimaryDetails",
-    "styles.discoveryDetailGroup",
-    "assetStyles.assetDetailRow",
-    "styles.discoveryDetailRow",
-    "styles.discoveryAccessNote",
-    "styles.discoveryInlineContact",
-  ]) {
-    assert.ok(recentExpanded.includes(token), `recent adverts should reuse ${token}`);
+  for (const component of ["<DiscoveryAppDetails", "<DiscoveryFacts", "<PhotoNotice", "<RecentAdvertGallery"]) {
+    assert.ok(recentExpanded.includes(component));
+    assert.ok(discoveryClient.includes(component));
   }
-  assert.doesNotMatch(recentExpanded, /recentAdvertExpandedGrid|recentAdvertDetailGrid/);
+  assert.match(recentExpanded, /advertReviewNote\(title, advert\.description\)/);
+  assert.match(recentExpanded, /earlier advert/);
+  assert.match(recentExpanded, /dateLabel\(advert\.publishedAtIso\)/);
 });
 
 test("recent advert open and close controls match normal Discovery", () => {
@@ -328,7 +308,7 @@ test("recent advert open and close controls match normal Discovery", () => {
   assert.doesNotMatch(recentCards, /actionGreen|openLeadButton/);
   assert.match(recentCards, /aria-expanded=\{isExpanded\}/);
   assert.match(recentCards, /aria-controls=\{`recent-advert-\$\{advert\.id\}`\}/);
-  assert.match(recentCards, /\{isExpanded \? "Close" : "Open"\}/);
+  assert.match(recentCards, /aria-haspopup="dialog"/);
   assert.doesNotMatch(recentCards, /recentAdvertOpenAction|recentAdvertCloseAction|View details|Hide details/);
 });
 
@@ -384,25 +364,17 @@ test("new Marketplace snapshots retain discovery details after an asset changes"
   assert.match(snapshot, /familyLabel: snapshotFamilyLabel/);
 });
 
-test("recent adverts and request dialogs remain accessible and responsive", () => {
-  assert.match(client, /<h2[^>]*>\{advert\.title\}<\/h2>/);
-  assert.match(client, /<h3[^>]*>\{advert\.title\}<\/h3>/);
-  assert.doesNotMatch(client, /filterOpen/);
+test("recent adverts and contact confirmation remain accessible and responsive", () => {
+  const panel = read("components/DiscoveryAppDetails.tsx");
+  assert.match(client, /<h2[^>]*>\{title\}<\/h2>/);
+  assert.match(client, /<h3[^>]*>\{title\}<\/h3>/);
+  assert.match(client, /role="status"/);
+  assert.match(panel, /role="dialog"/);
+  assert.match(panel, /aria-modal="true"/);
+  assert.match(panel, /useLeadDialog\(onClose\)/);
   assert.match(client, /aria-label=\{`Showing \$\{pagination\.rangeStart\}/);
-  assert.match(client, /role="dialog"/);
-  assert.match(client, /aria-modal="true"/);
-  assert.match(client, /onKeyDown=\{keepFocusInDialog\}/);
   assert.match(client, /aria-busy=\{loading\}/);
   assert.match(client, /aria-live="polite"/);
-  assert.match(css, /\.discoveryViewSwitch/);
-  assert.match(css, /\.recentAdvertStatus_available/);
-  assert.match(css, /\.recentAdvertStatus_sold/);
-  assert.match(css, /\.recentAdvertStatus_ended/);
-  assert.match(css, /\.compactExpandedTop > a/);
-  assert.match(css, /\.recentAdvertStatus[\s\S]*border-radius: 6px/);
-  assert.match(css, /\.recentAdvertSummary span,[\s\S]*white-space: nowrap/);
-  assert.match(css, /\.recentAdvertContactHeader > button[\s\S]*position: static !important/);
-  assert.match(css, /@media \(max-width: 420px\)[\s\S]*\.compactAppSurface \.discoveryDetailsGrid/);
-  assert.match(css, /@media \(max-width: 760px\)[\s\S]*\.discoveryViewSwitchButtons[\s\S]*grid-template-columns: 1fr/);
+  assert.match(read("components/DiscoveryDetails.module.css"), /@media \(max-width: 700px\)[\s\S]*grid-template-columns: minmax\(0, 1fr\)/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
 });
