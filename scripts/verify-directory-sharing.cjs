@@ -92,6 +92,22 @@ async function check(browser, url) {
     });
     assert.deepEqual(problems, [], role + ' headings and options must fit on one line');
   }
+  async function assertPermissionSpacing(role) {
+    const spacing = await page.$eval('[data-permission-groups]', groups => {
+      const dialog = groups.closest('[role="dialog"]');
+      const header = dialog.firstElementChild;
+      const scale = dialog.getBoundingClientRect().width / parseFloat(getComputedStyle(dialog).width);
+      const gap = (above, below) =>
+        Math.round((below.getBoundingClientRect().top - above.getBoundingClientRect().bottom) / scale);
+      return {
+        titleToSubject: gap(header.querySelector('h3'), header.querySelector('p')),
+        dividerToGroups: gap(header, groups.querySelector('legend')),
+        selectAllToFooter: gap(groups.querySelector('[data-permission-toolbar] label'), dialog.querySelector('[data-access-footer]')),
+      };
+    });
+    assert.deepEqual(spacing, {titleToSubject: 4, dividerToGroups: 12, selectAllToFooter: 14},
+      role + ' must use the shared desktop permission spacing');
+  }
   const categories = ['Finance & accounting', 'Insurance', 'Dealer', 'Licence renewal'];
   const paths = [
     ['Finance & accounting','Financier'], ['Finance & accounting','Accountant'],
@@ -204,6 +220,7 @@ async function check(browser, url) {
             return body && body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1;
           }, {}, grid);
           await assertSingleLineOptions(role);
+          await assertPermissionSpacing(role);
           await page.screenshot({path:path.join(output, role.replaceAll(' ', '-') + '.png')});
           const dialog = await page.$('[data-asset-link-dialog]');
           for (const dialogWidth of [1100, 768, 390, 320, 300]) {
