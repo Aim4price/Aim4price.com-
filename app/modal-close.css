@@ -54,11 +54,11 @@
   button[data-modal-close]:hover:not(:disabled) {
     border-color: var(--app-accent, #28815f) !important;
     background: var(--app-surface-soft, #eef5f0) !important;
-    box-shadow: 0 0 0 3px var(--app-success-soft, rgba(43, 138, 99, .12)) !important;
+    box-shadow: var(--modal-close-hover-shadow, 0 0 0 3px var(--app-success-soft, rgba(43, 138, 99, .12))) !important;
   }
   button[data-modal-close]:focus-visible {
     outline: 3px solid var(--app-accent, #28815f) !important;
-    outline-offset: 3px !important;
+    outline-offset: var(--action-focus-outline-offset, 3px) !important;
   }
   button[data-modal-close]:disabled {
     opacity: .55 !important;

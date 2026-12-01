@@ -73,6 +73,46 @@ async function check(browser, url) {
       !b.disabled && (b.textContent.trim() === text || b.querySelector('strong')?.textContent === text)), {}, label);
     await control.evaluate(button => button.click());
   };
+  async function enableMouseHover() {
+    await page.evaluate(() => {
+      const pointer = '(hover: hover) and (pointer: fine)';
+      if (matchMedia(pointer).matches) return;
+      // The headless shell dispatches mouse events but reports no primary pointer.
+      for (const sheet of document.styleSheets) {
+        if (sheet.href && new URL(sheet.href).origin !== location.origin) continue;
+        for (const layer of sheet.cssRules) {
+          if (layer.name !== 'aim4price-action-hover') continue;
+          for (const rule of layer.cssRules) {
+            if (rule.media?.mediaText.includes(pointer)) {
+              rule.media.mediaText = rule.media.mediaText.replace(' and ' + pointer, '');
+            }
+          }
+        }
+      }
+    });
+  }
+
+  async function assertContainedFeedback(selector) {
+    await page.hover(selector);
+    await page.waitForFunction(selector => {
+      const el = document.querySelector(selector);
+      const style = getComputedStyle(el);
+      return el.matches(':hover') && style.boxShadow.includes('inset') &&
+        style.boxShadow.split(/,(?![^()]*\))/).every(shadow => shadow.includes('inset')) &&
+        parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth) <= 0;
+    }, {timeout: 4000}, selector).catch(cause => { throw new Error('Clipped hover on ' + selector, {cause}); });
+
+    await page.mouse.move(0, 0);
+    await page.keyboard.press('Tab');
+    await page.focus(selector);
+    const focusedInside = await page.$eval(selector, el => {
+      const style = getComputedStyle(el);
+      return {visible: el.matches(':focus-visible'), width: parseFloat(style.outlineWidth), offset: parseFloat(style.outlineOffset)};
+    });
+    assert.ok(focusedInside.visible && focusedInside.width > 0 && focusedInside.width + focusedInside.offset <= 0,
+      'Clipped or missing keyboard focus on ' + selector + ' ' + JSON.stringify(focusedInside));
+  }
+
   async function assertSingleLineOptions(role) {
     await page.evaluate(() => document.fonts.ready);
     const problems = await page.$eval('[data-permission-groups]', grid => {
@@ -178,7 +218,11 @@ async function check(browser, url) {
       if (scope === 'asset') await page.$eval('#asset-card-normal',card =>
         [...card.querySelectorAll('button')].find(b=>b.textContent.trim()==='Share').click());
       if (scope === 'register') await click('Share');
-      if (width === 1440 && scope === 'asset') await assertDesktopShareHeader('[role="dialog"] button[data-tone="link"]');
+      if (width === 1440 && scope === 'asset') {
+        await assertDesktopShareHeader('[role="dialog"] button[data-tone="link"]');
+        await enableMouseHover();
+        await assertContainedFeedback('[role="dialog"] button[data-tone="link"]');
+      }
       await clickText('Inside Aim4price');
       await page.waitForFunction(()=>document.querySelector('[role="dialog"] h3')?.textContent==='Share inside Aim4price');
       if (width === 1440 && scope === 'asset') await assertDesktopShareHeader('[role="dialog"] button[data-tone="insurance"]');
@@ -202,6 +246,9 @@ async function check(browser, url) {
           const list = await page.$eval('[aria-label="Available companies"]',el=>el.textContent);
           assert.ok(!list.includes(role==='Financier' ? 'Test Accountant' : 'Test Financier'));
         }
+        if (width === 1440 && scope === 'asset' && role === 'Dealer') {
+          await assertContainedFeedback('[aria-label="Available companies"] button');
+        }
         await clickText('Select');
         await clickText('Continue with 1');
         await page.waitForSelector('[aria-label="Choose permissions"]');
@@ -212,7 +259,15 @@ async function check(browser, url) {
         await assertSingleLineOptions(role);
         if(width===1440 && scope==='asset') {
           const consent = 'dialog[open] [data-share-consent]';
-          await page.click('[data-permission-toolbar] input');
+          const selectAll = '[data-permission-toolbar] input';
+          await page.keyboard.press('Tab');
+          await page.focus(selectAll);
+          assert.ok(await page.$eval(selectAll, el => {
+            const ring = getComputedStyle(el.closest('label'));
+            return el.matches(':focus-visible') && parseFloat(ring.outlineWidth) > 0 &&
+              parseFloat(ring.outlineOffset) + parseFloat(ring.outlineWidth) <= 0;
+          }), role + ' select-all focus should fit inside its label');
+          await page.click(selectAll);
           if (role === 'Financier' || role === 'Insurer') {
             await page.$$eval('[data-permission-grid] label', labels => {
               const input = labels.find(label => label.textContent.startsWith('Include ')).querySelector('input');
@@ -260,11 +315,20 @@ async function check(browser, url) {
         }
         await page.waitForSelector('[aria-label="Choose permissions"]');
         if (scope === 'asset' && role === 'Dealer') {
-          if (width === 1440) await assertDesktopShareHeader('[data-access-start]');
+          if (width === 1440) {
+            await assertDesktopShareHeader('[data-access-start]');
+            await assertContainedFeedback('[aria-label="Close Asset link settings"]');
+            await assertContainedFeedback('[aria-label="View only"]');
+            await assertContainedFeedback('[data-access-start]');
+          }
           await assertChoiceLayout();
           await page.click('[aria-label="View only"]');
           await page.waitForSelector('[data-link-password-choices]');
-          if (width === 1440) await assertDesktopShareHeader('[data-link-password-choices] button');
+          if (width === 1440) {
+            await assertDesktopShareHeader('[data-link-password-choices] button');
+            await assertContainedFeedback('[data-link-password-choices] button:last-child');
+            await assertContainedFeedback('[data-access-footer] button:last-child');
+          }
           await assertChoiceLayout();
           await clickText('Add a password');
           await page.waitForSelector('input[autocomplete="new-password"]');

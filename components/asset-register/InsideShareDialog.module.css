@@ -2,7 +2,7 @@
 .dialog:has(> .destinationGrid) { --inside-share-dialog-width: 64rem; }
 .header { flex:none; padding-bottom:1.6rem; }
 .header.header p { margin-top:.65rem; font-size:1rem; }
-.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.1rem; padding-top:1.6rem; min-height:0; overflow-y:auto; }
+.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.1rem; padding-top:var(--share-section-gap, 1rem); min-height:0; overflow-y:auto; }
 .card { --tone:#178361; --border:color-mix(in srgb,var(--app-surface, #fff) 40%,var(--tone)); --tint:color-mix(in srgb,var(--app-surface, #fff) 87%,var(--tone)); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.75rem; min-width:0; min-height:9rem; padding:1.25rem; border:2px solid var(--border); border-radius:1rem; background:linear-gradient(135deg,var(--app-surface, #fff),var(--tint)); color:var(--app-text, #12352d); font-family:var(--font-body, 'Montserrat'),sans-serif; cursor:pointer; transition:box-shadow .15s,border-color .15s; }
 .card[data-tone=owner] { --tone:#245b47; }
 .card[data-tone=finance], .card[data-tone=link] { --tone:#c47b23; }
@@ -40,17 +40,13 @@
 /* One shared choice layout for register, umbrella, asset and app sharing. */
 .copy { display:flex; flex-direction:column; align-items:center; gap:.22rem; min-width:0; text-align:center; }
 .card .copy strong,.card .copy small { display:block; margin:0; padding:0; }
-.pickerGrid { padding-top:0; }
+/* Nested choices scroll with the dialog body. */
+.grid.pickerGrid { padding:0; overflow:visible; }
 
 .destinationGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.destinationBody { padding-top: 1.6rem; min-height: 0; overflow-y: auto; }
+.destinationBody { padding-top: 1.6rem; min-height: 0; }
 @media (max-width: 640px) {
   :global(body:not(:has([data-website-canvas]))) .destinationGrid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .card strong { font-family: var(--font-heading, 'Montserrat'), sans-serif; }
-
-/* Keep the full rounded halo inside the scroll boundary. Nested pickers use their parent's scroll area. */
-.grid.grid { padding: var(--share-section-gap, 1rem) 1.5rem 1.5rem; margin: 0 -1.5rem -1.5rem; scroll-padding: 1.5rem; }
-.grid.pickerGrid { padding: 1.5rem; margin: -1.5rem; overflow: visible; }
-.destinationBody.destinationBody { overflow: visible; }

@@ -32,7 +32,7 @@
 .attachedReport button:focus-visible,
 .sendButton:focus-visible {
   outline: 3px solid var(--app-info-line, rgba(37, 99, 235, 0.24));
-  outline-offset: 3px;
+  outline-offset: -3px;
 }
 
 .destinationCard:disabled {
@@ -110,6 +110,7 @@
 }
 
 .externalPanel {
+  composes: sharingPanel from './ShareFlowLayout.module.css';
   width: min(100%, 76rem);
   margin: 0 auto;
   display: grid;
@@ -288,14 +289,13 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
 }
 
 .photoToggle:hover:not(.photoToggleDisabled),
 .addReportButton:hover {
-  transform: translateY(-1px);
   border-color: var(--app-line, #91bfae);
-  box-shadow: 0 9px 22px var(--app-shadow-colour, rgba(17, 76, 58, 0.08));
+  box-shadow: var(--action-hover-shadow);
 }
 
 .photoToggle > input {
@@ -563,11 +563,7 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.sendButton:hover:not(:disabled) {
-  transform: translateY(-1px);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .sendButton:disabled {
