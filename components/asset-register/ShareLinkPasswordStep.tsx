@@ -7,10 +7,10 @@ import styles from './ShareLinkPasswordStep.module.css';
 export type LinkPasswordChoice = 'none' | 'set' | 'keep' | 'remove';
 
 const options = {
-  none: { title: 'No password', description: 'Open without a password.' },
-  set: { title: 'Add a password', description: 'Require a link password.' },
+  none: { title: 'No password', description: 'Open with the link.' },
+  set: { title: 'Add a password', description: 'Require a password.' },
   keep: { title: 'Keep current password', description: 'Use the same password.' },
-  remove: { title: 'Remove password', description: 'Open without a password.' },
+  remove: { title: 'Remove password', description: 'Open with the link.' },
 };
 
 function PasswordIcon({ lock = false }: { lock?: boolean }) {
@@ -45,7 +45,6 @@ export default function ShareLinkPasswordStep({ choice, onChoiceChange, password
     remove: 'Open without a password.',
   };
   return <div data-parts-password={partsAudience || undefined} className={`${layout.guideBody} ${styles.passwordSlide}`}>
-    <p className={layout.guideHeading}>Password options</p>
     <div className={`${layout.accessChoices} ${styles.passwordChoices}`} data-link-password-choices role="group" aria-label={partsAudience ? "Parts link password protection" : "Asset link password protection"}>
       {choices.map(option => <button key={option} type="button" className={`${layout.accessChoice} ${option === 'set' ? layout.permissionsChoice : layout.viewChoice}`} disabled={disabled} aria-pressed={choice === option} onClick={() => {
         setShowPassword(false);

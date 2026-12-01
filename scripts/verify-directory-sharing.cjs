@@ -92,6 +92,40 @@ async function check(browser, url) {
     });
     assert.deepEqual(problems, [], role + ' headings and options must fit on one line');
   }
+  async function assertChoiceLayout() {
+    await page.evaluate(() => document.fonts.ready);
+    const layout = await page.$eval('[data-asset-link-dialog]', dialog => {
+      const [header, body, footer] = dialog.children;
+      const grid = body.querySelector('[data-link-password-choices]') || body.querySelector('[data-access-start]').parentElement;
+      const scale = dialog.getBoundingClientRect().width / parseFloat(getComputedStyle(dialog).width);
+      const bounds = el => el.getBoundingClientRect();
+      const field = body.querySelector('input[autocomplete="new-password"]')?.parentElement;
+      const aligned = el => Math.abs(bounds(el).left - bounds(header).left) <= scale &&
+        Math.abs(bounds(el).right - bounds(header).right) <= scale;
+      const last = field?.parentElement || grid;
+      return {
+        aligned: [grid, field, footer].filter(Boolean).every(aligned),
+        balancedInset: Math.abs((bounds(header).left - bounds(dialog).left) -
+          (bounds(dialog).right - bounds(header).right)) <= scale,
+        actionAligned: !footer || Math.abs(bounds(footer.querySelector('button:last-child')).right - bounds(grid).right) <= scale,
+        scrollbar: getComputedStyle(body).scrollbarWidth,
+        gutter: getComputedStyle(body).scrollbarGutter,
+        pageGutter: getComputedStyle(document.documentElement).scrollbarGutter,
+        horizontalOverflow: body.scrollWidth - body.clientWidth,
+        cardHeight: Math.round(bounds(grid.firstElementChild).height / scale),
+        footerGap: footer ? Math.round((bounds(footer).top - bounds(last).bottom) / scale) : null,
+      };
+    });
+    assert.ok(layout.aligned, 'Choice cards, input and footer should align with the header');
+    assert.ok(layout.balancedInset, 'The dialog should use equal side insets');
+    assert.ok(layout.actionAligned, 'The primary action should align with the final card');
+    assert.equal(layout.scrollbar, 'none');
+    assert.equal(layout.gutter, 'auto');
+    assert.equal(layout.pageGutter, 'auto');
+    assert.ok(layout.horizontalOverflow <= 1);
+    assert.ok(layout.cardHeight >= 72 && layout.cardHeight <= 80, JSON.stringify(layout));
+    if (layout.footerGap !== null) assert.equal(layout.footerGap, 14);
+  }
   async function assertPermissionSpacing(role) {
     const spacing = await page.$eval('[data-permission-groups]', groups => {
       const dialog = groups.closest('[role="dialog"]');
@@ -206,7 +240,18 @@ async function check(browser, url) {
           await clickText(role);
         }
         await page.waitForSelector('[aria-label="Choose permissions"]');
-        await page.click('[aria-label="Choose permissions"]');
+        if (scope === 'asset' && role === 'Dealer') {
+          await assertChoiceLayout();
+          await page.click('[aria-label="View only"]');
+          await page.waitForSelector('[data-link-password-choices]');
+          await assertChoiceLayout();
+          await clickText('Add a password');
+          await page.waitForSelector('input[autocomplete="new-password"]');
+          await assertChoiceLayout();
+          await clickText('Back');
+        } else {
+          await page.click('[aria-label="Choose permissions"]');
+        }
         const grid = '[data-permission-groups]';
         const selectAll = grid + ' [data-permission-toolbar] input';
         await page.waitForSelector(selectAll);
