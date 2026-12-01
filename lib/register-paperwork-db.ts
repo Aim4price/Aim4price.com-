@@ -93,6 +93,10 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       if(!answers.group)throw Error('Enter the group reference before saving a group limit.');
       await db.query('INSERT INTO asset_insurance_group_limits(owner_id,reference,amount) VALUES($1,$2,$3) ON CONFLICT(owner_id,reference) DO UPDATE SET amount=EXCLUDED.amount',[owner,answers.group,answers.groupLimit]);
     }
+    if (section==='insurance' && actor===owner && groupLimitPatch==='' && answers.group && answers.group===current.answers.group &&
+        current.answers.groupLimit && answers.insuranceStatus==='Insured' && answers.listing==='Under a group') {
+      await db.query('DELETE FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=$2',[owner,answers.group]);
+    }
     delete answers.groupLimit;
     delete answers.coverProfile;
     await applyLivePaperwork(db,owner,assetId,section,current.answers,answers);

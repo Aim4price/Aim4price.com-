@@ -342,8 +342,12 @@ function PaperworkEditor({
       questions('Policy terms','basis','excess','liabilityLimit');
       if (insured) pages.push({title:'Cover request',fields:requestOption});
       if (canRequest && includeRequest) questions('Requested cover','requested');
-      if (insured) questions('Insurance notes','insuranceNote');
-      if ((insured || canRequest && includeRequest) && documentControls?.insurance) pages.push({title:'Insurance documents',fields:documentControls.insurance});
+      if (insured && roomy && documentControls?.insurance) {
+        pages.push({title:'Notes and documents',fields:<div className={ui.financeFiles}>{questionFields('insuranceNote')}{documentControls.insurance}</div>});
+      } else {
+        if (insured) questions('Insurance notes','insuranceNote');
+        if ((insured || canRequest && includeRequest) && documentControls?.insurance) pages.push({title:'Insurance documents',fields:documentControls.insurance});
+      }
     } else if (insured) pages.push({title:'Policy details',fields:<>
       {field('insurancePolicyNumber','Policy number')}{date('insuranceRenewalDate','Renewal / expiry date')}
     </>});
@@ -388,8 +392,12 @@ function PaperworkEditor({
     }
     questions('Disposal status','disposition');
     questions('Disposal details','disposalDate','proceeds','disposalReference');
-    questions('Accounting notes','note');
-    if (documentControls?.accounting) pages.push({title:'Accounting documents',fields:documentControls.accounting});
+    if (roomy && documentControls?.accounting) {
+      pages.push({title:'Notes and documents',fields:<div className={ui.financeFiles}>{questionFields('note')}{documentControls.accounting}</div>});
+    } else {
+      questions('Accounting notes','note');
+      if (documentControls?.accounting) pages.push({title:'Accounting documents',fields:documentControls.accounting});
+    }
   }
 
   if (section === 'finance') {

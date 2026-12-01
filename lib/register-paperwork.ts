@@ -115,6 +115,7 @@ export function visibleQuestion(field: PaperworkField, answers: Answers) {
   if (field.insurance && answers.insuranceStatus !== 'Insured' &&
       !(field.insurance === 'request' && answers.insuranceStatus === 'Not insured')) return false;
   if (field.insurance && ['insuredValueExVat','assetGroupAmount','basis','vatBasis'].includes(field.key) && liabilityOnly(answers)) return false;
+  if (field.key === 'groupLimit' && !answers.group?.trim()) return false;
   if (field.key === 'liabilityLimit' && !(liabilityOnly(answers) || /liability/i.test(answers.cover || ''))) return false;
   if (field.insurance === 'individual' && answers.listing === 'Under a group') return false;
   if (['bookDate','carrying','accumulated'].includes(field.key)) {

@@ -60,7 +60,9 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     }
     if (!Object.keys(changes).length) return;
     if (section === 'accounting' && bookFields.some(({ key }) => key in changes)) {
-      for (const { key } of bookFields) if (visibleQuestion(bookFields.find(field=>field.key===key)!,answers)) changes[key] = answers[key] ?? '';
+      for (const field of bookFields) {
+        if (visibleQuestion(field,answers)) changes[field.key] = answers[field.key] ?? '';
+      }
     }
     setError('');
     const patch = validateAnswers(section, changes);
@@ -86,8 +88,10 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, p
   if (field.options) return <AssetChoiceCards singleLine={pagedChoices} className={ui.field} label={field.label} value={value}
     options={field.options.map(value => ({ value, label: value }))} confirmLabel="Save choice" onChange={onChange} />;
   const note = field.key === 'note' || field.key === 'renewalNote' || field.key === 'licenseNote' || field.key === 'insuranceNote';
+  const shortLabels: Record<string,string> = {assetGroupAmount:'Asset share excl. VAT',insuredValueExVat:'Sum insured excl. VAT',
+    insuranceRenewalDate:'Renewal date',section:'Schedule item'};
   return <label className={`${styles.field} ${ui.field} ${note ? ui.wide : ''}`}>
-    <span>{field.label}</span>
+    <span>{shortLabels[field.key] || field.label}</span>
     {field.type === 'date' ? <DateInput value={value} onValueChange={onChange} /> : note
       ? <textarea rows={3} value={value} maxLength={2000} placeholder="Optional" onChange={event => onChange(event.target.value)} />
       : <input value={value} inputMode={field.type ? 'decimal' : 'text'} maxLength={2000}

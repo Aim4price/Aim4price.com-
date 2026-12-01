@@ -85,7 +85,9 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     }
   }
   const canRenew = ['Licensed','Expired'].includes(record?.answers.licenseStatus ?? '');
-  return createPortal(<LeadActionDialog className={section !== 'license' ? ui.partnerFinance : undefined} title={titles[section]} assetTitle={asset.title} onClose={onClose} busy={busy}
+  const title = section === 'accounting' && share.action === 'dispose' ? 'Disposal details' :
+    section === 'accounting' && share.action === 'books' ? 'Book figures' : titles[section];
+  return createPortal(<LeadActionDialog className={section !== 'license' ? ui.partnerFinance : undefined} title={title} assetTitle={asset.title} onClose={onClose} busy={busy}
     footer={<>
       <button type="button" className={styles.secondaryButton} disabled={busy} onClick={page > 0 ? () => {setError(''); setPageIndex(page-1);} : onClose}>Back</button>
       {page + 1 < pages.length && <button type="button" className={styles.primaryButton} disabled={busy} onClick={next}>Next</button>}
