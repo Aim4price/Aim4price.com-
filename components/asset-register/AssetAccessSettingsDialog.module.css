@@ -55,7 +55,7 @@
 /* Match the Manage Umbrella chooser's proportions and coloured action tiles. */
 .dialog.guideDialog {
   width: min(var(--website-dialog-reference-width, 100%), 100%, 68rem) !important;
-  padding: .85rem clamp(.75rem, 3vw, 1.5rem) !important;
+  padding: .85rem clamp(.75rem, calc(var(--website-design-vw, 1vw) * 3), 1.5rem) !important;
   border-radius: 1.55rem !important;
   background: linear-gradient(180deg, var(--app-surface, #fff), var(--app-surface, #f7faf8)) !important;
   font-family: var(--font-heading, 'Montserrat'), var(--font-body, 'Inter'), sans-serif;
