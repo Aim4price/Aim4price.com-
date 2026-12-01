@@ -206,7 +206,7 @@ async function check(browser, url) {
           await assertSingleLineOptions(role);
           await page.screenshot({path:path.join(output, role.replaceAll(' ', '-') + '.png')});
           const dialog = await page.$('[data-asset-link-dialog]');
-          for (const dialogWidth of [1100, 768, 390, 320]) {
+          for (const dialogWidth of [1100, 768, 390, 320, 300]) {
             await dialog.evaluate((el, px) => el.style.setProperty('width', px + 'px', 'important'), dialogWidth);
             await assertSingleLineOptions(role + ' at dialog width ' + dialogWidth);
           }

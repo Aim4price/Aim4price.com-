@@ -286,6 +286,7 @@
     padding-inline: 0 !important;
   }
   .dialog [data-permission-grid] > label { padding-inline: .3rem; gap: .3rem; }
+  .dialog [data-permission-grid] strong { font-size: clamp(.75rem, 4.4cqi, .85rem); }
 }
 
 /* A compact surface for short settings forms; long asset permissions retain their layout. */
