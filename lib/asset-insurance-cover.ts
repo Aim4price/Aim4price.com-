@@ -59,7 +59,16 @@ export function insuranceCoverProfile(asset: {kind: string; equipmentFamilyKey?:
       default: return 'contents';
     }
   }
-  if (asset.kind === 'equipment') return /irrigation|pivot/i.test([asset.equipmentFamilyKey,asset.equipmentFamilyLabel,specs.basic_family_label].join(' ')) ? 'irrigation' : 'equipment';
+  if (asset.kind === 'equipment') {
+    const family = String(asset.equipmentFamilyKey || specs.familyKey || specs.family_key || specs.basic_family_key ||
+      asset.equipmentFamilyLabel || specs.basic_family_label || '').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+    const sector = specs.sectorKey || specs.sector_key || specs.basic_sector_key;
+    if (sector === 'motor' || ['cars_suvs','bakkies_ldvs','light_commercial_vehicles','trucks','trailers','buses','motorcycles','quadbikes','side_by_sides'].includes(family)) return 'vehicle';
+    if (['tractor','tractors','compact_tractor','orchard_vineyard_tractor','small_field_tractor','big_field_tractor','articulated_tractor'].includes(family)) return 'tractor';
+    if (/irrigat|pivot/.test(family)) return 'irrigation';
+    if (family === 'generators' || family === 'generator') return 'power';
+    return 'equipment';
+  }
   switch (asset.kind) {
     case 'boat': case 'tools': case 'tractor': case 'vehicle': return asset.kind;
     default: return 'general';
