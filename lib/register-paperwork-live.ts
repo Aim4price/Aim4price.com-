@@ -1,3 +1,4 @@
+import { assetLicenceStatus, licenceLabels, licenceShareRenewalDate } from './licence-share-readiness';
 import type {PoolClient} from 'pg';
 import {getAssetRegisterItemById,updateAssetRegisterItemStatusDetails,type UpdateAssetRegisterItemStatusDetailsInput} from './asset-register-db';
 import {getAssetAcquisitionDetails,saveAssetAcquisitionDetails} from './asset-lifecycle';
@@ -7,12 +8,12 @@ import type {Answers,PaperworkSection} from './register-paperwork';
 const liveKeys:Record<PaperworkSection,string[]> = {
   finance:['financierName','financeReferenceNumber','financeCurrentOutstandingExVat'],
   insurance:['insuranceStatus','insuredValueExVat','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate'],
-  license:['licenseStatus','licenseRegistrationNumber','licenseRenewalDate'],
+  license:['licenseStatus','licenseRegistrationNumber','licenseRenewalDate','licenseNote'],
   accounting:['acquisitionDate','acquisitionCost'],
 };
 const statusLabels:Record<string,Record<string,string>>={
   insurance:{yes:'Insured',no:'Not insured',unknown:'Unknown',not_applicable:'Not applicable'},
-  license:{yes:'Licensed',no:'Unlicensed',expired:'Expired',deregistered:'Scrapped / deregistered',unknown:'Unknown',not_applicable:'Not applicable'},
+  license:licenceLabels,
 };
 
 export async function livePaperwork(owner:string,id:string,section:PaperworkSection,client?:PoolClient):Promise<Answers> {
@@ -22,8 +23,10 @@ export async function livePaperwork(owner:string,id:string,section:PaperworkSect
   for(const key of liveKeys[section]) {
     let value=asset.specsJson[key] ?? asset.specsJson[key.replace(/[A-Z]/g,c=>'_'+c.toLowerCase())];
     if(key==='insuredValueExVat')value=asset.insuredValueExVat ?? value;
-    if(key==='licenseRegistrationNumber')value=asset.licenseRegistrationNumber || value;
+    if(key==='licenseRegistrationNumber')value=asset.licenseRegistrationNumber || value || asset.specsJson.licenceRegistrationNumber || asset.specsJson.licence_registration_number || asset.specsJson.registrationNumber || asset.specsJson.registration_number || asset.specsJson.numberPlate || asset.specsJson.number_plate;
+    if(key==='licenseRenewalDate')value=licenceShareRenewalDate(asset);
     if(key===section+'Status')value=statusLabels[section][String(value)] ?? (section==='license' && asset.isLicensed?'Licensed':section==='insurance' && asset.isInsured?'Insured':'Unknown');
+    if(section==='license' && key==='licenseStatus') value=licenceLabels[assetLicenceStatus(asset)];
     answers[key]=String(value ?? '');
   }
   if(section==='finance' && (asset.specsJson.financeType ?? asset.specsJson.finance_type)==='bulk_group')answers.sharedFacility='Yes';
@@ -47,7 +50,10 @@ export async function applyLivePaperwork(db:PoolClient,owner:string,id:string,se
       pair(key,status);
       if(section==='insurance')patch.isInsured=status==='yes';else patch.isLicensed=status==='yes';
     } else if(key==='insuredValueExVat'){patch.insuredValueExVat=text ? Number(text) : null;pair(key,patch.insuredValueExVat);}
-    else if(key==='licenseRegistrationNumber'){patch.licenseRegistrationNumber=text;pair(key,text);}
+    else if(key==='licenseRegistrationNumber'){
+      patch.licenseRegistrationNumber=text;
+      for (const alias of [key,'licenceRegistrationNumber','registrationNumber','numberPlate','licenseRegistration','licenceRegistration']) pair(alias,text);
+    } else if(key==='licenseRenewalDate'){pair(key,text || null);pair('licenceRenewalDate',text || null);}
     else if(key==='acquisitionDate')pair('financeBoughtWhen',text);
     else if(key==='acquisitionCost')pair('financeBoughtForExVat',text?Number(text):null);
     else pair(key,text || null);

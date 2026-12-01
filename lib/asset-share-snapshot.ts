@@ -1,3 +1,4 @@
+import { assetLicenceStatus } from './licence-share-readiness';
 import { savedPropertySize } from './asset-display-details';
 import {assetFieldRules, registerConditionLabel} from './asset-field-rules';
 import type { AssetRegisterItem } from './asset-register-db';
@@ -14,7 +15,7 @@ export function assetShareSnapshot(asset: AssetRegisterItem, includePhotos: bool
     fieldRules: assetFieldRules(asset.kind,asset.specsJson),
     financeStatus: String(asset.specsJson?.financeStatus ?? asset.specsJson?.finance_status ?? (typeof asset.isFinanced === 'boolean' ? asset.isFinanced ? 'yes' : 'no' : 'unknown')),
     insuranceStatus: String(asset.specsJson?.insuranceStatus ?? asset.specsJson?.insurance_status ?? (typeof asset.isInsured === 'boolean' ? asset.isInsured ? 'yes' : 'no' : 'unknown')),
-    licenseStatus: asset.kind === 'property' ? 'not_applicable' : String(asset.specsJson?.licenseStatus ?? asset.specsJson?.license_status ?? (typeof asset.isLicensed === 'boolean' ? asset.isLicensed ? 'yes' : 'no' : 'unknown')),
+    licenseStatus: assetLicenceStatus(asset),
     mapped: Number.isFinite(asset.lastKnownLat) && Number.isFinite(asset.lastKnownLng),
     propertySize: asset.kind === 'property' ? savedPropertySize(asset.specsJson) : undefined,
     serialNumber: asset.serialNumber,

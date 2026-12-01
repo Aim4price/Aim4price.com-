@@ -65,6 +65,8 @@ export default function SharedAssetFacts({propertySize,fieldRules,financeStatus,
 
 export function factStatusMark(value?:string) {
  const status=String(value||'').toLowerCase();
+ const special=({expired:'Expired',deregistration_pending:'Deregistration pending',deregistered:'Deregistered'} as Record<string,string>)[status];
+ if(special) return <strong className={status==='expired'?styles.statusMarkNo:styles.statusMarkUnknown} title={special}>{special}</strong>;
  const yes=['paid','yes','true','financed','insured','licensed','licenced'].includes(status),no=['no','false','not_financed','not_insured','not_licensed'].includes(status),na=status==='not_applicable';
  return <strong className={`${styles.assetStatusMark} ${yes?styles.statusMarkYes:no?styles.statusMarkNo:na?styles.statusMarkNotApplicable:styles.statusMarkUnknown}`} aria-label={yes?'Yes':no?'No':na?'Not applicable':'Not saved'}>{yes?'✓':no?'×':na?'—':'?'}</strong>;
 }

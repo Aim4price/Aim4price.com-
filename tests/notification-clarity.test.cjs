@@ -40,10 +40,14 @@ test('history does not claim a proposed change is already applied or an old invo
   assert.equal(normalize({id:'asset-discovery-requester:1',title:'Asset unavailable for 90 days',body:'Owner declined'}).title,'Owner is not selling currently');
 });
 test('licence alerts distinguish soon, today and overdue and respect dismissal',()=>{
-  const api=load('lib/asset-license-renewal.ts',{'./db':{},'./asset-registers':{}});
+  const api=load('lib/asset-license-renewal.ts',{'./db':{},'./asset-registers':{},'./licence-share-readiness':load('lib/licence-share-readiness.ts')});
   const asset={id:'asset',kind:'vehicle',isLicensed:true,licenseRegistrationNumber:'CA 123',specsJson:{licenseRenewalDate:'2026-11-01'}};
   for(const [today,expected] of [['2026-10-31','Licence renewal due soon'],['2026-11-01','Licence renewal due today'],['2026-11-02','Licence renewal overdue']]) {
     const result=api.buildAssetLicenseRenewalAlert(asset,null,today);assert.equal(result.heading,expected);assert.match(result.body,/CA 123/);
+  }
+  for(const [status,eligible] of [['expired',true],['no',false],['deregistration_pending',false],['deregistered',false],['unknown',false],['not_applicable',false]]){
+    const result=api.buildAssetLicenseRenewalAlert({...asset,isLicensed:false,specsJson:{...asset.specsJson,licenseStatus:status}},null,'2026-11-02');
+    assert.equal(Boolean(result),eligible);
   }
   assert.equal(api.buildAssetLicenseRenewalAlert(asset,'2026-11-01','2026-11-02'),null);
 });

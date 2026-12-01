@@ -1,4 +1,5 @@
 'use client';
+import { licenceLabels, licenceCanRenew, licenceShowsRegistration, parseLicenceStatus } from '../lib/licence-share-readiness';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import AssetUpdateSectionIcon from './asset-register/AssetUpdateSectionIcon';
 import RegisterActionButton from './asset-register/RegisterActionButton';
@@ -11,7 +12,7 @@ import { bookFields, paperworkFields, visibleQuestion, type PaperworkSection } f
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
 import styles from '../app/asset-register/page.module.css';
-export type AssetStatusChoice = 'yes'|'no'|'unknown'|'not_applicable'|'expired'|'deregistered';
+export type AssetStatusChoice = 'yes'|'no'|'unknown'|'not_applicable'|'expired'|'deregistered' | 'deregistration_pending';
 export type FinanceStatusChoice = AssetStatusChoice|'paid';
 export type AssetStatusDraft = {
   financeStatus: FinanceStatusChoice;
@@ -55,10 +56,11 @@ const QUICK_INSURANCE_STATUS_OPTIONS: Array<{ value: AssetStatusChoice; label: s
 ];
 
 const QUICK_LICENSE_STATUS_OPTIONS: Array<{ value: AssetStatusChoice; label: string; description: string }> = [
-  { value: 'yes', label: 'Licensed', description: 'This asset has an active licence or registration.' },
+  { value: 'yes', label: 'Licensed', description: 'This asset has a current licence disc.' },
   {value:'expired',label:'Expired',description:'The previous licence has expired.'},
-  {value:'deregistered',label:'Scrapped / deregistered',description:'The asset has been deregistered.'},
-  { value: 'no', label: 'Unlicensed', description: 'This asset is not currently licensed.' },
+  { value:'deregistration_pending', label:'Deregistration pending', description:'Deregistration still needs confirmation.' },
+  { value:'deregistered', label:'Deregistered', description:'Deregistration has been confirmed.' },
+  { value: 'no', label: 'Unlicensed', description: 'No current licence. Choose Expired for a lapsed disc.' },
   { value: 'unknown', label: 'Unknown', description: 'You can confirm the licence status later.' },
   { value: 'not_applicable', label: 'Not applicable', description: 'Licensing does not apply to this asset.' },
 ];
@@ -95,6 +97,7 @@ type Props = {
     assetId: string;
     openAccounting: () => void;
     returnToPaperwork: () => void;
+    finishLicence: () => void;
     onSaved: (item: RegisterAsset) => void;
     setSaving: (busy: boolean) => void;
     assetSavePending: boolean;
@@ -199,6 +202,8 @@ function PaperworkEditor({
     if (fields.length) pages.push({ title, fields });
   }
 
+  const licenceStatus = ownerPaperwork && section === 'license'
+    ? parseLicenceStatus(record.answers.licenseStatus) ?? 'unknown' : draft.licenseStatus;
   let showNotes = false;
   if (section === 'finance') {
     pages.push({
@@ -281,23 +286,26 @@ function PaperworkEditor({
     questions('Cover details', 'cover', 'requested', 'excess');
     questions('Valuation and VAT', 'basis', 'vatBasis');
   } else if (section === 'license') {
-    showNotes = !['unknown','not_applicable'].includes(draft.licenseStatus);
+    showNotes = licenceShowsRegistration(licenceStatus);
     pages.push({
       title: 'Licence',
       fields: <>
-        <AssetChoiceCards confirmLabel="Save status" className={ui.field} label="Licence status" value={draft.licenseStatus}
-          options={QUICK_LICENSE_STATUS_OPTIONS} onChange={setAssetLicenseStatus} />
-        {showNotes && <>
-          {field('licenseRegistrationNumber', 'Registration number', { kind: 'registration', placeholder: 'Example: CAW 124120' })}
-          {ownerPaperwork
-            ? <label className={`${styles.field} ${ui.field}`}><span>Renewal / expiry date</span>
-                <DateInput value={record.answers.licenseRenewalDate ?? ''} onValueChange={value => record.change('licenseRenewalDate', value)} />
-              </label>
-            : date('licenseRenewalDate', 'Renewal / expiry date')}
+        <AssetChoiceCards confirmLabel="Save status" className={ui.field} label="Licence status" value={licenceStatus}
+          options={QUICK_LICENSE_STATUS_OPTIONS} onChange={value => {
+            if (!ownerPaperwork) { setAssetLicenseStatus(value); return; }
+            const label = licenceLabels[value];
+            record.change('licenseStatus', label);
+            if (!licenceShowsRegistration(value)) void navigate(ownerPaperwork.finishLicence, {licenseStatus:label});
+          }} />
+        {ownerPaperwork ? questionFields('licenseRegistrationNumber','licenseRenewalDate') : <>
+          {showNotes && field('licenseRegistrationNumber','Registration number',{kind:'registration'})}
+          {licenceCanRenew(licenceStatus) && date('licenseRenewalDate','Licence disc expiry date')}
         </>}
       </>,
     });
-    questions('Licence type and renewal', 'type', 'submitted', 'submissionDate');
+    questions('Renewal', 'type','submitted','submissionDate','renewalNote');
+    questions('First licence application', 'firstApplication','applicationDate','applicationReference');
+    questions('Deregistration', 'deregistrationReason','deregistrationDate');
   } else {
     questions('Accounting · Acquisition', 'acquisitionDate', 'acquisitionCost', 'supplier');
     questions('Classification', 'reference', 'assetClass', 'treatment');
@@ -312,15 +320,15 @@ function PaperworkEditor({
     });
   }
 
-  if (section !== 'accounting' && (showNotes || (ownerPaperwork && documentControls?.[section]))) {
+  if (section !== 'accounting' && (showNotes || (section !== 'license' && ownerPaperwork && documentControls?.[section]))) {
     const noteKey = `${section}Note` as const;
     const label = PAPERWORK_LABELS[section];
-    const renewalNote = section === 'license' && ownerPaperwork ? questionFields('renewalNote') : null;
+    const licenceNote = section === 'license' && ownerPaperwork ? questionFields('licenseNote') : null;
     pages.push({
-      title: !showNotes && !renewalNote ? `${label} documents` : documentControls?.[section] ? `${label} notes and documents` : `${label} notes`,
+      title: !showNotes && !licenceNote ? `${label} documents` : documentControls?.[section] ? `${label} notes and documents` : `${label} notes`,
       fields: <>
-        {renewalNote}
-        {showNotes && <label className={`${styles.field} ${ui.field} ${ui.wide}`}>
+        {licenceNote}
+        {showNotes && !licenceNote && <label className={`${styles.field} ${ui.field} ${ui.wide}`}>
           <span>{label} note <small>(optional)</small></span>
           <textarea rows={3} value={draft[noteKey]} onChange={event => update(noteKey, event.target.value)} placeholder="Optional" />
         </label>}
@@ -334,16 +342,16 @@ function PaperworkEditor({
   const loading = Boolean(ownerPaperwork && !record.loaded);
   const busy = isSavingAssetStatus || Boolean(ownerPaperwork?.assetSavePending && record.dirty);
   const lastPage = current === pages.length - 1;
-  const finish = () => section === 'accounting' ? ownerContext?.returnToPaperwork() : finishAssetStatusSection(section);
+  const finish = () => section === 'license' && ownerPaperwork ? ownerPaperwork.finishLicence() : section === 'accounting' ? ownerContext?.returnToPaperwork() : finishAssetStatusSection(section);
   const returnToPaperwork = onReturn ?? ownerPaperwork?.returnToPaperwork ?? finish;
 
-  async function navigate(destination: () => void | Promise<void>) {
+  async function navigate(destination: () => void | Promise<void>, overrides?: Record<string,string>) {
     if (busy) return;
     if (heading.current?.parentElement?.querySelector<HTMLInputElement>('input:invalid')?.reportValidity() === false) return;
-    if (record.dirty && ownerPaperwork) {
+    if ((record.dirty || overrides) && ownerPaperwork) {
       ownerPaperwork.setSaving(true);
       try {
-        const item = await record.save();
+        const item = await record.save(overrides);
         if (item) ownerPaperwork.onSaved(item);
       } catch (error) {
         record.setError(error instanceof Error ? error.message : 'Could not save paperwork. Try again.');

@@ -388,14 +388,14 @@ async function attachAssetRegisterOpenAlertCounts(
         ) license_candidate
       ) pending_license
       where case
-          when pending_license.normalized_license_status in ('yes', 'y', 'true', 'licensed', 'licenced', 'is_licensed') then true
+          when pending_license.normalized_license_status in ('yes', 'y', 'true', 'licensed', 'licenced', 'is_licensed', 'expired') then true
           when pending_license.normalized_license_status in (
-            'no', 'n', 'false', 'not_licensed', 'not_licenced', 'unlicensed', 'unlicenced',
+            'no', 'n', 'false', 'not_licensed', 'not_licenced', 'unlicensed', 'unlicenced', 'deregistered', 'scrapped_/_deregistered', 'deregistration_pending',
             'na', 'n_a', 'not_applicable', 'does_not_apply', 'unknown', 'not_sure', 'unsure'
           ) then false
           else pending_license.is_licensed = true
         end
-        and lower(trim(coalesce(pending_license.kind, ''))) <> 'property'
+        and lower(trim(pending_license.kind)) in ('tractor', 'vehicle', 'equipment')
         and pending_license.renewal_date is not null
         and to_char(pending_license.renewal_date, 'YYYY-MM-DD') = pending_license.renewal_date_text
         and (current_timestamp at time zone 'Africa/Johannesburg')::date >=

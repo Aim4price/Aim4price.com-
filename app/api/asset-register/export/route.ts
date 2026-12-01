@@ -1,3 +1,4 @@
+import { licenceStatusCounts, assetLicenceStatus, licenceLabels, licenceShowsRegistration, licenceCanRenew, licenceShareRenewalDate, type LicenceStatus } from '../../../../lib/licence-share-readiness';
 import {assetFieldRules, registerConditionLabel} from '../../../../lib/asset-field-rules';
 import {generalAssetCategoryLabel,propertyAssetSubtypeLabel,stockAssetSubtypeLabel} from '../../../../lib/general-asset-catalogue';
 import { importPending } from '../../../../lib/asset-sheet';
@@ -5,6 +6,9 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { loadTeamScope, listTeamOwnerAssets, teamDocuments, auditTeam } from '../../../../lib/team-access';
 import { teamCanAccessAsset, TeamAccessError } from '../../../../lib/team-access-policy';
 import { teamError, TEAM_HEADERS } from '../../../../lib/team-access-http';
+import { ownerLicenceRows } from '../../../../lib/register-licence-report-data';
+import { audienceSheet } from '../../../../lib/register-audience-export';
+import { licenceReportFacts } from '../../../../lib/licence-report';
 import { getDb } from '../../../../lib/db';
 import { projectTeamGroups } from '../../../../lib/team-register';
 import { restrictTeamReportItems } from '../../../../lib/team-report-policy';
@@ -35,7 +39,7 @@ export const dynamic = 'force-dynamic';
 
 type AccountProfileResult = Awaited<ReturnType<typeof getAccountProfile>>;
 
-type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'paid';
+type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'paid' | LicenceStatus;
 
 type SheetDefinition = {
   name: string;
@@ -84,6 +88,7 @@ type RegisterBasicExportSummary = {
   licensedValueExVat: number;
   assetsInsured: number;
   assetsLicensed: number;
+  licenceCounts: ReturnType<typeof licenceStatusCounts>;
   assetsFinanced: number;
   aim4priceAssets: RegisterSummaryCountValue;
   manualAssets: RegisterSummaryCountValue;
@@ -168,6 +173,7 @@ const TABLE_HEADERS = [
   'Selling estimate date',
   'Asset subtype',
   'Property size',
+  'Licence disc expiry date',
 ] as const;
 
 const WORKBOOK_COLUMN_WIDTHS = [
@@ -200,7 +206,7 @@ const WORKBOOK_COLUMN_WIDTHS = [
   34,
   24,
   26, 26, 26, 24,
-  24, 20,
+  24, 20, 23,
 ];
 
 function unauthorized() {
@@ -372,24 +378,8 @@ function readInsuranceStatusChoice(item: AssetRegisterItem): AssetStatusChoice {
   );
 }
 
-function readLicenseStatusChoice(item: AssetRegisterItem): AssetStatusChoice {
-  if (item.kind === 'property') {
-    return 'not_applicable';
-  }
-
-  const specs = isPlainRecord(item.specsJson) ? item.specsJson : {};
-
-  return normalizeAssetStatusChoice(
-    specs.licenseStatus ??
-      specs.license_status ??
-      specs.licensedStatus ??
-      specs.licensed_status ??
-      specs.licenceStatus ??
-      specs.licence_status ??
-      specs.licencedStatus ??
-      specs.licenced_status,
-    item.isLicensed ? 'yes' : 'no',
-  );
+function readLicenseStatusChoice(item: AssetRegisterItem): LicenceStatus {
+  return assetLicenceStatus(item);
 }
 
 function readLicenseRegistrationNumber(item: AssetRegisterItem): string {
@@ -955,6 +945,7 @@ function buildRegisterBasicExportSummary(items: AssetRegisterItem[]): RegisterBa
     licensedValueExVat,
     assetsInsured,
     assetsLicensed,
+    licenceCounts: licenceStatusCounts(uniqueItems),
     assetsFinanced,
     aim4priceAssets,
     manualAssets,
@@ -976,6 +967,10 @@ function buildRegisterSummaryXlsxSections(summary: RegisterBasicExportSummary): 
         [textCell('Insured value', 'metaLabel'), numberCell(summary.assetsInsured), moneyCell(summary.insuredAssetsValueExVat), moneyCell(moneyInclVatTotal(summary.insuredAssetsValueExVat))],
         [textCell('Financed value', 'metaLabel'), numberCell(summary.assetsFinanced), moneyCell(summary.financedValueExVat), moneyCell(moneyInclVatTotal(summary.financedValueExVat))],
       ],
+    },
+    {
+      title: 'Licence status', hasValueColumn:false,
+      rows: summary.licenceCounts.map(({label,count})=>[textCell(label,'metaLabel'), numberCell(count)]),
     },
     {
       title: 'Register Status Counts',
@@ -1108,8 +1103,8 @@ function buildAssetRow(item: AssetRegisterItem, index: number): XlsxCellValue[] 
     textOrNaCell(readInsuranceNote(item), 'note'),
     insuredValue === null ? naCell() : moneyCell(insuredValue),
     insuredValue === null ? naCell() : vatIncludedFormulaCell(INSURED_VALUE_EX_VAT_COLUMN, rowNumber, insuredValue),
-    isProperty ? naCell() : statusCellForChoice(licenseStatus, 'Licensed', 'Not licensed'),
-    !isProperty && licenseStatus === 'yes' ? textOrNaCell(readLicenseRegistrationNumber(item)) : naCell(),
+    textCell(licenceLabels[licenseStatus]),
+    licenceShowsRegistration(licenseStatus) ? textOrNaCell(readLicenseRegistrationNumber(item)) : naCell(),
     replacementPrice === null ? naCell() : moneyCell(replacementPrice),
     replacementPrice === null ? naCell() : vatIncludedFormulaCell(REPLACEMENT_VALUE_EX_VAT_COLUMN, rowNumber, replacementPrice),
     group ? textCell(group.name) : naCell(),
@@ -1122,6 +1117,7 @@ function buildAssetRow(item: AssetRegisterItem, index: number): XlsxCellValue[] 
     textOrNaCell(item.realisticSellingAssessment?.assessedAt),
     textOrNaCell(exportSubtype(item)),
     assetFieldRules(item.kind,item.specsJson).area ? textOrNaCell(propertySizeDisplay(item)) : naCell(),
+    licenceCanRenew(licenseStatus) ? textOrNaCell(licenceShareRenewalDate(item)) : naCell(),
   ];
 }
 
@@ -1593,8 +1589,9 @@ function drawPdfReportMark(state: PdfBuildState, x: number, y: number): void {
 function buildPdfAssetLines(item: AssetRegisterItem, index: number): Array<{ text: string; font: PdfFontKey; size: number }> {
   const financeStatus = statusPdfLabel(readFinanceStatusChoice(item), 'Financed', 'Not financed');
   const insuranceStatus = statusPdfLabel(readInsuranceStatusChoice(item), 'Insured', 'Not insured');
-  const licenseStatus = statusPdfLabel(readLicenseStatusChoice(item), 'Licensed', 'Not licensed');
-  const registration = readLicenseRegistrationNumber(item);
+  const status = readLicenseStatusChoice(item);
+  const licenseStatus = licenceLabels[status];
+  const registration = licenceShowsRegistration(status) ? readLicenseRegistrationNumber(item) : '';
   const year = item.yearModel ? String(item.yearModel) : 'N/A';
   const condition = registerConditionLabel(item.kind, item.specsJson, item.condition, conditionLabel(item.condition)) || 'N/A';
   const serial = cleanText(item.serialNumber) || 'N/A';
@@ -1797,6 +1794,10 @@ function buildRegisterSummaryPdfSections(summary: RegisterBasicExportSummary): R
         row('Insured value', summary.assetsInsured, summary.insuredAssetsValueExVat),
         row('Financed value', summary.assetsFinanced, summary.financedValueExVat),
       ],
+    },
+    {
+      title: 'Licence status', hasValueColumn:false,
+      rows: summary.licenceCounts.map(({label,count})=>({label,count:String(count)})),
     },
     {
       title: 'Register Status Counts',
@@ -2558,6 +2559,7 @@ async function renderFullRegisterReportHtml(
   profile: AccountProfileResult,
   generatedAt: Date,
   requestUrl: string,
+  licenceRows?:Map<string, Record<string,string|number>>,
 ): Promise<string> {
   let index = 0;
   const sectionsHtml = bundles.map((bundle) => {
@@ -2576,6 +2578,9 @@ async function renderFullRegisterReportHtml(
         : '';
       previousGroupId = group?.id ?? '';
       const lines = buildPdfAssetLines(item, index++);
+      for (const [label,value] of licenceReportFacts(licenceRows?.get(item.id) ?? {})) {
+        lines.push({text:label+' · '+value,font:'F1',size:9.2});
+      }
       return `${groupHeading}<section class="assetReportSection reportFullAsset">
         <h2>${escapeHtml(lines[0]?.text || item.title)}</h2>
         <div class="reportFullDetails">${lines.slice(1).map((line) => `<div>${line.text.split(' | ').map((detail) => `<p>${escapeHtml(detail)}</p>`).join('')}</div>`).join('')}</div>
@@ -2786,8 +2791,8 @@ function buildSourceAssetRow(row: SourceAssetRow, index: number): XlsxCellValue[
     textOrNaCell(readInsuranceNote(item), 'note'),
     insuredValue === null ? naCell() : moneyCell(insuredValue),
     insuredValue === null ? naCell() : moneyCell(moneyInclVatTotal(insuredValue)),
-    isProperty ? naCell() : statusCellForChoice(licenseStatus, 'Licensed', 'Not licensed'),
-    !isProperty && licenseStatus === 'yes' ? textOrNaCell(readLicenseRegistrationNumber(item)) : naCell(),
+    textCell(licenceLabels[licenseStatus]),
+    licenceShowsRegistration(licenseStatus) ? textOrNaCell(readLicenseRegistrationNumber(item)) : naCell(),
     replacementPrice === null ? naCell() : moneyCell(replacementPrice),
     replacementPrice === null ? naCell() : moneyCell(moneyInclVatTotal(replacementPrice)),
     group ? textCell(group.name) : naCell(),
@@ -2800,6 +2805,7 @@ function buildSourceAssetRow(row: SourceAssetRow, index: number): XlsxCellValue[
     textOrNaCell(item.realisticSellingAssessment?.assessedAt),
     textOrNaCell(exportSubtype(item)),
     assetFieldRules(item.kind,item.specsJson).area ? textOrNaCell(propertySizeDisplay(item)) : naCell(),
+    licenceCanRenew(licenseStatus) ? textOrNaCell(licenceShareRenewalDate(item)) : naCell(),
   ];
 }
 
@@ -3324,6 +3330,7 @@ export async function GET(request: NextRequest) {
       const {recordBusinessReport} = await import('../../../../lib/business-credits');
       await recordBusinessReport(sharedScope?.user.id || ownerUserId,'Generated a register report');
     };
+    const includeLicenceDetails = reportKind === 'full' && !sharedScope && resolved?.ok && !resolved.context.team && (!ownerAppAccess || ownerAppAccess.permissions.includes('manage_assets'));
     const scopeParam = cleanText(params.get('scope')).toLowerCase();
     const isScopedExport = scopeParam === 'all' || scopeParam === 'single' || scopeParam === 'combined';
 
@@ -3432,13 +3439,14 @@ export async function GET(request: NextRequest) {
             : projectAssetGroupsToAssets(allGroups, bundle.items),
         ),
       }));
+      const licenceRows = includeLicenceDetails ? await ownerLicenceRows(ownerUserId,bundles.flatMap(bundle=>bundle.items)) : undefined;
       const ownerSlug = pdfFileSlug(entityName || buildOwnerName(exportProfile));
 
       if (format === 'html') {
         const summaryItems = bundles.flatMap((bundle) => registerSummaryAssets(bundle.register, bundle.items));
         const html = reportKind === 'summary'
           ? await renderRegisterSummaryReportHtml(summaryItems, exportProfile, generatedAt, request.url)
-          : await renderFullRegisterReportHtml(bundles, exportProfile, generatedAt, request.url);
+          : await renderFullRegisterReportHtml(bundles, exportProfile, generatedAt, request.url, licenceRows);
         const fileName = `aim4price-register-summary-${ownerSlug}-${filenameDate}.html`;
 
         await countReport();
@@ -3469,7 +3477,7 @@ export async function GET(request: NextRequest) {
           });
         }
 
-        const html = await renderFullRegisterReportHtml(bundles, exportProfile, generatedAt, request.url);
+        const html = await renderFullRegisterReportHtml(bundles, exportProfile, generatedAt, request.url, licenceRows);
         const pdf = await renderReportHtmlToPdf(html, {
           baseUrl: request.url,
           cookie: request.headers.get('cookie') ?? '',
@@ -3498,6 +3506,7 @@ export async function GET(request: NextRequest) {
         : scope === 'single'
           ? buildWorkbookSheets(dedupeAssetItems(bundles[0]?.items ?? []), exportProfile, generatedAt)
           : buildRegisterCollectionWorkbookSheets(bundles, exportProfile, scope, entityName, generatedAt);
+      if (licenceRows?.size) workbookSheets.push(audienceSheet('Licensing','Licence paperwork',generatedAt.toISOString().slice(0,10),[...licenceRows.values()]));
       const workbook = createXlsxWorkbook(workbookSheets);
       const fileName = reportKind === 'summary'
         ? `aim4price-register-summary-${ownerSlug}-${filenameDate}.xlsx`
@@ -3567,6 +3576,7 @@ export async function GET(request: NextRequest) {
       ? scopedRawItems.filter((item) => selectedAssetIds.has(item.id))
       : scopedRawItems;
     const items = decorateAssetsWithGroups(await withRealisticSellingAssessments(selectedRawItems, 'report'), projectAssetGroupsToAssets(groups, selectedRawItems));
+    const licenceRows = includeLicenceDetails ? await ownerLicenceRows(ownerUserId,items) : undefined;
     const generatedAt = new Date();
     const filenameDate = generatedAt.toISOString().slice(0, 10);
 
@@ -3574,7 +3584,7 @@ export async function GET(request: NextRequest) {
       const ownerSlug = pdfFileSlug(buildOwnerName(exportProfile));
       const html = reportKind === 'summary'
         ? await renderRegisterSummaryReportHtml(items, exportProfile, generatedAt, request.url)
-        : await renderFullRegisterReportHtml([{ register, items }], exportProfile, generatedAt, request.url);
+        : await renderFullRegisterReportHtml([{ register, items }], exportProfile, generatedAt, request.url, licenceRows);
       const fileName = `aim4price-register-summary-${ownerSlug}-${filenameDate}.html`;
 
       await countReport();
@@ -3606,7 +3616,7 @@ export async function GET(request: NextRequest) {
         });
       }
 
-      const html = await renderFullRegisterReportHtml([{ register, items }], exportProfile, generatedAt, request.url);
+      const html = await renderFullRegisterReportHtml([{ register, items }], exportProfile, generatedAt, request.url, licenceRows);
       const pdf = await renderReportHtmlToPdf(html, {
         baseUrl: request.url,
         cookie: request.headers.get('cookie') ?? '',
@@ -3629,6 +3639,7 @@ export async function GET(request: NextRequest) {
     const workbookSheets = reportKind === 'summary'
       ? buildRegisterSummaryWorkbookSheets(items, exportProfile, generatedAt)
       : buildWorkbookSheets(items, exportProfile, generatedAt);
+    if (licenceRows?.size) workbookSheets.push(audienceSheet('Licensing','Licence paperwork',generatedAt.toISOString().slice(0,10),[...licenceRows.values()]));
     const workbook = createXlsxWorkbook(workbookSheets);
     const ownerSlug = pdfFileSlug(buildOwnerName(exportProfile));
     const fileName = reportKind === 'summary'

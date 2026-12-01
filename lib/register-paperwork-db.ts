@@ -1,8 +1,10 @@
+import { currentLicenceAnswers } from './register-paperwork';
+import { licenceApplies } from './licence-share-readiness';
 import type { PoolClient } from 'pg';
 import { getDb } from './db';
 import {applyLivePaperwork,livePaperwork} from './register-paperwork-live';
 import {setAssetHistoryActor} from './asset-history-schema';
-import { bookFields, type Answers, type PaperworkSection } from './register-paperwork';
+import { paperworkFields, visibleQuestion, bookFields, type Answers, type PaperworkSection } from './register-paperwork';
 
 export async function readBookFigures(owner: string, assetId: string, asAt?: string, db: Pick<PoolClient,'query'> = getDb()): Promise<Answers> {
   const {rows} = await db.query(`SELECT amount::text, depreciation::text, day::text FROM (
@@ -18,8 +20,9 @@ export async function readBookFigures(owner: string, assetId: string, asAt?: str
 
 export async function readPaperwork(owner: string, assetId: string, section: PaperworkSection, db: Pick<PoolClient,'query'> = getDb()) {
   const {rows} = await db.query('SELECT id::text, answers FROM asset_paperwork_revisions WHERE owner_id=$1 AND asset_id=$2 AND section=$3 ORDER BY id DESC LIMIT 1',[owner,assetId,section]);
-  const answers: Answers = {...rows[0]?.answers};
-  Object.assign(answers,await livePaperwork(owner,assetId,section,'release' in db ? db as PoolClient : undefined));
+  const saved: Answers = rows[0]?.answers ?? {};
+  const live = await livePaperwork(owner,assetId,section,'release' in db ? db as PoolClient : undefined);
+  const answers = section === 'license' ? currentLicenceAnswers(saved,live) : {...saved,...live};
   if(section==='insurance' && answers.group && answers.listing==='Under a group'){
     const group=await db.query('SELECT amount::text FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=$2',[owner,answers.group]);
     answers.groupLimit=group.rows[0]?.amount || '';
@@ -28,21 +31,42 @@ export async function readPaperwork(owner: string, assetId: string, section: Pap
   return {answers,version:String(rows[0]?.id ?? '')};
 }
 
-export async function savePaperwork(owner: string, assetId: string, actor: string, section: PaperworkSection, answers: Answers, version: string, lock?: (db:PoolClient)=>Promise<void>) {
+export async function savePaperwork(owner: string, assetId: string, actor: string, section: PaperworkSection, answers: Answers, version: string, lock?: (db:PoolClient)=>Promise<void>, action?: string) {
   const db = await getDb().connect();
   try {
     await db.query('BEGIN');
-    const asset = await db.query("SELECT id FROM asset_register_items WHERE user_id=$1 AND id=$2 AND lifecycle_state='active' FOR UPDATE",[owner,assetId]);
+    const asset = await db.query("SELECT id, to_jsonb(asset_register_items)->>'kind' AS kind FROM asset_register_items WHERE user_id=$1 AND id=$2 AND lifecycle_state='active' FOR UPDATE",[owner,assetId]);
     if (!asset.rowCount) throw Error('Asset unavailable.');
     if(lock)await lock(db);
     await setAssetHistoryActor(db,actor,actor,'Paperwork');
     const current = await readPaperwork(owner,assetId,section,db);
     if (current.version !== version) throw Error('Another user updated these details. Reopen the section to review their changes.');
+    if (section === 'license' && action === 'renew' && !['Licensed','Expired'].includes(current.answers.licenseStatus))
+      throw Error('Renewals apply only to licensed or expired discs.');
     if(actor!==owner && current.answers.sharedFacility==='Yes' && answers.financeCurrentOutstandingExVat!==undefined && answers.financeCurrentOutstandingExVat!==current.answers.financeCurrentOutstandingExVat)throw Error('Record a facility balance in the finance agreement.');
     const renewed=section==='license' && answers.licenseRenewalDate && current.answers.licenseRenewalDate &&
       answers.licenseRenewalDate>current.answers.licenseRenewalDate && current.answers.submitted==='Yes' && !Object.hasOwn(answers,'submitted');
-    answers={...current.answers,...answers};
-    if(renewed){answers.submitted='No';answers.submissionDate='';}
+    if (section === 'license') {
+      const next = {...current.answers, ...answers};
+      if (asset.rows[0].kind && !licenceApplies(asset.rows[0].kind) && next.licenseStatus !== 'Not applicable')
+        throw Error('This field does not apply to the current licence status.');
+      for (const field of paperworkFields.license.flat()) {
+        if (visibleQuestion(field,next)) continue;
+        if (answers[field.key] && answers[field.key] !== current.answers[field.key])
+          throw Error('This field does not apply to the current licence status.');
+        // Retain the asset identifier when its licence status changes.
+        if (field.key !== 'licenseRegistrationNumber') next[field.key] = '';
+      }
+      if (!current.version && current.answers.licenseStatus && next.licenseStatus !== current.answers.licenseStatus &&
+          Object.entries(current.answers).some(([key,value]) => key !== 'licenseStatus' && value)) {
+        await db.query('INSERT INTO asset_paperwork_revisions(owner_id,asset_id,section,answers,actor_id) VALUES($1,$2,$3,$4,$5)',
+          [owner,assetId,section,JSON.stringify(current.answers),actor]);
+      }
+      answers = next;
+    } else {
+      answers={...current.answers,...answers};
+    }
+    if(renewed){answers.submitted='No';answers.submissionDate='';answers.renewalNote='';}
     if (section==='insurance' && actor===owner && answers.listing==='Under a group' && answers.groupLimit && answers.groupLimit!==current.answers.groupLimit) {
       if(!answers.group)throw Error('Enter the group reference before saving a group limit.');
       await db.query('INSERT INTO asset_insurance_group_limits(owner_id,reference,amount) VALUES($1,$2,$3) ON CONFLICT(owner_id,reference) DO UPDATE SET amount=EXCLUDED.amount',[owner,answers.group,answers.groupLimit]);

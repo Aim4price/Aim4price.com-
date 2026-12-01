@@ -1,5 +1,5 @@
 import { accountAudience, businessAudienceBySubtype, type Audience, type FinanceAudience } from './register-paperwork';
-import { licenceShareMissingDetails } from './licence-share-readiness';
+import { assetLicenceStatus, licenceShareMissingDetails } from './licence-share-readiness';
 import { internalDirectoryProfiles } from './register-share-recipient';
 import { ensureBusinessNetwork, listExternalBusinesses } from './business-network';
 import { ensureAccountProfileColumns, getAccountProfile } from './account-profile';
@@ -1509,8 +1509,8 @@ function buildAssetLeadSnapshot(
   ]);
   const snapshotSpecs = leadType === 'license_renewal'
     ? {
-        licenseStatus: 'yes',
-        licenceStatus: 'yes',
+        licenseStatus: assetLicenceStatus(asset),
+        licenceStatus: assetLicenceStatus(asset),
         licenseRenewalDate,
         licenceRenewalDate: licenseRenewalDate,
       }

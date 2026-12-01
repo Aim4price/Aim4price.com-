@@ -1,4 +1,4 @@
-import { licenceShareMissingDetails, licenceShareRenewalDate } from "./licence-share-readiness";
+import { assetLicenceStatus, licenceLabels, licenceShareMissingDetails, licenceShareRenewalDate } from "./licence-share-readiness";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { getDb } from "./db";
 import { sendAim4priceEmail, getSiteOrigin } from "./email";
@@ -302,7 +302,7 @@ export async function buildBusinessLeadView(
     if (!a)
       throw new Error("An asset is unavailable or does not belong to you.");
     if (input.leadType === 'license_renewal' && licenceShareMissingDetails(a).length) {
-      throw new Error('Every selected asset must be licensed and have a valid renewal date.');
+      throw new Error('Every selected asset needs a licensed or expired disc and a valid expiry date.');
     }
     const values: Array<[string, unknown]> = [
       ["Brand", a.brandName],
@@ -314,7 +314,7 @@ export async function buildBusinessLeadView(
       ["Registration", a.licenseRegistrationNumber],
     ];
     if (input.leadType === 'license_renewal') {
-      values.push(['Licence status', 'Licensed'], ['Renewal / expiry date', licenceShareRenewalDate(a)]);
+      values.push(['Licence status', licenceLabels[assetLicenceStatus(a)]], ['Renewal / expiry date', licenceShareRenewalDate(a)]);
     }
     if (sections.valuationSummary === true)
       values.push([
