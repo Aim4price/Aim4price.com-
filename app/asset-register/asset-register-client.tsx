@@ -1,4 +1,5 @@
 'use client';
+import RegisterGroupCard from '../../components/asset-register/RegisterGroupCard';
 import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
 import AssetUpdateSectionIcon from '../../components/asset-register/AssetUpdateSectionIcon';
 import RegisterActionButton from '../../components/asset-register/RegisterActionButton';
@@ -16540,7 +16541,6 @@ export default function AssetRegisterClient({
                       const displayedGroupValue = groupValueVatMode === 'included'
                         ? Math.round(groupValueExVat * ASSET_REGISTER_SUMMARY_VAT_MULTIPLIER)
                         : groupValueExVat;
-                      const groupVatLabel = groupValueVatMode === 'included' ? 'Incl. VAT' : 'Excl. VAT';
                       const additionalAssetCount = Math.max(0, group.members.length - 1);
                       const canReceiveDraggedAsset = canDropAssetIntoGroup(draggingAssetId, group);
                       const isAssetGroupDropTarget = canReceiveDraggedAsset && assetGroupDropTargetId === group.id;
@@ -16558,20 +16558,19 @@ export default function AssetRegisterClient({
                           onDrop={(event) => void handleAssetGroupDrop(event, group)}
                           data-asset-group-drop-target={isAssetGroupDropTarget ? 'true' : undefined}
                         >
-                          <section
-                            className={`${styles.assetGroupHeader} ${styles.cardToggleSurface} ${group.isFlagged ? styles.assetGroupHeaderFlagged : ''} ${attention?.total ? (attention.issues ? styles.umbrellaNeedsAttention : styles.umbrellaHasUpdates) : ''} ${isCollapsed ? styles.assetGroupHeaderCollapsed : ''}`}
+                          <RegisterGroupCard name={group.name} collapsed={isCollapsed} flagged={group.isFlagged}
+                            subtitle={`${group.members.length} grouped ${group.members.length === 1 ? 'asset' : 'assets'} · ${assetGroupValueModeLabel(group)}${group.registerId === null ? ' · Combined group' : ''}`}
+                            preview={groupAnchorAsset && groupAnchorAsset.title ? groupAnchorAsset.title + (additionalAssetCount ? ` + ${additionalAssetCount} more` : '') : undefined}
+                            attention={attention} dropTarget={isAssetGroupDropTarget}
+                            value={valuesRestricted ? hiddenValue : money(displayedGroupValue)}
+                            vatIncluded={groupValueVatMode === 'included'} onToggleVat={() => handleAssetGroupValueVatToggle(group.id)}
                             onClick={(event) => {
                               if (draggingAssetId || window.getSelection()?.toString()) return;
                               const target = event.target as HTMLElement;
                               if (target.closest('button, a, input, select, textarea, label, summary, [role="button"], [contenteditable]')) return;
                               toggleAssetGroupCollapsed(group.id);
                             }}
-                          >
-                            <span aria-hidden="true" className={`${styles.controlTooltip} ${styles.cardToggleHint}`} data-tooltip={isCollapsed ? 'Open group' : 'Close group'} />
-                            {isAssetGroupDropTarget ? (
-                              <span className={styles.assetGroupDropPrompt} role="status">Drop asset here</span>
-                            ) : null}
-                            {groupAnchorAsset && (canUseOwnerOnlyAssetActions || desktopAccess) ? (
+                            rail={groupAnchorAsset && (canUseOwnerOnlyAssetActions || desktopAccess) ? (
                               <div className={`${styles.assetSideActions} ${styles.assetGroupMemberActions}`} aria-label={`Actions for ${group.name}`}>
                                 <button
                                     data-access-restricted={desktopAccess ? "true" : undefined}
@@ -16598,52 +16597,9 @@ export default function AssetRegisterClient({
                                   </button>
                                 ) : null}
                               </div>
-                            ) : (
-                              <span className={styles.assetGroupUmbrella} aria-hidden="true">
-                                <GroupSquaresIcon className={styles.assetGroupUmbrellaIcon} />
-                              </span>
-                            )}
-                            <div className={styles.assetGroupIdentity}>
-                              <div>
-                                <h2>{group.name}</h2>
-                                <p>
-                                  {group.members.length} grouped {group.members.length === 1 ? 'asset' : 'assets'} · {assetGroupValueModeLabel(group)}
-                                  {group.registerId === null ? ' · Combined group' : ''}
-                                </p>
-                                {attention && attention.total > 0 ? (
-                                  <div className={styles.umbrellaAttentionPills} aria-label="Outstanding asset group updates">
-                                    {attention.issues > 0 ? <span className={styles.umbrellaIssuePill}>{attention.issues} to check</span> : null}
-                                    {attention.updates > 0 ? <span>{attention.updates} to note</span> : null}
-                                    {attention.actions > 0 ? <span>{attention.actions} to update</span> : null}
-                                    {attention.reminders > 0 ? <span>{attention.reminders} {attention.reminders === 1 ? 'reminder' : 'reminders'}</span> : null}
-                                  </div>
-                                ) : null}
-                                {isCollapsed && groupAnchorAsset ? (
-                                  <span className={styles.assetGroupPreview}>
-                                    {groupAnchorAsset.title}{additionalAssetCount ? ` + ${additionalAssetCount} more` : ''}
-                                  </span>
-                                ) : null}
-                                {group.isFlagged ? (
-                                  <span className={styles.umbrellaFlagStatus}><FlagIcon className={styles.buttonIcon} />Asset group flagged</span>
-                                ) : null}
-                              </div>
-                            </div>
-
-                            <div className={styles.assetGroupSummary}>
-                              <div className={styles.valueBlock}>
-                                <div className={styles.assetValueVatDisplay}>
-                                  <div className={styles.assetValueVatText}>
-                                    <span className={styles.assetGroupValueLabel}>Combined value</span>
-                                    <div className={styles.assetValueVatAmountRow}>
-                                      <strong className={styles.assetGroupCombinedValue}>{valuesRestricted ? hiddenValue : money(displayedGroupValue)}</strong>
-                                      <CardVatToggle included={groupValueVatMode === 'included'} onToggle={() => handleAssetGroupValueVatToggle(group.id)} />
-                                    </div>
-                                    <span>{groupVatLabel}</span>
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className={`${styles.assetHeaderActions} ${styles.assetGroupHeaderActions}`}>
+                            ) : undefined}
+                            flagStatus={group.isFlagged ? <span className={styles.umbrellaFlagStatus}><FlagIcon className={styles.buttonIcon} />Asset group flagged</span> : undefined}
+                            actions={<>
                                 {(canShareActiveRegister || desktopAccess) && !dealerRegisterMode ? (
                                   <button
                                     data-access-restricted={desktopAccess ? "true" : undefined}
@@ -16686,9 +16642,8 @@ export default function AssetRegisterClient({
                                     <span>Manage</span>
                                   </button>
                                 ) : null}
-                              </div>
-                            </div>
-                          </section>
+                            </>}
+                          />
                         </div>
                       );
                     }

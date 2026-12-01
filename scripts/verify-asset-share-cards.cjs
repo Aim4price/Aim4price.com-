@@ -40,6 +40,7 @@ function add(file){
 add('components/leads/SharedAssetExport');
 add('components/asset-register/SharedAssetCards');
 add('components/SharedAudienceRegister');
+sheets.push(fs.readFileSync(path.join(root,'app/asset-register-view-tuning.css'),'utf8'));
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
 const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
@@ -155,8 +156,9 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      const assets = window.assets.slice(0,2).map((a,i) => ({...a,assetId:'machine-'+i,title:i ? 'Loader' : '2024 Landini Super',
        serialNumber:i ? 'CAW 35092' : 'SKB 19',brandName:i ? 'Fiat' : 'Landini',modelName:i ? 'Compact' : 'Super',yearModel:i ? 2020 : 2024}));
      ReactDOM.flushSync(() => window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedAssetCards').default,{
-       shareToken:'group-fixture',share:{senderName:'Example Farm',umbrellaName:'Tractors',createdAt:'2026-10-01',assets},
-       workspaceMessages:[{id:'1',assetId:'machine-0',assetTitle:assets[0].title,title:'Owner message',text:'Inspect the loader',date:'2026-10-01',author:'Farm'},
+       key:'group-'+innerWidth,shareToken:'group-fixture',share:{senderName:'Example Farm',umbrellaName:'Tractors',createdAt:'2026-10-01',assets},
+       groups:Object.fromEntries(assets.map((a,i)=>[a.assetId,{key:'group',name:'Tractors',primary:i===0,counted:i===0,combined:true,position:i}])),
+       workspaceMessages:[{attention:'issue',id:'1',assetId:'machine-0',assetTitle:assets[0].title,title:'Owner message',text:'Inspect the loader',date:'2026-10-01',author:'Farm'},
          {id:'2',assetId:'unshared',assetTitle:'Unshared',title:'Private',text:'Outside the shared register',date:'2026-10-02',author:'Other'}],
      })));
    });
@@ -164,8 +166,31 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    assert.equal(await page.$eval(workspace+' h1',el=>el.textContent),'Example Farm');
    assert.deepEqual(await page.$$eval(workspace+' h1',nodes=>nodes.length),1);
    assert.equal(await page.$eval('button[title="Downloads have not been shared"]',b=>b.disabled),true);
-   await click('Grouped');assert.equal(await page.$$eval(workspace+' details > summary',n=>n.length),1);
-   await click('Individual');assert.equal(await page.$(workspace+' details > summary'),null);
+   const group='[data-shared-register-group]';
+   await click('Grouped');
+   assert.equal(await page.$('[data-shared-register-card]'),null,'Groups start collapsed');
+   const summary=await page.$eval(group,el=>el.innerText.replace(/\s+/g,' '));
+   assert.match(summary,/2 grouped assets · Only primary asset counted · Combined group/);
+   assert.match(summary,/2024 Landini Super \+ 1 more/);
+   assert.match(summary,/1 to check/);
+   assert.match(summary,/R 404 600/);
+   const layout=await page.$eval(workspace,el=>{
+     const view=el.querySelector('[aria-label="Choose Asset Register view"]'), toolbar=el.querySelector('[aria-label="Search shared assets"]').closest('label').parentElement;
+     return {beforeSwitch:view.getBoundingClientRect().top-el.querySelector('header').getBoundingClientRect().bottom,
+       afterSearch:el.querySelector('[data-shared-register-group]').getBoundingClientRect().top-toolbar.getBoundingClientRect().bottom,
+       activeColor:getComputedStyle(view.querySelector('[aria-pressed="true"]')).color};
+   });
+   assert.ok(layout.beforeSwitch>0 && layout.beforeSwitch<=24 && layout.afterSearch>0 && layout.afterSearch<=24,'Owner spacing at '+width+': '+JSON.stringify(layout));
+   assert.notEqual(layout.activeColor,'rgb(255, 255, 255)','Active register view uses the pale owner treatment');
+   await page.screenshot({path:'/tmp/aim4price-group-collapsed-'+width+'.png'});
+   await page.click(group+' button[aria-label="Show incl. VAT"]');
+   assert.match(await page.$eval(group,e=>e.innerText.replace(/\s+/g,' ')),/R 465 290.*Incl\. VAT/);
+   await page.click(group+' button[aria-label="Show excl. VAT"]');
+   await click('Open');assert.equal(await page.$$eval('[data-shared-register-card]',n=>n.length),2);
+   await click('Hide details');assert.equal(await page.$('[data-shared-register-card]'),null);
+   await click('Manage');await page.waitForSelector('[role="dialog"]');assert.match(await page.$eval('[role="dialog"]',e=>e.innerText),/Loader/);
+   await page.click('[data-modal-close]');
+   await click('Individual');assert.equal(await page.$(group),null);
    await page.type('[aria-label="Search shared assets"]','caw35092');
    assert.deepEqual(await page.$$eval('[data-shared-register-card] h2',ns=>ns.map(n=>n.textContent)),['Loader']);
    await page.$eval('[aria-label="Search shared assets"]',e=>{e.focus();e.select();});
@@ -180,7 +205,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    assert.doesNotMatch(await page.$eval(workspace,e=>e.textContent),/Outside the shared register/);
    await page.click('[aria-label="Open message: Owner message"]');await page.waitForSelector('[role="dialog"]');
    assert.match(await page.$eval('[role="dialog"]',el=>el.innerText),/Inspect the loader/);
-   await page.click('[aria-label="Close message"]');await click('Assets');await click('Grouped');
+   await page.click('[aria-label="Close message"]');await click('Assets');await click('Grouped');await click('Open');
    assert.equal(await page.$$eval('[data-shared-register-card]',n=>n.length),2);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Workspace fits the viewport at '+width+'px');
    if(width>1000) assert.ok(await page.$eval(workspace+' header',el=>{const controls=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());return controls.length===3 && controls.every(r=>r.width>el.clientWidth*.28 && r.top===controls[0].top);}),'Three full-width desktop actions');
@@ -202,6 +227,17 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    await page.waitForFunction(label=>document.querySelector('[data-shared-register-card]')?.innerText.includes(label),{},label);
    assert.equal(await page.$eval('button[aria-expanded]',b=>b.getAttribute('aria-expanded')),'false');
  }
+ await page.evaluate(()=>{
+   const rows=[{Asset:'Tractor', 'Carrying amount':500},{Asset:'Loader','Carrying amount':300}];
+   window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
+     key:'restricted-group',ids:['a','b'],token:'fixture',report:{audience:'Accountant',rows,date:'2026-12-01'},umbrellaName:'Shared equipment',
+     groups:{a:{key:'g',name:'Shared equipment',counted:true},b:{key:'g',name:'Shared equipment',counted:true}},
+     photos:[[],[]],actions:[],canDownload:false,showFiles:false,
+   }));
+ });
+ await page.waitForSelector('[data-shared-register-group]');
+ assert.doesNotMatch(await page.$eval('[data-shared-register-group]',el=>el.innerText),/Combined value|Share(?:$|\n)|R 800/);
+ await click('Open');assert.match(await page.$eval('[data-shared-register-card]',el=>el.innerText),/Carrying amount/);
  // A long register message must scroll within its editor while both share actions stay visible.
  await page.setViewport({width: 1440, height: 650});
  await page.evaluate(() => {

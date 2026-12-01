@@ -25,7 +25,9 @@ test('asset quick actions retain the original side rail', () => {
 test('asset and umbrella prices retain independent VAT controls', () => {
   assert.match(client, /<CardVatToggle included=\{assetValueVatMode === 'included'\}/);
   assert.doesNotMatch(client, /<AssetPriceSwitch/);
-  assert.match(client, /<CardVatToggle included=\{groupValueVatMode === 'included'\}/);
+  const groupCard = readFileSync(new URL('../components/asset-register/RegisterGroupCard.tsx', import.meta.url), 'utf8');
+  assert.match(client, /vatIncluded=\{groupValueVatMode === 'included'\} onToggleVat=\{\(\) => handleAssetGroupValueVatToggle\(group.id\)\}/);
+  assert.match(groupCard, /<CardVatToggle included=\{vatIncluded\} onToggle=\{onToggleVat\}/);
   assert.match(client, /assetGroupValueVatModes\[group.id\] \?\? registerValueVatMode/);
   assert.match(client, /setAssetGroupValueVatModes\(\{\}\)/);
   const toggleStyles = readFileSync(new URL('../components/CardVatToggle.module.css', import.meta.url), 'utf8');

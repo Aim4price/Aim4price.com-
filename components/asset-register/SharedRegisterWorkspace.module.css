@@ -1,4 +1,5 @@
-.workspace { display:grid; min-width:0; gap:1rem; }
+.workspace { min-width:0; }
+.switcher { margin-bottom:1rem; }
 .workspace h1 { overflow-wrap:anywhere; }
 .actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
 .actions button { width:100%; min-width:0; min-height:3.5rem; }
@@ -6,11 +7,11 @@
 .toolbar { display:flex; align-items:stretch; flex-wrap:wrap; gap:.75rem; }
 .toolbar > label { flex:1 1 20rem; min-width:0; }
 .toolbar input { min-width:0; width:100%; }
-.update,.group { padding:1rem; border:1px solid var(--app-line,#d5e2dc); border-radius:1rem; background:var(--app-surface,#fff); overflow-wrap:anywhere; }
+.update { padding:1rem; border:1px solid var(--app-line,#d5e2dc); border-radius:1rem; background:var(--app-surface,#fff); overflow-wrap:anywhere; }
 .update p { margin:.4rem 0; white-space:pre-wrap; }
-.group summary { cursor:pointer; font-weight:800; }
-.group summary small { font-weight:600; margin-inline-start:.5rem; }
-.group[open] > div { margin-top:1rem; }
+.memberActions { display:grid; gap:.65rem; padding:0; margin:0; list-style:none; }
+.memberActions li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem; }
+.memberActions strong { min-width:0; overflow-wrap:anywhere; }
 .summary,.downloads { display:grid; gap:.65rem; }
 .summary { margin:0; padding:0; list-style:none; }
 .summary li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.5rem; overflow-wrap:anywhere; }

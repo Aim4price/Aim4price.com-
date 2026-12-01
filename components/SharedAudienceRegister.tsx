@@ -1,4 +1,5 @@
 'use client';
+import type {SharedRegisterGroups} from '../lib/shared-register-groups';
 import { parseLicenceStatus, licenceCanRenew } from '../lib/licence-share-readiness';
 import {useState} from 'react';
 import { savedDetail } from '../lib/asset-display-details';
@@ -18,8 +19,8 @@ export function SharedReportDownload({ids,audience,token}:{ids:string[];audience
   </div>;
 }
 /** Construct the specialist view exclusively from the rows approved for this audience. */
-export default function SharedAudienceRegister({report,ids,token,canDownload,photos,businessName,umbrellaName,messages,contact,actions,showFiles,guestReturnTo,backHref,readOnly}:{
-  businessName?:string; umbrellaName?:string; messages?:SharedRegisterMessage[];
+export default function SharedAudienceRegister({report,ids,token,canDownload,photos,businessName,umbrellaName,groups,messages,contact,actions,showFiles,guestReturnTo,backHref,readOnly}:{
+  groups?:SharedRegisterGroups; businessName?:string; umbrellaName?:string; messages?:SharedRegisterMessage[];
   report:AudienceReport; ids:string[]; token:string; canDownload:boolean; photos:string[][];
   contact?:string; actions:string[]; showFiles:boolean; guestReturnTo?:string; backHref?:string; readOnly?:boolean;
 }) {
@@ -50,7 +51,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
       facts:Object.entries(row).filter(([key,cell]) => key!=='Asset' && savedDetail(cell)),
     };
   });
-  return <SharedAssetCards workspaceMessages={messages} share={{assets,createdAt:report.date,senderName:businessName,umbrellaName}} audienceCards={audienceCards}
+  return <SharedAssetCards groups={groups} workspaceMessages={messages} share={{assets,createdAt:report.date,senderName:businessName,umbrellaName}} audienceCards={audienceCards}
     shareToken={token} guestReturnTo={guestReturnTo} backHref={backHref}
     roleAccess={{audience,actions,showFiles,contact,canDownload,readOnly}}
     reportDownload={canDownload && <SharedReportDownload {...{ids,audience,token}}/>}/>;

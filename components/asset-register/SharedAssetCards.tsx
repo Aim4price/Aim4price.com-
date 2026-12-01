@@ -2,6 +2,7 @@
 import { assetValueMethodLabel, assetDisplayFacts, assetDetailLine } from '../../lib/asset-display-details';
 import { creditAction,CreditNotice } from '../BusinessCreditControls';
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import type { SharedRegisterGroups } from '../../lib/shared-register-groups';
 import type { PublicAssetShare } from "../../lib/asset-share-links";
 import SharedRegisterWorkspace, {type WorkspaceAsset} from './SharedRegisterWorkspace';
 import type {SharedRegisterMessage} from '../../lib/shared-register-messages';
@@ -56,7 +57,7 @@ export default function SharedAssetCards({
   share: PublicAssetShare | null;
   request?: ReactNode;
   actions?: ReactNode;
-  groups?: Record<string,{key:string; name:string}>;
+  groups?: SharedRegisterGroups;
   workspaceMessages?: SharedRegisterMessage[];
   reportDownload?: ReactNode;
   enquiry?: ExternalLeadActionData;
@@ -177,6 +178,8 @@ export default function SharedAssetCards({
     const isOpen = opened === index;
     const showDetails = isOpen;
     const photoIndex = photoIndexes[index] ?? 0;
+    const shareControl = <SharedAssetExport disabled={Boolean(roleAccess && !roleAccess.canDownload && !guestReturnTo)}
+                    details={audienceCard?.facts.map(([label,value]) => `${label}: ${value}`).join('\n')} availabilityUrl={availabilityUrl(item.assetId, true)} creditTarget={creditToken?{token:creditToken,assetKey:item.assetId||String(index)}:undefined} signInReturnTo={guestReturnTo} title={item.title} photos={item.photoUrls} asset={item} attachments={enquiry && enquiry.permissions.reports && ['owner','active','read-only'].includes(enquiry.access) ? enquiry.reports.map(report => ({name:report.label, url:`/api/asset-share-links/${enquiry.token}/reports/${report.id}`})) : []}/>;
     const card = (
       <article
         key={item.assetId || index}
@@ -210,8 +213,7 @@ export default function SharedAssetCards({
                 <div
                   className={`${assetStyles.assetHeaderActions} ${sharedStyles.registerActions}`}
                 >
-                  <SharedAssetExport disabled={Boolean(roleAccess && !roleAccess.canDownload && !guestReturnTo)}
-                    details={audienceCard?.facts.map(([label,value]) => `${label}: ${value}`).join('\n')} availabilityUrl={availabilityUrl(item.assetId, true)} creditTarget={creditToken?{token:creditToken,assetKey:item.assetId||String(index)}:undefined} signInReturnTo={guestReturnTo} title={item.title} photos={item.photoUrls} asset={item} attachments={enquiry && enquiry.permissions.reports && ['owner','active','read-only'].includes(enquiry.access) ? enquiry.reports.map(report => ({name:report.label, url:`/api/asset-share-links/${enquiry.token}/reports/${report.id}`})) : []}/>
+                  {shareControl}
                   <button type="button"
                     className={`${assetStyles.expandButton} ${assetStyles.cardViewDetailsButton} ${leadStyles.leadQuickActionButton}`}
                     aria-expanded={showDetails} aria-controls={`${panelPrefix}-${index}`}
@@ -293,7 +295,9 @@ export default function SharedAssetCards({
     const serial = audienceCard?.facts.find(([key]) => key === 'Serial / VIN')?.[1] ?? item.serialNumber;
     return [{id:item.assetId || String(index),title:item.title,year:item.yearModel?.toString(),condition:item.condition,
       search:[item.brandName,item.modelName,serial].join(' '), value:item.valueExVat,card,
-      group:share.umbrellaName ? {key:shareToken || share.umbrellaName,name:share.umbrellaName} : groups?.[item.assetId || '']}];
+      shareControl:roleAccess && !roleAccess.canDownload && !guestReturnTo ? undefined : shareControl,
+      manage:() => void openManage(index),
+      group:initialAssetId ? undefined : share.umbrellaName ? {...groups?.[item.assetId || ''],key:shareToken || share.umbrellaName,name:share.umbrellaName} : groups?.[item.assetId || '']}];
   }) ?? [];
   return (
     <main
