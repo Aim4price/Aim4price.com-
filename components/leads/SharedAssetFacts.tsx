@@ -1,4 +1,5 @@
 'use client';
+import AssetPriceRow from '../asset-register/AssetPriceRow';
 import { savedDetail } from '../../lib/asset-display-details';
 import {useState,useEffect,useCallback, type ReactNode} from 'react';
 import {createPortal} from '../WebsitePortal';
@@ -9,7 +10,7 @@ import SharedAssetWorkDialog from './SharedAssetWorkDialog';
 import SharedAssetLocationDialog from './SharedAssetLocationDialog';
 import type {DealerAssetCorrectionRequest} from '../../lib/dealer-asset-corrections';
 import type {ExternalAssetShareItem} from '../../lib/asset-external-share';
-import {pricingVatAmount} from '../../lib/pricing-vat';
+import {formatAssetCardPrice} from '../../lib/pricing-vat';
 import AssetDetailIcon from '../asset-register/AssetDetailIcon';
 import cardLayout from '../asset-register/AssetCardDetails.module.css';
 import SharedMarketPrice from './SharedMarketPrice';
@@ -44,14 +45,20 @@ export default function SharedAssetFacts({propertySize,fieldRules,financeStatus,
   return permissions[key] ? <button key={key} type="button" className={`${classes} ${status?styles.assetStatusRowButton:styles.assetDetailRowButton}`} aria-label={`Edit ${label.toLowerCase()} for ${assetTitle}`} onClick={()=>setField(key)}>{contents}</button> : <div key={key} className={classes}>{contents}</div>;
  }
  const serialLabel = fieldRules?.serialLabel === 'Serial / reference' ? 'Serial' : fieldRules?.serialLabel || 'Serial';
- const price=<><span className={cardLayout.detailLabel}><AssetDetailIcon kind="replacement"/>{fieldRules?.replacementLabel || 'Replacement price'}</span><strong>{replacementPrice==null?'Not saved':new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:0}).format(pricingVatAmount(replacementPrice,vatIncluded)).replace(/[,\s]/g,' ')}</strong><small>{vatIncluded?'Incl. VAT':'Excl. VAT'}</small></>;
+ const price=replacementPrice==null?'Not saved':formatAssetCardPrice(replacementPrice, vatIncluded);
  return <>
   {readError&&<p role="alert">{readError}</p>}
   <div className={`${styles.assetDetailsGrid} ${cardLayout.statusFacts}`} data-shared-asset-facts>
    <div className={styles.assetPrimaryDetails}>{fieldRules?.serial !== false && row('serial',serialLabel,serial||'Not saved')}{fieldRules?.year !== false && row('year',fieldRules?.yearLabel || 'Year',year||'Not saved')}{fieldRules?.area && savedDetail(propertySize) && <div className={styles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind="size"/>{fieldRules.areaLabel}</span><strong>{propertySize}</strong></div>}{fieldRules?.usage !== false && row('usage','Usage',usage||'Not saved')}{fieldRules?.condition !== false && row('condition','Condition',condition||'Not saved')}</div>
    <div className={styles.assetStatusDetails}>{row('finance',financeStatus === 'paid' ? 'Paid off' : 'Financed',statuses.finance,true)}{row('insurance','Insured',statuses.insurance,true)}{fieldRules?.licensed !== false && row('license','Licensed',statuses.license,true)}{row('location','Mapped',statuses.location,true)}</div>
   </div>
-  {fieldRules?.replacement !== false && (permissions.replacement || replacementPrice != null) && (permissions.replacement?<button type="button" className={`${styles.assetReplacementPriceBubble} ${styles.assetReplacementPriceButton}`} aria-label={`Edit replacement price for ${assetTitle}`} onClick={()=>setField('replacement')}>{price}</button>:<div className={styles.assetReplacementPriceBubble}>{price}</div>)}
+  {fieldRules?.replacement !== false && (permissions.replacement || replacementPrice != null) && (
+    <AssetPriceRow icon="replacement" label={fieldRules?.replacementLabel || 'Replacement price'}
+      onClick={permissions.replacement ? ()=>setField('replacement') : undefined}
+      aria-label={`Edit replacement price for ${assetTitle}`}>
+      <strong>{price}</strong><small>{vatIncluded?'Incl. VAT':'Excl. VAT'}</small>
+    </AssetPriceRow>
+  )}
   {fieldRules?.market !== false && (marketAssessment || permissions.market) && <SharedMarketPrice assessment={marketAssessment} assetTitle={assetTitle} vatIncluded={vatIncluded} editEndpoint={permissions.market ? `${endpoint}/market-price` : undefined} onSaved={saved}/>}
   {documentTarget && <button type="button" className={styles.assetDetailRowButton} onClick={()=>setUploading(true)}>Add document</button>}
   {uploading && documentTarget && createPortal(<DocumentUpload assetId={documentTarget.assetId} assetTitle={`${documentTarget.client} · ${assetTitle}`} endpoint={endpoint+'/documents'} onClose={()=>setUploading(false)} onUploaded={(_,result)=>{if(result.complete){setUploading(false);saved();}}}/>,document.body)}

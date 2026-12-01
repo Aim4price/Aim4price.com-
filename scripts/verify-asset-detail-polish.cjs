@@ -4,6 +4,12 @@ const ts=require('typescript'),postcss=require('postcss'),puppeteer=require('pup
 const root=path.resolve(__dirname,'..'),modules={},sheets=[];
 let cssIndex=0;
 const stubs={'components/AppHeader':'module.exports=()=>null;'};
+// The layout fixture exercises the real share rows and summary dialog. Editor
+// bodies and uploads belong to their respective workflow tests.
+for (const file of ['SharedAssetValueDialog','SharedAssetWorkDialog','SharedAssetLocationDialog','SharedMarketPriceEditor']) {
+ stubs['components/leads/'+file]='module.exports=()=>null;';
+}
+stubs['app/documents/documents-client']='module.exports={};';
 function cssModule(file){
  const prefix='c'+cssIndex+++'_',map={},sheet=postcss.parse(fs.readFileSync(path.join(root,file),'utf8'));
  sheet.walkRules(rule=>{
@@ -38,6 +44,7 @@ function add(file){
 
 
 add('components/asset-register/AssetMarketDetail');
+add('components/leads/SharedAssetFacts');
 add('components/asset-register/AssetDetailIcon');
 add('app/asset-register/page.module.css');
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
@@ -54,7 +61,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  const font=fs.readFileSync(path.join(root,'public/fonts/montserrat-latin.woff')).toString('base64');
  await page.setContent('<style>@font-face{font-family:Montserrat;src:url(data:font/woff;base64,'+font+') format("woff");font-weight:100 900}*{box-sizing:border-box}body{margin:0;font-family:Montserrat,Arial,sans-serif}'+sheets.join('\n')+'</style><div id="app"></div>');
  await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});
- await page.addScriptTag({content:runtime+`const h=React.createElement,s=require('app/asset-register/page.module.css'),c=require('components/asset-register/AssetCardDetails.module.css'),Icon=require('components/asset-register/AssetDetailIcon').default,Market=require('components/asset-register/AssetMarketDetail').default;window.opens=0;const root=ReactDOM.createRoot(document.getElementById('app'));window.render=(canvas,saved)=>{document.documentElement.toggleAttribute('data-test-canvas',canvas);root.render(h('div',canvas?{'data-website-canvas':true,style:{width:1440}}:{},h('div',{className:s.assetDetailsPanel+' '+s.registerCardFacts,style:{width:canvas?750:'100%',maxWidth:750,margin:'auto',padding:16}},h('div',{className:s.assetDetailsGrid},h('div',{className:s.assetPrimaryDetails},[['serial','Serial / VIN','SKB 19'],['registration','Registration','CAW 35092'],['year','Year','2023'],['usage','Usage','162 602 km'],['condition','Condition','Requires attention']].map(([kind,label,value])=>h('button',{className:s.assetDetailRow+' '+s.assetDetailRowButton,key:kind},h('span',{className:c.detailLabel},h(Icon,{kind}),label),h('strong',null,value)))),h('div',{className:s.assetStatusDetails},[['Financed','No'],['Insured','Unknown'],['Licensed','Yes'],['Mapped','NotApplicable']].map(([label,status])=>h('button',{className:s.assetStatusRow+' '+s.assetStatusRowButton,key:label},h('span',null,label),h('strong',{className:s.assetStatusMark+' '+s['statusMark'+status]},status==='Yes'?'✓':status==='No'?'×':status==='Unknown'?'?':'N/A'))))),h('div',{className:c.priceRow},h('span',{className:c.priceLabel},h(Icon,{kind:'replacement'}),'Replacement price'),h('span',{className:c.priceValue},h('strong',null,'R 12 345 678'),h('small',null,'Excl. VAT'))),h(Market,{saved:saved?{priceExVat:300000}:undefined,stale:saved,included:false,loading:false,error:false,canCalculate:true,onCalculate:()=>window.opens++}))));};window.render(false,false);`});
+ await page.addScriptTag({content:runtime+`const h=React.createElement,s=require('app/asset-register/page.module.css'),c=require('components/asset-register/AssetCardDetails.module.css'),Icon=require('components/asset-register/AssetDetailIcon').default,Market=require('components/asset-register/AssetMarketDetail').default;window.opens=0;const root=ReactDOM.createRoot(document.getElementById('app'));window.render=(canvas,saved)=>{document.documentElement.toggleAttribute('data-test-canvas',canvas);root.render(h('div',canvas?{'data-website-canvas':true,style:{width:1440}}:{},h('div',{className:s.assetDetailsPanel,style:{width:canvas?750:'100%',maxWidth:750,margin:'auto',padding:16}},h('div',{className:s.assetDetailsGrid},h('div',{className:s.assetPrimaryDetails},[['serial','Serial / VIN','SKB 19'],['registration','Registration','CAW 35092'],['year','Year','2023'],['usage','Usage','162 602 km'],['condition','Condition','Requires attention']].map(([kind,label,value])=>h('button',{className:s.assetDetailRow+' '+s.assetDetailRowButton,key:kind},h('span',{className:c.detailLabel},h(Icon,{kind}),label),h('strong',null,value)))),h('div',{className:s.assetStatusDetails},[['Financed','No'],['Insured','Unknown'],['Licensed','Yes'],['Mapped','NotApplicable']].map(([label,status])=>h('button',{className:s.assetStatusRow+' '+s.assetStatusRowButton,key:label},h('span',null,label),h('strong',{className:s.assetStatusMark+' '+s['statusMark'+status]},status==='Yes'?'✓':status==='No'?'×':status==='Unknown'?'?':'N/A'))))),h('div',{className:c.priceRow},h('span',{className:c.priceLabel},h(Icon,{kind:'replacement'}),'Replacement price'),h('span',{className:c.priceValue},h('strong',null,'R 12 345 678'),h('small',null,'Excl. VAT'))),h(Market,{saved:saved?{priceExVat:300000}:undefined,stale:saved,included:false,loading:false,error:false,canCalculate:true,onCalculate:()=>window.opens++}))));};window.render(false,false);`});
  await page.waitForSelector('[aria-label="Realistic Market Value"]');
  for(const width of [1440,900,390,320]){
   await page.setViewport({width,height:1000});
@@ -69,7 +76,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  for(const width of [750,570,540,530,480,390,320,260]) {
   for(const zoom of [1,1.06,1.25]) {
    const issues=await page.evaluate(({width,zoom})=>{
-    const panel=document.querySelector('[class*="registerCardFacts"]');
+    const panel=document.querySelector('[class*="assetDetailsPanel"]');
     panel.style.width=width+'px';
     panel.style.zoom=zoom;
     const issues=[];
@@ -104,6 +111,52 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.evaluate(()=>window.render(true,true));await page.waitForSelector('[role=status]');
  assert(await page.$eval('[role=status]',e=>e.textContent==='Update needed'));
  await page.setViewport({width:1440,height:1000});await page.screenshot({path:'/tmp/asset-polish-canvas.png'});
- console.log('PASS: native and canvas layouts, 24 panel width/zoom combinations, identifier visibility, calculation action and stale value status.');
+ await page.evaluate(() => {
+  const {default: SharedFacts, factStatusMark} = require('components/leads/SharedAssetFacts');
+  const assessment = {priceExVat:369000, assessedAt:'2026-11-30', needsReview:false};
+  window.fetch = async () => ({ok:true, json:async () => ({asset:{
+   serialNumber:'SKB 19', yearModel:2022, usage:'1 400 hours', condition:'Good',
+   replacementPriceExVat:477000, marketAssessment:assessment, financeStatus:'no', insuranceStatus:'yes', licenseStatus:'yes', mapped:true
+  }})});
+  window.renderShared = (endpoint, editable, showPricing = true) => {
+   root.render(h('div',{'data-test-endpoint':endpoint,className:s.assetDetailsPanel,style:{width:'100%',padding:16}},h(SharedFacts,{
+    key:endpoint, assetTitle:'Tractor', sourceId:'test', endpoint, serial:endpoint.includes('asset-leads')?'Loading':'SKB 19',
+    year:2022, usage:'1 400 hours', condition:'Good', replacementPrice:showPricing?477000:null,
+    marketAssessment:showPricing?assessment:undefined, permissions:{replacement:editable,market:editable},
+    statuses:{finance:factStatusMark('no'),insurance:factStatusMark('yes'),license:factStatusMark('yes'),location:factStatusMark('yes')}
+   })));
+  };
+ });
+ for (const [endpoint, editable] of [['/api/asset-share-links/test',false],['/api/asset-leads/test',true]]) {
+  await page.evaluate((endpoint, editable) => window.renderShared(endpoint,editable),endpoint,editable);
+  await page.waitForFunction(endpoint => document.querySelector('[data-test-endpoint]')?.dataset.testEndpoint === endpoint &&
+   document.querySelector('[data-shared-asset-facts]')?.textContent.includes('SKB 19'),{},endpoint);
+  for (const width of [750,570,540,390,320]) {
+   await page.setViewport({width,height:950});
+   const result = await page.evaluate(() => {
+    const facts = document.querySelector('[data-shared-asset-facts]');
+    const rows = [...facts.parentNode.querySelectorAll('[class*="priceRow"]')];
+    const problems = [];
+    for (const row of rows) {
+     const [label,value] = row.children;
+     const [amount,vat] = value.children;
+     const a = label.getBoundingClientRect(), b = amount.getBoundingClientRect(), v = vat.getBoundingClientRect();
+     if (getComputedStyle(row).display !== 'grid' || (a.right>b.left+1 && a.bottom>b.top+1) || b.bottom>v.top+1) problems.push(row.textContent);
+    }
+    for (const cell of facts.parentNode.querySelectorAll('strong,button,[class*="priceLabel"],[class*="assetStatusRow"]')) {
+     if (cell.scrollWidth>cell.clientWidth+2) problems.push(cell.textContent);
+    }
+    return {problems,values:rows.map(row=>row.lastElementChild.firstElementChild.textContent.replace(/\s/g,' ')),editable:rows[0].tagName==='BUTTON'};
+   });
+   assert.deepEqual(result,{problems:[],values:['R 477 000','R 369 000'],editable},'shared rows at '+width+' on '+endpoint);
+  }
+  await page.click('[aria-label="View saved realistic market value for Tractor"]');
+  await page.waitForSelector('[role="dialog"]');
+  assert.equal(await page.$eval('[role="dialog"]', dialog=>dialog.textContent.includes('Update market value')),editable);
+  await page.click('[aria-label="Close market value"]');
+ }
+ await page.evaluate(()=>window.renderShared('/api/asset-share-links/empty',false,false));
+ await page.waitForFunction(()=>!document.querySelector('[class*="priceRow"]'));
+ console.log('PASS: native and canvas layouts, 24 panel width/zoom combinations, identifier visibility, calculation action, stale value status, and signed-in and external share pricing, layout and permissions.');
  } finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,9 +1,10 @@
 'use client';
+import AssetPriceRow from '../asset-register/AssetPriceRow';
 import {useState} from 'react';
 import {createPortal} from '../WebsitePortal';
 import SharedMarketPriceEditor from './SharedMarketPriceEditor';
 import LeadActionDialog from './LeadActionDialog';
-import {pricingVatAmount} from '../../lib/pricing-vat';
+import {formatAssetCardPrice} from '../../lib/pricing-vat';
 import type {SharedMarketAssessment} from '../../lib/shared-market-assessment';
 import styles from '../asset-register/AssetCardDetails.module.css';
 import summaryStyles from './SharedMarketPrice.module.css';
@@ -12,14 +13,16 @@ export default function SharedMarketPrice({assessment, assetTitle, vatIncluded, 
   const [open,setOpen]=useState(false),[editing,setEditing]=useState(false);
   const [saved,setSaved]=useState<SharedMarketAssessment>();
   assessment=saved||assessment;
-  const amount=assessment ? new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:0}).format(pricingVatAmount(assessment.priceExVat,vatIncluded)) : 'Not assessed';
+  const amount=assessment ? formatAssetCardPrice(assessment.priceExVat, vatIncluded) : 'Not assessed';
   const date=assessment ? new Intl.DateTimeFormat('en-ZA',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(assessment.assessedAt)) : '';
   return <>
-    <div data-needs-review={assessment?.needsReview} className={`${summaryStyles.market} ${styles.marketDetail} ${assessment?.needsReview?styles.marketNeedsUpdate:''}`}>
-      <button type="button" className={styles.marketOpen} onClick={()=>setOpen(true)} aria-label={`View saved realistic market value for ${assetTitle}`}>
-        <span className={styles.marketHeading}><span className={styles.marketTitle}><strong>Realistic Market Value</strong></span></span>
-        <span className={styles.marketAmount}><strong>{amount}</strong><small>{vatIncluded?'Incl. VAT':'Excl. VAT'}</small>{assessment?.needsReview&&<small className={styles.reviewNeeded}>Owner review needed</small>}</span>
-      </button>
+    <div className={`${styles.marketDetail} ${assessment?.needsReview?styles.marketNeedsUpdate:''}`}>
+      <AssetPriceRow label="Realistic Market Value" icon={assessment?.needsReview ? 'alert' : 'market'}
+        onClick={()=>setOpen(true)} aria-haspopup="dialog" aria-label={`View saved realistic market value for ${assetTitle}`}>
+        <strong>{amount}</strong>
+        <small>{vatIncluded?'Incl. VAT':'Excl. VAT'}</small>
+        {assessment?.needsReview && <small className={styles.reviewNeeded}>Owner review needed</small>}
+      </AssetPriceRow>
     </div>
     {open&&createPortal(<LeadActionDialog title="Realistic Market Value" assetTitle={assetTitle} onClose={()=>setOpen(false)} closeLabel="Close market value">
       <div className={summaryStyles.summary}>

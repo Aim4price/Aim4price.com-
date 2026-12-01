@@ -14,6 +14,10 @@ on:
       - 'app/api/asset-register/saleability/**'
       - 'components/asset-register/AssetPriceSwitch*'
       - 'components/asset-register/AssetMarketDetail.tsx'
+      - 'components/asset-register/AssetPriceRow.tsx'
+      - 'components/leads/SharedAssetFacts.tsx'
+      - 'components/leads/SharedMarketPrice.tsx'
+      - 'scripts/verify-asset-detail-polish.cjs'
       - 'components/asset-register/AssetDetailIcon.tsx'
       - 'components/asset-register/AssetCardDetails.module.css'
       - 'components/SaleabilityModal.tsx'
@@ -41,5 +45,6 @@ jobs:
       - run: node --test tests/asset-saleability.test.cjs tests/saleability-v2.test.cjs
       - run: node --experimental-strip-types --test tests/saleability.test.mjs tests/saleability-ui.test.mjs tests/pricing-vat.test.mjs tests/asset-register-card-ui.test.mjs tests/pricing-modal-return.test.mjs
       - run: node scripts/verify-market-estimates.cjs
+      - run: node scripts/verify-asset-detail-polish.cjs
       - run: node --test tests/valuation-pdf-market-option.test.cjs
       - run: node scripts/verify-valuation-pdf-options.cjs

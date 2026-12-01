@@ -5,10 +5,4 @@
 .amount span { color:var(--app-muted,#5c7184); font-size:.85rem; }
 .review { padding:1rem; border-radius:.8rem; color:var(--app-danger,#991b1b); background:var(--app-danger-soft,#fff1f2); border:1px solid var(--app-danger-line,#efb8bd); }
 
-:global(html[data-app-theme='dark']) .market.market { background:var(--app-info-soft); border-color:var(--app-info-line); color:var(--app-info); }
-:global(html[data-app-theme='dark']) .market strong,
-:global(html[data-app-theme='dark']) .market small { color:inherit; }
-:global(html[data-app-theme='dark']) .market button:hover { background:var(--app-surface-soft); }
-:global(html[data-app-theme='dark']) .market[data-needs-review='true'] { background:var(--app-danger-soft); border-color:var(--app-danger-line); color:var(--app-danger); }
-
 .editButton { justify-self: start; padding: .85rem 1.2rem; border: 1px solid var(--app-line,#c5d9cc); border-radius: .8rem; background: var(--app-surface-soft,#edf6f1); color: var(--app-text,#15392f); font: inherit; font-weight: 750; cursor: pointer; }

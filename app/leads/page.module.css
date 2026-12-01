@@ -5770,35 +5770,6 @@
   left: 0.7rem;
   right: auto;
 }
-.dealerDesktopLeads:not(.dealerAppLeads) .leadAssetBody [class*='assetDetailsGrid'] {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)) !important;
-}
-.dealerDesktopLeads:not(.dealerAppLeads) .leadAssetBody [class*='assetDetailRow'] {
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-  min-height: 3.08rem;
-  height: auto;
-}
-.dealerDesktopLeads:not(.dealerAppLeads) .leadAssetBody [class*='assetDetailRow'] > :is(span, strong) {
-  display: flex;
-  align-items: center;
-  padding-block: 0.6rem;
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.4;
-}
-.dealerDesktopLeads:not(.dealerAppLeads) .leadAssetBody [class*='assetDetailRow'] > strong {
-  justify-content: center;
-  text-align: center;
-}
-.dealerDesktopLeads:not(.dealerAppLeads) .leadAssetBody [class*='assetRegistrationRow'] > strong {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
 .dealerDesktopLeads:not(.dealerAppLeads) .leadAssetIdentifier {
   min-width: 0;
   overflow-wrap: anywhere;

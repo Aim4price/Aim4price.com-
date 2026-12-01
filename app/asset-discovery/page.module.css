@@ -1850,58 +1850,6 @@
   gap: 10px;
 }
 
-.compactAppSurface .discoveryDetailsGrid {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 8px !important;
-}
-
-.compactAppSurface .discoveryDetailGroup {
-  min-width: 0;
-  display: grid !important;
-  align-content: start;
-  overflow: hidden;
-  border: 1px solid var(--app-line, rgba(18, 53, 45, 0.11));
-  border-radius: 16px;
-  background: var(--app-surface, #ffffff);
-}
-
-.compactAppSurface .discoveryDetailRow {
-  min-width: 0;
-  min-height: 58px;
-  display: grid !important;
-  align-content: center;
-  gap: 4px;
-  padding: 9px 10px !important;
-  border: 0 !important;
-  border-bottom: 1px solid var(--app-line, rgba(18, 53, 45, 0.08)) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-}
-
-.compactAppSurface .discoveryDetailRow:last-child {
-  border-bottom: 0 !important;
-}
-
-.compactAppSurface .discoveryDetailRow span {
-  margin: 0 !important;
-  color: var(--app-muted, rgba(18, 53, 45, 0.55)) !important;
-  font-size: 0.61rem !important;
-  font-weight: 900 !important;
-  letter-spacing: 0.05em;
-  line-height: 1.2;
-  text-transform: uppercase;
-}
-
-.compactAppSurface .discoveryDetailRow strong {
-  min-width: 0;
-  color: var(--app-text, #12352d) !important;
-  font-size: 0.78rem !important;
-  font-weight: 800 !important;
-  line-height: 1.32;
-  overflow-wrap: anywhere;
-}
-
 .compactAppSurface .discoveryAccessNote {
   gap: 4px;
   padding: 12px 13px;
@@ -2040,12 +1988,6 @@
   :global(:where(html:not(:has([data-website-canvas])))) .discoveryCardMuted {
     opacity: 0.22;
     filter: blur(1.4px);
-  }
-}
-
-@media (max-width: 420px) {
-  :global(:where(html:not(:has([data-website-canvas])))) .compactAppSurface .discoveryDetailsGrid {
-    grid-template-columns: 1fr !important;
   }
 }
 
@@ -2807,8 +2749,6 @@
   font-size: 0.61rem;
 }
 
-.discoveryLeadAssetCard .discoveryDetailRow > span,
-.discoveryLeadAssetCard .discoveryDetailRow > strong,
 .discoveryLeadAssetCard .discoveryInlineContact span,
 .discoveryLeadAssetCard .discoveryInlineContact strong {
   min-width: 0;
@@ -2816,18 +2756,6 @@
   overflow-wrap: normal;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.discoveryLeadAssetCard .discoveryDetailRow {
-  height: 3.08rem !important;
-  min-height: 3.08rem !important;
-  grid-template-columns: minmax(5.6rem, 0.75fr) minmax(0, 1.25fr) !important;
-}
-
-.discoveryLeadAssetCard .discoveryDetailRow > span,
-.discoveryLeadAssetCard .discoveryDetailRow > strong {
-  min-height: 0 !important;
-  border-bottom: 0 !important;
 }
 
 .recentAdvertMeta {
@@ -3009,7 +2937,6 @@
 .compactAppSurface.compactAppSurface .discoveryFilterRow,
 .compactAppSurface.compactAppSurface .assetCardHeader,
 .compactAppSurface.compactAppSurface .compactExpandedTop,
-.compactAppSurface.compactAppSurface .discoveryDetailsGrid,
 .compactAppSurface.compactAppSurface .discoveryInlineContact,
 .compactAppSurface.compactAppSurface .recentAdvertContactActions,
 .discoveryAppOverlay .contactGrid,
@@ -3043,21 +2970,6 @@
   overflow: visible;
   text-overflow: clip;
 }
-.compactAppSurface.compactAppSurface .discoveryDetailGroup {
-  grid-column: 1 !important;
-  gap: 0 !important;
-  width: 100%;
-}
-.compactAppSurface.compactAppSurface .discoveryDetailRow {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  height: auto !important;
-  min-height: 0 !important;
-  gap: .55rem !important;
-  padding: 1rem !important;
-}
-.compactAppSurface.compactAppSurface .discoveryDetailRow > span,
-.compactAppSurface.compactAppSurface .discoveryDetailRow > strong,
 .compactAppSurface.compactAppSurface .discoveryInlineContact span,
 .compactAppSurface.compactAppSurface .discoveryInlineContact strong {
   grid-column: 1 !important;
@@ -3070,14 +2982,6 @@
   text-overflow: clip !important;
   padding: 0 !important;
   background: transparent !important;
-}
-.compactAppSurface.compactAppSurface .discoveryDetailRow > span {
-  font-size: .72rem !important;
-  line-height: 1.4;
-}
-.compactAppSurface.compactAppSurface .discoveryDetailRow > strong {
-  font-size: .95rem !important;
-  line-height: 1.5;
 }
 .compactAppSurface .discoveryAccessNote {
   gap: .6rem;
@@ -3174,26 +3078,6 @@
 }
 .discoveryLeadAssetCard .discoveryLeadAssetBody { gap: 1.25rem; }
 .discoveryLeadAssetCard .discoveryDetailsPanel { padding: 1rem; }
-.discoveryLeadAssetCard .discoveryDetailGroup { gap: .7rem; }
-.discoveryLeadAssetCard .discoveryDetailRow {
-  height: auto !important;
-  min-height: 3.2rem !important;
-}
-.discoveryLeadAssetCard .discoveryDetailRow > span,
-.discoveryLeadAssetCard .discoveryDetailRow > strong {
-  white-space: normal;
-  overflow: visible;
-  overflow-wrap: anywhere;
-  text-overflow: clip;
-  line-height: 1.5;
-  padding: .8rem 1rem;
-}
-.discoveryLeadAssetCard .discoveryDetailRow > span {
-  font-weight: 600;
-  color: var(--app-info, #607583);
-  font-size: .75rem;
-}
-.discoveryLeadAssetCard .discoveryDetailRow > strong { font-weight: 600; }
 .discoveryLeadAssetCard .discoveryAccessNote { margin-top: .8rem; padding: 1rem; line-height: 1.6; }
 .recentAdvertByline { line-height: 1.6; font-weight: 500; }
 .recentAdvertByline strong { font-weight: 600; }
@@ -3233,29 +3117,6 @@
 .discoveryLeadAssetCard .discoveryPreviewLocked > .discoveryLockedMedia strong { font-size: 1rem; }
 .discoveryLeadAssetCard .discoveryPreviewLocked > .discoveryLockedMedia span { font-size: .85rem; line-height: 1.5; }
 .discoveryLeadAssetCard .discoveryDetailsPanel { border: 0; box-shadow: none; background: transparent; padding: 0; }
-.discoveryLeadAssetCard .discoveryDetailsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 1.4rem; }
-.discoveryLeadAssetCard .discoveryDetailGroup { gap: 0; }
-.discoveryLeadAssetCard .discoveryDetailRow {
-  display: flex !important;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: .3rem;
-  padding: .75rem 0;
-  border: 0 !important;
-  border-bottom: 1px solid var(--app-line, #dce8e0) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  min-height: 4.1rem !important;
-}
-.discoveryLeadAssetCard .discoveryDetailRow > span,
-.discoveryLeadAssetCard .discoveryDetailRow > strong {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  width: auto;
-}
-.discoveryLeadAssetCard .discoveryDetailRow > span { font-size: .72rem; letter-spacing: .04em; }
-.discoveryLeadAssetCard .discoveryDetailRow > strong { font-size: 1rem; font-weight: 700; line-height: 1.35; }
 .discoveryLeadAssetCard .discoveryAccessNote { margin-top: 1rem; padding: 1rem 1.15rem; }
 .discoveryLeadAssetCard .discoveryAccessNote strong { font-size: 1rem; }
 .discoveryLeadAssetCard .discoveryAccessNote span { font-size: .85rem; font-weight: 500; }
@@ -3347,10 +3208,6 @@
 .appDetailsOverlay.compactAppSurface .compactExpandedTop { padding:0 0 14px !important; margin:0 0 14px !important; gap:12px !important; }
 .appDetailsOverlay .compactExpandedTop p { font-size:.85rem; line-height:1.5; margin:4px 0 0; }
 .appDetailsOverlay .discoveryLeadAssetBody { display:flex !important; flex-direction:column; gap:14px !important; }
-.appDetailsOverlay.compactAppSurface .discoveryDetailsGrid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
-.appDetailsOverlay.compactAppSurface .discoveryDetailGroup { grid-column:auto !important; }
-.appDetailsOverlay.compactAppSurface .discoveryDetailRow { padding:10px !important; gap:4px !important; }
-.appDetailsOverlay.compactAppSurface .discoveryDetailRow > strong { font-size:.85rem !important; line-height:1.4; }
 .appDetailsOverlay .discoveryAccessNote { padding:12px !important; margin:0 !important; font-size:.85rem; }
 .appDetailsOverlay .discoveryInlineContact { gap:8px !important; }
 .appDetailsOverlay .discoveryInlineContact > div { padding:12px !important; border-radius:12px; }
@@ -3395,22 +3252,6 @@
 .appDetailsOverlay.compactAppSurface .compactExpandedTop p { font-size: 13px; line-height: 1.5; font-weight: 400; }
 .appDetailsOverlay.compactAppSurface .compactExpandedTop > button { min-height: 44px !important; padding: 10px 12px !important; font-size: 14px; box-shadow: none; }
 .appDetailsOverlay.compactAppSurface .discoveryMediaColumn { width: 100% !important; max-width: none !important; justify-self: stretch; }
-.appDetailsOverlay.compactAppSurface .discoveryDetailsGrid {
-  display: block !important;
-  border: 1px solid var(--app-line, #d9e6df);
-  border-radius: 14px;
-  overflow: hidden;
-}
-.appDetailsOverlay.compactAppSurface .discoveryDetailGroup { display: contents !important; }
-.appDetailsOverlay.compactAppSurface .discoveryDetailRow {
-  display: grid !important;
-  grid-template-columns: minmax(78px, .7fr) minmax(0, 1.4fr) !important;
-  align-items: baseline;
-  padding: 11px 12px !important;
-  gap: 12px !important;
-}
-.appDetailsOverlay.compactAppSurface .discoveryDetailRow > span { grid-column: 1 !important; font-size: 12px !important; font-weight: 500; text-transform: none; letter-spacing: 0; }
-.appDetailsOverlay.compactAppSurface .discoveryDetailRow > strong { grid-column: 2 !important; font-size: 14px !important; font-weight: 650; line-height: 1.45; overflow-wrap: break-word !important; }
 .appDetailsOverlay.compactAppSurface .discoveryAccessNote { margin-top: 16px !important; padding: 14px !important; gap: 8px; border-radius: 14px; }
 .appDetailsOverlay.compactAppSurface .discoveryAccessNote strong { font-size: 15px; line-height: 1.4; font-weight: 650; }
 .appDetailsOverlay.compactAppSurface .discoveryAccessNote span { font-size: 14px; line-height: 1.6; font-weight: 400; }
@@ -3451,4 +3292,18 @@
 .recentAdvertListingButton:focus-visible {
   outline: 3px solid var(--app-accent, #43836a);
   outline-offset: 3px;
+}
+
+/* Discovery has two groups of facts, both using the standard expanded asset rows. */
+.discoveryDetailsPanel .discoveryDetailsGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: .8rem;
+}
+.discoveryDetailsGrid .discoveryDetailGroup { min-width: 0; gap: .65rem; }
+.discoveryDetailsPanel .discoveryDetailRow { min-width: 0; }
+
+@media (max-width: 420px) {
+  :global(:where(html:not(:has([data-website-canvas])))) .compactAppSurface .discoveryDetailsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

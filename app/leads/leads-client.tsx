@@ -1,4 +1,6 @@
 'use client';
+import { formatAssetCardPrice } from '../../lib/pricing-vat';
+import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
 import registerActions from '../../components/asset-register/RegisterActionButton.module.css';
 import { registerAssetFacts, assetDetailLine, savedPropertySize, savedDetail } from '../../lib/asset-display-details';
 import { PageHelpHeading } from '../../components/PageHelp';
@@ -3325,6 +3327,10 @@ export default function LeadsClient({
                 {rules.serial && savedDetail(serialNumber) && <div className={assetStyles.assetDetailRow}>
                   <span className={cardLayout.detailLabel}><AssetDetailIcon kind="serial"/>{rules.serialLabel}</span><strong>{serialNumber}</strong>
                 </div>}
+                {licenseStatus === 'yes' && registrationNumber && <div className={assetStyles.assetDetailRow}>
+                  <span className={cardLayout.detailLabel}><AssetDetailIcon kind="registration"/>Registration</span>
+                  <strong>{registrationNumber}</strong>
+                </div>}
                 {facts.map(fact => <div key={fact.key} className={assetStyles.assetDetailRow}>
                   <span className={cardLayout.detailLabel}><AssetDetailIcon kind={fact.key}/>{fact.label}</span><strong>{fact.value}</strong>
                 </div>)}
@@ -3343,19 +3349,13 @@ export default function LeadsClient({
                   <span className={cardLayout.detailLabel}><AssetDetailIcon kind="license"/>Licensed</span>
                   {renderLeadAssetStatusMark(licenseStatus)}
                 </div>
-                {licenseStatus === 'yes' && registrationNumber ? (
-                  <div className={`${assetStyles.assetStatusRow} ${assetStyles.assetRegistrationRow}`}>
-                    <strong>{registrationNumber}</strong>
-                  </div>
-                ) : null}
               </div>
             </div>
 
-            <div className={assetStyles.assetReplacementPriceBubble}>
-              <span className={cardLayout.detailLabel}><AssetDetailIcon kind="replacement"/>Replacement Price</span>
-              <strong>{replacementPrice === null ? 'Not set' : formatCurrency(replacementPrice)}</strong>
+            {rules.replacement && <AssetPriceRow icon="replacement" label={rules.replacementLabel}>
+              <strong>{replacementPrice === null ? 'Not set' : formatAssetCardPrice(replacementPrice, false)}</strong>
               <small>Excl. VAT</small>
-            </div>
+            </AssetPriceRow>}
 
             {documents.length ? (
               <div className={styles.fullRegisterAssetDocuments}>
