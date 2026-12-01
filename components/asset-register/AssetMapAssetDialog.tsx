@@ -45,7 +45,7 @@ export default function AssetMapAssetDialog({ assets, onSelect, onClose }: Props
       </div>
       <div className={styles.list} data-asset-choice-list="true" aria-label="Saved assets">
         {visible.map(asset => <button key={asset.id} type="button" className={styles.asset} data-asset-choice-row="true" onClick={() => onSelect(asset.id)}>
-          <span className={styles.copy} data-asset-choice-copy="true"><strong>{asset.title}</strong><small data-asset-choice-meta="true">{asset.subtitle}</small><AssetPickerDetail>{asset.register}</AssetPickerDetail><AssetSerialNumber value={asset.serial} /><small className={asset.mapped ? styles.mapped : styles.unmapped}>{asset.mapped ? 'Already mapped' : 'No location saved'}</small></span>
+          <span className={styles.copy} data-asset-choice-copy="true"><strong>{asset.title}</strong>{asset.subtitle && <small data-asset-choice-meta="true">{asset.subtitle}</small>}<AssetPickerDetail>{asset.register}</AssetPickerDetail><AssetSerialNumber value={asset.serial} /><small className={asset.mapped ? styles.mapped : styles.unmapped}>{asset.mapped ? 'Already mapped' : 'No location saved'}</small></span>
           <AssetChooseIcon />
         </button>)}
         {!visible.length && <div className={styles.empty}><strong>{assets.length ? 'No matching assets' : 'No saved assets yet'}</strong><p>{assets.length ? 'Try another name, register or serial number.' : 'Add an asset to your register before placing it on the map.'}</p>{query && <button type="button" className={frame.clear} onClick={() => setSearch('')}>Clear search</button>}</div>}

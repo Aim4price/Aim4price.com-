@@ -1,5 +1,5 @@
 "use client";
-import { assetDetailLine, type AssetDisplayFact } from '../../lib/asset-display-details';
+import { assetDetailLine, assetDisplayFacts, type AssetDisplayFact } from '../../lib/asset-display-details';
 import { PageHelpHeading } from '../../components/PageHelp';
 import { useDesktopControls } from '../../components/DesktopWorkspace';
 import LeadPhotoViewerModal from '../../components/LeadPhotoViewerModal';
@@ -742,7 +742,13 @@ export default function AssetMapClient() {
         const requestedAsset = requestedAssetId
           ? data.assets.find((asset) => asset.id === requestedAssetId) ?? null
           : null;
-        setAssets(data.assets);
+        setAssets(data.assets.map(asset => ({
+          ...asset,
+          detailFacts: asset.detailFacts ?? assetDisplayFacts({
+            yearModel: asset.yearModel, usage: asset.usageMetric === 'not_applicable' ? '' : asset.usageDisplay,
+            condition: formatCondition(asset.condition),
+          }),
+        })));
         setDataStatus("ready");
         setRegisterFilters(nextRegisterFilters);
         setSelectedRegisterId((currentRegisterId) =>

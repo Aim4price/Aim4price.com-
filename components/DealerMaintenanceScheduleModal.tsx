@@ -174,7 +174,7 @@ function formatUsage(value: number | null, metric: DealerMaintenanceTrackedAsset
 }
 
 function selectedAssetLabel(asset: DealerMaintenanceTrackedAsset): string {
-  return assetDetailLine(asset.detailFacts);
+  return assetDetailLine(asset.detailFacts ?? []);
 }
 
 function ProposalDropdown({

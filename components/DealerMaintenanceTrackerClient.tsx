@@ -205,7 +205,7 @@ function formatUsage(value: number | null, metric: string | null): string {
 }
 
 function trackingAssetMeta(asset: DealerMaintenanceTrackedAsset): string {
-  return assetDetailLine(asset.detailFacts);
+  return assetDetailLine(asset.detailFacts ?? []);
 }
 
 function cleanPhoneForTel(value: string): string {
@@ -1310,7 +1310,7 @@ export default function DealerMaintenanceTrackerClient({ initialAssets, dealerAp
                           <p className={sharedStyles.detailIdentity}>{asset.ownerName}</p>
                           {dealerAppMode ? (
                             <dl className={styles.trackerAssetFacts}>
-                              {asset.detailFacts.map(fact => <div key={fact.key}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
+                              {asset.detailFacts?.map(fact => <div key={fact.key}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
                             </dl>
                           ) : <p>{trackingAssetMeta(asset)}</p>}
                           {asset.grantedByName && asset.grantedByName !== asset.ownerName && <div className={assetStyles.assetMetaRow}><span className={assetStyles.assetSavedDateLabel}>Tracking shared by {asset.grantedByName}</span></div>}
@@ -1448,7 +1448,7 @@ export default function DealerMaintenanceTrackerClient({ initialAssets, dealerAp
                               <div className={styles.detailGroupHeader}><h3>Asset details</h3></div>
                               {savedDetail(asset.serialNumber) && <div className={assetStyles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind="serial"/>Serial / VIN</span><strong>{asset.serialNumber}</strong></div>}
                               {savedDetail(asset.registrationNumber) && <div className={assetStyles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind="registration"/>Registration</span><strong>{asset.registrationNumber}</strong></div>}
-                              {asset.detailFacts.map(fact => <div key={fact.key} className={assetStyles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind={fact.key}/>{fact.label}</span><strong>{fact.value}</strong></div>)}
+                              {asset.detailFacts?.map(fact => <div key={fact.key} className={assetStyles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind={fact.key}/>{fact.label}</span><strong>{fact.value}</strong></div>)}
                             </div>
 
                             <div className={assetStyles.assetPrimaryDetails}>

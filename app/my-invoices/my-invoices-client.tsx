@@ -3688,7 +3688,7 @@ export default function MyInvoicesClient({
                     >
                       <span className={styles.assetInfo} data-asset-choice-copy="true">
                         <strong>{asset.title}</strong>
-                        <small data-asset-choice-meta="true">{asset.meta}</small>
+                        {asset.meta && <small data-asset-choice-meta="true">{asset.meta}</small>}
                         <AssetPickerDetail>{asset.categoryLabel} · {asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price'}</AssetPickerDetail>
                         <AssetSerialNumber value={asset.serialNumber} />
                       </span>
@@ -4147,7 +4147,7 @@ export default function MyInvoicesClient({
                       <span className={styles.assetInfo} data-asset-choice-copy="true">
                         {asset.ownerName ? <small data-asset-choice-meta="true">{asset.ownerName}</small> : null}
                         <strong>{asset.title}</strong>
-                        <small data-asset-choice-meta="true">{asset.meta}</small>
+                        {asset.meta && <small data-asset-choice-meta="true">{asset.meta}</small>}
                         <AssetPickerDetail>{asset.categoryLabel} · {asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price'}</AssetPickerDetail>
                         <AssetSerialNumber value={asset.serialNumber} />
                       </span>
@@ -4532,7 +4532,7 @@ export default function MyInvoicesClient({
                     <strong>{asset.title}</strong>
                     {flow === 'asset-manual' ? <ManualCostAssetDetails asset={asset} /> : (
                       <>
-                    <small data-asset-choice-meta="true">{asset.meta}</small>
+                    {asset.meta && <small data-asset-choice-meta="true">{asset.meta}</small>}
                     <AssetPickerDetail>{asset.categoryLabel} · {asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price'}</AssetPickerDetail>
                     <AssetSerialNumber value={asset.serialNumber} />
                       </>

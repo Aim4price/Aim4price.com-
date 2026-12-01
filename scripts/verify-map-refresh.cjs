@@ -63,8 +63,8 @@ async function main() {
     asset.usageMetric=metric;asset.usageDisplay=text;
     await page.click(refresh);await page.waitForFunction(()=>document.querySelector('[role="status"]')?.textContent==='Map refreshed.');
     const shown=await page.$eval('article[class*=selectedAssetCard]',e=>e.textContent);
-    if(text) assert(shown.includes(text));
-    else assert.equal(await page.$$eval('article[class*=selectedAssetCard] [aria-label^="Usage:"]',nodes=>nodes.length),0,'Not applicable has no usage badge');
+    if(text && text !== 'Usage unknown') assert(shown.includes(text));
+    else assert.equal(await page.$$eval('article[class*=selectedAssetCard] [aria-label^="Usage:"]',nodes=>nodes.length),0,'Missing or inapplicable usage has no badge');
     assert(!shown.includes('0 km'),'Stale meter is not shown');
   }
   asset.usageMetric='km';asset.usageDisplay='120 572 km';

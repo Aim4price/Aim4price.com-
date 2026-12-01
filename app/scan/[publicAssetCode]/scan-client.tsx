@@ -1,4 +1,5 @@
 "use client";
+import { assetDetailLine, assetDisplayFacts, savedDetail } from '../../../lib/asset-display-details';
 import OwnerAppNav from '../../owner-app/owner-app-nav';
 import type { AssetPart } from '../../../lib/asset-parts';
 import AppMaintenanceActions from '../../../components/AppMaintenanceActions';
@@ -3161,12 +3162,11 @@ export default function ScanClient({
       : activeEditor === "notes"
         ? "Record any issues, problems or follow-up needed."
         : "Upload existing photos or take new ones.";
-  const fieldManagerAssetMeta = asset
-    ? [
-        asset.yearModel ? `Year: ${asset.yearModel}` : "",
-        formatUsage(asset) !== "—" ? `Usage: ${formatUsage(asset)}` : "Usage: Not saved",
-      ].filter(Boolean).join(" · ")
-    : "";
+  const fieldManagerAssetMeta = asset ? assetDetailLine(assetDisplayFacts({
+    yearModel: asset.kind === 'property' || asset.kind === 'stock' ? null : asset.yearModel,
+    usage: asset.usageMode === 'none' ? '' : savedDetail(formatUsage(asset)),
+    condition: asset.kind === 'property' || asset.kind === 'stock' ? '' : asset.condition,
+  })) : '';
   if (isDone) {
     return (
       <main className={pageClassName}>
