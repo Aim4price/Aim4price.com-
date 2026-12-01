@@ -1,3 +1,4 @@
+import { assetFinanceStatus, financeLabels } from '../../../../lib/asset-finance-status';
 import { meteredReport } from '../../../../lib/business-report-response';
 import {resolveAssetUsage, formatResolvedAssetUsage} from '../../../../lib/asset-usage';
 import { resolveOwnerWorkspaceContext, getWorkspaceAssetIds } from '../../../../lib/owner-workspace-access';
@@ -386,18 +387,6 @@ function normalizeAssetStatusChoice(
   return fallback;
 }
 
-function readFinanceStatusChoice(asset: AssetRegisterItem): AssetStatusChoice {
-  const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
-
-  return normalizeAssetStatusChoice(
-    specs.financeStatus ??
-      specs.finance_status ??
-      specs.financedStatus ??
-      specs.financed_status,
-    asset.isFinanced ? "yes" : "no",
-  );
-}
-
 function readInsuranceStatusChoice(
   asset: AssetRegisterItem,
 ): AssetStatusChoice {
@@ -428,7 +417,8 @@ function readLicenseStatusChoice(asset: AssetRegisterItem): AssetStatusChoice {
   );
 }
 
-function formatAssetStatusChoice(value: AssetStatusChoice): string {
+function formatAssetStatusChoice(value: AssetStatusChoice | 'paid' | 'outright'): string {
+  if (value === 'paid' || value === 'outright') return financeLabels[value];
   if (value === "yes") return "Yes";
   if (value === "no") return "No";
   if (value === "not_applicable") return "Not applicable";
@@ -727,7 +717,7 @@ function toPrintableAsset(source: NumberedSourcedAsset): PrintableAsset {
     insuredValueRaw: insuredRaw,
     insuredValue: formatMoney(insuredRaw),
     fuel: formatFuel(item.fuelPercent),
-    financed: formatAssetStatusChoice(readFinanceStatusChoice(item)),
+    financed: formatAssetStatusChoice(assetFinanceStatus(item)),
     insured: formatAssetStatusChoice(readInsuranceStatusChoice(item)),
     licensed: formatAssetStatusChoice(licenseStatus),
     licenseRegistrationNumber:

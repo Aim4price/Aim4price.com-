@@ -1,3 +1,4 @@
+import { assetFinanceStatus, financeLabels, withoutActiveFinance } from '../../../../lib/asset-finance-status';
 import { licenceStatusCounts, assetLicenceStatus, licenceLabels, licenceShowsRegistration, licenceCanRenew, licenceShareRenewalDate, type LicenceStatus } from '../../../../lib/licence-share-readiness';
 import {assetFieldRules, registerConditionLabel} from '../../../../lib/asset-field-rules';
 import {generalAssetCategoryLabel,propertyAssetSubtypeLabel,stockAssetSubtypeLabel} from '../../../../lib/general-asset-catalogue';
@@ -39,7 +40,7 @@ export const dynamic = 'force-dynamic';
 
 type AccountProfileResult = Awaited<ReturnType<typeof getAccountProfile>>;
 
-type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'paid' | LicenceStatus;
+type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'paid' | 'outright' | LicenceStatus;
 
 type SheetDefinition = {
   name: string;
@@ -315,7 +316,7 @@ function normalizeAssetStatusChoice(value: unknown, fallback: AssetStatusChoice 
 }
 
 function statusCellForChoice(status: AssetStatusChoice, positiveLabel: string, negativeLabel: string): XlsxCellValue {
-  if (status === 'paid') return textCell('Paid off');
+  if (status === 'paid' || status === 'outright') return textCell(financeLabels[status]);
   const normalized = normalizeAssetStatusChoice(status);
   const value = normalized === 'yes'
     ? positiveLabel
@@ -356,17 +357,6 @@ function readTextFromSpecs(specs: Record<string, unknown>, keys: readonly string
 function propertySizeDisplay(item: AssetRegisterItem): string {
   const specs = isPlainRecord(item.specsJson) ? item.specsJson : {};
   return readTextFromSpecs(specs, PROPERTY_SIZE_SPEC_KEYS) || NA_VALUE;
-}
-
-function readFinanceStatusChoice(item: AssetRegisterItem): AssetStatusChoice {
-  const specs = isPlainRecord(item.specsJson) ? item.specsJson : {};
-
-  const stored = String(specs.financeStatus ?? specs.finance_status ?? specs.financedStatus ?? specs.financed_status ?? '');
-  if (['paid','paid_off','settled','settled_in_full','fully_paid'].includes(stored)) return 'paid';
-  return normalizeAssetStatusChoice(
-    specs.financeStatus ?? specs.finance_status ?? specs.financedStatus ?? specs.financed_status,
-    item.isFinanced ? 'yes' : 'no',
-  );
 }
 
 function readInsuranceStatusChoice(item: AssetRegisterItem): AssetStatusChoice {
@@ -672,7 +662,7 @@ function insuredValueInclVatTotal(items: AssetRegisterItem[]): number {
 }
 
 function countFinanced(items: AssetRegisterItem[]): number {
-  return items.filter((item) => readFinanceStatusChoice(item) === 'yes').length;
+  return items.filter((item) => assetFinanceStatus(item) === 'yes').length;
 }
 
 function countInsured(items: AssetRegisterItem[]): number {
@@ -883,7 +873,7 @@ function buildRegisterBasicExportSummary(items: AssetRegisterItem[]): RegisterBa
     const replacementPrice = replacementPriceExVat(item);
     const insuredValue = insuredValueExVat(item);
     const isInsured = readInsuranceStatusChoice(item) === 'yes';
-    const isFinanced = readFinanceStatusChoice(item) === 'yes';
+    const isFinanced = assetFinanceStatus(item) === 'yes';
     const isLicensed = readLicenseStatusChoice(item) === 'yes';
     const assetType = getRegisterSummaryAssetType(item);
 
@@ -1074,7 +1064,7 @@ function buildTableHeaderRow(): XlsxCellValue[] {
 function buildAssetRow(item: AssetRegisterItem, index: number): XlsxCellValue[] {
   const usage = usageDisplay(item);
   const rowNumber = DATA_START_ROW + index;
-  const financeStatus = readFinanceStatusChoice(item);
+  const financeStatus = assetFinanceStatus(item);
   const insuranceStatus = readInsuranceStatusChoice(item);
   const licenseStatus = readLicenseStatusChoice(item);
   const insuredValue = insuredValueExVat(item);
@@ -1323,7 +1313,7 @@ function buildWorkbookSheets(items: AssetRegisterItem[], profile: AccountProfile
     {
       name: 'Financed Sheet',
       description: 'Only assets marked as financed. Useful for finance agreements, lender checks and offline updates.',
-      items: uniqueItems.filter((item) => readFinanceStatusChoice(item) === 'yes'),
+      items: uniqueItems.filter((item) => assetFinanceStatus(item) === 'yes'),
       tabColor: '355FBA',
     },
     {
@@ -1341,7 +1331,7 @@ function buildWorkbookSheets(items: AssetRegisterItem[], profile: AccountProfile
     {
       name: 'Not Financed Sheet',
       description: 'Only assets currently marked as not financed.',
-      items: uniqueItems.filter((item) => readFinanceStatusChoice(item) === 'no'),
+      items: uniqueItems.filter((item) => withoutActiveFinance(assetFinanceStatus(item))),
       tabColor: '8A6500',
     },
     {
@@ -1544,7 +1534,7 @@ function usagePdfLabel(item: AssetRegisterItem): string {
 }
 
 function statusPdfLabel(status: AssetStatusChoice, positiveLabel: string, negativeLabel: string): string {
-  if (status === 'paid') return 'Paid off';
+  if (status === 'paid' || status === 'outright') return financeLabels[status];
   const normalized = normalizeAssetStatusChoice(status);
 
   if (normalized === 'yes') return positiveLabel;
@@ -1587,7 +1577,7 @@ function drawPdfReportMark(state: PdfBuildState, x: number, y: number): void {
 }
 
 function buildPdfAssetLines(item: AssetRegisterItem, index: number): Array<{ text: string; font: PdfFontKey; size: number }> {
-  const financeStatus = statusPdfLabel(readFinanceStatusChoice(item), 'Financed', 'Not financed');
+  const financeStatus = statusPdfLabel(assetFinanceStatus(item), 'Financed', 'Not financed');
   const insuranceStatus = statusPdfLabel(readInsuranceStatusChoice(item), 'Insured', 'Not insured');
   const status = readLicenseStatusChoice(item);
   const licenseStatus = licenceLabels[status];
@@ -2760,7 +2750,7 @@ function buildSourceAssetHeaderRow(): XlsxCellValue[] {
 function buildSourceAssetRow(row: SourceAssetRow, index: number): XlsxCellValue[] {
   const item = row.item;
   const usage = usageDisplay(item);
-  const financeStatus = readFinanceStatusChoice(item);
+  const financeStatus = assetFinanceStatus(item);
   const insuranceStatus = readInsuranceStatusChoice(item);
   const licenseStatus = readLicenseStatusChoice(item);
   const insuredValue = insuredValueExVat(item);

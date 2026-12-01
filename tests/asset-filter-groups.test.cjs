@@ -26,6 +26,7 @@ const client = fs.readFileSync('app/asset-register/asset-register-client.tsx', '
 const filterSource = client.slice(client.indexOf('function filterAssetsByRegisterFilter('), client.indexOf('function readBooleanFromSpecs('));
 const filterJs = ts.transpile(filterSource, { target: ts.ScriptTarget.ES2020 });
 const dependencies = {
+  withoutActiveFinance: require('./helpers/load-ts.cjs')('lib/asset-finance-status.ts').withoutActiveFinance,
   readInsuranceStatusChoice: (asset) => asset.insurance,
   readFinanceStatusChoice: (asset) => asset.finance,
   readLicenseStatusChoice: (asset) => asset.license,
@@ -46,6 +47,11 @@ test('combined predicates narrow the same list and keep unknown insurance separa
   assert.deepEqual(filter(assets, 'not-insured').map((asset) => asset.id), ['c']);
   assert.deepEqual(filter(assets, 'license-not-applicable').map((asset) => asset.id), ['a']);
   assert.equal(assets.length, 4);
+});
+
+test('assets without active finance include outright purchases and settled agreements', () => {
+  const assets = ['yes','no','outright','paid','unknown','not_applicable'].map(finance => ({finance}));
+  assert.deepEqual(filter(assets, 'not-financed').map(asset => asset.finance), ['no','outright','paid']);
 });
 
 test('all prior filter and sort choices remain represented in the new groups', () => {

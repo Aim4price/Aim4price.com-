@@ -1,6 +1,7 @@
+import { normalizeFinanceStatusChoice, type AssetFinanceStatus } from './asset-finance-status';
 import { licenceApplies, parseLicenceStatus, licenceCanRenew, licenceShowsRegistration } from './licence-share-readiness';
 type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered' | 'deregistration_pending';
-type FinanceStatusChoice = AssetStatusChoice | 'paid';
+type FinanceStatusChoice = AssetFinanceStatus;
 type StatusSection = 'finance' | 'insurance' | 'license';
 
 type StatusRequestBody = {
@@ -66,12 +67,6 @@ function normalizeAssetStatusChoice(value: unknown, fallback: AssetStatusChoice 
   }
 
   return fallback;
-}
-
-function normalizeFinanceStatusChoice(value: unknown, fallback: FinanceStatusChoice = 'unknown'): FinanceStatusChoice {
-  const normalized = String(value ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-  if (['paid', 'paid_off', 'settled', 'settled_in_full', 'fully_paid'].includes(normalized)) return 'paid';
-  return normalizeAssetStatusChoice(value, fallback === 'paid' ? 'unknown' : fallback);
 }
 
 function normalizeOptionalText(value: unknown, maxLength = 240): string {
@@ -261,7 +256,7 @@ export function sharedStatusInput(asset: {id:string;kind:string;isFinanced:boole
  const section=normalizeSection(body.section);
  if (!section) throw new Error('Choose finance, insurance or license.');
  const raw=body[`${section}Status` as keyof StatusRequestBody];
- if (typeof raw !== 'string' || !['yes','no','unknown','not_applicable',...(section==='finance'?['paid']:section==='license'?['expired','deregistered','deregistration_pending']:[])].includes(raw)) throw new Error('Choose a valid status.');
+ if (typeof raw !== 'string' || !['yes','no','unknown','not_applicable',...(section==='finance'?['paid','outright']:section==='license'?['expired','deregistered','deregistration_pending']:[])].includes(raw)) throw new Error('Choose a valid status.');
  if(section==='finance') {
   const status=normalizeFinanceStatusChoice(body.financeStatus,'unknown');
   return {assetId,isFinanced:status==='yes',financeNote:['yes','paid'].includes(status)?normalizeOptionalText(body.financeNote,1000):null,specsJson:buildFinanceSpecsUpdate(body,status)};

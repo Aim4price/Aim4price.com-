@@ -56,7 +56,8 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
     typeof valuationDate==='string' && answers.balanceDate===valuationDate.slice(0,10);
   if (audience === 'Financier') {
     Object.assign(row,{Status:financeStatus,'Asset valuation excl. VAT':display(asset.value),'Valuation date':valuationDate});
-    if (financeQuestionApplies('acquired',financeStatus,shared)) Object.assign(row,{
+    if (financeStatus === financeLabels.outright) row['Acquisition method'] = financeLabels.outright;
+    if (financeStatus === financeLabels.outright || financeQuestionApplies('acquired',financeStatus,shared)) Object.assign(row,{
       'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),'Purchase amount excl. VAT':display(answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat')),
     });
     if (financeStatus !== 'Financed' && financeStatus !== 'Paid off') return row;

@@ -1,4 +1,5 @@
 'use client';
+import { financeCardLabel, financeLabels, normalizeFinanceStatusChoice } from '../../../../lib/asset-finance-status';
 import { usePaperworkRecord, RegisterPaperworkField } from '../../../../components/RegisterPaperworkRecord';
 import { paperworkFields, visibleQuestion } from '../../../../lib/register-paperwork';
 import { assetLicenceStatus, licenceApplies, licenceShowsRegistration, licenceCanRenew, licenceLabels } from '../../../../lib/licence-share-readiness';
@@ -211,7 +212,7 @@ function specValue(specs: Record<string, unknown>, ...keys: string[]) {
 }
 function statusValue(asset: Asset, type: 'finance' | 'insurance' | 'license') {
   const explicit = specValue(asset.specsJson, `${type}Status`, `${type}_status`, type === 'insurance' ? 'insuredStatus' : type === 'license' ? 'licensedStatus' : 'financedStatus');
-  if (explicit) return explicit;
+  if (explicit) return type === 'finance' ? normalizeFinanceStatusChoice(explicit) : explicit;
   return (type === 'finance' ? asset.isFinanced : type === 'insurance' ? asset.isInsured : asset.isLicensed) ? 'yes' : 'no';
 }
 function normalizeStatus(value: string): 'yes' | 'no' | 'unknown' | 'not_applicable' {
@@ -224,6 +225,7 @@ function normalizeStatus(value: string): 'yes' | 'no' | 'unknown' | 'not_applica
 function statusVisual(value: string) {
   if (value === 'expired' || value === 'deregistered' || value === 'deregistration_pending')
     return {symbol:value === 'deregistered' ? '×' : '!', title:licenceLabels[value], className:styles.assetMirrorStatusMarkNo};
+  if (value === 'outright') return {symbol:'✓', title:financeLabels.outright, className:styles.assetMirrorStatusMarkYes};
   if (['paid','paid_off','settled','fully_paid'].includes(value)) return {symbol:'✓', title:'Paid off', className:styles.assetMirrorStatusMarkYes};
   const status = normalizeStatus(value);
   return {
@@ -1181,7 +1183,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
 
                 <div className={styles.assetMirrorStatusGrid} aria-label="Asset status">
                   <AccessLink allowed={isOwner} href={`${manageBase}/finance`} aria-label={`Financed: ${financeVisual.title}. Open finance details.`}>
-                    <span className={styles.assetMirrorStatusCopy}><span>{financeVisual.title === 'Paid off' ? 'Paid off' : 'Financed'}</span><small>{isOwner ? 'Open finance ›' : 'Access restricted'}</small></span>
+                    <span className={styles.assetMirrorStatusCopy}><span>{financeCardLabel(financeStatus)}</span><small>{isOwner ? 'Open finance ›' : 'Access restricted'}</small></span>
                     <strong className={`${styles.assetMirrorStatusMark} ${financeVisual.className}`} aria-hidden="true">{isOwner ? financeVisual.symbol : '—'}</strong>
                   </AccessLink>
                   <AccessLink allowed={isOwner} href={`${manageBase}/insurance`} aria-label={`Insured: ${insuranceVisual.title}. Open insurance details.`}>
@@ -1521,7 +1523,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
       {section === 'finance' ? <section className={`${styles.section} ${styles.editorSection}`}>
         {editorHeader('Finance', 'Manage finance status and information.')}
         <div className={styles.formGrid}>
-          <label className={styles.field}><span>Finance status</span><select value={financeStatus} onChange={(event) => updateStatus('finance', event.target.value)}><option value="paid">Paid off</option>{STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+          <label className={styles.field}><span>Finance status</span><select value={financeStatus} onChange={(event) => updateStatus('finance', event.target.value)}><option value="paid">Paid off</option><option value="outright">{financeLabels.outright}</option>{STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
           {financeStatus === 'yes' ? <>
             <label className={styles.field}><span>Finance type</span><select value={extra('financeType', 'finance_type')} onChange={(event) => updateSpec('financeType', event.target.value)}><option value="">Not saved</option><option value="asset_specific">Asset-specific finance</option><option value="bulk_group">Bulk / group finance</option></select></label>
             {extraInput('financierName', 'Financier', { fallbackKeys: ['financier_name'] })}{extraInput('financeCurrentOutstandingExVat', 'Current outstanding excl. VAT', { inputMode: 'decimal', fallbackKeys: ['finance_current_outstanding_ex_vat'], currency: true })}{extraInput('financeBoughtWhen', 'Purchase date', { type: 'date', fallbackKeys: ['finance_bought_when'] })}{extraInput('financeBoughtForExVat', 'Purchase price excl. VAT', { inputMode: 'decimal', fallbackKeys: ['finance_bought_for_ex_vat'], currency: true })}{extraInput('financeOriginalAmountExVat', 'Original financed amount excl. VAT', { inputMode: 'decimal', fallbackKeys: ['finance_original_amount_ex_vat'], currency: true })}{extraInput('financeMonthlyPaymentExVat', 'Monthly payment excl. VAT', { inputMode: 'decimal', fallbackKeys: ['finance_monthly_payment_ex_vat'], currency: true })}{extraInput('financeInterestRatePercent', 'Interest rate (%)', { inputMode: 'decimal', fallbackKeys: ['finance_interest_rate_percent'] })}{extraInput('financeTermMonths', 'Term (months)', { inputMode: 'numeric', fallbackKeys: ['finance_term_months'] })}{extraInput('financeBalloonPaymentExVat', 'Balloon payment excl. VAT', { inputMode: 'decimal', fallbackKeys: ['finance_balloon_payment_ex_vat'], currency: true })}{extraInput('financeSettlementDate', 'Settlement date', { type: 'date', fallbackKeys: ['finance_settlement_date'] })}{extraInput('financeReferenceNumber', 'Finance reference', { fallbackKeys: ['finance_reference_number'] })}
