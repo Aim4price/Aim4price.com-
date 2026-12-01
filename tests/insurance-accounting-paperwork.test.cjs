@@ -18,6 +18,14 @@ test('cover follows the actual type and subtype, including legacy catalogue keys
     ['other',{},'Accidental damage']]) {
     assert.ok(insuranceCoverOptions(insuranceCoverProfile({kind,specsJson:specs})).includes(cover),kind+' '+cover);
   }
+  for (const [equipmentFamilyKey,equipmentFamilyLabel,specsJson,expected] of [
+    ['tractors','Tractors',{},'tractor'],['','Tractors',{},'tractor'],['','',{basic_family_key:'compact_tractor'},'tractor'],
+    ['mounted_tractor_forage_harvester','Mounted Forage Harvester',{},'equipment'],
+    ['centre_pivot_irrigators','Centre Pivot Irrigators',{},'irrigation'],['bakkies_ldvs','Bakkies / LDVs',{},'vehicle'],
+    ['heavy_haul_truck','Heavy-haul truck',{sector_key:'motor'},'vehicle'],
+  ]) {
+    assert.equal(insuranceCoverProfile({kind:'equipment',equipmentFamilyKey,equipmentFamilyLabel,specsJson}),expected);
+  }
   assert.deepEqual(toggleCover(['Comprehensive motor','Accessories'],'Third party only'),['Accessories','Third party only']);
   assert.deepEqual(toggleCover(['Livestock theft'],'Livestock mortality'),['Livestock theft','Livestock mortality']);
 });
