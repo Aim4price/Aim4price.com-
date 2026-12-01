@@ -6,6 +6,9 @@ import AssetDetailIcon from './asset-register/AssetDetailIcon';
 import AssetOptionIcon from './asset-register/AssetOptionIcon';
 import { renderQuoteOptionIcon } from './asset-register/ShareRecipientIcons';
 import type {RegisterAsset} from '../app/asset-register/asset-register-client';
+import LicenceSummary from './LicenceSummary';
+import licenceStyles from './LicenceSummary.module.css';
+import { licenceDisplayDate } from '../lib/licence-summary';
 import DateInput from './DateInput';
 import type { Audience } from '../lib/register-paperwork';
 import type { AudienceReport } from '../lib/register-audience-report';
@@ -35,6 +38,7 @@ export function AudiencePicker({ mode, onSelect, onClose }: {
 
 export default function RegisterAudienceReport({ids,audience,mode,onClose,token,canDownload=true,registerIds,filterDisposals}:{ids:string[];audience:Audience;mode:'summary'|'download';onClose:()=>void;token?:string;canDownload?:boolean;registerIds?:string[];filterDisposals?:(assets:RegisterAsset[])=>string[]}) {
   const [date,setDate] = useState(()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'}));
+  const isLicenceSummary = audience === 'Licence renewal partner' && mode === 'summary';
   const [report,setReport] = useState<AudienceReport|null>(null);
   const [activeSection,setActiveSection]=useState('Overview');
   const [error,setError] = useState('');
@@ -71,13 +75,16 @@ export default function RegisterAudienceReport({ids,audience,mode,onClose,token,
     setError('');setBusy(true);
     try {
       const r = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...JSON.parse(payload),format,summary:mode==='summary',expectedSummary:mode==='summary'?report?.summary:undefined})});
+      if (r.status === 409) throw Error('The register has changed. Refresh the summary and download again.');
       if (!r.ok) throw Error('Could not download this report.');
       const url=URL.createObjectURL(await r.blob());
-      const a=document.createElement('a'); a.href=url; a.download='Aim4price-'+audience+'-'+mode+'.'+format; a.click();
+      const a=document.createElement('a'); a.href=url; a.download=isLicenceSummary ? 'Aim4price-Licence-summary-'+date+'.'+format : 'Aim4price-'+audience+'-'+mode+'.'+format; a.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
     } catch(e){setError((e as Error).message);} finally {setBusy(false);}
   }
-  return <LeadActionDialog title={audience+(mode==='summary'?' summary':' register download')} assetTitle={scopedIds.length+' assets'} onClose={onClose} busy={busy}
+  return <LeadActionDialog title={isLicenceSummary ? 'Licence summary' : audience+(mode==='summary'?' summary':' register download')}
+    className={isLicenceSummary ? licenceStyles.dialog : undefined}
+    assetTitle={isLicenceSummary ? 'Registration, expiry dates and renewals as at '+licenceDisplayDate(date)+'.' : scopedIds.length+' assets'} onClose={onClose} busy={busy}
     footer={<>{canDownload && <button type="button" disabled={busy || !archiveReady || !date || (mode==='summary' && !report)} className={styles.primaryButton} onClick={()=>download('pdf')}>{mode==='summary'?'Download PDF':'PDF report'}</button>}
       {canDownload && mode==='download' && <button type="button" className={styles.secondaryButton} disabled={busy || !archiveReady || !date} onClick={()=>download('xlsx')}>Excel workbook</button>}</>}>
     {audience==='Accountant' && <label>Reporting date<DateInput value={date} onValueChange={setDate}/></label>}
@@ -86,7 +93,7 @@ export default function RegisterAudienceReport({ids,audience,mode,onClose,token,
       {sections.map(label=><button type="button" key={label} aria-pressed={visibleSection===label}
         className={styles.summarySectionTab+' '+(visibleSection===label?styles.summarySectionTabActive:'')} onClick={()=>setActiveSection(label)}>{label}</button>)}
     </nav>}
-    {mode==='summary' && (report ? <table className={styles.summaryDataTable}><thead><tr><th>Metric</th><th>Result</th></tr></thead>
+    {mode==='summary' && (report ? isLicenceSummary ? <LicenceSummary rows={report.summary}/> : <table className={styles.summaryDataTable}><thead><tr><th>Metric</th><th>Result</th></tr></thead>
       <tbody>{report.summary.filter(row=>audience!=='Owner' || row.Section===visibleSection).map((row,index)=><tr key={index}><th>{row.Metric}</th><td>{row.Count}</td></tr>)}</tbody></table> : !error && <p role="status">Loading summary…</p>)}
   </LeadActionDialog>;
 }

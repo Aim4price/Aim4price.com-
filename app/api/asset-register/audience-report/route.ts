@@ -9,7 +9,8 @@ import { isTrustedRequestOrigin } from '../../../../lib/trusted-request-origin';
 export async function POST(request:NextRequest) {
   if (!isTrustedRequestOrigin(request.headers.get('origin'),request.nextUrl.origin)) return new Response(null,{status:403});
   const session = await getServerSession({requireActive:true});
-  if (!session || !await getAssetRegisterAccountAccess(session)) return new Response(null,{status:403});
+  const account = await getAssetRegisterAccountAccess(session);
+  if (!session || !account) return new Response(null,{status:403});
   const body = await request.json().catch(()=>null);
   if (!body || !audiences.includes(body.audience) || !Array.isArray(body.ids) ||
     body.ids.some((id:unknown)=>typeof id!=='string'||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) ||
@@ -22,6 +23,6 @@ export async function POST(request:NextRequest) {
   }
   const report = await buildAudienceReport(session.user.id,[...new Set<string>(body.ids)],body.audience,body.date);
   if(body.format && body.summary && JSON.stringify(report.summary)!==JSON.stringify(body.expectedSummary))return NextResponse.json({error:'The summary changed. Refresh it before downloading.'},{status:409});
-  if (body.format==='pdf' || body.format==='xlsx') return audienceExport(report,body.format,body.summary===true);
+  if (body.format==='pdf' || body.format==='xlsx') return audienceExport({...report, businessName:account.profile.businessName || account.profile.name},body.format,body.summary===true);
   return NextResponse.json(report,{headers:{'Cache-Control':'private, no-store'}});
 }

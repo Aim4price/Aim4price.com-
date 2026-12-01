@@ -12,7 +12,7 @@ export const specialistSection: Partial<Record<Audience,PaperworkSection>> = {
 type Cell = string | number;
 export type ReportRow = Record<string,Cell>;
 type Row = ReportRow;
-export type AudienceReport = {audience:Audience; date:string; rows:Row[]; summary:Row[]; topics?:ReportTopic[]};
+export type AudienceReport = {businessName?:string; audience:Audience; date:string; rows:Row[]; summary:Row[]; topics?:ReportTopic[]};
 export type ReportTopic = {name:'Finance'|'Accounting'|'Insurance'|'Licensing'; rows:Row[]};
 const missing = 'Not recorded';
 function display(value: unknown): Cell {

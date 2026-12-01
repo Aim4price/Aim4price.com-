@@ -384,3 +384,49 @@ test('an expired Landini retains its plate and history through deregistration an
     assert.equal(history.rows.at(-1).answers.licenseRenewalDate,'');
   } finally {await db.close();}
 });
+
+test('licence summary uses calendar-day windows, live status and independent submissions', () => {
+  const {licenceSummaryRows,licenceTables,licenceHighlights} = load('lib/licence-summary.ts');
+  const asOf = '2027-01-01';
+  const dateAt = day => new Date(Date.parse(asOf) + day * 86400000).toISOString().slice(0,10);
+  const licensed = {Status:'Licensed', Registration:'CAW 35092', 'Licence type':'Vehicle'};
+  const assets = [-1,0,30,31,60,61,90,91].map(day => ({...licensed,Asset:'Day '+day,Expiry:dateAt(day)}));
+  assets.push(
+    {...licensed,Asset:'Submitted',Expiry:dateAt(91),'Renewal submitted?':'Yes','Submission date':'2026-12-22'},
+    {...licensed,Asset:'Legacy',Expiry:'2026-02-30'},
+    {...licensed,Asset:'Expired without date',Status:'Expired','Renewal submitted?':'Yes'},
+    {Asset:'Property',Status:'Not applicable',Expiry:dateAt(-1)},
+    {Asset:'Pending',Status:'Deregistration pending'},
+    {Asset:'Unknown',Status:'Unknown',privateNote:'private value'},
+  );
+  const rows = licenceSummaryRows(assets,asOf);
+  assert.deepEqual(licenceHighlights(rows).map(item => item.count),[2,2]);
+  assert.deepEqual(licenceTables(rows,'Renewals').map(group => group.rows.map(row=>row.Asset)),[
+    ['Day -1','Expired without date'], ['Day 0','Day 30'], ['Day 31','Day 60'], ['Day 61','Day 90'], ['Submitted'], ['Legacy'],
+  ]);
+  const counts = Object.fromEntries(licenceTables(rows,'Overview')[0].rows.map(row => [row['Licence status'],row.Assets]));
+  assert.deepEqual(counts,{'Total assets':14,Licensed:9,Expired:2,Unlicensed:0,'Deregistration pending':1,Deregistered:0,Unknown:1,'Not applicable':1});
+  assert.equal(rows.find(row=>row.Asset==='Submitted' && row.Section==='Renewals')['Renewal submitted'],'Yes · 22 Dec 2026');
+  assert.equal(rows.find(row=>row.Asset==='Expired without date')['Renewal submitted'],'Yes · date not recorded');
+  assert.equal(rows.find(row=>row.Asset==='Legacy')['Expiry date'],'Not recorded');
+  assert.equal(licenceTables(rows,'Asset list')[0].rows.length,14);
+  assert.ok(!JSON.stringify(rows).includes('private value'));
+  assert.deepEqual(licenceTables(licenceSummaryRows([],asOf),'Renewals'),[]);
+});
+
+test('licence summary PDF uses the preview tables and only the selected licence fields', async () => {
+  const {licenceSummaryRows} = load('lib/licence-summary.ts');
+  const {audienceExport} = load('lib/register-audience-export.ts',{
+    './report-logo':{getFallbackReportLogoUrl:async()=>'data:image/png;base64,AA=='},
+    './report-pdf':{renderReportHtmlToPdf:async html=>Buffer.from(html)},
+  });
+  const rows = [{Asset:'Tractor <A>',Status:'Expired',Registration:'CAW 35092',Expiry:'2026-11-30',
+    'Renewal submitted?':'Yes','Submission date':'2026-11-29',Documents:'private.pdf','Current value excl. VAT':700000}];
+  const report = {businessName:'Farm & Co',audience:'Licence renewal partner',date:'2026-12-01',rows,summary:licenceSummaryRows(rows,'2026-12-01')};
+  const pdf = await audienceExport(report,'pdf',true);
+  const html = await pdf.text();
+  assert.match(pdf.headers.get('Content-Disposition'),/Licence-summary\.pdf/);
+  for(const label of ['Farm &amp; Co','Licence summary','1 Dec 2026','Overview','Renewals','Asset list','CAW 35092','30 Nov 2026','Yes · 29 Nov 2026','Tractor &lt;A&gt;','Powered by Aim4price.com'])
+    assert.ok(html.includes(label),label);
+  assert.doesNotMatch(html,/private\.pdf|700000|Current value excl\. VAT|Tractor <A>/);
+});

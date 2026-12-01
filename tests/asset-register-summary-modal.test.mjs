@@ -34,12 +34,12 @@ const summaryStylesEnd = styles.indexOf(
 );
 const summaryStyles = styles.slice(summaryStylesStart, summaryStylesEnd);
 
-test('register summary uses five short navigable sections', () => {
+test('register summary uses six short navigable sections', () => {
   const sectionIds = [...summarySections.matchAll(/id: '([^']+)'/g)].map((match) => match[1]);
   const tabLabels = [...summarySections.matchAll(/tabLabel: '([^']+)'/g)].map((match) => match[1]);
 
-  assert.deepEqual(sectionIds, ['values', 'status', 'valuation', 'asset-types', 'supporting']);
-  assert.deepEqual(tabLabels, ['Values', 'Status', 'Valuation', 'Asset types', 'Supporting']);
+  assert.deepEqual(sectionIds, ['values', 'status', 'licences', 'valuation', 'asset-types', 'supporting']);
+  assert.deepEqual(tabLabels, ['Values', 'Status', 'Licences', 'Valuation', 'Asset types', 'Supporting']);
   assert.match(summaryHandlers, /function openSummaryModal\(\) \{\s*setActiveSummarySectionIndex\(0\);/);
   assert.match(summaryModal, /registerSummarySections\.map\(\(section, index\) =>/);
   assert.match(summaryModal, /activeRegisterSummarySection\.rows\.map\(\(row\) =>/);
