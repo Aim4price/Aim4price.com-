@@ -9,6 +9,11 @@
     "ownerEmail": "",
     "assetTitle": "2023 Toyota Hilux Single Cab with agricultural equipment and a long asset description",
     "assetKind": "vehicle",
+    "detailFacts": [
+      {"key": "year", "label": "Year", "value": "2023"},
+      {"key": "usage", "label": "Usage", "value": "115 739 km"},
+      {"key": "condition", "label": "Condition", "value": "Good"}
+    ],
     "brandName": "Toyota",
     "modelName": "Hilux",
     "yearModel": 2023,

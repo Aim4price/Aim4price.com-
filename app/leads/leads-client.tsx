@@ -1,4 +1,5 @@
 'use client';
+import { registerAssetFacts, assetDetailLine, savedPropertySize, savedDetail } from '../../lib/asset-display-details';
 import { PageHelpHeading } from '../../components/PageHelp';
 
 import { receivedUmbrella, sharedAssetRows } from './shared-asset-rows';
@@ -1256,17 +1257,18 @@ function leadAssetMeta(lead: AssetLead): string {
     return `${registerLeadCount(lead)} ${registerLeadCount(lead) === 1 ? 'asset' : 'assets'} • Register value: ${formatCurrency(assetValue(lead))} excl. VAT`;
   }
 
-  const usageValue = assetUsageValue(lead);
-  const condition = asText(lead.assetSnapshot.condition);
-  const kind = asText(lead.assetSnapshot.kind).toLowerCase();
-  const yearLabel = kind === 'property' ? 'Year Built' : 'Year Model';
-  const parts = [
-    lead.assetSnapshot.yearModel ? `${yearLabel}: ${lead.assetSnapshot.yearModel}` : '',
-    usageValue !== '—' ? `Usage: ${usageValue}` : '',
-    condition ? `Condition: ${conditionLabel(condition)}` : '',
-  ].filter(Boolean);
+  return assetDetailLine(leadDisplayFacts(lead));
+}
 
-  return parts.join(' • ') || assetDescription(lead);
+function snapshotDisplayFacts(snapshot: Record<string, unknown>, usage: string) {
+  const specs = asRecord(snapshot.specsJson) ?? asRecord(snapshot.specs) ?? asRecord(snapshot.specAnswers);
+  return registerAssetFacts({
+    kind: asText(snapshot.kind), specsJson: specs, yearModel: snapshot.yearModel, condition: asText(snapshot.condition),
+  }, usage);
+}
+
+function leadDisplayFacts(lead: AssetLead) {
+  return snapshotDisplayFacts(lead.assetSnapshot, assetUsageValue(lead));
 }
 
 function methodLabel(value: unknown): string {
@@ -3218,6 +3220,8 @@ export default function LeadsClient({
     const serialNumber =
       firstTextFromRecord(asset, ['serialNumber', 'serial_number'])
       || firstTextFromRecord(specs, ['serialNumber', 'serial_number']);
+    const rules = assetFieldRules(asText(asset.kind), specs ?? {});
+    const facts = snapshotDisplayFacts(asset, snapshotUsageValue(asset));
     const registrationNumber = snapshotRegistrationNumber(asset);
     const licenseStatus = snapshotLicenseStatusChoice(asset);
     const familyLabel = asText(asset.equipmentFamilyLabel) || asText(asset.kind) || 'Asset';
@@ -3244,7 +3248,7 @@ export default function LeadsClient({
           </div>
         </header>
 
-        <SharedAssetExport availabilityUrl={`/api/asset-leads/${lead.id}?asset=${encodeURIComponent(asText(asset.id))}`} title={snapshotTitle(asset)} photos={photos} asset={{serialNumber,yearModel:asNumber(asset.yearModel),usage:snapshotUsageValue(asset),condition:conditionLabel(asset.condition),valueExVat:snapshotAssetValue(asset),replacementPriceExVat:replacementPrice}} attachments={documents.map((document, index) => ({url:normalizeLeadPhotoUrl(document.url ?? document.href),name:asText(document.fileName) || asText(document.name) || `Document ${index + 1}`})).filter(document => !!document.url)}/>
+        <SharedAssetExport availabilityUrl={`/api/asset-leads/${lead.id}?asset=${encodeURIComponent(asText(asset.id))}`} title={snapshotTitle(asset)} photos={photos} asset={{fieldRules:rules,propertySize:savedPropertySize(specs ?? {}),serialNumber,yearModel:asNumber(asset.yearModel),usage:snapshotUsageValue(asset),condition:conditionLabel(asset.condition),valueExVat:snapshotAssetValue(asset),replacementPriceExVat:replacementPrice}} attachments={documents.map((document, index) => ({url:normalizeLeadPhotoUrl(document.url ?? document.href),name:asText(document.fileName) || asText(document.name) || `Document ${index + 1}`})).filter(document => !!document.url)}/>
 
         <div className={styles.fullRegisterAssetBody}>
           <div className={`${assetStyles.previewWrap} ${styles.leadPreviewWrap} ${styles.fullRegisterAssetPreview}`}>
@@ -3317,22 +3321,12 @@ export default function LeadsClient({
           <div className={`${styles.fullRegisterAssetInformation} ${assetStyles.assetDetailsPanel}`}>
             <div className={`${assetStyles.assetDetailsGrid} ${cardLayout.statusFacts}`}>
               <div className={assetStyles.assetPrimaryDetails}>
-                <div className={assetStyles.assetDetailRow}>
-                  <span className={cardLayout.detailLabel}><AssetDetailIcon kind="serial"/>Serial / VIN</span>
-                  <strong>{serialNumber || '—'}</strong>
-                </div>
-                <div className={assetStyles.assetDetailRow}>
-                  <span className={cardLayout.detailLabel}><AssetDetailIcon kind="year"/>{asText(asset.kind).toLowerCase() === 'property' ? 'Year Built' : 'Year'}</span>
-                  <strong>{asset.yearModel ? String(asset.yearModel) : '—'}</strong>
-                </div>
-                <div className={assetStyles.assetDetailRow}>
-                  <span className={cardLayout.detailLabel}><AssetDetailIcon kind="usage"/>Usage</span>
-                  <strong>{snapshotUsageValue(asset)}</strong>
-                </div>
-                <div className={assetStyles.assetDetailRow}>
-                  <span className={cardLayout.detailLabel}><AssetDetailIcon kind="condition"/>Condition</span>
-                  <strong>{conditionLabel(asset.condition)}</strong>
-                </div>
+                {rules.serial && savedDetail(serialNumber) && <div className={assetStyles.assetDetailRow}>
+                  <span className={cardLayout.detailLabel}><AssetDetailIcon kind="serial"/>{rules.serialLabel}</span><strong>{serialNumber}</strong>
+                </div>}
+                {facts.map(fact => <div key={fact.key} className={assetStyles.assetDetailRow}>
+                  <span className={cardLayout.detailLabel}><AssetDetailIcon kind={fact.key}/>{fact.label}</span><strong>{fact.value}</strong>
+                </div>)}
               </div>
 
               <div className={assetStyles.assetStatusDetails}>
@@ -3468,7 +3462,7 @@ export default function LeadsClient({
         familyLabel={familyLabel} onPhotoIndexChange={index => setLeadPhotoIndex(lead.id, index)}
         onOpenPhoto={index => openAssetPhotoModal(lead, photos, index)}
         details={
-          <SharedAssetFacts fieldRules={assetFieldRules(asText(lead.assetSnapshot.kind),assetSpecs(lead) ?? {})} financeStatus={asText(assetSpecs(lead)?.financeStatus ?? assetSpecs(lead)?.finance_status)} documentTarget={isDealerLeadsMode && lead.maintenanceAccess?.permissions.canAddDocuments ? {assetId:lead.assetRegisterItemId,client:lead.ownerBusinessName || lead.ownerName} : undefined} vatIncluded={!!vatIncluded[lead.id]} assetTitle={assetTitle(lead)} serial={asText(lead.assetSnapshot.serialNumber)} year={lead.assetSnapshot.yearModel ? String(lead.assetSnapshot.yearModel) : 'Not saved'} usage={assetUsageValue(lead)} condition={conditionLabel(lead.assetSnapshot.condition)} replacementPrice={replacementPrice}
+          <SharedAssetFacts propertySize={savedPropertySize(assetSpecs(lead) ?? {})} fieldRules={assetFieldRules(asText(lead.assetSnapshot.kind),assetSpecs(lead) ?? {})} financeStatus={asText(assetSpecs(lead)?.financeStatus ?? assetSpecs(lead)?.finance_status)} documentTarget={isDealerLeadsMode && lead.maintenanceAccess?.permissions.canAddDocuments ? {assetId:lead.assetRegisterItemId,client:lead.ownerBusinessName || lead.ownerName} : undefined} vatIncluded={!!vatIncluded[lead.id]} assetTitle={assetTitle(lead)} serial={asText(lead.assetSnapshot.serialNumber)} year={lead.assetSnapshot.yearModel ? String(lead.assetSnapshot.yearModel) : 'Not saved'} usage={assetUsageValue(lead)} condition={conditionLabel(lead.assetSnapshot.condition)} replacementPrice={replacementPrice}
             statuses={{finance:renderLeadAssetStatusMark(readLeadFinanceStatusChoice(lead)),insurance:renderLeadAssetStatusMark(readLeadInsuranceStatusChoice(lead)),license:renderLeadAssetStatusMark(licenseStatus),location:renderLeadAssetStatusMark(typeof lead.assetSnapshot.lastKnownLat==='number' && typeof lead.assetSnapshot.lastKnownLng==='number' ? 'yes':'no')}}
             permissions={lead.maintenanceAccess?.isActive ? {
               serial:canAddDealerCosts && lead.maintenanceAccess.permissions.canUpdateSerial && lead.dealerCorrection?.status !== 'pending',
@@ -3652,9 +3646,7 @@ export default function LeadsClient({
                 {!standalone && lead.ownerMessage && <p className={sharedStyles.message}><strong>Owner message</strong> · {lead.ownerMessage}</p>}
                 {dealerAppMode && !isFullRegisterLead(lead) ? (
                   <dl className={styles.expandedLeadFacts}>
-                    <div><dt>{asText(lead.assetSnapshot.kind).toLowerCase() === 'property' ? 'Year built' : 'Year'}</dt><dd>{lead.assetSnapshot.yearModel ? String(lead.assetSnapshot.yearModel) : 'Not recorded'}</dd></div>
-                    <div><dt>Usage</dt><dd>{assetUsageValue(lead) === '—' ? 'Not recorded' : assetUsageValue(lead)}</dd></div>
-                    <div><dt>Condition</dt><dd>{asText(lead.assetSnapshot.condition) ? conditionLabel(asText(lead.assetSnapshot.condition)) : 'Not recorded'}</dd></div>
+                    {leadDisplayFacts(lead).map(fact => <div key={fact.key}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
                   </dl>
                 ) : <p>{leadAssetMeta(lead)}</p>}
                 <div className={assetStyles.assetMetaRow}>
@@ -3668,7 +3660,7 @@ export default function LeadsClient({
                 )}
 
                 <div className={standalone ? `${assetStyles.assetHeaderActions} ${sharedStyles.registerActions}` : `${assetStyles.assetHeaderActions} ${styles.leadAssetHeaderActions} ${styles.exportHeaderActions}`}>
-                  <SharedAssetExport availabilityUrl={`/api/asset-leads/${lead.id}`} title={assetTitle(lead)} photos={[...assetPhotos(lead), ...leadSharedPhotoUrls(lead)]} asset={{serialNumber:asText(lead.assetSnapshot.serialNumber),yearModel:asNumber(lead.assetSnapshot.yearModel),usage:assetUsageValue(lead),condition:conditionLabel(lead.assetSnapshot.condition),valueExVat:assetValue(lead),replacementPriceExVat:snapshotReplacementPrice(lead.assetSnapshot)}}/>
+                  <SharedAssetExport availabilityUrl={`/api/asset-leads/${lead.id}`} title={assetTitle(lead)} photos={[...assetPhotos(lead), ...leadSharedPhotoUrls(lead)]} asset={{fieldRules:assetFieldRules(asText(lead.assetSnapshot.kind),assetSpecs(lead) ?? {}),propertySize:savedPropertySize(assetSpecs(lead) ?? {}),serialNumber:asText(lead.assetSnapshot.serialNumber),yearModel:asNumber(lead.assetSnapshot.yearModel),usage:assetUsageValue(lead),condition:conditionLabel(lead.assetSnapshot.condition),valueExVat:assetValue(lead),replacementPriceExVat:snapshotReplacementPrice(lead.assetSnapshot)}}/>
                   {isDealerLeadsMode ? (
                     <button
                       type="button"

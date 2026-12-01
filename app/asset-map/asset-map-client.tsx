@@ -1,7 +1,9 @@
 "use client";
+import { assetDetailLine, type AssetDisplayFact } from '../../lib/asset-display-details';
 import { PageHelpHeading } from '../../components/PageHelp';
 import { useDesktopControls } from '../../components/DesktopWorkspace';
 import LeadPhotoViewerModal from '../../components/LeadPhotoViewerModal';
+import AssetDetailIcon from '../../components/asset-register/AssetDetailIcon';
 import AssetMapAssetDialog from '../../components/asset-register/AssetMapAssetDialog';
 import AssetLocationEditor from '../../components/AssetLocationEditor';
 import AssetAccessSettingsDialog from '../../components/asset-register/AssetAccessSettingsDialog';
@@ -62,6 +64,7 @@ type AssetMapItem = {
   lifeWorkedPercent: number | null;
   usageMetric: AssetMapUsageMetric;
   usageDisplay: string;
+  detailFacts: AssetDisplayFact[];
   fuelPercent: number | null;
   serialNumber: string;
   brandName: string;
@@ -456,37 +459,13 @@ function formatNumber(value: number | null): string {
   return new Intl.NumberFormat("en-ZA").format(Math.round(value));
 }
 
-function formatYearModel(value: number | null): string {
-  if (value === null || !Number.isFinite(value)) return "—";
-  return String(Math.round(value));
-}
-
 function normalizePhotos(photos?: string[] | null): string[] {
   if (!Array.isArray(photos)) return [];
   return photos.map((photo) => String(photo ?? "").trim()).filter(Boolean);
 }
 
-function buildUsageDisplay(asset: AssetMapItem): string {
-  if (asset.usageMetric === "not_applicable") return "";
-  // The API resolves usage with the register rules, including legacy placeholders.
-  return String(asset.usageDisplay ?? "").trim() || "Usage unknown";
-}
-
-function buildUsageMeta(asset: AssetMapItem): string {
-  const display = buildUsageDisplay(asset);
-  return !display || display === "Usage unknown" ? display : `Usage: ${display}`;
-}
-
 function buildAssetMeta(asset: AssetMapItem): string {
-  const usageText = buildUsageMeta(asset);
-
-  return [
-    asset.yearModel
-      ? `Year Model: ${formatYearModel(asset.yearModel)}`
-      : "Year not saved",
-    usageText,
-    `Condition: ${formatCondition(asset.condition)}`,
-  ].filter(Boolean).join(" • ");
+  return assetDetailLine(asset.detailFacts);
 }
 
 function buildAssetRegisterHref(asset: AssetMapItem): string {
@@ -1788,7 +1767,7 @@ export default function AssetMapClient() {
                   ) : (
                     visibleAssets.map((asset) => {
                       const isActive = selectedCode === asset.publicAssetCode;
-                      const usageText = buildUsageDisplay(asset);
+
 
                       return (
                         <article
@@ -1833,13 +1812,7 @@ export default function AssetMapClient() {
                                 ) : null}
                               </span>
                               <span className={styles.assetCardMeta}>
-                                <span>
-                                  {asset.yearModel
-                                    ? formatYearModel(asset.yearModel)
-                                    : "Year not saved"}
-                                </span>
-                                <span>{formatCondition(asset.condition)}</span>
-                                {usageText ? <span>{usageText}</span> : null}
+                                {asset.detailFacts.map(fact => <span key={fact.key} aria-label={`${fact.label}: ${fact.value}`}>{fact.value}</span>)}
                               </span>
                             </span>
                           </button>
@@ -2066,9 +2039,9 @@ export default function AssetMapClient() {
                               </span>
                             ) : null}
                             <div className={cardActions.metadata}>
-                              <span aria-label={`Year: ${selectedAsset.yearModel ? formatYearModel(selectedAsset.yearModel) : 'Not saved'}`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg>{selectedAsset.yearModel ? formatYearModel(selectedAsset.yearModel) : 'Year not saved'}</span>
-                              {buildUsageDisplay(selectedAsset) ? <span aria-label={`Usage: ${buildUsageDisplay(selectedAsset)}`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 19a10 10 0 1 1 16 0M12 5v2M5 12h2m10 0h2m-7 3 4-6"/><circle cx="12" cy="15" r="1"/></svg>{buildUsageDisplay(selectedAsset)}</span> : null}
-                              <span aria-label={`Condition: ${formatCondition(selectedAsset.condition)}`}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/></svg>{formatCondition(selectedAsset.condition)}</span>
+                              {selectedAsset.detailFacts.map(fact => <span key={fact.key} aria-label={`${fact.label}: ${fact.value}`}>
+                                <AssetDetailIcon kind={fact.key}/>{fact.value}
+                              </span>)}
                             </div>
                           </div>
                         </div>

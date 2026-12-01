@@ -11,7 +11,7 @@ function load(file, mocks = {}) {
 }
 const A = '10000000-0000-4000-8000-000000000001';
 const B = '10000000-0000-4000-8000-000000000002';
-const snapshot = load('lib/asset-share-snapshot.ts', {'./asset-field-rules':require('./helpers/load-ts.cjs')('lib/asset-field-rules.ts'),
+const snapshot = load('lib/asset-share-snapshot.ts', {'./asset-display-details':require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),'./asset-field-rules':require('./helpers/load-ts.cjs')('lib/asset-field-rules.ts'),
   './asset-usage': load('lib/asset-usage.ts'),
   './tractor-logic': { conditionLabel: key => key === 'good' ? 'Good' : key },
 });
@@ -119,7 +119,7 @@ test('API rejects missing sessions and bad origins and ignores client ownership'
   assert.equal((await route.GET(req('GET'))).status, 200);
 });
 test('link appears in email and WhatsApp copy only when selected', () => {
-  const mod = load('lib/asset-external-share.ts');
+  const mod = require('./helpers/load-ts.cjs')('lib/asset-external-share.ts');
   const saved = snapshot.assetShareSnapshot(asset, false);
   assert.doesNotMatch(mod.buildExternalAssetShareCopy('Tractor', [saved]).body, /asset-share/);
   const copy = mod.buildExternalAssetShareCopy('Tractor', [saved], { shareUrl: 'https://www.aim4price.com/asset-share/example' });

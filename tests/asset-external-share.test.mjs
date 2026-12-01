@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  buildEmailShareUrl,
-  buildExternalAssetShareCopy,
-  buildWhatsAppShareUrl,
-} from '../lib/asset-external-share.ts';
+import loadTs from './helpers/load-ts.cjs';
+const {buildEmailShareUrl, buildExternalAssetShareCopy, buildWhatsAppShareUrl} = loadTs('lib/asset-external-share.ts');
+const {registerAssetDetailLine, registerAssetFacts} = loadTs('lib/asset-display-details.ts');
+const {assetFieldRules} = loadTs('lib/asset-field-rules.ts');
 
 const asset = {
   title: '2019 John Deere 6155M',
@@ -54,9 +53,8 @@ test('multiple assets are numbered without exposing private attachment URLs', ()
   assert.match(copy.body, /Harvest fleet\n2 assets/);
   assert.match(copy.body, /1\. 2019 John Deere 6155M/);
   assert.match(copy.body, /2\. Grain trailer/);
-  assert.match(copy.body, /Serial number: Not saved/);
-  assert.match(copy.body, /Year: Not saved/);
-  assert.match(copy.body, /Usage: Not saved/);
+  assert.doesNotMatch(copy.body, /Not saved/);
+  assert.match(copy.body, /2\. Grain trailer\n\nShared from Aim4price/);
   assert.doesNotMatch(copy.body, /Attachments:/);
   assert.doesNotMatch(copy.body, /images\.example\.com/);
 });
@@ -99,4 +97,26 @@ test('missing asset titles never shift photo numbers', () => {
   const copy=buildExternalAssetShareCopy('Fleet',[{...asset,title:''},asset]);
   assert.match(copy.body,/1\. Not saved/);
   assert.match(copy.body,/2\. 2019 John Deere/);
+});
+
+test('the shed shows the same saved details in register summaries and outside shares', () => {
+  const specs = {property_asset_subtype: 'building', property_size: '200 m²'};
+  const shed = {kind: 'property', specsJson: specs, yearModel: 1975, hours: 100, condition: 'fair'};
+  assert.equal(registerAssetDetailLine(shed), 'Year built: 1975 • Floor area: 200 m² • Condition: Fair');
+  const copy = buildExternalAssetShareCopy('Shed', [{...asset, title:'Shed', yearModel:1975,
+    fieldRules:assetFieldRules('property', specs), propertySize:'200 m²', condition:'Fair'}]);
+  assert.match(copy.body, /Year built: 1975\nFloor area: 200 m²\nCondition: Fair/);
+  assert.doesNotMatch(copy.body, /Serial|Usage|Year Model/);
+});
+
+test('land, stock, solar and metered equipment use only applicable recorded fields', () => {
+  const land = {kind:'property', specsJson:{propertyAssetSubtype:'land', sizeText:'25 ha'}, yearModel:2000, hours:75, condition:'good'};
+  assert.equal(registerAssetDetailLine(land), 'Land area: 25 ha');
+  assert.equal(registerAssetDetailLine({...land, specsJson:{...land.specsJson, sizeText:'Not recorded'}}), '');
+  assert.equal(registerAssetDetailLine({...land, specsJson:{...land.specsJson, propertyAssetSubtype:'solar_installation'}}), 'Year installed: 2000 • Condition: Good');
+  assert.equal(registerAssetDetailLine({kind:'stock',specsJson:{stockAssetSubtype:'livestock',stockCondition:'new'}, hours:42, yearModel:2020}), '');
+  assert.equal(registerAssetDetailLine({kind:'stock',specsJson:{stockAssetSubtype:'parts_spares',stockCondition:'new'}}), 'Condition: New');
+  assert.equal(registerAssetDetailLine({kind:'vehicle',hours:0,specsJson:{usageBasis:'reading'}}), 'Usage: 0 km');
+  assert.equal(registerAssetDetailLine({kind:'tractor',hours:0}), '');
+  assert.deepEqual(registerAssetFacts({kind:'equipment', hours:60, specsJson:{usageApplicable:false}}), []);
 });

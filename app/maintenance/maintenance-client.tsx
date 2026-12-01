@@ -372,32 +372,6 @@ function formatUsage(value: number | null | undefined, metric: UsageMetric | str
   return `${value.toLocaleString('en-ZA', { maximumFractionDigits: 2 })} ${usageUnitLabel(metric)}`;
 }
 
-function formatAssetUsage(value: number | null | undefined, metric: UsageMetric | string | null | undefined): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return '';
-  if (metric !== 'percentage' && value <= 0) return '';
-  return formatUsage(value, metric);
-}
-
-function assetYearLabelFromCategory(categoryLabel: string | null | undefined): string {
-  const category = String(categoryLabel ?? '').toLowerCase();
-  return category.includes('property') || category.includes('building') ? 'Year Built' : 'Year Model';
-}
-
-function buildMaintenanceAssetMeta(record: MaintenanceRecord, includeFamily = true): string[] {
-  const usageLabel = formatAssetUsage(record.assetUsageReading, record.assetUsageMetric);
-  const familyLabel = maintenanceLabel(record.assetCategoryLabel) || titleCase(record.assetKind || 'asset');
-  const details = [
-    typeof record.assetYearModel === 'number' && Number.isFinite(record.assetYearModel) && record.assetYearModel > 0
-      ? `${assetYearLabelFromCategory(record.assetCategoryLabel)}: ${record.assetYearModel}`
-      : '',
-    usageLabel ? `Usage: ${usageLabel}` : '',
-    record.assetCondition ? `Condition: ${maintenanceLabel(record.assetCondition)}` : '',
-    includeFamily && familyLabel ? `Family: ${familyLabel}` : '',
-  ].filter(Boolean);
-
-  return details.length ? details : record.assetMeta ? [maintenanceLabel(record.assetMeta)] : [];
-}
-
 function maintenanceDueValue(record: MaintenanceRecord): string {
   if (record.triggerType === 'date') return dateOnly(record.dueDate);
   return formatUsage(record.dueUsage, record.usageMetric ?? record.assetUsageMetric);
@@ -531,7 +505,7 @@ function activeFilterCount(filters: MaintenanceFilters): number {
 
 function selectedAssetLabel(asset: AssetOption | undefined): string {
   if (!asset) return 'Selected asset';
-  return asset.meta || `${asset.title} • ${asset.categoryLabel || asset.kind}`;
+  return [asset.title, asset.meta].filter(Boolean).join(' • ');
 }
 
 function draftPayload(draft: MaintenanceDraft) {
@@ -1440,8 +1414,8 @@ export default function MaintenanceClient({
                     <div className={styles.invoiceHeader}>
                       <div className={styles.invoiceTitleBlock}>
                         <h2 className={styles.invoiceTitle}>{cleanMaintenanceAssetTitle(record.assetTitle)}</h2>
-                        {buildMaintenanceAssetMeta(record, false).length ? <p className={styles.ledgerMeta}>
-                          {buildMaintenanceAssetMeta(record, false).join(' · ')}
+                        {record.assetMeta ? <p className={styles.ledgerMeta}>
+                          {record.assetMeta}
                         </p> : null}
                         {scheduleView !== 'all' ? <p className={styles.scheduleRecordMeta}>
                           <span>{record.recurringEnabled && record.recurringIntervalValue && record.recurringIntervalUnit ? `Every ${record.recurringIntervalValue} ${record.recurringIntervalUnit}` : 'Once-off'}</span>
@@ -1489,7 +1463,7 @@ export default function MaintenanceClient({
                       <h3>Maintenance details</h3>
                       <div className={styles.ledgerDetailsGrid}>
                         <dl className={styles.ledgerDetailGroup}>
-                          <div><dt><CostDetailIcon kind="asset" />Asset</dt><dd>{cleanMaintenanceAssetTitle(record.assetTitle)}<span className={styles.ledgerAssetMeta}>{buildMaintenanceAssetMeta(record, false).join(' · ')}</span></dd></div>
+                          <div><dt><CostDetailIcon kind="asset" />Asset</dt><dd>{cleanMaintenanceAssetTitle(record.assetTitle)}<span className={styles.ledgerAssetMeta}>{record.assetMeta}</span></dd></div>
                           <div><dt><CostDetailIcon kind="document" />Family</dt><dd>{maintenanceLabel(record.assetCategoryLabel) || titleCase(record.assetKind || 'asset')}</dd></div>
                         </dl>
                         <dl className={styles.ledgerDetailGroup}>
@@ -1583,7 +1557,7 @@ export default function MaintenanceClient({
                   <button key={asset.id} className={styles.assetRow} type="button" onClick={() => selectAsset(asset)} data-asset-choice-row="true">
                     <span className={styles.assetInfo} data-asset-choice-copy="true">
                       <strong>{asset.title}</strong>
-                      <small data-asset-choice-meta="true">{asset.meta}</small>
+                      {asset.meta && <small data-asset-choice-meta="true">{asset.meta}</small>}
                       <AssetPickerDetail>{asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price'}</AssetPickerDetail>
                       <AssetSerialNumber value={asset.serialNumber} />
                     </span>
@@ -1615,7 +1589,7 @@ export default function MaintenanceClient({
           record={{ id: selectedDraftAsset.id, assetId: selectedDraftAsset.id, assetTitle: selectedDraftAsset.title,
             maintenanceIdentity: selectedDraftAsset.maintenanceIdentity,
             assetKind: selectedDraftAsset.kind, assetCategoryLabel: selectedDraftAsset.categoryLabel,
-            assetYearModel: selectedDraftAsset.yearModel, assetCondition: selectedDraftAsset.condition,
+            assetMeta: selectedDraftAsset.meta,
             maintenanceType: draft.maintenanceType, title: 'Completed work',
             currentUsage: selectedDraftAsset.usageReading, usageMetric: selectedDraftAsset.usageMetric }}
           standalone
@@ -1627,7 +1601,7 @@ export default function MaintenanceClient({
       ) : null}
 
       {modalMode === 'maintenance-type' && draft ? (
-        <MaintenanceEntryChoice step="type" timing={entryTiming} assetTitle={selectedAssetLabel(selectedDraftAsset)}
+        <MaintenanceEntryChoice step="type" timing={entryTiming} assetTitle={selectedDraftAsset?.title || ''} assetDetails={selectedDraftAsset?.meta}
           onClose={closeModal} onBack={() => setModalMode('timing')} onType={chooseMaintenanceType} />
       ) : null}
 
@@ -1855,11 +1829,7 @@ export default function MaintenanceClient({
       {modalMode === 'checklists' ? <MaintenanceChecklistBrowser assets={assets.map((asset) => ({
         ...asset,
         title: cleanMaintenanceAssetTitle(asset.title),
-        headerMeta: [
-          asset.yearModel ? `${assetYearLabelFromCategory(asset.categoryLabel)}: ${asset.yearModel}` : '',
-          formatAssetUsage(asset.usageReading, asset.usageMetric) ? `Usage: ${formatAssetUsage(asset.usageReading, asset.usageMetric)}` : '',
-          asset.condition ? `Condition: ${asset.condition}` : '',
-        ].filter(Boolean).join(' · '),
+        headerMeta: asset.meta,
       }))} initialAssetId={checklistAssetId} onClose={closeModal} onStartWork={startChecklistWork} /> : null}
 
       {modalMode === 'filter' ? (

@@ -1852,7 +1852,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
                         <input type="checkbox" checked={checked} disabled={busy} onChange={() => toggleAsset(asset.id)} />
                         <span className={styles.assetSelectionCopy} data-asset-choice-copy="true">
                           <strong>{asset.title}</strong>
-                          <small data-asset-choice-meta="true">{asset.detail || asset.meta || 'No key details saved yet'}</small>
+                          {(asset.detail ?? asset.meta) && <small data-asset-choice-meta="true">{asset.detail ?? asset.meta}</small>}
                           <AssetPickerDetail>{[asset.categoryLabel, asset.methodLabel].filter(Boolean).join(' · ') || 'Asset Register item'}</AssetPickerDetail>
                           <AssetSerialNumber value={asset.serialNumber} />
                         </span>

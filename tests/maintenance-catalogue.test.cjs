@@ -119,6 +119,7 @@ test('actual maintenance SQL saves snapshots, preserves them on retry and leaves
     insert into asset_register_items values('${assetId}','${owner}','Test tractor','tractor',100,'{}',38,1);`);
   const asset = { id: assetId, title: 'Test tractor', userId: owner, kind: 'tractor', hours: 100, equipmentFamilyId: 38, sectorId: 1, specsJson: {} };
   const mod = load('lib/asset-maintenance.ts', {
+    './asset-display-details': require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),
     './db': { getDb: () => db }, './maintenance-catalogue': shared, './average-usage-math': load('lib/average-usage-math.ts'),
     './asset-register-db': { getAssetRegisterItemById: async (user, id) => user === owner && id === assetId ? asset : null },
     './asset-registers': {}, './asset-usage': load('lib/asset-usage.ts'),

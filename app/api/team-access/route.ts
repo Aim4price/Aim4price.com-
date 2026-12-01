@@ -1,3 +1,4 @@
+import { registerAssetFacts } from '../../../lib/asset-display-details';
 import { listFuelLedger } from '../../../lib/fuel-ledger';
 import { ensurePartsNetwork } from '../../../lib/parts-network';
 import { resolveAssetUsage } from '../../../lib/asset-usage';
@@ -34,7 +35,7 @@ export async function GET() {
         const clientWork = profile.accountType === 'owner' ? [] : await listTeamClientWork(actor.id);
         return teamJson({ fuelTanks, partsLists, clientWork: clientWork.map(work => ({id:work.id,title:work.title,client:work.client})), groups: buildAppAssetDirectoryGroups(groups, assets.map(a => a.id)), businessId: actor.id, members: rows.rows.map(mapTeamGrant), registers: registers.map(r => ({ id: r.id, name: r.businessName })), assets: assets.map(a => {
             const usage = resolveAssetUsage({ kind: a.kind, hours: a.hours, lifeWorkedPercent: a.lifeWorkedPercent, specsJson: a.specsJson });
-            return { id: a.id, title: a.title, registerId: a.registerId, kind: a.kind, yearModel: a.yearModel, serialNumber: a.serialNumber, usage: usage.value, usageMetric: usage.metric };
+            return { id: a.id, title: a.title, registerId: a.registerId, kind: a.kind, detailFacts: registerAssetFacts(a), yearModel: a.yearModel, serialNumber: a.serialNumber, usage: usage.value, usageMetric: usage.metric };
         }), documents: documents.filter(d => !d.deletedAtIso && d.assetLinks.length).map(d => ({ id: d.id, title: d.title, assetIds: d.assetLinks.map(a => a.id) })), activity: activity.rows });
     }
     catch (error) {

@@ -19,7 +19,7 @@ function load(file,mocks={}){
 }
 const A='10000000-0000-4000-8000-000000000001',B='10000000-0000-4000-8000-000000000002';
 const shared=load('lib/business-network-shared.ts');
-const snapshot=load('lib/asset-share-snapshot.ts',{'./asset-field-rules':require('./helpers/load-ts.cjs')('lib/asset-field-rules.ts'),'./asset-usage':load('lib/asset-usage.ts'),'./tractor-logic':{conditionLabel:key=>key}});
+const snapshot=load('lib/asset-share-snapshot.ts',{'./asset-display-details':require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),'./asset-field-rules':require('./helpers/load-ts.cjs')('lib/asset-field-rules.ts'),'./asset-usage':load('lib/asset-usage.ts'),'./tractor-logic':{conditionLabel:key=>key}});
 const asset={id:A,userId:'owner',title:'Tractor',kind:'tractor',serialNumber:'1234',value:100000,photos:[],condition:'good',privateNote:'PRIVATE',documents:[{name:'PRIVATE'}]};
 const details={recipientName:'Workshop',recipientEmail:'workshop@example.com',request:'Please quote to repair this tractor.',replyName:'Owner',replyEmail:'owner@example.com',replyPhone:'0821234567',allowReply:true};
 async function setup(){

@@ -15,7 +15,7 @@ export function managerPermissions(role: unknown, stored?: unknown): TeamPermiss
 export function projectManagerAsset<T extends Record<string, any>>(asset: T, permissions: TeamPermissions): T {
   const fields = ['id','registerId','registerName','title','kind','brandName','modelName','typedModelName','yearModel',
     'serialNumber','licenseRegistrationNumber','registrationNumber','condition','hours','lifeWorkedPercent',
-    'usage','usageMetric','usageLabel','createdAtIso','updatedAtIso','publicAssetCode','plateLabel','qrStatus'];
+    'usage','usageMetric','usageLabel','detailFacts','createdAtIso','updatedAtIso','publicAssetCode','plateLabel','qrStatus'];
   const result: Record<string, unknown> = Object.fromEntries(fields.filter(k => k in asset).map(k => [k, asset[k]]));
   // Neutral placeholders support the existing UI without disclosing values in the response/DOM/cache.
   Object.assign(result, { value: null, replacementPriceExVat: null, insuredValueExVat: null, financeNote: '', note: '',

@@ -7,7 +7,7 @@ import { getAssetRegisterItemById } from './asset-register-db';
 import { getMaintenanceCatalogue } from './maintenance-catalogue-db';
 import { checklistOptions, resolveMaintenanceChecklist } from './maintenance-catalogue';
 import { buildAssetChecklistReportHtml } from './asset-checklist-report';
-import { formatResolvedAssetUsage, resolveAssetUsage } from './asset-usage';
+import { registerAssetDetailLine } from './asset-display-details';
 import { renderReportHtmlToPdf } from './report-pdf';
 
 const headers = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -42,7 +42,7 @@ export async function appMaintenanceChecklist(request: NextRequest, app: Mainten
       const pdf = await renderReportHtmlToPdf(buildAssetChecklistReportHtml(asset, checklist, selected, { logoUrl: '', generatedDate }), { baseUrl: request.url, cookie: request.headers.get('cookie') || '' });
       return new NextResponse(pdf, { headers: { ...headers, 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="maintenance-checklist.pdf"' } });
     }
-    return NextResponse.json({ items, asset: { id: asset.id, title: asset.title, headerMeta: `Year Model: ${asset.yearModel || 'Not recorded'} · Usage: ${formatResolvedAssetUsage(resolveAssetUsage(asset))} · Condition: ${asset.condition || 'Not recorded'}`, maintenanceIdentity: checklist.family }, canEdit: access.canEdit, canRemove: access.canRemove, canRecord: access.canRecord, canSchedule: access.canSchedule }, { headers });
+    return NextResponse.json({ items, asset: { id: asset.id, title: asset.title, headerMeta: registerAssetDetailLine(asset), maintenanceIdentity: checklist.family }, canEdit: access.canEdit, canRemove: access.canRemove, canRecord: access.canRecord, canSchedule: access.canSchedule }, { headers });
   } catch (error) {
     if (error instanceof ExternalLeadAccessError) return NextResponse.json({ error: error.message }, { status: error.status, headers });
     const message = error instanceof Error ? error.message : '';

@@ -27,6 +27,7 @@ test('repair list retains account, asset, status and assignment SQL filters and 
   let query;
   const base = { user_id: 'owner', asset_register_item_id: 'asset', maintenance_type: 'service', status: 'done', usage_metric: 'hours', created_at: '2026-09-01', updated_at: '2026-09-01' };
   const api = load('lib/asset-maintenance.ts', {
+    './asset-display-details': require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),
     './database-schema-readiness': { isDatabaseSchemaReady: async () => true },
     './db': { getDb: () => ({ query: async (sql, values) => { query = { sql, values }; return { rows: [{ ...base, id: 'repair', title: 'Repair' }, { ...base, id: 'service', title: 'Service' }] }; } }) },
     './maintenance-catalogue': { maintenanceIdentity: () => ({}) },

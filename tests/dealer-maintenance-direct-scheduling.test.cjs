@@ -18,6 +18,7 @@ async function setup(){
  const query=(sql,params)=>/create extension/i.test(sql)?Promise.resolve({rows:[]}):params?pg.query(sql,params):pg.exec(sql).then(r=>r.at(-1));
  const db={query,connect:async()=>{if(beforeWrite){const fn=beforeWrite;beforeWrite=null;await fn();}return {query,release(){}};}};
  const mocks={
+  './asset-display-details':require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),
   './business-credits':{spendBusinessCredit:async()=>{}},
  // These tests create schedules; history attribution belongs to completion.
  './asset-history-schema':{setAssetHistoryActor:async()=>{throw Error('Schedule creation must not invoke completion history attribution');}},

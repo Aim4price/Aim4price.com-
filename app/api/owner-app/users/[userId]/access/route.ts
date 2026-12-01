@@ -41,7 +41,7 @@ export async function GET(_request: NextRequest, { params }: { params: { userId:
       documents: (await listAccountDocuments(ownerUserId)).filter(doc => !doc.deletedAtIso).map(doc => ({ id: doc.id, title: doc.title, fileName: doc.fileName })),
       tanks: (await listManagerFuelStorages(ownerUserId)).map(tank => ({ id: tank.id, name: tank.name })),
       registers: registers.map(register => ({ id: register.id, name: register.businessName })),
-      assets: assetData.items.map((asset) => ({ id: asset.id, title: asset.title, kind: asset.kind, yearModel: asset.yearModel, serialNumber: asset.serialNumber, registerName: asset.registerName, usage: asset.usage, usageMetric: asset.usageMetric, registerId: asset.registerId })),
+      assets: assetData.items.map((asset) => ({ id: asset.id, title: asset.title, kind: asset.kind, detailFacts: asset.detailFacts, yearModel: asset.yearModel, serialNumber: asset.serialNumber, registerName: asset.registerName, usage: asset.usage, usageMetric: asset.usageMetric, registerId: asset.registerId })),
       groups: buildAppAssetDirectoryGroups(assetGroups, assetData.items.map((asset) => asset.id)),
     });
   } catch (error) {

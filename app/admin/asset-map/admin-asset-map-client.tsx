@@ -1,5 +1,6 @@
 "use client";
 
+import { savedDetail } from '../../../lib/asset-display-details';
 import AssetPhotos from "./asset-photos";
 import AdminSelect from "../../../components/AdminSelect";
 import Link from "next/link";
@@ -693,8 +694,8 @@ export default function AdminAssetMapClient({
                   <summary>Asset details</summary>
                   <div className={styles.assetDetailGrid}>
                     <span><small>Value</small><strong>{formatAdminAssetValue(selectedAsset)}</strong></span>
-                    <span><small>Serial / VIN</small><strong>{selectedAsset.serialNumber || "Not saved"}</strong></span>
-                    <span><small>Registration</small><strong>{selectedAsset.registrationNumber || "Not saved"}</strong></span>
+                    {savedDetail(selectedAsset.serialNumber) && <span><small>Serial / VIN</small><strong>{selectedAsset.serialNumber}</strong></span>}
+                    {savedDetail(selectedAsset.registrationNumber) && <span><small>Registration</small><strong>{selectedAsset.registrationNumber}</strong></span>}
                     <span><small>Usage</small><strong>{selectedAsset.usageLabel}</strong></span>
                     <span><small>Last scanned</small><strong>{formatDate(selectedAsset.lastScannedAtIso)}</strong></span>
                     <span><small>Lifecycle</small><strong>{titleCase(selectedAsset.lifecycleState)}</strong></span>

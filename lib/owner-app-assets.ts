@@ -1,3 +1,4 @@
+import { registerAssetFacts, type AssetDisplayFact } from './asset-display-details';
 import { listAssetRegisterItems, type AssetRegisterItem } from './asset-register-db';
 import { listAssetRegisters, type AssetRegisterSummary } from './asset-registers';
 import { resolveAssetUsage, type AssetUsageMetric } from './asset-usage';
@@ -6,6 +7,7 @@ export type OwnerAppAssetSummary = {
   id: string;
   registerId: string | null;
   registerName: string;
+  detailFacts: AssetDisplayFact[];
   title: string;
   kind: string;
   brandName: string;
@@ -55,6 +57,7 @@ function toSummary(item: AssetRegisterItem, register: AssetRegisterSummary): Own
     id: item.id,
     registerId: item.registerId,
     registerName: register.businessName,
+    detailFacts: registerAssetFacts(item),
     title: item.title || 'Saved asset',
     kind: item.kind,
     brandName: item.brandName,

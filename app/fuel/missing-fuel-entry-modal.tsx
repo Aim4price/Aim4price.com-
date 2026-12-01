@@ -24,6 +24,7 @@ export type MissingFuelStorage = {
 };
 
 export type MissingFuelAsset = {
+  detailLine: string;
   id: string;
   title: string;
   kind: string;
@@ -140,10 +141,6 @@ function formatCurrency(value: number | null | undefined): string {
   return `R${value.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-function titleCaseText(value: string): string {
-  return value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
 function usageLabel(metric: UsageMetric): string {
   if (metric === 'hours') return 'Hours';
   if (metric === 'km') return 'Kilometres';
@@ -220,25 +217,6 @@ function usageOptionsForAsset(asset: MissingFuelAsset): UsageOption[] {
   }
 
   return [noReadingOption];
-}
-
-function assetPickerUsage(asset: MissingFuelAsset): string {
-  if (asset.usageMetric === 'percentage') {
-    return asset.lifeWorkedPercent === null ? '' : `Usage: ${formatNumber(asset.lifeWorkedPercent, 1)}%`;
-  }
-  if (asset.hours === null || asset.hours <= 0) return '';
-  if (asset.usageMetric === 'km') return `Usage: ${formatNumber(asset.hours, 0)} km`;
-  if (asset.usageMetric === 'hours') return `Usage: ${formatNumber(asset.hours, 0)} hours`;
-  if (asset.usageMetric === 'both') return `Usage: ${formatNumber(asset.hours, 0)}`;
-  return '';
-}
-
-function assetPickerMeta(asset: MissingFuelAsset): string {
-  return [
-    typeof asset.yearModel === 'number' ? `Year Model: ${asset.yearModel}` : '',
-    assetPickerUsage(asset),
-    asset.condition ? `Condition: ${titleCaseText(asset.condition)}` : '',
-  ].filter(Boolean).join(' • ');
 }
 
 function assetPickerDetail(asset: MissingFuelAsset): string {
@@ -544,7 +522,7 @@ export function MissingFuelEntryModal({ storage, assets, addedByLabel, onClose, 
                       <button key={asset.id} type="button" className={styles.assetRow} data-asset-choice-row="true" onClick={() => chooseAsset(asset)}>
                         <span className={styles.assetInfo} data-asset-choice-copy="true">
                           <strong>{asset.title}</strong>
-                          <small data-asset-choice-meta="true">{assetPickerMeta(asset) || 'Asset details not set'}</small>
+                          {asset.detailLine && <small data-asset-choice-meta="true">{asset.detailLine}</small>}
                           <AssetPickerDetail>{assetPickerDetail(asset)}</AssetPickerDetail>
                           <AssetSerialNumber value={asset.serialNumber} />
                         </span>

@@ -1,3 +1,4 @@
+import { registerAssetDetailLine } from './asset-display-details';
 import type { WorkspaceWriteGuard } from './team-write-guard';
 import { isOperationalAsset, operationalAssetSql } from './operational-asset';
 import {installAssetHistoryTriggers} from './asset-history-schema';
@@ -193,6 +194,7 @@ export type FuelSlipTransaction = {
 
 export type FuelLedgerAsset = {
   equipmentFamilyKey?: string;
+  detailLine: string;
   id: string;
   title: string;
   kind: string;
@@ -1454,6 +1456,10 @@ function mapFuelAssetRow(row: FuelAssetRow): FuelLedgerAsset {
     kind,
     equipmentFamilyKey: asText(asRecord(specs.basic_catalogue).familyKey ?? specs.family_key ?? specs.familyKey ?? row.equipment_family_key),
     assetTypeLabel: familyLabel || titleCase(kind || 'asset'),
+    detailLine: registerAssetDetailLine({
+      kind, specsJson: specs, yearModel: row.year_model ?? specs.yearModel ?? specs.year_model,
+      condition: asText(row.condition ?? specs.condition), hours: row.hours, lifeWorkedPercent: lifeWorkedPercentFromAssetRow(row),
+    }),
     brandName: asText(row.brand_name),
     modelName: asText(row.model_name) || asText(row.typed_model_name),
     serialNumber: asText(row.serial_number),

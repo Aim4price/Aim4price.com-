@@ -225,15 +225,13 @@ test("Aim4price capture is the full-width final choice in Add asset cost", () =>
 });
 
 test("Create umbrella reuses the export asset picker hierarchy with one modal scroll", () => {
-  assert.match(assetRegister, /yearModel:\s*asset\.yearModel/);
-  assert.match(assetRegister, /usageLabel:\s*buildAssetUsageValue\(asset\)/);
-  assert.match(assetRegister, /conditionLabel:\s*\(asset\.condition \|\| asset\.specsJson\.stockCondition\) \? assetConditionDisplay\(asset\) : ''/);
+  assert.match(assetRegister, /detailLine:\s*registerAssetDetailLine\(asset\)/);
   assert.match(assetRegister, /sourceLabel:\s*methodLabel\(asset\.selectedMethod\)/);
 
   assert.match(umbrella, /type="search"[\s\S]*?value=\{search\}[\s\S]*?onChange=\{\(event\) => setSearch\(event\.target\.value\)\}/);
   assert.match(umbrella, />\s*Select all\s*</);
   assert.match(umbrella, />\s*Clear\s*</);
-  assert.match(umbrella, /assetDetailLine\(asset\)/);
+  assert.match(umbrella, /asset\.detailLine && <small data-asset-choice-meta="true">\{asset\.detailLine\}/);
   assert.match(umbrella, /assetSourceLine\(asset, combinedMode\)/);
   assert.match(umbrella, /lockedAnchor \? 'Included' : selected \? 'Selected' : 'Select'/);
   assert.match(umbrella, /<AssetSerialNumber value=\{asset.serialNumber\} \/>/);

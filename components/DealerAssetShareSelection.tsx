@@ -6,7 +6,7 @@ import styles from './DealerAssetShareSelection.module.css';
 export type DealerShareAssetOption = {
   id: string;
   title: string;
-  yearModel: number | null;
+  details: string;
   serialNumber: string;
   registrationNumber: string;
 };
@@ -55,7 +55,7 @@ export default function DealerAssetShareSelection({
         {assets.map((asset) => {
           const checked = selectedIds.has(asset.id);
           const details = [
-            asset.yearModel ? `Year Model: ${asset.yearModel}` : '',
+            asset.details,
             asset.registrationNumber ? `Reg ${asset.registrationNumber}` : '',
           ].filter(Boolean);
 

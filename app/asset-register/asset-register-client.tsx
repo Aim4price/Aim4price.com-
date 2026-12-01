@@ -1,4 +1,5 @@
 'use client';
+import { registerAssetDetailLine, savedPropertySize } from '../../lib/asset-display-details';
 import { conversionFamily, type ConversionFamily } from '../../lib/manual-asset-conversion';
 import { appendReportCategories } from '../../lib/cost-categories';
 import OwnershipReportCategories from '../../components/OwnershipReportCategories';
@@ -1252,7 +1253,6 @@ const PROPERTY_ASSET_LABEL = 'Property, land & buildings';
 const PROPERTY_ASSET_DESCRIPTION = 'Land, buildings, structures and fixed improvements.';
 const PROPERTY_ASSET_TITLE_PLACEHOLDER = 'Example: Office, warehouse or home';
 
-const PROPERTY_SIZE_SPEC_KEYS = ['propertySize', 'property_size', 'size', 'sizeText', 'size_text'] as const;
 const GENERAL_ASSET_INSURANCE_SPEC_KEYS = [
   'generalAssetCategory',
   'general_asset_category',
@@ -4825,7 +4825,7 @@ function readTextFromSpecs(specs: Record<string, unknown>, keys: string[]): stri
 
 function readAssetPropertySize(asset: Pick<RegisterAsset, 'specsJson'>): string {
   const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
-  return readTextFromSpecs(specs, [...PROPERTY_SIZE_SPEC_KEYS]);
+  return savedPropertySize(specs);
 }
 
 function propertySizeDisplay(asset: Pick<RegisterAsset, 'specsJson'>): string {
@@ -5022,15 +5022,7 @@ function buildAssetUsageMeta(asset: RegisterAsset): string {
 }
 
 function buildAssetMeta(asset: RegisterAsset): string {
-  const propertySize = asset.kind === 'property' ? readAssetPropertySize(asset) : '';
-  const rules = assetFieldRules(asset.kind,asset.specsJson);
-  const parts = [
-    rules.year && asset.yearModel ? `${assetYearLabel(asset)}: ${asset.yearModel}` : '',
-    asset.kind === 'property' ? (rules.area && propertySize ? `${rules.areaLabel}: ${propertySize}` : '') : rules.usage ? buildAssetUsageMeta(asset) : '',
-    rules.condition && (asset.condition || asset.specsJson?.stockCondition) ? `Condition: ${assetConditionDisplay(asset)}` : '',
-  ].filter(Boolean);
-
-  return parts.join(' • ') || assetFamilyLabel(asset);
+  return registerAssetDetailLine(asset) || assetFamilyLabel(asset);
 }
 
 function buildMarketplaceListingTitle(asset: RegisterAsset, includeMissingDetails = false): string {
@@ -5659,6 +5651,7 @@ function buildAssetScanUrl(asset: RegisterAsset): string | null {
 function buildExternalShareAsset(asset: RegisterAsset): ExternalAssetShareItem {
   return {
     fieldRules: assetFieldRules(asset.kind, asset.specsJson),
+    propertySize: asset.kind === 'property' ? readAssetPropertySize(asset) : undefined,
     assetId: asset.id,
     title: asset.title,
     serialNumber: asset.serialNumber,
@@ -8834,11 +8827,9 @@ export default function AssetRegisterClient({
       value: asset.value,
       valueIncluded: asset.specsJson?.includeInRegisterTotal !== false && asset.registerIncludedInCombinedTotals !== false,
       categoryLabel: assetKindLabel(asset),
-      yearModel: asset.yearModel,
-      usageLabel: buildAssetUsageValue(asset),
-      conditionLabel: (asset.condition || asset.specsJson.stockCondition) ? assetConditionDisplay(asset) : '',
+      detailLine: registerAssetDetailLine(asset),
       sourceLabel: methodLabel(asset.selectedMethod),
-      serialNumber: asset.serialNumber,
+      serialNumber: assetFieldRules(asset.kind, asset.specsJson).serial ? asset.serialNumber : '',
       registrationNumber: readLicenseRegistrationNumber(asset),
       notes: [getManualAssetNote(asset.note), asset.financeNote, asset.marketplaceNotes].filter(Boolean).join(' '),
       searchableText: buildSearchableText(asset),
@@ -16183,7 +16174,7 @@ export default function AssetRegisterClient({
           {assetRegisterMoveAsset ? (
             <MoveAssetDestinationPicker
               assetName={assetRegisterMoveAsset.title}
-              assetDetails={`Year model: ${assetRegisterMoveAsset.yearModel || 'Not recorded'} · Usage: ${buildAssetUsageValue(assetRegisterMoveAsset)} · Condition: ${conditionLabel(assetRegisterMoveAsset.condition)}`}
+              assetDetails={registerAssetDetailLine(assetRegisterMoveAsset)}
               sourceName={assetRegisters.find((register) => register.id === assetRegisterMoveSourceId)?.businessName || activeRegister?.businessName || 'Asset Register'}
               destination={assetRegisterMoveDestination}
               onDestinationChange={(destination) => {
@@ -19451,7 +19442,7 @@ export default function AssetRegisterClient({
           kind="asset"
           titleId="asset-quote-title"
           subject={quoteAsset?.title || 'Asset'}
-          assetDetails={quoteAsset ? `Year Model: ${quoteAsset.yearModel || 'Not recorded'} • Usage: ${buildAssetUsageValue(quoteAsset)} • Condition: ${conditionLabel(quoteAsset.condition)}` : undefined}
+          assetDetails={quoteAsset ? registerAssetDetailLine(quoteAsset) : undefined}
           serialNumber={quoteAsset?.serialNumber}
           disabled={isSendingQuoteLead}
           onClose={backFromShareModal}
@@ -19826,7 +19817,7 @@ export default function AssetRegisterClient({
                                       .map((asset) => ({
                                       id: asset.id,
                                       title: asset.title,
-                                      yearModel: asset.yearModel,
+                                      details: registerAssetDetailLine(asset),
                                       serialNumber: asset.serialNumber,
                                       registrationNumber: readLicenseRegistrationNumber(asset),
                                     }))}

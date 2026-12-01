@@ -1,4 +1,5 @@
 "use client";
+import { registerAssetDetailLine } from '../../lib/asset-display-details';
 import { PageHelpHeading } from '../../components/PageHelp';
 import ValueInclusionControl from '../../components/asset-register/ValueInclusionControl';
 import { decorateAssetsWithGroups, assetCountsTowardRegisterTotalFromMeta, type AssetGroup, type AssetGroupExportMeta } from '../../lib/asset-groups-shared';
@@ -423,7 +424,7 @@ function compactAssetMeta(asset: RegisterAsset): string {
     asset.yearModel ? String(asset.yearModel) : "",
   ].filter(Boolean);
 
-  return parts.join(" • ") || "No asset details saved";
+  return parts.join(" • ");
 }
 
 function matchesManagedAssetSearch(asset: RegisterAsset, searchTerm: string): boolean {
@@ -3511,7 +3512,7 @@ export default function AssetRegistersClient({
                         <span className={styles.assetMoveCopy} data-asset-choice-copy="true">
                           <strong>{asset.title}</strong>
                           <small data-asset-choice-meta="true">
-                            Year Model: {asset.yearModel ?? 'Unknown'} · Usage: {buildAssetUsageValue(asset)} · Condition: {conditionLabel(asset.condition) || 'Not provided'}
+                            {registerAssetDetailLine(asset)}
                           </small>
                           <AssetPickerDetail>{assetKindLabel(asset)} · {methodLabel(asset.selectedMethod)}</AssetPickerDetail>
                           <AssetSerialNumber value={asset.serialNumber} />
@@ -3724,7 +3725,7 @@ export default function AssetRegistersClient({
                         />
                         <span className={styles.qrAssetCopy} data-asset-choice-copy="true">
                           <strong>{asset.title}</strong>
-                          {details ? <small data-asset-choice-meta="true">Year Model: {details.yearModel ?? 'Unknown'} · Usage: {buildAssetUsageValue(details)} · Condition: {conditionLabel(details.condition) || 'Not provided'}</small> : null}
+                          {details ? <small data-asset-choice-meta="true">{registerAssetDetailLine(details)}</small> : null}
                           <AssetPickerDetail>{details ? `${assetKindLabel(details)} · ${methodLabel(details.selectedMethod)}` : asset.registerName}</AssetPickerDetail>
                           <AssetSerialNumber value={details?.serialNumber} />
                           <small className={styles.qrChoiceCode}>{asset.hasQr ? `QR: ${asset.plateLabel || asset.publicAssetCode}` : 'QR code not available'}{isManagingCombined ? ` · ${asset.registerName}` : ''}</small>

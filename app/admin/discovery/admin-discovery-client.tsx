@@ -1,5 +1,6 @@
 "use client";
 
+import { savedDetail } from '../../../lib/asset-display-details';
 import AdminSelect from "../../../components/AdminSelect";
 import ListPagination from '../../../components/ListPagination';
 import Link from "next/link";
@@ -948,15 +949,15 @@ export default function AdminDiscoveryClient({
                     </dd>
                   </div>
                   <div><dt>Register</dt><dd>{selectedAsset.registerLabel}</dd></div>
-                  <div><dt>Serial / VIN</dt><dd>{selectedAsset.serialNumber || "Not saved"}</dd></div>
-                  <div><dt>Registration</dt><dd>{selectedAsset.registrationNumber || "Not saved"}</dd></div>
-                  <div><dt>Public code</dt><dd>{selectedAsset.publicAssetCode || "Not saved"}</dd></div>
-                  <div><dt>Condition</dt><dd>{titleCase(selectedAsset.condition || "Not saved")}</dd></div>
+                  {savedDetail(selectedAsset.serialNumber) && <div><dt>Serial / VIN</dt><dd>{selectedAsset.serialNumber}</dd></div>}
+                  {savedDetail(selectedAsset.registrationNumber) && <div><dt>Registration</dt><dd>{selectedAsset.registrationNumber}</dd></div>}
+                  {savedDetail(selectedAsset.publicAssetCode) && <div><dt>Public code</dt><dd>{selectedAsset.publicAssetCode}</dd></div>}
+                  {savedDetail(selectedAsset.condition) && <div><dt>Condition</dt><dd>{titleCase(selectedAsset.condition)}</dd></div>}
                   <div><dt>Usage</dt><dd>{formatUsage(selectedAsset)}</dd></div>
                   <div><dt>Lifecycle</dt><dd>{titleCase(selectedAsset.lifecycleState)}</dd></div>
                   <div><dt>GPS status</dt><dd>{hasAdminAssetCoordinates(selectedAsset) ? "Mapped" : "No GPS"}</dd></div>
                   <div><dt>Updated</dt><dd>{formatDate(selectedAsset.updatedAtIso)}</dd></div>
-                  <div><dt>GPS text</dt><dd>{selectedAsset.lastKnownLocationText || "Not saved"}</dd></div>
+                  {savedDetail(selectedAsset.lastKnownLocationText) && <div><dt>GPS text</dt><dd>{selectedAsset.lastKnownLocationText}</dd></div>}
                   <div><dt>Last scanned</dt><dd>{formatDate(selectedAsset.lastScannedAtIso)}</dd></div>
                 </dl>
               </section>

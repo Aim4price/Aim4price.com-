@@ -1,3 +1,4 @@
+import loadTs from './helpers/load-ts.cjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -13,7 +14,7 @@ const mapUsage=new Function('resolveAssetUsage','formatResolvedAssetUsage',compi
 const report=read('app/api/asset-map/report/route.ts');
 const reportUsage=new Function('resolveAssetUsage','formatResolvedAssetUsage',compile(report.slice(report.indexOf('function formatUsage('),report.indexOf('function assetTypeLabel')))+';return formatUsage;')(usage.resolveAssetUsage,usage.formatResolvedAssetUsage);
 const client=read('app/asset-map/asset-map-client.tsx');
-const display=new Function(compile(client.slice(client.indexOf('function buildUsageDisplay'),client.indexOf('function buildUsageMeta')))+';return buildUsageDisplay;')();
+const {registerAssetFacts}=loadTs('lib/asset-display-details.ts');
 test('map follows the register usage basis and never revives a stale meter',()=>{
  const cases=[
   [{kind:'vehicle',hours:0,lifeWorkedPercent:35.5,specsJson:{usageBasis:'percentage'}},'percentage','35,5%'],
@@ -27,11 +28,10 @@ test('map follows the register usage basis and never revives a stale meter',()=>
   [{kind:'property',hours:0,specsJson:{}},'not_applicable',''],
   [{kind:'tractor',hours:60,specsJson:{usageBasis:'reading',usageMetric:'hours',trackingUsage:{metric:'hours',estimated:true}}},'hours','60 hours · Estimated'],
  ];
- for(const [asset,metric,expected] of cases){const actual=mapUsage(asset);assert.equal(actual.metric,metric);assert.equal(actual.display,expected);assert.equal(reportUsage(asset),expected);assert.equal(display({usageMetric:metric,usageDisplay:actual.display,hours:999}),expected);}
- assert.equal(display({usageMetric:'not_applicable',usageDisplay:'999 km',hours:999}),'');
- assert.equal(display({usageMetric:'km',usageDisplay:'',hours:0}),'Usage unknown');
- assert.match(client,/usageText \? <span>\{usageText\}<\/span> : null/);
- assert.match(client,/buildUsageDisplay\(selectedAsset\) \? <span/);
+ for(const [asset,metric,expected] of cases){const actual=mapUsage(asset);assert.equal(actual.metric,metric);assert.equal(actual.display,expected);assert.equal(reportUsage(asset),expected);const fact=registerAssetFacts(asset).find(f=>f.key==='usage');assert.equal(fact?.value??'',expected==='Usage unknown'?'':expected);}
+ assert.match(api,/detailFacts: registerAssetFacts\(item\)/);
+ assert.match(client,/asset\.detailFacts\.map/);
+ assert.match(client,/selectedAsset\.detailFacts\.map/);
 });
 const asset='11111111-1111-4111-8111-111111111111';
 const older='22222222-2222-4222-8222-222222222222';
