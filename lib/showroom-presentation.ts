@@ -1,6 +1,6 @@
 import type { MarketplaceListing } from './marketplace';
 
-type Listing = Pick<MarketplaceListing, 'title' | 'yearModel' | 'hours' | 'usageUnit' | 'lifeWorkedPercent' | 'conditionLabel'>;
+type Listing = Pick<MarketplaceListing, 'detailFacts' | 'title' | 'yearModel' | 'hours' | 'usageUnit' | 'lifeWorkedPercent' | 'conditionLabel'>;
 const missing = /^(?:year|usage|condition)\s+(?:not set|unknown|n\/?a)$/i;
 
 /** Only remove generated trailing metadata, preserving the seller's actual title. */
@@ -18,6 +18,7 @@ export function showroomListingTitle(listing: Listing): string {
 }
 
 export function showroomListingDetails(listing: Listing): string {
+  if (listing.detailFacts) return listing.detailFacts.map(fact => fact.value).join(' · ');
   const value = listing.usageUnit === 'percent' ? listing.lifeWorkedPercent : listing.hours;
   const usage = typeof value === 'number' && Number.isFinite(value) && value > 0
     ? listing.usageUnit === 'percent' ? `${Math.round(value)}% worked` : `${Math.round(value).toLocaleString('en-US').replace(/,/g, ' ')} ${listing.usageUnit}`

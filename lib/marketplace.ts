@@ -8,6 +8,8 @@ import {
   type TractorCatalogRow,
   type TractorType,
 } from './tractor-data';
+import type { AssetDisplayFact } from './asset-display-details';
+import { normalizeMarketplaceCab, normalizeMarketplaceDrive, normalizeMarketplaceTractorType } from './marketplace-equipment';
 import type { SavedItem } from './register';
 import type { AdBrandSnapshot } from './ad-studio';
 
@@ -42,16 +44,17 @@ export type MarketplaceListing = {
   brandName: string;
   brandSlug: string;
   modelName: string;
-  tractorType: TractorType;
-  drive: DriveType;
-  cab: CabType;
+  tractorType: TractorType | '';
+  drive: DriveType | '';
+  cab: CabType | '';
   powerKw: number;
   powerHp: number;
   horsepowerHp: number;
   yearModel: number;
   year: number;
   hours: number;
-  usageUnit: 'hours' | 'km' | 'percent';
+  usageUnit: 'hours' | 'km' | 'percent' | 'none';
+  detailFacts?: AssetDisplayFact[];
   lifeWorkedPercent?: number | null;
   province: string;
   area: string;
@@ -238,23 +241,6 @@ function findMatchingTractor(item: SavedItem): TractorCatalogRow | undefined {
   );
 }
 
-function normalizeDrive(value: unknown): DriveType {
-  const normalized = cleanUnknownText(value).toLowerCase();
-  if (normalized === '2wd') return '2wd';
-  if (normalized === 'tracks') return 'tracks';
-  return '4wd';
-}
-
-function normalizeCab(value: unknown): CabType {
-  const normalized = cleanUnknownText(value).toLowerCase();
-  if (normalized === 'open station' || normalized === 'open-station') return 'open-station';
-  return 'cab';
-}
-
-function normalizeTractorType(value: unknown): TractorType {
-  return cleanUnknownText(value).toLowerCase() === 'orchard' ? 'orchard' : 'field';
-}
-
 function normalizeImageUrls(value: unknown, imageSrc: string): string[] {
   if (!Array.isArray(value)) {
     return imageSrc ? [imageSrc] : [];
@@ -387,14 +373,14 @@ function normalizeStoredListing(value: unknown): MarketplaceListing | null {
     brandName,
     brandSlug: cleanUnknownText(value.brandSlug, slugify(brandName)),
     modelName,
-    tractorType: normalizeTractorType(value.tractorType),
-    drive: normalizeDrive(value.drive),
-    cab: normalizeCab(value.cab),
+    tractorType: normalizeMarketplaceTractorType(value.tractorType),
+    drive: normalizeMarketplaceDrive(value.drive),
+    cab: normalizeMarketplaceCab(value.cab),
     powerKw: Math.round(cleanUnknownNumber(value.powerKw, 0)),
     powerHp: Math.round(cleanUnknownNumber(value.powerHp ?? value.horsepowerHp, 0)),
     horsepowerHp: Math.round(cleanUnknownNumber(value.horsepowerHp ?? value.powerHp, 0)),
-    yearModel: Math.round(cleanUnknownNumber(value.yearModel ?? value.year, new Date().getFullYear())),
-    year: Math.round(cleanUnknownNumber(value.year ?? value.yearModel, new Date().getFullYear())),
+    yearModel: Math.round(cleanUnknownNumber(value.yearModel ?? value.year, 0)),
+    year: Math.round(cleanUnknownNumber(value.year ?? value.yearModel, 0)),
     hours: Math.round(cleanUnknownNumber(value.hours, 0)),
     usageUnit: normalizeUsageUnit(value.usageUnit ?? value.usage_unit),
     lifeWorkedPercent: cleanPercent(
@@ -540,7 +526,7 @@ export function publishRegisterItemToMarketplace(
     throw new Error('Asking price must be greater than zero.');
   }
 
-  const yearModel = Math.round(cleanNumber(item.yearModel, new Date().getFullYear()));
+  const yearModel = Math.round(cleanNumber(item.yearModel, 0));
   const hours = Math.round(cleanNumber(item.hours, 0));
   const powerKw = Math.round(cleanNumber(matchedTractor?.powerKw, item.powerKw));
   const powerHp = Math.round(cleanNumber(matchedTractor?.powerHp, powerKw * 1.341));
@@ -556,11 +542,11 @@ export function publishRegisterItemToMarketplace(
     modelName,
     tractorType:
       matchedTractor?.tractorType ??
-      ((item.tractorType === 'orchard' ? 'orchard' : 'field') as TractorType),
+      normalizeMarketplaceTractorType(item.tractorType),
     drive:
       matchedTractor?.drive ??
-      ((item.drive === '2wd' ? '2wd' : item.drive === 'tracks' ? 'tracks' : '4wd') as DriveType),
-    cab: matchedTractor?.cab ?? ((item.cab === 'open-station' ? 'open-station' : 'cab') as CabType),
+      normalizeMarketplaceDrive(item.drive),
+    cab: matchedTractor?.cab ?? normalizeMarketplaceCab(item.cab),
     powerKw,
     powerHp,
     horsepowerHp: powerHp,
@@ -573,7 +559,7 @@ export function publishRegisterItemToMarketplace(
     location: `${area}, ${province}`,
     description: cleanText(
       input.description,
-      item.marketplaceNotes || item.note || `${brandName} ${modelName} available on the Aim4price marketplace.`,
+      item.marketplaceNotes || `${brandName} ${modelName} available on the Aim4price marketplace.`,
     ),
     sellerName,
     sellerCompany: cleanText(input.sellerCompany),

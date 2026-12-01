@@ -14,7 +14,7 @@ function load(name, db, extra = '') {
     if (dependency.startsWith('node:')) return nativeRequire(dependency);
     if (dependency === './marketplace') return { calculateMarketplaceDealRating: () => ({ rating: 'fair', percentDiff: 0 }) };
     if (dependency === './db') return { getDb: () => db };
-    if (['./basic-asset-catalogue', './basic-usage-profiles'].includes(dependency)) return load(dependency.slice(2), db);
+    if (['./basic-asset-catalogue', './basic-usage-profiles', './asset-usage', './asset-display-details', './asset-field-rules', './general-asset-catalogue', './marketplace-equipment', './marketplace-listing-facts', './asset-display-title'].includes(dependency)) return load(dependency.slice(2), db);
     return new Proxy({}, { get: () => () => undefined });
   };
   const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
@@ -102,7 +102,9 @@ test('public Discovery lists Basic assets across sectors, filters by family, and
 });
 
 test('Marketplace uses Basic usage before legacy percentage and vehicle defaults', () => {
-  const { listingUsageUnit, buildMarketplaceListing } = load('marketplace-db', null, '\nexports.listingUsageUnit = listingUsageUnit; exports.buildMarketplaceListing = buildMarketplaceListing;');
+  const { buildMarketplaceListing } = load('marketplace-db', null, '\nexports.buildMarketplaceListing = buildMarketplaceListing;');
+  const listingUsageUnit = (row, specs_json, life_worked_percent, hours) =>
+    buildMarketplaceListing({ ...row, specs_json, life_worked_percent, hours }, {}).usageUnit;
   const tractor = identity('agricultural', 'compact_tractor');
   for (const listingSnapshot of [false, true]) {
     const listing = buildMarketplaceListing({ id: 'asset', title: 'Tractor', specs_json: tractor, hours: 1200, equipment_family_label: 'Equipment' }, { exposeContact: false, listingSnapshot });
@@ -114,6 +116,30 @@ test('Marketplace uses Basic usage before legacy percentage and vehicle defaults
   assert.equal(listingUsageUnit({}, { ...tractor, basic_usage_basis: 'percent' }, 25, 0), 'percent');
   const motor = load('basic-usage-profiles').BASIC_USAGE_FAMILIES.find(row => row[0] === 'motor' && row[3] === 'km');
   assert.equal(listingUsageUnit({}, identity(motor[0], motor[1]), null, 1200), 'km');
+});
+
+test('linked Marketplace cards and detail panels use saved register facts after edits', () => {
+  const { buildMarketplaceListing: build } = load('marketplace-db', null, '\nexports.buildMarketplaceListing = buildMarketplaceListing;');
+  const { marketplaceListingFacts: facts } = load('marketplace-listing-facts', null);
+  const row = { id: 'scoop', title: '2.5-Cube Dam Scoop', kind: 'equipment', year_model: 0,
+    life_worked_percent: 60, condition: 'fair', note: 'PRIVATE FLEET NOTE', specs_json: { usageBasis: 'percentage' } };
+  const listing = build(row, {});
+  const values = listing => facts(listing).map(fact => fact.value);
+  assert.deepEqual(values(listing), ['60% worked', 'Fair']);
+  assert.deepEqual([listing.tractorType, listing.drive, listing.cab, listing.description], ['', '', '', '']);
+  assert.deepEqual(values(build({ ...row, title: 'Bertanha 2.4M Mulcher', life_worked_percent: 80, condition: 'used' }, {})), ['80% worked', 'Used']);
+  assert.deepEqual(values(build({ ...row, year_model: 2013, hours: 14056, specs_json: { usageMode: 'hours' } }, {})),
+    ['2013', (14056).toLocaleString('en-ZA') + ' hours', 'Fair']);
+  assert.deepEqual(values(build({ ...row, hours: 0, year_model: 2023, specs_json: { usageTypeConfirmed: true, usageMode: 'km', yearModelUnknown: true } }, {})),
+    ['0 km', 'Fair']);
+  assert.deepEqual(values(build({ ...row, specs_json: { usageMode: 'not_applicable' }, hours: 300, condition: null }, {})), []);
+  for (const [subtype, expected] of [['livestock', []], ['resale_goods', ['Refurbished']]]) {
+    assert.deepEqual(values(build({ ...row, kind: 'stock', specs_json: { stockAssetSubtype: subtype, stockCondition: 'refurbished' } }, {})), expected);
+  }
+  const studio = { id: 'standalone', description: 'Buyer notes', specs_json: { yearModel: 2021, usageUnit: 'km', usageAmount: 0, conditionLabel: 'good', marketplaceFactsVersion: 1 } };
+  assert.deepEqual(values(build(studio, { listingSnapshot: true })), ['2021', '0 km', 'Good']);
+  assert.deepEqual(values(build({ ...studio, specs_json: { usageUnit: 'none', usageAmount: 0 } }, { listingSnapshot: true })), []);
+  assert.equal(build(studio, { listingSnapshot: true }).description, 'Buyer notes');
 });
 
 test('recent adverts resolve Basic snapshots and live fallbacks with public-safe family and usage filters', async () => {
@@ -157,6 +183,32 @@ test('recent adverts resolve Basic snapshots and live fallbacks with public-safe
     const signedIn = await recent.listRecentMarketplaceAdverts({ viewerUserId: 'viewer', identityVisible: true });
     assert.equal(signedIn.adverts[0].type, 'Compact Tractor');
     assert.equal(signedIn.adverts[0].usage, '20% worked');
+    // Missing historical facts must not be filled from a subsequently edited asset.
+    await db.exec(`update asset_register_items set year_model = 2025, condition = 'fair', hours = 830;
+      update marketplace_listings set status = 'withdrawn', specs_json = '{"marketplaceFactsVersion":1,"usageUnit":"none","hours":1200,"yearModel":null,"condition":"good"}'::jsonb;
+      update asset_register_items set marketplace_status = 'draft'`);
+    const archived = (await recent.listRecentMarketplaceAdverts({ viewerUserId: 'viewer', identityVisible: true })).adverts[0];
+    assert.deepEqual([archived.year, archived.usage, archived.condition], ['', '', '']);
+    await db.exec("update marketplace_listings set specs_json = '{}'::jsonb");
+    const legacy = (await recent.listRecentMarketplaceAdverts({})).adverts[0];
+    assert.deepEqual([legacy.year, legacy.usage, legacy.condition], ['', '', '']);
+    await db.exec(`alter table asset_register_items add column marketplace_published_at timestamp;
+      alter table marketplace_listings add column withdrawn_at timestamp, add column normalized_model_name text,
+        add column seller_phone text, add column seller_email text, alter column id set default gen_random_uuid()`);
+    const { snapshot } = load('marketplace-db', db, '\nexports.snapshot = createMarketplaceListingSnapshot;');
+    const register = { id: '00000000-0000-0000-0000-000000000001', user_id: 'owner', title: 'Mulcher',
+      kind: 'equipment', year_model: null, life_worked_percent: 80, condition: 'used', marketplace_price_ex_vat: 10000,
+      specs_json: { usageMode: 'percentage', privateReference: 'PRIVATE FLEET NOTE' }, note: 'PRIVATE FLEET NOTE' };
+    await snapshot(register);
+    const live = await db.query("select specs_json, description from marketplace_listings where status = 'live'");
+    assert.equal(live.rows.length, 1);
+    assert.equal(live.rows[0].specs_json.usageAmount, 80);
+    assert.equal(live.rows[0].specs_json.conditionLabel, 'Used');
+    assert.equal(live.rows[0].specs_json.yearModel, null);
+    assert.ok(!JSON.stringify(live.rows).includes('PRIVATE FLEET NOTE'));
+    await snapshot({ ...register, life_worked_percent: 90 });
+    const saved = await db.query("select status, specs_json->>'usageAmount' as reading from marketplace_listings where specs_json ? 'marketplaceFactsVersion' order by reading");
+    assert.deepEqual(saved.rows, [{ status: 'withdrawn', reading: '80' }, { status: 'live', reading: '90' }]);
     await db.exec("update asset_register_items set lifecycle_state = 'disposed'");
     assert.equal((await recent.listRecentMarketplaceAdverts({})).adverts.length, 0);
   } finally { await db.close(); }

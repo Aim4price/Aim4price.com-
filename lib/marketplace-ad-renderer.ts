@@ -155,6 +155,7 @@ function listingYear(listing: MarketplaceListing): string {
 function listingUsage(listing: MarketplaceListing): string {
   const hours = Number(listing.hours);
   if (listing.usageUnit === 'percent') {
+    if (listing.lifeWorkedPercent == null) return 'Usage not set';
     const percent = Number(listing.lifeWorkedPercent);
     return Number.isFinite(percent) ? `${Math.round(percent)}% worked` : 'Usage not set';
   }
@@ -218,9 +219,9 @@ export function marketplaceListingToAdContent(
 
   return {
     title: listingTitle(listing),
-    year: listingYear(listing),
-    usage: listingUsage(listing),
-    condition: titleCase(clean(listing.conditionLabel || listing.conditionKey) || 'Condition not set'),
+    year: listing.detailFacts ? listing.detailFacts.find(fact => fact.key === 'year')?.value ?? '' : listingYear(listing),
+    usage: listing.detailFacts ? listing.detailFacts.find(fact => fact.key === 'usage')?.value ?? '' : listingUsage(listing),
+    condition: listing.detailFacts ? listing.conditionLabel ?? '' : titleCase(clean(listing.conditionLabel || listing.conditionKey) || 'Condition not set'),
     familyLabel: titleCase(familyLabel),
     askingPriceExVat: Number(listing.askingPriceExVat) || 0,
     aim4priceValueExVat: Number(listing.aim4priceValueExVat) || null,

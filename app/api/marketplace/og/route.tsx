@@ -1,3 +1,4 @@
+import { marketplaceListingFacts } from '../../../../lib/marketplace-listing-facts';
 import { ImageResponse } from 'next/og';
 import type { NextRequest } from 'next/server';
 import {
@@ -6,14 +7,11 @@ import {
   findMarketplaceShareListing,
   formatListingLocation,
   formatListingPublishedDate,
-  formatListingUsage,
   formatMarketplaceSharePrice,
-  getListingConditionLabel,
   getListingImages,
   getListingPrimaryFamilyLabel,
   getListingPrimaryImage,
   listingDisplayTitle,
-  listingUsageLabel,
   toAbsoluteMarketplaceUrl,
 } from '../../../../lib/marketplace-share';
 
@@ -219,10 +217,8 @@ export async function GET(request: NextRequest) {
             <div style={{ fontSize: 21, color: '#65676b', lineHeight: 1.34, marginBottom: 22 }}>{location}</div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 22 }}>
-              <DetailPill label="Year" value={String(listing.yearModel || 'N/A')} />
-              <DetailPill label={listingUsageLabel(listing)} value={formatListingUsage(listing)} />
-              <DetailPill label="Condition" value={getListingConditionLabel(listing)} />
-              <DetailPill label="Family" value={getListingPrimaryFamilyLabel(listing)} />
+              {marketplaceListingFacts(listing).map(fact => <DetailPill key={fact.key} label={fact.label} value={fact.value} />)}
+              {getListingPrimaryFamilyLabel(listing) && <DetailPill label="Family" value={getListingPrimaryFamilyLabel(listing)} />}
             </div>
 
             <div style={{ width: '100%', height: 1, background: '#dadde1', marginBottom: 18 }} />

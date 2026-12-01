@@ -200,7 +200,7 @@ export async function POST(request: NextRequest) {
       assetId,
       marketplaceTitle: normalizeMarketplaceTitle(body.marketplaceTitle),
       askingPriceExVat: askingPriceExVat > 0 ? askingPriceExVat : null,
-      marketplaceNotes: marketplaceNotes || null,
+      marketplaceNotes: body.marketplaceNotes == null ? null : marketplaceNotes,
       sellerPhone: sellerPhone || null,
       sellerName: sellerName || null,
       sellerCompany: sellerCompany || null,

@@ -290,16 +290,7 @@ function buildOwnerValuationReportPayload(asset: Asset, ownerContext: OwnerConte
     footerNote: 'Values are indicative estimates based on saved asset-register information and available pricing inputs. This is not a certified valuation, inspection report or guarantee of selling price.',
   };
 }
-function manualMarketplaceNote(value: string) {
-  const note = text(value).replace(/\r\n/g, '\n');
-  if (!note) return '';
-  const compact = note.replace(/\s+/g, ' ').toLowerCase();
-  const isOperationalNote = compact.includes('lifetime worked updated to') ||
-    (/^checked\b/.test(compact) && compact.includes('checked items:')) ||
-    (/^serviced\b/.test(compact) && (compact.includes('serviced items:') || compact.includes('service items:') || compact.includes('work done:'))) ||
-    (/^repaired\b/.test(compact) && (compact.includes('work done:') || compact.includes('mechanic:') || compact.includes('company:')));
-  return isOperationalNote ? '' : note;
-}
+
 
 function estimateNeedsAutomaticUpdate(asset: Pick<Asset, 'valuationRunId' | 'selectedMethod' | 'specsJson'>): boolean {
   if (asset.selectedMethod === 'manual') return false;
@@ -2045,7 +2036,7 @@ function LocationSection({ draft, location, setLocation, action, busy }: {
 function MarketplaceSection({ draft, ownerContext, action, busy }: { draft: Asset; ownerContext: OwnerContext | null; action: (body: Record<string, unknown>, message: string) => Promise<void>; busy: boolean }) {
   const [form, setForm] = useState({
     showDealRating: draft.marketplaceShowDealRating !== false,
-    askingPriceExVat: String(draft.marketplacePriceExVat ?? draft.value ?? ''), marketplaceNotes: draft.marketplaceNotes || manualMarketplaceNote(draft.note),
+    askingPriceExVat: String(draft.marketplacePriceExVat ?? draft.value ?? ''), marketplaceNotes: draft.marketplaceNotes || '',
     sellerName: draft.marketplaceSellerName || ownerContext?.contactName || ownerContext?.businessName || 'Aim4price seller', sellerCompany: draft.marketplaceSellerCompany || ownerContext?.businessName || '', sellerPhone: draft.sellerPhone || ownerContext?.phone || '',
     sellerEmail: draft.marketplaceSellerEmail || ownerContext?.email || '', province: draft.marketplaceProvince || ownerContext?.province || '', area: draft.marketplaceArea || ownerContext?.area || '',
   });

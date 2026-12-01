@@ -113,6 +113,10 @@ const DEFAULT_PAGE_SIZE = 10;
 const MAX_PAGE_SIZE = 50;
 const MAX_SEARCH_LENGTH = 120;
 
+const capturedUsageUnitSql = `case when listing.specs_json ? 'marketplaceFactsVersion'
+  and listing.specs_json->>'usageUnit' in ('hours', 'km', 'percent', 'none')
+  then listing.specs_json->>'usageUnit' end`;
+
 const RECENT_ADVERTS_CTE = `
   with marketplace_advert_history as (
     select
@@ -143,27 +147,24 @@ const RECENT_ADVERTS_CTE = `
       coalesce(listing.brand_name_snapshot, '') as brand_name_snapshot,
       coalesce(listing.model_name_raw, '') as model_name_raw,
       coalesce(listing.specs_json, '{}'::jsonb) as specs_json,
-      coalesce(
-        nullif(trim(listing.specs_json->>'yearModel'), ''),
-        nullif(trim(listing.specs_json->>'year'), ''),
-        current_asset.year_model::text,
-        ''
-      ) as year_label,
-      coalesce(
-        case when ${basicAssetUsageSql('listing.specs_json')} = 'percent' then
-          coalesce(case when listing.specs_json->>'usageUnit' = 'percent' then nullif(listing.specs_json->>'usageAmount', '') end, nullif(listing.specs_json->>'lifeWorkedPercent', ''), current_asset.life_worked_percent::text) end,
-        nullif(trim(listing.specs_json->>'usageAmount'), ''),
-        nullif(trim(listing.specs_json->>'hours'), ''),
-        nullif(trim(listing.specs_json->>'kilometres'), ''),
-        current_asset.hours::text,
-        ''
-      ) as usage_amount,
-      coalesce(
-        nullif(trim(listing.specs_json->>'conditionLabel'), ''),
-        nullif(trim(listing.specs_json->>'condition'), ''),
-        nullif(trim(current_asset.condition), ''),
-        ''
-      ) as condition_label,
+      case when listing.specs_json->>'year_model_unknown' = 'true' or listing.specs_json->>'yearModelUnknown' = 'true' then ''
+        when listing.specs_json ? 'marketplaceFactsVersion' then listing.specs_json->>'yearModel'
+        else coalesce(nullif(trim(listing.specs_json->>'yearModel'), ''), listing.specs_json->>'year')
+      end as year_label,
+      case when listing.specs_json ? 'marketplaceFactsVersion' then listing.specs_json->>'usageAmount'
+        when listing.specs_json ? 'advertStudioId' and listing.specs_json->>'usageAmount' = '0' then null
+        else coalesce(
+          case when ${basicAssetUsageSql('listing.specs_json')} = 'percent' or listing.specs_json->>'usageUnit' = 'percent' then
+            coalesce(case when listing.specs_json->>'usageUnit' = 'percent' then nullif(listing.specs_json->>'usageAmount', '') end,
+              nullif(listing.specs_json->>'lifeWorkedPercent', '')) end,
+          nullif(trim(listing.specs_json->>'usageAmount'), ''),
+          nullif(trim(listing.specs_json->>'hours'), ''),
+          nullif(trim(listing.specs_json->>'kilometres'), '')
+        )
+      end as usage_amount,
+      case when listing.specs_json ? 'marketplaceFactsVersion' then listing.specs_json->>'conditionLabel'
+        else coalesce(nullif(trim(listing.specs_json->>'conditionLabel'), ''), listing.specs_json->>'condition')
+      end as condition_label,
       outcome.outcome_reason
     from public.marketplace_listings listing
     left join public.marketplace_listing_outcomes outcome
@@ -255,6 +256,7 @@ const RECENT_ADVERTS_CTE = `
       listing.year_label,
       listing.usage_amount,
       coalesce(
+        ${capturedUsageUnitSql},
         ${basicAssetUsageSql('listing.specs_json')},
         nullif(trim(listing.specs_json->>'usageUnit'), ''),
         case when listing.specs_json ? 'kilometres' then 'km' end,
@@ -263,6 +265,7 @@ const RECENT_ADVERTS_CTE = `
       ) as usage_unit,
       listing.condition_label,
       coalesce(
+        case when listing.specs_json ? 'marketplaceFactsVersion' then nullif(listing.specs_json->>'familyLabel', '') end,
         ${basicAssetFamilySql("listing.specs_json", 'label')},
         nullif(trim(family.family_label), ''),
         nullif(trim(listing.specs_json->>'familyLabel'), ''),
@@ -278,7 +281,7 @@ const RECENT_ADVERTS_CTE = `
         nullif(trim(sector.sector_label), ''),
         'Equipment'
       ) as taxonomy_type_label,
-      coalesce(${basicAssetUsageSql('listing.specs_json')}, nullif(trim(family.usage_metric_type), ''), 'hours')
+      coalesce(${capturedUsageUnitSql}, ${basicAssetUsageSql('listing.specs_json')}, nullif(trim(family.usage_metric_type), ''), 'hours')
         as taxonomy_usage_unit,
       coalesce(nullif(trim(listing.province), ''), 'South Africa') as province,
       case lower(trim(listing.province))
@@ -422,9 +425,10 @@ function displayUsage(row: RecentAdvertRow): string {
   if (!amount) return '';
   const numeric = Number(amount.replace(/[^0-9.-]/g, ''));
   const formatted = Number.isFinite(numeric)
-    ? Math.round(numeric).toLocaleString('en-ZA')
+    ? numeric.toLocaleString('en-ZA', { maximumFractionDigits: 2 })
     : amount;
   const unit = text(row.usage_unit).toLowerCase();
+  if (['none', 'not_applicable', 'n/a'].includes(unit)) return '';
   if (unit.includes('percent')) return `${formatted}% worked`;
   return `${formatted} ${unit === 'km' || unit.includes('kilo') ? 'km' : 'hours'}`;
 }
@@ -444,8 +448,9 @@ function safePublicUsage(row: RecentAdvertRow): string {
   const amount = Number(candidate);
   if (!Number.isFinite(amount) || amount < 0) return '';
 
-  const formatted = Math.round(amount).toLocaleString('en-ZA');
+  const formatted = amount.toLocaleString('en-ZA', { maximumFractionDigits: 2 });
   const taxonomyUnit = text(row.taxonomy_usage_unit).toLowerCase();
+  if (taxonomyUnit === 'none') return '';
   if (taxonomyUnit.includes('percent')) return `${formatted}% worked`;
   return `${formatted} ${taxonomyUnit === 'km' || taxonomyUnit.includes('kilo') ? 'km' : 'hours'}`;
 }
@@ -459,6 +464,9 @@ function safePublicCondition(value: unknown): string {
     'very good': 'Very good',
     good: 'Good',
     fair: 'Fair',
+    refurbished: 'Refurbished',
+    damaged: 'Damaged',
+    'requires attention': 'Requires attention',
     poor: 'Poor',
     used: 'Used',
   };
@@ -524,7 +532,7 @@ function mapAdvert(
         }),
     brand: displayDetails ? text(row.brand_name) : publicBrand,
     model: displayDetails ? text(row.model_name) : publicModel,
-    year: displayDetails ? text(row.year_label) : publicYear,
+    year: publicYear,
     usage: displayDetails ? displayUsage(row) : safePublicUsage(row),
     condition: displayDetails
       ? text(row.condition_label)
