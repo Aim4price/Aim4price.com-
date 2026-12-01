@@ -1,3 +1,4 @@
+import { normalizeFinanceStatusChoice } from './asset-finance-status';
 import {assetFieldRules, propertyConditionOptions, stockConditionOptions} from './asset-field-rules';
 import { GENERAL_ASSET_CATEGORIES, PROPERTY_ASSET_SUBTYPES, STOCK_ASSET_SUBTYPES } from './general-asset-catalogue';
 import { pricingInputExVat } from './pricing-vat';
@@ -30,7 +31,7 @@ export function sheetConditionOptions(row: AssetRow) {
   return Object.values(sheetConditions);
 }
 export const paperworkChoices = {
-  finance: ['Financed', 'Not financed', 'Paid off', 'Not sure', 'Not applicable'],
+  finance: ['Financed', 'Not financed', 'Paid off', 'Bought outright', 'Not sure', 'Not applicable'],
   insurance: ['Insured', 'Not insured', 'Not sure', 'Not applicable'],
   license: ['Licensed', 'Unlicensed', 'Expired', 'Deregistration pending', 'Deregistered', 'Unknown', 'Not applicable'],
 } as const;
@@ -48,7 +49,10 @@ export function sheetStatus(row: AssetRow, field: StatusField) {
     if (text === 'deregistered' || text === 'scrapped / deregistered') return 'deregistered';
     if (text === 'not licensed') return 'no';
   }
-  if (field === 'finance' && ['paid off', 'paid', 'settled'].includes(text)) return 'paid';
+  if (field === 'finance') {
+    const status = normalizeFinanceStatusChoice(text);
+    if (status === 'paid' || status === 'outright') return status;
+  }
   if (text === yes.toLowerCase() || text === 'yes') return 'yes';
   if (text === no.toLowerCase() || text === 'no') return 'no';
   if (['not applicable', 'n/a'].includes(text)) return 'not_applicable';

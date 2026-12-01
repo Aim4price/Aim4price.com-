@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const load = require('./helpers/load-ts.cjs');
-const { blankAsset, mapHeading, mapAssetRow, assetTitle, rowErrors } = load('lib/asset-sheet.ts');
+const { blankAsset, mapHeading, mapAssetRow, assetTitle, rowErrors, sheetStatus } = load('lib/asset-sheet.ts');
 const { readPartsExcel } = load('lib/parts-network-excel.ts');
 const { Workbook } = require('exceljs');
 
@@ -89,6 +89,11 @@ test('paperwork and condition mistakes are identified on their own columns', () 
   assert.ok(rowErrors({...blankAsset(), title:'Truck', registration:'CA123'}, '').license);
   assert.ok(rowErrors({...blankAsset(), title:'Truck', insuredValue:'11500'}, 'excluded').insurance);
   assert.deepEqual(rowErrors({...blankAsset(), title:'Truck', finance:'Paid off', financeNote:'Settled in full'}, ''), {});
+  for (const finance of ['Bought outright','Paid cash']) {
+    const asset = {...blankAsset(), title:'Truck', finance};
+    assert.deepEqual(rowErrors(asset,''),{});
+    assert.equal(sheetStatus(asset,'finance'),'outright');
+  }
   for (const license of ['Licensed','Expired','Unlicensed','Deregistration pending','Deregistered']) {
     assert.deepEqual(rowErrors({...blankAsset(),title:'Truck',category:'Vehicle',registration:'CA123',license},''),{});
   }

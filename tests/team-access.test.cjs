@@ -164,6 +164,7 @@ function routes(f, options = {}) {
   '../../../../lib/licence-share-readiness':load('lib/licence-share-readiness.ts'),
   '../../../../lib/licence-report':require('./helpers/load-ts.cjs')('lib/licence-report.ts'),
   '../../../../lib/register-licence-report-data':{}, '../../../../lib/register-audience-export':{},
+  '../../../../lib/asset-finance-status':load('lib/asset-finance-status.ts'),
   '../../../../lib/asset-sheet':require('./helpers/load-ts.cjs')('lib/asset-sheet.ts'),
   'node:async_hooks':require('node:async_hooks'), 'next/server':{NextRequest,NextResponse},
   '../../../../lib/team-access':f.service,

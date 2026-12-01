@@ -1,4 +1,5 @@
 'use client';
+import { financeCardLabel } from '../../lib/asset-finance-status';
 import AssetPriceRow from '../asset-register/AssetPriceRow';
 import { savedDetail } from '../../lib/asset-display-details';
 import {useState,useEffect,useCallback, type ReactNode} from 'react';
@@ -48,7 +49,7 @@ export default function SharedAssetFacts({propertySize,fieldRules,financeStatus,
   {readError&&<p role="alert">{readError}</p>}
   <div className={`${styles.assetDetailsGrid} ${cardLayout.statusFacts}`} data-shared-asset-facts>
    <div className={styles.assetPrimaryDetails}>{fieldRules?.serial !== false && row('serial',serialLabel,serial||'Not saved')}{fieldRules?.year !== false && row('year',fieldRules?.yearLabel || 'Year',year||'Not saved')}{fieldRules?.area && savedDetail(propertySize) && <div className={styles.assetDetailRow}><span className={cardLayout.detailLabel}><AssetDetailIcon kind="size"/>{fieldRules.areaLabel}</span><strong>{propertySize}</strong></div>}{fieldRules?.usage !== false && row('usage','Usage',usage||'Not saved')}{fieldRules?.condition !== false && row('condition','Condition',condition||'Not saved')}</div>
-   <div className={styles.assetStatusDetails}>{row('finance',financeStatus === 'paid' ? 'Paid off' : 'Financed',statuses.finance,true)}{row('insurance','Insured',statuses.insurance,true)}{fieldRules?.licensed !== false && row('license','Licensed',statuses.license,true)}{row('location','Mapped',statuses.location,true)}</div>
+   <div className={styles.assetStatusDetails}>{row('finance',financeCardLabel(financeStatus),statuses.finance,true)}{row('insurance','Insured',statuses.insurance,true)}{fieldRules?.licensed !== false && row('license','Licensed',statuses.license,true)}{row('location','Mapped',statuses.location,true)}</div>
   </div>
   {fieldRules?.replacement !== false && (permissions.replacement || replacementPrice != null) && (
     <AssetPriceRow icon="replacement" label={fieldRules?.replacementLabel || 'Replacement price'}
@@ -67,6 +68,6 @@ export function factStatusMark(value?:string) {
  const status=String(value||'').toLowerCase();
  const special=({expired:'Expired',deregistration_pending:'Deregistration pending',deregistered:'Deregistered'} as Record<string,string>)[status];
  if(special) return <strong className={status==='expired'?styles.statusMarkNo:styles.statusMarkUnknown} title={special}>{special}</strong>;
- const yes=['paid','yes','true','financed','insured','licensed','licenced'].includes(status),no=['no','false','not_financed','not_insured','not_licensed'].includes(status),na=status==='not_applicable';
+ const yes=['outright','paid','yes','true','financed','insured','licensed','licenced'].includes(status),no=['no','false','not_financed','not_insured','not_licensed'].includes(status),na=status==='not_applicable';
  return <strong className={`${styles.assetStatusMark} ${yes?styles.statusMarkYes:no?styles.statusMarkNo:na?styles.statusMarkNotApplicable:styles.statusMarkUnknown}`} aria-label={yes?'Yes':no?'No':na?'Not applicable':'Not saved'}>{yes?'✓':no?'×':na?'—':'?'}</strong>;
 }

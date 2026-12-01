@@ -15,7 +15,7 @@ import AssetChoiceCards from './asset-register/AssetChoiceCards';
 import { useDialogPageSize } from './asset-register/useDialogPageSize';
 import styles from '../app/asset-register/page.module.css';
 export type AssetStatusChoice = 'yes'|'no'|'unknown'|'not_applicable'|'expired'|'deregistered' | 'deregistration_pending';
-export type FinanceStatusChoice = AssetStatusChoice|'paid';
+export type FinanceStatusChoice = AssetStatusChoice|'paid'|'outright';
 export type AssetStatusDraft = {
   financeStatus: FinanceStatusChoice;
   financeType: string;
@@ -45,6 +45,7 @@ export type AssetStatusDraft = {
 const QUICK_FINANCE_STATUS_OPTIONS: Array<{ value: FinanceStatusChoice; label: string; description: string }> = [
   { value: 'yes', label: 'Financed', description: 'Active agreement' },
   { value: 'paid', label: 'Paid off', description: 'Agreement settled' },
+  { value: 'outright', label: financeLabels.outright, description: 'Paid in full at purchase' },
   { value: 'no', label: 'Not financed', description: 'No active loan' },
   { value: 'unknown', label: 'Unknown', description: 'Confirm later' },
   { value: 'not_applicable', label: 'Not applicable', description: 'Outside finance' },
@@ -237,7 +238,8 @@ function PaperworkEditor({
   if (section === 'finance') {
     const active = draft.financeStatus === 'yes';
     const paid = draft.financeStatus === 'paid';
-    const securityApplies = active || paid || draft.financeStatus === 'no';
+    const noAgreement = draft.financeStatus === 'no' || draft.financeStatus === 'outright';
+    const securityApplies = active || paid || noAgreement;
     showNotes = active || paid;
     pages.push({title:'Finance', fields:<>
       <AssetChoiceCards singleLine confirmLabel="Save status" className={ui.field} label="Finance status" value={draft.financeStatus}
@@ -249,7 +251,7 @@ function PaperworkEditor({
       {active && <AssetChoiceCards singleLine confirmLabel="Save type" className={ui.field} label="Finance type"
         value={draft.financeType} options={FINANCE_TYPE_OPTIONS} onChange={setAssetFinanceType} placeholder="Select finance type" />}
       {paid && questionFields('settled')}
-      {securityApplies && (roomy || draft.financeStatus === 'no') && questionFields('pledged')}
+      {securityApplies && (roomy || noAgreement) && questionFields('pledged')}
     </>});
     if (!roomy && (active || paid)) questions('Security','pledged');
     if (securityApplies && (pledged || hasRelease)) {
@@ -362,7 +364,7 @@ function PaperworkEditor({
     const note = showNotes && <label className={`${styles.field} ${ui.field}`}>
       <span>Finance note</span><textarea rows={2} value={draft.financeNote} onChange={e=>update('financeNote',e.target.value)} placeholder="Optional" />
     </label>;
-    const files = (showNotes || (draft.financeStatus === 'no' && pledged)) && documentControls?.finance;
+    const files = (showNotes || (['no','outright'].includes(draft.financeStatus) && pledged)) && documentControls?.finance;
     if (note && files && roomy) {
       pages.push({title:'Notes and documents', fields:<div className={ui.financeFiles}>{note}{files}</div>});
     } else {

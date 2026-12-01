@@ -60,10 +60,11 @@ async function partnerSummaryHtml(report:AudienceReport, presentation:NonNullabl
     ${sections}<footer class="assetReportFooter">Powered by Aim4price.com</footer></body></html>`;
 }
 
-export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',summary:boolean) {
+export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',summary:boolean, reportName = '') {
   const rows = summary ? report.summary : report.rows;
   const presentation = summary ? partnerSummary(report.audience,rows) : null;
-  const title = presentation ? presentation.title : report.audience+' '+(summary ? 'summary' : 'asset register');
+  const roleTitle = presentation ? presentation.title : report.audience+' '+(summary ? 'summary' : 'asset register');
+  const title = !summary && reportName ? reportName+' · '+roleTitle : roleTitle;
   const topics = summary ? undefined : report.topics;
   let buffer:Buffer;
   if (format==='xlsx') {
@@ -90,11 +91,11 @@ export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',s
       }
       return '<section><h2>'+escape(row.Asset)+'</h2>'+details+'</section>';
     }).join('');
-    buffer=await renderReportHtmlToPdf(`<!doctype html><html><head><style>${REPORT_THEME_CSS}
+    buffer=await renderReportHtmlToPdf(`<!doctype html><html><head><title>${escape(title)}</title><style>${REPORT_THEME_CSS}
       body{font:12px Arial;color:#173c32}section{break-inside:${topics?'auto':'avoid'}}h2,h3{break-after:avoid}
       table{width:100%;border-collapse:collapse}tr{break-inside:avoid}th,td{text-align:left;padding:4px 8px;border-bottom:1px solid #d6e4dd;overflow-wrap:anywhere}
       </style></head><body><h1>${escape(title)}</h1><p>${escape(report.date)}</p>${content}</body></html>`);
   }
   return new Response(new Uint8Array(buffer),{headers:{'Content-Type':format==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/pdf',
-    'Content-Disposition':`attachment; filename="Aim4price-${title.replaceAll(' ','-')}.${format}"`,'Cache-Control':'private, no-store'}});
+    'Content-Disposition':`attachment; filename="Aim4price-${roleTitle.replaceAll(' ','-')}.${format}"`,'Cache-Control':'private, no-store'}});
 }

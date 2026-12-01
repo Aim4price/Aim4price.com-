@@ -1,3 +1,4 @@
+import { assetFinanceStatus, financeLabels } from '../../../../lib/asset-finance-status';
 import { listMyInvoices, type MyInvoiceRecord } from '../../../../lib/my-invoices';
 import { teamCanAccessAsset } from '../../../../lib/team-access-policy';
 import { getDesktopScope } from '../../../../lib/desktop-workspace';
@@ -176,15 +177,6 @@ function normalizeAssetStatusChoice(value: unknown, fallback: AssetStatusChoice 
   return fallback;
 }
 
-function readFinanceStatusChoice(asset: AssetRegisterItem): AssetStatusChoice {
-  const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
-
-  return normalizeAssetStatusChoice(
-    specs.financeStatus ?? specs.finance_status ?? specs.financedStatus ?? specs.financed_status,
-    asset.isFinanced ? 'yes' : 'no',
-  );
-}
-
 function readInsuranceStatusChoice(asset: AssetRegisterItem): AssetStatusChoice {
   const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
 
@@ -241,7 +233,8 @@ function licenseRegistrationRows(asset: AssetRegisterItem): KeyValueRow[] {
     : [];
 }
 
-function statusChoiceReportLabel(value: AssetStatusChoice): string {
+function statusChoiceReportLabel(value: AssetStatusChoice | 'paid' | 'outright'): string {
+  if (value === 'paid' || value === 'outright') return financeLabels[value];
   const normalized = normalizeAssetStatusChoice(value);
 
   if (normalized === 'yes') return 'Yes';
@@ -1403,7 +1396,7 @@ function buildAssetDetailRows(asset: AssetRegisterItem): KeyValueRow[] {
     { label: 'Condition', value: formatCondition(asset.condition) === '-' ? NOT_RECORDED : formatCondition(asset.condition) },
     { label: 'Replacement price (excl. VAT)', value: recordedText(formatMoneyExVat(readAssetReplacementPriceExVat(asset))) },
     { label: 'Serial number', value: asset.serialNumber || NOT_RECORDED },
-    { label: 'Financed', value: statusChoiceReportLabel(readFinanceStatusChoice(asset)) },
+    { label: 'Financed', value: statusChoiceReportLabel(assetFinanceStatus(asset)) },
     { label: 'Insured', value: statusChoiceReportLabel(readInsuranceStatusChoice(asset)) },
     { label: 'Licensed', value: statusChoiceReportLabel(readLicenseStatusChoice(asset)) },
     ...licenseRegistrationRows(asset),
