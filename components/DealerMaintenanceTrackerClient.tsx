@@ -1,4 +1,5 @@
 'use client';
+import registerActions from './asset-register/RegisterActionButton.module.css';
 import { assetDetailLine, savedDetail } from '../lib/asset-display-details';
 import AssetDetailIcon from './asset-register/AssetDetailIcon';
 import cardLayout from './asset-register/AssetCardDetails.module.css';
@@ -1725,7 +1726,7 @@ export default function DealerMaintenanceTrackerClient({ initialAssets, dealerAp
       {managedAsset ? (
         <LeadManageDialog closeLabel="Close tracking management" title={managedAsset.assetTitle} description={trackingAssetMeta(managedAsset).replace('Current Usage:', 'Usage:')} onClose={() => setManagedAccessId(null)} ownerLayout={!dealerAppMode}>
           <div className={assetStyles.optionsContent}>
-            <div className={`${assetStyles.optionsGrid} ${assetStyles.assetOptionsGrid} ${assetStyles.ownerCommandGrid} ${manageActionStyles.grid}`} data-manage-actions>
+            <div className={`${assetStyles.optionsGrid} ${assetStyles.assetOptionsGrid} ${assetStyles.ownerCommandGrid} ${manageActionStyles.grid} ${dealerAppMode ? '' : registerActions.menu}`} data-manage-actions>
               <AppMaintenanceActions ownerManage apiBase={`/api/dealer/maintenance/${managedAsset.accessId}`} assetTitle={managedAsset.assetTitle} scheduleLabel={managedAsset.scheduleProposals.some(p => p.status === 'pending') ? 'Create schedule' : managedAsset.nextMaintenance ? 'Edit schedule' : 'Schedule maintenance'} canViewChecklist={managedAsset.permissions.canAddMaintenance || managedAsset.permissions.canViewMaintenanceReports || managedAsset.permissions.canCreateMaintenanceSchedules} canParts={managedAsset.permissions.canViewParts || managedAsset.permissions.canAddParts} onRecord={managedAsset.permissions.canAddMaintenance ? () => { setManagedAccessId(null); setWorkChoiceAsset(managedAsset); } : undefined} onSchedule={managedAsset.permissions.canCreateMaintenanceSchedules ? () => { setManagedAccessId(null); setScheduleAccessId(managedAsset.accessId); } : undefined} />
                   <button data-manage-action="whatsapp"
                     type="button"

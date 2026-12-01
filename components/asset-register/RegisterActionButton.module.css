@@ -1,0 +1,99 @@
+/* Register and report dialogs have older, unlayered !important rules for these
+   dimensions. Scope the shared geometry to menu choices while letting each
+   category supply its existing colours, hover states and focus indicators. */
+@layer registerActionLayout {
+  :is(.action, .menu > :is(button, a)) {
+    --icon-slot: 3rem;
+    --icon-padding: .5625rem;
+    --action-gap: 1rem;
+    --action-padding: 1.25rem;
+    --action-height: 6.25rem;
+
+    box-sizing: border-box !important;
+    display: grid !important;
+    grid-template-columns: var(--icon-slot) minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    align-items: center !important;
+    align-content: center !important;
+    justify-items: start !important;
+    gap: var(--action-gap) !important;
+    padding: .875rem var(--action-padding) !important;
+    min-width: 0 !important;
+    min-height: var(--action-height) !important;
+    height: auto !important;
+    width: 100% !important;
+    text-align: left !important;
+  }
+
+  :is(.action, .menu > :is(button, a)) > :is(svg, i) {
+    box-sizing: border-box !important;
+    grid-area: 1 / 1 !important;
+    align-self: center !important;
+    justify-self: center !important;
+    width: var(--icon-slot) !important;
+    height: var(--icon-slot) !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: var(--icon-padding) !important;
+    margin: 0 !important;
+    stroke-width: 1.85 !important;
+  }
+
+  .menu > :is(button, a) > i > svg {
+    width: 100% !important;
+    height: 100% !important;
+    padding: 0 !important;
+    stroke-width: 1.85 !important;
+  }
+
+  :is(.action, .menu > :is(button, a)) > span {
+    grid-area: 1 / 2 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    justify-content: stretch !important;
+    align-content: center !important;
+    justify-items: start !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    gap: .22rem !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    text-align: left !important;
+  }
+
+  :is(.action, .menu > :is(button, a)) > span > :is(strong, small) {
+    display: block !important;
+    margin: 0 !important;
+    width: 100% !important;
+    font-family: inherit !important;
+    text-align: left !important;
+    white-space: normal !important;
+    text-wrap: wrap !important;
+    overflow: visible !important;
+    overflow-wrap: anywhere;
+  }
+
+  :is(.action, .menu > :is(button, a)) > span > strong {
+    font-size: 1rem !important;
+    font-weight: 800 !important;
+    line-height: 1.35 !important;
+    letter-spacing: -.025em !important;
+  }
+
+  :is(.action, .menu > :is(button, a)) > span > small {
+    font-size: .88rem !important;
+    font-weight: 650 !important;
+    line-height: 1.45 !important;
+    letter-spacing: normal !important;
+  }
+
+  @media (max-width: 600px) {
+    :global(:where(html:not(:has([data-website-canvas])))) :is(.action, .menu > :is(button, a)) {
+      --icon-slot: 2.5rem;
+      --icon-padding: .45rem;
+      --action-padding: .875rem;
+      --action-gap: .75rem;
+      --action-height: 4.75rem;
+    }
+  }
+}

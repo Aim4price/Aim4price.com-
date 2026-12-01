@@ -1,4 +1,5 @@
 'use client';
+import registerActions from '../../components/asset-register/RegisterActionButton.module.css';
 import { registerAssetFacts, assetDetailLine, savedPropertySize, savedDetail } from '../../lib/asset-display-details';
 import { PageHelpHeading } from '../../components/PageHelp';
 
@@ -3946,7 +3947,7 @@ export default function LeadsClient({
           body: useOwnerManageLayout ? '' : `${dealerWorkspaceClass(workspaceStyles.modalBody)} ${styles.leadManageScrollBody} ${isDealerLeadsMode ? dialogStyles.body : ''}`,
         }}>
               <div className={assetStyles.optionsContent}>
-                <ManageActionGrid className={`${assetStyles.optionsGrid} ${assetStyles.assetOptionsGrid} ${assetStyles.ownerCommandGrid} ${useOwnerManageLayout ? '' : `${styles.manageOptionsGrid} ${isDealerLeadsMode ? dialogStyles.actions : ''}`}`}>
+                <ManageActionGrid className={`${assetStyles.optionsGrid} ${assetStyles.assetOptionsGrid} ${assetStyles.ownerCommandGrid} ${useOwnerManageLayout ? registerActions.menu : `${styles.manageOptionsGrid} ${isDealerLeadsMode ? dialogStyles.actions : ''}`}`}>
                   {(
                     <>
                       {isDealerLeadsMode && (
@@ -4255,7 +4256,7 @@ export default function LeadsClient({
         <LeadReportDialog suspended={Boolean(maintenanceReportAccessId || costReportLead)} title={assetTitle(reportLead)} description={leadAssetMeta(reportLead)} onClose={closeLeadReportModal} busy={isDownloadingLeadReport}>
                 <button
                   type="button"
-                  className={assetStyles.assetReportOptionButton}
+                  className={`${assetStyles.assetReportOptionButton} ${useOwnerManageLayout ? registerActions.action : ''}`}
                   onClick={() => void handleLeadPdfReportDownload(reportLead, 'full')}
                   disabled={isDownloadingLeadReport} data-download-option="true"
                 >
@@ -4270,7 +4271,7 @@ export default function LeadsClient({
                   <>
                     <button
                       type="button"
-                      className={assetStyles.assetReportOptionButton}
+                      className={`${assetStyles.assetReportOptionButton} ${useOwnerManageLayout ? registerActions.action : ''}`}
                       onClick={() => openMaintenanceReport(reportLead)}
                       disabled={!reportLead.maintenanceAccess.permissions.canViewMaintenanceReports}
                       title={!reportLead.maintenanceAccess.permissions.canViewMaintenanceReports
@@ -4292,7 +4293,7 @@ export default function LeadsClient({
 
                     <button
                       type="button"
-                      className={assetStyles.assetReportOptionButton}
+                      className={`${assetStyles.assetReportOptionButton} ${useOwnerManageLayout ? registerActions.action : ''}`}
                       onClick={() => openCostOfOwnershipReport(reportLead)}
                       disabled={!reportLead.maintenanceAccess.permissions.canViewCostOfOwnership}
                       title={!reportLead.maintenanceAccess.permissions.canViewCostOfOwnership
