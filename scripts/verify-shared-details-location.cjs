@@ -19,7 +19,7 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  const draft=Object.fromEntries(['financeType','financeCurrentOutstandingExVat','financierName','financeNote','financeBoughtWhen','financeBoughtForExVat','financeOriginalAmountExVat','financeMonthlyPaymentExVat','financeInterestRatePercent','financeTermMonths','financeBalloonPaymentExVat','financeSettlementDate','financeReferenceNumber','insuredValueExVat','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','insuranceNote','licenseRegistrationNumber','licenseRenewalDate','licenseNote'].map(k=>[k,'']));Object.assign(draft,{financeStatus:'unknown',insuranceStatus:'unknown',licenseStatus:'unknown'});
  page.on('request',r=>{const u=new URL(r.url());if(!u.pathname.startsWith('/api/'))return r.continue();
  if(u.pathname.endsWith('/role-paperwork')){
-   if (r.method()==='PUT') writes.push({body:r.postDataJSON()});
+   if (r.method()==='PUT') writes.push({body:JSON.parse(r.postData() || '{}')});
    return r.respond({contentType:'application/json',body:JSON.stringify({answers:{financeStatus:'Financed',sharedFacility:'No'},version:'test'})});
  }
  if(r.method()==='POST')writes.push({path:u.pathname,body:JSON.parse(r.postData()||'{}')});let data={ok:true};if(u.pathname.endsWith('/paperwork')&&r.method()==='GET')data={ok:true,draft,kind:'vehicle'};else if(u.pathname.endsWith('/location')&&r.method()==='GET')data={ok:true,location:{latitude:null,longitude:null,locationText:''}};else if(u.pathname.endsWith('/details'))data={asset:{id:'10000000-0000-4000-8000-000000000001',title:'2023 Toyota Hilux',kind:'vehicle',yearModel:2023,usageReading:100,usageMetric:'km',condition:'good'},permissions:{yearModel:true,usage:true,condition:true,updateDetails:canDetails}};return r.respond({status:200,contentType:'application/json',body:JSON.stringify(data)});});
@@ -39,7 +39,9 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  marker(point,options){window.mapMarkerOptions=options;return {addTo(){return this;},on(){return this;},setLatLng(){return this;}};}
 };});
  async function click(text){await page.waitForFunction(text=>[...document.querySelectorAll('button')].some(n=>n.textContent.trim()===text||n.querySelector('strong')?.textContent===text),{},text);await page.$$eval('button',(nodes,text)=>nodes.find(n=>n.textContent.trim()===text||n.querySelector('strong')?.textContent===text).click(),text)}
- async function fill(label,value){const handle=await page.evaluateHandle(label=>[...document.querySelectorAll('label')].find(n=>n.querySelector('span')?.textContent.startsWith(label))?.querySelector('input,textarea'),label);const input=handle.asElement();assert(input,'Missing input '+label);await input.click({clickCount:3});await input.type(value);}
+ async function fill(label,value){
+  await page.waitForFunction(label=>[...document.querySelectorAll('label')].some(n=>n.querySelector('span')?.textContent.startsWith(label)&&n.querySelector('input,textarea')),{},label);
+  const handle=await page.evaluateHandle(label=>[...document.querySelectorAll('label')].find(n=>n.querySelector('span')?.textContent.startsWith(label))?.querySelector('input,textarea'),label);const input=handle.asElement();assert(input,'Missing input '+label);await input.click({clickCount:3});await input.type(value);}
  async function choose(label,option){
   await page.click('button[aria-haspopup="dialog"][aria-label^="'+label+' —"]');
   const card='[role="group"][aria-label="'+label+'"] button[title="'+option+'"]';
