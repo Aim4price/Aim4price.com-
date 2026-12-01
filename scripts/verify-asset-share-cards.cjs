@@ -104,7 +104,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    const toggle=card+' button[aria-expanded]';
    await page.waitForSelector(toggle);
    assert.equal(await page.$eval(toggle,b=>b.getAttribute('aria-expanded')),'false');
-   assert.doesNotMatch(await page.$eval('main',e=>e.innerText),/Enquiry from|Please review|Summary|Remove from Shared Assets/);
+   assert.doesNotMatch(await page.$eval('main',e=>e.innerText),/Enquiry from|Please review|Remove from Shared Assets/);
    const cardText=await page.$eval(card,e=>e.innerText);
    assert.match(cardText,/Aim4price value/);
    assert.match(cardText,/Updated 20 Oct 2026/);
@@ -148,6 +148,45 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    assert.equal(contents.includes('Remove from Shared Assets'),fromInbox);
    await page.click('[aria-label="Close lead management"]');
  }
+ // The same owner-style workspace surrounds direct links and business inbox members.
+ for (const width of [1440,390]) {
+   await page.setViewport({width,height:1000});
+   await page.evaluate(() => {
+     const assets = window.assets.slice(0,2).map((a,i) => ({...a,assetId:'machine-'+i,title:i ? 'Loader' : '2024 Landini Super',
+       serialNumber:i ? 'CAW 35092' : 'SKB 19',brandName:i ? 'Fiat' : 'Landini',modelName:i ? 'Compact' : 'Super',yearModel:i ? 2020 : 2024}));
+     ReactDOM.flushSync(() => window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedAssetCards').default,{
+       shareToken:'group-fixture',share:{senderName:'Example Farm',umbrellaName:'Tractors',createdAt:'2026-10-01',assets},
+       workspaceMessages:[{id:'1',assetId:'machine-0',assetTitle:assets[0].title,title:'Owner message',text:'Inspect the loader',date:'2026-10-01',author:'Farm'},
+         {id:'2',assetId:'unshared',assetTitle:'Unshared',title:'Private',text:'Outside the shared register',date:'2026-10-02',author:'Other'}],
+     })));
+   });
+   const workspace='[data-shared-register-workspace]';
+   assert.equal(await page.$eval(workspace+' h1',el=>el.textContent),'Example Farm');
+   assert.deepEqual(await page.$$eval(workspace+' h1',nodes=>nodes.length),1);
+   assert.equal(await page.$eval('button[title="Downloads have not been shared"]',b=>b.disabled),true);
+   await click('Grouped');assert.equal(await page.$$eval(workspace+' details > summary',n=>n.length),1);
+   await click('Individual');assert.equal(await page.$(workspace+' details > summary'),null);
+   await page.type('[aria-label="Search shared assets"]','caw35092');
+   assert.deepEqual(await page.$$eval('[data-shared-register-card] h2',ns=>ns.map(n=>n.textContent)),['Loader']);
+   await page.$eval('[aria-label="Search shared assets"]',e=>{e.focus();e.select();});
+   await page.keyboard.type('fiat compact');
+   assert.equal(await page.$$eval('[data-shared-register-card]',n=>n.length),1);
+   await page.$eval('[aria-label="Search shared assets"]',e=>{e.focus();e.select();});await page.keyboard.press('Backspace');
+   await click('Summary');await page.waitForSelector('[role="dialog"]');assert.match(await page.$eval('[role="dialog"]',el=>el.innerText),/2 assets/);
+   await page.click('[data-modal-close]');
+   await click('Filters');await page.waitForFunction(()=>document.querySelector('[role="dialog"]')?.textContent.includes('Filter assets'));
+   await page.keyboard.press('Escape');
+   await click('Messages & Notes');assert.equal(await page.$('[data-shared-register-card]'),null);
+   assert.doesNotMatch(await page.$eval(workspace,e=>e.textContent),/Outside the shared register/);
+   await page.click('[aria-label="Open message: Owner message"]');await page.waitForSelector('[role="dialog"]');
+   assert.match(await page.$eval('[role="dialog"]',el=>el.innerText),/Inspect the loader/);
+   await page.click('[aria-label="Close message"]');await click('Assets');await click('Grouped');
+   assert.equal(await page.$$eval('[data-shared-register-card]',n=>n.length),2);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Workspace fits the viewport at '+width+'px');
+   if(width>1000) assert.ok(await page.$eval(workspace+' header',el=>{const controls=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());return controls.length===3 && controls.every(r=>r.width>el.clientWidth*.28 && r.top===controls[0].top);}),'Three full-width desktop actions');
+   await page.screenshot({path:'/tmp/aim4price-shared-register-'+width+'.png'});
+ }
+ await page.setViewport({width:1440,height:1100});
  // Each specialist amount or expiry must retain its visible meaning on the collapsed card.
  for (const [audience,label,value] of [
    ['Insurer','Individual sum insured excl. VAT',0],['Financier','Outstanding balance excl. VAT',400],

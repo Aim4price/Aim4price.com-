@@ -1,6 +1,7 @@
 'use client';
 import {useState} from 'react';
 import { savedDetail } from '../lib/asset-display-details';
+import type {SharedRegisterMessage} from '../lib/shared-register-messages';
 import type {Audience} from '../lib/register-paperwork';
 import type {AudienceReport} from '../lib/register-audience-report';
 import RegisterAudienceReport from './RegisterAudienceReport';
@@ -16,7 +17,8 @@ export function SharedReportDownload({ids,audience,token}:{ids:string[];audience
   </div>;
 }
 /** Construct the specialist view exclusively from the rows approved for this audience. */
-export default function SharedAudienceRegister({report,ids,token,canDownload,photos,contact,actions,showFiles,guestReturnTo,backHref,readOnly}:{
+export default function SharedAudienceRegister({report,ids,token,canDownload,photos,businessName,umbrellaName,messages,contact,actions,showFiles,guestReturnTo,backHref,readOnly}:{
+  businessName?:string; umbrellaName?:string; messages?:SharedRegisterMessage[];
   report:AudienceReport; ids:string[]; token:string; canDownload:boolean; photos:string[][];
   contact?:string; actions:string[]; showFiles:boolean; guestReturnTo?:string; backHref?:string; readOnly?:boolean;
 }) {
@@ -46,7 +48,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
       facts:Object.entries(row).filter(([key,cell]) => key!=='Asset' && savedDetail(cell)),
     };
   });
-  return <SharedAssetCards share={{assets,createdAt:report.date}} audienceCards={audienceCards}
+  return <SharedAssetCards workspaceMessages={messages} share={{assets,createdAt:report.date,senderName:businessName,umbrellaName}} audienceCards={audienceCards}
     shareToken={token} guestReturnTo={guestReturnTo} backHref={backHref}
     roleAccess={{audience,actions,showFiles,contact,canDownload,readOnly}}
     reportDownload={canDownload && <SharedReportDownload {...{ids,audience,token}}/>}/>;

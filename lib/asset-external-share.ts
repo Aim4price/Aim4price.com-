@@ -13,6 +13,8 @@ export type ExternalAssetShareItem = {
   mapped?: boolean;
   title: string;
   propertySize?: string;
+  brandName?: string;
+  modelName?: string;
   serialNumber: string;
   yearModel: number | null;
   usage: string;

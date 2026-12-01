@@ -9,6 +9,8 @@ import { conditionLabel } from './tractor-logic';
 export function assetShareSnapshot(asset: AssetRegisterItem, includePhotos: boolean): ExternalAssetShareItem {
   return {
     title: asset.title,
+    brandName: asset.brandName,
+    modelName: asset.modelName || asset.typedModelName,
     fieldRules: assetFieldRules(asset.kind,asset.specsJson),
     financeStatus: String(asset.specsJson?.financeStatus ?? asset.specsJson?.finance_status ?? (typeof asset.isFinanced === 'boolean' ? asset.isFinanced ? 'yes' : 'no' : 'unknown')),
     insuranceStatus: String(asset.specsJson?.insuranceStatus ?? asset.specsJson?.insurance_status ?? (typeof asset.isInsured === 'boolean' ? asset.isInsured ? 'yes' : 'no' : 'unknown')),
