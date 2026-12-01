@@ -252,8 +252,7 @@
   gap: .5rem;
 }
 .dialog [data-permission-grid] input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
-.dialog [data-permission-grid] strong { font-size: .85rem; font-weight: 700; line-height: 1.35; }
-:global(:where([data-website-canvas])) .dialog [data-permission-grid] strong { white-space: nowrap; }
+.dialog [data-permission-grid] strong { font-size: .85rem; font-weight: 700; line-height: 1.35; white-space: normal; }
 
 /* Permission choices fit the desktop dialog without a separate scrollbar.
    Preserve wheel, touch and keyboard scrolling on shorter screens. */

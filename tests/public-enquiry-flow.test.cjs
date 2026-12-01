@@ -198,7 +198,7 @@ test('Send link creates protected read-only enquiries, requires consent and hand
    view.props.onFinance();render();
    assert.equal(view.props.financeStep,true);
    view.props.onSelect('Accountant');render(['asset-b']);
-   button('Continue view only').props.onClick();render();
+   walk(view,n=>n.type==='dialog').props.onViewOnly();render();
    walk(view,n=>n.type===ShareLinkPasswordStep).props.onChoiceChange('set');render();
    assert.equal(button('Continue').props.disabled,true);
    walk(view,n=>n.type===ShareLinkPasswordStep).props.onPasswordChange('fixture-pass');render();
