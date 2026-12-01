@@ -80,6 +80,12 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
     panel.style.width=width+'px';
     panel.style.zoom=zoom;
     const issues=[];
+    const facts = panel.querySelector('[class*="assetPrimaryDetails"]').getBoundingClientRect();
+    const statuses = panel.querySelector('[class*="assetStatusDetails"]').getBoundingClientRect();
+    if (width >= 540 && (statuses.left < facts.right || Math.abs(statuses.top - facts.top) > 1)) {
+      issues.push('status column moved below identifiers');
+    }
+    if (width <= 390 && statuses.top < facts.bottom - 1) issues.push('narrow status layout overlaps identifiers');
     function checkText(node,text,singleLine) {
       node.textContent=text;
       const range=document.createRange();

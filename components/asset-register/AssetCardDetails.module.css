@@ -126,9 +126,5 @@ button.priceRow:focus-visible { outline:2px solid var(--app-accent,#197458); out
   :global(:where(html:not(:has([data-website-canvas])))) .documentActions > * { flex: 1 1 100%; }
 }
 
-/* Shared status rows also have a label icon. */
+/* Icon-labelled statuses use the panel’s standard responsive breakpoint. */
 .statusFacts { --asset-status-width: 12.25rem; }
-@container register-facts (max-width: 35rem) {
-  .statusFacts.statusFacts.statusFacts { grid-template-columns: minmax(0, 1fr); }
-  .statusFacts.statusFacts > :last-child { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--asset-status-width)), 1fr)); }
-}

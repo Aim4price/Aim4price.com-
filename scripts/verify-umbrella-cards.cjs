@@ -15,7 +15,7 @@ const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
 async function check(browser, url) {
   const page=await browser.newPage(); page.on('framenavigated',frame=>{if(frame===page.mainFrame())console.log('PAGE',frame.url())}); page.on('console',m=>{if(/refresh|reload|CLICK_TARGET/i.test(m.text()))console.log('BROWSER',m.text())}); const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const make=(id,title,value,extra={})=>({id,userId:user.id,registerId:'canvas-register',title,kind:'tractor',value,selectedValueExVat:value,aim4priceValueExVat:value,replacementPriceExVat:500000,selectedMethod:'aim4price',specsJson:{},brandName:'New Holland',modelName:'TT4.90',equipmentFamilyKey:'tractor',equipmentFamilyLabel:'Tractors',yearModel:2022,hours:1276,condition:'good',note:'',serialNumber:'',marketplaceStatus:'draft',photos:[],documents:[],createdAtIso:'2026-09-13T00:00:00Z',updatedAtIso:'2026-09-13T00:00:00Z',...extra});
-  const assets=[make('member','2018 Massey Ferguson 4708',194438),make('member2','Farm trailer',15000,{specsJson:{assetFlagged:true}}),make('normal','2022 New Holland TT4.90 4WD Openstation',327133,{latestIssueNoteStatus:{id:'issue-1',note:'Rear light needs checking',operatorName:'Test owner',createdAtIso:'2026-09-13T00:00:00Z'},latestMaintenanceStatus:{id:'maintenance-1',summary:'Changed engine oil',operatorName:'Test mechanic',createdAtIso:'2026-09-13T00:00:00Z',photoUrls:[]}}),make('live','Year Unknown Zimmatic 6-Tower + Overhang',459000,{marketplaceStatus:'live',isPublishedToMarketplace:true})];
+  const assets=[make('member','2018 Massey Ferguson 4708',194438,{serialNumber:'SKB 19',isLicensed:true,licenseRegistrationNumber:'CAW 35092'}),make('member2','Farm trailer',15000,{specsJson:{assetFlagged:true}}),make('normal','2022 New Holland TT4.90 4WD Openstation',327133,{latestIssueNoteStatus:{id:'issue-1',note:'Rear light needs checking',operatorName:'Test owner',createdAtIso:'2026-09-13T00:00:00Z'},latestMaintenanceStatus:{id:'maintenance-1',summary:'Changed engine oil',operatorName:'Test mechanic',createdAtIso:'2026-09-13T00:00:00Z',photoUrls:[]}}),make('live','Year Unknown Zimmatic 6-Tower + Overhang',459000,{marketplaceStatus:'live',isPublishedToMarketplace:true})];
   let groups=[{id:'umbrella',userId:user.id,registerId:'canvas-register',name:'Asset umbrella',valueMode:'separate',isFlagged:false,members:[{assetId:'member',role:'primary',relationship:'primary',countsTowardTotal:true,sortOrder:0},{assetId:'member2',role:'member',relationship:'works_with',countsTowardTotal:true,sortOrder:1}],createdAtIso:'2026-09-13T00:00:00Z',updatedAtIso:'2026-09-13T00:00:00Z'}];
   await page.evaluateOnNewDocument(()=>{Object.defineProperty(window,'outerWidth',{configurable:true,get:()=>innerWidth}); localStorage.setItem('aim4price.website-canvas.v2',JSON.stringify({mode:'auto'}));});
   // Locator clicks wait for a stable, enabled target after canvas scrolling.
@@ -41,8 +41,8 @@ async function check(browser, url) {
     }
     if(request.resourceType()==='media')return request.abort();return request.continue();
   });
-  for(const width of [1440,430]) {
-    await page.setViewport({width,height:1100,deviceScaleFactor:1});
+  for(const width of [1536,430]) {
+    await page.setViewport({width,height:1100,deviceScaleFactor:width === 1536 ? 1.25 : 1});
     await page.goto(url+'/canvas-validation?page=register',{waitUntil:'networkidle2',timeout:120000});
     await page.waitForSelector('[data-asset-group-id="umbrella"]');
     // Smooth root scrolling can move a target between Puppeteer's hit test
@@ -204,6 +204,43 @@ async function check(browser, url) {
     assert.deepEqual(ownerStatusIcons, ['finance','insurance','license','location'].map(icon => ({icon, fits: true})),
       'Owner status icons, labels and indicators must fit without overlap at '+width);
 
+    if (width === 1536) {
+      const layout = await page.$eval('#asset-panel-member', panel => {
+        const rect = selector => panel.querySelector(selector).getBoundingClientRect();
+        const gallery = rect('[class*="previewWrap"]');
+        const facts = rect('[class*="assetPrimaryDetails"]');
+        const statuses = rect('[class*="assetStatusDetails"]');
+        const priceRows = [...panel.querySelectorAll('[class*="priceRow"]')];
+        const fullWidthPrices = priceRows.every(row => {
+          const r = row.getBoundingClientRect();
+          return r.top >= Math.max(facts.bottom, statuses.bottom) - 1 &&
+            Math.abs(r.left - facts.left) <= 1 && Math.abs(r.right - statuses.right) <= 1;
+        });
+        const identifiers = ['serial', 'registration'].map(kind => {
+          const label = panel.querySelector('[data-detail-icon="' + kind + '"]').parentElement;
+          const value = label.nextElementSibling;
+          const text = document.createRange();
+          text.selectNodeContents(value);
+          const lines = [...text.getClientRects()];
+          return {
+            value:value.textContent.trim(),
+            fits:lines.length === 1 && lines[0].left >= label.getBoundingClientRect().right &&
+              lines[0].right <= value.getBoundingClientRect().right + 1,
+          };
+        });
+        return {
+          zoomPercent:Math.round(Number(document.querySelector('[data-website-canvas]').dataset.websiteScale) * 100),
+          galleryOnLeft:gallery.right <= facts.left,
+          statusesOnRight:statuses.left >= facts.right && Math.abs(facts.top - statuses.top) <= 1,
+          singleStatusColumn:[...panel.querySelectorAll('[data-asset-return-action^="status-"]')].every(row =>
+            Math.abs(row.getBoundingClientRect().width - statuses.width) <= 1),
+          priceCount:priceRows.length, fullWidthPrices, identifiers,
+        };
+      });
+      assert.deepEqual(layout, {zoomPercent:106, galleryOnLeft:true, statusesOnRight:true, singleStatusColumn:true, priceCount:2,
+        fullWidthPrices:true, identifiers:[{value:'SKB 19',fits:true},{value:'CAW 35092',fits:true}]},
+        'Grouped owner card at 106% must keep the status column beside the identifiers and above pricing');
+    }
     assert.equal(await page.$eval(details('member'),e=>e.getAttribute('data-tooltip')),'Close Asset');
     await page.screenshot({path:path.join(output,`umbrella-red-expanded-${width}.png`)});
     await outside();
