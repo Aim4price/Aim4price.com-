@@ -39,6 +39,7 @@ function add(file){
 
 add('components/leads/SharedAssetExport');
 add('components/asset-register/SharedAssetCards');
+add('components/SharedAudienceRegister');
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
 const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
@@ -113,6 +114,21 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    assert.match(contents,/Summary/);
    assert.equal(contents.includes('Remove from Shared Assets'),fromInbox);
    await page.click('[aria-label="Close lead management"]');
+ }
+ // Each specialist amount or expiry must retain its visible meaning on the collapsed card.
+ for (const [audience,label,value] of [
+   ['Insurer','Individual sum insured excl. VAT',0],['Financier','Outstanding balance excl. VAT',400],
+   ['Accountant','Carrying amount',700],['Licence renewal partner','Expiry','2027-01-31'],
+ ]) {
+   await page.evaluate(({audience,label,value})=>{
+     const row={Asset:'Fixture asset',[label]:value};
+     window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
+       key:audience,ids:['a1'],token:'fixture',report:{audience,rows:[row],date:'2026-12-01'},
+       photos:[[]],actions:[],canDownload:false,showFiles:false,
+     }));
+   },{audience,label,value});
+   await page.waitForFunction(label=>document.querySelector('[data-shared-register-card]')?.innerText.includes(label),{},label);
+   assert.equal(await page.$eval('button[aria-expanded]',b=>b.getAttribute('aria-expanded')),'false');
  }
  // A long register message must scroll within its editor while both share actions stay visible.
  await page.setViewport({width: 1440, height: 650});

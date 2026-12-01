@@ -217,8 +217,10 @@ export default function SharedAssetCards({
                       aside={
                         <>
                           {audienceCard ? <div className={assetStyles.valueBlock}>
-                            {audienceCard.value && <><strong>{audienceCard.value}</strong><small>{audienceCard.valueLabel}</small></>}
-                            {audienceCard.date && <span>{audienceCard.date}</span>}
+                            <div className={assetStyles.assetValueVatText}>
+                              {audienceCard.value && <><strong>{audienceCard.value}</strong><span>{audienceCard.valueLabel}</span></>}
+                              {audienceCard.date && <span>{audienceCard.date}</span>}
+                            </div>
                           </div> : <SharedCardValue onOpen={enquiry&&item.assetId&&(enquiry.access==='owner'||(enquiry.access==='active'&&enquiry.permissions.suggestValue))?()=>setValueAsset({id:item.assetId!,title:item.title}):undefined} value={item.valueExVat} included={!!vatIncluded[item.assetId||String(index)]} onToggle={()=>setVatIncluded(current=>({...current,[item.assetId||String(index)]:!current[item.assetId||String(index)]}))}/>}
                           <div
                             className={`${assetStyles.assetHeaderActions} ${sharedStyles.registerActions}`}
