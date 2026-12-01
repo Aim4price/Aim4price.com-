@@ -121,8 +121,25 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    }
    await page.click(toggle);
    await page.waitForFunction(()=>document.querySelector('[data-shared-register-card]').textContent.includes('SKB 19'));
-   if(fromInbox) await page.waitForSelector(card+' a[href*="documents?id=f1"]');
-   else assert.equal(await page.$(card+' a[href*="documents?id=f1"]'),null);
+   const addDocument=card+' [data-asset-return-action="add-document"]';
+   await page.waitForSelector(addDocument);
+   const row=await page.$eval(addDocument,b=>({
+     text:b.parentElement.innerText,
+     icons:b.parentElement.querySelectorAll('svg').length,
+     height:b.getBoundingClientRect().height,
+     rounded:parseFloat(getComputedStyle(b).borderRadius)>0,
+   }));
+   assert.match(row.text,/Documents/);assert.equal(row.icons,2);assert(row.height>=40 && row.rounded);
+   if(fromInbox){
+     await page.click(card+' [data-tooltip="View documents"]');
+     await page.waitForSelector('[role="dialog"] a[href*="documents?id=f1"]');
+     await page.click('[aria-label="Close Documents"]');
+   }else{
+     await page.click(addDocument);
+     await page.waitForFunction(()=>document.querySelector('[role="dialog"]')?.textContent.includes('Sign in to access asset documents'));
+     assert.equal(await page.$('a[href*="documents?id=f1"]'),null);
+     await page.click('[aria-label="Close action form"]');
+   }
    await page.click(toggle);
    await page.click(card+' button[aria-label^="Manage "]');
    await page.waitForSelector('[role="dialog"]');

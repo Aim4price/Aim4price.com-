@@ -16,6 +16,9 @@ async function main() {
 import {useState} from 'react';
 import {AssetDocumentUploadFlow} from '../../documents/documents-client';
 export default function Page(){const [open,setOpen]=useState(true),[saved,setSaved]=useState(0);return <><button onClick={()=>setOpen(true)}>Add document</button><p data-saved>{saved} saved</p>{open&&<AssetDocumentUploadFlow assetId="asset-fixture" assetTitle="2022 New Holland TT4.90" onClose={()=>setOpen(false)} onUploaded={(_,outcome)=>{setSaved(outcome.totalUploaded);if(outcome.complete)setOpen(false);}}/>}</>}`);
+  await fs.mkdir(path.join(fixture,'shared'),{recursive:true});
+  await fs.writeFile(path.join(fixture,'shared/page.tsx'), `import SharedAssetDocuments from '../../../components/leads/SharedAssetDocuments';
+export default function Page(){return <SharedAssetDocuments title="Shared tractor" assetId="fixture-tractor" endpoint="/api/asset-share-links/fixture/assets/fixture-tractor/documents" audience="Insurer" canAdd canView/>;}`);
   server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-p','3049'],{cwd:root,env:{...process.env,PGHOST:'127.0.0.1',PGUSER:'fixture',PGPASSWORD:'fixture',PGDATABASE:'fixture',BETTER_AUTH_SECRET:'document-picker-fixture-only'},stdio:['ignore','pipe','pipe']});
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Startup timeout')),90000);server.stdout.on('data',d=>{if(d.toString().includes('Ready')){clearTimeout(timer);resolve();}});server.stderr.on('data',d=>process.stderr.write(d));});
   browser=await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH||await require('@sparticuz/chromium').executablePath(),args:['--no-sandbox','--disable-gpu'],pipe:true,headless:true});
@@ -37,6 +40,15 @@ export default function Page(){const [open,setOpen]=useState(true),[saved,setSav
    const user={id:'fixture',name:'Test Owner',email:'test@example.invalid',accountType:'owner'};
    const doc={id:'fixture',title:'Saved title',category:'insurance',documentType:legacyDocument ? null : 'insurance-policy',notes:'Keep these notes',expiryDate:'2027-01-30',fileName:'policy.pdf',contentType:'application/pdf',byteSize:100,assetLinks:[assets[0]],createdAtIso:'2026-10-01',updatedAtIso:'2026-10-01',deletedAtIso:null};
    if(u.pathname==='/api/documents/client-assets')return r.respond({contentType:'application/json',body:JSON.stringify({assets:[{id:'client-tractor',client:'Client Farm',title:'Tractor X',endpoint:'/api/asset-leads/fixture/documents'}]})});
+   if(u.pathname==='/api/asset-share-links/fixture/assets/fixture-tractor/documents'){
+    if(r.method()==='POST'){
+      const data=await r.fetchPostData();
+      assert.match(data,/insurance-policy/);assert.match(data,/fixture-tractor/);
+      uploads.push(data);
+      return r.respond({contentType:'application/json',body:JSON.stringify({ok:true,document:{id:'new'}})});
+    }
+    return r.respond({contentType:'application/json',body:JSON.stringify({documents:uploads.length?[{id:'new',title:'Policy',documentType:'insurance-policy'}]:[]})});
+   }
    if(u.pathname==='/api/asset-leads/fixture/documents'){
     assert.equal(r.method(),'POST');
     assert.match(await r.fetchPostData(),/client-tractor/);
@@ -253,6 +265,24 @@ export default function Page(){const [open,setOpen]=useState(true),[saved,setSav
    const requestId=body=>body.match(/name="requestId"\r\n\r\n([^\r]+)/)?.[1];
    assert(requestId(uploads[0]));assert.equal(requestId(uploads[0]),requestId(uploads[2]));
    await click('Add document');await page.waitForSelector('#linked-asset-heading');await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
+  }
+  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+   uploads.length=0;
+   await page.setViewport(viewport);
+   await page.goto('http://127.0.0.1:3049/document-type-validation/shared',{waitUntil:'networkidle0'});
+   const rowButton='[data-asset-return-action="add-document"]';
+   await page.waitForSelector(rowButton);await page.click(rowButton);
+   await page.waitForSelector('#linked-asset-heading');
+   assert.match(await page.$eval('#linked-asset-heading',e=>e.textContent),/Shared tractor/);
+   await click('Next');await page.waitForSelector('#document-type-title');
+   assert.doesNotMatch(await page.$eval('[data-document-types]',e=>e.innerText),/Finance agreement|Accounting|Licence disc/);
+   await chooseInsurance();
+   await (await page.$('input[type=file]')).uploadFile('/tmp/document-picker-fixture.txt');
+   await click('Next');await click('Upload document');
+   await page.waitForFunction(()=>document.querySelector('[data-tooltip="View documents"]')?.textContent.includes('1'));
+   assert.equal(uploads.length,1);
+   await page.click('[data-tooltip="View documents"]');
+   await page.waitForSelector('[role="dialog"] a[href$="documents?id=new"]');
   }
   assert.deepEqual(errors,[]);
   await page.goto('http://127.0.0.1:3049/document-type-validation?business=1',{waitUntil:'networkidle0'});
