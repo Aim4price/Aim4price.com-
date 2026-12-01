@@ -6,7 +6,8 @@
 .openDocuments { flex: 1 1 auto; justify-content: flex-start; border: 0; border-radius: .75rem; background: transparent; }
 .count { display: inline-grid; place-items: center; min-width: 1.75rem; min-height: 1.75rem; padding: 0 .35rem; border-radius: .65rem; background: var(--app-info-soft, #eaf0f4); font-size: .8rem; }
 .addDocument { flex: 0 0 auto; border: 1px solid var(--app-line, #b8dccc); border-radius: .85rem; background: var(--app-surface-soft, #f4faf7); white-space: nowrap; }
-.openDocuments:hover, .addDocument:hover { background: var(--app-surface-soft, #edf6f1); }
+span.openDocuments { cursor: default; }
+button.openDocuments:hover, .addDocument:hover { background: var(--app-surface-soft, #edf6f1); }
 .openDocuments:focus-visible, .addDocument:focus-visible { outline: 3px solid var(--app-accent, #197458); outline-offset: 2px; }
 .documentContents { display: grid; gap: 1rem; min-width: 0; }
 .documentActions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: .75rem; padding-top: .8rem; border-top: 1px solid var(--app-line, #dce5e0); }

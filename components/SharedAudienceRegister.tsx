@@ -16,9 +16,9 @@ export function SharedReportDownload({ids,audience,token}:{ids:string[];audience
   </div>;
 }
 /** Construct the specialist view exclusively from the rows approved for this audience. */
-export default function SharedAudienceRegister({report,ids,token,canDownload,photos,contact,actions,showFiles,guestReturnTo,backHref}:{
+export default function SharedAudienceRegister({report,ids,token,canDownload,photos,contact,actions,showFiles,guestReturnTo,backHref,readOnly}:{
   report:AudienceReport; ids:string[]; token:string; canDownload:boolean; photos:string[][];
-  contact?:string; actions:string[]; showFiles:boolean; guestReturnTo?:string; backHref?:string;
+  contact?:string; actions:string[]; showFiles:boolean; guestReturnTo?:string; backHref?:string; readOnly?:boolean;
 }) {
   const {audience}=report;
   const valueLabel = audience==='Insurer' ? 'Individual sum insured excl. VAT' : audience==='Accountant' ? 'Carrying amount'
@@ -48,6 +48,6 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
   });
   return <SharedAssetCards share={{assets,createdAt:report.date}} audienceCards={audienceCards}
     shareToken={token} guestReturnTo={guestReturnTo} backHref={backHref}
-    roleAccess={{audience,actions,showFiles,contact,canDownload}}
+    roleAccess={{audience,actions,showFiles,contact,canDownload,readOnly}}
     reportDownload={canDownload && <SharedReportDownload {...{ids,audience,token}}/>}/>;
 }

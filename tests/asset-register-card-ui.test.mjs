@@ -14,13 +14,15 @@ const headerStyles = readFileSync(new URL('../components/AppHeader.module.css', 
 
 test('quick add uses the searchable typed Documents Vault flow', () => {
   const panel = client.slice(
-    client.indexOf('<div className={cardLayout.documents}>'),
-    client.indexOf('{manualAssetNote ?', client.indexOf('<div className={cardLayout.documents}>')),
+    client.indexOf('<AssetDocumentsRow assetTitle={asset.title}'),
+    client.indexOf('{manualAssetNote ?', client.indexOf('<AssetDocumentsRow assetTitle={asset.title}')),
   );
 
   assert.match(panel, /openAssetDocumentUpload\(asset\)/);
   assert.match(panel, /setAssetDocumentListId\(asset.id\)/);
-  assert.match(panel, /aria-haspopup="dialog"/);
+  const row = readFileSync(new URL('../components/asset-register/AssetDocumentsRow.tsx', import.meta.url), 'utf8');
+  assert.match(row, /aria-haspopup="dialog"/);
+  assert.match(row, /className=\{layout.addDocument\}/);
   assert.match(panel, /assetDocumentListId === asset.id/);
   assert.match(panel, /<AssetAccessSettingsDialog title="Documents"/);
   assert.match(panel, /href=\{`\/documents\?assetId=/);

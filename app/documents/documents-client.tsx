@@ -358,6 +358,7 @@ async function readVaultResponse(response: Response, fallback: string): Promise<
 type ClientAsset = { id: string; title: string; client: string; endpoint: string };
 
 type AssetUploadContext = {
+  allowedTypes?: readonly string[];
   endpoint?: string;
   asset: AssetLink;
   onClose: () => void;
@@ -365,10 +366,11 @@ type AssetUploadContext = {
 };
 
 /** The vault wizard, opened in place from an asset card with its link fixed. */
-export function AssetDocumentUploadFlow({ assetId, assetTitle, endpoint, onClose, onUploaded }: {
+export function AssetDocumentUploadFlow({ assetId, assetTitle, endpoint, allowedTypes, onClose, onUploaded }: {
   assetId: string;
   assetTitle: string;
   endpoint?: string;
+  allowedTypes?: AssetUploadContext['allowedTypes'];
   onClose: AssetUploadContext['onClose'];
   onUploaded: AssetUploadContext['onUploaded'];
 }) {
@@ -379,7 +381,7 @@ export function AssetDocumentUploadFlow({ assetId, assetTitle, endpoint, onClose
     return () => trigger?.focus({ preventScroll: true });
   }, []);
   if (!mounted) return null;
-  return <DocumentsClient initialAssetId={assetId} uploadContext={{ asset: { id: assetId, title: assetTitle, meta: '' }, endpoint, onClose, onUploaded }} />;
+  return <DocumentsClient initialAssetId={assetId} uploadContext={{ asset: { id: assetId, title: assetTitle, meta: '' }, endpoint, allowedTypes, onClose, onUploaded }} />;
 }
 
 type DocumentsClientProps = {
@@ -664,7 +666,8 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
   const retainedEditType = modalMode === 'edit' && Boolean(editingDocument?.assetLinks.length) === Boolean(draft.assetIds.length)
     ? editingDocument?.documentType : null;
   const filteredDocumentTypes = ACCOUNT_DOCUMENT_TYPES.filter(option => {
-    if (clientEndpoint && option.value === 'invoice-proof-of-purchase') return false;
+    if (uploadContext?.allowedTypes && !uploadContext.allowedTypes.includes(option.value)) return false;
+    if (!uploadContext?.allowedTypes && clientEndpoint && option.value === 'invoice-proof-of-purchase') return false;
     const currentEditType = option.value === retainedEditType;
     if (!currentEditType && option.scope !== 'both' && option.scope !== typeScope) return false;
     if (typeGroup && option.category !== typeGroup) return false;

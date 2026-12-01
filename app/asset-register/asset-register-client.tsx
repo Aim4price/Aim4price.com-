@@ -61,6 +61,7 @@ import AssetChoiceCards, { AssetChoiceDialog } from '../../components/asset-regi
 import AssetDetailChoiceField from '../../components/AssetDetailChoiceField';
 import AssetRegisterGuide from '../../components/asset-register/AssetRegisterGuide';
 import cardLayout from '../../components/asset-register/AssetCardDetails.module.css';
+import AssetDocumentsRow,{AddDocumentButton} from '../../components/asset-register/AssetDocumentsRow';
 import AssetAccessSettingsDialog from '../../components/asset-register/AssetAccessSettingsDialog';
 import LicenceShareReview from '../../components/asset-register/LicenceShareReview';
 import { licenceShareMissingDetails } from '../../lib/licence-share-readiness';
@@ -17350,27 +17351,16 @@ export default function AssetRegisterClient({
                                       ) : null}
                                     </div>
 
-                                    <div className={cardLayout.documents}>
-                                      <button type="button" className={cardLayout.openDocuments}
-                                        onClick={() => {if(desktopAccess) desktopAccess.onManage(asset.id,"documents"); else setAssetDocumentListId(asset.id);}}
-                                        aria-label={`View documents for ${asset.title}`}
-                                      data-tooltip="View documents" aria-haspopup="dialog">
-                                        <DocumentIcon className={styles.buttonIcon} />
-                                        <span>Documents</span>
-                                        <span className={cardLayout.count}>{isVaultDocumentsLoading ? '…' : vaultDocumentsError ? '!' : vaultDocuments.length + detailDocuments.length}</span>
-                                      </button>
-                                      {(canUseOwnerOnlyAssetActions || desktopAccess) ? <button type="button" data-access-restricted={desktopAccess && !desktopAccess.data.permissions.uploadDocuments ? "true" : undefined} className={cardLayout.addDocument}
-                                        onClick={(event) => { event.stopPropagation(); if(desktopAccess) desktopAccess.onManage(asset.id,"documents"); else openAssetDocumentUpload(asset); }}
-                                        data-asset-return-action="add-document"
-                                      data-tooltip="Add document">
-                                        <PlusIcon className={styles.buttonIcon} /><span>Add document</span>
-                                      </button> : null}
-                                    </div>
+                                    <AssetDocumentsRow assetTitle={asset.title}
+                                      count={isVaultDocumentsLoading ? '…' : vaultDocumentsError ? '!' : vaultDocuments.length + detailDocuments.length}
+                                      onView={() => {if(desktopAccess) desktopAccess.onManage(asset.id,"documents"); else setAssetDocumentListId(asset.id);}}
+                                      onAdd={canUseOwnerOnlyAssetActions || desktopAccess ? () => {if(desktopAccess) desktopAccess.onManage(asset.id,"documents"); else openAssetDocumentUpload(asset);} : undefined}
+                                      restricted={Boolean(desktopAccess && !desktopAccess.data.permissions.uploadDocuments)}/>
                                     {assetDocumentListId === asset.id ? (
                                       <AssetAccessSettingsDialog title="Documents" assetTitle={asset.title} documentsLayout onClose={() => setAssetDocumentListId(null)}
                                         footer={canUseOwnerOnlyAssetActions ? <div className={cardLayout.documentActions}>
                                           <Link href={`/documents?assetId=${encodeURIComponent(asset.id)}`} className={cardLayout.documentVaultLink}>Open Documents Vault</Link>
-                                          <button type="button" className={cardLayout.addDocument} onClick={() => { setAssetDocumentListId(null); openAssetDocumentUpload(asset); }}><PlusIcon className={styles.buttonIcon} /><span>Add document</span></button>
+                                          <AddDocumentButton onAdd={() => { setAssetDocumentListId(null); openAssetDocumentUpload(asset); }}/>
                                         </div> : undefined}>
                                         <div className={cardLayout.documentContents}>
                                           {isVaultDocumentsLoading ? <p role="status">Loading documents…</p> : null}

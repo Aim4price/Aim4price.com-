@@ -19,6 +19,7 @@ import LeadManageButton from "../leads/LeadManageButton";
 import LeadAssetCard from "../leads/LeadAssetCard";
 import { useOutsideCardDismiss } from "../leads/useOutsideCardDismiss";
 import LeadAssetDetails from "../leads/LeadAssetDetails";
+import SharedAssetDocuments from "../leads/SharedAssetDocuments";
 import SharedAssetFacts, {factStatusMark as statusMark} from "../leads/SharedAssetFacts";
 import {useRouter} from "next/navigation";
 import LeadPhotoViewerModal from "../LeadPhotoViewerModal";
@@ -58,7 +59,7 @@ export default function SharedAssetCards({
   allowBusinessDetails?: boolean;
   canRemove?: boolean;
   backHref?: string; audienceCards?: AudienceCardDetails[]; initialAssetId?: string; trackViews?: boolean;
-  roleAccess?:{audience:Audience;canDownload:boolean;actions:string[];showFiles:boolean;contact?:string};
+  roleAccess?:{audience:Audience;canDownload:boolean;actions:string[];showFiles:boolean;contact?:string;readOnly?:boolean};
   guestReturnTo?: string; creditToken?: string; shareToken?: string;
 }) {
   const router=useRouter();
@@ -277,7 +278,7 @@ export default function SharedAssetCards({
                         </div> : <>
                           {enquiry && item.assetId && (enquiry.permissions.loggedProblems || enquiry.access === 'owner') && ['owner','active','read-only'].includes(enquiry.access) && <SharedProblems endpoint={`/api/asset-share-links/${enquiry.token}/assets/${item.assetId}/problems`} assetTitle={item.title} notesOnly canWrite={enquiry.access !== 'read-only'}/>}
 
-                          <SharedAssetFacts propertySize={item.propertySize} fieldRules={item.fieldRules} financeStatus={item.financeStatus} documentTarget={!roleAccess?.actions.includes('upload') && item.assetId && enquiry && (enquiry.access === 'owner' || (enquiry.access === 'active' && enquiry.permissions.addDocuments)) ? {assetId:item.assetId,client:senderName || 'Client'} : undefined} vatIncluded={!!vatIncluded[item.assetId||String(index)]} assetTitle={item.title} serial={item.serialNumber} year={item.yearModel} usage={item.usage} condition={item.condition} replacementPrice={item.replacementPriceExVat} marketAssessment={item.marketAssessment}
+                          <SharedAssetFacts propertySize={item.propertySize} fieldRules={item.fieldRules} financeStatus={item.financeStatus} documentTarget={!roleAccess && item.assetId && enquiry && (enquiry.access === 'owner' || (enquiry.access === 'active' && enquiry.permissions.addDocuments)) ? {assetId:item.assetId,client:senderName || 'Client',canView:enquiry.access==='owner' || enquiry.permissions.updateDetails} : undefined} vatIncluded={!!vatIncluded[item.assetId||String(index)]} assetTitle={item.title} serial={item.serialNumber} year={item.yearModel} usage={item.usage} condition={item.condition} replacementPrice={item.replacementPriceExVat} marketAssessment={item.marketAssessment}
                             statuses={{finance:statusMark(item.financeStatus),insurance:statusMark(item.insuranceStatus),license:statusMark(item.licenseStatus),location:statusMark(item.mapped===undefined?'unknown':item.mapped?'yes':'no')}}
                             permissions={enquiry && item.assetId && ['active','owner'].includes(enquiry.access) ? {
                               serial:enquiry.access==='owner'||enquiry.permissions.serialNumber,
@@ -294,7 +295,10 @@ export default function SharedAssetCards({
                             endpoint={`/api/asset-share-links/${enquiry?.token}/assets/${item.assetId}`} sourceId={`${enquiry?.token}:${item.assetId}`} externalShare={enquiry && item.assetId ? {token:enquiry.token,assetId:item.assetId}:undefined} directUpdates={enquiry?.access==='owner'||enquiry?.permissions.directUpdates} onSaved={()=>router.refresh()}/>
                         </>}
                       >
-                        {roleAccess && shareToken && item.assetId && (roleAccess.showFiles || roleAccess.actions.includes('upload')) && <RoleAssetActions key={shareToken+item.assetId} filesOnly token={shareToken} id={item.assetId} title={item.title} {...roleAccess} guestReturnTo={guestReturnTo}/>}
+                        {roleAccess && shareToken && item.assetId && (roleAccess.showFiles || roleAccess.actions.includes('upload')) && <SharedAssetDocuments key={shareToken+item.assetId}
+                          assetId={item.assetId} title={item.title} endpoint={`/api/asset-share-links/${shareToken}/assets/${item.assetId}/documents`}
+                          audience={roleAccess.audience} canView canAdd={roleAccess.actions.includes('upload') && !roleAccess.readOnly}
+                          guestReturnTo={guestReturnTo}/>}
                         {enquiry && item.assetId && <SharedAssetSend creditTarget={creditToken?{token:creditToken,assetKey:item.assetId}:undefined} enquiry={enquiry} assetId={item.assetId} assetTitle={`${item.title}${senderName ? ` · ${senderName}` : ""}`}/>}
                       </LeadAssetDetails>}
                     </LeadAssetCard>

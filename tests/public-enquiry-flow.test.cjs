@@ -6,7 +6,7 @@ const React = require('react');
 const {renderToStaticMarkup} = require('react-dom/server');
 function load(file, mocks = {}) {
   const roleComponents={
-    '../RoleAssetActions':()=>null,'../ShareDocumentPicker':()=>null,
+    '../leads/SharedAssetDocuments':()=>null,'../RoleAssetActions':()=>null,'../ShareDocumentPicker':()=>null,
     '../asset-register/ShareRecipientDialog':'recipient-picker',
     '../../../components/SharedAudienceRegister':{__esModule:true,default:()=>null,SharedReportDownload:()=>null},
     '../../../lib/register-audience-data':{},
