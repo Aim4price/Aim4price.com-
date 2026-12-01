@@ -80,7 +80,7 @@ export default function SharedAssetUpdateDialog({endpoint,assetTitle,onClose,onS
  const title=draft?.title.trim()||assetTitle;
  const isPaperworkEditor = section === 'paperwork' && paperFocus !== 'hub';
  const useCompactDialog = isPaperworkEditor || section === 'documents';
- const shell=`${styles.modalCard} ${styles.assetFormModal} ${styles.managementAccountModal} ${account.modalTheme} ${styles.assetUpdateModal} ${section==='menu'?styles.assetUpdateMenuModal:''} ${local.shell} ${useCompactDialog ? refinements.pagedDialog : ''}`;
+ const shell=`${styles.modalCard} ${styles.assetFormModal} ${styles.managementAccountModal} ${account.modalTheme} ${styles.assetUpdateModal} ${section==='menu'?styles.assetUpdateMenuModal:''} ${section==='paperwork' && paperFocus==='hub' ? styles.paperworkOverviewModal : ''} ${local.shell} ${useCompactDialog ? refinements.pagedDialog : ''}`;
  const canDetails=Object.values(permissions).some(Boolean);
  const cards=[{key:'details',label:'Details',copy:'Edit shared asset details',icon:'details',allowed:canDetails},{key:'paperwork',label:'Paperwork',copy:'Finance, insurance & licensing',icon:'documents',allowed:permissions.updateDetails},{key:'documents',label:'Documents',copy:'Upload and view files',icon:'addPhotos',allowed:permissions.updateDetails||permissions.addDocuments||permissions.addPhotos}] as const;
  return <div className={styles.modalOverlay} data-website-overlay data-account-asset-modal>

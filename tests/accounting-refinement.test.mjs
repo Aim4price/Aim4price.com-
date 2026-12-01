@@ -20,7 +20,10 @@ test('owner finance flows support paid-off assets', () => {
 
 test('acquisition editing lives inside Finance and no longer opens a separate owner modal', () => {
 
-  assert.match(ownerRegister, /assetStatusAcquisitionPanel/);
+  const paperwork = read('components/AssetPaperworkFields.tsx');
+  const financePage = paperwork.split("if (section === 'finance') {")[1].split('showNotes =')[0];
+  assert.match(financePage, /financeBoughtWhen/);
+  assert.match(financePage, /financeBoughtForExVat/);
   assert.match(ownerRegister, /loadFinanceAcquisitionDetails/);
   assert.doesNotMatch(ownerRegister, /openAcquisitionDetails\(activeAsset\)/);
   assert.doesNotMatch(ownerRegister, /aria-labelledby="acquisition-details-title"/);

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import AssetActionIcon from './asset-register/AssetActionIcon';
+import AssetUpdateSectionIcon from './asset-register/AssetUpdateSectionIcon';
+import RegisterActionButton from './asset-register/RegisterActionButton';
 import actionStyles from './leads/ManageActionGrid.module.css';
 import { createPortal } from './WebsitePortal';
 import ui from './AssetPaperworkFields.module.css';
@@ -114,21 +115,19 @@ export default function AssetPaperworkFields(props: Props) {
             {(['finance', 'insurance', 'license'] as const)
               .filter(section => section !== 'license' || assetLicenseApplicable)
               .map(section => (
-                <button key={section} type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
+                <RegisterActionButton key={section} className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                   data-manage-action={section} onClick={() => openAssetStatusEditView(section)} disabled={isSavingAssetStatus}>
-                  {section === 'insurance' ? (
-                    <svg className={styles.buttonIcon} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="m12 3 8 3v5c0 5-3.1 8.4-8 10-4.9-1.6-8-5-8-10V6z" />
-                      <path d="m9 12 2 2 4-5" />
-                    </svg>
-                  ) : <AssetActionIcon action={section === 'finance' ? 'addCosts' : 'serialNumber'} className={styles.buttonIcon} />}
+                  <AssetUpdateSectionIcon section={section} className={styles.buttonIcon} />
                   <span><strong>{PAPERWORK_LABELS[section]}</strong><small>{summaries[section]}</small></span>
-                </button>
+                </RegisterActionButton>
               ))}
-            {props.ownerPaperwork && <button type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={props.ownerPaperwork.openAccounting}>
-              <AssetActionIcon action="addDocuments" className={styles.buttonIcon} />
-              <span><strong>Accounting</strong><small>Classification and book figures</small></span>
-            </button>}
+            {props.ownerPaperwork && (
+              <RegisterActionButton className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
+                data-manage-action="accounting" onClick={props.ownerPaperwork.openAccounting} disabled={isSavingAssetStatus}>
+                <AssetUpdateSectionIcon section="accounting" className={styles.buttonIcon} />
+                <span><strong>Accounting</strong><small>Class &amp; book value</small></span>
+              </RegisterActionButton>
+            )}
           </div>
         </div>
       ) : (assetStatusEditView !== 'license' || assetLicenseApplicable) && (

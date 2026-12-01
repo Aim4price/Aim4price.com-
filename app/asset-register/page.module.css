@@ -41190,7 +41190,7 @@ button.documentOpenLink {
 }
 
 /* Update asset opens a section menu; each section keeps its own form. */
-.managementAccountModal.assetFormModal.assetUpdateMenuModal {
+.managementAccountModal.assetFormModal:is(.assetUpdateMenuModal, .paperworkOverviewModal) {
   width: min(var(--website-dialog-reference-width, 100%), 84rem) !important;
   height: auto !important;
   min-height: 0 !important;
@@ -41914,11 +41914,6 @@ button.documentOpenLink {
 
 
 /* Paperwork: understated cards and headings with controls in normal document flow. */
-.assetFormModal.assetUpdateModal.paperworkOverviewModal {
-  height: auto !important;
-  min-height: 0 !important;
-}
-
 .paperworkOverviewModal .manualStepScrollBody,
 .paperworkOverviewModal .manualStepForm {
   flex: 0 1 auto !important;
