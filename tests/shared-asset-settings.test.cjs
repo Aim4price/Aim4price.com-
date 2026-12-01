@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript'),{randomUUID}=require('node:crypto');
-function load(file,mocks={}){const exports={};new Function('require','exports',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(n=>n in mocks?mocks[n]:require(n),exports);return exports;}
+function load(file,mocks={}){const exports={};new Function('require','exports',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(n=>n in mocks?mocks[n]:n==='./licence-share-readiness'?load('lib/licence-share-readiness.ts'):require(n),exports);return exports;}
 test('shared paperwork and location require explicit grants, recheck revocation, keep owner scope and count retries once',async()=>{
  class Denied extends Error{constructor(message,status=403){super(message);this.status=status}}
  const asset={id:randomUUID(),title:'Test vehicle',kind:'vehicle',isFinanced:false,isInsured:false,isLicensed:false,specsJson:{privateKey:'preserved'},lastKnownLat:null,lastKnownLng:null,lastKnownLocationText:null};

@@ -1,3 +1,4 @@
+import { assetLicenceStatus, licenceCanRenew } from './licence-share-readiness';
 import { getDb } from './db';
 import { ensureAssetRegisterTables } from './asset-registers';
 
@@ -143,37 +144,12 @@ function formatDateLabel(value: string): string {
   }).format(new Date(parsed.timestamp));
 }
 
-function normalizeStatusChoice(value: unknown): 'yes' | 'no' | 'unknown' | 'not_applicable' | '' {
-  const normalized = asText(value).toLowerCase().replace(/[\s-]+/g, '_');
-
-  if (['yes', 'y', 'true', 'licensed', 'licenced', 'is_licensed'].includes(normalized)) return 'yes';
-  if (['no', 'n', 'false', 'not_licensed', 'not_licenced', 'unlicensed', 'unlicenced'].includes(normalized)) return 'no';
-  if (normalized==='expired')return 'yes';
-  if (normalized==='deregistered')return 'not_applicable';
-  if (['na', 'n_a', 'not_applicable', 'does_not_apply'].includes(normalized)) return 'not_applicable';
-  if (['unknown', 'not_sure', 'unsure'].includes(normalized)) return 'unknown';
-
-  return '';
-}
-
 function isLicensedAsset(asset: AssetForLicenseRenewalAlert): boolean {
-  if (asText(asset.kind).toLowerCase() === 'property') return false;
-
-  const specs = asRecord(asset.specsJson);
-  const savedStatus = normalizeStatusChoice(
-    firstNonEmptyText(
-      specs.licenseStatus,
-      specs.license_status,
-      specs.licensedStatus,
-      specs.licensed_status,
-      specs.licenceStatus,
-      specs.licence_status,
-      specs.licencedStatus,
-      specs.licenced_status,
-    ),
-  );
-
-  return savedStatus ? savedStatus === 'yes' : asBoolean(asset.isLicensed);
+  return licenceCanRenew(assetLicenceStatus({
+    kind: asset.kind,
+    specsJson: asRecord(asset.specsJson),
+    isLicensed: asBoolean(asset.isLicensed),
+  }));
 }
 
 function readLicenseRenewalDate(asset: AssetForLicenseRenewalAlert): string {

@@ -1,4 +1,5 @@
 'use client';
+import { parseLicenceStatus, licenceCanRenew } from '../lib/licence-share-readiness';
 import {useState} from 'react';
 import { savedDetail } from '../lib/asset-display-details';
 import type {SharedRegisterMessage} from '../lib/shared-register-messages';
@@ -43,6 +44,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
       ? new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:2}).format(Number(rawValue))
       : savedDetail(rawValue);
     return {
+      canRenew:audience==='Licence renewal partner' ? licenceCanRenew(parseLicenceStatus(row.Status) ?? 'unknown') : undefined,
       summary:summary.filter(Boolean).join(' · '), value, valueLabel,
       date:savedDetail(audience==='Accountant' ? row['Book figure date'] : audience==='Financier' ? row['Balance as at'] : ''),
       facts:Object.entries(row).filter(([key,cell]) => key!=='Asset' && savedDetail(cell)),

@@ -42,7 +42,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     if (!record || busy) return;
     setBusy(true);
     try {
-      const answers = validateAnswers(section,Object.fromEntries(Object.entries(record.answers).filter(([key])=>key!=='sharedFacility' && permitted.includes(key))));
+      const answers = validateAnswers(section,Object.fromEntries(Object.entries(record.answers).filter(([key])=>key!=='sharedFacility' && permitted.includes(key) && (section !== 'license' || visibleQuestion(fields.find(field=>field.key===key)!,record.answers)))));
       const response = await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...record,answers:Object.fromEntries(Object.entries(answers).filter(([key,value])=>value!==(initial.current[key] ?? '') || (key==='bookDate'||key==='carrying'||key==='accumulated') && bookFields.some(f=>answers[f.key]!==initial.current[f.key])))})});
       const result = await response.json();
       if (!response.ok) throw Error(result.error || 'Could not save paperwork.');
@@ -51,18 +51,21 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     finally {setBusy(false);}
   }
   const fields = [...paperworkFields[section].flat(),...(section === 'accounting' ? bookFields : [])];
+  const canRenew = ['Licensed','Expired'].includes(record?.answers.licenseStatus ?? '');
   return createPortal(<LeadActionDialog title={titles[section]} assetTitle={asset.title} onClose={onClose} busy={busy}
     footer={<>
       <button type="button" className={styles.secondaryButton} disabled={busy} onClick={onClose}>Back</button>
-      {record && <button type="button" className={styles.primaryButton} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save details'}</button>}
+      {record && !(section==='license' && share.action==='renew' && !canRenew) && <button type="button" className={styles.primaryButton} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save details'}</button>}
     </>}>
     {error && <p role="alert">{error}</p>}
     {!record ? error ? <button type="button" onClick={() => setAttempt(attempt+1)}>Retry</button> : <p role="status">Loading paperwork…</p> :
       <div className={ui.editor}><fieldset className={ui.fields} disabled={busy}>
-        {section === 'license' && share?.action === 'renew' && <>
+        {section === 'license' && share?.action === 'renew' && canRenew && <>
           <label className={ui.field}><span>Licence status</span><input readOnly value={record.answers.licenseStatus || 'Unknown'}/></label>
           <label className={ui.field}><span>Expiry date</span><input readOnly value={record.answers.licenseRenewalDate || 'Expiry unknown'}/></label>
         </>}
+        {section === 'license' && share.action === 'renew' && !fields.some(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)) &&
+          <p>Renewal applies to licensed or expired discs.</p>}
         {fields.filter(field => permitted.includes(field.key) && visibleQuestion(field,record.answers)).map(field =>
           <RegisterPaperworkField key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
         )}

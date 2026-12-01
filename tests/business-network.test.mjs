@@ -280,12 +280,12 @@ test("business lifecycle and request access use actual PostgreSQL constraints", 
     assert.equal(umbrella.view.assets.length, 2);
     const licenceRequest = { ...input, leadType: 'license_renewal', assetIds: [assetId, asset2], assetGroupId: 'group-one' };
     const beforeRejectedShare = sent.length;
-    await assert.rejects(network.sendBusinessLead(owner, licenceRequest), /licensed.*valid renewal date/);
+    await assert.rejects(network.sendBusinessLead(owner, licenceRequest), /licensed.*valid expiry date/);
     assert.equal(sent.length, beforeRejectedShare, 'Missing licence details must not send an external email');
     asset.isLicensed = true;
     asset.specsJson = { ...asset.specsJson, licenseRenewalDate: '2026-09-30' };
     incompleteLicenceAssetId = asset2;
-    await assert.rejects(network.buildBusinessLeadView(owner, licenceRequest), /licensed.*valid renewal date/);
+    await assert.rejects(network.buildBusinessLeadView(owner, licenceRequest), /licensed.*valid expiry date/);
     incompleteLicenceAssetId = null;
     const completeLicenceView = await network.buildBusinessLeadView(owner, licenceRequest);
     assert.equal(completeLicenceView.view.assets.length, 2);

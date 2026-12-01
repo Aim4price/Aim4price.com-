@@ -254,7 +254,7 @@ export async function POST(request: NextRequest) {
       if (leadType === 'license_renewal' && ownedAssets.some((selectedAsset) => !hasLicenceRenewalDate(selectedAsset))) {
         return NextResponse.json({
           ok: false,
-          error: 'Every selected asset must be licensed and have a renewal date.',
+          error: 'Every selected asset needs a licensed or expired disc and a valid expiry date.',
         }, { status: 400 });
       }
     }
@@ -351,7 +351,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof Error && error.message === 'LICENSE_RENEWAL_DETAILS_REQUIRED') {
       return NextResponse.json({
         ok: false,
-        error: 'Every selected asset must be licensed and have a renewal date.',
+        error: 'Every selected asset needs a licensed or expired disc and a valid expiry date.',
       }, { status: 400 });
     }
 

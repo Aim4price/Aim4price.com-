@@ -41,7 +41,7 @@ async function handle(request:NextRequest,{params}:Context) {
     const body=await request.json();
     const answers=validateAnswers(section,body.answers);
     if(typeof body.version!=='string'||Object.keys(answers).some(key=>!keys.includes(key)))return new Response(null,{status:403});
-    const version=await savePaperwork(owner,params.assetId,user.id,section,answers,body.version,lock);
+    const version=await savePaperwork(owner,params.assetId,user.id,section,answers,body.version,lock,action);
     return NextResponse.json({version});
   }catch(error){
     if(error instanceof ExternalLeadAccessError)return NextResponse.json({error:error.message},{status:error.status});

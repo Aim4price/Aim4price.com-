@@ -1,3 +1,4 @@
+import { licenceLabels, parseLicenceStatus, type LicenceStatus } from './licence-share-readiness';
 export const audiences = ['Owner', 'Dealer', 'Insurer', 'Financier', 'Accountant', 'Licence renewal partner'] as const;
 export type Audience = typeof audiences[number];
 export type FinanceAudience = Extract<Audience, 'Financier' | 'Accountant'>;
@@ -9,6 +10,7 @@ export type PaperworkField = {
   type?: 'date' | 'money' | 'number';
   options?: readonly string[];
   when?: [string, string];
+  licenceStatuses?: LicenceStatus[];
 };
 
 export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
@@ -71,13 +73,19 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
     {key:'excess', label:'Asset-specific excess'},
   ]],
   license: [[
-    {key:'licenseStatus',label:'Licence status',options:['Licensed','Expired','Unlicensed','Scrapped / deregistered','Not applicable','Unknown']},
-    {key:'licenseRegistrationNumber',label:'Registration number'},
-    {key:'licenseRenewalDate',label:'Expiry date',type:'date'},
-    {key:'type', label:'Licence type'},
-    {key:'renewalNote',label:'Renewal note'},
-    {key:'submitted', label:'Renewal submitted?', options:['Yes','No','Unknown']},
-    {key:'submissionDate', label:'Submission date', type:'date', when:['submitted','Yes']},
+    {key:'licenseStatus', label:'Licence status', options:Object.values(licenceLabels)},
+    {key:'licenseRegistrationNumber', label:'Registration number', licenceStatuses:['yes','expired','no','deregistration_pending','deregistered']},
+    {key:'licenseRenewalDate', label:'Licence disc expiry date', type:'date', licenceStatuses:['yes','expired']},
+    {key:'type', label:'Licence type', licenceStatuses:['yes','expired']},
+    {key:'submitted', label:'Renewal submitted?', options:['Yes','No','Unknown'], licenceStatuses:['yes','expired']},
+    {key:'submissionDate', label:'Submission date', type:'date', when:['submitted','Yes'], licenceStatuses:['yes','expired']},
+    {key:'renewalNote', label:'Renewal note', licenceStatuses:['yes','expired']},
+    {key:'firstApplication', label:'First licence application underway?', options:['Yes','No','Unknown'], licenceStatuses:['no']},
+    {key:'applicationDate', label:'Application date', type:'date', when:['firstApplication','Yes'], licenceStatuses:['no']},
+    {key:'applicationReference', label:'Application reference', when:['firstApplication','Yes'], licenceStatuses:['no']},
+    {key:'deregistrationReason', label:'Reason for deregistration', licenceStatuses:['deregistration_pending','deregistered']},
+    {key:'deregistrationDate', label:'Confirmed deregistration date', type:'date', licenceStatuses:['deregistered']},
+    {key:'licenseNote', label:'Licence note', licenceStatuses:['yes','expired','no','deregistration_pending','deregistered']},
   ]],
 };
 
@@ -88,7 +96,18 @@ export const bookFields: PaperworkField[] = [
   {key:'accumulated', label:'Accumulated depreciation', type:'money'},
 ];
 
+export function currentLicenceAnswers(saved: Answers, live: Answers): Answers {
+  const answers = {...saved,...live};
+  if (saved.licenseRenewalDate && live.licenseRenewalDate && live.licenseRenewalDate > saved.licenseRenewalDate) {
+    answers.submitted = 'No';
+    answers.submissionDate = '';
+    answers.renewalNote = '';
+  }
+  return answers;
+}
+
 export function visibleQuestion(field: PaperworkField, answers: Answers) {
+  if (field.licenceStatuses && !field.licenceStatuses.includes(parseLicenceStatus(answers.licenseStatus) ?? 'unknown')) return false;
   if (!field.when) return true;
   const [key, value] = field.when;
   return answers[key] === value && (key !== 'depreciates' || answers.treatment === 'Fixed asset');

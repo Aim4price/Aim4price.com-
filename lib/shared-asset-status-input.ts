@@ -1,4 +1,5 @@
-type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered';
+import { licenceApplies, parseLicenceStatus, licenceCanRenew, licenceShowsRegistration } from './licence-share-readiness';
+type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered' | 'deregistration_pending';
 type FinanceStatusChoice = AssetStatusChoice | 'paid';
 type StatusSection = 'finance' | 'insurance' | 'license';
 
@@ -232,7 +233,7 @@ function buildLicenseSpecsUpdate(body: StatusRequestBody, licenseStatus: AssetSt
   const resolvedStatus: AssetStatusChoice = isPropertyAsset ? 'not_applicable' : licenseStatus;
   const isLicensed = !isPropertyAsset;
   const registrationNumber = isLicensed ? normalizeLicenseRegistrationNumber(body.licenseRegistrationNumber) : '';
-  const renewalDate = isLicensed ? normalizeOptionalDate(body.licenseRenewalDate, 'License renewal date') : '';
+  const renewalDate = licenceCanRenew(resolvedStatus) ? normalizeOptionalDate(body.licenseRenewalDate, 'License renewal date') : '';
   const licenseNote = isLicensed ? normalizeOptionalText(body.licenseNote, 1000) : '';
 
   const specs: Record<string, unknown> = {};
@@ -260,7 +261,7 @@ export function sharedStatusInput(asset: {id:string;kind:string;isFinanced:boole
  const section=normalizeSection(body.section);
  if (!section) throw new Error('Choose finance, insurance or license.');
  const raw=body[`${section}Status` as keyof StatusRequestBody];
- if (typeof raw !== 'string' || !['yes','no','unknown','not_applicable',...(section==='finance'?['paid']:section==='license'?['expired','deregistered']:[])].includes(raw)) throw new Error('Choose a valid status.');
+ if (typeof raw !== 'string' || !['yes','no','unknown','not_applicable',...(section==='finance'?['paid']:section==='license'?['expired','deregistered','deregistration_pending']:[])].includes(raw)) throw new Error('Choose a valid status.');
  if(section==='finance') {
   const status=normalizeFinanceStatusChoice(body.financeStatus,'unknown');
   return {assetId,isFinanced:status==='yes',financeNote:['yes','paid'].includes(status)?normalizeOptionalText(body.financeNote,1000):null,specsJson:buildFinanceSpecsUpdate(body,status)};
@@ -269,7 +270,12 @@ export function sharedStatusInput(asset: {id:string;kind:string;isFinanced:boole
   const status=normalizeAssetStatusChoice(body.insuranceStatus,'unknown');
   return {assetId,isInsured:status==='yes',insuredValueExVat:status==='yes'?normalizeOptionalMoney(body.insuredValueExVat,'Insured amount'):null,specsJson:buildInsuranceSpecsUpdate(body,status)};
  }
- if(asset.kind==='property') throw new Error('Licensing does not apply to this asset.');
- const status=body.licenseStatus==='expired'||body.licenseStatus==='deregistered'?body.licenseStatus:normalizeAssetStatusChoice(body.licenseStatus,'unknown');
- return {assetId,isLicensed:status==='yes',licenseRegistrationNumber:normalizeLicenseRegistrationNumber(body.licenseRegistrationNumber),specsJson:buildLicenseSpecsUpdate(body,status,false)};
+ if(!licenceApplies(asset.kind)) throw new Error('Licensing does not apply to this asset.');
+ const status=parseLicenceStatus(body.licenseStatus) ?? 'unknown';
+ const specsJson=buildLicenseSpecsUpdate(body,status,false);
+ if(!licenceShowsRegistration(status) || !Object.hasOwn(body,'licenseRegistrationNumber')){
+   for (const key of Object.keys(specsJson)) if (/registration|plate/i.test(key)) delete specsJson[key];
+   return {assetId,isLicensed:status==='yes',specsJson};
+ }
+ return {assetId,isLicensed:status==='yes',licenseRegistrationNumber:normalizeLicenseRegistrationNumber(body.licenseRegistrationNumber),specsJson};
 }

@@ -1,3 +1,4 @@
+import { assetLicenceStatus, licenceCanRenew, licenceShowsRegistration, licenceShareRenewalDate } from './licence-share-readiness';
 import {readLeadPage} from './guest-leads';
 import type {NextRequest} from 'next/server';
 import {getDb} from './db';
@@ -18,9 +19,12 @@ function paperwork(asset:NonNullable<Awaited<ReturnType<typeof getAssetRegisterI
  const draft:Record<string,string>=Object.fromEntries(paperworkKeys.map(key=>[key,String(value(key)??'')]));
  draft.financeStatus=String(value('financeStatus')||(asset.isFinanced?'yes':'unknown'));
  draft.insuranceStatus=String(value('insuranceStatus')||(asset.isInsured?'yes':'unknown'));
- draft.licenseStatus=String(value('licenseStatus')||(asset.isLicensed?'yes':'unknown'));
+ const licenceStatus=assetLicenceStatus(asset);
+ draft.licenseStatus=licenceStatus;
+ draft.licenseRenewalDate=licenceCanRenew(licenceStatus) ? licenceShareRenewalDate(asset) : '';
+ if (!licenceShowsRegistration(licenceStatus)) draft.licenseNote='';
  draft.insuredValueExVat=String(asset.insuredValueExVat??value('insuredValueExVat')??'');
- draft.licenseRegistrationNumber=asset.licenseRegistrationNumber||draft.licenseRegistrationNumber;
+ draft.licenseRegistrationNumber=licenceShowsRegistration(licenceStatus) ? asset.licenseRegistrationNumber||draft.licenseRegistrationNumber : '';
  draft.financeNote=asset.financeNote||draft.financeNote;
  return draft;
 }

@@ -244,7 +244,7 @@ export async function PUT(request: NextRequest, { params }: { params: { assetId:
       isInsured: insuranceStatus === 'yes',
       insuredValueExVat: insuranceStatus === 'yes' ? numberOrNull(body.insuredValueExVat) : null,
       isLicensed: licenseStatus === 'yes',
-      licenseRegistrationNumber: licenseStatus === 'yes' ? text(body.licenseRegistrationNumber) : '',
+      licenseRegistrationNumber: text(body.licenseRegistrationNumber),
       photos: nextPhotos,
       documents: nextDocuments,
       yearModel: numberOrNull(body.yearModel),

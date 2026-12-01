@@ -32,7 +32,7 @@ export function sheetConditionOptions(row: AssetRow) {
 export const paperworkChoices = {
   finance: ['Financed', 'Not financed', 'Paid off', 'Not sure', 'Not applicable'],
   insurance: ['Insured', 'Not insured', 'Not sure', 'Not applicable'],
-  license: ['Licensed', 'Not licensed', 'Not sure', 'Not applicable'],
+  license: ['Licensed', 'Unlicensed', 'Expired', 'Deregistration pending', 'Deregistered', 'Unknown', 'Not applicable'],
 } as const;
 export const sheetChoices: Partial<Record<BuiltInColumn, readonly string[]>> = {
   category: sheetTypes, condition: Object.values(sheetConditions), unit: ['hours', 'km', '%'], ...paperworkChoices,
@@ -42,6 +42,12 @@ export function sheetStatus(row: AssetRow, field: StatusField) {
   const text = row[field].trim().toLowerCase().replace('licenced', 'licensed');
   const [yes, no] = paperworkChoices[field];
   if (!text) return 'unknown';
+  if (field === 'license') {
+    if (text === 'expired') return 'expired';
+    if (text === 'deregistration pending') return 'deregistration_pending';
+    if (text === 'deregistered' || text === 'scrapped / deregistered') return 'deregistered';
+    if (text === 'not licensed') return 'no';
+  }
   if (field === 'finance' && ['paid off', 'paid', 'settled'].includes(text)) return 'paid';
   if (text === yes.toLowerCase() || text === 'yes') return 'yes';
   if (text === no.toLowerCase() || text === 'no') return 'no';
@@ -254,7 +260,7 @@ export function rowErrors(row: AssetRow, basis: SheetBasis) {
   const finance = sheetStatus(row, 'finance');
   if (row.financeNote && finance !== 'yes' && finance !== 'paid') errors.finance = 'Choose Financed or Paid off to include finance notes.';
   if (row.insuranceNote && sheetStatus(row, 'insurance') !== 'yes') errors.insurance = 'Choose Insured to include insurance notes.';
-  if (row.registration && sheetStatus(row, 'license') !== 'yes') errors.license = 'Choose Licensed or clear the registration number.';
+  if (row.registration && !row.license.trim()) errors.license = 'Choose a licence status for the registration number.';
   if (sheetAssetKind(row.category) === 'property' && (row.registration || (row.license && sheetStatus(row, 'license') !== 'not_applicable')))
     errors.license = 'Vehicle licensing does not apply to property. Clear the registration number and licence status.';
   for (const key of Object.keys(row) as Column[])

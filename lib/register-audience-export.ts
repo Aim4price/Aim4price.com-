@@ -4,7 +4,7 @@ import { REPORT_THEME_CSS } from './report-theme';
 import type { AudienceReport, ReportRow } from './register-audience-report';
 const escape = (v:unknown) => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 
-function sheet(name:string,title:string,date:string,rows:ReportRow[]):XlsxSheet {
+export function audienceSheet(name:string,title:string,date:string,rows:ReportRow[]):XlsxSheet {
   const columns=[...new Set(rows.flatMap(row=>Object.keys(row)))];
   return {name,columns:columns.map(c=>Math.max(c.length+3,20)),freezeRow:3,
     rows:[[{value:title,style:'title'}],[{value:date,style:'subtitle'}],columns.map(value=>({value,style:'tableHeader'})),
@@ -21,8 +21,8 @@ export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',s
   const topics = summary ? undefined : report.topics;
   let buffer:Buffer;
   if (format==='xlsx') {
-    const sheets=[sheet('Register',title,report.date,rows)];
-    for (const topic of topics ?? []) sheets.push(sheet(topic.name,topic.name,report.date,topic.rows));
+    const sheets=[audienceSheet('Register',title,report.date,rows)];
+    for (const topic of topics ?? []) sheets.push(audienceSheet(topic.name,topic.name,report.date,topic.rows));
     buffer=createXlsxWorkbook(sheets);
   } else {
     const content=rows.map((row,index)=>{

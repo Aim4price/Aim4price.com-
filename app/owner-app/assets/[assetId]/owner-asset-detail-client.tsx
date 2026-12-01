@@ -1,4 +1,7 @@
 'use client';
+import { usePaperworkRecord, RegisterPaperworkField } from '../../../../components/RegisterPaperworkRecord';
+import { paperworkFields, visibleQuestion } from '../../../../lib/register-paperwork';
+import { assetLicenceStatus, licenceApplies, licenceShowsRegistration, licenceCanRenew, licenceLabels } from '../../../../lib/licence-share-readiness';
 
 import { registerAssetDetailLine, registerAssetFacts, savedPropertySize, savedDetail } from '../../../../lib/asset-display-details';
 import { managerAssetSectionAllowed } from '../../../../lib/manager-mobile-policy';
@@ -219,6 +222,8 @@ function normalizeStatus(value: string): 'yes' | 'no' | 'unknown' | 'not_applica
   return 'unknown';
 }
 function statusVisual(value: string) {
+  if (value === 'expired' || value === 'deregistered' || value === 'deregistration_pending')
+    return {symbol:value === 'deregistered' ? '×' : '!', title:licenceLabels[value], className:styles.assetMirrorStatusMarkNo};
   if (['paid','paid_off','settled','fully_paid'].includes(value)) return {symbol:'✓', title:'Paid off', className:styles.assetMirrorStatusMarkYes};
   const status = normalizeStatus(value);
   return {
@@ -276,7 +281,7 @@ function buildOwnerValuationReportPayload(asset: Asset, ownerContext: OwnerConte
       { label: 'Insured', value: statusVisual(statusValue(asset, 'insurance')).title },
       { label: 'Insured Value', value: asset.insuredValueExVat ? `${money(asset.insuredValueExVat)} excl. VAT` : 'Not saved' },
       { label: 'Financed', value: statusVisual(statusValue(asset, 'finance')).title },
-      ...(rules.licensed ? [{ label: 'Licensed', value: statusVisual(statusValue(asset, 'license')).title }] : []),
+      ...(rules.licensed ? [{ label: 'Licensed', value: licenceLabels[assetLicenceStatus(asset)] }] : []),
       { label: 'Documents', value: asset.documents.length ? `${asset.documents.length} saved` : 'None' },
       { label: 'Last Updated', value: dateOnly(asset.updatedAtIso) },
     ],
@@ -392,10 +397,12 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
   const [teamPermissions, setTeamPermissions] = useState<Record<string, boolean>>({});
   const [membershipId, setMembershipId] = useState<string | null>(null);
   const isOwner = permissions.includes('manage_assets');
+  const licenceRecord = usePaperworkRecord(section === 'licence' && isOwner
+    ? '/api/asset-register/'+encodeURIComponent(assetId)+'/paperwork?section=license' : undefined, 'license');
   const can = (permission: string) => permissions.includes('manage_assets') || teamPermissions[permission] === true;
 
   const hasUnsavedChanges = view === 'section' && Boolean(draft && baseline.current && (
-    JSON.stringify(draft) !== JSON.stringify(baseline.current) ||
+    (section === 'licence' && licenceRecord.dirty) || JSON.stringify(draft) !== JSON.stringify(baseline.current) ||
     (section === 'location' && hasLocationChanges(assetLocationDraft(baseline.current), location))
   ));
   useEffect(() => {
@@ -419,7 +426,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
   const primaryPhoto = draft?.photos[safePhotoIndex] || '';
   const financeStatus = draft ? statusValue(draft, 'finance') : 'unknown';
   const insuranceStatus = draft ? statusValue(draft, 'insurance') : 'unknown';
-  const licenseStatus = draft ? statusValue(draft, 'license') : 'unknown';
+  const licenseStatus = draft ? assetLicenceStatus(draft) : 'unknown';
   const upcomingMaintenance = useMemo(() => maintenance.find((record) => record.status === 'upcoming') ?? null, [maintenance]);
 
   useEffect(() => {
@@ -1211,7 +1218,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
                       <small>{isOwner ? 'Excl. VAT · Open ›' : 'Excl. VAT'}</small>
                     </AccessLink>
                   ) : null}
-                  {draft.licenseRegistrationNumber ? (
+                  {licenceShowsRegistration(licenseStatus) && draft.licenseRegistrationNumber ? (
                     <AccessLink allowed={isOwner} className={styles.detailValueSummary} href={`${manageBase}/licence`}>
                       <span>Registration</span>
                       <strong>{draft.licenseRegistrationNumber}</strong>
@@ -1221,11 +1228,11 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
                 </div>
 
                 <div className={styles.assetMirrorSecondaryGrid}>
-                  <AccessLink allowed={isOwner} href={`${manageBase}/licence`}>
+                  {licenceCanRenew(licenseStatus) && <AccessLink allowed={isOwner} href={`${manageBase}/licence`}>
                     <span>Licence renewal</span>
                     <strong>{isOwner ? dateOnly(licenceRenewalDate) : 'Access restricted'}</strong>
                     <small>{isOwner ? (licenceRenewalDate ? 'Open licence ›' : 'Add date ›') : 'Only available to the account owner'}</small>
-                  </AccessLink>
+                  </AccessLink>}
                   {can('viewMaintenance') ? <Link href={`/owner-app/assets/${encodeURIComponent(assetId)}/maintenance`} prefetch={false}><span>Maintenance</span><strong>{upcomingMaintenance ? hasRecurringMaintenance(upcomingMaintenance) ? 'Recurring schedule active' : 'Maintenance scheduled' : 'Nothing upcoming'}</strong><small>{upcomingMaintenance ? `Next: ${maintenanceDueLabel(upcomingMaintenance)} ›` : 'Schedule ›'}</small></Link> : <div aria-disabled="true"><span>Maintenance</span><strong>Access restricted</strong></div>}
                   {draft.marketplaceStatus === 'live' ? (
                     <AccessLink allowed={isOwner} href={`${manageBase}/marketplace`}><span>Marketplace</span><strong>Listed</strong><small>Open listing ›</small></AccessLink>
@@ -1347,7 +1354,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
         reportAsset={draft}
         valuationReportHtml={buildAssetSheetReportHtml(buildOwnerValuationReportPayload(draft, ownerContext))}
         assetKind={draft.kind}
-        assetIsLicensed={licenseStatus === 'yes'}
+        assetIsLicensed={licenceCanRenew(licenseStatus)}
         licenceRenewalDate={extra('licenseRenewalDate', 'license_renewal_date', 'licenceRenewalDate', 'licence_renewal_date')}
       />
     );
@@ -1357,6 +1364,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
     const manageMeta = [rules.serial && savedDetail(draft.serialNumber) ? `${rules.serialLabel}: ${draft.serialNumber}` : '', registerAssetDetailLine(draft)].filter(Boolean).join(' · ');
     const availableManageSections = MANAGE_SECTIONS.filter((item) => (
       (item.id !== 'marketplace' || draft.kind !== 'property')
+      && (item.id !== 'licence' || licenceApplies(draft.kind))
       && (item.id !== 'dealer-tracking' || dealerTrackingAccess.length > 0)
       && managerAssetSectionAllowed(item.id, isOwner, can)
     ));
@@ -1532,13 +1540,21 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
         <div className={styles.actions}><button type="button" className={styles.primaryButton} onClick={() => void saveAsset()} disabled={saving || Boolean(actionBusy)}>{saving ? 'Saving…' : 'Save changes'}</button></div>
       </section> : null}
 
-      {section === 'licence' ? <section className={`${styles.section} ${styles.editorSection}`}>
-        {editorHeader('Licence and registration', 'Manage licence and registration details.')}
-        <div className={styles.formGrid}>
-          <label className={styles.field}><span>Licence status</span><select value={licenseStatus} onChange={(event) => updateStatus('license', event.target.value)}>{STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-          {licenseStatus === 'yes' ? <><label className={styles.field}><span>Registration / licence number</span><input value={draft.licenseRegistrationNumber} onChange={(event) => update('licenseRegistrationNumber', event.target.value)} /></label>{extraInput('licenseRenewalDate', 'Licence renewal date', { type: 'date', fallbackKeys: ['license_renewal_date', 'licenceRenewalDate'] })}<label className={`${styles.field} ${styles.fieldFull}`}><span>Licence notes</span><textarea value={extra('licenseNote', 'license_note')} onChange={(event) => updateSpec('licenseNote', event.target.value)} /></label></> : null}
-        </div>
-        <div className={styles.actions}><button type="button" className={styles.primaryButton} onClick={() => void saveAsset()} disabled={saving || Boolean(actionBusy)}>{saving ? 'Saving…' : 'Save changes'}</button></div>
+      {section === 'licence' && licenceApplies(draft.kind) ? <section className={`${styles.section} ${styles.editorSection}`}>
+        {editorHeader('Licence and registration', '')}
+        {licenceRecord.error && <p role="alert">{licenceRecord.error} <button type="button" onClick={licenceRecord.retry}>Retry</button></p>}
+        {licenceRecord.loaded && <div className={styles.formGrid}>
+          {paperworkFields.license.flat().filter(field=>visibleQuestion(field,licenceRecord.answers)).map(field=>
+            <RegisterPaperworkField key={field.key} field={field} value={licenceRecord.answers[field.key] ?? ''}
+              onChange={value=>licenceRecord.change(field.key,value)}/>)}
+        </div>}
+        <div className={styles.actions}><button type="button" className={styles.primaryButton} disabled={saving || !licenceRecord.loaded}
+          onClick={async()=>{
+            setSaving(true);
+            try { await licenceRecord.save(); await loadDetail(true); setNotice({tone:'success',message:'Licence details saved.'}); }
+            catch (error) { licenceRecord.setError(error instanceof Error ? error.message : 'Could not save licence details.'); }
+            finally { setSaving(false); }
+          }}>{saving ? 'Saving…' : 'Save changes'}</button></div>
       </section> : null}
 
       {section === 'location' ? <LocationSection draft={draft} location={location} setLocation={setLocation} action={action} busy={Boolean(actionBusy)} /> : null}

@@ -89,6 +89,7 @@ export type AssetRegisterSummaryRow = {
   financed?: string;
   licensed?: string;
   licenseRegistrationNumber?: string;
+  licenceFacts?: [string, string | number][];
   documents?: string;
   updated?: string;
   photoUrl?: string | null;
@@ -2630,7 +2631,8 @@ function renderFullRegisterAssetRows(rows: AssetRegisterSummaryRow[], emptyMessa
                 <div><span>Insured</span><strong>${escapeHtml(insured)}</strong></div>
                 ${insuredValue !== '-' ? `<div><span>Insured value</span><strong>${escapeHtml(insuredValue)}</strong></div>` : ''}
                 <div><span>Financed</span><strong>${escapeHtml(financed)}</strong></div>
-                ${row.fieldRules?.licensed !== false ? `<div><span>Licensed</span><strong>${escapeHtml(licensed)}</strong></div>` : ''}
+                ${row.fieldRules?.licensed !== false ? `<div><span>Licence status</span><strong>${escapeHtml(licensed)}</strong></div>` : ''}
+                ${(row.licenceFacts ?? []).map(([label,val])=>`<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(val))}</strong></div>`).join('')}
                 <div><span>Documents</span><strong>${escapeHtml(documents)}</strong></div>
               </div>
 

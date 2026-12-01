@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from '../../../../../lib/auth-session';
+import { getOwnerAppAccess, ownerAppCanAccessAsset } from '../../../../../lib/owner-app-access';
+import { getServerSession, isOwnerAppSession } from '../../../../../lib/auth-session';
 import { getAssetRegisterAccountAccess } from '../../../../../lib/asset-register-account-access';
 import { getAssetRegisterItemById } from '../../../../../lib/asset-register-db';
 import { isTrustedRequestOrigin } from '../../../../../lib/trusted-request-origin';
@@ -11,9 +12,13 @@ type Context = { params: { assetId: string } };
 const reply = (body: unknown, status = 200) => NextResponse.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 
 async function access(request: NextRequest, context: Context) {
-  const session = await getServerSession({requireActive:true});
+  const session = await getServerSession({requireActive:true, allowOwnerApp:request.nextUrl.searchParams.get('section') === 'license'});
   if (!session || !await getAssetRegisterAccountAccess(session)) return reply({error:'Sign in to your register.'},403);
   const {assetId} = await context.params;
+  if (isOwnerAppSession(session)) {
+    const access = await getOwnerAppAccess();
+    if (!access?.permissions.includes('manage_assets') || !ownerAppCanAccessAsset(access,assetId)) return reply({error:'Asset unavailable.'},403);
+  }
   const section = request.nextUrl.searchParams.get('section') ?? '';
   if (!Object.hasOwn(paperworkFields,section) || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(assetId)) return reply({error:'Invalid paperwork request.'},400);
   if (!await getAssetRegisterItemById(session.user.id,assetId)) return reply({error:'Asset unavailable.'},404);
@@ -43,6 +48,7 @@ export async function PUT(request: NextRequest, context: Context) {
     ]);
     return reply({ ...record, item });
   } catch (error) {
+    if (error instanceof Error && error.message.startsWith('This field does not apply')) return reply({error:error.message},400);
     if (error instanceof Error && error.message.startsWith('Another user')) return reply({error:error.message},409);
     return reply({error:'Could not save paperwork. Try again.'},500);
   }
