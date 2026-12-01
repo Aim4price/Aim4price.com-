@@ -22742,38 +22742,74 @@ button.documentOpenLink {
 .toolbarViewSwitch {
   display: inline-grid;
   grid-template-columns: repeat(2, 1fr);
+  gap: .2rem;
   box-sizing: border-box;
-  height: var(--register-toolbar-height);
+  height: var(--register-toolbar-height, 3.55rem);
+  padding: .25rem;
   border: 1px solid var(--app-line, #bfcec6);
   border-radius: 1.15rem;
-  background: var(--app-surface, #fff);
+  background: var(--app-surface-soft, #f1f5f3);
 }
 
 .toolbarViewSwitch button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
   min-width: 0;
-  padding-inline: 1rem;
+  padding: 0 .75rem;
   border: 0;
-  border-radius: inherit;
+  border-radius: .85rem;
   background: transparent;
   color: var(--app-text, #244037);
   font: inherit;
   font-weight: 750;
+  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
 }
 
-.toolbarViewSwitch button:first-child { border-start-end-radius: .35rem; border-end-end-radius: .35rem; }
-.toolbarViewSwitch button:last-child { border-start-start-radius: .35rem; border-end-start-radius: .35rem; }
-.toolbarViewSwitch button:hover { background: var(--app-surface-soft, #f2f7f4); }
-.toolbarViewSwitch button[aria-pressed="true"] {
-  color: var(--app-success, #11543e);
-  background: var(--app-success-soft, #e1f2e9);
-  box-shadow: inset 0 0 0 1px var(--app-success, #11543e);
+.toolbarViewSwitch button::before {
+  content: "";
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  mask: var(--view-icon) center / contain no-repeat;
 }
+
+.toolbarViewSwitch button:first-child {
+  --view-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M9 5h12M9 12h12M9 19h12'/%3E%3Cpath d='M3 5h.01M3 12h.01M3 19h.01' stroke-width='3.5'/%3E%3C/svg%3E");
+}
+
+.toolbarViewSwitch button:last-child {
+  --view-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 7 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 17l9 5 9-5'/%3E%3C/svg%3E");
+}
+
+.toolbarViewSwitch button[aria-pressed="false"]:hover {
+  background: var(--app-surface, #fff);
+}
+
+.toolbarViewSwitch button[aria-pressed="true"] {
+  color: #fff;
+  background: #14583f;
+  box-shadow: 0 1px 3px rgb(12 53 38 / 18%);
+}
+
+:global(html[data-app-theme="dark"]) .toolbarViewSwitch button[aria-pressed="true"] {
+  color: #153c2b;
+  background: var(--app-accent, #a0dfbb);
+}
+
 .toolbarViewSwitch button:focus-visible {
   outline: 2px solid var(--app-accent, #267755);
-  outline-offset: 2px;
-  z-index: 1;
+  outline-offset: 1px;
+}
+
+@media (forced-colors: active) {
+  .toolbarViewSwitch button[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
 }
 
 .registerRetryNotice {
