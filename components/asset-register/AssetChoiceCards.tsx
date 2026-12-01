@@ -18,10 +18,11 @@ type Props<T extends string> = {
   className?: string;
   hideLabel?: boolean;
   compactLabel?: string;
+  singleLine?: boolean;
   confirmLabel?: string;
 };
 
-export default function AssetChoiceCards<T extends string>({ label, value, options, onChange, placeholder, className, hideLabel, compactLabel, confirmLabel }: Props<T>) {
+export default function AssetChoiceCards<T extends string>({ label, value, options, onChange, placeholder, className, hideLabel, compactLabel, confirmLabel, singleLine }: Props<T>) {
   const [pending, setPending] = useState<T | ''>(value);
   const [open, setOpen] = useState(false);
   const [confirmedValue, setConfirmedValue] = useState<T | null>(null);
@@ -36,16 +37,17 @@ export default function AssetChoiceCards<T extends string>({ label, value, optio
       <span>{compactLabel ?? display}</span>
       {!compactLabel && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>}
     </button>
-    {open && <AssetChoiceDialog title={question} value={confirmLabel ? pending : value} options={options}
+    {open && <AssetChoiceDialog singleLine={singleLine} title={question} value={confirmLabel ? pending : value} options={options}
       onClose={() => setOpen(false)} onBack={() => setOpen(false)}
       confirmAction={confirmLabel && <button type="button" className={styles.confirmButton} disabled={!options.some(option => option.value === pending)} onClick={() => { setConfirmedValue(pending as T); onChange(pending as T); setOpen(false); }}>{confirmLabel}</button>}
       onSelect={next => { if (confirmLabel) { setPending(next); return; } setConfirmedValue(next); onChange(next); setOpen(false); }} />}
   </div>;
 }
 
-export function AssetChoiceDialog<T extends string>({ title, subtitle = '', value, options, busy = false, onClose, onBack, onSelect, renderOptionAction, confirmAction, error }: {
+export function AssetChoiceDialog<T extends string>({ title, subtitle = '', singleLine, value, options, busy = false, onClose, onBack, onSelect, renderOptionAction, confirmAction, error }: {
   title: string;
   subtitle?: string;
+  singleLine?: boolean;
   value: T | '';
   options: ModalSelectOption<T>[];
   busy?: boolean;
@@ -66,7 +68,7 @@ export function AssetChoiceDialog<T extends string>({ title, subtitle = '', valu
           data-category={['storage', 'rental', 'insurance', 'service'][index % 4]} aria-pressed={value === option.value}
           disabled={busy} onClick={event => onSelect(option.value, event.currentTarget)}>
           <span className={cards.icon} aria-hidden="true"><AssetOptionIcon value={option.value} /></span>
-          <span className={`${cards.copy} ${styles.copy}`}><strong>{option.label}</strong>{option.description && <small>{option.description}</small>}</span>
+          <span className={`${cards.copy} ${styles.copy} ${singleLine ? styles.singleLine : ''}`}><strong>{option.label}</strong>{option.description && <small>{option.description}</small>}</span>
           </button>;
           return action ? <div key={option.value} className={styles.actionCard}>{card}{action}</div> : card;
         })}

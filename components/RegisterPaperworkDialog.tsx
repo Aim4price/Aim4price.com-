@@ -1,4 +1,5 @@
 'use client';
+import {financeQuestionApplies} from '../lib/asset-finance-status';
 import { useEffect, useState, useRef } from 'react';
 import { createPortal } from './WebsitePortal';
 import LeadActionDialog from './leads/LeadActionDialog';
@@ -11,7 +12,7 @@ import styles from '../app/asset-register/page.module.css';
 const titles = {
   accounting:'Acquisition and classification',
   insurance:'Listing and cover details',
-  finance:'Acquisition, security and dates',
+  finance:'Finance details',
   license:'Licence type and renewal',
 };
 
@@ -23,7 +24,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [attempt,setAttempt] = useState(0);
-  const permitted=actionFields(section,share.action);
+  const permitted=actionFields(section,share.action).filter(key=>section!=='finance' || (record && financeQuestionApplies(key,record.answers.financeStatus,record.answers.sharedFacility==='Yes',record.answers)));
   const endpoint = '/api/asset-share-links/'+share.token+'/assets/'+asset.id+'/role-paperwork?action='+encodeURIComponent(share.action);
   useEffect(() => {
     const controller = new AbortController();
@@ -55,11 +56,12 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
   return createPortal(<LeadActionDialog title={titles[section]} assetTitle={asset.title} onClose={onClose} busy={busy}
     footer={<>
       <button type="button" className={styles.secondaryButton} disabled={busy} onClick={onClose}>Back</button>
-      {record && !(section==='license' && share.action==='renew' && !canRenew) && <button type="button" className={styles.primaryButton} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save details'}</button>}
+      {record && permitted.length > 0 && !(section==='license' && share.action==='renew' && !canRenew) && <button type="button" className={styles.primaryButton} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save details'}</button>}
     </>}>
     {error && <p role="alert">{error}</p>}
     {!record ? error ? <button type="button" onClick={() => setAttempt(attempt+1)}>Retry</button> : <p role="status">Loading paperwork…</p> :
       <div className={ui.editor}><fieldset className={ui.fields} disabled={busy}>
+        {section === 'finance' && !permitted.length && <p>This action does not apply to the current finance status.</p>}
         {section === 'license' && share?.action === 'renew' && canRenew && <>
           <label className={ui.field}><span>Licence status</span><input readOnly value={record.answers.licenseStatus || 'Unknown'}/></label>
           <label className={ui.field}><span>Expiry date</span><input readOnly value={record.answers.licenseRenewalDate || 'Expiry unknown'}/></label>

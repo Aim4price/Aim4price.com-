@@ -1,3 +1,4 @@
+import {assetFinanceStatus,financeLabels,isGroupFinance} from './asset-finance-status';
 import { assetLicenceStatus, licenceLabels, licenceShareRenewalDate } from './licence-share-readiness';
 import type {PoolClient} from 'pg';
 import {getAssetRegisterItemById,updateAssetRegisterItemStatusDetails,type UpdateAssetRegisterItemStatusDetailsInput} from './asset-register-db';
@@ -29,7 +30,10 @@ export async function livePaperwork(owner:string,id:string,section:PaperworkSect
     if(section==='license' && key==='licenseStatus') value=licenceLabels[assetLicenceStatus(asset)];
     answers[key]=String(value ?? '');
   }
-  if(section==='finance' && (asset.specsJson.financeType ?? asset.specsJson.finance_type)==='bulk_group')answers.sharedFacility='Yes';
+  if(section==='finance'){
+    answers.financeStatus=financeLabels[assetFinanceStatus(asset)];
+    answers.sharedFacility=isGroupFinance(asset.specsJson.financeType ?? asset.specsJson.finance_type)?'Yes':'No';
+  }
   if(section==='accounting'){
     const acquisition=await getAssetAcquisitionDetails(owner,id);
     answers.acquisitionDate=acquisition?.acquisitionDate || String(asset.specsJson.financeBoughtWhen ?? '');
@@ -58,7 +62,13 @@ export async function applyLivePaperwork(db:PoolClient,owner:string,id:string,se
     else if(key==='acquisitionCost')pair('financeBoughtForExVat',text?Number(text):null);
     else pair(key,text || null);
   }
-  if(section==='finance' && next.settled && next.settled!==previous.settled){patch.isFinanced=false;pair('financeStatus','paid');}
+  if(section==='finance' && next.settled && next.settled!==previous.settled){
+    patch.isFinanced=false;
+    pair('financeStatus','paid');
+    pair('financeCurrentOutstandingExVat',null);
+    next.financeStatus='Paid off';
+    next.financeCurrentOutstandingExVat='';
+  }
   if(section==='finance' && next.released && next.released!==previous.released)next.pledged='No';
   if(Object.keys(specs).length)await updateAssetRegisterItemStatusDetails(owner,patch,db);
   if(section==='accounting' && (Object.hasOwn(specs,'financeBoughtWhen')||Object.hasOwn(specs,'financeBoughtForExVat'))){

@@ -1,3 +1,4 @@
+import {financeSummaryRows,type FacilityBalance} from './finance-summary';
 import { getAssetRegisterItemsByRefs } from './asset-register-db';
 import {attachUpcomingMaintenanceAlertsToAssets} from './asset-maintenance';
 import {attachOpenIssueNoteStatusToAssets} from './asset-issue-notes';
@@ -48,16 +49,22 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
         WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND as_at_date <= $3::date) f
       ORDER BY asset_id,day DESC,recorded DESC`,[owner,ids,date]);
     for (const row of figures.rows) byAsset.set(row.asset_id,{...byAsset.get(row.asset_id),carrying:row.amount,accumulated:row.depreciation,bookDate:row.day});
-    const acquired = await db.query(`SELECT DISTINCT ON (asset_register_item_id) asset_register_item_id, effective_date::text, amount_ex_vat::text
-      FROM asset_lifecycle_events WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND event_type IN ('acquired','existing_added')
-      ORDER BY asset_register_item_id,created_at DESC`,[owner,ids]);
-    for (const row of acquired.rows) byAsset.set(row.asset_register_item_id,{...byAsset.get(row.asset_register_item_id),acquisitionDate:row.effective_date,acquisitionCost:row.amount_ex_vat});
     const disposals=await db.query(`SELECT DISTINCT ON (asset_register_item_id) asset_register_item_id, effective_date::text, amount_ex_vat::text
       FROM asset_lifecycle_events WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND event_type='disposed' AND effective_date <= $3::date
       ORDER BY asset_register_item_id,effective_date DESC,created_at DESC`,[owner,ids,date]);
     for(const row of disposals.rows) {
       const answers=byAsset.get(row.asset_register_item_id) ?? {};
       byAsset.set(row.asset_register_item_id,{...answers,disposalDate:answers.disposalDate || row.effective_date,proceeds:answers.proceeds || row.amount_ex_vat});
+    }
+  }
+  if (audience==='Financier' || audience==='Accountant' || fullOwner) {
+    const acquired = await db.query(`SELECT DISTINCT ON (asset_register_item_id) asset_register_item_id, effective_date::text, amount_ex_vat::text
+      FROM asset_lifecycle_events WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND event_type IN ('acquired','existing_added')
+      ORDER BY asset_register_item_id,created_at DESC`,[owner,ids]);
+    for (const row of acquired.rows) {
+      for (const data of [paperwork.accounting, paperwork.finance]) {
+        data.set(row.asset_register_item_id,{...data.get(row.asset_register_item_id), acquisitionDate:row.effective_date,acquisitionCost:row.amount_ex_vat});
+      }
     }
   }
   const records = new Map(assets.map(asset => [asset.id,asset]));
@@ -102,7 +109,8 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       if(asset?.replacementPriceExVat==null)delete rows[i]['Replacement value excl. VAT'];
     }
   }
-  const summary = audience === 'Licence renewal partner' ? licenceSummaryRows(rows,date) : audienceSummary(audience,rows,date);
+  const facilities:FacilityBalance[]=[];
+  const summary = audience === 'Licence renewal partner' ? licenceSummaryRows(rows,date) : audience === 'Financier' ? [] : audienceSummary(audience,rows,date);
   const includeGroupFigures=!scope || scope.includeGroupFigures===true;
   if((audience==='Insurer' || fullOwner) && includeGroupFigures) {
     const references=[...new Set(ids.flatMap(id=>{const a=paperwork.insurance.get(id);return a?.listing==='Under a group' && a.group?[a.group]:[];}))];
@@ -117,11 +125,19 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
   }
   if((audience==='Financier' || fullOwner) && includeGroupFigures) {
     for(const facility of await listFinanceAgreements(owner)){
-      const scoped=facility.links.filter(link=>records.has(link.assetId));
+      if (facility.agreementStatus !== 'active') continue;
+      const scoped=facility.links.filter(link=>{
+        const i=index.get(link.assetId);
+        if (i===undefined) return false;
+        const row=financeRows[i];
+        return link.linkRole === 'collateral_only' ? row['Pledged as security?']==='Yes' :
+          row.Status === 'Financed' && row['Finance type']!=='Asset-specific finance';
+      });
       if(!scoped.length || facility.outstandingBalance===null)continue;
       const row=financeRows[index.get(scoped[0].assetId)!];
       row['Facility · '+facility.agreementName]=facility.outstandingBalance;
-      summary.push({...(fullOwner ? {Section:'Finance'} : {}),Metric:'Facility · '+facility.agreementName+' · '+(facility.latestBalanceDate || 'Date not recorded'),Count:'R '+facility.outstandingBalance});
+      if (audience==='Financier') facilities.push({name:facility.agreementName,balance:Number(facility.outstandingBalance),date:facility.latestBalanceDate});
+      else summary.push({Section:'Finance',Metric:'Facility · '+facility.agreementName+' · '+(facility.latestBalanceDate || 'Date not recorded'),Count:'R '+facility.outstandingBalance});
     }
   }
   const selected=new Set(scope?.documentIds);
@@ -149,5 +165,5 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       audienceSummary(roleByTopic[topic.name],topic.rows,date).map(row=>({...row,Section:topic.name})));
     return {audience,date,rows,topics,summary:[...overview,...topicMetrics,...summary.filter(row=>row.Section!=='Values')]};
   }
-  return {audience,date,rows,summary};
+  return {audience,date,rows,summary:audience==='Financier' ? financeSummaryRows(rows,date,facilities) : summary};
 }

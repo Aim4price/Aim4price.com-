@@ -1,6 +1,7 @@
 import { createXlsxWorkbook, type XlsxSheet } from './simple-xlsx';
 import { renderReportHtmlToPdf } from './report-pdf';
-import { licenceColumns, licenceDisplayDate, licenceHighlights, licenceSections, licenceTables } from './licence-summary';
+import {partnerSummary} from './partner-summary';
+import { licenceDisplayDate } from './licence-summary';
 import { REPORT_THEME_CSS } from './report-theme';
 import type { AudienceReport, ReportRow } from './register-audience-report';
 const escape = (v:unknown) => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
@@ -16,23 +17,22 @@ function table(entries:[string,string|number][]) {
   return '<table>'+entries.map(([key,value])=>'<tr><th>'+escape(key)+'</th><td>'+escape(value)+'</td></tr>').join('')+'</table>';
 }
 
-async function licenceSummaryHtml(report:AudienceReport) {
+async function partnerSummaryHtml(report:AudienceReport, presentation:NonNullable<ReturnType<typeof partnerSummary>>) {
   const { getFallbackReportLogoUrl } = await import('./report-logo');
   const { MAINTENANCE_REPORT_FONT_CSS } = await import('./maintenance-report-style');
-  const highlights = licenceHighlights(report.summary).map(({label,count}) =>
+  const highlights = presentation.highlights.map(({label,count}) =>
     `<div><span>${escape(label)}</span><strong>${count}</strong></div>`).join('');
-  const sections = licenceSections.map(section => {
-    const columns = licenceColumns[section];
-    const tables = licenceTables(report.summary, section).map(group => {
+  const sections = presentation.sections.map(({name:section,columns,groups}) => {
+    const tables = groups.map(group => {
       const heading = section === 'Renewals' ? `<h3>${escape(group.title)} · ${group.rows.length}</h3>` : '';
       if (!group.rows.length) return '<p>No assets in this selection.</p>';
       const header = columns.map(col => `<th scope="col">${escape(col)}</th>`).join('');
       const body = group.rows.map(row => '<tr>'+columns.map(col => `<td>${escape(row[col])}</td>`).join('')+'</tr>').join('');
       return `${heading}<table class="assetReportTable"><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table>`;
     }).join('');
-    return `<section><h2>${section}</h2>${tables || '<p>No renewals to follow up.</p>'}</section>`;
+    return `<section><h2>${section}</h2>${tables || '<p>'+escape(presentation.empty)+'</p>'}</section>`;
   }).join('');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Licence summary</title><style>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escape(presentation.title)}</title><style>
     ${MAINTENANCE_REPORT_FONT_CSS}
     @page {size:A4 portrait;margin:13mm 12mm 16mm}
     * {box-sizing:border-box}
@@ -53,7 +53,7 @@ async function licenceSummaryHtml(report:AudienceReport) {
     section:not(:first-of-type) th:first-child {width:28%}
     .assetReportFooter {border-top:1px solid;font-size:8pt}
     ${REPORT_THEME_CSS}
-    </style></head><body><header class="assetReportHeader"><img alt="" src="${escape(await getFallbackReportLogoUrl())}"><h1>Licence summary</h1>
+    </style></head><body><header class="assetReportHeader"><img alt="" src="${escape(await getFallbackReportLogoUrl())}"><h1>${escape(presentation.title)}</h1>
     <div class="asOf">Report date<br><strong>${escape(licenceDisplayDate(report.date))}</strong></div></header>
     <div class="assetReportOverview"><div class="assetReportIdentity"><span class="assetReportKicker">Asset register</span>
     <h2 class="assetReportTitle">${escape(report.businessName || 'Selected assets')}</h2></div><div class="assetReportValuationCard">${highlights}</div></div>
@@ -62,13 +62,13 @@ async function licenceSummaryHtml(report:AudienceReport) {
 
 export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',summary:boolean) {
   const rows = summary ? report.summary : report.rows;
-  const licence = summary && report.audience === 'Licence renewal partner';
-  const title = licence ? 'Licence summary' : report.audience+' '+(summary ? 'summary' : 'asset register');
+  const presentation = summary ? partnerSummary(report.audience,rows) : null;
+  const title = presentation ? presentation.title : report.audience+' '+(summary ? 'summary' : 'asset register');
   const topics = summary ? undefined : report.topics;
   let buffer:Buffer;
   if (format==='xlsx') {
-    const sheets = licence ? licenceSections.map(section => {
-      const entries = licenceTables(rows, section).flatMap(group => group.rows.map(row => {
+    const sheets = presentation ? presentation.sections.map(({name:section,groups}) => {
+      const entries = groups.flatMap(group => group.rows.map(row => {
         const {Section, ...fields} = row;
         return fields;
       }));
@@ -76,8 +76,8 @@ export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',s
     }) : [audienceSheet('Register',title,report.date,rows)];
     for (const topic of topics ?? []) sheets.push(audienceSheet(topic.name,topic.name,report.date,topic.rows));
     buffer=createXlsxWorkbook(sheets);
-  } else if (licence) {
-    buffer=await renderReportHtmlToPdf(await licenceSummaryHtml(report));
+  } else if (presentation) {
+    buffer=await renderReportHtmlToPdf(await partnerSummaryHtml(report,presentation));
   } else {
     const content=rows.map((row,index)=>{
       if(summary) return '<p>'+(row.Section?escape(row.Section)+' · ':'')+escape(row.Metric)+' · '+escape(row.Count)+'</p>';
