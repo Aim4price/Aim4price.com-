@@ -247,16 +247,17 @@
 /* Title-only permission choices keep the four groups compact and readable. */
 .dialog [data-permission-grid] > label {
   min-height: 3.1rem;
-  grid-template-columns: 1.15rem minmax(0, 1fr);
+  grid-template-columns: 1.15rem minmax(max-content, 1fr);
   padding: .55rem;
   gap: .5rem;
 }
 .dialog [data-permission-grid] input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
-.dialog [data-permission-grid] strong { font-size: .85rem; font-weight: 700; line-height: 1.35; white-space: normal; }
+.dialog [data-permission-grid] strong { font-size: .85rem; font-weight: 700; line-height: 1.35; white-space: nowrap; }
 
 /* Permission choices fit the desktop dialog without a separate scrollbar.
    Preserve wheel, touch and keyboard scrolling on shorter screens. */
 .dialog.dialog .body.body:has([data-permission-groups]) {
+  container: share-permissions / inline-size;
   scrollbar-width: none !important;
   scrollbar-gutter: auto !important;
 }
@@ -264,6 +265,28 @@
   display: none !important;
   width: 0 !important;
   height: 0 !important;
+}
+
+/* Reflow the groups using the available dialog width, including in the scaled website canvas. */
+.dialog:has([data-permission-groups]) { container: share-dialog / inline-size; scrollbar-gutter: auto; }
+.dialog [data-permission-groups] { grid-template-columns: repeat(4, minmax(max-content, 1fr)); }
+.dialog [data-permission-groups] legend { white-space: nowrap; }
+.dialog [data-permission-note] { contain: inline-size; }
+
+@container share-permissions (max-width: 64rem) {
+  .dialog [data-permission-groups] { grid-template-columns: repeat(2, minmax(max-content, 1fr)); }
+}
+@container share-permissions (max-width: 38rem) {
+  .dialog [data-permission-groups] { grid-template-columns: 1fr; }
+}
+
+@container share-dialog (max-width: 26rem) {
+  .dialog.dialog .body.body.body:has([data-permission-groups]) {
+    margin-inline: -1.1rem !important;
+    padding-inline: 0 !important;
+  }
+  .dialog [data-permission-grid] > label { padding-inline: .3rem; gap: .3rem; }
+  .dialog [data-permission-grid] strong { font-size: clamp(.75rem, 4.4cqi, .85rem); }
 }
 
 /* A compact surface for short settings forms; long asset permissions retain their layout. */
