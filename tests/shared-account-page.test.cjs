@@ -302,11 +302,14 @@ test('active Owners can open accounting from Account using their own desktop log
 
 test('individual and grouped Shared Assets pages load only their recipient-scoped records', async () => {
  const id='bbbbbbbb-bbbb-4bbb-9bbb-bbbbbbbbbbbb';
- let account='business', records=[{id,includedSections:{},assetSnapshot:{title:'New Holland'},ownerName:'Sender'}], calls=[];
+ let account='business', records=[{id,assetRegisterItemId:id,ownerUserId:'sender',partnerUserId:'recipient',includedSections:{},assetSnapshot:{title:'New Holland'},ownerName:'Sender'}], calls=[];
  const page=load('app/leads/page.tsx',{
   '../../components/SharedEnquiryLanding':{default:'Landing'}, '../../components/AppHeader':{default:'Header'},
   '../../lib/shared-register-prototype':load('lib/shared-register-prototype.ts',{}),
   '../../lib/shared-register-messages':{receivedRegisterMessages:async()=>[]},
+  '../../lib/shared-register-groups':{sharedRegisterGroups:async(owner,ids)=>{
+    assert.equal(owner,'sender');assert.deepEqual(ids,[id]);return {};
+  }},
   './shared-asset-rows':load('app/leads/shared-asset-rows.ts',{}),
   'next/link':{default:'Link'}, './leads-client':{default:'Leads'},
   'next/navigation':{notFound(){throw Error('404')},redirect(path){throw Error(path)}},
