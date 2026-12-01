@@ -68,4 +68,18 @@
 }
 
 /* The paperwork form already provides the menu's outer inset. */
-.paperworkHub.paperworkHub { padding: 0 !important; }
+.paperworkHub.paperworkHub {
+  padding: 0 !important;
+  container: paperwork / inline-size;
+}
+
+/* Keep four choices in pairs until all four fit side by side. */
+.paperworkHub .grid[data-manage-actions]:has(> :nth-child(4)) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(19rem, 40%)), 1fr)) !important;
+}
+
+@container paperwork (min-width: 76rem) {
+  .paperworkHub .grid[data-manage-actions]:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}

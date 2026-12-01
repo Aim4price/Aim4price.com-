@@ -20,6 +20,7 @@ const assets = Array.from({ length: 25 }, (_, i) => ({
   assetTypeLabel: 'Bakkies / LDVs', equipmentFamilyKey: '', equipmentFamilyLabel: '',
   fuelType: 'diesel', canReceiveFuel: true, isActive: true, workUseExcluded: false,
   lastKnownLat:-33.96,lastKnownLng:22.46,lastKnownLocationText:'George',photos: [], documents: [], maintenanceStatuses: [], publicAssetCode: '', plateLabel: '',
+  isLicensed: true, licenseRegistrationNumber: 'CAW 35092',
   note: '', createdAtIso: '2026-09-01T00:00:00Z', updatedAtIso: '2026-09-01T00:00:00Z',
 }));
 
@@ -46,9 +47,9 @@ async function readActionLayout(page, dialog, choices) {
   return rows;
 }
 
-async function checkUpdateMenuText(page, width) {
-  const layout = await page.$eval('[role="dialog"][aria-label="Update asset"]', dialog => {
-    const buttons = [...dialog.querySelectorAll('[data-asset-update-section]')];
+async function checkUpdateMenuText(page, width, choices = '[data-asset-update-section]', expectedColumns = 3) {
+  const layout = await page.$eval('[role="dialog"][aria-label="Update asset"]', (dialog, choices) => {
+    const buttons = [...dialog.querySelectorAll(choices)];
     const labels = buttons.flatMap(button => [...button.querySelectorAll('strong, small')]);
     const singleLine = label => {
       const range = document.createRange();
@@ -63,12 +64,12 @@ async function checkUpdateMenuText(page, width) {
       wrapped: labels.filter(label => !singleLine(label)).map(label => label.textContent),
       overflow: dialog.scrollWidth - dialog.clientWidth,
     };
-  });
+  }, choices);
   assert.deepEqual(layout.wrapped, [], width + 'px Update asset titles and captions fit on one line');
   assert.ok(layout.overflow <= 1, width + 'px Update asset fits horizontally');
   if (width === 1920) {
     assert.ok(layout.widthRem > 72, 'Update menu is wider than the 72rem editor');
-    assert.equal(layout.columns, 3, 'All three choices fit side by side at 106%');
+    assert.equal(layout.columns, expectedColumns, 'All menu choices fit side by side at 106%');
   }
 }
 
@@ -86,6 +87,15 @@ async function checkRegisterActionDialogs(page, width) {
   }
   await page.$eval(manage + ' [data-manage-action="details"]',e=>e.click());
   rows.push(...await readActionLayout(page, '[role="dialog"][aria-label="Update asset"]', '[data-asset-update-section]'));
+  await page.$eval('[data-asset-update-section="3"]', button => button.click());
+  const paperworkChoices = '[data-asset-paperwork] [data-manage-action]';
+  const paperwork = await readActionLayout(page, '[role="dialog"][aria-label="Update asset"]', paperworkChoices);
+  assert.deepEqual(paperwork.map(row => row.label), ['Finance', 'Insurance', 'Licence', 'Accounting']);
+  assert.equal(await page.$eval(paperworkChoices + '[data-manage-action="license"] small', node => node.textContent), 'Licensed · CAW 35092');
+  await checkUpdateMenuText(page, width, paperworkChoices, 4);
+  rows.push(...paperwork);
+  await page.click('[aria-label="Back to update asset menu"]');
+  await page.waitForSelector('[data-asset-update-section="2"]');
   const reference = rows.find(row => row.label === 'Manage values');
   for (const row of rows) {
     const message = width + 'px, ' + row.label;
@@ -94,7 +104,7 @@ async function checkRegisterActionDialogs(page, width) {
     assert.ok(Math.abs(row.offset - reference.offset) <= 2, message + ' text alignment ' + row.offset + ' vs ' + reference.offset);
     assert.ok(row.fits, message + ' text fits');
   }
-  console.log('PASS five register action dialogs at ' + width + 'px');
+  console.log('PASS six register action dialogs at ' + width + 'px');
 }
 
 async function click(page, text) {
