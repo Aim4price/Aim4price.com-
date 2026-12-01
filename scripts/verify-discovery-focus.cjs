@@ -54,13 +54,20 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
  const browser=await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH||await chromium.executablePath(),args:chromium.args,headless:true,pipe:true});
  try{
   const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  let approved=false,fail=false;
+  let approved=false,fail=false,requested=false,denied=false;
+  const state = () => approved ? 'approved' : denied ? 'temporarily_denied' : requested ? 'pending' : null;
   await page.setRequestInterception(true);
   page.on('request',request=>{
    const url=request.url(),respond=body=>request.respond({contentType:'application/json',body:JSON.stringify(body)});
    if(url.includes('/recently-advertised'))return respond({ok:true,canContactAdvertisers:true,adverts:[{...asset,id:'advert-1',title:'Toyota Hilux',area:'George, Western Cape',advertiserName:'Test advertiser',advertiserType:'business',status:'available',statusLabel:'Available',publishedAtIso:'2026-10-18T00:00:00Z',priceExVat:275000,imageUrl:'',imageUrls:[],marketplaceHref:null,contactEligible:false,description:'Saved advert details'}]});
-   if(url.includes('/api/asset-discovery')&&!url.includes('/assets/'))return respond({ok:true,access:{accountType:'dealer',canBrowse:true,canContact:true,participationEnabled:true},assets:[{...asset,...(approved?{enquiryId:'enquiry-1',enquiryStatus:'approved'}:{})}],pagination:{page:1,pageSize:10,totalItems:1,totalPages:1,rangeStart:1,rangeEnd:1},summary:{totalAssets:1,typeCount:1,provinceCount:1}});
-   if(url.includes('/assets/'))return fail?request.respond({status:500,contentType:'application/json',body:'{"ok":false,"error":"Fixture details unavailable"}'}):respond({ok:true,details:{asset,photosUnlocked:approved,contactUnlocked:approved,photoUrls:approved?['data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="green"/></svg>']:[],ownerContact:approved?{businessName:'Test equipment owner',phone:'0123456789',email:'owner@example.test',location:'George, Western Cape'}:null,accessSource:approved?'approved_enquiry':null}});
+   if(url.endsWith('/api/asset-discovery') && request.method()==='POST'){
+    requested=true;return respond({ok:true,enquiry:{id:'enquiry-1',status:'pending'}});
+   }
+   if(url.includes('/enquiries/') && request.method()==='DELETE'){
+    requested=false;return respond({ok:true});
+   }
+   if(url.includes('/api/asset-discovery')&&!url.includes('/assets/'))return respond({ok:true,access:{accountType:'dealer',canBrowse:true,canContact:true,participationEnabled:true},assets:[{...asset,enquiryId:state()?'enquiry-1':null,enquiryStatus:state(),requestAgainAtIso:denied?'2099-01-01T12:00:00Z':null}],pagination:{page:1,pageSize:10,totalItems:1,totalPages:1,rangeStart:1,rangeEnd:1},summary:{totalAssets:1,typeCount:1,provinceCount:1}});
+   if(url.includes('/assets/'))return fail?request.respond({status:500,contentType:'application/json',body:'{"ok":false,"error":"Fixture details unavailable"}'}):respond({ok:true,details:{asset,enquiryStatus:state(),enquiryId:state()?'enquiry-1':null,photosUnlocked:approved,contactUnlocked:approved,photoUrls:approved?['data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="green"/></svg>']:[],ownerContact:approved?{businessName:'Test equipment owner',phone:'0123456789',email:'owner@example.test',location:'George, Western Cape'}:null,accessSource:approved?'approved_enquiry':null}});
    if(url.startsWith('data:'))return request.continue();
    if(url==='https://discovery.test/')return request.respond({contentType:'text/html',body:'<html><body></body></html>'});
    return request.abort();
@@ -77,73 +84,65 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    if(compact) await page.screenshot({path:path.join(evidence,'browse-'+width+'.png')});
    const trigger='button[aria-label="Open Toyota Hilux details"]';
    await page.click('[data-discovery-card] h2, [data-discovery-card] h3');
-   await page.waitForSelector('#discovery-details-fixture-1 [class*="discoveryLockedMedia"]');
-   assert.equal(await page.$eval('#discovery-details-fixture-1 [class*="discoveryLockedMedia"] strong', e=>e.textContent), 'Private photos');
-   if(compact){
-    await page.waitForSelector('[role="dialog"]');
-    assert(await page.$eval('[class*="appDetailsOverlay"]',e=>{const r=e.getBoundingClientRect();return r.left===0&&Math.abs(r.width-innerWidth)<1;}),'Overlay covers the entire viewport');
-    assert(await page.$eval('[role="dialog"]',e=>{const r=e.getBoundingClientRect();return Math.abs(r.left-(innerWidth-r.right))<2;}),'Detail panel is centered');
-    assert(await page.$eval('[class*="appDetailsScroll"]',e=>getComputedStyle(e).scrollbarWidth==='thin'),'App scrollbar remains thin with shared modal styles');
-    assert(await page.$eval('[class*="appDetailsScroll"]',e=>{e.scrollTop=e.scrollHeight;const r=e.getBoundingClientRect();return getComputedStyle(e).overflowY==='auto'&&r.top>=0&&r.bottom<=innerHeight;}),'App details scroll inside the viewport');
-    await page.screenshot({path:path.join(evidence,'discovery-'+width+'.png'),fullPage:false});
-    await page.click('button[aria-label="Close asset details"]');
-    assert.equal(await page.$('#discovery-details-fixture-1'),null);
-    assert.equal(await page.evaluate(()=>document.body.style.overflow),'');
-    console.log('PASS app detail sheet, scrolling and cleanup at '+width);
-    continue;
-   }
-   assert.equal(await page.$('[role="dialog"]'),null,'desktop details retain the inline design');
-   const centered = await page.$eval('[class*="discoveryPreviewLocked"]', box => {
-     const icon = box.querySelector('svg').getBoundingClientRect();
-     const copy = box.querySelector('[class*="discoveryLockedMedia"]').getBoundingClientRect();
-     const bounds = box.getBoundingClientRect();
-     return Math.abs((icon.top + copy.bottom) / 2 - (bounds.top + bounds.bottom) / 2) < 3 && copy.bottom <= bounds.bottom;
-   });
-   assert(centered, 'private photo icon and complete wording are centered');
-
-   const state=await page.$eval('#discovery-details-fixture-1',details=>{
-    const card=details.closest('[data-discovery-card]');
-    const summary=card.querySelector('[class*="discoverySummaryBlur"]');
-    const close=card.querySelector('button[aria-expanded="true"]');
-    function clear(element){
-     for(let node=element;node&&node!==document.body;node=node.parentElement){
-      if(getComputedStyle(node).filter!=='none')return false;
-     }
-     return true;
-    }
-    return {summaryBlur:getComputedStyle(summary).filter,detailsClear:clear(details),closeClear:clear(close),
-     backgrounds:[...document.querySelectorAll('[class*="discoveryBackgroundBlur"]')].filter(e=>e.offsetWidth>0).length,
-     portalClear:!document.getElementById('aim4price-website-overlays').inert};
-   });
-   assert.match(state.summaryBlur,/blur\(5px\)/);
-   assert.equal(state.detailsClear,true);assert.equal(state.closeClear,true);
-   assert.ok(state.backgrounds>0);assert.equal(state.portalClear,true);
-   await page.screenshot({path:path.join(evidence,'discovery-'+width+'.png'),fullPage:true});
-   await page.click('button[aria-label="Close Toyota Hilux details"]');
-   assert.equal(await page.$('#discovery-details-fixture-1'),null);
-   assert.equal((await page.$$('[class*="discoveryBackgroundBlur"]')).length,0);
-   assert.equal((await page.$$('[inert]')).length,0);
-   console.log('PASS original inline design, blurred background/upper summary, sharp details/Close and cleanup at '+width);
+   const dialog = '#discovery-details-fixture-1';
+   await page.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('Private photos'), {}, dialog);
+   assert.equal(await page.$$eval('[role="dialog"]', nodes => nodes.length), 1);
+   assert.equal(await page.$eval(dialog, e => e.closest('[data-discovery-card]')), null);
+   assert(await page.$eval('#app', e => e.inert));
+   assert(await page.$eval(dialog, e => {
+     const r = e.getBoundingClientRect();
+     return Math.abs(r.left - (innerWidth - r.right)) < 2 && r.top >= 0 && r.bottom <= innerHeight && e.scrollWidth <= e.clientWidth;
+   }), 'Detail dialog fits and is centered');
+   assert.equal(await page.$(dialog + ' img'), null);
+   assert.equal(await page.$(dialog + ' a[href^="tel:"]'), null);
+   const scroll = await page.evaluate(() => window.scrollY);
+   await page.screenshot({path:path.join(evidence,'discovery-'+width+'.png')});
+   await page.click('button[aria-label="Close asset details"]');
+   assert.equal(await page.$(dialog), null);
+   assert.equal(await page.$eval(trigger, e => e === document.activeElement), true);
+   assert.equal(await page.evaluate(() => window.scrollY), scroll);
+   assert.equal((await page.$$('[inert]')).length, 0);
+   console.log('PASS centered Discovery dialog, locked media and focus restoration at '+width);
   }
+  const details = '#discovery-details-fixture-1';
+  const openHilux = 'button[aria-label="Open Toyota Hilux details"]';
+  await open(1440);
+  await page.click(openHilux);
+  async function clickAction(label) {
+   await page.waitForFunction((selector,text) => [...document.querySelectorAll(selector+' button')].some(button => button.textContent.trim()===text && !button.disabled), {}, details, label);
+   await page.evaluate((selector,text) => [...document.querySelectorAll(selector+' button')].find(button => button.textContent.trim()===text).click(), details, label);
+  }
+  await clickAction('Request access');
+  await page.waitForFunction(() => document.querySelector('[data-discovery-card]').textContent.includes('Awaiting approval'));
+  await clickAction('Retract request');
+  await page.waitForFunction(() => document.querySelector('[data-discovery-card]').textContent.includes('Approval required'));
+  await page.keyboard.press('Escape');
+  denied=true;await open(1440);await page.click(openHilux);
+  await page.waitForFunction(selector=>document.querySelector(selector)?.textContent.includes('2099'),{},details);
+  assert.equal(await page.$eval(details, e=>[...e.querySelectorAll('button')].some(button=>button.textContent==='Request access')), false);
+  denied=false;
   approved=true;await open(390,true);await page.click('button[aria-label="Open Toyota Hilux details"]');await page.waitForSelector('button[aria-label="Open Toyota Hilux photo 1"]');await page.click('button[aria-label="Open Toyota Hilux photo 1"]');await page.waitForSelector('button[aria-label="Close asset photos"]');await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('button[aria-label="Close asset photos"]'));assert.ok(await page.$('#discovery-details-fixture-1'));await page.click('button[aria-label="Close asset details"]');
   approved=true;await open(1440);await page.click('button[aria-label="Open Toyota Hilux details"]');
   await page.waitForSelector('button[aria-label="Open Toyota Hilux photo 1"]');
   await page.click('button[aria-label="Open Toyota Hilux photo 1"]');await page.waitForSelector('button[aria-label="Close asset photos"]');
   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('button[aria-label="Close asset photos"]'));
-  assert.ok(await page.$('#discovery-details-fixture-1'),'closing photos keeps inline details open');
+  assert.ok(await page.$('#discovery-details-fixture-1'),'closing photos keeps asset details open');
   await page.keyboard.press('Escape');
   assert.equal(await page.$('#discovery-details-fixture-1'),null);
   await open(390,true);await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText==='Recent adverts').click());await page.waitForSelector('button[aria-label="Open Toyota Hilux advert details"]');await page.click('button[aria-label="Open Toyota Hilux advert details"]');await page.waitForSelector('#recent-advert-advert-1');await page.screenshot({path:path.join(evidence,'recent-advert-390.png')});await page.click('button[aria-label="Close asset details"]');assert.equal(await page.$('#recent-advert-advert-1'),null);
   fail=true;await open(1440);await page.click('button[aria-label="Open Toyota Hilux details"]');
   await page.waitForFunction(()=>document.querySelector('#discovery-details-fixture-1')?.textContent.includes('Fixture details unavailable'));
-  await page.click('button[aria-label="Close Toyota Hilux details"]');assert.equal(await page.$('#discovery-details-fixture-1'),null);
+  await page.click('button[aria-label="Close asset details"]');assert.equal(await page.$('#discovery-details-fixture-1'),null);
   fail=false;approved=true;asset.brand='New Holland';asset.model='TT4.90 4WD Openstation';
   await open(390,true);await page.setViewport({width:390,height:700});
   await page.click('[data-discovery-card] button[aria-expanded]');
-  await page.waitForSelector('[class*="discoveryInlineContact"]');
+  await page.waitForSelector('[aria-label="Owner contact"]');
+  assert(await page.$(details + ' a[href^="https://wa.me/"]'));
+  assert(await page.$(details + ' a[href^="tel:"]'));
+  assert(await page.$(details + ' a[href^="mailto:"]'));
   assert(await page.$eval('[role="dialog"]',e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&e.scrollWidth<=e.clientWidth;}),'Long title fits on a short phone');
   await page.screenshot({path:path.join(evidence,'long-title-390.png')});
-  await page.$eval('[class*="appDetailsScroll"]',e=>e.scrollTop=e.scrollHeight);
+  await page.$eval('#discovery-details-fixture-1 [class*="scroll"]',e=>e.scrollTop=e.scrollHeight);
   await page.screenshot({path:path.join(evidence,'contact-390.png')});
   await page.click('button[aria-label="Close asset details"]');
   assert.deepEqual(errors,[]);console.log('PASS nested photos, Escape and dismissible failed details');

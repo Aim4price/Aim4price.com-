@@ -246,7 +246,7 @@
 
 /* Title-only permission choices keep the four groups compact and readable. */
 .dialog [data-permission-grid] > label {
-  min-height: 3.1rem;
+  min-height: 2.75rem;
   grid-template-columns: 1.15rem minmax(max-content, 1fr);
   padding: .55rem;
   gap: .5rem;
@@ -254,10 +254,25 @@
 .dialog [data-permission-grid] input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
 .dialog [data-permission-grid] strong { font-size: .85rem; font-weight: 700; line-height: 1.35; white-space: nowrap; }
 
+/* Keep the title, subject and permissions together. The footer has its own divider. */
+.dialog:has([data-permission-groups]) .header {
+  margin: 0 !important;
+  padding: 0 0 .5rem !important;
+}
+.dialog:has([data-permission-groups]) .header > div { gap: .25rem; }
+.dialog:has([data-permission-groups]) .header :is(h3, p) { margin: 0 !important; }
+.dialog:has([data-permission-groups]) .footer {
+  margin-block: 0;
+  padding-block: .625rem 0;
+}
+
 /* Permission choices fit the desktop dialog without a separate scrollbar.
    Preserve wheel, touch and keyboard scrolling on shorter screens. */
 .dialog.dialog .body.body:has([data-permission-groups]) {
   container: share-permissions / inline-size;
+  margin: 0 !important;
+  padding: .75rem 0 .875rem !important;
+  scroll-padding-block: .75rem;
   scrollbar-width: none !important;
   scrollbar-gutter: auto !important;
 }

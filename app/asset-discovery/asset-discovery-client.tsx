@@ -1,10 +1,11 @@
 "use client";
 import { PageHelpHeading } from '../../components/PageHelp';
-import DiscoveryAppDetails from '../../components/DiscoveryAppDetails';
+import DiscoveryAppDetails, { DiscoveryFacts, PhotoNotice } from '../../components/DiscoveryAppDetails';
 import ListPagination from '../../components/ListPagination';
 import WorkspaceViewSwitch from "../../components/WorkspaceViewSwitch";
 import RecentAdvertGallery from "../../components/RecentAdvertGallery";
-import dialogStyles from "../../components/AccountDialog.module.css";
+import detailStyles from "../../components/DiscoveryDetails.module.css";
+import { discoveryTitle, knownDetail } from "../../lib/discovery-display";
 import { useWebsiteStyles } from '../../components/useWebsiteStyles';
 import website_dealerStyles from '../../components/website-styles/DealerControls.module.css';
 import website_mobileStyles from '../../components/website-styles/FieldManagerControls.module.css';
@@ -129,20 +130,6 @@ type DiscoveryContact = {
   phone: string;
   email: string;
   location: string;
-};
-
-type DiscoveryEnquiryDetail = {
-  id: string;
-  status: EnquiryStatus;
-  approvedAtIso: string | null;
-  ownerContact: DiscoveryContact | null;
-  asset: {
-    brand: string;
-    model: string;
-    year: string;
-    usage: string;
-    province: string;
-  };
 };
 
 type IconProps = {
@@ -413,48 +400,12 @@ function normalizeDiscoveryPageSize(value: string): DiscoveryPageSize {
   );
 }
 
-function isUnknown(value: string): boolean {
-  const normalized = value.trim().toLowerCase();
-  return !normalized || normalized === "unknown" || normalized === "not saved";
-}
-
 function assetDisplayName(asset: AssetDiscoveryAsset): string {
-  const brand = cleanText(asset.brand);
-  const model = cleanText(asset.model);
-  const brandUnknown = isUnknown(brand);
-  const modelUnknown = isUnknown(model);
-
-  if (!brandUnknown && !modelUnknown) {
-    return brand.toLowerCase() === model.toLowerCase()
-      ? brand
-      : `${brand} ${model}`;
-  }
-
-  if (!brandUnknown) return brand;
-  if (!modelUnknown) return `Unknown ${model}`;
-  return "Unknown asset";
-}
-
-function dealerAssetDisplayName(asset: AssetDiscoveryAsset): string {
-  return assetDisplayName(asset);
+  return discoveryTitle(asset.brand, asset.model, asset.type);
 }
 
 function dealerAssetMeta(asset: AssetDiscoveryAsset): string {
-  const details = [
-    cleanText(asset.year) || "Year unknown",
-    cleanText(asset.usage) || "Usage unknown",
-    cleanText(asset.condition) || "Condition unknown",
-  ];
-
-  return details.join(" • ");
-}
-
-function licenceRenewalAssetMeta(asset: AssetDiscoveryAsset): string {
-  return [
-    cleanText(asset.year) || "Year unknown",
-    cleanText(asset.type) || "Asset",
-    cleanText(asset.renewalWindow) || "Renewal date not available",
-  ].join(" • ");
+  return [asset.year, asset.usage, asset.condition].map(knownDetail).filter(Boolean).join(" • ");
 }
 
 function temporaryDenialExpired(asset: AssetDiscoveryAsset): boolean {
@@ -465,14 +416,14 @@ function temporaryDenialExpired(asset: AssetDiscoveryAsset): boolean {
 }
 
 function statusPillLabel(asset: AssetDiscoveryAsset): string {
-  if (asset.enquiryStatus === "approved") return "Contact open";
-  if (asset.enquiryStatus === "pending") return "Enquiry pending";
+  if (asset.enquiryStatus === "approved") return "Access approved";
+  if (asset.enquiryStatus === "pending") return "Awaiting approval";
   if (
     asset.enquiryStatus === "temporarily_denied" &&
     !temporaryDenialExpired(asset)
   )
-    return "Temporarily denied";
-  return "";
+    return "Access declined";
+  return "Approval required";
 }
 
 function statusDescription(asset: AssetDiscoveryAsset): string {
@@ -490,17 +441,6 @@ function statusDescription(asset: AssetDiscoveryAsset): string {
   }
 
   return "";
-}
-
-function statusClassName(asset: AssetDiscoveryAsset): string {
-  if (asset.enquiryStatus === "pending")
-    return `${styles.statusPill} ${styles.statusPillWarning}`;
-  if (
-    asset.enquiryStatus === "temporarily_denied" &&
-    !temporaryDenialExpired(asset)
-  )
-    return `${styles.statusPill} ${styles.statusPillDanger}`;
-  return `${styles.statusPill} ${styles.unlockedPill}`;
 }
 
 function canEnquire(asset: AssetDiscoveryAsset): boolean {
@@ -528,24 +468,6 @@ function sortAssetsByEnquiryPriority(
         left.index - right.index,
     )
     .map(({ asset }) => asset);
-}
-
-function assetCardStatusClass(asset: AssetDiscoveryAsset): string {
-  if (asset.enquiryStatus === "approved") return styles.dealerAssetCardOpen;
-  if (asset.enquiryStatus === "pending") return styles.dealerAssetCardPending;
-  if (
-    asset.enquiryStatus === "temporarily_denied" &&
-    !temporaryDenialExpired(asset)
-  ) {
-    return styles.discoveryAssetCardDenied;
-  }
-  return "";
-}
-
-function leadParityAssetCardStatusClass(asset: AssetDiscoveryAsset): string {
-  if (asset.enquiryStatus === "approved") return leadStyles.leadThreadDone;
-  if (asset.enquiryStatus === "pending") return leadStyles.leadThreadActive;
-  return leadStyles.leadThreadNew;
 }
 
 export default function AssetDiscoveryClient({
@@ -618,9 +540,7 @@ export default function AssetDiscoveryClient({
   const [loadingDetailsAssetId, setLoadingDetailsAssetId] = useState<
     string | null
   >(null);
-  const [activeEnquiry, setActiveEnquiry] =
-    useState<DiscoveryEnquiryDetail | null>(null);
-  const [loadingEnquiryId, setLoadingEnquiryId] = useState<string | null>(null);
+  const detailsRequest = useRef(0);
 
   const privateDiscoveryAccess =
     access?.accountType !== "public" && Boolean(access?.canContact);
@@ -657,22 +577,6 @@ export default function AssetDiscoveryClient({
 
     return () => window.clearTimeout(timer);
   }, [searchInput]);
-
-  useEffect(() => {
-    if (!activeEnquiry) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); setActiveEnquiry(null); }
-    };
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [activeEnquiry]);
 
   useEffect(() => {
     if (!isSettingsModalOpen) return undefined;
@@ -770,13 +674,12 @@ export default function AssetDiscoveryClient({
           nextAccess.accountType === "public"
         ) {
           setExpandedAssetId(null);
+          detailsRequest.current += 1;
           setDetailsByAssetId({});
 
           setPhotoModal(null);
           setDetailsErrorByAssetId({});
           setLoadingDetailsAssetId(null);
-          setActiveEnquiry(null);
-          setLoadingEnquiryId(null);
         }
 
         setAccess(nextAccess);
@@ -808,13 +711,12 @@ export default function AssetDiscoveryClient({
         setSummary(EMPTY_SUMMARY);
         setPagination(EMPTY_PAGINATION);
         setExpandedAssetId(null);
+        detailsRequest.current += 1;
         setDetailsByAssetId({});
 
         setPhotoModal(null);
         setDetailsErrorByAssetId({});
         setLoadingDetailsAssetId(null);
-        setActiveEnquiry(null);
-        setLoadingEnquiryId(null);
         setError(
           loadError instanceof Error
             ? loadError.message
@@ -841,67 +743,6 @@ export default function AssetDiscoveryClient({
     search,
     activeDiscoveryView,
   ]);
-
-  useEffect(() => {
-    if (
-      compactAppMode ||
-      !requestedOpenAssetId ||
-      expandedAssetId !== requestedOpenAssetId
-    ) {
-      return;
-    }
-
-    const frame = window.requestAnimationFrame(() => {
-      document
-        .getElementById(`discovery-details-${requestedOpenAssetId}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-
-    return () => window.cancelAnimationFrame(frame);
-  }, [compactAppMode, expandedAssetId, requestedOpenAssetId]);
-
-  useEffect(() => {
-    if (compactAppMode || !expandedAssetId) return;
-    const details = document.getElementById(`discovery-details-${expandedAssetId}`);
-    const card = details?.closest<HTMLElement>("[data-discovery-card]");
-    if (!card) return;
-    const background: Array<{ element: HTMLElement; inert: boolean }> = [];
-    // Blur siblings along the inline card's ancestor path, never the card itself.
-    // Portal hosts stay clear so photos, contacts and other overlays still work.
-    let current: HTMLElement | null = card;
-    while (current && current !== document.body) {
-      for (const sibling of Array.from(current.parentElement?.children ?? [])) {
-        if (!(sibling instanceof HTMLElement) || sibling === current ||
-            sibling.id === "aim4price-website-overlays" ||
-            sibling.matches("script, style, link, [data-website-overlay]") ||
-            sibling.querySelector('[role="dialog"], [role="alertdialog"]')) continue;
-        background.push({ element: sibling, inert: sibling.inert });
-        sibling.classList.add(styles.discoveryBackgroundBlur);
-        sibling.inert = true;
-      }
-      current = current.parentElement;
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.key !== "Escape" || photoModal || activeEnquiry) return;
-      event.preventDefault();
-      setExpandedAssetId(null);
-      card.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')?.focus({ preventScroll: true });
-    };
-    const onOutside = (event: MouseEvent) => {
-      if (photoModal || activeEnquiry || (event.target as HTMLElement).closest('[role="dialog"], [data-website-overlay]')) return;
-      if (!card.contains(event.target as Node)) setExpandedAssetId(null);
-    };
-    document.addEventListener("mousedown", onOutside);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onOutside);
-      window.removeEventListener("keydown", onKeyDown);
-      for (const { element, inert } of background) {
-        element.classList.remove(styles.discoveryBackgroundBlur);
-        element.inert = inert;
-      }
-    };
-  }, [expandedAssetId, photoModal, activeEnquiry]);
 
   function handleSearchChange(value: string) {
     setSearchInput(value);
@@ -946,6 +787,7 @@ export default function AssetDiscoveryClient({
 
       setAccess(payload.access);
       setExpandedAssetId(null);
+      detailsRequest.current += 1;
       setDetailsByAssetId({});
       setDetailsErrorByAssetId({});
       setIsSettingsModalOpen(false);
@@ -978,6 +820,8 @@ export default function AssetDiscoveryClient({
       return;
     }
 
+    const request = ++detailsRequest.current;
+    setNotice(null);
     setExpandedAssetId(asset.id);
 
     const effectiveAccess = accessOverride ?? access;
@@ -1034,15 +878,19 @@ export default function AssetDiscoveryClient({
         details?: DiscoveryAssetDetails;
         error?: string;
       } | null;
+      if (request !== detailsRequest.current) return;
       if (!response.ok || !payload?.ok || !payload.details) {
         throw new Error(payload?.error || "Asset details are not available.");
       }
 
-      setDetailsByAssetId((current) => ({
-        ...current,
-        [asset.id]: payload.details as DiscoveryAssetDetails,
-      }));
+      const details = payload.details;
+      setDetailsByAssetId({ [asset.id]: details });
+      setAssets(current => current.map(item => item.id === asset.id
+        ? { ...item, enquiryStatus: details.enquiryStatus, enquiryId: details.enquiryId }
+        : item));
+
     } catch (cause) {
+      if (request !== detailsRequest.current) return;
       setDetailsByAssetId((current) => {
         const next = { ...current };
         delete next[asset.id];
@@ -1056,7 +904,7 @@ export default function AssetDiscoveryClient({
             : "Asset details are not available.",
       }));
     } finally {
-      setLoadingDetailsAssetId((current) =>
+      if (request === detailsRequest.current) setLoadingDetailsAssetId((current) =>
         current === asset.id ? null : current,
       );
     }
@@ -1274,152 +1122,67 @@ export default function AssetDiscoveryClient({
     }
   }
 
-  async function openApprovedContact(asset: AssetDiscoveryAsset) {
-    if (!privateDiscoveryAccess || !asset.enquiryId || loadingEnquiryId) return;
-    setLoadingEnquiryId(asset.enquiryId);
-    setNotice(null);
-
-    try {
-      const response = await fetch(
-        `/api/asset-discovery/enquiries/${encodeURIComponent(asset.enquiryId)}`,
-        { credentials: "include", cache: "no-store" },
-      );
-      const payload = (await response.json().catch(() => null)) as {
-        ok?: boolean;
-        enquiry?: DiscoveryEnquiryDetail;
-        error?: string;
-      } | null;
-
-      if (!response.ok || !payload?.ok || !payload.enquiry) {
-        throw new Error(payload?.error || "Failed to open the approved contact.");
-      }
-
-      setActiveEnquiry(payload.enquiry);
-    } catch (cause) {
-      setNotice({
-        tone: "error",
-        message:
-          cause instanceof Error
-            ? cause.message
-            : "Failed to open the approved contact.",
-      });
-    } finally {
-      setLoadingEnquiryId(null);
-    }
-  }
-
-  function renderEnquiryControl(asset: AssetDiscoveryAsset) {
-    const pillLabel = statusPillLabel(asset);
-    const isProcessing = processingAssetIds.has(asset.id);
-
-    if (access?.accountType === "public") {
-      return (
-        <button
-          type="button"
-          className={`${assetStyles.secondaryButton} ${workspaceStyles.actionButton} ${styles.discoveryPublicAction}`}
-          title="Sign in to request access from the owner"
-          aria-label="Sign in to contact the owner"
-          disabled
-        >
-          Sign in to contact
-        </button>
-      );
-    }
-
-    if (asset.enquiryStatus === "approved" && asset.enquiryId) {
-      return (
-        <button
-          type="button"
-          className={
-            compactAppMode
-              ? `${styles.primaryButton} ${styles.enquireButton}`
-              : `${assetStyles.primaryButton} ${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${leadStyles.openLeadButton} ${styles.discoveryPrimaryAction} ${""}`
-          }
-          onClick={() => void openApprovedContact(asset)}
-          disabled={loadingEnquiryId === asset.enquiryId}
-        >
-          {loadingEnquiryId === asset.enquiryId ? "Opening..." : "Open contact"}
-        </button>
-      );
-    }
-
-    if (asset.enquiryStatus === "pending" && asset.enquiryId) {
-      return (
-        <button
-          type="button"
-          className={
-            compactAppMode
-              ? `${statusClassName(asset)} ${styles.retractEnquiryButton}`
-              : `${assetStyles.secondaryButton} ${workspaceStyles.actionButton} ${styles.pendingRequestButton}`
-          }
-          title="Retract this enquiry"
-          aria-label="Retract pending enquiry"
-          onClick={() => void handleRetractEnquiry(asset)}
-          disabled={isProcessing}
-        >
-          {isProcessing ? "Retracting..." : "Pending request"}
-        </button>
-      );
-    }
-
-    if (pillLabel) {
-      return (
-        <span
-          className={
-            compactAppMode
-              ? statusClassName(asset)
-              : `${workspaceStyles.actionButton} ${styles.discoveryStatusAction} ${styles.discoveryDeniedAction}`
-          }
-          title={statusDescription(asset)}
-        >
-          {pillLabel}
-        </span>
-      );
-    }
-
-    return (
-      <button
-        type="button"
-        className={
-          compactAppMode
-            ? `${styles.primaryButton} ${styles.enquireButton}`
-            : `${assetStyles.primaryButton} ${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${leadStyles.openLeadButton} ${styles.discoveryPrimaryAction} ${""}`
-        }
-        onClick={() => handleEnquire(asset)}
-        disabled={isProcessing}
-      >
-        {isProcessing
-          ? "Sending..."
-          : "Request access"}
-      </button>
-    );
-  }
-
   function renderDiscoveryOutcome(asset: AssetDiscoveryAsset) {
-    return null;
+    const tone = asset.enquiryStatus === "approved" ? detailStyles.approved
+      : asset.enquiryStatus === "pending" ? detailStyles.pending : "";
+    return <span className={`${detailStyles.badge} ${tone}`}>{statusPillLabel(asset)}</span>;
+  }
 
+  function renderContact(asset: AssetDiscoveryAsset, details: DiscoveryAssetDetails) {
+    const contact = privateDiscoveryAccess && details.contactUnlocked && details.ownerContact;
+    const busy = processingAssetIds.has(asset.id);
+    if (contact) {
+      const whatsapp = ownerWhatsAppHref(contact, asset);
+      return <section className={detailStyles.section} aria-label="Owner contact">
+        <h3>{contact.businessName || contact.name || "Asset owner"}</h3>
+        {contact.location && <p>{contact.location}</p>}
+        {contact.phone && <p>{contact.phone}</p>}
+        {contact.email && <p>{contact.email}</p>}
+        <div className={detailStyles.actions}>
+          {whatsapp && <a className={detailStyles.primary} href={whatsapp} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
+            <WhatsAppIcon className={styles.contactActionIcon} />WhatsApp owner
+          </a>}
+          {contact.phone && <a className={detailStyles.secondary} href={`tel:${contact.phone}`}>Call owner</a>}
+          {contact.email && <a className={detailStyles.secondary} href={`mailto:${contact.email}`}>Email owner</a>}
+        </div>
+        {asset.approvedAtIso && <span className={detailStyles.caption}>Access until {contactAccessExpiry(asset.approvedAtIso)}</span>}
+      </section>;
+    }
+    return <section className={detailStyles.section} aria-label="Owner access">
+      <h3>Owner access</h3>
+      <p>{asset.enquiryStatus === "approved" ? "The owner has approved access. No contact details are available."
+        : statusDescription(asset) || "Request the owner’s approval to see contact details and enquire about this asset."}</p>
+      {details.accessSource === "dealer_share" && <p>Photos are available through your existing asset share.</p>}
+      <div className={detailStyles.actions}>
+        {access?.accountType === "public"
+          ? <a className={detailStyles.primary} href="/auth">Sign in to contact</a>
+          : privateDiscoveryAccess && asset.enquiryStatus === "pending" && asset.enquiryId
+            ? <button type="button" className={detailStyles.secondary} disabled={busy} onClick={() => void handleRetractEnquiry(asset)}>
+                {busy ? "Retracting…" : "Retract request"}
+              </button>
+            : privateDiscoveryAccess && canEnquire(asset)
+              ? <button type="button" className={detailStyles.primary} disabled={busy} onClick={() => void handleEnquire(asset)}>
+                  {busy ? "Sending…" : "Request access"}
+                </button>
+              : null}
+      </div>
+    </section>;
   }
 
   function renderOpenControl(asset: AssetDiscoveryAsset) {
     const isExpanded = expandedAssetId === asset.id;
-    const isLoading = loadingDetailsAssetId === asset.id;
-
     return (
       <button
         type="button"
-        className={`${documentStyles.disclosureAction} ${isExpanded ? styles.discoveryCloseButton : ""}`}
+        className={documentStyles.disclosureAction}
         onClick={() => void toggleAssetDetails(asset)}
-        data-tooltip={isExpanded ? "Close" : "Open"}
+        aria-haspopup="dialog"
         aria-expanded={isExpanded}
         aria-controls={`discovery-details-${asset.id}`}
-        aria-label={
-          isExpanded
-            ? `Close ${dealerAssetDisplayName(asset)} details`
-            : `Open ${dealerAssetDisplayName(asset)} details`
-        }
+        aria-label={`Open ${assetDisplayName(asset)} details`}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-        {isExpanded ? "Close" : isLoading ? "Opening..." : "Open"}
+        Open
       </button>
     );
   }
@@ -1432,14 +1195,13 @@ export default function AssetDiscoveryClient({
     if (!privateDiscoveryAccess || !photoUrls.length) return;
     setPhotoModal({
       assetId: asset.id,
-      title: dealerAssetDisplayName(asset),
+      title: assetDisplayName(asset),
       urls: [...photoUrls],
       index: Math.min(Math.max(index, 0), photoUrls.length - 1),
     });
   }
 
   function renderExpandedAsset(asset: AssetDiscoveryAsset) {
-    if (expandedAssetId !== asset.id) return null;
     const details = detailsByAssetId[asset.id];
     const detailsError = detailsErrorByAssetId[asset.id];
     const isLoading = loadingDetailsAssetId === asset.id;
@@ -1449,197 +1211,23 @@ export default function AssetDiscoveryClient({
         : [];
 
 
+    const info = details?.asset || asset;
     return (
-      <DiscoveryAppDetails enabled={compactAppMode} title={dealerAssetDisplayName(asset)} onClose={() => setExpandedAssetId(null)}>
-      <div
-        id={`discovery-details-${asset.id}`}
-        className={`${assetStyles.assetCard} ${leadStyles.leadAssetCard} ${assetStyles.assetCardExpanded} ${styles.discoveryLeadAssetCard} ${compactAppMode ? styles.discoveryExpandedCompact : ""}`}
-        aria-label={`${assetDisplayName(asset)} Discovery details`}
-      >
-        {compactAppMode ? (
-          <div className={styles.compactExpandedTop}>
-            <div>
-              <span>Asset details</span>
-              <p>{asset.enquiryStatus === "approved" ? "Access approved. View the asset and owner contact details." : asset.enquiryStatus === "pending" ? "Your request is awaiting the owner’s response." : "Request access to view private photos and contact details."}</p>
+      <DiscoveryAppDetails id={`discovery-details-${asset.id}`} title={assetDisplayName(asset)}
+        subtitle={[knownDetail(info.type), knownDetail(info.province)].filter(Boolean).join(" · ")}
+        onClose={() => setExpandedAssetId(null)}>
+        {isLoading ? <p role="status">Loading asset details…</p>
+          : detailsError ? <p role="alert">{detailsError}</p>
+          : details && <div className={photoUrls.length ? detailStyles.columns : detailStyles.single}>
+            {photoUrls.length > 0 && <RecentAdvertGallery compact={compactAppMode} id={`discovery-${asset.id}`}
+              title={assetDisplayName(asset)} urls={photoUrls} onOpen={index => openDiscoveryPhotoModal(asset, photoUrls, index)} />}
+            <div className={detailStyles.information}>
+              <DiscoveryFacts facts={[["Year", knownDetail(info.year)], ["Usage", knownDetail(info.usage)], ["Condition", knownDetail(info.condition)]]} />
+              {!photoUrls.length && <PhotoNotice locked={!details.photosUnlocked} />}
+              {renderContact(asset, details)}
+              {notice && <div role={notice.tone === "error" ? "alert" : "status"} className={notice.tone === "error" ? styles.noticeError : styles.noticeSuccess}>{notice.message}</div>}
             </div>
-            {renderEnquiryControl(asset)}
-          </div>
-        ) : (
-          <div className={`${assetStyles.assetHeader} ${leadStyles.leadAssetHeader}`}>
-            <div className={assetStyles.assetTitleBlock}>
-              <h2>{dealerAssetDisplayName(asset)}</h2>
-              <p>{dealerAssetMeta(asset)}</p>
-              <div className={assetStyles.assetMetaRow}>
-                <span className={assetStyles.assetValueMethodLabel}>
-                  {cleanText(asset.type) || "Asset"}
-                </span>
-                <span className={assetStyles.assetSavedDateLabel}>
-                  {cleanText(asset.province) || "Location not saved"}
-                </span>
-              </div>
-            </div>
-
-            <div className={`${assetStyles.assetHeaderAside} ${leadStyles.leadAssetHeaderAside}`}>
-              <div className={`${assetStyles.assetHeaderActions} ${leadStyles.leadAssetHeaderActions}`}>
-                {renderEnquiryControl(asset)}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {isLoading ? (
-          <div className={`${workspaceStyles.emptyState} ${styles.discoveryDetailsLoading}`}>
-            Loading protected asset details…
-          </div>
-        ) : detailsError ? (
-          <div className={styles.discoveryDetailsError}>{detailsError}</div>
-        ) : details ? (
-          <div className={`${assetStyles.assetBody} ${leadStyles.leadAssetBody} ${styles.discoveryLeadAssetBody}`}>
-            <div className={styles.discoveryMediaColumn}>
-              {photoUrls.length ? (
-                <RecentAdvertGallery compact={compactAppMode} id={`discovery-${asset.id}`} title={assetDisplayName(asset)} urls={photoUrls}
-                  onOpen={(index) => openDiscoveryPhotoModal(asset, photoUrls, index)} />
-              ) : <div className={`${assetStyles.previewStage} ${leadStyles.leadPreviewStage} ${styles.discoveryPreviewStage}`}>
-                {details.photosUnlocked ? (
-
-                  <div className={`${assetStyles.previewPlaceholder} ${styles.discoveryPreviewPlaceholder}`}>
-                    <div className={assetStyles.previewPlaceholderBadges}>
-                      <span className={`${assetStyles.badge} ${assetStyles.badgeNeutral} ${assetStyles.previewPlaceholderBadge}`}>
-                        No photos saved
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className={`${styles.discoveryPreviewPlaceholder} ${styles.discoveryPreviewLocked}`}>
-                    <svg className={styles.discoveryLockIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <rect x="5" y="10" width="14" height="11" rx="3" />
-                      <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
-                    </svg>
-                    <div className={styles.discoveryLockedMedia}>
-                      <strong>Private photos</strong>
-                      <span>Available after the owner approves access.</span>
-                    </div>
-                  </div>
-                )}
-              </div>}
-            </div>
-
-            <div className={assetStyles.assetDetailDivider} aria-hidden="true" />
-
-            <div className={`${assetStyles.assetDetailsPanel} ${styles.discoveryDetailsPanel}`}>
-              <div className={`${assetStyles.assetDetailsGrid} ${styles.discoveryDetailsGrid}`}>
-                <div className={`${assetStyles.assetPrimaryDetails} ${styles.discoveryDetailGroup}`}>
-                  {[
-                    ["Asset type", details.asset.type],
-                    ["Brand", details.asset.brand],
-                    ["Model", details.asset.model],
-                    ["Year", details.asset.year],
-                  ].map(([label, value]) => (
-                    <div className={`${assetStyles.assetDetailRow} ${styles.discoveryDetailRow}`} key={`${asset.id}-${label}`}>
-                      <span>{label}</span>
-                      <strong>{value || "Not saved"}</strong>
-                    </div>
-                  ))}
-                </div>
-
-                <div className={`${assetStyles.assetPrimaryDetails} ${styles.discoveryDetailGroup}`}>
-                  {[
-                    ["Usage", details.asset.usage],
-                    ["Condition", details.asset.condition],
-                    ["Province", details.asset.province],
-                    ...([]),
-                    [
-                      "Enquiry",
-                      statusPillLabel(asset) || "Contact not requested",
-                    ],
-                  ].map(([label, value]) => (
-                    <div className={`${assetStyles.assetDetailRow} ${styles.discoveryDetailRow}`} key={`${asset.id}-${label}`}>
-                      <span>{label}</span>
-                      <strong>{value || "Not saved"}</strong>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.discoveryAccessNote}>
-                <strong>
-                  {access?.accountType === "public"
-                    ? "Sign in to request access."
-                    : details.accessSource === "dealer_share"
-                    ? "Photos open through an existing direct share."
-                    : details.accessSource === "approved_enquiry"
-                      ? "Owner-approved Discovery access."
-                      : "Interested in this asset?"}
-                </strong>
-                <span>
-                  {access?.accountType === "public"
-                    ? "Photos and contact details stay private until the owner approves your request."
-                    : statusDescription(asset) ||
-                    "Request access to ask about buying. Contact details stay private until the owner approves."}
-                </span>
-              </div>
-
-              {privateDiscoveryAccess && details.ownerContact ? (
-                <div className={styles.discoveryInlineContact}>
-                  <div>
-                    <span>Owner or business</span>
-                    <strong>
-                      {details.ownerContact.businessName ||
-                        details.ownerContact.name ||
-                        "Not supplied"}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Phone</span>
-                    <strong>{details.ownerContact.phone || "Not supplied"}</strong>
-                  </div>
-                  <div>
-                    <span>Email</span>
-                    <strong>{details.ownerContact.email || "Not supplied"}</strong>
-                  </div>
-                  <div>
-                    <span>Location</span>
-                    <strong>
-                      {details.ownerContact.location || "Not supplied"}
-                    </strong>
-                  </div>
-                </div>
-              ) : access?.accountType === "public" ? (
-                <div
-                  className={`${styles.discoveryInlineContact} ${styles.discoveryPublicContactPreview}`}
-                  aria-label="Private contact details are hidden"
-                >
-                  {[
-                    ["Owner or business", "Private owner"],
-                    ["Phone", "000 000 0000"],
-                    ["Email", "private@example.com"],
-                    ["Location", "Private location"],
-                  ].map(([label, placeholder]) => (
-                    <div key={`${asset.id}-${label}`}>
-                      <span>{label}</span>
-                      <strong aria-hidden="true">{placeholder}</strong>
-                    </div>
-                  ))}
-                  <p>Sign in and request access to reveal approved contact details.</p>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-
-        {compactAppMode ? (
-          <div className={styles.discoveryExpandedFooter}>
-            <button
-              type="button"
-              className={styles.discoveryCloseDetailsButton}
-              onClick={() => void toggleAssetDetails(asset)}
-            >
-              <CloseIcon className={styles.buttonIcon} />
-              Close details
-            </button>
-          </div>
-        ) : null}
-      </div>
+          </div>}
       </DiscoveryAppDetails>
     );
   }
@@ -1667,7 +1255,6 @@ export default function AssetDiscoveryClient({
     if (nextView === "recently-advertised" && !allowRecentAdverts) return;
     setActiveDiscoveryView(nextView);
     setExpandedAssetId(null);
-    setActiveEnquiry(null);
     setPhotoModal(null);
     setNotice(null);
 
@@ -1847,6 +1434,7 @@ export default function AssetDiscoveryClient({
     );
   }
 
+  const selectedAsset = assets.find(asset => asset.id === expandedAssetId);
   return (
     <section className={`${workspaceStyles.shell} ${styles.shell} ${compactAppMode ? `${dealerStyles.dealerDiscoverySurface} ${styles.compactAppSurface}` : ""}`}>
       {renderDiscoveryHeader()}
@@ -2081,11 +1669,10 @@ export default function AssetDiscoveryClient({
                     event.preventDefault(); void toggleAssetDetails(asset);
                   }
                 }}
-                className={`${workspaceStyles.card} ${mobileStyles.overviewCard} ${styles.assetCard} ${styles.dealerAssetCard} ${assetCardStatusClass(asset)} ${""} ${expandedAssetId && expandedAssetId !== asset.id ? styles.discoveryCardMuted : ""}`}
+                className={`${workspaceStyles.card} ${mobileStyles.overviewCard} ${styles.assetCard} ${styles.dealerAssetCard} ${styles.resultCard}`}
               >
-                <span aria-hidden="true" data-tooltip={expandedAssetId === asset.id ? "Close" : "Open"} />
                 <div className={`${styles.assetCardHeader} ${styles.dealerAssetCardHeader}`}>
-                  <div className={`${styles.assetIdentity} ${expandedAssetId === asset.id ? styles.discoverySummaryBlur : ""}`}>
+                  <div className={styles.assetIdentity}>
                     <div className={`${mobileStyles.overviewCardLabels} ${styles.discoveryCardLabels}`}>
                       <span className={styles.discoveryTypeLabel}>
                         {cleanText(asset.type) || "Asset"}
@@ -2094,7 +1681,7 @@ export default function AssetDiscoveryClient({
                         {cleanText(asset.province) || "Location not saved"}
                       </span>
                     </div>
-                    <h2>{dealerAssetDisplayName(asset)}</h2>
+                    <h2>{assetDisplayName(asset)}</h2>
                     <p className={styles.dealerAssetMeta}>
                       {(dealerAssetMeta(asset)).split(" • ").map((detail, index) => <span key={index}>{detail}</span>)}
                     </p>
@@ -2105,7 +1692,6 @@ export default function AssetDiscoveryClient({
                     {renderOpenControl(asset)}
                   </div>
                 </div>
-                {renderExpandedAsset(asset)}
               </article>
             ) : (
               <article
@@ -2121,25 +1707,18 @@ export default function AssetDiscoveryClient({
                     event.preventDefault(); void toggleAssetDetails(asset);
                   }
                 }}
-                className={`${workspaceStyles.card} ${leadStyles.leadThread} ${leadParityAssetCardStatusClass(asset)} ${""} ${expandedAssetId === asset.id ? leadStyles.leadThreadOpen : ""} ${expandedAssetId && expandedAssetId !== asset.id ? styles.discoveryCardMuted : ""} ${
-                  asset.enquiryStatus === "temporarily_denied" &&
-                  !temporaryDenialExpired(asset)
-                    ? styles.discoveryAssetCardDenied
-                    : ""
-                }`}
+                className={`${workspaceStyles.card} ${leadStyles.leadThread} ${styles.resultCard}`}
               >
-                <span aria-hidden="true" data-tooltip={expandedAssetId === asset.id ? "Close" : "Open"} />
                 <div className={leadStyles.clientPanel}>
                   <div className={leadStyles.clientPanelHeader}>
-                    <div className={`${leadStyles.clientIdentity} ${expandedAssetId === asset.id ? styles.discoverySummaryBlur : ""}`}>
-                      <h3>{dealerAssetDisplayName(asset)}</h3>
+                    <div className={leadStyles.clientIdentity}>
+                      <h3>{assetDisplayName(asset)}</h3>
                       <strong className={leadStyles.leadAssetName}>
                         {dealerAssetMeta(asset)}
                       </strong>
                       <span className={leadStyles.clientKicker}>
                         {[cleanText(asset.type) || "Asset", cleanText(asset.province) || "Location not saved"].join(" · ")}
                       </span>
-                      {null}
                     </div>
 
                     <div className={leadStyles.clientDecisionArea}>
@@ -2150,7 +1729,6 @@ export default function AssetDiscoveryClient({
                     </div>
                   </div>
                 </div>
-                {renderExpandedAsset(asset)}
               </article>
             );
           })
@@ -2162,6 +1740,7 @@ export default function AssetDiscoveryClient({
       </section>
 
       {renderPagination()}
+      {selectedAsset && renderExpandedAsset(selectedAsset)}
 
       {privateDiscoveryAccess && photoModal ? (
         <LeadPhotoViewerModal
@@ -2235,141 +1814,7 @@ export default function AssetDiscoveryClient({
         </div>
       ) : null}
 
-      {privateDiscoveryAccess && activeEnquiry ? (
-        <div
-          className={`${workspaceStyles.modalOverlay} ${styles.contactOverlay} ${compactAppMode ? styles.discoveryAppOverlay : ""}`}
-          onMouseDown={() => setActiveEnquiry(null)}
-        >
-          <section
-            className={`${workspaceStyles.modal} ${styles.contactModal} ${dialogStyles.surface} ${dialogStyles.flush}`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="dealer-discovery-contact-title"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <header className={`${workspaceStyles.modalHeader} ${styles.contactHeader} ${dialogStyles.header}`}>
-              <div className={styles.contactHeaderCopy}>
-                <span className={styles.contactKicker}>Open contact</span>
-                <h2 id="dealer-discovery-contact-title">
-                  {[activeEnquiry.asset.brand, activeEnquiry.asset.model]
-                    .filter(Boolean)
-                    .join(" ") || "Asset owner"}
-                </h2>
-                <p>
-                  {[activeEnquiry.asset.year, activeEnquiry.asset.usage, activeEnquiry.asset.province]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </div>
-              <button
-                type="button"
-                className={`${workspaceStyles.modalClose} ${styles.contactCloseButton} ${dialogStyles.close}`}
-                onClick={() => setActiveEnquiry(null)}
-                aria-label="Close approved contact"
-                data-modal-close="true"
-              >
-                ×
-              </button>
-            </header>
 
-            <div className={`${workspaceStyles.modalBody} ${styles.contactBody} ${dialogStyles.body}`}>
-              <div className={styles.contactAccessNote}>
-                <span>Owner approved your enquiry</span>
-                <p>
-                  Contact access is open
-                  {contactAccessExpiry(activeEnquiry.approvedAtIso)
-                    ? ` until ${contactAccessExpiry(activeEnquiry.approvedAtIso)}`
-                    : " for three months"}
-                  .
-                </p>
-              </div>
-
-              {activeEnquiry.ownerContact ? (
-                <div className={styles.contactGrid}>
-                  <div className={styles.contactPrimaryCard}>
-                    <span>Owner or business</span>
-                    <strong>
-                      {activeEnquiry.ownerContact.businessName ||
-                        activeEnquiry.ownerContact.name ||
-                        "Not supplied"}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Phone</span>
-                    {activeEnquiry.ownerContact.phone ? (
-                      <a href={`tel:${activeEnquiry.ownerContact.phone}`}>
-                        {activeEnquiry.ownerContact.phone}
-                      </a>
-                    ) : (
-                      <strong>Not supplied</strong>
-                    )}
-                  </div>
-                  <div>
-                    <span>Email</span>
-                    {activeEnquiry.ownerContact.email ? (
-                      <a href={`mailto:${activeEnquiry.ownerContact.email}`}>
-                        {activeEnquiry.ownerContact.email}
-                      </a>
-                    ) : (
-                      <strong>Not supplied</strong>
-                    )}
-                  </div>
-                  <div className={styles.contactLocationCard}>
-                    <span>Location</span>
-                    <strong>
-                      {activeEnquiry.ownerContact.location || "Not supplied"}
-                    </strong>
-                  </div>
-                </div>
-              ) : (
-                <p className={styles.contactEmpty}>
-                  The owner approved the enquiry, but has not supplied contact
-                  information yet.
-                </p>
-              )}
-            </div>
-
-            <div className={`${workspaceStyles.modalFooter} ${styles.contactActions} ${dialogStyles.footer}`}>
-              {activeEnquiry.ownerContact?.phone && cleanPhoneForWhatsApp(activeEnquiry.ownerContact.phone) ? (
-                <a
-                  className={`${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${styles.contactPrimaryAction}`}
-                  href={ownerWhatsAppHref(activeEnquiry.ownerContact, activeEnquiry.asset)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  referrerPolicy="no-referrer"
-                  aria-label="WhatsApp owner (opens in a new tab)"
-                >
-                  <WhatsAppIcon className={styles.contactActionIcon} />
-                  WhatsApp owner
-                </a>
-              ) : null}
-              {activeEnquiry.ownerContact?.phone ? (
-                <a
-                  className={`${workspaceStyles.actionButton} ${workspaceStyles.actionNeutral} ${styles.contactSecondaryAction}`}
-                  href={`tel:${activeEnquiry.ownerContact.phone}`}
-                >
-                  Call owner
-                </a>
-              ) : null}
-              {activeEnquiry.ownerContact?.email ? (
-                <a
-                  className={`${workspaceStyles.actionButton} ${workspaceStyles.actionNeutral} ${styles.contactSecondaryAction}`}
-                  href={`mailto:${activeEnquiry.ownerContact.email}`}
-                >
-                  Email owner
-                </a>
-              ) : null}
-              <button
-                type="button"
-                className={`${workspaceStyles.actionButton} ${workspaceStyles.actionNeutral} ${styles.contactSecondaryAction}`}
-                onClick={() => setActiveEnquiry(null)}
-              >
-                Close
-              </button>
-            </div>
-          </section>
-        </div>
-      ) : null}
     </section>
   );
 }
