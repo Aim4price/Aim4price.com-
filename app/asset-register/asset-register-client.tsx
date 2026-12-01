@@ -17009,6 +17009,16 @@ export default function AssetRegisterClient({
                               const rules = assetFieldRules(asset.kind, asset.specsJson);
                               const registrationNumber = asset.kind !== 'property' && readLicenseRegistrationNumber(asset);
                               const mappedStatus: AssetStatusChoice = hasAssetMapCoordinates(asset) ? 'yes' : 'no';
+                              const replacementPrice = readAssetReplacementPriceExVat(asset);
+                              const replacementDetails = (
+                                <>
+                                  <span className={cardLayout.priceLabel}><AssetDetailIcon kind="replacement"/>{rules.replacementLabel}</span>
+                                  <span className={cardLayout.priceValue}>
+                                    <strong>{valuesRestricted ? hiddenValue : replacementPrice ? money(replacementPrice * (assetValueVatMode === 'included' ? ASSET_REGISTER_SUMMARY_VAT_MULTIPLIER : 1)) : 'Not set'}</strong>
+                                    <small>{assetValueVatLabel}</small>
+                                  </span>
+                                </>
+                              );
                               const renderAssetDetailRow = (
                                 target: AssetDetailEditTarget,
                                 label: string,
@@ -17180,7 +17190,7 @@ export default function AssetRegisterClient({
                                     ) : null}
                                   </div>
 
-                                  <div className={`${styles.assetDetailsPanel} ${cardLayout.details}`}>
+                                  <div className={`${styles.assetDetailsPanel} ${styles.registerCardFacts} ${cardLayout.details}`}>
                                     <div className={styles.assetDetailsGrid}>
                                       <div className={styles.assetPrimaryDetails}>
                                         {rules.serial ? (
@@ -17320,22 +17330,16 @@ export default function AssetRegisterClient({
                                       {rules.replacement && (canUseOwnerOnlyAssetActions && canQuickEditAssetDetail(asset, 'replacement') ? (
                                         <button
                                           type="button"
-                                          className={`${styles.assetReplacementPriceBubble} ${styles.assetReplacementPriceButton}`}
+                                          className={cardLayout.priceRow}
                                           onClick={(event) => openQuickAssetDetailEditor(asset, 'replacement', event.currentTarget)}
                                           data-asset-return-action="detail-replacement"
-                                      data-tooltip="Update replacement price"
+                                          data-tooltip="Update replacement price"
                                           aria-label={`Edit replacement price for ${asset.title}`}
                                         >
-                                          <span className={cardLayout.detailLabel}><AssetDetailIcon kind="replacement"/>{rules.replacementLabel}</span>
-                                          <strong>{valuesRestricted ? hiddenValue : readAssetReplacementPriceExVat(asset) ? money((readAssetReplacementPriceExVat(asset) ?? 0) * (assetValueVatMode === 'included' ? ASSET_REGISTER_SUMMARY_VAT_MULTIPLIER : 1)) : 'Not set'}</strong>
-                                          <small>{assetValueVatLabel}</small>
+                                          {replacementDetails}
                                         </button>
                                       ) : (
-                                        <div className={styles.assetReplacementPriceBubble}>
-                                          <span className={cardLayout.detailLabel}><AssetDetailIcon kind="replacement"/>{rules.replacementLabel}</span>
-                                          <strong>{valuesRestricted ? hiddenValue : readAssetReplacementPriceExVat(asset) ? money((readAssetReplacementPriceExVat(asset) ?? 0) * (assetValueVatMode === 'included' ? ASSET_REGISTER_SUMMARY_VAT_MULTIPLIER : 1)) : 'Not set'}</strong>
-                                          <small>{assetValueVatLabel}</small>
-                                        </div>
+                                        <div className={cardLayout.priceRow}>{replacementDetails}</div>
                                       ))}
 
                                       {rules.market && <AssetMarketDetail

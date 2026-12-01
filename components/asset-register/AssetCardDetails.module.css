@@ -30,40 +30,85 @@
 /* Small supporting icons keep the stock card hierarchy intact. */
 .detailIcon { display:block; width:1.35rem; height:1.35rem; flex:0 0 1.35rem; color:inherit; overflow:visible; }
 .detailLabel { display:flex !important; align-items:center; gap:.55rem; }
-.detailLabel .detailIcon, .marketHeading>.detailIcon { box-sizing:content-box; padding:.22rem; border-radius:.48rem; background:#e6f1ec; color:#17654d; }
-.marketHeading>.detailIcon { background:#e1edfb; color:#235f99; }
+.detailLabel .detailIcon, .priceLabel .detailIcon { box-sizing:content-box; padding:.22rem; border-radius:.48rem; background:#e6f1ec; color:#17654d; }
+.marketDetail .priceLabel > .detailIcon { background:#e1edfb; color:#235f99; }
 
-/* Match replacement price sizing, with a distinct saleability accent. */
-.marketDetail { min-width:0; border:1px solid #c6ddf4; border-radius:.96rem; background:#f0f7ff; color:#235b89; }
-.marketOpen { box-sizing:border-box; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:1rem; width:100%; min-height:3.65rem; padding:.72rem .88rem .72rem 1rem; border:0; border-radius:inherit; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
-.marketOpen:disabled { cursor:default; opacity:1; }
-.marketOpen:not(:disabled):hover { background:#e2effc; }
-.marketOpen:focus-visible { outline:2px solid var(--app-accent,#158061); outline-offset:2px; }
-.marketHeading { display:flex; align-items:center; gap:.55rem; min-width:0; }
-.marketTitle strong { font-size:.9rem; font-weight:750; letter-spacing:0; line-height:1.3; }
-.marketAmount { display:flex; flex-direction:column; align-items:flex-end; gap:.16rem; min-width:0; text-align:right; font-size:.8rem; line-height:1.4; }
-.marketAmount>strong { color:#174f84; font-size:clamp(1.08rem,calc(var(--website-design-vw,1vw) * 1.35),1.34rem); font-weight:880; letter-spacing:-.036em; line-height:1.05; white-space:nowrap; }
-.marketAmount>small { color:#5c7184; font-size:.72rem; font-weight:820; letter-spacing:-.005em; line-height:1.12; }
-.marketAmount .reviewNeeded { color:#865d12; margin-top:.2rem; }
-.calculateMarket { display:inline-flex; align-items:center; gap:.4rem; color:#205f98; font-size:.85rem; font-weight:750; }
-@media(max-width:760px) {
- :global(:where(html:not(:has([data-website-canvas])))) .marketOpen { grid-template-columns:1fr; gap:.24rem; }
- :global(:where(html:not(:has([data-website-canvas])))) .marketAmount { align-items:flex-start; text-align:left; }
+.marketDetail { min-width:0; border-radius:.96rem; background:var(--app-surface,#fff); }
+.priceRow {
+  box-sizing:border-box;
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);
+  align-items:stretch;
+  width:100%;
+  min-width:0;
+  min-height:3.5rem;
+  padding:0;
+  border:1px solid var(--asset-fact-line,#d5e0e7);
+  border-radius:.96rem;
+  background:var(--app-surface,#fff);
+  color:var(--app-text,#12392f);
+  font:inherit;
+  text-align:start;
 }
+button.priceRow:enabled { cursor:pointer; }
+button.priceRow:disabled { opacity:1; }
+button.priceRow:enabled:hover { border-color:var(--app-accent,#197458); }
+button.priceRow:focus-visible { outline:2px solid var(--app-accent,#197458); outline-offset:2px; }
+.priceLabel {
+  display:flex;
+  align-items:center;
+  gap:.55rem;
+  min-width:0;
+  padding:.6rem .85rem;
+  border-inline-end:1px solid var(--asset-fact-line,#d5e0e7);
+  border-radius:calc(.96rem - 1px) 0 0 calc(.96rem - 1px);
+  background:var(--asset-fact-label-bg,#f3f7fa);
+  color:var(--app-info,#31485a);
+  font-size:.88rem;
+  font-weight:650;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.priceLabel > strong { min-width:0; font:inherit; }
+.priceValue {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:flex-end;
+  gap:.16rem;
+  min-width:0;
+  padding:.6rem .85rem;
+  font-size:.86rem;
+  text-align:end;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.priceValue > strong { max-width:100%; font-size:1.05rem; font-weight:820; font-variant-numeric:tabular-nums; }
+.priceValue > small { font-size:.75rem; font-weight:700; color:var(--app-muted,#526472); }
+.calculateMarket {
+  display:inline-flex;
+  align-items:center;
+  gap:.35rem;
+  padding:.28rem .55rem;
+  border:1px solid var(--asset-fact-line,#c5d6e4);
+  border-radius:.5rem;
+  color:var(--app-info,#205f98);
+  font-weight:750;
+}
+.calculateMarket .detailIcon { width:1.05rem; height:1.05rem; flex-basis:1.05rem; }
+.marketNeedsUpdate {
+  --asset-fact-line:#dc8585;
+  --asset-fact-label-bg:#fff1f2;
+  background:#fff1f2;
+}
+.marketNeedsUpdate .priceLabel > .detailIcon, .priceValue .reviewNeeded { background:#fee2e2; color:#991b1b; }
+.priceValue .reviewNeeded { padding:.18rem .5rem; border-radius:.4rem; font-weight:800; }
 
-/* An outdated saved assessment stays visibly actionable until a new save. */
-.marketDetail.marketNeedsUpdate { border-color:#dc8585; background:#fff1f2; color:#991b1b; }
-.marketNeedsUpdate .marketHeading>.detailIcon { background:#fee2e2; color:#b91c1c; }
-.marketNeedsUpdate .marketAmount>strong,
-.marketNeedsUpdate .marketAmount .reviewNeeded,
-.marketNeedsUpdate .marketAmount .marketPrompt { color:#991b1b; }
-.marketNeedsUpdate .marketTitle small,
-.marketNeedsUpdate .marketAmount>small,
-.marketNeedsUpdate .marketInfo { color:#8a3535; }
-.marketNeedsUpdate .marketAmount .reviewNeeded { padding:.18rem .5rem; border-radius:.4rem; background:#fee2e2; font-weight:800; }
-.marketNeedsUpdate button:hover { background:#ffe4e6; }
-.marketNeedsUpdate button:focus-visible { outline-color:#b91c1c; }
-.marketNeedsUpdate .marketInfo { border-color:#efb8bd; }
+@container register-facts (max-width:22rem) {
+  .priceRow { grid-template-columns:minmax(0,1fr); }
+  .priceLabel { border-inline-end:0; border-bottom:1px solid var(--asset-fact-line,#d5e0e7); border-radius:calc(.96rem - 1px) calc(.96rem - 1px) 0 0; }
+  .priceValue { align-items:flex-start; text-align:start; }
+}
 
 /* Document titles lead; type and file name remain available without truncation. */
 .documentList { display: grid; gap: .65rem; min-width: 0; }
