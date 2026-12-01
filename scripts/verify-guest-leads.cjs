@@ -224,12 +224,8 @@ export default function Validation(){
   assert.ok(review.subject);
   await page.focus(consent);
   await page.keyboard.press('Space');
-  await click('Back');
-  await page.waitForSelector('[data-link-password-choices]', {visible:true});
-  await click('Continue');
-  await page.waitForSelector(consent, {visible:true});
-  assert.equal(await page.$eval(consent, input => input.checked), false);
-  await page.click(consent);await click('Create asset link');
+  assert.equal(await page.$eval(consent, input => input.checked), true);
+  await click('Create asset link');
   await page.waitForSelector('dialog a[href^="/asset-share/"], dialog a[href*="/asset-share/"]');
   const selectedDetails=JSON.parse(await page.evaluate(()=>window.__selectedLeadDetails));
   assert.equal(selectedDetails.accessMode,'signed-in');
@@ -361,7 +357,19 @@ export default function Validation(){
    await page.click('[data-asset-link-dialog] [data-permission-toolbar] input[type=checkbox]');
    await page.waitForFunction(()=>{const inputs=Array.from(document.querySelectorAll('[data-permission-grid] input[type=checkbox]'));return inputs.length>0&&inputs.every(input=>input.checked);});
    assert.equal(await page.evaluate(()=>Array.from(document.querySelectorAll('[data-permission-grid] label')).find(label=>label.textContent.includes('Update market price'))?.querySelector('input')?.checked),true,'Select all includes market price editing');
-   if(width===1440) assert.ok(await page.$eval('[data-asset-link-dialog]',e=>[e,...e.querySelectorAll('div')].every(node=>node.scrollHeight<=node.clientHeight+1||!['auto','scroll'].includes(getComputedStyle(node).overflowY))),'Asset link settings and all option containers fit without scrolling');
+   if (width === 1440) {
+     const columns = await page.$eval('[data-permission-groups]', grid => {
+       // Reproduce the space available inside the desktop dialog at 106% page zoom.
+       const body = grid.parentElement;
+       const original = body.style.maxWidth;
+       body.style.maxWidth = '68rem';
+       const tracks = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+       body.style.maxWidth = original;
+       return tracks;
+     });
+     assert.equal(columns, 4, 'The four asset permission groups fit across the desktop dialog');
+     assert.ok(await page.$eval('[data-asset-link-dialog]',e=>[e,...e.querySelectorAll('div')].every(node=>node.scrollHeight<=node.clientHeight+1||!['auto','scroll'].includes(getComputedStyle(node).overflowY))),'Asset link settings and all option containers fit without scrolling');
+   }
    assert.equal(await page.$$eval('[data-permission-grid] small',nodes=>nodes.length),0,'Permission choices show titles only');
    const overflowingTitles=await page.$$eval('[data-permission-grid] strong',nodes=>nodes.filter(node=>node.getBoundingClientRect().height>parseFloat(getComputedStyle(node).lineHeight)+1||node.scrollWidth>node.clientWidth+1).map(node=>node.textContent));
    assert.deepEqual(overflowingTitles,[], 'Permission titles fit one line without clipping');

@@ -40,12 +40,12 @@ export default function PartsShareFlow({name,count,network,api,onClose}:{name:st
      ...(passwordChoice==='set'?{password}:passwordChoice==='remove'?{password:''}:{})});
    await history();
  }
- const footer=<footer className={ownerStyles.confirmActions}>
-   <button type="button" className={assetStyles.secondaryButton} disabled={busy} onClick={()=>{setError('');setAccepted(false);setStep('password');}}>Back</button>
-   <button type="button" data-step-action="primary" className={assetStyles.primaryButton} disabled={!accepted||busy} onClick={()=>void run(async()=>{
+ const footer=<footer className={ownerStyles.footer}>
+   <button type="button" className={ownerStyles.copy} disabled={busy} onClick={()=>{setError('');setStep('password');}}>Back</button>
+   <button type="button" className={ownerStyles.primary} disabled={!accepted||busy} onClick={()=>void run(async()=>{
      const data=await api({action:'create-share',network,channel,email,allowDownload:download,allowEnquiry:enquiry,password:passwordChoice==='set'?password:'',accepted});
      setUrl(data.url);setStep('send');
-   })}>{busy ? 'Creating link…' : 'Create parts link'}</button>
+   })}>Create parts link</button>
  </footer>;
  const editLink=(link:LinkItem)=>{setSelected(link);setChannel(link.recipient_id?'direct':'link');setDownload(link.allow_download);setEnquiry(link.allow_enquiry);setPassword('');setPasswordChoice(null);setStartWithGuide(true);setConfirm(null);setError('');setStep('settings');};
  const linkIcon=<svg className={historyStyles.linkIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 0 0 7 7l2-2"/></svg>;
@@ -102,9 +102,9 @@ export default function PartsShareFlow({name,count,network,api,onClose}:{name:st
      onPasswordChange={value=>{setPassword(value);setAccepted(false);}}/>
    {error && <p role="alert" className={styles.error}>{error}</p>}
  </AssetAccessSettingsDialog>;
- if(step==='risk') return <ShareDisclosureDialog shareLayout title="Before you share" subheader={<p>{name}</p>} titleId={titleId} closeLabel="Close dialog" onClose={onClose} className={ownerStyles.inviteDialog}>
+ if(step==='risk') return <ShareDisclosureDialog title="Before you share" titleId={titleId} closeLabel="Close dialog" onClose={onClose} className={ownerStyles.inviteDialog}>
    <form className={ownerStyles.form} onSubmit={e=>e.preventDefault()}><fieldset disabled={busy}>
-   <ShareDisclaimer standalone accepted={accepted} onChange={setAccepted} disabled={busy} disclosure={`${channel==='link'?'Anyone with this link':recipients.find(r=>r.email===email)?.business_name||email} can view the shared parts${password?' after entering the password':''}. ${download?'Downloads are allowed. ':''}${enquiry?'Enquiries are allowed. ':''}Downloads and enquiries require an Aim4price account. Links can be forwarded. Private fields stay private.`}/>
+   <ShareDisclaimer accepted={accepted} onChange={setAccepted} disabled={busy} disclosure={`${channel==='link'?'Anyone with this link':recipients.find(r=>r.email===email)?.business_name||email} can view the shared parts${password?' after entering the password':''}. ${download?'Downloads are allowed. ':''}${enquiry?'Enquiries are allowed. ':''}Downloads and enquiries require an Aim4price account. Links can be forwarded. Private fields stay private.`}/>
    {footer}
    </fieldset></form>{error?<p role="alert">{error}</p>:null}
  </ShareDisclosureDialog>;
