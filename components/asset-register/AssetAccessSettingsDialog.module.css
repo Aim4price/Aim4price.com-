@@ -301,7 +301,17 @@
 .dialog [data-permission-note] { contain: inline-size; font-size: .875rem; }
 .dialog [data-permission-toolbar] label { font-size: .95rem; }
 
-@container share-permissions (max-width: 69rem) {
+/* Asset link settings keep the original four-column desktop layout above 64rem. */
+@container share-permissions (64rem < width <= 69rem) {
+  .dialog:not([data-asset-link-dialog]) [data-permission-groups] { grid-template-columns: repeat(2, minmax(max-content, 1fr)); }
+}
+@container share-permissions (64rem < width <= 71rem) {
+  .dialog[data-asset-link-dialog] [data-permission-grid] > label { padding-inline: .45rem; }
+  .dialog[data-asset-link-dialog] :is([data-permission-grid] strong, [data-permission-toolbar] label) {
+    font-size: clamp(.85rem, 1.33cqi, .95rem);
+  }
+}
+@container share-permissions (max-width: 64rem) {
   .dialog [data-permission-groups] { grid-template-columns: repeat(2, minmax(max-content, 1fr)); }
 }
 @container share-permissions (max-width: 38rem) {
