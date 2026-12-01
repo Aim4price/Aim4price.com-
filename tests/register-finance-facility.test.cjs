@@ -24,7 +24,12 @@ test('group finance reopens from every member, records one balance and rolls bac
     const input = {assetId:ids[0],specsJson:{financeReferenceNumber:'F123',financierName:'Bank'}};
     const selection = {members:ids.slice(0,3),balance:'500000',day:'2026-12-01',version:''};
     await assert.rejects(saveFinanceFacility('owner',input,{...selection,members:[ids[0],ids[3]]}),/unavailable/);
-    await saveFinanceFacility('owner',input,selection);
+    for (const id of ids) await pg.query('UPDATE asset_register_items SET specs_json=$2 WHERE id=$1',
+      [id,{financeStatus:'yes',financeType:'bulk_group',financeReferenceNumber:'F123',financierName:'Bank'}]);
+    const legacy = await readFinanceFacility('owner',ids[1]);
+    assert.deepEqual(legacy.members,selection.members);
+    assert.equal(legacy.balance,'');
+    await saveFinanceFacility('owner',input,{...selection,version:legacy.version});
     const first = await readFinanceFacility('owner',ids[1]);
     assert.deepEqual(first.members,selection.members);
     assert.equal(Number(first.balance),500000);

@@ -1,5 +1,5 @@
 'use client';
-import { assetFinanceStatus } from '../../lib/asset-finance-status';
+import { assetFinanceStatus, financeLabels } from '../../lib/asset-finance-status';
 import RegisterGroupCard from '../../components/asset-register/RegisterGroupCard';
 import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
 import AssetUpdateSectionIcon from '../../components/asset-register/AssetUpdateSectionIcon';
@@ -3361,23 +3361,7 @@ function statusChoiceSentenceLabel(value: AssetStatusChoice, labels: { yes: stri
 }
 
 function financeStatusSummary(draft: AssetStatusDraft): string {
-  if (draft.financeStatus === 'paid') return 'Paid off';
-  if (draft.financeStatus !== 'yes') {
-    return statusChoiceSentenceLabel(draft.financeStatus, {
-      yes: 'Financed',
-      no: 'Not financed',
-      unknown: 'Not sure',
-      notApplicable: 'Not applicable',
-    });
-  }
-
-  const parts = ['Financed'];
-  const outstanding = parseRegisterValueInput(draft.financeCurrentOutstandingExVat);
-  if (draft.financeCurrentOutstandingExVat.trim() && Number.isFinite(outstanding)) {
-    parts.push(`${money(outstanding)} outstanding excluding VAT`);
-  }
-  if (draft.financierName.trim()) parts.push(draft.financierName.trim());
-  return parts.join(' · ');
+  return financeLabels[assetFinanceStatus({specsJson: {financeStatus: draft.financeStatus}})];
 }
 
 function insuranceStatusSummary(draft: AssetStatusDraft): string {
@@ -18066,7 +18050,7 @@ export default function AssetRegisterClient({
                       {assetDraft.title.trim() ||
                         (editingAsset ? editingAsset.title : `Add ${selectedManualAssetType.label.toLowerCase()}`)}
                     </h3>
-                    {isPagedAssetForm ? (assetFormSummary && <p>{assetFormSummary}</p>) : isMediaStep && editingAsset ? <p>Documents &amp; photos</p> : !editingAsset ? <p>Adding to <strong>{addAssetTargetRegisterName}</strong></p> : assetUpdateMenuEnabled ? <p>{ASSET_FORM_SECTION_TABS.find((section) => section.step === manualAssetStep)?.label}</p> : null}
+                    {manualAssetStep === 3 && assetStatusEditView === 'finance' ? <p>Paperwork</p> : isPagedAssetForm ? (assetFormSummary && <p>{assetFormSummary}</p>) : isMediaStep && editingAsset ? <p>Documents &amp; photos</p> : !editingAsset ? <p>Adding to <strong>{addAssetTargetRegisterName}</strong></p> : assetUpdateMenuEnabled ? <p>{ASSET_FORM_SECTION_TABS.find((section) => section.step === manualAssetStep)?.label}</p> : null}
                   </div>
                 </div>
               )}
@@ -18786,7 +18770,7 @@ export default function AssetRegisterClient({
                     bulkFinanceControl={facilityAssetId && editingAsset ? (
                                 <div className={`${styles.bulkFinanceLinkCard} ${styles.assetStatusWideField}`}>
                                   <div>
-                                    <strong>Assets in this finance agreement</strong>
+                                    <strong>Group assets</strong>
                                     <small>One shared balance</small>
                                   </div>
                                   <button type="button" className={styles.bulkFinanceChooseButton} disabled={!facility} onClick={() => setBulkFinanceAssetPickerOpen(true)}>
@@ -20887,8 +20871,8 @@ export default function AssetRegisterClient({
           <div className={`${styles.modalCard} ${styles.exportModal} ${styles.exportAssetPickerModal} ${styles.bulkFinanceAssetPickerModal} ${pickerStyles.modal}`} data-asset-choice-modal="true" role="dialog" aria-modal="true" aria-labelledby="bulk-finance-assets-title">
             <div className={`${styles.modalHeader} ${styles.exportModalHeader}`} data-asset-choice-header="true">
               <div className={styles.modalHeaderText}>
-                <h3 id="bulk-finance-assets-title">Choose assets for bulk finance</h3>
-                <p>Assets in this facility</p>
+                <h3 id="bulk-finance-assets-title">Choose assets</h3>
+                <p>Group finance</p>
               </div>
               <button type="button" className={styles.modalCloseButton} onClick={() => setBulkFinanceAssetPickerOpen(false)} aria-label="Close bulk finance asset picker" data-modal-close="true">
                 <CloseIcon className={styles.buttonIcon} />

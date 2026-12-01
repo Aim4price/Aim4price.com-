@@ -8,6 +8,30 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 type QueryClient = Pick<PoolClient, 'query'>;
 export class FinanceFacilityError extends Error {}
 
+// Earlier group edits copied the lender and agreement reference to each selected asset.
+async function readLegacyGroup(db: QueryClient, owner: string, assetId: string) {
+  const {rows} = await db.query(`WITH assets AS (
+    SELECT id, specs_json AS specs,
+      lower(trim(coalesce(specs_json->>'financeReferenceNumber', specs_json->>'finance_reference_number', ''))) AS reference,
+      lower(trim(coalesce(specs_json->>'financierName', specs_json->>'financier_name', ''))) AS lender
+    FROM asset_register_items WHERE user_id=$1 AND lifecycle_state='active'
+  )
+  SELECT candidate.* FROM assets anchor JOIN assets candidate USING (reference, lender)
+  WHERE anchor.id=$2 AND anchor.reference<>'' AND anchor.lender<>''
+    AND NOT EXISTS (SELECT 1 FROM asset_finance_agreement_assets m
+      JOIN asset_finance_agreements a ON a.id=m.finance_agreement_id AND a.owner_user_id=$1
+      WHERE m.owner_user_id=$1 AND m.asset_register_item_id=candidate.id
+        AND m.link_role<>'collateral_only' AND a.agreement_status='active')
+  ORDER BY candidate.id`, [owner, assetId]);
+  const matches = rows.filter(({specs}) => isGroupFinance(specs.financeType ?? specs.finance_type) &&
+    assetFinanceStatus({specsJson: specs, isFinanced: true}) === 'yes');
+  const members = matches.map(({id}) => String(id));
+  if (members.length < 2 || !members.includes(assetId)) return {id:'', members:[assetId], balance:'', day:'', version:''};
+  const {reference, lender} = matches[0];
+  const version = createHash('sha256').update(JSON.stringify([reference, lender, members])).digest('hex');
+  return {id:'', members, balance:'', day:'', version};
+}
+
 export async function readFinanceFacility(owner: string, assetId: string, db: QueryClient = getDb()) {
   const {rows} = await db.query(`SELECT a.id, a.updated_at::text AS changed, a.agreement_name,
     ARRAY(SELECT jsonb_build_object('id', i.id, 'specs', i.specs_json) FROM asset_finance_agreement_assets m
@@ -22,6 +46,7 @@ export async function readFinanceFacility(owner: string, assetId: string, db: Qu
       AND a.agreement_status='active'`, [owner,assetId]);
   if (rows.length > 1) throw new FinanceFacilityError('This asset has several active agreements. Review its finance agreements first.');
   const row = rows[0];
+  if (!row) return readLegacyGroup(db, owner, assetId);
   const members: string[] = (row?.members ?? []).filter((entry: {id: string; specs: Record<string, unknown> | null}) => {
     const specs = entry.specs ?? {};
     const type = specs.financeType ?? specs.finance_type;
