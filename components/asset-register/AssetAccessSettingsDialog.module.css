@@ -266,6 +266,9 @@
 
 /* These content-sized steps scroll on short displays without a track or gutter. */
 @layer modal-scrollbars {
+  :global(html):has(.dialog:is(.guideDialog, [data-asset-link-dialog])) {
+    scrollbar-gutter: auto !important;
+  }
   .dialog.guideDialog, .dialog.guideDialog .body {
     scrollbar-width: none !important;
     scrollbar-gutter: auto !important;

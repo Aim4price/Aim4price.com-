@@ -110,6 +110,7 @@ async function check(browser, url) {
         actionAligned: !footer || Math.abs(bounds(footer.querySelector('button:last-child')).right - bounds(grid).right) <= scale,
         scrollbar: getComputedStyle(body).scrollbarWidth,
         gutter: getComputedStyle(body).scrollbarGutter,
+        pageGutter: getComputedStyle(document.documentElement).scrollbarGutter,
         horizontalOverflow: body.scrollWidth - body.clientWidth,
         cardHeight: Math.round(bounds(grid.firstElementChild).height / scale),
         footerGap: footer ? Math.round((bounds(footer).top - bounds(last).bottom) / scale) : null,
@@ -120,6 +121,7 @@ async function check(browser, url) {
     assert.ok(layout.actionAligned, 'The primary action should align with the final card');
     assert.equal(layout.scrollbar, 'none');
     assert.equal(layout.gutter, 'auto');
+    assert.equal(layout.pageGutter, 'auto');
     assert.ok(layout.horizontalOverflow <= 1);
     assert.ok(layout.cardHeight >= 72 && layout.cardHeight <= 80, JSON.stringify(layout));
     if (layout.footerGap !== null) assert.equal(layout.footerGap, 14);
