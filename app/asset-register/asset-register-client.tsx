@@ -1,5 +1,5 @@
 'use client';
-import { assetFinanceStatus, financeLabels } from '../../lib/asset-finance-status';
+import { assetFinanceStatus, financeLabels, financeCardLabel, withoutActiveFinance } from '../../lib/asset-finance-status';
 import RegisterGroupCard from '../../components/asset-register/RegisterGroupCard';
 import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
 import AssetUpdateSectionIcon from '../../components/asset-register/AssetUpdateSectionIcon';
@@ -440,7 +440,7 @@ type UsageMetric = 'hours' | 'km';
 type AssetDraftUsageMetric = UsageTypeChoice;
 type ProjectionUsageMetric = UsageMetric | 'percent';
 type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered' | 'deregistration_pending';
-type FinanceStatusChoice = AssetStatusChoice | 'paid';
+type FinanceStatusChoice = AssetStatusChoice | 'paid' | 'outright';
 type InsuranceUseContext = 'business' | 'home' | 'mixed';
 type InsuranceMobility = 'premises' | 'portable' | 'moves_between_locations' | 'fixed';
 type InsuranceFactAnswer = 'yes' | 'no' | 'unknown';
@@ -1453,6 +1453,7 @@ const MAX_ASSET_SETTINGS_LOCATION_TEXT_LENGTH = 180;
 const FINANCE_STATUS_OPTIONS: Array<{ value: FinanceStatusChoice; label: string; description: string }> = [
   { value: 'yes', label: 'Is financed', description: 'This asset has active finance or a lender linked to it.' },
   { value: 'paid', label: 'Is paid off', description: 'Finance is settled, but the agreement remains in the asset history.' },
+  { value: 'outright', label: financeLabels.outright, description: 'Paid in full at purchase.' },
   { value: 'no', label: 'Is not financed', description: 'This asset is fully owned and has no finance balance.' },
   { value: 'not_applicable', label: 'Not applicable', description: 'Finance status does not apply to this asset.' },
   { value: 'unknown', label: 'Not sure', description: 'You can confirm the finance status later.' },
@@ -2593,7 +2594,7 @@ function filterAssetsByPdfReportKind(assetList: RegisterAsset[], reportKind: Pdf
     case 'licensed':
       return assetList.filter((asset) => readLicenseStatusChoice(asset) === 'yes');
     case 'not-financed':
-      return assetList.filter((asset) => readFinanceStatusChoice(asset) === 'no');
+      return assetList.filter((asset) => withoutActiveFinance(readFinanceStatusChoice(asset)));
     case 'not-insured':
       return assetList.filter((asset) => readInsuranceStatusChoice(asset) === 'no');
     case 'not-licensed':
@@ -3199,7 +3200,7 @@ function normalizeAssetStatusChoice(value: unknown, fallback: AssetStatusChoice 
   return fallback;
 }
 
-function readFinanceStatusChoice(asset: RegisterAsset): FinanceStatusChoice {
+function readFinanceStatusChoice(asset: RegisterAsset) {
   return assetFinanceStatus(asset);
 }
 
@@ -3505,17 +3506,19 @@ function statusChoiceLabel(value: AssetStatusChoice): string {
 
 function statusChoiceReportLabel(value: FinanceStatusChoice): string {
   if (value === 'paid') return 'Paid off';
+  if (value === 'outright') return financeLabels.outright;
   if (value === 'not_applicable') return 'Not applicable';
   return statusChoiceLabel(value);
 }
 
 function renderAssetStatusMark(value: FinanceStatusChoice) {
-  const status = value === 'paid' || value === 'expired' || (value === 'deregistered' || value === 'deregistration_pending') ? value : normalizeAssetStatusChoice(value);
+  const status = value === 'paid' || value === 'outright' || value === 'expired' || (value === 'deregistered' || value === 'deregistration_pending') ? value : normalizeAssetStatusChoice(value);
   const config = {
     yes: { label: '✓', className: styles.statusMarkYes, title: 'Yes' },
     expired: {label:'!',className:styles.statusMarkNo,title:'Expired'},
     deregistered: {label:'×',className:styles.statusMarkNo,title:'Deregistered'},
     deregistration_pending: {label:'…',className:styles.statusMarkNo,title:'Deregistration pending'},
+    outright: { label: '✓', className: styles.statusMarkYes, title: financeLabels.outright },
     paid: { label: '✓', className: styles.statusMarkYes, title: 'Paid off' },
     no: { label: '×', className: styles.statusMarkNo, title: 'No' },
     unknown: { label: '?', className: styles.statusMarkUnknown, title: 'Not sure' },
@@ -4007,7 +4010,7 @@ function filterAssetsByRegisterFilter(assetList: RegisterAsset[], assetFilter: A
     case 'financed':
       return assetList.filter((asset) => readFinanceStatusChoice(asset) === 'yes');
     case 'not-financed':
-      return assetList.filter((asset) => readFinanceStatusChoice(asset) === 'no');
+      return assetList.filter((asset) => withoutActiveFinance(readFinanceStatusChoice(asset)));
     case 'licensed':
       return assetList.filter((asset) => readLicenseStatusChoice(asset) === 'yes');
     case 'not-licensed':
@@ -5039,7 +5042,7 @@ function buildSearchableText(asset: RegisterAsset): string {
         : readInsuranceStatusChoice(asset) === 'not_applicable'
           ? 'not applicable n/a insurance'
           : 'not sure unknown insurance',
-    readFinanceStatusChoice(asset) === 'yes' ? 'financed finance' : readFinanceStatusChoice(asset) === 'no' ? 'not financed no finance' : '',
+    readFinanceStatusChoice(asset) === 'yes' ? 'financed finance' : withoutActiveFinance(readFinanceStatusChoice(asset)) ? 'not financed no finance' : '',
     readLicenseStatusChoice(asset) === 'yes' ? 'licensed licence license registered' : readLicenseStatusChoice(asset) === 'no' ? 'not licensed no licence no license' : readLicenseStatusChoice(asset) === 'not_applicable' ? 'not applicable n/a licence license' : '',
     asset.tractorType,
     asset.drive,
@@ -17110,12 +17113,12 @@ export default function AssetRegisterClient({
                                       data-tooltip="Update finance details"
                                             aria-label={`Update finance status for ${asset.title}`}
                                           >
-                                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="finance"/>{readFinanceStatusChoice(asset) === 'paid' ? 'Paid off' : 'Financed'}</span>
+                                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="finance"/>{financeCardLabel(readFinanceStatusChoice(asset))}</span>
                                             {renderAssetStatusMark(readFinanceStatusChoice(asset))}
                                           </button>
                                         ) : (
                                           <div className={styles.assetStatusRow}>
-                                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="finance"/>{readFinanceStatusChoice(asset) === 'paid' ? 'Paid off' : 'Financed'}</span>
+                                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="finance"/>{financeCardLabel(readFinanceStatusChoice(asset))}</span>
                                             {renderAssetStatusMark(readFinanceStatusChoice(asset))}
                                           </div>
                                         )}

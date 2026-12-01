@@ -435,7 +435,7 @@ test('finance status controls the partner action fields and the reported balance
   const {assetFinanceStatus,financeQuestionApplies}=load('lib/asset-finance-status.ts');
   assert.equal(assetFinanceStatus({specsJson:{finance_status:'settled_in_full'}}),'paid');
   for (const [status,agreement,balance,settle] of [
-    ['Financed',true,true,true],['Paid off',true,false,true],['Not financed',false,false,false],
+    ['Financed',true,true,true],['Paid off',true,false,true],['Bought outright',false,false,false],['Not financed',false,false,false],
     ['Unknown',false,false,false],['Not applicable',false,false,false],
   ]) {
     assert.equal(financeQuestionApplies('financierName',status,false),agreement);
@@ -457,6 +457,30 @@ test('finance status controls the partner action fields and the reported balance
   assert.equal(projection('unknown','asset_specific')['Security release date'],undefined);
 });
 
+test('an outright purchase has purchase and security facts without a loan or settlement',()=>{
+  const {sharedStatusInput}=load('lib/shared-asset-status-input.ts');
+  const {assetFinanceStatus,financeQuestionApplies}=load('lib/asset-finance-status.ts');
+  const body={section:'finance',financeStatus:'outright',financeBoughtWhen:'2026-05-10',financeBoughtForExVat:250000,
+    financeType:'asset_specific',financeCurrentOutstandingExVat:5000,financierName:'Old bank',financeSettlementDate:'2026-06-01'};
+  const saved=sharedStatusInput(item,body);
+  assert.equal(saved.isFinanced,false);
+  assert.equal(assetFinanceStatus(saved),'outright');
+  assert.equal(saved.specsJson.finance_current_outstanding_ex_vat,null);
+  const asset={...item,...saved};
+  const answers={acquired:'Bought on finance',settled:'2026-06-01',quote:'5000',pledged:'No',facility:'Old loan'};
+  const row=audienceRow(asset,'Financier',answers);
+  assert.equal(row.Status,'Bought outright');
+  assert.equal(row['Acquisition method'],'Bought outright');
+  assert.equal(row['Purchase amount excl. VAT'],250000);
+  assert.equal(row['Acquisition date'],'2026-05-10');
+  for(const key of ['Financier','Agreement','Confirmed settlement date','Settlement quote amount','Facility reference'])
+    assert.ok(!Object.hasOwn(row,key),key);
+  assert.equal(audienceRow(asset,'Owner',answers)['Finance status'],'Bought outright');
+  assert.equal(financeQuestionApplies('acquired',row.Status,false),false);
+  assert.equal(audienceRow(asset,'Financier',{...answers,pledged:'Yes',facility:'Overdraft'})['Facility reference'],'Overdraft');
+  assert.equal(assetFinanceStatus({isFinanced:false}),'no');
+});
+
 test('finance summary and its exports distinguish recorded, missing and facility balances',async()=>{
   const {financeSummaryRows}=load('lib/finance-summary.ts');
   const date='2026-12-01';
@@ -466,6 +490,7 @@ test('finance summary and its exports distinguish recorded, missing and facility
     {Asset:'C',Status:'Financed','Finance type':'Shared facility','Outstanding balance excl. VAT':'Shared facility'},
     {Asset:'D',Status:'Financed','Outstanding balance excl. VAT':'Not recorded'},
     {Asset:'E',Status:'Paid off','Outstanding balance excl. VAT':999999},
+    {Asset:'F',Status:'Bought outright','Outstanding balance excl. VAT':888888},
   ];
   const summary=financeSummaryRows(rows,date,[{name:'Fleet',balance:750000,date:'2026-11-30'}]);
   assert.equal(summary.find(r=>r.Metric==='Assets with a recorded individual balance').Result,2);
@@ -486,9 +511,13 @@ test('finance summary and its exports distinguish recorded, missing and facility
   assert.match(html,/<h1>Finance summary<\/h1>/);
   assert.match(html,/Farm &amp; Co/);
   assert.ok(!html.includes('999999'));
+  assert.match(html,/Bought outright/);
+  assert.equal(summary.find(row=>row.Metric==='Bought outright').Result,1);
+  assert.ok(!summary.some(row=>row.Asset==='F' && row.Section==='Follow-ups'));
   const wb=new (require('exceljs').Workbook)();
   await wb.xlsx.load(await (await audienceExport(report,'xlsx',true)).arrayBuffer());
   assert.deepEqual(wb.worksheets.map(s=>s.name),['Overview','Follow-ups','Asset list']);
+  assert.ok(wb.getWorksheet('Asset list').getColumn(2).values.includes('Bought outright'));
 });
 
 test('a new confirmed settlement clears the active balance, while release only clears the pledge',async()=>{

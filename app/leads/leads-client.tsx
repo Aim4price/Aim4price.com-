@@ -1,4 +1,5 @@
 'use client';
+import { assetFinanceStatus, financeLabels, financeCardLabel, withoutActiveFinance, type AssetFinanceStatus } from '../../lib/asset-finance-status';
 import { assetLicenceStatus, licenceShowsRegistration, type LicenceStatus } from '../../lib/licence-share-readiness';
 import SharedRegisterWorkspace, {type WorkspaceAsset} from '../../components/asset-register/SharedRegisterWorkspace';
 import type {SharedRegisterGroups} from '../../lib/shared-register-groups';
@@ -1387,19 +1388,9 @@ function snapshotInsuranceStatusLabel(asset: Record<string, unknown>): string {
   }[snapshotInsuranceStatusChoice(asset)];
 }
 
-function snapshotFinanceStatusChoice(asset: Record<string, unknown>): AssetStatusChoice {
+function snapshotFinanceStatusChoice(asset: Record<string, unknown>): AssetFinanceStatus {
   const specs = asRecord(asset.specsJson) ?? asRecord(asset.specs) ?? asRecord(asset.specAnswers);
-  const explicitStatus =
-    specs?.financeStatus
-    ?? specs?.finance_status
-    ?? asset.financeStatus
-    ?? asset.finance_status;
-
-  if (explicitStatus !== undefined && explicitStatus !== null && String(explicitStatus).trim()) {
-    return normalizeAssetStatusChoice(explicitStatus);
-  }
-
-  return typeof asset.isFinanced === 'boolean' ? (asset.isFinanced ? 'yes' : 'no') : 'unknown';
+  return assetFinanceStatus({ specsJson: {...asset,...specs}, isFinanced:typeof asset.isFinanced === 'boolean' ? asset.isFinanced : undefined });
 }
 
 function snapshotLicenseStatusChoice(asset: Record<string, unknown>): LicenceStatus {
@@ -1442,7 +1433,7 @@ function filterRegisterLeadAssetsByPdfReportKind(assets: Record<string, unknown>
     case 'licensed':
       return assets.filter((asset) => asBoolean(asset.isLicensed));
     case 'not-financed':
-      return assets.filter((asset) => !asBoolean(asset.isFinanced));
+      return assets.filter((asset) => withoutActiveFinance(snapshotFinanceStatusChoice(asset)));
     case 'not-insured':
       return assets.filter((asset) => snapshotInsuranceStatusChoice(asset) === 'no');
     case 'not-licensed':
@@ -1592,7 +1583,7 @@ function downloadFullRegisterLead(lead: AssetLead, reportKind: PdfReportKind = '
       condition,
       serial,
       insured: snapshotInsuranceStatusLabel(asset),
-      financed: asBoolean(asset.isFinanced) ? 'Yes' : 'No',
+      financed: financeLabels[snapshotFinanceStatusChoice(asset)],
       licensed: asBoolean(asset.isLicensed) ? 'Yes' : 'No',
       licenseRegistrationNumber: asText(asset.licenseRegistrationNumber) || undefined,
       documents: leadResponseDocumentRowValue(lead),
@@ -2989,20 +2980,8 @@ export default function LeadsClient({
     }
   }
 
-  function readLeadFinanceStatusChoice(lead: AssetLead): AssetStatusChoice {
-    const specs = assetSpecs(lead) ?? {};
-
-    return normalizeAssetStatusChoice(
-      specs.financeStatus ??
-        specs.finance_status ??
-        specs.financedStatus ??
-        specs.financed_status ??
-        lead.assetSnapshot.financeStatus ??
-        lead.assetSnapshot.finance_status ??
-        lead.assetSnapshot.financedStatus ??
-        lead.assetSnapshot.financed_status,
-      asBoolean(lead.assetSnapshot.isFinanced) ? 'yes' : 'no',
-    );
+  function readLeadFinanceStatusChoice(lead: AssetLead): AssetFinanceStatus {
+    return snapshotFinanceStatusChoice({...lead.assetSnapshot, specsJson:assetSpecs(lead), isFinanced:asBoolean(lead.assetSnapshot.isFinanced)});
   }
 
   function readLeadInsuranceStatusChoice(lead: AssetLead): AssetStatusChoice {
@@ -3167,8 +3146,10 @@ export default function LeadsClient({
     });
   }
 
-  function renderLeadAssetStatusMark(status: LicenceStatus) {
+  function renderLeadAssetStatusMark(status: LicenceStatus | AssetFinanceStatus) {
     const config = {
+      paid: { label: '✓', className: assetStyles.statusMarkYes, title: financeLabels.paid },
+      outright: { label: '✓', className: assetStyles.statusMarkYes, title: financeLabels.outright },
       expired: { label: 'Expired', className: assetStyles.statusMarkNo, title: 'Expired' },
       deregistration_pending: { label: 'Pending', className: assetStyles.statusMarkUnknown, title: 'Deregistration pending' },
       deregistered: { label: 'Deregistered', className: assetStyles.statusMarkNotApplicable, title: 'Deregistered' },
@@ -3355,7 +3336,7 @@ export default function LeadsClient({
 
               <div className={assetStyles.assetStatusDetails}>
                 <div className={assetStyles.assetStatusRow}>
-                  <span className={cardLayout.detailLabel}><AssetDetailIcon kind="finance"/>Financed</span>
+                  <span className={cardLayout.detailLabel}><AssetDetailIcon kind="finance"/>{financeCardLabel(snapshotFinanceStatusChoice(asset))}</span>
                   {renderLeadAssetStatusMark(snapshotFinanceStatusChoice(asset))}
                 </div>
                 <div className={assetStyles.assetStatusRow}>
@@ -3480,7 +3461,7 @@ export default function LeadsClient({
         familyLabel={familyLabel} onPhotoIndexChange={index => setLeadPhotoIndex(lead.id, index)}
         onOpenPhoto={index => openAssetPhotoModal(lead, photos, index)}
         details={
-          <SharedAssetFacts propertySize={savedPropertySize(assetSpecs(lead) ?? {})} fieldRules={assetFieldRules(asText(lead.assetSnapshot.kind),assetSpecs(lead) ?? {})} financeStatus={asText(assetSpecs(lead)?.financeStatus ?? assetSpecs(lead)?.finance_status)} documentTarget={isDealerLeadsMode && lead.maintenanceAccess?.permissions.canAddDocuments ? {assetId:lead.assetRegisterItemId,client:lead.ownerBusinessName || lead.ownerName,canView:lead.maintenanceAccess.isActive && lead.maintenanceAccess.permissions.canUpdateDetails} : undefined} vatIncluded={!!vatIncluded[lead.id]} assetTitle={assetTitle(lead)} serial={asText(lead.assetSnapshot.serialNumber)} year={lead.assetSnapshot.yearModel ? String(lead.assetSnapshot.yearModel) : 'Not saved'} usage={assetUsageValue(lead)} condition={conditionLabel(lead.assetSnapshot.condition)} replacementPrice={replacementPrice}
+          <SharedAssetFacts propertySize={savedPropertySize(assetSpecs(lead) ?? {})} fieldRules={assetFieldRules(asText(lead.assetSnapshot.kind),assetSpecs(lead) ?? {})} financeStatus={readLeadFinanceStatusChoice(lead)} documentTarget={isDealerLeadsMode && lead.maintenanceAccess?.permissions.canAddDocuments ? {assetId:lead.assetRegisterItemId,client:lead.ownerBusinessName || lead.ownerName,canView:lead.maintenanceAccess.isActive && lead.maintenanceAccess.permissions.canUpdateDetails} : undefined} vatIncluded={!!vatIncluded[lead.id]} assetTitle={assetTitle(lead)} serial={asText(lead.assetSnapshot.serialNumber)} year={lead.assetSnapshot.yearModel ? String(lead.assetSnapshot.yearModel) : 'Not saved'} usage={assetUsageValue(lead)} condition={conditionLabel(lead.assetSnapshot.condition)} replacementPrice={replacementPrice}
             statuses={{finance:renderLeadAssetStatusMark(readLeadFinanceStatusChoice(lead)),insurance:renderLeadAssetStatusMark(readLeadInsuranceStatusChoice(lead)),license:renderLeadAssetStatusMark(licenseStatus),location:renderLeadAssetStatusMark(typeof lead.assetSnapshot.lastKnownLat==='number' && typeof lead.assetSnapshot.lastKnownLng==='number' ? 'yes':'no')}}
             permissions={lead.maintenanceAccess?.isActive ? {
               serial:canAddDealerCosts && lead.maintenanceAccess.permissions.canUpdateSerial && lead.dealerCorrection?.status !== 'pending',

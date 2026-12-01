@@ -1,4 +1,5 @@
 "use client";
+import { assetFinanceStatus, financeLabels } from '../../lib/asset-finance-status';
 import { assetLicenceStatus, licenceLabels, licenceShowsRegistration } from '../../lib/licence-share-readiness';
 import { loadOwnerLicenceFacts } from '../../lib/licence-report';
 import { registerAssetDetailLine } from '../../lib/asset-display-details';
@@ -654,21 +655,13 @@ function normalizeAssetStatusChoice(value: unknown, fallback: AssetStatusChoice 
   return fallback;
 }
 
-function statusChoiceReportLabel(status: AssetStatusChoice): string {
+function statusChoiceReportLabel(status: AssetStatusChoice | 'paid' | 'outright'): string {
+  if (status === 'paid' || status === 'outright') return financeLabels[status];
   const normalized = normalizeAssetStatusChoice(status);
   if (normalized === "yes") return "Yes";
   if (normalized === "no") return "No";
   if (normalized === "not_applicable") return "N/A";
   return "Not sure";
-}
-
-function readFinanceStatusChoice(asset: RegisterAsset): AssetStatusChoice {
-  const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
-
-  return normalizeAssetStatusChoice(
-    specs.financeStatus ?? specs.finance_status ?? specs.financedStatus ?? specs.financed_status,
-    asset.isFinanced ? "yes" : "no",
-  );
 }
 
 const INSURED_VALUE_SPEC_KEYS = [
@@ -1011,7 +1004,7 @@ function buildExportReportRows(bundles: ExportRegisterBundle[], scope: ExportSco
         serial: asset.kind === "property" ? "—" : asset.serialNumber || "—",
         insured: statusChoiceReportLabel(readInsuranceStatusChoice(asset)),
         insuredValue: insuredValue !== null ? money(insuredValue) : "—",
-        financed: statusChoiceReportLabel(readFinanceStatusChoice(asset)),
+        financed: statusChoiceReportLabel(assetFinanceStatus(asset)),
         licensed: licenceLabels[status],
         licenceFacts: licenceDetails.get(asset.id),
         licenseRegistrationNumber: licenceShowsRegistration(status) ? licenseRegistrationNumber || undefined : undefined,
@@ -2070,7 +2063,7 @@ export default function AssetRegistersClient({
     const reportInsuredValueInclVat = Math.round(reportInsuredValue * 1.15);
     const reportAim4priceStats = calculateAssetStats(allAssets, (asset) => methodLabel(asset.selectedMethod) !== "Manual");
     const reportInsuredStats = calculateAssetStats(allAssets, (asset) => readInsuranceStatusChoice(asset) === "yes");
-    const reportFinancedStats = calculateAssetStats(allAssets, (asset) => readFinanceStatusChoice(asset) === "yes");
+    const reportFinancedStats = calculateAssetStats(allAssets, (asset) => assetFinanceStatus(asset) === "yes");
     const reportLicensedStats = calculateAssetStats(allAssets, (asset) => assetLicenceStatus(asset) === "yes");
     const licenceDetails = await loadOwnerLicenceFacts(allAssets.map(asset=>asset.id));
     const rows = buildExportReportRows(bundles, activeExportScope, licenceDetails);

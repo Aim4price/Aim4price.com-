@@ -1,3 +1,4 @@
+import { normalizeFinanceStatusChoice, type AssetFinanceStatus } from '../../../../lib/asset-finance-status';
 import { FinanceFacilityError, readFinanceFacility, saveFinanceFacility, type FacilitySelection } from '../../../../lib/register-finance-facility';
 import { assetLicenceStatus, licenceApplies, licenceCanRenew, licenceShowsRegistration, parseLicenceStatus } from '../../../../lib/licence-share-readiness';
 import { NextRequest, NextResponse } from 'next/server';
@@ -18,7 +19,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered' | 'deregistration_pending';
-type FinanceStatusChoice = AssetStatusChoice | 'paid';
+type FinanceStatusChoice = AssetFinanceStatus;
 type StatusSection = 'finance' | 'insurance' | 'license';
 
 type StatusRequestBody = {
@@ -111,12 +112,6 @@ function normalizeAssetStatusChoice(value: unknown, fallback: AssetStatusChoice 
   }
 
   return fallback;
-}
-
-function normalizeFinanceStatusChoice(value: unknown, fallback: FinanceStatusChoice = 'unknown'): FinanceStatusChoice {
-  const normalized = String(value ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-  if (['paid', 'paid_off', 'settled', 'settled_in_full', 'fully_paid'].includes(normalized)) return 'paid';
-  return normalizeAssetStatusChoice(value, fallback === 'paid' ? 'unknown' : fallback);
 }
 
 function normalizeOptionalText(value: unknown, maxLength = 240): string {
