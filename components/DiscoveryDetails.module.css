@@ -20,7 +20,7 @@
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  gap: clamp(1rem, 2.3vw, 2rem);
+  gap: clamp(1rem, calc(var(--website-design-vw, 1vw) * 2.3), 2rem);
   align-items: start;
 }
 .single, .information { display: grid; gap: 1.15rem; min-width: 0; }
@@ -72,12 +72,12 @@
 }
 .approved { color: #115339; background: #dcefe4; }
 .pending { color: #714608; background: #fff0ce; }
-.price { display: block; margin-top: .2rem; font-size: clamp(1.35rem, 2vw, 1.7rem); font-weight: 800; letter-spacing: -.035em; }
+.price { display: block; margin-top: .2rem; font-size: clamp(1.35rem, calc(var(--website-design-vw, 1vw) * 2), 1.7rem); font-weight: 800; letter-spacing: -.035em; }
 .price small { font-size: .9rem; white-space: nowrap; letter-spacing: normal; }
 .recordNote { margin: 0; padding: .7rem 1rem; border-inline-start: 3px solid #be8627; background: #fff5df; color: #63430e; line-height: 1.5; }
 @media (max-width: 700px) {
-  .columns { grid-template-columns: minmax(0, 1fr); }
-  .panel { width: min(36rem, 100%); }
+  :global(:where(html:not(:has([data-website-canvas])))) .columns { grid-template-columns: minmax(0, 1fr); }
+  :global(:where(html:not(:has([data-website-canvas])))) .panel { width: min(36rem, 100%); }
 }
 
 
