@@ -34,7 +34,19 @@
   border-bottom: 1px solid var(--app-line, #d8e4de);
 }
 .facts dt, .caption { font-size: .9rem; font-weight: 650; color: var(--app-muted, #466458); }
-.facts dd { margin: .3rem 0 0; font-size: 1.04rem; line-height: 1.4; font-weight: 750; overflow-wrap: anywhere; }
+.facts > div {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--app-info-line, #b2c8da) 50%, var(--app-surface, white));
+  border-radius: .9rem;
+  background: var(--app-surface, white);
+}
+.facts dt {
+  padding: .45rem .7rem;
+  background: color-mix(in srgb, var(--app-info-soft, #dce9f4) 32%, var(--app-surface, white));
+  color: var(--app-info, #31485a);
+}
+.facts dd { margin: 0; padding: .55rem .7rem; font-size: 1.04rem; line-height: 1.4; font-weight: 750; overflow-wrap: anywhere; }
 .section, .mediaNote { display: grid; gap: .55rem; min-width: 0; }
 .section h3, .section p, .mediaNote p { margin: 0; }
 .section h3, .mediaNote strong { color: var(--app-text, #193c31); font-size: 1.08rem; line-height: 1.4; }

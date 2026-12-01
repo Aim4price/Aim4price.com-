@@ -1,4 +1,5 @@
 'use client';
+import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
 import AssetUpdateSectionIcon from '../../components/asset-register/AssetUpdateSectionIcon';
 import RegisterActionButton from '../../components/asset-register/RegisterActionButton';
 import { registerAssetDetailLine, savedPropertySize } from '../../lib/asset-display-details';
@@ -90,7 +91,7 @@ import pickerStyles from '../../components/AssetPicker.module.css';
 import AssetSerialNumber from '../../components/AssetSerialNumber';
 import PricingVatToggle from '../../components/PricingVatToggle';
 import VatPriceInput from '../../components/VatPriceInput';
-import { pricingVatAmount, pricingInputExVat } from '../../lib/pricing-vat';
+import { formatAssetCardPrice, pricingVatAmount, pricingInputExVat } from '../../lib/pricing-vat';
 import CardVatToggle from '../../components/CardVatToggle';
 import { attachHeaderNavDrag } from '../../lib/header-nav-drag';
 
@@ -17011,15 +17012,6 @@ export default function AssetRegisterClient({
                               const registrationNumber = asset.kind !== 'property' && readLicenseRegistrationNumber(asset);
                               const mappedStatus: AssetStatusChoice = hasAssetMapCoordinates(asset) ? 'yes' : 'no';
                               const replacementPrice = readAssetReplacementPriceExVat(asset);
-                              const replacementDetails = (
-                                <>
-                                  <span className={cardLayout.priceLabel}><AssetDetailIcon kind="replacement"/>{rules.replacementLabel}</span>
-                                  <span className={cardLayout.priceValue}>
-                                    <strong>{valuesRestricted ? hiddenValue : replacementPrice ? money(replacementPrice * (assetValueVatMode === 'included' ? ASSET_REGISTER_SUMMARY_VAT_MULTIPLIER : 1)) : 'Not set'}</strong>
-                                    <small>{assetValueVatLabel}</small>
-                                  </span>
-                                </>
-                              );
                               const renderAssetDetailRow = (
                                 target: AssetDetailEditTarget,
                                 label: string,
@@ -17191,7 +17183,7 @@ export default function AssetRegisterClient({
                                     ) : null}
                                   </div>
 
-                                  <div className={`${styles.assetDetailsPanel} ${styles.registerCardFacts} ${cardLayout.details}`}>
+                                  <div className={`${styles.assetDetailsPanel} ${cardLayout.details}`}>
                                     <div className={styles.assetDetailsGrid}>
                                       <div className={styles.assetPrimaryDetails}>
                                         {rules.serial ? (
@@ -17328,20 +17320,16 @@ export default function AssetRegisterClient({
                                     </div>
 
                                     <div className={styles.assetValueBubbleStack}>
-                                      {rules.replacement && (canUseOwnerOnlyAssetActions && canQuickEditAssetDetail(asset, 'replacement') ? (
-                                        <button
-                                          type="button"
-                                          className={cardLayout.priceRow}
-                                          onClick={(event) => openQuickAssetDetailEditor(asset, 'replacement', event.currentTarget)}
-                                          data-asset-return-action="detail-replacement"
-                                          data-tooltip="Update replacement price"
-                                          aria-label={`Edit replacement price for ${asset.title}`}
-                                        >
-                                          {replacementDetails}
-                                        </button>
-                                      ) : (
-                                        <div className={cardLayout.priceRow}>{replacementDetails}</div>
-                                      ))}
+                                      {rules.replacement && (
+                                        <AssetPriceRow icon="replacement" label={rules.replacementLabel}
+                                          onClick={canUseOwnerOnlyAssetActions && canQuickEditAssetDetail(asset, 'replacement')
+                                            ? event => openQuickAssetDetailEditor(asset, 'replacement', event.currentTarget) : undefined}
+                                          data-asset-return-action="detail-replacement" data-tooltip="Update replacement price"
+                                          aria-label={`Edit replacement price for ${asset.title}`}>
+                                          <strong>{valuesRestricted ? hiddenValue : replacementPrice ? formatAssetCardPrice(replacementPrice, assetValueVatMode === 'included') : 'Not set'}</strong>
+                                          <small>{assetValueVatLabel}</small>
+                                        </AssetPriceRow>
+                                      )}
 
                                       {rules.market && <AssetMarketDetail
                                         saved={savedSaleability[asset.id]}

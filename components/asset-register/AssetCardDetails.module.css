@@ -97,11 +97,11 @@ button.priceRow:focus-visible { outline:2px solid var(--app-accent,#197458); out
 }
 .calculateMarket .detailIcon { width:1.05rem; height:1.05rem; flex-basis:1.05rem; }
 .marketNeedsUpdate {
-  --asset-fact-line:#dc8585;
-  --asset-fact-label-bg:#fff1f2;
-  background:#fff1f2;
+  --asset-fact-line:var(--app-danger-line,#dc8585);
+  --asset-fact-label-bg:var(--app-danger-soft,#fff1f2);
+  background:var(--asset-fact-label-bg);
 }
-.marketNeedsUpdate .priceLabel > .detailIcon, .priceValue .reviewNeeded { background:#fee2e2; color:#991b1b; }
+.marketNeedsUpdate .priceLabel > .detailIcon, .priceValue .reviewNeeded { background:var(--app-danger-soft,#fee2e2); color:var(--app-danger,#991b1b); }
 .priceValue .reviewNeeded { padding:.18rem .5rem; border-radius:.4rem; font-weight:800; }
 
 @container register-facts (max-width:22rem) {
@@ -126,8 +126,9 @@ button.priceRow:focus-visible { outline:2px solid var(--app-accent,#197458); out
   :global(:where(html:not(:has([data-website-canvas])))) .documentActions > * { flex: 1 1 100%; }
 }
 
-/* Shared lead status labels use the owner icons without crowding the status marks. */
-.statusFacts.statusFacts.statusFacts { grid-template-columns: minmax(0, 1fr) 14rem; }
-@media (max-width: 1100px) {
-  :global(:where(html:not(:has([data-website-canvas])))) .statusFacts.statusFacts.statusFacts { grid-template-columns: minmax(0, 1fr); }
+/* Shared status rows also have a label icon. */
+.statusFacts { --asset-status-width: 12.25rem; }
+@container register-facts (max-width: 35rem) {
+  .statusFacts.statusFacts.statusFacts { grid-template-columns: minmax(0, 1fr); }
+  .statusFacts.statusFacts > :last-child { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--asset-status-width)), 1fr)); }
 }

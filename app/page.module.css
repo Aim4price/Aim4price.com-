@@ -1262,34 +1262,26 @@
 .assetReplacementRow {
   display: grid;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.45rem 0.62rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
   overflow: hidden;
-  border: 1px solid rgba(89, 180, 142, 0.42);
+  border: 1px solid var(--app-info-line, #d5e0e7);
   border-radius: 0.76rem;
-  background:
-    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.78) 0, transparent 42%),
-    linear-gradient(145deg, #ecf8f2 0%, #f4fbf8 100%);
-  transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease;
+  background: var(--app-surface, #fff);
 }
 
 .assetReplacementRow > span {
-  overflow: hidden;
-  color: #176f52;
-  font-size: clamp(0.47rem, calc(var(--website-design-vw) * 0.56), 0.59rem);
-  line-height: 1.08;
-  font-weight: 900;
-  letter-spacing: 0.01em;
-  text-overflow: ellipsis;
-  text-transform: uppercase;
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  padding: .45rem .55rem;
+  background: var(--app-surface-soft, #f3f7fa);
+  border-inline-end: 1px solid var(--app-info-line, #d5e0e7);
+  color: var(--app-info, #334b5c);
+  line-height: 1.3;
 }
 
 .assetReplacementRow > strong {
+  padding: .4rem .55rem;
   color: #062f27;
   font-size: clamp(0.72rem, calc(var(--website-design-vw) * 0.86), 0.92rem);
   line-height: 1;
@@ -3516,6 +3508,10 @@
   gap: 0.5rem;
 }
 
+.assetIdentityColumn .assetDetailRow > span, .assetReplacementRow > span {
+  background: color-mix(in srgb, var(--app-info-soft, #dce9f4) 32%, var(--app-surface, #fff));
+  text-transform: none;
+}
 .assetIdentityColumn .assetDetailRow {
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.2fr);
 }

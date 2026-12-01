@@ -3,6 +3,8 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from './WebsitePortal';
 import { useLeadDialog } from './leads/useLeadDialog';
+import AssetDetailIcon from './asset-register/AssetDetailIcon';
+import cards from './asset-register/AssetCardDetails.module.css';
 import chrome from './AccountDialog.module.css';
 import styles from './DiscoveryDetails.module.css';
 
@@ -69,7 +71,7 @@ export function DiscoveryFacts({ facts }: { facts: Array<[string, string]> }) {
   const visible = facts.filter(([, value]) => value);
   if (!visible.length) return null;
   return <dl className={styles.facts}>
-    {visible.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    {visible.map(([label, value]) => <div key={label}><dt className={cards.detailLabel}><AssetDetailIcon kind={label.toLowerCase()}/>{label}</dt><dd>{value}</dd></div>)}
   </dl>;
 }
 
