@@ -510,3 +510,24 @@ test('a new confirmed settlement clears the active balance, while release only c
   assert.equal(patches[0].isFinanced,false);
   assert.equal(patches[0].specsJson.finance_current_outstanding_ex_vat,null);
 });
+
+test('named recipient downloads keep the report name and the selected audience in PDF and Excel', async () => {
+  const {Workbook} = require('exceljs');
+  const {audienceExport} = load('lib/register-audience-export.ts', {
+    './report-pdf': {renderReportHtmlToPdf: async html => Buffer.from(html)},
+  });
+  const name = 'Farm & Fleet';
+  for (const audience of policy.audiences.filter(value => value !== 'Owner')) {
+    const row = audienceRow(item, audience, {});
+    const report = {audience, date:'2026-12-01', rows:[row], summary:[]};
+    const pdf = await audienceExport(report, 'pdf', false, name);
+    assert.ok((await pdf.text()).includes('<h1>Farm &amp; Fleet · '+audience+' asset register</h1>'));
+    const workbook = new Workbook();
+    const excel = await audienceExport(report, 'xlsx', false, name);
+    await workbook.xlsx.load(await excel.arrayBuffer());
+    const sheet = workbook.getWorksheet('Register');
+    assert.equal(sheet.getCell('A1').value, name+' · '+audience+' asset register');
+    assert.deepEqual(sheet.getRow(3).values.slice(1), Object.keys(row));
+    assert.equal(sheet.getCell('A4').value, item.title);
+  }
+});

@@ -6437,6 +6437,10 @@ export default function AssetRegisterClient({
   const directoryReportCompletion = useRef<((source: ExternalShareFileSource | null) => void) | null>(null);
 
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [exportAudience, setExportAudience] = useState<Audience>('Owner');
+  const [exportDate, setExportDate] = useState('');
+  const [exportError, setExportError] = useState('');
+  const [recipientPdfAssets, setRecipientPdfAssets] = useState<RegisterAsset[]>([]);
   const [exportFormat, setExportFormat] = useState<ExportFormat>('pdf');
   const [exportEntityName, setExportEntityName] = useState('');
   const [exportStep, setExportStep] = useState<ExportStep>('format');
@@ -8910,14 +8914,15 @@ export default function AssetRegisterClient({
     return () => window.cancelAnimationFrame(animationFrame);
   }, [isSummaryModalOpen]);
 
+  const pdfPickerAssets = exportAudience === 'Owner' ? assets : recipientPdfAssets;
   const normalizedPdfAssetSearch = useMemo(() => normalizeRegisterSearchText(pdfAssetSearchTerm), [pdfAssetSearchTerm]);
   const compactPdfAssetSearch = useMemo(() => normalizeCompactSearchText(pdfAssetSearchTerm), [pdfAssetSearchTerm]);
   const visiblePdfAssets = useMemo(() => {
     if (!normalizedPdfAssetSearch) {
-      return assets;
+      return pdfPickerAssets;
     }
 
-    return assets.filter((asset) => {
+    return pdfPickerAssets.filter((asset) => {
       const searchableText = [
         buildSearchableText(asset),
         buildAssetMeta(asset),
@@ -8934,11 +8939,11 @@ export default function AssetRegisterClient({
         (compactPdfAssetSearch ? compactSearchableText.includes(compactPdfAssetSearch) : false)
       );
     });
-  }, [assets, compactPdfAssetSearch, normalizedPdfAssetSearch]);
+  }, [pdfPickerAssets, compactPdfAssetSearch, normalizedPdfAssetSearch]);
   const selectedPdfAssetIdSet = useMemo(() => new Set(selectedPdfAssetIds), [selectedPdfAssetIds]);
   const selectedPdfAssets = useMemo(
-    () => assets.filter((asset) => selectedPdfAssetIdSet.has(asset.id)),
-    [assets, selectedPdfAssetIdSet],
+    () => pdfPickerAssets.filter((asset) => selectedPdfAssetIdSet.has(asset.id)),
+    [pdfPickerAssets, selectedPdfAssetIdSet],
   );
   const selectedPdfAssetCount = selectedPdfAssets.length;
   const allVisiblePdfAssetsSelected = visiblePdfAssets.length > 0 && visiblePdfAssets.every((asset) => selectedPdfAssetIdSet.has(asset.id));
@@ -14813,13 +14818,17 @@ export default function AssetRegisterClient({
     setAssetSort('all');
   }
 
-  function openExportModal() {
+  function openExportModal(audience: Audience = 'Owner') {
     if (desktopAccess && !desktopAccess.data.permissions.exportAssets) return;
     if (!assets.length) {
       return;
     }
 
     setExportFormat('pdf');
+    setExportAudience(audience);
+    setExportDate(new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Johannesburg' }));
+    setExportError('');
+    setRecipientPdfAssets([]);
     setExportEntityName(activeRegister?.businessName || (isCombinedRegisterView ? 'Combined Asset Registers' : 'Asset Register'));
     setExportStep('format');
     setPdfReportKind('full');
@@ -14842,6 +14851,7 @@ export default function AssetRegisterClient({
   }
 
   function selectExportFormat(nextFormat: ExportFormat) {
+    setExportError('');
     setExportFormat(nextFormat);
     setExportStep('format');
     setPdfReportSelection('');
@@ -14858,6 +14868,7 @@ export default function AssetRegisterClient({
 
   function closePdfReportChooser() {
     if (isExporting) return;
+    setExportError('');
 
     setExportStep('format');
     setPdfReportSelection('');
@@ -14865,8 +14876,20 @@ export default function AssetRegisterClient({
     setPdfAssetSearchTerm('');
   }
 
-  function openPdfAssetChooser() {
+  async function openPdfAssetChooser() {
     if (isExporting) return;
+    if (exportAudience !== 'Owner') {
+      setExportError('');
+      setIsExporting(true);
+      try {
+        setRecipientPdfAssets(await getRecipientExportAssets());
+      } catch (error) {
+        setExportError(error instanceof Error ? error.message : 'Could not load the assets.');
+        return;
+      } finally {
+        setIsExporting(false);
+      }
+    }
 
     setExportStep('pdf-assets');
     setPdfReportSelection('');
@@ -14876,6 +14899,7 @@ export default function AssetRegisterClient({
 
   function backToPdfReportChooser() {
     if (isExporting) return;
+    setExportError('');
 
     setExportStep('pdf-report');
     setPdfReportSelection('');
@@ -14883,9 +14907,7 @@ export default function AssetRegisterClient({
   }
 
   function selectAllPdfAssets() {
-    const targetAssets = normalizedPdfAssetSearch ? visiblePdfAssets : assets;
-
-    setSelectedPdfAssetIds((current) => Array.from(new Set([...current, ...targetAssets.map((asset) => asset.id)])));
+    setSelectedPdfAssetIds((current) => Array.from(new Set([...current, ...visiblePdfAssets.map((asset) => asset.id)])));
   }
 
   function clearSelectedPdfAssets() {
@@ -15078,7 +15100,69 @@ export default function AssetRegisterClient({
     }
   }
 
+  async function getRecipientExportAssets(): Promise<RegisterAsset[]> {
+    if (exportAudience !== 'Accountant') return filteredAssets;
+    const registerIds = isCombinedRegisterView
+      ? assetRegisters.filter(register => register.id !== COMBINED_REGISTER_ID).map(register => register.id)
+      : [activeRegister?.id || activeRegisterId].filter(Boolean);
+    const response = await ownerFetch('/api/asset-register/audience-report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ audience: exportAudience, ids: [], date: exportDate, registerIds, disposals: true }),
+    });
+    if (!response.ok) throw new Error('Could not load disposals for this reporting date. Please try again.');
+    const { assets: disposals } = await response.json() as { assets: RegisterAsset[] };
+    const included = new Set(filterAccountingDisposals(disposals));
+    const activeIds = new Set(filteredAssets.map(asset => asset.id));
+    return [...filteredAssets, ...disposals.filter(asset => included.has(asset.id) && !activeIds.has(asset.id))];
+  }
+
+  async function downloadRecipientRegister(format: ExportFormat, reportKind: PdfReportKind = 'full', selection?: RegisterAsset[]) {
+    if (isExporting) return;
+    const preview = format === 'pdf' ? window.open('', '_blank') : null;
+    if (format === 'pdf' && !preview) {
+      setExportError('Allow pop-ups to open your PDF report.');
+      return;
+    }
+    if (preview) {
+      preview.opener = null;
+      preview.document.body.textContent = 'Preparing your report…';
+    }
+    setIsExporting(true);
+    setExportError('');
+    try {
+      const records = selection ?? filterAssetsByPdfReportKind(await getRecipientExportAssets(), reportKind);
+      if (!records.length) throw new Error('No assets match this selection.');
+      const reportName = exportEntityName.trim();
+      const response = await ownerFetch('/api/asset-register/audience-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: records.map(asset => asset.id), audience: exportAudience, date: exportDate, reportName, format }),
+      });
+      if (!response.ok) throw new Error('Could not download this report. Please try again.');
+      const blob = await response.blob();
+      const expectedType = format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      if (!blob.size || !blob.type.includes(expectedType)) throw new Error('The report file could not be prepared.');
+      const fileName = shareFileSlug([reportName, exportAudience, 'register'].filter(Boolean).join('-')) + '.' + format;
+      if (preview) {
+        const pdf = URL.createObjectURL(new File([blob], fileName, { type: expectedType }));
+        preview.location.replace(pdf);
+        window.setTimeout(() => URL.revokeObjectURL(pdf), 60_000);
+      } else {
+        downloadBlob(blob, fileName);
+      }
+      setIsExportModalOpen(false);
+      setNotice({ tone: 'success', message: exportAudience + (preview ? ' PDF opened.' : ' workbook downloaded.') });
+    } catch (error) {
+      preview?.close();
+      setExportError(error instanceof Error ? error.message : 'Could not download this report.');
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
   async function handleExportPdfReport(reportKind: PdfReportKind) {
+    if (exportAudience !== 'Owner') return downloadRecipientRegister('pdf', reportKind);
     if (!assets.length || isExporting) {
       return;
     }
@@ -15113,6 +15197,7 @@ export default function AssetRegisterClient({
   }
 
   async function handleExportSelectedPdfReport() {
+    if (exportAudience !== 'Owner') return downloadRecipientRegister('pdf', 'full', selectedPdfAssets);
     if (!assets.length || !selectedPdfAssetCount || isExporting) {
       return;
     }
@@ -15421,9 +15506,11 @@ export default function AssetRegisterClient({
     }
 
     if (exportFormat === 'pdf') {
+      setExportError('');
       openPdfReportChooser();
       return;
     }
+    if (exportAudience !== 'Owner') return downloadRecipientRegister('xlsx');
 
     setIsExporting(true);
 
@@ -15949,7 +16036,7 @@ export default function AssetRegisterClient({
               <button
                 type="button"
                 className={`${styles.secondaryButton} ${styles.headerDownloadButton}`}
-                onClick={desktopAccess ? openExportModal : () => setReportRequest({mode:'download'})}
+                onClick={() => desktopAccess ? openExportModal() : setReportRequest({mode:'download'})}
                 aria-haspopup="dialog"
                 aria-expanded={isExportModalOpen || reportRequest?.mode === 'download'}
                 data-tooltip="Download all or selected assets as Excel or PDF."
@@ -17894,8 +17981,15 @@ export default function AssetRegisterClient({
       {reportRequest && (reportRequest.audience ? <RegisterAudienceReport mode={reportRequest.mode}
         audience={reportRequest.audience} registerIds={isCombinedRegisterView?assetRegisters.filter(r=>r.id!==COMBINED_REGISTER_ID).map(r=>r.id):[activeRegister?.id || activeRegisterId].filter(Boolean)} filterDisposals={filterAccountingDisposals} ids={filteredAssets.map(asset=>asset.id)} onClose={()=>setReportRequest(null)}/> :
         <AudiencePicker mode={reportRequest.mode} onClose={()=>setReportRequest(null)} onSelect={audience=>{
-          if (audience === 'Owner') {setReportRequest(null);if (reportRequest.mode === 'summary') openSummaryModal(); else openExportModal();}
-          else setReportRequest({...reportRequest,audience});
+          if (reportRequest.mode === 'download') {
+            setReportRequest(null);
+            openExportModal(audience);
+          } else if (audience === 'Owner') {
+            setReportRequest(null);
+            openSummaryModal();
+          } else {
+            setReportRequest({...reportRequest, audience});
+          }
         }}/>)}
       {assetFlow.feedback}
       {isAddAssetDestinationModalOpen ? (
@@ -21124,6 +21218,13 @@ export default function AssetRegisterClient({
                       />
                     </label>
 
+                    {exportAudience === 'Accountant' && (
+                      <label className={accountStyles.modalField}>
+                        <span>Reporting date</span>
+                        <DateInput value={exportDate} onValueChange={setExportDate} disabled={isExporting} required />
+                      </label>
+                    )}
+
                     <div className={styles.exportChoices} data-download-grid="true">
                       <button
                         type="button"
@@ -21304,13 +21405,14 @@ export default function AssetRegisterClient({
                 )}
               </div>
             </div>
+            {exportError && <p role="alert">{exportError}</p>}
             {exportStep === 'format' ? (
               <div className={styles.registerUtilityFooter} data-download-footer="true">
                 <button type="button" className={accountStyles.ghostButton} onClick={closeExportModal} disabled={isExporting}>
                   Cancel
                 </button>
 
-                <button type="button" className={accountStyles.primaryButton} onClick={handleConfirmExport} disabled={isExporting} data-download-primary="true">
+                <button type="button" className={accountStyles.primaryButton} onClick={handleConfirmExport} disabled={isExporting || (exportAudience === 'Accountant' && !exportDate)} data-download-primary="true">
                   {exportFormat === 'pdf' ? <ChevronRightIcon className={styles.buttonIcon} /> : <DownloadIcon className={styles.buttonIcon} />}
                   <span>{exportFormat === 'pdf' ? 'Next' : isExporting ? 'Preparing report...' : isAttachingExternalReport ? 'Add Excel report' : 'Download XLSX'}</span>
                 </button>
