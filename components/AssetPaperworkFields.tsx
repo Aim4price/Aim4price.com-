@@ -1,4 +1,5 @@
 'use client';
+import { assetFinanceStatus, financeLabels, financeQuestionApplies } from '../lib/asset-finance-status';
 import { licenceLabels, licenceCanRenew, licenceShowsRegistration, parseLicenceStatus } from '../lib/licence-share-readiness';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import AssetUpdateSectionIcon from './asset-register/AssetUpdateSectionIcon';
@@ -41,11 +42,11 @@ export type AssetStatusDraft = {
   licenseNote: string;
 };
 const QUICK_FINANCE_STATUS_OPTIONS: Array<{ value: FinanceStatusChoice; label: string; description: string }> = [
-  { value: 'yes', label: 'Financed', description: 'This asset has active finance or forms part of financed group debt.' },
-  { value: 'paid', label: 'Paid off', description: 'Finance has been settled and is retained as history.' },
-  { value: 'no', label: 'Not financed', description: 'This asset is not currently financed.' },
-  { value: 'unknown', label: 'Unknown', description: 'You can confirm the finance status later.' },
-  { value: 'not_applicable', label: 'Not applicable', description: 'Finance status does not apply to this asset.' },
+  { value: 'yes', label: 'Financed', description: 'Active agreement or shared facility' },
+  { value: 'paid', label: 'Paid off', description: 'Agreement settled' },
+  { value: 'no', label: 'Not financed', description: 'No current borrowing' },
+  { value: 'unknown', label: 'Unknown', description: 'Confirm later' },
+  { value: 'not_applicable', label: 'Not applicable', description: 'Finance does not apply' },
 ];
 
 const QUICK_INSURANCE_STATUS_OPTIONS: Array<{ value: AssetStatusChoice; label: string; description: string }> = [
@@ -187,10 +188,14 @@ function PaperworkEditor({
 
   const pages: PaperworkPage[] = [];
   const definitions = [...paperworkFields[section].flat(), ...(section === 'accounting' ? bookFields : [])];
+  const financeStatus = financeLabels[assetFinanceStatus({specsJson:{financeStatus:draft.financeStatus}})];
+  const groupFinance = draft.financeType === 'bulk_group';
+  const financeApplies = (key:string) => financeQuestionApplies(key, financeStatus, groupFinance);
   function questionFields(...keys: string[]) {
     if (!ownerPaperwork) return [];
     return keys.flatMap(key => {
       const field = definitions.find(field => field.key === key);
+      if (section === 'finance' && !financeApplies(key)) return [];
       if (!field || !visibleQuestion(field, record.answers)) return [];
       return <RegisterPaperworkField key={key} field={field} value={record.answers[key] ?? ''}
         onChange={value => record.change(key, value)} />;
@@ -211,28 +216,28 @@ function PaperworkEditor({
       fields: <>
         <AssetChoiceCards confirmLabel="Save status" className={ui.field} label="Finance status" value={draft.financeStatus}
           options={QUICK_FINANCE_STATUS_OPTIONS} onChange={setAssetFinanceStatus} />
-        {date('financeBoughtWhen', 'Acquisition date')}
-        {field('financeBoughtForExVat', 'Acquisition amount excluding VAT', { kind: 'amount' })}
+        {financeApplies('acquired') && date('financeBoughtWhen', 'Acquisition date')}
+        {financeApplies('acquired') && field('financeBoughtForExVat', 'Acquisition amount excluding VAT', { kind: 'amount' })}
       </>,
     });
     showNotes = draft.financeStatus === 'yes' || draft.financeStatus === 'paid';
     if (showNotes) {
       pages.push({
-        title: 'Finance agreement',
+        title: draft.financeStatus === 'paid' ? 'Agreement history' : 'Finance agreement',
         fields: <>
-          <AssetChoiceCards confirmLabel="Save status" className={ui.field} label="Finance type" value={draft.financeType}
-            options={FINANCE_TYPE_OPTIONS} onChange={setAssetFinanceType} placeholder="Select finance type" />
+          {draft.financeStatus === 'yes' && <AssetChoiceCards confirmLabel="Save type" className={ui.field} label="Finance type" value={draft.financeType}
+            options={FINANCE_TYPE_OPTIONS} onChange={setAssetFinanceType} placeholder="Select finance type" />}
           {field('financierName', 'Financier', { placeholder: 'Bank or finance house' })}
-          {!ownerPaperwork && draft.financeStatus === 'yes' && field('financeCurrentOutstandingExVat', 'Outstanding balance excluding VAT', { kind: 'amount' })}
+          {!ownerPaperwork && financeApplies('financeCurrentOutstandingExVat') && field('financeCurrentOutstandingExVat', 'Outstanding balance excluding VAT', { kind: 'amount' })}
           {ownerPaperwork && field('financeReferenceNumber', 'Agreement / reference number')}
-          {bulkFinanceControl}
-          <label className={ui.advanced}>
+          {draft.financeStatus === 'yes' && bulkFinanceControl}
+          {!groupFinance && <label className={ui.advanced}>
             <input type="checkbox" checked={includeTerms} onChange={event => setIncludeTerms(event.target.checked)} />
-            Include advanced finance details
-          </label>
+            Include payment terms
+          </label>}
         </>,
       });
-      if (includeTerms) {
+      if (includeTerms && !groupFinance) {
         pages.push({
           title: 'Payment details',
           fields: <>
@@ -252,15 +257,15 @@ function PaperworkEditor({
       }
     }
     questions('Acquisition and security', 'acquired', 'pledged', 'facility');
-    if (ownerPaperwork) pages.push({
-      title: 'Balance and agreement dates',
+    if (ownerPaperwork && financeApplies('agreementEnd')) pages.push({
+      title: groupFinance ? 'Agreement end date' : 'Balance and agreement dates',
       fields: <>
-        {draft.financeStatus === 'yes' && field('financeCurrentOutstandingExVat', 'Outstanding balance excluding VAT', { kind: 'amount' })}
+        {financeApplies('financeCurrentOutstandingExVat') && field('financeCurrentOutstandingExVat', 'Outstanding balance excluding VAT', { kind: 'amount' })}
         {questionFields('balanceDate', 'agreementEnd')}
       </>,
     });
     questions('Settlement quote', 'quote', 'quoteExpiry');
-    questions('Settlement and release', 'settled', 'released');
+    questions(draft.financeStatus === 'no' || groupFinance ? 'Security release' : 'Settlement and release', 'settled', 'released');
   } else if (section === 'insurance') {
     showNotes = draft.insuranceStatus === 'yes';
     pages.push({
@@ -320,7 +325,7 @@ function PaperworkEditor({
     });
   }
 
-  if (section !== 'accounting' && (showNotes || (section !== 'license' && ownerPaperwork && documentControls?.[section]))) {
+  if (section !== 'accounting' && (showNotes || ((section === 'insurance' || (section === 'finance' && draft.financeStatus === 'no')) && ownerPaperwork && documentControls?.[section]))) {
     const noteKey = `${section}Note` as const;
     const label = PAPERWORK_LABELS[section];
     const licenceNote = section === 'license' && ownerPaperwork ? questionFields('licenseNote') : null;

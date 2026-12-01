@@ -1,3 +1,4 @@
+import {financeSummaryRows,type FacilityBalance} from './finance-summary';
 import { getAssetRegisterItemsByRefs } from './asset-register-db';
 import {attachUpcomingMaintenanceAlertsToAssets} from './asset-maintenance';
 import {attachOpenIssueNoteStatusToAssets} from './asset-issue-notes';
@@ -102,7 +103,8 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       if(asset?.replacementPriceExVat==null)delete rows[i]['Replacement value excl. VAT'];
     }
   }
-  const summary = audience === 'Licence renewal partner' ? licenceSummaryRows(rows,date) : audienceSummary(audience,rows,date);
+  const facilities:FacilityBalance[]=[];
+  const summary = audience === 'Licence renewal partner' ? licenceSummaryRows(rows,date) : audience === 'Financier' ? [] : audienceSummary(audience,rows,date);
   const includeGroupFigures=!scope || scope.includeGroupFigures===true;
   if((audience==='Insurer' || fullOwner) && includeGroupFigures) {
     const references=[...new Set(ids.flatMap(id=>{const a=paperwork.insurance.get(id);return a?.listing==='Under a group' && a.group?[a.group]:[];}))];
@@ -121,7 +123,8 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       if(!scoped.length || facility.outstandingBalance===null)continue;
       const row=financeRows[index.get(scoped[0].assetId)!];
       row['Facility · '+facility.agreementName]=facility.outstandingBalance;
-      summary.push({...(fullOwner ? {Section:'Finance'} : {}),Metric:'Facility · '+facility.agreementName+' · '+(facility.latestBalanceDate || 'Date not recorded'),Count:'R '+facility.outstandingBalance});
+      if (audience==='Financier') facilities.push({name:facility.agreementName,balance:Number(facility.outstandingBalance),date:facility.latestBalanceDate});
+      else summary.push({Section:'Finance',Metric:'Facility · '+facility.agreementName+' · '+(facility.latestBalanceDate || 'Date not recorded'),Count:'R '+facility.outstandingBalance});
     }
   }
   const selected=new Set(scope?.documentIds);
@@ -149,5 +152,5 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       audienceSummary(roleByTopic[topic.name],topic.rows,date).map(row=>({...row,Section:topic.name})));
     return {audience,date,rows,topics,summary:[...overview,...topicMetrics,...summary.filter(row=>row.Section!=='Values')]};
   }
-  return {audience,date,rows,summary};
+  return {audience,date,rows,summary:audience==='Financier' ? financeSummaryRows(rows,date,facilities) : summary};
 }

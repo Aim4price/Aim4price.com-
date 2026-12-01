@@ -1,3 +1,4 @@
+import {financeQuestionApplies} from './asset-finance-status';
 import { currentLicenceAnswers } from './register-paperwork';
 import { licenceApplies } from './licence-share-readiness';
 import type { PoolClient } from 'pg';
@@ -43,6 +44,9 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
     if (current.version !== version) throw Error('Another user updated these details. Reopen the section to review their changes.');
     if (section === 'license' && action === 'renew' && !['Licensed','Expired'].includes(current.answers.licenseStatus))
       throw Error('Renewals apply only to licensed or expired discs.');
+    if (section === 'finance' && action && Object.keys(answers).some(key =>
+        !financeQuestionApplies(key,current.answers.financeStatus,current.answers.sharedFacility==='Yes')))
+      throw Error('The finance status has changed. Reopen the asset to review its available actions.');
     if(actor!==owner && current.answers.sharedFacility==='Yes' && answers.financeCurrentOutstandingExVat!==undefined && answers.financeCurrentOutstandingExVat!==current.answers.financeCurrentOutstandingExVat)throw Error('Record a facility balance in the finance agreement.');
     const renewed=section==='license' && answers.licenseRenewalDate && current.answers.licenseRenewalDate &&
       answers.licenseRenewalDate>current.answers.licenseRenewalDate && current.answers.submitted==='Yes' && !Object.hasOwn(answers,'submitted');

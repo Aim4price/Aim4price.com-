@@ -15,14 +15,14 @@ const windows = ['Expired', 'Due in 0–30 days', 'Due in 31–60 days', 'Due in
 const missing = 'Not recorded';
 const dateFormat = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
 
-function calendarDay(value: unknown) {
+export function reportDay(value: unknown) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const time = Date.parse(value + 'T00:00:00Z');
   return Number.isFinite(time) && new Date(time).toISOString().slice(0,10) === value ? time : null;
 }
 
 export function licenceDisplayDate(value: unknown) {
-  const day = calendarDay(value);
+  const day = reportDay(value);
   return day === null ? missing : dateFormat.format(day);
 }
 
@@ -37,7 +37,7 @@ function renewalWindow(expired: boolean, days: number | null, submitted: boolean
 
 /** Project only the licence fields needed by both the summary dialog and its export. */
 export function licenceSummaryRows(rows: ReportRow[], date: string): ReportRow[] {
-  const today = calendarDay(date);
+  const today = reportDay(date);
   if (today === null) throw Error('Invalid licence reporting date.');
   const counts = new Map<string, number>();
   const assets: ReportRow[] = [];
@@ -45,7 +45,7 @@ export function licenceSummaryRows(rows: ReportRow[], date: string): ReportRow[]
   for (const row of rows) {
     const savedStatus = parseLicenceStatus(row.Status) ?? 'unknown';
     const renewable = licenceCanRenew(savedStatus);
-    const expiry = renewable ? calendarDay(row.Expiry) : null;
+    const expiry = renewable ? reportDay(row.Expiry) : null;
     const days = expiry === null ? null : (expiry - today) / 86_400_000;
     const expired = savedStatus === 'expired' || (days !== null && days < 0);
     const status = expired ? licenceLabels.expired : licenceLabels[savedStatus];

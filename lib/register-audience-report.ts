@@ -1,3 +1,4 @@
+import {assetFinanceStatus,financeLabels,financeQuestionApplies,isGroupFinance} from './asset-finance-status';
 import { assetLicenceStatus, licenceLabels } from './licence-share-readiness';
 import { licenceReportRow } from './licence-report';
 import {readContextAnswers} from './asset-context';
@@ -31,8 +32,11 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
   if (audience === 'Licence renewal partner') return licenceReportRow(asset,answers);
   const row:Row = {Asset:asset.title,'Serial / VIN':display(asset.serialNumber)};
   const section = specialistSection[audience];
+  const financeStatus = financeLabels[assetFinanceStatus(asset)];
+  const shared = isGroupFinance(spec(asset,'financeType'));
   if (section) for (const field of paperworkFields[section].flat()) {
     if (['groupLimit','financeCurrentOutstandingExVat','insuredValueExVat','licenseStatus','insuranceStatus','licenseRenewalDate','licenseRegistrationNumber','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','financierName','financeReferenceNumber','acquisitionCost','acquisitionDate'].includes(field.key)) continue;
+    if (section === 'finance' && !financeQuestionApplies(field.key,financeStatus,shared)) continue;
     if (visibleQuestion(field,answers)) row[field.label] = display(answers[field.key]);
   }
   if (audience === 'Accountant') return {...row,'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),
@@ -47,22 +51,34 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
     'Individual sum insured excl. VAT':answers.listing === 'Under a group' ? 'Group cover' : answers.listing === 'Individually' ? display(asset.insuredValueExVat) : missing,
     'Recorded scheduled amount excl. VAT':answers.listing === 'Under a group' ? 'Group cover' : display(asset.insuredValueExVat),'Replacement value excl. VAT':display(asset.replacementPriceExVat),
     Renewal:display(spec(asset,'insuranceRenewalDate')),'Insurance note':display(spec(asset,'insuranceNote'))};
-  const shared=spec(asset,'financeType')==='bulk_group';
   const balance=spec(asset,'financeCurrentOutstandingExVat');
   const comparable=!shared && balance!=null && balance!=='' && Number.isFinite(Number(balance)) && asset.value>0 &&
     typeof valuationDate==='string' && answers.balanceDate===valuationDate.slice(0,10);
-  if (audience === 'Financier') return {...row,Status:status(asset,'financeStatus',asset.isFinanced,'Financed','Not financed'),
-    'Asset valuation excl. VAT':display(asset.value),'Valuation date':valuationDate,
-    ...(comparable ? {'Indicative loan-to-value %':Math.round(Number(balance)/asset.value*1000)/10} : {}),
-    'Acquisition date':display(spec(asset,'financeBoughtWhen')),'Purchase amount excl. VAT':display(spec(asset,'financeBoughtForExVat')),
-    'Original amount excl. VAT':shared ? 'Shared facility' : display(spec(asset,'financeOriginalAmountExVat')),'Instalment excl. VAT':shared ? 'Shared facility' : display(spec(asset,'financeMonthlyPaymentExVat')),
-    'Interest rate %':display(spec(asset,'financeInterestRatePercent')),'Term in months':display(spec(asset,'financeTermMonths')),'Balloon excl. VAT':shared ? 'Shared facility' : display(spec(asset,'financeBalloonPaymentExVat')),
-    Financier:display(spec(asset,'financierName')),Agreement:display(spec(asset,'financeReferenceNumber')),
-    'Outstanding balance excl. VAT':spec(asset,'financeType') === 'bulk_group' ? 'Shared facility' : display(spec(asset,'financeCurrentOutstandingExVat')),
-    'Recorded settlement / expiry date':display(spec(asset,'financeSettlementDate'))};
+  if (audience === 'Financier') {
+    Object.assign(row,{Status:financeStatus,'Asset valuation excl. VAT':display(asset.value),'Valuation date':valuationDate});
+    if (financeQuestionApplies('acquired',financeStatus,shared)) Object.assign(row,{
+      'Acquisition date':display(spec(asset,'financeBoughtWhen')),'Purchase amount excl. VAT':display(spec(asset,'financeBoughtForExVat')),
+    });
+    if (financeStatus !== 'Financed' && financeStatus !== 'Paid off') return row;
+    Object.assign(row,{
+      Financier:display(spec(asset,'financierName')),Agreement:display(spec(asset,'financeReferenceNumber')),
+      'Finance type':shared ? 'Shared facility' : display(spec(asset,'financeType')==='asset_specific' ? 'Asset-specific finance' : undefined),
+      'Recorded settlement / expiry date':display(spec(asset,'financeSettlementDate')),
+    });
+    if (!shared) Object.assign(row,{
+      'Original amount excl. VAT':display(spec(asset,'financeOriginalAmountExVat')),'Instalment excl. VAT':display(spec(asset,'financeMonthlyPaymentExVat')),
+      'Interest rate %':display(spec(asset,'financeInterestRatePercent')),'Term in months':display(spec(asset,'financeTermMonths')),
+      'Balloon excl. VAT':display(spec(asset,'financeBalloonPaymentExVat')),
+    });
+    if (financeStatus === 'Financed') {
+      row['Outstanding balance excl. VAT']=shared ? 'Shared facility' : display(balance);
+      if (comparable) row['Indicative loan-to-value %']=Math.round(Number(balance)/asset.value*1000)/10;
+    }
+    return row;
+  }
   if(audience==='Owner')Object.assign(row,{
     'Insurance status':status(asset,'insuranceStatus',asset.isInsured,'Insured','Not insured'),
-    'Finance status':status(asset,'financeStatus',asset.isFinanced,'Financed','Not financed'),
+    'Finance status':financeStatus,
     'Licence status':licenceLabels[assetLicenceStatus(asset)],
     'Valuation method':asset.selectedMethod,'Asset type':asset.kind,
     Mapped:Number.isFinite(asset.lastKnownLat)&&Number.isFinite(asset.lastKnownLng)?'Yes':'No',

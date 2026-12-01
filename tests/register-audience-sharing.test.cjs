@@ -430,3 +430,83 @@ test('licence summary PDF uses the preview tables and only the selected licence 
     assert.ok(html.includes(label),label);
   assert.doesNotMatch(html,/private\.pdf|700000|Current value excl\. VAT|Tractor <A>/);
 });
+
+test('finance status controls the partner action fields and the reported balances',()=>{
+  const {assetFinanceStatus,financeQuestionApplies}=load('lib/asset-finance-status.ts');
+  assert.equal(assetFinanceStatus({specsJson:{finance_status:'settled_in_full'}}),'paid');
+  for (const [status,agreement,balance,settle] of [
+    ['Financed',true,true,true],['Paid off',true,false,true],['Not financed',false,false,false],
+    ['Unknown',false,false,false],['Not applicable',false,false,false],
+  ]) {
+    assert.equal(financeQuestionApplies('financierName',status,false),agreement);
+    assert.equal(financeQuestionApplies('quote',status,false),balance);
+    assert.equal(financeQuestionApplies('settled',status,false),settle);
+    assert.equal(financeQuestionApplies('financeCurrentOutstandingExVat',status,true),false);
+  }
+  const details={quote:'456789',quoteExpiry:'2026-12-07',settled:'2026-11-12',released:'2026-11-15'};
+  const projection=(financeStatus,financeType)=>audienceRow({...item,specsJson:{...item.specsJson,finance_status:financeStatus,financeType,financeReferenceNumber:'AC-123'}},'Financier',details);
+  const paid=projection('paid_off','asset_specific');
+  assert.equal(paid.Status,'Paid off');
+  assert.equal(paid['Confirmed settlement date'],'2026-11-12');
+  assert.equal(paid.Agreement,'AC-123');
+  for(const row of [paid,projection('no','asset_specific'),projection('yes','group_finance')]){
+    assert.ok(!JSON.stringify(row).includes('987654'));
+    assert.ok(!JSON.stringify(row).includes('456789'));
+  }
+  assert.equal(projection('no','asset_specific')['Security release date'],'2026-11-15');
+  assert.equal(projection('unknown','asset_specific')['Security release date'],undefined);
+});
+
+test('finance summary and its exports distinguish recorded, missing and facility balances',async()=>{
+  const {financeSummaryRows}=load('lib/finance-summary.ts');
+  const date='2026-12-01';
+  const rows=[
+    {Asset:'A',Status:'Financed','Outstanding balance excl. VAT':0,'Settlement quote expiry':'2026-11-30'},
+    {Asset:'B',Status:'Financed','Outstanding balance excl. VAT':'12500.50','Balance as at':'2026-11-30','Agreement end date':'2027-03-01'},
+    {Asset:'C',Status:'Financed','Finance type':'Shared facility','Outstanding balance excl. VAT':'Shared facility'},
+    {Asset:'D',Status:'Financed','Outstanding balance excl. VAT':'Not recorded'},
+    {Asset:'E',Status:'Paid off','Outstanding balance excl. VAT':999999},
+  ];
+  const summary=financeSummaryRows(rows,date,[{name:'Fleet',balance:750000,date:'2026-11-30'}]);
+  assert.equal(summary.find(r=>r.Metric==='Assets with a recorded individual balance').Result,2);
+  assert.match(summary.find(r=>r.Metric==='Recorded individual balances excl. VAT').Result.replace(/\s/g,''),/12[,.]?500[.,]50/);
+  assert.equal(summary.filter(r=>String(r.Metric).startsWith('Facility · Fleet')).length,1);
+  assert.deepEqual(summary.filter(r=>r.Asset==='D' && r.Section==='Follow-ups').map(r=>r.Action),['Record outstanding balance']);
+  assert.ok(summary.some(r=>r.Asset==='A' && r.Action==='Settlement quote expired'));
+  assert.ok(summary.some(r=>r.Asset==='B' && r.Action==='Agreement end approaching'));
+  assert.ok(!summary.some(r=>r.Section==='Follow-ups' && ['C','E'].includes(r.Asset)));
+  let html;
+  const {audienceExport}=load('lib/register-audience-export.ts',{
+    './report-logo':{getFallbackReportLogoUrl:async()=>''},
+    './maintenance-report-style':{MAINTENANCE_REPORT_FONT_CSS:''},
+    './report-pdf':{renderReportHtmlToPdf:async text=>{html=text;return Buffer.from('pdf');}},
+  });
+  const report={audience:'Financier',date,rows,summary,businessName:'Farm & Co'};
+  await audienceExport(report,'pdf',true);
+  assert.match(html,/<h1>Finance summary<\/h1>/);
+  assert.match(html,/Farm &amp; Co/);
+  assert.ok(!html.includes('999999'));
+  const wb=new (require('exceljs').Workbook)();
+  await wb.xlsx.load(await (await audienceExport(report,'xlsx',true)).arrayBuffer());
+  assert.deepEqual(wb.worksheets.map(s=>s.name),['Overview','Follow-ups','Asset list']);
+});
+
+test('a new confirmed settlement clears the active balance, while release only clears the pledge',async()=>{
+  const patches=[];
+  const {applyLivePaperwork}=load('lib/register-paperwork-live.ts',{
+    './asset-register-db':{updateAssetRegisterItemStatusDetails:async(owner,patch)=>patches.push(patch)},
+    './db':{},'./asset-lifecycle':{},
+  });
+  const prior={financeStatus:'Financed',financeCurrentOutstandingExVat:'100',pledged:'Yes'};
+  const run=async updates=>{
+    const next={...prior,...updates};
+    await applyLivePaperwork({},'owner',id,'finance',prior,next);
+    return next;
+  };
+  await run({quote:'400',quoteExpiry:'2026-12-09',agreementEnd:'2027-02-02'});
+  assert.equal((await run({released:'2026-11-30'})).pledged,'No');
+  assert.equal(patches.length,0);
+  assert.equal((await run({settled:'2026-11-30'})).financeStatus,'Paid off');
+  assert.equal(patches[0].isFinanced,false);
+  assert.equal(patches[0].specsJson.finance_current_outstanding_ex_vat,null);
+});

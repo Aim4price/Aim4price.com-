@@ -1,4 +1,5 @@
 'use client';
+import { assetFinanceStatus } from '../../lib/asset-finance-status';
 import RegisterGroupCard from '../../components/asset-register/RegisterGroupCard';
 import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
 import AssetUpdateSectionIcon from '../../components/asset-register/AssetUpdateSectionIcon';
@@ -3196,19 +3197,8 @@ function normalizeAssetStatusChoice(value: unknown, fallback: AssetStatusChoice 
   return fallback;
 }
 
-function normalizeFinanceStatusChoice(value: unknown, fallback: FinanceStatusChoice = 'unknown'): FinanceStatusChoice {
-  const normalized = String(value ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-  if (['paid', 'paid_off', 'settled', 'settled_in_full', 'fully_paid'].includes(normalized)) return 'paid';
-  return normalizeAssetStatusChoice(value, fallback === 'paid' ? 'unknown' : fallback);
-}
-
 function readFinanceStatusChoice(asset: RegisterAsset): FinanceStatusChoice {
-  const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
-
-  return normalizeFinanceStatusChoice(
-    specs.financeStatus ?? specs.finance_status ?? specs.financedStatus ?? specs.financed_status,
-    asset.isFinanced ? 'yes' : 'no',
-  );
+  return assetFinanceStatus(asset);
 }
 
 function readInsuranceStatusChoice(asset: RegisterAsset): AssetStatusChoice {
@@ -10546,9 +10536,8 @@ export default function AssetRegisterClient({
   }
 
   function setAssetFinanceStatus(nextStatus: FinanceStatusChoice) {
-    const keepFinanceHistory = nextStatus === 'yes' || nextStatus === 'paid';
     setAssetStatusDraftWithSync(current=>({...current,financeStatus:nextStatus}));
-    if (!keepFinanceHistory) {
+    if (nextStatus !== 'yes') {
       setBulkFinanceAssetIds(editingAsset ? [editingAsset.id] : []);
       setBulkFinanceAssetPickerOpen(false);
     }
@@ -10796,7 +10785,7 @@ export default function AssetRegisterClient({
   }
 
   async function saveLinkedBulkFinanceAssets(currentAsset: RegisterAsset, draft: AssetStatusDraft): Promise<RegisterAsset[]> {
-    if (draft.financeType !== 'bulk_group') return [];
+    if (draft.financeStatus !== 'yes' || draft.financeType !== 'bulk_group') return [];
     const linkedAssets = bulkFinanceAssetIds
       .filter((assetId) => assetId !== currentAsset.id)
       .map((assetId) => assets.find((asset) => asset.id === assetId))
@@ -10830,7 +10819,7 @@ export default function AssetRegisterClient({
   }
 
   async function saveAssetStatusSection(section: AssetStatusSection) {
-    if (section === 'finance' && assetStatusDraft.financeType === 'bulk_group' && editingAsset && bulkFinanceAssetIds.length < 2) {
+    if (section === 'finance' && assetStatusDraft.financeStatus === 'yes' && assetStatusDraft.financeType === 'bulk_group' && editingAsset && readFinanceType(editingAsset) !== 'bulk_group' && bulkFinanceAssetIds.length < 2) {
       setAssetStatusError('Choose at least one additional asset for bulk finance.');
       return;
     }
@@ -10916,7 +10905,7 @@ export default function AssetRegisterClient({
   }
 
   async function finishAssetStatusSection(section: AssetStatusSection) {
-    const savesBulkFinanceImmediately = section === 'finance' && assetStatusDraft.financeType === 'bulk_group';
+    const savesBulkFinanceImmediately = section === 'finance' && assetStatusDraft.financeStatus === 'yes' && assetStatusDraft.financeType === 'bulk_group';
     if (editingAsset && assetStatusQuickOrigin !== 'detail-card' && !savesBulkFinanceImmediately) {
       if (!validateAssetStatusDraft(section)) return;
       setAssetStatusEditView('hub');

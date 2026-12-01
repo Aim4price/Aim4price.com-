@@ -37,6 +37,7 @@ const cardDate = new Intl.DateTimeFormat('en-ZA', {
 
 export type AudienceCardDetails = {
   canRenew?: boolean;
+  actions?: string[];
   summary: string;
   value: string;
   valueLabel: string;
@@ -352,7 +353,7 @@ export default function SharedAssetCards({
       {asset &&
         createPortal(
           <LeadManageDialog suspended={manageSuspended} title={asset.title} description={managedDetails} onClose={() => { closeVisit(); setManaged(null); trigger.current?.focus(); }}>
-              {audienceCards && roleAccess && shareToken && asset.assetId && <RoleAssetActions token={shareToken} id={asset.assetId} title={asset.title} {...roleAccess} actions={audienceCards[managed!]?.canRenew === false ? roleAccess.actions.filter(action=>action!=='renew') : roleAccess.actions} guestReturnTo={guestReturnTo}/>}
+              {audienceCards && roleAccess && shareToken && asset.assetId && <RoleAssetActions token={shareToken} id={asset.assetId} title={asset.title} {...roleAccess} actions={audienceCards[managed!]?.canRenew === false ? roleAccess.actions.filter(action=>action!=='renew') : audienceCards[managed!]?.actions ?? roleAccess.actions} guestReturnTo={guestReturnTo}/>}
               {enquiry ? <ExternalLeadActions creditVisit={visit.current||undefined} key={asset.assetId||managed} {...enquiry} onDialogChange={setManageSuspended} assetSubtitle={managedDetails} assetTitle={asset.title} assetIndex={managed!} assetId={asset.assetId} serialNumber={asset.serialNumber||''} replacementPrice={asset.replacementPriceExVat}/> : actions ? (
                 <section aria-label="Enquiry actions">
                   <p className={styles.note}>
