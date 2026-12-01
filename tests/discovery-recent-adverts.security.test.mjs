@@ -323,16 +323,9 @@ test("recent adverts reuse the normal Discovery card and detail structure", () =
 });
 
 test("recent advert open and close controls match normal Discovery", () => {
-  for (const token of [
-    "assetStyles.primaryButton",
-    "workspaceStyles.actionButton",
-    "workspaceStyles.actionGreen",
-    "leadStyles.openLeadButton",
-    "styles.discoveryOpenButton",
-    "styles.discoveryCloseButton",
-  ]) {
-    assert.ok(recentCards.includes(token), `recent advert cards should reuse ${token}`);
-  }
+  assert.match(recentCards, /documentStyles\.disclosureAction/);
+  assert.match(recentCards, /m6 9 6 6 6-6/);
+  assert.doesNotMatch(recentCards, /actionGreen|openLeadButton/);
   assert.match(recentCards, /aria-expanded=\{isExpanded\}/);
   assert.match(recentCards, /aria-controls=\{`recent-advert-\$\{advert\.id\}`\}/);
   assert.match(recentCards, /\{isExpanded \? "Close" : "Open"\}/);

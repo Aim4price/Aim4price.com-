@@ -15,6 +15,7 @@ import {
   workspaceStyles,
 } from "../../components/WorkspacePrimitives";
 import LeadPhotoViewerModal from "../../components/LeadPhotoViewerModal";
+import documentStyles from "../documents/page.module.css";
 import assetStyles from "../asset-register/page.module.css";
 import leadStyles from "../leads/page.module.css";
 import native_mobileStyles from "../../components/manager/mobile.module.css";
@@ -1402,17 +1403,11 @@ export default function AssetDiscoveryClient({
   function renderOpenControl(asset: AssetDiscoveryAsset) {
     const isExpanded = expandedAssetId === asset.id;
     const isLoading = loadingDetailsAssetId === asset.id;
-    const compactClassName = `${styles.discoveryOpenButton} ${
-      isExpanded
-        ? styles.discoveryCloseButton
-        : `${mobileStyles.mobilePrimaryButton} ${mobileStyles.overviewOpenButton} ${styles.discoveryOverviewOpenButton}`
-    }`;
-    const desktopClassName = `${assetStyles.primaryButton} ${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${leadStyles.openLeadButton} ${styles.discoveryOpenButton} ${isExpanded ? styles.discoveryCloseButton : ""}`;
 
     return (
       <button
         type="button"
-        className={compactAppMode ? compactClassName : desktopClassName}
+        className={`${documentStyles.disclosureAction} ${isExpanded ? styles.discoveryCloseButton : ""}`}
         onClick={() => void toggleAssetDetails(asset)}
         data-tooltip={isExpanded ? "Close" : "Open"}
         aria-expanded={isExpanded}
@@ -1423,6 +1418,7 @@ export default function AssetDiscoveryClient({
             : `Open ${dealerAssetDisplayName(asset)} details`
         }
       >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         {isExpanded ? "Close" : isLoading ? "Opening..." : "Open"}
       </button>
     );
