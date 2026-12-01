@@ -24,7 +24,7 @@ export async function readPaperwork(owner: string, assetId: string, section: Pap
   const saved: Answers = rows[0]?.answers ?? {};
   const live = await livePaperwork(owner,assetId,section,'release' in db ? db as PoolClient : undefined);
   const answers = section === 'license' ? currentLicenceAnswers(saved,live) : {...saved,...live};
-  if(section==='insurance' && answers.group && answers.listing==='Under a group'){
+  if(section==='insurance' && answers.insuranceStatus==='Insured' && answers.group && answers.listing==='Under a group'){
     const group=await db.query('SELECT amount::text FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=$2',[owner,answers.group]);
     answers.groupLimit=group.rows[0]?.amount || '';
   }
@@ -48,6 +48,24 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
         !financeQuestionApplies(key,current.answers.financeStatus,current.answers.sharedFacility==='Yes',{...current.answers,...answers})))
       throw Error('The finance status has changed. Reopen the asset to review its available actions.');
     if(actor!==owner && current.answers.sharedFacility==='Yes' && answers.financeCurrentOutstandingExVat!==undefined && answers.financeCurrentOutstandingExVat!==current.answers.financeCurrentOutstandingExVat)throw Error('Record a facility balance in the finance agreement.');
+    const groupLimitPatch = answers.groupLimit;
+    const bookUpdate = section === 'accounting' && bookFields.some(field=>Object.hasOwn(answers,field.key));
+    if (section === 'insurance' || section === 'accounting') {
+      const next = {...current.answers,...answers};
+      const fields = [...paperworkFields[section].flat(),...(section === 'accounting' ? bookFields : [])];
+      for (const field of fields) {
+        if (visibleQuestion(field,next)) continue;
+        if (answers[field.key]) throw Error('This field does not apply to the selection: '+field.label+'.');
+        if (section === 'insurance' || ['proceeds','disposalDate','disposalReference'].includes(field.key)) next[field.key] = '';
+      }
+      if (section === 'insurance' && !current.version && Object.keys(current.answers).some(key =>
+        key !== 'coverProfile' && current.answers[key] && next[key] === '')) {
+        const {coverProfile, groupLimit, ...history} = current.answers;
+        await db.query('INSERT INTO asset_paperwork_revisions(owner_id,asset_id,section,answers,actor_id) VALUES($1,$2,$3,$4,$5)',
+          [owner,assetId,section,JSON.stringify(history),actor]);
+      }
+      answers = next;
+    }
     const renewed=section==='license' && answers.licenseRenewalDate && current.answers.licenseRenewalDate &&
       answers.licenseRenewalDate>current.answers.licenseRenewalDate && current.answers.submitted==='Yes' && !Object.hasOwn(answers,'submitted');
     if (section === 'license') {
@@ -67,20 +85,25 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
           [owner,assetId,section,JSON.stringify(current.answers),actor]);
       }
       answers = next;
-    } else {
+    } else if (section === 'finance') {
       answers={...current.answers,...answers};
     }
     if(renewed){answers.submitted='No';answers.submissionDate='';answers.renewalNote='';}
-    if (section==='insurance' && actor===owner && answers.listing==='Under a group' && answers.groupLimit && answers.groupLimit!==current.answers.groupLimit) {
+    if (section==='insurance' && actor===owner && answers.insuranceStatus==='Insured' && answers.listing==='Under a group' && groupLimitPatch && (groupLimitPatch!==current.answers.groupLimit || answers.group!==current.answers.group)) {
       if(!answers.group)throw Error('Enter the group reference before saving a group limit.');
       await db.query('INSERT INTO asset_insurance_group_limits(owner_id,reference,amount) VALUES($1,$2,$3) ON CONFLICT(owner_id,reference) DO UPDATE SET amount=EXCLUDED.amount',[owner,answers.group,answers.groupLimit]);
     }
+    if (section==='insurance' && actor===owner && groupLimitPatch==='' && answers.group && answers.group===current.answers.group &&
+        current.answers.groupLimit && answers.insuranceStatus==='Insured' && answers.listing==='Under a group') {
+      await db.query('DELETE FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=$2',[owner,answers.group]);
+    }
     delete answers.groupLimit;
+    delete answers.coverProfile;
     await applyLivePaperwork(db,owner,assetId,section,current.answers,answers);
-    if (section === 'accounting' && answers.bookDate && bookFields.some(({key}) => (answers[key] ?? '') !== (current.answers[key] ?? ''))) {
+    if (bookUpdate && answers.bookDate && bookFields.some(({key}) => (answers[key] ?? '') !== (current.answers[key] ?? ''))) {
       await db.query(`INSERT INTO asset_accounting_value_snapshots(owner_user_id,asset_register_item_id,accounting_book_value,
         book_value_date,accumulated_depreciation,recorded_by_user_id) VALUES ($1,$2,$3,$4,$5,$6)`,
-        [owner,assetId,answers.carrying,answers.bookDate,answers.accumulated || null,actor]);
+        [owner,assetId,answers.carrying,answers.bookDate,visibleQuestion(bookFields[2],answers) ? answers.accumulated || null : null,actor]);
     }
     const {rows} = await db.query('INSERT INTO asset_paperwork_revisions(owner_id,asset_id,section,answers,actor_id) VALUES($1,$2,$3,$4,$5) RETURNING id::text',[owner,assetId,section,JSON.stringify(answers),actor]);
     await db.query('COMMIT');

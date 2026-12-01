@@ -3,7 +3,35 @@ import {licenceSections,licenceColumns,licenceHighlights,licenceTables} from './
 import type {ReportRow} from './register-audience-report';
 import type {Audience} from './register-paperwork';
 
+type RecordAudience = 'Insurer' | 'Accountant';
+const recordColumns = {
+  Insurer: ['Asset','Status','Confirmed cover','Requested cover','Renewal'],
+  Accountant: ['Asset','Treatment','Book date','Carrying amount','Disposal date'],
+};
+export function recordSummaryRows(audience:RecordAudience,metrics:ReportRow[],assets:ReportRow[]):ReportRow[] {
+  const rows = metrics.map((row):ReportRow=>row.Action
+    ? {Section:'Follow-ups',Asset:row.Asset,Action:row.Action,Date:row.Date}
+    : {Section:'Overview',Metric:row.Metric,Result:row.Count});
+  const cell=(row:ReportRow,key:string)=>row[key] ?? '—';
+  for (const row of assets) {
+    rows.push(audience==='Insurer' ? {Section:'Asset list',Asset:row.Asset,Status:row.Status,
+      'Confirmed cover':cell(row,'Confirmed cover type'),'Requested cover':cell(row,'Requested cover'),Renewal:cell(row,'Renewal')} :
+      {Section:'Asset list',Asset:row.Asset,Treatment:row['Accounting treatment'],'Book date':cell(row,'Book figure date'),
+        'Carrying amount':cell(row,'Carrying amount'),'Disposal date':cell(row,'Disposal date')});
+  }
+  return rows;
+}
+
 export function partnerSummary(audience:Audience,rows:ReportRow[]) {
+  if (audience === 'Insurer' || audience === 'Accountant') {
+    const insurance = audience === 'Insurer';
+    const bySection = (name:string)=>rows.filter(row=>row.Section===name);
+    return {title:insurance ? 'Insurance summary' : 'Accounting summary',subtitle:insurance ? 'Cover and renewals' : 'Treatment and book value',
+      empty:'No follow-ups for this selection.',
+      highlights:[{label:'Assets',count:bySection('Asset list').length},{label:'Follow-ups',count:bySection('Follow-ups').length}],
+      sections:financeSections.map(name=>({name,columns:name==='Asset list' ? recordColumns[audience] : financeColumns[name],
+        groups:name==='Follow-ups' && !bySection(name).length ? [] : [{title:name==='Overview'?'Breakdown':name==='Follow-ups'?'Items to review':'Assets',rows:bySection(name)}]}))};
+  }
   if (audience === 'Financier') {
     const followups=rows.filter(r=>r.Section==='Follow-ups');
     return {

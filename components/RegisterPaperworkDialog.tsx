@@ -16,6 +16,13 @@ const titles = {
   license:'Licence type and renewal',
 };
 
+const sectionPages = {
+  accounting: [['acquisitionDate','acquisitionCost'],['supplier','vatBasis'],['treatment','assetClass'],['reference'],
+    ['inUse','depreciates'],['available','start'],['method','life'],['residual','fullyDepreciated'],['bookDate','carrying'],['accumulated'],
+    ['disposition'],['disposalDate','proceeds'],['disposalReference','note']],
+  insurance: [['insuranceStatus','listing'],['insuranceInsurerName','insurancePolicyNumber'],['insuranceRenewalDate','section'],
+    ['cover'],['group','assetGroupAmount'],['insuredValueExVat','vatBasis'],['basis','excess'],['liabilityLimit'],['requested'],['insuranceNote']],
+};
 const financePages = [
   ['financierName', 'financeReferenceNumber'], ['acquired'], ['agreementEnd'], ['pledged'], ['facility'],
   ['financeCurrentOutstandingExVat', 'balanceDate'], ['quote', 'quoteExpiry'], ['settled'], ['released'],
@@ -51,7 +58,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     if (!record || busy) return;
     setBusy(true);
     try {
-      const answers = validateAnswers(section,Object.fromEntries(Object.entries(record.answers).filter(([key])=>key!=='sharedFacility' && permitted.includes(key) && (section !== 'license' || visibleQuestion(fields.find(field=>field.key===key)!,record.answers)))));
+      const answers = validateAnswers(section,Object.fromEntries(Object.entries(record.answers).filter(([key])=>key!=='sharedFacility' && permitted.includes(key) && visibleQuestion(fields.find(field=>field.key===key)!,record.answers))));
       const response = await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...record,answers:Object.fromEntries(Object.entries(answers).filter(([key,value])=>value!==(initial.current[key] ?? '') || (key==='bookDate'||key==='carrying'||key==='accumulated') && bookFields.some(f=>answers[f.key]!==initial.current[f.key])))})});
       const result = await response.json();
       if (!response.ok) throw Error(result.error || 'Could not save paperwork.');
@@ -61,13 +68,16 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
   }
   const fields = [...paperworkFields[section].flat(),...(section === 'accounting' ? bookFields : [])];
   const applicable = record ? fields.filter(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)) : [];
-  const pages = section === 'finance' ? financePages.map(keys=>keys.flatMap(key=>applicable.filter(field=>field.key===key))).filter(page=>page.length) : [applicable];
+  const topics = section === 'finance' ? financePages : section === 'license' ? null : sectionPages[section];
+  const pages = topics ? topics.map(keys=>keys.flatMap(key=>applicable.filter(field=>field.key===key))).filter(page=>page.length) : [applicable];
   const page = Math.max(0,Math.min(pageIndex,pages.length-1));
   const visibleFields = pages[page] ?? [];
   function next() {
     if (!record) return;
     try {
-      validateAnswers(section, Object.fromEntries(visibleFields.map(field=>[field.key,record.answers[field.key] ?? ''])));
+      const values=Object.fromEntries(visibleFields.map(field=>[field.key,record.answers[field.key] ?? '']));
+      if (values.accumulated) Object.assign(values,{bookDate:record.answers.bookDate,carrying:record.answers.carrying});
+      validateAnswers(section,values);
       setError('');
       setPageIndex(page+1);
     } catch (cause) {
@@ -75,15 +85,18 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     }
   }
   const canRenew = ['Licensed','Expired'].includes(record?.answers.licenseStatus ?? '');
-  return createPortal(<LeadActionDialog className={section === 'finance' ? ui.partnerFinance : undefined} title={titles[section]} assetTitle={asset.title} onClose={onClose} busy={busy}
+  const title = section === 'accounting' && share.action === 'dispose' ? 'Disposal details' :
+    section === 'accounting' && share.action === 'books' ? 'Book figures' : titles[section];
+  return createPortal(<LeadActionDialog className={section !== 'license' ? ui.partnerFinance : undefined} title={title} assetTitle={asset.title} onClose={onClose} busy={busy}
     footer={<>
       <button type="button" className={styles.secondaryButton} disabled={busy} onClick={page > 0 ? () => {setError(''); setPageIndex(page-1);} : onClose}>Back</button>
       {page + 1 < pages.length && <button type="button" className={styles.primaryButton} disabled={busy} onClick={next}>Next</button>}
-      {page + 1 >= pages.length && record && permitted.length > 0 && !(section==='license' && share.action==='renew' && !canRenew) && <button type="button" className={styles.primaryButton} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save details'}</button>}
+      {page + 1 >= pages.length && record && applicable.length > 0 && !(section==='license' && share.action==='renew' && !canRenew) && <button type="button" className={styles.primaryButton} disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save details'}</button>}
     </>}>
     {error && <p role="alert">{error}</p>}
     {!record ? error ? <button type="button" onClick={() => setAttempt(attempt+1)}>Retry</button> : <p role="status">Loading paperwork…</p> :
-      <div data-finance-slide={section === 'finance' || undefined} className={ui.editor}><fieldset className={ui.fields} disabled={busy}>
+      <div data-finance-slide={section !== 'license' || undefined} className={ui.editor}><fieldset className={ui.fields} disabled={busy}>
+        {section === 'accounting' && !applicable.length && <p>Book figures do not apply to this accounting treatment.</p>}
         {section === 'finance' && !permitted.length && <p>This action does not apply to the current finance status.</p>}
         {section === 'license' && share?.action === 'renew' && canRenew && <>
           <label className={ui.field}><span>Licence status</span><input readOnly value={record.answers.licenseStatus || 'Unknown'}/></label>
@@ -92,7 +105,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
         {section === 'license' && share.action === 'renew' && !fields.some(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)) &&
           <p>Renewal applies to licensed or expired discs.</p>}
         {visibleFields.map(field =>
-          <RegisterPaperworkField pagedChoices={section === 'finance'} key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
+          <RegisterPaperworkField coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
         )}
       </fieldset></div>}
   </LeadActionDialog>,document.body);

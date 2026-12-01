@@ -46,9 +46,10 @@ export default function AssetChoiceCards<T extends string>({ label, value, optio
   </div>;
 }
 
-export function AssetChoiceDialog<T extends string>({ title, subtitle = '', singleLine, value, options, busy = false, onClose, onBack, onSelect, renderOptionAction, confirmAction, error }: {
+export function AssetChoiceDialog<T extends string>({ title, subtitle = '', singleLine, value, selectedValues, options, busy = false, onClose, onBack, onSelect, renderOptionAction, confirmAction, error }: {
   title: string;
   subtitle?: string;
+  selectedValues?: readonly string[];
   singleLine?: boolean;
   value: T | '';
   options: ModalSelectOption<T>[];
@@ -72,10 +73,11 @@ export function AssetChoiceDialog<T extends string>({ title, subtitle = '', sing
       <div ref={ref} className={`${cards.cards} ${styles.grid}`} role="group" aria-label={title}>
         {options.slice(start, start + pageSize).map((option, index) => {
           const action = renderOptionAction?.(option);
+          const selected = selectedValues ? selectedValues.includes(option.value) : value === option.value;
           const card = <button type="button" key={option.value} className={cards.card} title={option.label}
-          data-category={['storage', 'rental', 'insurance', 'service'][(start + index) % 4]} aria-pressed={value === option.value}
+          data-category={['storage', 'rental', 'insurance', 'service'][(start + index) % 4]} aria-pressed={selected}
           disabled={busy} onClick={event => onSelect(option.value, event.currentTarget)}>
-          <span className={cards.icon} aria-hidden="true"><AssetOptionIcon value={option.value} /></span>
+          <span className={cards.icon} aria-hidden="true">{selectedValues ? <span className={styles.check} data-checked={selected}>{selected ? '✓' : ''}</span> : <AssetOptionIcon value={option.value} />}</span>
           <span className={`${cards.copy} ${styles.copy} ${singleLine ? styles.singleLine : ''}`}><strong>{option.label}</strong>{option.description && <small>{option.description}</small>}</span>
           </button>;
           return action ? <div key={option.value} className={styles.actionCard}>{card}{action}</div> : card;
