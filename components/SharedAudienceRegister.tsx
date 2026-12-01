@@ -8,11 +8,11 @@ import SharedAssetCards from './asset-register/SharedAssetCards';
 import {createPortal} from './WebsitePortal';
 import styles from '../app/asset-register/page.module.css';
 
-export function SharedReportButtons({ids,audience,token,canDownload}:{ids:string[];audience:Audience;token:string;canDownload:boolean}) {
-  const [mode,setMode]=useState<'summary'|'download'|null>(null);
-  return <div className={styles.formActions}><button type="button" className={styles.secondaryButton} onClick={()=>setMode('summary')}>Summary</button>
-    {canDownload && <button type="button" className={styles.primaryButton} onClick={()=>setMode('download')}>Download</button>}
-    {mode && createPortal(<RegisterAudienceReport {...{ids,audience,token,mode,canDownload}} onClose={()=>setMode(null)}/>, document.body)}
+export function SharedReportDownload({ids,audience,token}:{ids:string[];audience:Audience;token:string}) {
+  const [open,setOpen]=useState(false);
+  return <div className={styles.formActions}>
+    <button type="button" className={styles.primaryButton} onClick={()=>setOpen(true)}>Download</button>
+    {open && createPortal(<RegisterAudienceReport {...{ids,audience,token}} mode="download" canDownload onClose={()=>setOpen(false)}/>, document.body)}
   </div>;
 }
 /** Construct the specialist view exclusively from the rows approved for this audience. */
@@ -49,5 +49,5 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
   return <SharedAssetCards share={{assets,createdAt:report.date}} audienceCards={audienceCards}
     shareToken={token} guestReturnTo={guestReturnTo} backHref={backHref}
     roleAccess={{audience,actions,showFiles,contact,canDownload}}
-    reportActions={<SharedReportButtons {...{ids,audience,token,canDownload}}/>}/>;
+    reportDownload={canDownload && <SharedReportDownload {...{ids,audience,token}}/>}/>;
 }

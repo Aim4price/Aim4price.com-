@@ -20,7 +20,7 @@ export type ExportAttachment = { url: string; name: string };
 type Props = { availabilityUrl?: string; title: string; photos: string[]; details?: string; asset?: Partial<ExternalAssetShareItem>; attachments?: ExportAttachment[] };
 
 /** Recipient entry point to the same outside-sharing panel used by the Asset Register. */
-export default function SharedAssetExport({ signInReturnTo,creditTarget,onDialogChange, ...props }: Props & { signInReturnTo?: string;creditTarget?:CreditTarget;onDialogChange?:(open:boolean)=>void }) {
+export default function SharedAssetExport({ disabled = false, signInReturnTo,creditTarget,onDialogChange, ...props }: Props & { disabled?: boolean; signInReturnTo?: string;creditTarget?:CreditTarget;onDialogChange?:(open:boolean)=>void }) {
   const [open, setOpen] = useState(false);
   const titleId = useId();
   const pending=useRef<{target:CreditTarget;id:string}|null>(null);
@@ -50,7 +50,7 @@ export default function SharedAssetExport({ signInReturnTo,creditTarget,onDialog
   }
   return <>
     {error&&<CreditNotice message={error} onClose={()=>setError('')}/>}
-    <button type="button" className={`${styles.optionsButton} ${styles.cardOptionsButton} ${styles.controlTooltip} ${triggerStyles.trigger}`} data-tooltip="Share asset" onClick={() => void begin()}>
+    <button type="button" className={`${styles.optionsButton} ${styles.cardOptionsButton} ${styles.controlTooltip} ${triggerStyles.trigger}`} disabled={disabled} title={disabled ? 'Sharing files is disabled for this link' : undefined} data-tooltip={disabled ? 'Sharing files is disabled for this link' : 'Share asset'} onClick={() => void begin()}>
       <svg className={styles.buttonIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.6 6.8-4.2m-6.8 7 6.8 4.2"/></svg>
       <span>Share</span>
     </button>

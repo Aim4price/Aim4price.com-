@@ -2,7 +2,7 @@
 import { formatAssetCardPrice } from '../../lib/pricing-vat';
 import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
 import registerActions from '../../components/asset-register/RegisterActionButton.module.css';
-import { registerAssetFacts, assetDetailLine, savedPropertySize, savedDetail } from '../../lib/asset-display-details';
+import { assetValueMethodLabel, registerAssetFacts, assetDetailLine, savedPropertySize, savedDetail } from '../../lib/asset-display-details';
 import { PageHelpHeading } from '../../components/PageHelp';
 
 import { receivedUmbrella, sharedAssetRows } from './shared-asset-rows';
@@ -1274,15 +1274,6 @@ function leadDisplayFacts(lead: AssetLead) {
   return snapshotDisplayFacts(lead.assetSnapshot, assetUsageValue(lead));
 }
 
-function methodLabel(value: unknown): string {
-  const normalized = asText(value).toLowerCase();
-  if (normalized === 'aim4price') return 'Aim4price';
-  if (normalized === 'market') return 'Aim4price';
-  if (normalized === 'manual') return 'Manual';
-  if (normalized === 'department') return 'Department';
-  return 'Saved';
-}
-
 function ownerDisplayName(lead: AssetLead): string {
   return lead.ownerContactName || lead.ownerBusinessName || lead.ownerName || 'Aim4price owner';
 }
@@ -1598,7 +1589,7 @@ function downloadFullRegisterLead(lead: AssetLead, reportKind: PdfReportKind = '
     return {
       asset: snapshotTitle(asset),
       type: family,
-      method: methodLabel(asset.selectedMethod),
+      method: assetValueMethodLabel(asset.selectedMethod),
       detail: [year !== '—' ? `Year: ${year}` : '', usage !== '—' ? `Usage: ${usage}` : '', condition !== '—' ? `Condition: ${condition}` : '', serial !== '—' ? `Serial: ${serial}` : ''].filter(Boolean).join(' • '),
       value: formatCurrency(value),
       replacementPrice: replacementPrice === null ? '—' : formatCurrency(replacementPrice),
@@ -3651,7 +3642,7 @@ export default function LeadsClient({
                   </dl>
                 ) : <p>{leadAssetMeta(lead)}</p>}
                 <div className={assetStyles.assetMetaRow}>
-                  <span className={assetStyles.assetValueMethodLabel}>{isFullRegisterLead(lead) ? 'Register' : `${methodLabel(lead.assetSnapshot.selectedMethod)} value`}</span>
+                  <span className={assetStyles.assetValueMethodLabel}>{isFullRegisterLead(lead) ? 'Register' : `${assetValueMethodLabel(lead.assetSnapshot.selectedMethod)} value`}</span>
                   <span className={assetStyles.assetSavedDateLabel}>Updated {formatDate(asText(lead.assetSnapshot.updatedAtIso) || lead.updatedAtIso)}</span>
                 </div>
             </>}

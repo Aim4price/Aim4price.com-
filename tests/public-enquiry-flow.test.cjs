@@ -8,7 +8,7 @@ function load(file, mocks = {}) {
   const roleComponents={
     '../RoleAssetActions':()=>null,'../ShareDocumentPicker':()=>null,
     '../asset-register/ShareRecipientDialog':'recipient-picker',
-    '../../../components/SharedAudienceRegister':{__esModule:true,default:()=>null,SharedReportButtons:()=>null},
+    '../../../components/SharedAudienceRegister':{__esModule:true,default:()=>null,SharedReportDownload:()=>null},
     '../../../lib/register-audience-data':{},
   };
   if(file.endsWith('BusinessListingInvite.tsx'))roleComponents['../../lib/register-paperwork']=load('lib/register-paperwork.ts');

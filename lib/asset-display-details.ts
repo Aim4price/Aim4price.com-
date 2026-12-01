@@ -1,6 +1,16 @@
 import { assetFieldRules, registerConditionLabel } from './asset-field-rules';
 import { formatResolvedAssetUsage, resolveAssetUsage } from './asset-usage';
 
+export function assetValueMethodLabel(value: unknown): string {
+  switch (String(value ?? '').trim().toLowerCase()) {
+    case 'aim4price':
+    case 'market': return 'Aim4price';
+    case 'manual': return 'Manual';
+    case 'department': return 'Department';
+    default: return 'Saved';
+  }
+}
+
 type FieldRules = ReturnType<typeof assetFieldRules>;
 type RegisterDetails = {
   kind: string;

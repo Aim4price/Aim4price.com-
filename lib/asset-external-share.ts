@@ -3,6 +3,8 @@ import type { SharedMarketAssessment } from './shared-market-assessment';
 
 export type ExternalAssetShareItem = {
   assetId?: string;
+  selectedMethod?: string;
+  updatedAtIso?: string;
   fieldRules?: ReturnType<typeof import('./asset-field-rules').assetFieldRules>;
   marketAssessment?: SharedMarketAssessment;
   financeStatus?: string;
