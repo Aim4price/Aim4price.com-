@@ -188,6 +188,22 @@ async function check(browser, url) {
     assert.equal(await page.$eval(details('member'),e=>e.getAttribute('data-tooltip')),'Open Asset');
     await click('#asset-card-member h2');
     assert.equal(await isOpen('member'),true,'card click opens member details');
+    const ownerStatusIcons = await page.$$eval('#asset-card-member [data-asset-return-action^="status-"]', rows =>
+      rows.map(row => {
+        const label = row.firstElementChild;
+        const icon = label.querySelector('svg[aria-hidden="true"]');
+        const text = document.createRange();
+        text.selectNodeContents(label.lastChild);
+        const bounds = text.getBoundingClientRect();
+        return {
+          icon: icon?.dataset.detailIcon,
+          fits: icon?.getBoundingClientRect().width > 0 && icon.getBoundingClientRect().right <= bounds.left + 1 &&
+            bounds.right <= row.lastElementChild.getBoundingClientRect().left + 1,
+        };
+      }));
+    assert.deepEqual(ownerStatusIcons, ['finance','insurance','license','location'].map(icon => ({icon, fits: true})),
+      'Owner status icons, labels and indicators must fit without overlap at '+width);
+
     assert.equal(await page.$eval(details('member'),e=>e.getAttribute('data-tooltip')),'Close Asset');
     await page.screenshot({path:path.join(output,`umbrella-red-expanded-${width}.png`)});
     await outside();
