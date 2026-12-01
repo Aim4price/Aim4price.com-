@@ -64,7 +64,7 @@ import cardLayout from '../../components/asset-register/AssetCardDetails.module.
 import AssetDocumentsRow,{AddDocumentButton} from '../../components/asset-register/AssetDocumentsRow';
 import AssetAccessSettingsDialog from '../../components/asset-register/AssetAccessSettingsDialog';
 import LicenceShareReview from '../../components/asset-register/LicenceShareReview';
-import { licenceReportFacts } from '../../lib/licence-report';
+import { loadOwnerLicenceFacts } from '../../lib/licence-report';
 import { licenceStatusCounts, assetLicenceStatus, licenceApplies, licenceCanRenew, licenceLabels, licenceShareMissingDetails, licenceShowsRegistration, type LicenceStatus } from '../../lib/licence-share-readiness';
 import ShareModalCloseButton from '../../components/asset-register/ShareModalCloseButton';
 import DateInput from '../../components/DateInput';
@@ -15059,16 +15059,12 @@ export default function AssetRegisterClient({
     const eligibleSellingAssets = orderedReportAssets.filter(asset=>assetFieldRules(asset.kind, asset.specsJson).market && assetCountsTowardRegisterTotal(asset,reportAssetGroupMemberships));
     const sellingAssessments = eligibleSellingAssets.map(asset=>reportSellingAssessment(asset,savedSaleability[asset.id])).filter(item=>item && !item.needsReview);
     const sellingTotal = sellingAssessments.reduce((sum,item)=>sum+(item?.priceExVat ?? 0),0);
-    const licenceDetails = new Map<string, [string,string|number][]>();
-    if (!externalShareReportScope) {
-      const response = await ownerFetch('/api/asset-register/audience-report', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({ids:orderedReportAssets.map(asset=>asset.id),audience:'Licence renewal partner',
-          date:new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'})}),
-      });
-      if (!response.ok) { reportWindow?.close(); throw Error('Could not load licence paperwork for the report. Please retry.'); }
-      const report = await response.json() as {rows:Record<string,string|number>[]};
-      orderedReportAssets.forEach((asset,index)=>licenceDetails.set(asset.id,licenceReportFacts(report.rows[index])));
+    let licenceDetails;
+    try {
+      licenceDetails = await loadOwnerLicenceFacts(externalShareReportScope ? [] : orderedReportAssets.map(asset=>asset.id), ownerFetch);
+    } catch (error) {
+      reportWindow?.close();
+      throw error;
     }
     const reportPayload: AssetRegisterSummaryPayload = {
       logoUrl: reportLogoUrl,

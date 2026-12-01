@@ -89,6 +89,9 @@ test('paperwork and condition mistakes are identified on their own columns', () 
   assert.ok(rowErrors({...blankAsset(), title:'Truck', registration:'CA123'}, '').license);
   assert.ok(rowErrors({...blankAsset(), title:'Truck', insuredValue:'11500'}, 'excluded').insurance);
   assert.deepEqual(rowErrors({...blankAsset(), title:'Truck', finance:'Paid off', financeNote:'Settled in full'}, ''), {});
+  for (const license of ['Licensed','Expired','Unlicensed','Deregistration pending','Deregistered']) {
+    assert.deepEqual(rowErrors({...blankAsset(),title:'Truck',category:'Vehicle',registration:'CA123',license},''),{});
+  }
   assert.ok(rowErrors({...blankAsset(), title:'Depot', category:'Property', registration:'CA123'}, '').license);
   assert.ok(rowErrors({...blankAsset(), title:'Stock', category:'Stock', replacement:'1500'},'excluded').replacement);
   assert.ok(rowErrors({...blankAsset(), title:'Trailer', replacement:'1500'},'').replacement);

@@ -1,4 +1,6 @@
 "use client";
+import { assetLicenceStatus, licenceLabels, licenceShowsRegistration } from '../../lib/licence-share-readiness';
+import { loadOwnerLicenceFacts } from '../../lib/licence-report';
 import { registerAssetDetailLine } from '../../lib/asset-display-details';
 import { PageHelpHeading } from '../../components/PageHelp';
 import ValueInclusionControl from '../../components/asset-register/ValueInclusionControl';
@@ -703,24 +705,6 @@ function readInsuranceStatusChoice(asset: RegisterAsset): AssetStatusChoice {
   );
 }
 
-function readLicenseStatusChoice(asset: RegisterAsset): AssetStatusChoice {
-  if (asset.kind === "property") return "not_applicable";
-
-  const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
-
-  return normalizeAssetStatusChoice(
-    specs.licenseStatus ??
-      specs.license_status ??
-      specs.licensedStatus ??
-      specs.licensed_status ??
-      specs.licenceStatus ??
-      specs.licence_status ??
-      specs.licencedStatus ??
-      specs.licenced_status,
-    asset.isLicensed ? "yes" : "no",
-  );
-}
-
 function readLicenseRegistrationNumber(asset: RegisterAsset): string {
   const direct = cleanText(asset.licenseRegistrationNumber).toUpperCase();
   if (direct) return direct;
@@ -999,7 +983,7 @@ function buildReportOwnerRows(scope: ExportScope, registers: AssetRegisterSummar
   ];
 }
 
-function buildExportReportRows(bundles: ExportRegisterBundle[], scope: ExportScope): AssetRegisterSummaryRow[] {
+function buildExportReportRows(bundles: ExportRegisterBundle[], scope: ExportScope, licenceDetails: Awaited<ReturnType<typeof loadOwnerLicenceFacts>>): AssetRegisterSummaryRow[] {
   return bundles.flatMap((bundle) =>
     bundle.items.map((asset) => {
       const replacementPrice = readAssetReplacementPriceExVat(asset);
@@ -1007,6 +991,7 @@ function buildExportReportRows(bundles: ExportRegisterBundle[], scope: ExportSco
       const sourcePrefix = scope === "single" ? "" : `Source: ${bundle.register.businessName} · `;
       const documentsCount = Array.isArray(asset.documents) ? asset.documents.length : 0;
       const photoUrl = toAbsoluteUrl(normalizePhotoUrls(asset.photos)[0] ?? null);
+      const status = assetLicenceStatus(asset);
       const licenseRegistrationNumber = readLicenseRegistrationNumber(asset);
 
       return {
@@ -1027,8 +1012,9 @@ function buildExportReportRows(bundles: ExportRegisterBundle[], scope: ExportSco
         insured: statusChoiceReportLabel(readInsuranceStatusChoice(asset)),
         insuredValue: insuredValue !== null ? money(insuredValue) : "—",
         financed: statusChoiceReportLabel(readFinanceStatusChoice(asset)),
-        licensed: asset.kind === "property" ? "N/A" : statusChoiceReportLabel(readLicenseStatusChoice(asset)),
-        licenseRegistrationNumber: asset.kind === "property" ? undefined : licenseRegistrationNumber || undefined,
+        licensed: licenceLabels[status],
+        licenceFacts: licenceDetails.get(asset.id),
+        licenseRegistrationNumber: licenceShowsRegistration(status) ? licenseRegistrationNumber || undefined : undefined,
         documents: documentsCount ? `${documentsCount} saved` : "None",
         updated: assetStatusDateLabel(asset),
         photoUrl,
@@ -2085,8 +2071,9 @@ export default function AssetRegistersClient({
     const reportAim4priceStats = calculateAssetStats(allAssets, (asset) => methodLabel(asset.selectedMethod) !== "Manual");
     const reportInsuredStats = calculateAssetStats(allAssets, (asset) => readInsuranceStatusChoice(asset) === "yes");
     const reportFinancedStats = calculateAssetStats(allAssets, (asset) => readFinanceStatusChoice(asset) === "yes");
-    const reportLicensedStats = calculateAssetStats(allAssets, (asset) => readLicenseStatusChoice(asset) === "yes");
-    const rows = buildExportReportRows(bundles, activeExportScope);
+    const reportLicensedStats = calculateAssetStats(allAssets, (asset) => assetLicenceStatus(asset) === "yes");
+    const licenceDetails = await loadOwnerLicenceFacts(allAssets.map(asset=>asset.id));
+    const rows = buildExportReportRows(bundles, activeExportScope, licenceDetails);
     const reportName = entityName || buildDefaultEntityName(activeExportScope, targetRegisters);
     const reportTitle = buildExportReportTitle(activeExportScope);
     const didOpen = openAssetRegisterSummaryPrint({

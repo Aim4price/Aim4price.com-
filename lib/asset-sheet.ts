@@ -260,6 +260,7 @@ export function rowErrors(row: AssetRow, basis: SheetBasis) {
   const finance = sheetStatus(row, 'finance');
   if (row.financeNote && finance !== 'yes' && finance !== 'paid') errors.finance = 'Choose Financed or Paid off to include finance notes.';
   if (row.insuranceNote && sheetStatus(row, 'insurance') !== 'yes') errors.insurance = 'Choose Insured to include insurance notes.';
+  if (row.registration && !row.license.trim()) errors.license = 'Choose a licence status for the registration number.';
   if (sheetAssetKind(row.category) === 'property' && (row.registration || (row.license && sheetStatus(row, 'license') !== 'not_applicable')))
     errors.license = 'Vehicle licensing does not apply to property. Clear the registration number and licence status.';
   for (const key of Object.keys(row) as Column[])

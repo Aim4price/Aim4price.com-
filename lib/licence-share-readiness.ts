@@ -28,9 +28,9 @@ export function parseLicenceStatus(value: unknown): LicenceStatus | undefined {
 export function assetLicenceStatus(asset: LicenceAsset): LicenceStatus {
   if (asset.kind && !licenceApplies(asset.kind)) return 'not_applicable';
   const specs = asset.specsJson ?? {};
-  const raw = specs.licenseStatus ?? specs.license_status ?? specs.licensedStatus ?? specs.licensed_status ??
-    specs.licenceStatus ?? specs.licence_status ?? specs.licencedStatus ?? specs.licenced_status;
-  return parseLicenceStatus(raw) ?? (asset.isLicensed === true ? 'yes' : 'unknown');
+  const status = [specs.licenseStatus,specs.license_status,specs.licensedStatus,specs.licensed_status,
+    specs.licenceStatus,specs.licence_status,specs.licencedStatus,specs.licenced_status].map(parseLicenceStatus).find(Boolean);
+  return status ?? (asset.isLicensed === true ? 'yes' : 'unknown');
 }
 
 export function licenceCanRenew(status: LicenceStatus) {

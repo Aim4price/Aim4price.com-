@@ -25,3 +25,19 @@ export function licenceReportFacts(row: Record<string,string|number>) {
     !['Asset','Serial / VIN','Make','Model','Year','Status','Registration','Documents'].includes(key) &&
     value !== 'Not recorded' && value !== '');
 }
+
+export async function loadOwnerLicenceFacts(assetIds: string[], request: typeof fetch = fetch) {
+  const ids = [...new Set(assetIds)];
+  const facts = new Map<string, ReturnType<typeof licenceReportFacts>>();
+  if (!ids.length) return facts;
+  const response = await request('/api/asset-register/audience-report', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ids, audience:'Licence renewal partner', date:new Date().toISOString().slice(0,10)}),
+  });
+  if (!response.ok) throw Error('Could not load licence paperwork for the report. Please retry.');
+  const report = await response.json() as {rows:Record<string,string|number>[]};
+  if (report.rows.length !== ids.length) throw Error('The asset selection changed. Reopen the report.');
+  ids.forEach((id,index)=>facts.set(id,licenceReportFacts(report.rows[index])));
+  return facts;
+}
