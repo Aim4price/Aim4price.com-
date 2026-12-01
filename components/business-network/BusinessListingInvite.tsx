@@ -44,6 +44,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
   const [includeGroupFigures,setIncludeGroupFigures]=useState(false);
   const [documentIds,setDocumentIds]=useState<string[]>([]);
   const [downloadReports,setDownloadReports] = useState(false);
+  const dealerShare = sendLink && audience === 'Dealer';
   const specialist = audience && audience !== 'Owner' && audience !== 'Dealer';
   const [step, setStep] = useState<'permissions'|'password'|'recipient'>('permissions');
   const [permissions, setPermissions] = useState<ExternalSharePermissions>(sendLink ? EMPTY_EXTERNAL_PERMISSIONS : assetLinkPermissions());
@@ -119,14 +120,17 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
   if(internalRecipient && link) return <AssetAccessSettingsDialog title="Assets shared" assetTitle={internalRecipient.name} onClose={close}
     footer={<button type="button" className={assetStyles.primaryButton} onClick={close}>Done</button>}>
     <p>The {audience} view is available in the recipient’s Shared Assets.</p></AssetAccessSettingsDialog>;
+  const assetTitle = reportUmbrellaName || (selection?.assetIds.length === 1
+    ? reportAssets.find(asset => asset.id === selection.assetIds[0])?.title || 'Selected asset'
+    : `${selection?.assetIds.length ?? 0} selected assets`);
   const Dialog = !link && step !== 'recipient' ? AssetAccessSettingsDialog : ShareDisclosureDialog;
   return <>
     {!sendLink && <button ref={trigger} type="button" className={styles.trigger} aria-haspopup="dialog" disabled={busy} onClick={() => void open()}>
       <span>{busy ? 'Preparing enquiry…' : 'Business not listed?'}</span><span aria-hidden="true">+</span>
     </button>}
     {error && !selection && <p role="alert">{error}</p>}
-    {selection && <Dialog linkSettings onViewOnly={step==='permissions'?viewOnly:undefined} assetTitle={reportUmbrellaName || (selection.assetIds.length===1 ? reportAssets.find(asset=>asset.id===selection.assetIds[0])?.title || 'Selected asset' : `${selection.assetIds.length} selected assets`)} guideLayout={!link && step === 'password'} className={styles.inviteDialog} title={link ? (sendLink ? "Send link" : "Invite a business") : step === 'permissions' ? "Asset link settings" : step === 'password' ? "Protect your asset link" : "Before you share"} titleId={titleId} descriptionId={step === 'permissions' || link ? descriptionId : undefined} closeLabel={sendLink ? "Back to share options" : "Close business invitation"} onClose={close} footer={!link && step === 'permissions' ? (<div data-access-actions className={`${assetStyles.formActions} ${assetStyles.exportActions} ${assetStyles.quoteTrackingSettingsActions}`}>
-            <button type="button" className={assetStyles.secondaryButton} onClick={viewOnly}>Continue view only</button>
+    {selection && <Dialog linkSettings onViewOnly={step==='permissions'?viewOnly:undefined} assetTitle={dealerShare && internalRecipient && step === 'permissions' ? `${internalRecipient.name} · ${assetTitle}` : assetTitle} guideLayout={!link && step === 'password'} className={styles.inviteDialog} title={link ? (sendLink ? "Send link" : "Invite a business") : step === 'permissions' ? "Asset link settings" : step === 'password' ? "Protect your asset link" : "Before you share"} titleId={titleId} descriptionId={step === 'permissions' || link ? descriptionId : undefined} closeLabel={sendLink ? "Back to share options" : "Close business invitation"} onClose={close} footer={!link && step === 'permissions' ? (<div data-access-actions className={`${assetStyles.formActions} ${assetStyles.exportActions} ${assetStyles.quoteTrackingSettingsActions}`}>
+            {!dealerShare && <button type="button" className={assetStyles.secondaryButton} onClick={viewOnly}>Continue view only</button>}
             <button type="button" className={assetStyles.primaryButton} onClick={()=>setStep(internalRecipient?'recipient':'password')}>Continue</button>
           </div>) : !link && step === 'password' ? (<div data-access-actions className={`${assetStyles.formActions} ${assetStyles.exportActions} ${assetStyles.quoteTrackingSettingsActions}`}>
             <button type="button" className={assetStyles.secondaryButton} onClick={()=>{setStep('permissions');setAccepted(false);}}>Back</button>
@@ -134,11 +138,12 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
           </div>) : undefined}>
         {!link && step === 'permissions' && <>
           {!specialist && <DealerMaintenancePermissionPicker
+            reportDownloads={dealerShare ? {enabled: downloadReports, onChange: setDownloadReports} : undefined}
             marketPrice={{enabled:permissions.marketPrice===true,onChange:enabled=>setPermissions(current=>({...current,marketPrice:enabled}))}}
             value={{canUpdateDetails:permissions.updateDetails===true,canAccessLocation:permissions.location===true,canViewHistory:permissions.history===true,canSuggestCurrentValue:permissions.suggestValue===true,canUpdateYear:permissions.yearModel===true,canUpdateUsage:permissions.usage===true,canUpdateCondition:permissions.condition===true,canAddMaintenance:permissions.addMaintenance===true,canViewParts:permissions.viewParts===true,canAddParts:permissions.addParts===true,canAddDocuments:permissions.addDocuments===true,canAddPhotos:permissions.addPhotos===true,canAddCosts:permissions.addCosts===true,canViewLoggedProblems:permissions.loggedProblems===true,canViewMaintenanceReports:permissions.maintenanceReports===true,canViewCostOfOwnership:permissions.costOfOwnership===true,canCreateMaintenanceSchedules:permissions.maintenanceSchedules===true,canUpdateSerial:permissions.serialNumber,canUpdateReplacementPrice:permissions.replacementPrice}}
             onChange={(value,marketPriceEnabled)=>{if(sendLink)setRoleActions(old=>value.canAddDocuments?[...new Set([...old,'upload'])]:old.filter(a=>a!=='upload'));setPermissions((sendLink ? normalizeExternalPermissions : assetLinkPermissions)({directUpdates:true,updateDetails:value.canUpdateDetails,location:value.canAccessLocation,history:value.canViewHistory,suggestValue:value.canSuggestCurrentValue,marketPrice:marketPriceEnabled ?? permissions.marketPrice,yearModel:value.canUpdateYear,usage:value.canUpdateUsage,condition:value.canUpdateCondition,addMaintenance:value.canAddMaintenance,viewParts:value.canViewParts,addParts:value.canAddParts,addDocuments:value.canAddDocuments,addPhotos:value.canAddPhotos,addCosts:value.canAddCosts,loggedProblems:value.canViewLoggedProblems,maintenanceReports:value.canViewMaintenanceReports,costOfOwnership:value.canViewCostOfOwnership,maintenanceSchedules:value.canCreateMaintenanceSchedules,serialNumber:value.canUpdateSerial,replacementPrice:value.canUpdateReplacementPrice}));setAccepted(false);}}
           />}
-          {sendLink && audience && <>
+          {sendLink && audience && !dealerShare && <>
              {['Financier','Insurer'].includes(audience) && <label><input type="checkbox" checked={includeGroupFigures} onChange={e=>setIncludeGroupFigures(e.target.checked)}/> {audience==='Financier'?'Include shared facility balances':'Include group insurance limits'}</label>}
             <ShareDocumentPicker ids={selection.assetIds} audience={audience} selected={documentIds} onChange={setDocumentIds}/>
             <strong>{internalRecipient ? internalRecipient.name+' · ' : ''}{audience}</strong>
@@ -146,7 +151,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
             <button type="button" className={assetStyles.secondaryButton} onClick={()=>{setRoleActions(Object.keys(specialistActions[audience] ?? {upload:'Upload documents'}));setDownloadReports(true);
               if(!specialist)setPermissions(normalizeExternalPermissions({...Object.fromEntries(EXTERNAL_SHARE_OPTIONS.filter(o=>!['reports','documents'].includes(o.key)).map(o=>[o.key,true])),directUpdates:true}));}}>Select all {audience} permissions</button>
           </>}
-          {sendLink && <label className={styles.hint}><input type="checkbox" checked={downloadReports} onChange={e=>setDownloadReports(e.target.checked)}/> Download reports</label>}
+          {sendLink && !dealerShare && <label className={styles.hint}><input type="checkbox" checked={downloadReports} onChange={e=>setDownloadReports(e.target.checked)}/> Download reports</label>}
         </>}
         {!link && step === 'password' && <ShareLinkPasswordStep
           choice={protectLink ? 'set' : 'none'}
@@ -160,6 +165,8 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
         />}
         {!link && step === 'recipient' && <form className={styles.form} onSubmit={e=>{e.preventDefault();void prepare();}}>
           <fieldset disabled={busy}>
+            {dealerShare && <ShareDocumentPicker ids={selection.assetIds} audience="Dealer" selected={documentIds}
+              onChange={ids => { setDocumentIds(ids); setAccepted(false); }} />}
             <ShareDisclaimer accepted={accepted} onChange={setAccepted} disabled={busy} publicLink disclosure={internalRecipient ? `The selected assets and permissions will be shared with ${internalRecipient.name} through their Aim4price account.` : `Anyone with this link can view the selected asset details and included photos${protectLink ? ' after entering the password' : ''}. Sign-in is required for additional actions. The link can be forwarded. Reports keep their separate access restrictions.`} />
             <div className={styles.footer}><button type="button" className={styles.copy} onClick={()=>{setStep(internalRecipient?'permissions':'password');setAccepted(false);}}>Back</button><button className={styles.primary} disabled={!accepted || busy}>{busy ? 'Preparing enquiry…' : internalRecipient ? 'Share assets' : sendLink ? 'Create asset link' : 'Create invitation link'}</button></div>
           </fieldset>

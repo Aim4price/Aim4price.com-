@@ -73,6 +73,7 @@ function copyPermissions(value: DealerMaintenancePermissions): DealerMaintenance
 }
 
 type PermissionPickerProps = {
+  reportDownloads?: { enabled: boolean; onChange: (enabled: boolean) => void };
   marketPrice?: { enabled: boolean; onChange: (enabled: boolean) => void };
   lockedPermissions?: Array<keyof DealerMaintenancePermissions>;
   value: DealerMaintenancePermissions;
@@ -86,9 +87,13 @@ export function DealerMaintenancePermissionPicker({
   disabled = false,
   lockedPermissions = [],
   marketPrice,
+  reportDownloads,
 }: PermissionPickerProps) {
   const editableOptions = dealerMaintenancePermissionOptions.filter(({key}) => !lockedPermissions.includes(key));
-  const selectedCount = editableOptions.filter(({key}) => value[key] === true).length;
+  const selected = editableOptions.map(({key}) => value[key] === true);
+  if (marketPrice) selected.push(marketPrice.enabled);
+  if (reportDownloads) selected.push(reportDownloads.enabled);
+  const allSelected = selected.length > 0 && selected.every(Boolean);
   return (
     <>
       <div className={styles.permissionGroups} data-permission-groups>
@@ -108,17 +113,25 @@ export function DealerMaintenancePermissionPicker({
                 <input type="checkbox" checked={marketPrice.enabled} disabled={disabled} onChange={event => marketPrice.onChange(event.target.checked)} />
                 <span><strong>Update market price</strong></span>
               </label>}
+              {group.title === 'History and reports' && reportDownloads && <label className={`${styles.permission} ${reportDownloads.enabled ? styles.permissionEnabled : ''}`}>
+                <input type="checkbox" checked={reportDownloads.enabled} disabled={disabled} onChange={event => reportDownloads.onChange(event.target.checked)} />
+                <span><strong>Download reports</strong></span>
+              </label>}
             </div>
             {group.title === 'History and reports' && (
                 <div className={styles.permissionToolbar} data-permission-toolbar>
                   <label className={styles.selectAll}>
-                    <input type="checkbox" disabled={disabled || !editableOptions.length}
-                      checked={editableOptions.length > 0 && selectedCount === editableOptions.length && (!marketPrice || marketPrice.enabled)}
-                      ref={input => { if (input) input.indeterminate = (selectedCount + (marketPrice?.enabled ? 1 : 0)) > 0 && (selectedCount + (marketPrice?.enabled ? 1 : 0)) < editableOptions.length + (marketPrice ? 1 : 0); }}
-                      onChange={event => onChange({ ...value,
-                        ...(!lockedPermissions.includes('canUpdateDetails') ? Object.fromEntries(['canUpdateYear', 'canUpdateUsage', 'canUpdateCondition'].filter(key => !lockedPermissions.includes(key as keyof DealerMaintenancePermissions)).map(key => [key, event.target.checked])) : {}),
-                        ...Object.fromEntries(editableOptions.map(({key}) => [key, event.target.checked])),
-                      }, marketPrice ? event.target.checked : undefined)} />
+                    <input type="checkbox" disabled={disabled || !selected.length}
+                      checked={allSelected}
+                      ref={input => { if (input) input.indeterminate = !allSelected && selected.some(Boolean); }}
+                      onChange={event => {
+                        const checked = event.target.checked;
+                        onChange({ ...value,
+                          ...(!lockedPermissions.includes('canUpdateDetails') ? Object.fromEntries(['canUpdateYear', 'canUpdateUsage', 'canUpdateCondition'].filter(key => !lockedPermissions.includes(key as keyof DealerMaintenancePermissions)).map(key => [key, checked])) : {}),
+                          ...Object.fromEntries(editableOptions.map(({key}) => [key, checked])),
+                        }, marketPrice ? checked : undefined);
+                        reportDownloads?.onChange(checked);
+                      }} />
                     <span>Select all permissions</span>
                   </label>
                 </div>

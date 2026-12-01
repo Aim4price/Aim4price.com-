@@ -14,6 +14,7 @@ const profile = { userId:user.id,name:user.name,displayName:user.name,email:user
 const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
 async function check(browser, url) {
   const page=await browser.newPage(); const errors=[]; const requests=[];
+  const documentId = '10000000-0000-4000-8000-000000000003';
   let expectedAudience;page.on('pageerror',e=>errors.push(e.message));
   const make=(id,title,value,extra={})=>({id,userId:user.id,registerId:'canvas-register',title,kind:'tractor',value,selectedValueExVat:value,aim4priceValueExVat:value,replacementPriceExVat:500000,selectedMethod:'aim4price',specsJson:{},brandName:'New Holland',modelName:'TT4.90',equipmentFamilyKey:'tractor',equipmentFamilyLabel:'Tractors',yearModel:2022,hours:1276,condition:'good',note:'',serialNumber:'',marketplaceStatus:'draft',photos:[],documents:[],createdAtIso:'2026-09-13T00:00:00Z',updatedAtIso:'2026-09-13T00:00:00Z',...extra});
   const assets=[make('member','2018 Massey Ferguson 4708',194438),make('member2','Farm trailer',15000,{specsJson:{assetFlagged:true}}),make('normal','2022 New Holland TT4.90 4WD Openstation',327133),make('live','Year Unknown Zimmatic 6-Tower + Overhang',459000,{marketplaceStatus:'live',isPublishedToMarketplace:true})];
@@ -24,7 +25,10 @@ async function check(browser, url) {
     const target=new URL(request.url());
     if(target.pathname.startsWith('/api/')) {
       requests.push(target.pathname);
-      if (target.pathname === '/api/asset-share-links/document-options') return request.respond({status:200, contentType:'application/json',body:'{"documents":[]}'});
+      if (target.pathname === '/api/asset-share-links/document-options') {
+        const documents = JSON.parse(request.postData()).audience === 'Dealer' ? [{id:documentId,title:'Loader invoice.pdf'}] : [];
+        return request.respond({status:200, contentType:'application/json', body:JSON.stringify({documents})});
+      }
       if (target.pathname === '/api/partners') {
         assert.equal(target.searchParams.get('scope'), 'internal');
         const roles = {finance: ['Accountant', 'Financier'], insurance: ['Insurer'], dealer: ['Dealer'], licensing: ['Licence renewal partner']};
@@ -41,6 +45,11 @@ async function check(browser, url) {
         const bytes = request.postData() || Buffer.from((request.postDataEntries() || []).map(e=>e.bytes || '').join(''), 'base64').toString();
         assert.ok(bytes.includes('name="internalRecipientId"\r\n\r\naccount-'+expectedAudience+'\r\n'));
         assert.ok(bytes.includes('"audience":"'+expectedAudience+'"'));
+        if (expectedAudience === 'Dealer') {
+          for (const grant of ['"downloadReports":true','"roleActions":["upload"]','"serialNumber":true', '"documentIds":["'+documentId+'"]']) {
+            assert.ok(bytes.includes(grant), 'Missing dealer share grant '+grant);
+          }
+        }
         return request.respond({status:200, contentType:'application/json', body:JSON.stringify({share:{token:'fixture-share'}})});
       }
       if(target.pathname==='/api/asset-groups' && request.method()==='PATCH') {const data=JSON.parse(request.postData());groups=groups.map(g=>({...g,isFlagged:data.isFlagged}));}
@@ -106,10 +115,21 @@ async function check(browser, url) {
         await page.waitForFunction(name=>document.querySelector('[role="dialog"]')?.textContent.includes(name+' · '),{},'Test '+role);
         const rect=await page.$eval('[role="dialog"]',e=>e.getBoundingClientRect().toJSON());
         assert.ok(rect.left>=-1 && rect.right<=width+1);
-        if(width===1440 && scope==='asset' && finance) {
-          await clickText('Continue view only');
-          await page.waitForSelector('dialog[open] input[type="checkbox"]');
-          await page.click('dialog[open] input[type="checkbox"]');
+        if(width===1440 && scope==='asset' && (finance || role==='Dealer')) {
+          const consent = 'dialog[open] [data-share-consent]';
+          if (role === 'Dealer') {
+            await page.click('[data-permission-toolbar] input');
+            await clickText('Continue');
+            await page.waitForSelector('dialog[open] fieldset fieldset input');
+            assert.equal(await page.$eval('dialog[open] fieldset fieldset input', checkbox => checkbox.checked), false);
+            await page.click(consent);
+            await clickText('Select all Dealer documents');
+            assert.equal(await page.$eval(consent, checkbox => checkbox.checked), false);
+          } else {
+            await clickText('Continue view only');
+          }
+          await page.waitForSelector(consent);
+          await page.click(consent);
           await clickText('Share assets');
           await page.waitForFunction(()=>document.body.innerText.includes('Assets shared'));
           await clickText('Done');
@@ -142,7 +162,28 @@ async function check(browser, url) {
         }
         await page.waitForSelector('[aria-label="Choose permissions"]');
         await page.click('[aria-label="Choose permissions"]');
-        await clickText('Select all '+role+' permissions');
+        if (role === 'Dealer') {
+          const grid = '[data-permission-groups]';
+          const selectAll = grid + ' [data-permission-toolbar] input';
+          await page.waitForSelector(selectAll);
+          assert.equal(await page.$$eval(grid + ' fieldset', groups => groups.length), 4);
+          assert.equal(await page.$$eval('[data-access-footer] button', buttons => buttons.map(b => b.textContent).join()), 'Continue');
+          assert(!await page.$eval('[data-asset-link-dialog]', el => el.textContent.includes('Select all Dealer permissions')));
+          if (width === 1440) {
+            await page.setViewport({width:1920,height:870});
+            await page.waitForFunction(selector => {
+              const body = document.querySelector(selector)?.parentElement;
+              return body && body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1;
+            }, {}, grid);
+            await page.setViewport({width,height:900});
+          }
+          await page.click(selectAll);
+          assert(await page.$$eval(grid + ' input', boxes => boxes.every(box => box.checked)));
+          await page.click(selectAll);
+          assert(await page.$$eval(grid + ' input', boxes => boxes.every(box => !box.checked)));
+        } else {
+          await clickText('Select all '+role+' permissions');
+        }
         await page.click('[aria-label="Close Asset link settings"]');
         if (finance) {
           await assertFinanceChoices();
