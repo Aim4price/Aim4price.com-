@@ -196,6 +196,7 @@ function formatPercent(value: number): string {
 }
 
 export function getListingWorkedPercent(listing: MarketplaceListing): number | null {
+  if (listing.lifeWorkedPercent == null) return null;
   const direct = Number(listing.lifeWorkedPercent);
 
   if (Number.isFinite(direct)) {
@@ -206,6 +207,7 @@ export function getListingWorkedPercent(listing: MarketplaceListing): number | n
 }
 
 export function formatListingUsage(listing: MarketplaceListing): string {
+  if (listing.detailFacts) return listing.detailFacts.find(fact => fact.key === 'usage')?.value ?? '';
   if (listing.usageUnit === 'percent') {
     const percent = getListingWorkedPercent(listing);
     return percent === null ? 'Percentage not set' : `${formatPercent(percent)}% worked`;
@@ -239,7 +241,7 @@ export function getListingConditionLabel(listing: MarketplaceListing): string {
 }
 
 export function getListingPrimaryFamilyLabel(listing: MarketplaceListing): string {
-  return getListingFamilyLabel(listing);
+  return listing.detailFacts ? listing.familyLabel || '' : getListingFamilyLabel(listing);
 }
 
 export function buildListingSpecLine(listing: MarketplaceListing): string {

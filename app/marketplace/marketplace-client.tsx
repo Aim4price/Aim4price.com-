@@ -1,5 +1,5 @@
 'use client';
-import { savedDetail } from '../../lib/asset-display-details';
+import { marketplaceListingFacts } from '../../lib/marketplace-listing-facts';
 import PageHelp from '../../components/PageHelp';
 import StudioIcon from '../../components/StudioIcon';
 import { marketplaceDealComparison } from '../../lib/selling-price';
@@ -90,7 +90,7 @@ type EquipmentFamiliesApiResponse = {
 
 type SectorKey = 'agricultural' | 'construction' | 'industrial' | 'motor';
 type DistanceFilterValue = 'all' | '50' | '100' | '250' | '500';
-type ConditionFilterValue = '' | 'excellent' | 'good' | 'fair' | 'used' | 'serious';
+type ConditionFilterValue = '' | 'excellent' | 'good' | 'fair' | 'used' | 'serious' | 'new' | 'refurbished' | 'damaged';
 type DealRatingFilterValue = 'any' | MarketplaceDealRating;
 
 type SectorOption = {
@@ -178,7 +178,10 @@ const CONDITION_OPTIONS: Array<{ value: ConditionFilterValue; label: string }> =
   { value: 'good', label: 'Good' },
   { value: 'fair', label: 'Fair' },
   { value: 'used', label: 'Used' },
-  { value: 'serious', label: 'Serious Wear' },
+  { value: 'serious', label: 'Requires attention' },
+  { value: 'new', label: 'New' },
+  { value: 'refurbished', label: 'Refurbished' },
+  { value: 'damaged', label: 'Damaged' },
 ];
 
 const DISTANCE_OPTIONS: Array<{ value: DistanceFilterValue; label: string }> = [
@@ -582,61 +585,6 @@ function formatLocation(listing: MarketplaceListing): string {
   return area || province || 'South Africa';
 }
 
-function listingUsageLabel(_listing: MarketplaceListing): string {
-  return 'Usage';
-}
-
-function formatPercent(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-}
-
-function getListingWorkedPercent(listing: MarketplaceListing): number | null {
-  if (listing.lifeWorkedPercent == null || String(listing.lifeWorkedPercent).trim() === '') return null;
-  const direct = Number(listing.lifeWorkedPercent);
-
-  if (Number.isFinite(direct)) {
-    return Math.min(100, Math.max(0, direct));
-  }
-
-  return null;
-}
-
-function getResolvedUsageUnit(listing: MarketplaceListing): MarketplaceListing['usageUnit'] {
-  const unit = listing.usageUnit;
-
-  if (unit === 'percent' || unit === 'km') {
-    return unit;
-  }
-
-  const amount = Number(listing.hours || 0);
-  const percent = getListingWorkedPercent(listing);
-
-  if (percent !== null && (!Number.isFinite(amount) || amount <= 0)) {
-    return 'percent';
-  }
-
-  return 'hours';
-}
-
-function formatUsage(listing: MarketplaceListing): string {
-  const usageUnit = getResolvedUsageUnit(listing);
-
-  if (usageUnit === 'percent') {
-    const percent = getListingWorkedPercent(listing);
-    return percent === null ? 'Percentage not set' : `${formatPercent(percent)}% worked`;
-  }
-
-  const amount = Number(listing.hours || 0);
-  const suffix = usageUnit === 'km' ? 'km' : 'hours';
-
-  if (!Number.isFinite(amount) || amount <= 0) {
-    return usageUnit === 'km' ? 'km not set' : 'hours not set';
-  }
-
-  return `${Math.round(amount).toLocaleString('en-ZA')} ${suffix}`;
-}
-
 function normalizeSectorKey(value: unknown): SectorKey | '' {
   const normalized = normalize(value).replace(/\s+/g, '-');
 
@@ -675,13 +623,13 @@ function inferSectorFromListing(listing: MarketplaceListing): SectorKey {
 
 function normalizeFamilyKey(value: unknown, fallbackLabel: string): string {
   const explicit = String(value ?? '').trim();
-  return explicit ? slugify(explicit) : slugify(fallbackLabel || 'tractors');
+  return explicit ? slugify(explicit) : slugify(fallbackLabel || 'other');
 }
 
 function inferFamilyLabel(listing: MarketplaceListing): string {
   const explicit = String(listing.familyLabel ?? '').trim();
 
-  if (explicit) {
+  if (explicit || listing.detailFacts) {
     return explicit;
   }
 
@@ -740,11 +688,9 @@ function getListingPrimaryFamilyLabel(listing: MarketplaceListing): string {
 function getListingConditionKey(listing: MarketplaceListing): ConditionFilterValue | 'not-set' {
   const normalized = normalize(listing.conditionKey ?? listing.conditionLabel);
 
-  if (normalized === 'excellent') return 'excellent';
-  if (normalized === 'good') return 'good';
-  if (normalized === 'fair') return 'fair';
-  if (normalized === 'used') return 'used';
-  if (normalized === 'serious' || normalized === 'serious wear' || normalized === 'serious_wear') return 'serious';
+  const option = CONDITION_OPTIONS.find(item => item.value && item.value === normalized);
+  if (option) return option.value;
+  if (['serious wear', 'serious_wear', 'requires attention'].includes(normalized)) return 'serious';
 
   return 'not-set';
 }
@@ -821,14 +767,13 @@ function DealRatingBadge({
 export { DealRatingBadge, getDealRatingToneClass };
 
 function buildListingSpecLine(listing: MarketplaceListing): string {
-  const familyLabel = getListingPrimaryFamilyLabel(listing);
   const powerKw = Number(listing.powerKw || 0);
   const drive = String(listing.drive ?? '').trim();
   const cab = String(listing.cab ?? '').trim();
-  const parts = [familyLabel];
+  const parts: string[] = [];
 
   if (isTractorListing(listing)) {
-    parts.push(`${formatTypeLabel(String(listing.tractorType ?? 'field'))} tractor`);
+    if (listing.tractorType) parts.push(`${formatTypeLabel(listing.tractorType)} tractor`);
 
     if (drive) {
       parts.push(drive.toUpperCase());
@@ -1624,7 +1569,7 @@ function drawBrandedAdvertDetails(
   context.fillText(
     fitCanvasText(
       context,
-      `${listing.yearModel || 'N/A'} · ${formatUsage(listing)} · ${formatConditionLabel(getListingConditionKey(listing))}`,
+      marketplaceListingFacts(listing).map(fact => fact.value).join(' · '),
       width,
     ),
     textX,
@@ -1988,26 +1933,12 @@ async function drawListingAdCanvas(
   context.fillText(fitCanvasText(context, `Province: ${province}`, contentWidth), contentX, titleBottomY + 5);
   context.restore();
 
-  drawAdLabelValue(context, 'Year', String(listing.yearModel || 'N/A'), contentX, detailCardTop, detailCardWidth, detailCardHeight);
-  drawAdLabelValue(
-    context,
-    listingUsageLabel(listing),
-    formatUsage(listing),
-    contentX + detailCardWidth + detailGap,
-    detailCardTop,
-    detailCardWidth,
-    detailCardHeight,
-  );
-  drawAdLabelValue(context, 'Condition', formatConditionLabel(getListingConditionKey(listing)), contentX, detailCardTop + detailCardHeight + 20, detailCardWidth, detailCardHeight);
-  drawAdLabelValue(
-    context,
-    'Family',
-    getListingPrimaryFamilyLabel(listing),
-    contentX + detailCardWidth + detailGap,
-    detailCardTop + detailCardHeight + 20,
-    detailCardWidth,
-    detailCardHeight,
-  );
+  const facts = [...marketplaceListingFacts(listing), { label: 'Family', value: getListingPrimaryFamilyLabel(listing) }];
+  facts.filter(fact => fact.value).slice(0, 4).forEach((fact, index) => {
+    drawAdLabelValue(context, fact.label, fact.value,
+      contentX + (index % 2) * (detailCardWidth + detailGap),
+      detailCardTop + Math.floor(index / 2) * (detailCardHeight + 20), detailCardWidth, detailCardHeight);
+  });
 
   drawAdContactCard(context, listing, contentX + 14, contactTop, contentWidth - 14, contactHeight);
   context.fillStyle = brandAccent;
@@ -3334,7 +3265,7 @@ export default function MarketplaceClient({
             <div className={styles.listingGrid}>
               {visibleListings.map((listing) => {
                 const images = getListingImages(listing);
-                const conditionKey = getListingConditionKey(listing);
+                const facts = marketplaceListingFacts(listing);
 
                 return (
                   <article
@@ -3387,9 +3318,7 @@ export default function MarketplaceClient({
                       <PriceWithVat included={vatIncluded} value={listing.askingPriceExVat} className={styles.cardPrice} />
                       <h3>{listingDisplayTitle(listing)}</h3>
                       <p className={styles.cardLocation}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg><span>{formatLocation(listing)}</span></p>
-                      <p className={styles.cardMeta}>
-                        {[listing.yearModel, formatUsage(listing), formatConditionLabel(conditionKey)].map(savedDetail).filter(Boolean).join(' · ')}
-                      </p>
+                      {facts.length > 0 && <p className={styles.cardMeta}>{facts.map(fact => fact.value).join(' · ')}</p>}
                     </div>
                     <div className={styles.cardComparisonFooter} aria-hidden={listing.showDealRating === false ? true : undefined}>
                       <DealRatingBadge listing={listing} />
@@ -3608,22 +3537,18 @@ export default function MarketplaceClient({
               </div>
 
               <div className={styles.detailGrid}>
-                {[
-                  ['Year', activeListing.yearModel],
-                  [listingUsageLabel(activeListing), formatUsage(activeListing)],
-                  ['Condition', formatConditionLabel(getListingConditionKey(activeListing))],
-                ].map(([label, value]) => savedDetail(value) && <div key={label} className={styles.detailItem}>
+                {marketplaceListingFacts(activeListing).map(({ key, label, value }) => <div key={key} className={styles.detailItem}>
                   <span>{label}</span><strong>{value}</strong>
                 </div>)}
-                <div className={styles.detailItem}>
+                {getListingPrimaryFamilyLabel(activeListing) && <div className={styles.detailItem}>
                   <span>Family</span>
                   <strong>{getListingPrimaryFamilyLabel(activeListing)}</strong>
-                </div>
+                </div>}
               </div>
 
               <section className={styles.modalSection}>
                 <h3>Details</h3>
-                <p>{buildListingSpecLine(activeListing)}</p>
+                {buildListingSpecLine(activeListing) && <p>{buildListingSpecLine(activeListing)}</p>}
                 {getListingNote(activeListing) ? <p>{getListingNote(activeListing)}</p> : null}
                 <small>Listed {formatPublishedDate(activeListing.dateAdvertised || activeListing.publishedAtIso)}</small>
               </section>

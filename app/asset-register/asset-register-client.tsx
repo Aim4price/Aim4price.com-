@@ -4694,11 +4694,11 @@ function createMarketplaceDraft(asset: RegisterAsset, profile: AccountProfile | 
     typeof asset.marketplacePriceExVat === 'number' && Number.isFinite(asset.marketplacePriceExVat) && asset.marketplacePriceExVat > 0
       ? asset.marketplacePriceExVat
       : asset.value;
-  const savedListingNotes = asset.marketplaceNotes?.trim() || getManualAssetNote(asset.note);
+  const savedListingNotes = asset.marketplaceNotes?.trim() || '';
 
   return {
     showDealRating: asset.marketplaceShowDealRating !== false,
-    title: asset.marketplaceTitle?.trim() || buildMarketplaceListingTitle(asset, true),
+    title: asset.marketplaceTitle?.trim() || buildMarketplaceListingTitle(asset),
     sellerName:
       asset.marketplaceSellerName?.trim() ||
       profile?.marketplaceSellerName?.trim() ||
@@ -4986,19 +4986,12 @@ function buildAssetMeta(asset: RegisterAsset): string {
   return registerAssetDetailLine(asset) || assetFamilyLabel(asset);
 }
 
-function buildMarketplaceListingTitle(asset: RegisterAsset, includeMissingDetails = false): string {
-  const baseTitle =
+function buildMarketplaceListingTitle(asset: RegisterAsset): string {
+  return (
     String(asset.title ?? '').trim() ||
     [asset.brandName, asset.modelName].map((part) => part.trim()).filter(Boolean).join(' ') ||
-    'Marketplace listing';
-  const usageValue = buildAssetUsageValue(asset);
-  const titleDetails = [
-    asset.yearModel ? String(asset.yearModel) : includeMissingDetails ? 'Year not set' : '',
-    usageValue !== '—' ? usageValue : includeMissingDetails ? 'Usage not set' : '',
-    (asset.condition || asset.specsJson.stockCondition) ? assetConditionDisplay(asset) : includeMissingDetails && assetFieldRules(asset.kind, asset.specsJson).condition ? 'Condition not set' : '',
-  ].filter(Boolean);
-
-  return titleDetails.length ? `${baseTitle} · ${titleDetails.join(' · ')}` : baseTitle;
+    'Marketplace listing'
+  );
 }
 
 function normalizeRegisterSearchText(value: unknown): string {

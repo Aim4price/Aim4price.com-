@@ -118,7 +118,7 @@ export async function POST(request: NextRequest, { params }: { params: { assetId
         assetId: params.assetId,
         askingPriceExVat: Math.round(Number(body.askingPriceExVat) || 0) || null,
         showDealRating: body.showDealRating !== false,
-        marketplaceNotes: text(body.marketplaceNotes) || null,
+        marketplaceNotes: body.marketplaceNotes == null ? null : text(body.marketplaceNotes),
         sellerPhone: text(body.sellerPhone) || null,
         sellerName: text(body.sellerName) || null,
         sellerCompany: text(body.sellerCompany) || null,

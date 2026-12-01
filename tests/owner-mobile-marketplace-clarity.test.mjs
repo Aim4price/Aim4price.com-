@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import load from './helpers/load-ts.cjs';
+const { marketplaceListingFacts } = load('lib/marketplace-listing-facts.ts');
 const source = readFileSync(new URL('../app/marketplace/marketplace-client.tsx', import.meta.url), 'utf8');
-const names = ['isListingTitleMetaPart', 'cleanListingTitleMeta', 'listingDisplayTitle', 'formatLocation', 'formatPercent', 'getListingWorkedPercent', 'getResolvedUsageUnit', 'formatUsage'];
+const names = ['isListingTitleMetaPart', 'cleanListingTitleMeta', 'listingDisplayTitle', 'formatLocation'];
 const ast = ts.createSourceFile('client.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const selected = ast.statements.filter(node => ts.isFunctionDeclaration(node) && names.includes(node.name?.text)).map(node => node.getText(ast)).join('\n');
 const code = ts.transpileModule(selected, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -21,11 +23,11 @@ test('legacy summary fragments leave the actual advert title intact', () => {
   assert.equal(helpers.listingDisplayTitle({ title: 'Tractor · Limited edition' }), 'Tractor · Limited edition');
 });
 test('missing percentage readings never become a false zero, while saved zero remains valid', () => {
+  const usage = listing => marketplaceListingFacts(listing).find(fact => fact.key === 'usage')?.value;
   for (const lifeWorkedPercent of [null, undefined, '', ' ', 'invalid']) {
-    assert.equal(helpers.getListingWorkedPercent({ lifeWorkedPercent }), null);
-    assert.equal(helpers.formatUsage({ usageUnit: 'percent', lifeWorkedPercent }), 'Percentage not set');
+    assert.equal(usage({ usageUnit: 'percent', lifeWorkedPercent }), undefined);
   }
-  assert.equal(helpers.formatUsage({ usageUnit: 'percent', lifeWorkedPercent: 0 }), '0% worked');
-  assert.equal(helpers.formatUsage({ usageUnit: 'percent', lifeWorkedPercent: 30 }), '30% worked');
-  assert.equal(helpers.formatUsage({ usageUnit: 'km', hours: 123000, lifeWorkedPercent: null }), '123\u00a0000 km');
+  assert.equal(usage({ usageUnit: 'percent', lifeWorkedPercent: 0 }), '0% worked');
+  assert.equal(usage({ usageUnit: 'percent', lifeWorkedPercent: 30 }), '30% worked');
+  assert.equal(usage({ usageUnit: 'km', hours: 123000, lifeWorkedPercent: null }), '123\u00a0000 km');
 });

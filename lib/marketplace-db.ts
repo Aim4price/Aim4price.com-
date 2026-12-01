@@ -1,8 +1,12 @@
-import { getAssetRegisterItemsByRefs } from './asset-register-db';
+import { getAssetRegisterItemsByRefs, type AssetRegisterItem } from './asset-register-db';
 import { withRealisticSellingAssessments } from './realistic-selling-assessments';
 import { normalizeMarketplaceTitle } from './marketplace-title';
 import { basicAssetFamily, basicAssetUsage } from './basic-asset-catalogue';
 import { ensureListingAlertSchema } from './listing-alert-schema';
+import { registerAssetFacts } from './asset-display-details';
+import { formatResolvedAssetUsage, resolveAssetUsage } from './asset-usage';
+import { generalAssetCategoryLabel, stockAssetSubtypeLabel } from './general-asset-catalogue';
+import { normalizeMarketplaceCab, normalizeMarketplaceDrive, normalizeMarketplaceTractorType } from './marketplace-equipment';
 import { assetDisplayTitle } from './asset-display-title';
 import { getDb } from './db';
 import { ensureAccountProfileColumns } from './account-profile';
@@ -10,15 +14,13 @@ import { calculateMarketplaceDealRating, type MarketplaceListing } from './marke
 import { normalizeAdBrandSnapshot, toAdBrandSnapshot } from './ad-studio';
 import { getAdBrandKitForUser } from './ad-studio-db';
 
-const FALLBACK_MARKETPLACE_IMAGE = '/brand/Tractor.png';
 const PUBLIC_MARKETPLACE_CONTACT_NAME = 'Kuyler';
 const PUBLIC_MARKETPLACE_CONTACT_PHONE = '062 572 1650';
-
-type MarketplaceUsageUnit = MarketplaceListing['usageUnit'];
 
 let marketplaceColumnsEnsured = false;
 
 type MarketplaceAssetRow = Record<string, unknown> & {
+  registerAsset?: AssetRegisterItem;
   profile_business_name?: unknown;
   profile_phone?: unknown;
   profile_province?: unknown;
@@ -85,26 +87,6 @@ function safeImage(src: string): string {
   return asText(src);
 }
 
-function normalizeDrive(value: unknown): '2wd' | '4wd' | 'tracks' {
-  const normalized = asText(value).toLowerCase();
-  if (normalized === '2wd') return '2wd';
-  if (normalized === 'tracks') return 'tracks';
-  return '4wd';
-}
-
-function normalizeCab(value: unknown): 'cab' | 'open-station' {
-  const normalized = asText(value).toLowerCase();
-  if (normalized === 'open station' || normalized === 'open-station') {
-    return 'open-station';
-  }
-
-  return 'cab';
-}
-
-function normalizeTractorType(value: unknown): 'field' | 'orchard' {
-  return asText(value).toLowerCase() === 'orchard' ? 'orchard' : 'field';
-}
-
 function normalizeSectorKey(value: unknown): string {
   const normalized = asText(value).toLowerCase().replace(/[_\s-]+/g, '-');
 
@@ -122,16 +104,7 @@ function normalizeConditionKey(value: unknown): string {
   if (normalized === 'good') return 'good';
   if (normalized === 'fair') return 'fair';
   if (normalized === 'used') return 'used';
-  if (normalized === 'serious' || normalized === 'serious wear') return 'serious';
-  return '';
-}
-
-function conditionLabel(value: string): string {
-  if (value === 'excellent') return 'Excellent';
-  if (value === 'good') return 'Good';
-  if (value === 'fair') return 'Fair';
-  if (value === 'used') return 'Used';
-  if (value === 'serious') return 'Serious Wear';
+  if (normalized === 'serious' || normalized === 'serious wear' || normalized === 'requires attention' || normalized === 'requires serious attention') return 'serious';
   return '';
 }
 
@@ -157,8 +130,8 @@ function familyLabelFromAssetKind(value: unknown): string {
   if (kind === 'tools') return 'Tools';
   if (kind === 'stock') return 'Stock';
   if (kind === 'property') return 'Property/Buildings';
-  if (kind === 'manual') return 'Other';
-  return 'Other';
+  if (kind === 'boat') return 'Boat';
+  return '';
 }
 
 function readAssetKind(row: Record<string, unknown>): string {
@@ -248,18 +221,10 @@ function getWritablePhotoColumns(row: Record<string, unknown>): string[] {
   return present.length ? present : ['photo_urls'];
 }
 
-function deriveBrandAndModel(row: Record<string, unknown>): { brandName: string; modelName: string } {
-  const title = asText(pick(row, ['title', 'name', 'asset_name']));
-  const brandName =
-    asText(pick(row, ['brand_name_snapshot', 'brand_name', 'brand'])) ||
-    title.split(/\s+/).slice(0, 2).join(' ');
-  const modelName =
-    asText(pick(row, ['model_name_snapshot', 'model_name_raw', 'model_name', 'model'])) ||
-    title.replace(brandName, '').trim();
-
+function deriveBrandAndModel(row: MarketplaceAssetRow): { brandName: string; modelName: string } {
   return {
-    brandName: brandName || 'Unknown brand',
-    modelName: modelName || 'Unknown model',
+    brandName: row.registerAsset?.brandName || asText(pick(row, ['brand_name_snapshot', 'brand_name', 'brand'])),
+    modelName: row.registerAsset?.modelName || asText(pick(row, ['model_name_snapshot', 'model_name_raw', 'model_name', 'model'])),
   };
 }
 
@@ -407,243 +372,53 @@ function asOptionalNumber(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function clampPercent(value: number | null): number | null {
-  return value === null ? null : Math.min(100, Math.max(0, value));
-}
-
-function readFirstNumber(row: Record<string, unknown>, keys: string[]): number | null {
-  for (const key of keys) {
-    const parsed = asOptionalNumber(pick(row, [key]));
-
-    if (parsed !== null) {
-      return parsed;
-    }
-  }
-
-  return null;
-}
-
-function readFirstSpecNumber(specs: Record<string, unknown>, keys: string[]): number | null {
-  for (const key of keys) {
-    const parsed = asOptionalNumber(specs[key]);
-
-    if (parsed !== null) {
-      return parsed;
-    }
-  }
-
-  return null;
-}
-
-const MARKETPLACE_USAGE_READING_KEYS = [
-  'hours',
-  'engine_hours',
-  'engineHours',
-  'machine_hours',
-  'machineHours',
-  'usage_amount',
-  'usageAmount',
-  'usage_reading',
-  'usageReading',
-  'current_usage',
-  'currentUsage',
-  'odometer',
-  'odometer_km',
-  'odometerKm',
-  'kilometres',
-  'kilometers',
-  'mileage',
-  'km',
-] as const;
-
-const MARKETPLACE_LIFE_WORKED_PERCENT_KEYS = [
-  'lifeWorkedPercent',
-  'life_worked_percent',
-  'valuationLastLifeWorkedPercent',
-  'valuation_last_life_worked_percent',
-  'selectedLifeWorkedPercent',
-  'selected_life_worked_percent',
-  'workedPercent',
-  'worked_percent',
-  'percentWorked',
-  'percent_worked',
-  'lifetimeWorkedPercent',
-  'lifetime_worked_percent',
-  'lifetimeUsedPercent',
-  'lifetime_used_percent',
-  'percentUsed',
-  'percent_used',
-  'percentageUsed',
-  'percentage_used',
-] as const;
-
-function preferSavedUsageReading(rowValue: number | null, specsValue: number | null): number {
-  const positiveReading = [rowValue, specsValue].find((value) => value !== null && value > 0);
-  const fallbackReading = rowValue ?? specsValue ?? 0;
-  return Math.max(0, Math.round(positiveReading ?? fallbackReading));
-}
-
-function readMarketplaceUsageAmount(row: MarketplaceAssetRow, specs: Record<string, unknown>): number {
-  return preferSavedUsageReading(
-    readFirstNumber(row, [...MARKETPLACE_USAGE_READING_KEYS]),
-    readFirstSpecNumber(specs, [...MARKETPLACE_USAGE_READING_KEYS]),
-  );
-}
-
-function listingWorkedPercent(
-  row: MarketplaceAssetRow,
-  specs: Record<string, unknown>,
-): number | null {
-  return clampPercent(
-    readFirstNumber(row, [...MARKETPLACE_LIFE_WORKED_PERCENT_KEYS]) ??
-      readFirstSpecNumber(specs, [...MARKETPLACE_LIFE_WORKED_PERCENT_KEYS]),
-  );
-}
-
-function normalizeUsageMode(value: unknown): string {
-  return asText(value)
-    .replace(/([a-z])([A-Z])/g, '$1_$2')
-    .toLowerCase()
-    .replace(/[^a-z0-9%]+/g, '_')
-    .replace(/^_+|_+$/g, '');
-}
-
-function isPercentUsageMode(value: unknown): boolean {
-  const normalized = normalizeUsageMode(value);
-
-  return (
-    normalized === '%' ||
-    normalized === 'percent' ||
-    normalized === 'percentage' ||
-    normalized === 'percent_used' ||
-    normalized === 'percentage_used' ||
-    normalized === 'percentage_depreciation' ||
-    normalized === 'life_worked_percent' ||
-    normalized === 'worked_percent' ||
-    normalized === 'percent_worked' ||
-    normalized === 'lifetime_percent' ||
-    normalized === 'lifetime_worked_percent' ||
-    normalized === 'lifetime_used_percent' ||
-    normalized === 'semi_depreciation' ||
-    normalized === 'wear_class'
-  );
-}
-
-function isKilometreUsageMode(value: unknown): boolean {
-  const normalized = normalizeUsageMode(value);
-  return (
-    normalized === 'km' ||
-    normalized === 'kms' ||
-    normalized === 'kilometres' ||
-    normalized === 'kilometers' ||
-    normalized === 'kilometre' ||
-    normalized === 'kilometer' ||
-    normalized === 'odometer' ||
-    normalized === 'odometer_km' ||
-    normalized === 'mileage'
-  );
-}
-
-function isHourUsageMode(value: unknown): boolean {
-  const normalized = normalizeUsageMode(value);
-  return (
-    normalized === 'hours' ||
-    normalized === 'hour' ||
-    normalized === 'hrs' ||
-    normalized === 'engine_hours' ||
-    normalized === 'machine_hours' ||
-    normalized === 'hour_meter' ||
-    normalized === 'usage_reading' ||
-    normalized === 'reading' ||
-    normalized === 'full_depreciation'
-  );
-}
-
-function listingUsageUnit(
-  row: MarketplaceAssetRow,
-  specs: Record<string, unknown>,
-  lifeWorkedPercent: number | null,
-  usageAmount: number,
-): MarketplaceUsageUnit {
-  const basicUsage = basicAssetUsage(specs);
-  if (basicUsage) return basicUsage;
-  const metricCandidates = [
-    specs.usageMetric,
-    specs.usage_metric,
-    specs.usageUnit,
-    specs.usage_unit,
-    specs.usageType,
-    specs.usage_type,
-    specs.usageMeasure,
-    specs.usage_measure,
-    specs.usageMetricType,
-    specs.usage_metric_type,
-    row.usage_metric,
-    row.usage_metric_type,
-    row.equipment_family_usage_metric_type,
-  ];
-  const modeCandidates = [
-    specs.usageMode,
-    specs.usage_mode,
-    specs.usageBasis,
-    specs.usage_basis,
-    specs.valuationMode,
-    specs.valuation_mode,
-    specs.depreciationMethodUsed,
-    specs.depreciation_method_used,
-    specs.selectedDepreciationMethod,
-    specs.selected_depreciation_method,
-    specs.selectedUsageMode,
-    specs.selected_usage_mode,
-    row.valuation_mode,
-    row.equipment_family_valuation_mode,
-    row.depreciation_method_used,
-    row.valuation_last_depreciation_method_used,
-  ];
-  const kind = readAssetKind(row);
-
-  if ([...metricCandidates, ...modeCandidates].some(isPercentUsageMode)) {
-    return 'percent';
-  }
-
-  if (kind === 'vehicle') {
-    return 'km';
-  }
-
-  if ([...metricCandidates, ...modeCandidates].some(isKilometreUsageMode)) {
-    return 'km';
-  }
-
-  if (lifeWorkedPercent !== null && usageAmount <= 0) {
-    return 'percent';
-  }
-
-  if ([...metricCandidates, ...modeCandidates].some(isHourUsageMode)) {
-    return 'hours';
-  }
-
-  return 'hours';
-}
-
-function formatMarketplacePercent(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-}
-
-function formatMarketplaceUsageDetail(
-  usageUnit: MarketplaceUsageUnit,
-  hours: number,
-  lifeWorkedPercent: number | null,
-): string {
-  if (usageUnit === 'percent') {
-    return lifeWorkedPercent === null ? '' : `${formatMarketplacePercent(lifeWorkedPercent)}% worked`;
-  }
-
-  if (!Number.isFinite(hours) || hours <= 0) {
-    return '';
-  }
-
-  return `${Math.round(hours).toLocaleString('en-ZA')} ${usageUnit === 'km' ? 'km' : 'hours'}`;
+function marketplaceDetails(row: MarketplaceAssetRow, listingOnly: boolean) {
+  const asset = row.registerAsset;
+  const specs = asset?.specsJson ?? pickJsonObject(row.specs_json);
+  const kind = asset?.kind ?? readAssetKind(row);
+  const basicUnit = basicAssetUsage(specs);
+  const studioUnit = listingOnly ? asText(specs.usageUnit) : '';
+  const unit = studioUnit || (!specs.usageTypeConfirmed && basicUnit);
+  const rawYear = listingOnly ? specs.yearModel ?? specs.year_model ?? specs.year
+    : asset ? asset.yearModel : pick(row, ['year_model', 'year']);
+  const year = specs.yearModelUnknown === true || specs.year_model_unknown === true ? null : asOptionalNumber(rawYear);
+  const reading = listingOnly ? specs.usageAmount ?? specs.hours : asset ? asset.hours : row.hours;
+  const percent = listingOnly ? specs.lifeWorkedPercent ?? (unit === 'percent' ? specs.usageAmount : null)
+    : asset ? asset.lifeWorkedPercent : row.life_worked_percent;
+  const legacyStudioZero = listingOnly && Boolean(specs.advertStudioId) && !specs.marketplaceFactsVersion && Number(reading) === 0;
+  const input = {
+    kind,
+    yearModel: year,
+    condition: normalizeConditionKey(listingOnly ? specs.conditionLabel ?? specs.condition : asset ? asset.condition : row.condition),
+    hours: reading,
+    lifeWorkedPercent: percent,
+    specsJson: {
+      ...specs,
+      usageMetricType: specs.usageMetricType ?? specs.usage_metric_type ?? row.equipment_family_usage_metric_type,
+      depreciationMethodUsed: specs.depreciationMethodUsed ?? row.depreciation_method_used,
+      ...(unit ? { usageBasis: unit, usageMode: unit } : {}),
+    },
+  };
+  const usage = resolveAssetUsage(input);
+  const usageText = legacyStudioZero ? '' : formatResolvedAssetUsage(usage, '');
+  const facts = registerAssetFacts(input, usage.metric === 'percentage' && usageText ? usageText + ' worked' : usageText);
+  const savedUsage = facts.some(fact => fact.key === 'usage');
+  const condition = facts.find(fact => fact.key === 'condition')?.value ?? '';
+  const usageUnit = usage.metric === 'not_applicable' || specs.usageApplicable === false || specs.usage_applicable === false || ['property', 'stock'].includes(kind)
+    ? 'none' : usage.metric === 'percentage' ? 'percent' : usage.metric;
+  const basicFamily = basicAssetFamily(specs);
+  const linkedLabel = asText(row.equipment_family_label) || asText(row.family_label) || asText(asset?.equipmentFamilyLabel);
+  const subtype = kind === 'stock' ? stockAssetSubtypeLabel(specs.stockAssetSubtype ?? specs.stock_asset_subtype)
+    : kind === 'manual' ? generalAssetCategoryLabel(specs.generalAssetCategory ?? specs.general_asset_category)
+    : kind === 'other' ? asText(specs.customAssetType) : '';
+  const familyLabel = basicFamily?.label || linkedLabel || subtype || familyLabelFromAssetKind(kind);
+  return {
+    facts, usageUnit, usageAmount: savedUsage ? usage.value : null,
+    year: facts.some(fact => fact.key === 'year') ? year : null,
+    condition,
+    conditionKey: condition ? (kind === 'stock' ? condition.toLowerCase() : input.condition) : '',
+    familyLabel, familyKey: basicFamily?.key || asText(row.equipment_family_key) || slugify(familyLabel),
+  } as const;
 }
 
 function buildMarketplaceListingTitle(row: MarketplaceAssetRow, fallbackTitle?: string): string {
@@ -671,29 +446,12 @@ async function createMarketplaceListingSnapshot(row: MarketplaceAssetRow): Promi
     const rawTitle = asText(pick(row, ['title', 'name', 'asset_name'])) || `${brandName} ${modelName}`.trim() || 'Aim4price listing';
     const title = buildMarketplaceListingTitle(row, rawTitle);
     const imageUrls = buildPhotoList(row);
-    const existingSpecs = pickJsonObject(pick(row, ['specs_json']));
-    const lifeWorkedPercent = listingWorkedPercent(row, existingSpecs);
-    const usageAmount = readMarketplaceUsageAmount(row, existingSpecs);
-    const usageUnit = listingUsageUnit(
-      row,
-      existingSpecs,
-      lifeWorkedPercent,
-      usageAmount,
-    );
-    const snapshotUsageAmount = usageUnit === 'percent'
-      ? lifeWorkedPercent
-      : usageAmount;
-    const snapshotYear = Math.round(asNumber(pick(row, ['year_model', 'year']), 0));
-    const snapshotCondition = conditionLabel(
-      normalizeConditionKey(pick(row, ['condition', 'valuation_last_condition'])),
-    );
-    const snapshotFamilyLabel =
-      basicAssetFamily(existingSpecs)?.label ||
-      asText(pick(row, ['equipment_family_label', 'family_label']))
-      || familyLabelFromAssetKind(readAssetKind(row));
-    const description =
-      asText(pick(row, ['marketplace_notes', 'note', 'notes', 'description'])) ||
-      `${title} available on the Aim4price marketplace.`;
+    const existingSpecs = row.registerAsset?.specsJson ?? pickJsonObject(row.specs_json);
+    const basicCatalogue = pickJsonObject(existingSpecs.basic_catalogue);
+    const basicProfile = pickJsonObject(existingSpecs.basic_usage_profile);
+    const basicSector = basicProfile.sectorKey ?? pickJsonObject(basicCatalogue.usageProfile).sectorKey;
+    const details = marketplaceDetails(row, false);
+    const description = asText(row.marketplace_notes);
 
     if (!assetId || !userId || !title) {
       return;
@@ -701,20 +459,11 @@ async function createMarketplaceListingSnapshot(row: MarketplaceAssetRow): Promi
 
     await db.query(
       `
-        update marketplace_listings
-        set
-          status = 'withdrawn',
-          withdrawn_at = coalesce(withdrawn_at, now()),
-          updated_at = now()
-        where user_id = $1
-          and asset_register_item_id = $2::uuid
-          and status = 'live'
-      `,
-      [userId, assetId],
-    );
-
-    await db.query(
-      `
+        with previous_advert as (
+          update marketplace_listings
+          set status = 'withdrawn', withdrawn_at = coalesce(withdrawn_at, now()), updated_at = now()
+          where user_id = $1 and asset_register_item_id = $2::uuid and status = 'live'
+        )
         insert into marketplace_listings (
           user_id, asset_register_item_id, status, title, description, asking_price_ex_vat,
           province, area, seller_name, seller_company, seller_phone, seller_email,
@@ -749,13 +498,20 @@ async function createMarketplaceListingSnapshot(row: MarketplaceAssetRow): Promi
         modelName,
         normalizeListingModelName(modelName),
         JSON.stringify({
-          ...existingSpecs,
-          ...(snapshotYear > 0 ? { yearModel: snapshotYear } : {}),
-          ...(snapshotUsageAmount !== null && snapshotUsageAmount >= 0
-            ? { usageAmount: snapshotUsageAmount, usageUnit }
-            : {}),
-          ...(snapshotCondition ? { conditionLabel: snapshotCondition } : {}),
-          ...(snapshotFamilyLabel ? { familyLabel: snapshotFamilyLabel } : {}),
+          ...(basicAssetFamily(existingSpecs) ? {
+            basic_catalogue_release: existingSpecs.basic_catalogue_release,
+            basic_catalogue: { familyKey: basicCatalogue.familyKey },
+            basic_usage_profile: { sectorKey: basicSector },
+            basic_usage_basis: existingSpecs.basic_usage_basis,
+          } : {}),
+          sectorKey: row.equipment_sector_key ?? existingSpecs.sectorKey ?? existingSpecs.sector_key,
+          sectorLabel: row.equipment_sector_label ?? existingSpecs.sectorLabel ?? existingSpecs.sector_label,
+          marketplaceFactsVersion: 1,
+          yearModel: details.year,
+          usageAmount: details.usageAmount,
+          usageUnit: details.usageUnit,
+          conditionLabel: details.condition,
+          familyLabel: details.familyLabel,
           marketplaceAdBrand: pick(row, ['marketplace_ad_brand']) ?? undefined,
         }),
       ],
@@ -781,14 +537,11 @@ function buildMarketplaceListing(
   const powerKw = Math.round(asNumber(pick(row, ['power_kw', 'kw', 'power']), 0));
   const powerHp = Math.round(powerKw * 1.341);
   const specs = pickJsonObject(pick(row, ['specs_json']));
-  const lifeWorkedPercent = listingWorkedPercent(row, specs);
-  const usageAmount = readMarketplaceUsageAmount(row, specs);
-  const usageUnit = listingUsageUnit(row, specs, lifeWorkedPercent, usageAmount);
-  const yearModel = Math.round(asNumber(
-    pick(row, ['year_model', 'year']),
-    asNumber(pick(specs, ['yearModel', 'year_model', 'year']), new Date().getFullYear()),
-  ));
-  const hours = usageAmount;
+  const details = marketplaceDetails(row, listingSnapshot);
+  const yearModel = details.year ?? 0;
+  const { usageUnit } = details;
+  const lifeWorkedPercent = usageUnit === 'percent' ? details.usageAmount : null;
+  const hours = usageUnit === 'hours' || usageUnit === 'km' ? details.usageAmount ?? 0 : 0;
   const publishedDate = row.marketplace_published_at || row.published_at || row.created_at;
   const publishedAtIso = publishedDate instanceof Date
     ? publishedDate.toISOString()
@@ -830,9 +583,7 @@ function buildMarketplaceListing(
   const sellerEmail = options.exposeContact
     ? asText(pick(row, ['marketplace_seller_email', 'seller_email'])) || asText(row.profile_email)
     : '';
-  const description =
-    asText(pick(row, ['marketplace_notes', 'note', 'notes', 'description'])) ||
-    `${brandName} ${modelName} available on the Aim4price marketplace.`;
+  const description = asText(listingSnapshot ? row.description : row.marketplace_notes);
   const imageUrls = mergePhotoLists(
     buildPhotoList(row),
     [asText(pick(row, ['primary_image_url']))].filter(Boolean),
@@ -858,16 +609,6 @@ function buildMarketplaceListing(
     aim4priceValueExVat,
     isManualEquipment: isManualAssetRow(row) || assetKind === 'manual',
   });
-  const linkedFamilyLabel = asText(pick(row, ['equipment_family_label', 'family_label']));
-  const linkedFamilyKey = asText(pick(row, ['equipment_family_key', 'family_key']));
-  const assetKindFamilyLabel = familyLabelFromAssetKind(assetKind);
-  const basicFamily = basicAssetFamily(specs);
-  const familyLabel = basicFamily?.label || linkedFamilyLabel || assetKindFamilyLabel;
-  const familyKey = basicFamily?.key || linkedFamilyKey || slugify(familyLabel);
-  const conditionKey = normalizeConditionKey(
-    pick(row, ['condition', 'valuation_last_condition'])
-      ?? pick(specs, ['conditionLabel', 'condition_label', 'condition']),
-  );
   const adBrand = normalizeAdBrandSnapshot(
     pick(row, ['marketplace_ad_brand']) ?? pick(specs, ['marketplaceAdBrand']),
     {
@@ -883,9 +624,9 @@ function buildMarketplaceListing(
     brandName,
     brandSlug: slugify(brandName),
     modelName,
-    tractorType: normalizeTractorType(pick(row, ['tractor_type', 'tractor_category'])),
-    drive: normalizeDrive(pick(row, ['drive_type', 'drive', 'drivetrain'])),
-    cab: normalizeCab(pick(row, ['cab_type', 'cab'])),
+    tractorType: normalizeMarketplaceTractorType(row.registerAsset?.tractorType ?? pick(row, ['tractor_type', 'tractor_category'])),
+    drive: normalizeMarketplaceDrive(row.registerAsset?.drive ?? pick(row, ['drive_type', 'drive', 'drivetrain'])),
+    cab: normalizeMarketplaceCab(row.registerAsset?.cab ?? pick(row, ['cab_type', 'cab'])),
     powerKw,
     powerHp,
     horsepowerHp: powerHp,
@@ -920,10 +661,11 @@ function buildMarketplaceListing(
     imageUrls,
     sectorKey,
     sectorLabel,
-    familyKey,
-    familyLabel,
-    conditionKey: conditionKey || undefined,
-    conditionLabel: conditionLabel(conditionKey) || undefined,
+    familyKey: details.familyKey,
+    familyLabel: details.familyLabel,
+    detailFacts: details.facts,
+    conditionKey: details.conditionKey || undefined,
+    conditionLabel: details.condition || undefined,
     publishedBy: 'asset-register',
     assetKind: assetKind || undefined,
     canManage: Boolean(options.viewerUserId && options.viewerUserId === asText(row.user_id)),
@@ -1008,8 +750,11 @@ export async function listPublishedMarketplaceAssetListings(options: {
   ]);
 
   const valuedAssets = await withRealisticSellingAssessments(await getAssetRegisterItemsByRefs(assetResult.rows.map(row=>({userId:asText(row.user_id),assetId:asText(row.id)}))));
-  const assessments = new Map(valuedAssets.map(asset=>[asset.id,asset.realisticSellingAssessment]));
-  for (const row of assetResult.rows) row.realistic_selling_assessment = assessments.get(asText(row.id));
+  const assets = new Map(valuedAssets.map(asset => [asset.id, asset]));
+  for (const row of assetResult.rows) {
+    row.registerAsset = assets.get(asText(row.id));
+    row.realistic_selling_assessment = row.registerAsset?.realisticSellingAssessment;
+  }
 
   return [
     ...assetResult.rows.map((row) => buildMarketplaceListing(row, options)),
@@ -1115,11 +860,7 @@ export async function publishAssetRegisterItemToMarketplace(input: {
     throw new Error('Add a phone number under Account or in the marketplace popup before publishing.');
   }
 
-  const title = asText(pick(row, ['title', 'name', 'asset_name'])) || 'Saved asset';
-  const nextNotes =
-    asText(input.marketplaceNotes) ||
-    asText(pick(row, ['marketplace_notes', 'note', 'notes', 'description'])) ||
-    title;
+  const nextNotes = asText(input.marketplaceNotes ?? row.marketplace_notes);
   const sellerName = asText(input.sellerName) || asText(row.profile_name) || asText(row.profile_business_name) || 'Aim4price seller';
   const sellerCompany = asText(input.sellerCompany) || asText(row.profile_business_name);
   const sellerEmail = asText(input.sellerEmail) || asText(row.profile_email);
@@ -1220,6 +961,7 @@ export async function publishAssetRegisterItemToMarketplace(input: {
   };
 
   const assessed = await withRealisticSellingAssessments(await getAssetRegisterItemsByRefs([{userId:input.userId,assetId:input.assetId}]));
+  listingRow.registerAsset = assessed[0];
   listingRow.realistic_selling_assessment = assessed[0]?.realisticSellingAssessment;
   await createMarketplaceListingSnapshot(listingRow);
 
@@ -1235,10 +977,11 @@ export async function publishAssetRegisterItemToMarketplace(input: {
 export async function publishStudioAdvert(userId: string, input: ReturnType<typeof import('./advert-publication').normalizeAdvertPublication>) {
   await ensureMarketplaceColumns();
   const d = input.details;
+  const usage = d.usageUnit === 'none' || !d.usage ? null : Number(d.usage);
   const specs = {
-    advertStudioId: input.id, kind: 'manual', selected_method: 'manual', yearModel: Number(d.year) || 0,
-    usageAmount: d.usageUnit === 'none' ? 0 : Number(d.usage) || 0,
-    usageUnit: d.usageUnit, lifeWorkedPercent: d.usageUnit === 'percent' ? Number(d.usage) || 0 : null,
+    marketplaceFactsVersion: 1, advertStudioId: input.id, kind: 'manual', selected_method: 'manual', yearModel: d.year ? Number(d.year) : null,
+    usageAmount: usage,
+    usageUnit: d.usageUnit, lifeWorkedPercent: d.usageUnit === 'percent' ? usage : null,
     conditionLabel: d.condition, marketplaceAdBrand: input.brand, showDealRating: false,
   };
   const {saveBusinessResult} = await import('./business-credits');

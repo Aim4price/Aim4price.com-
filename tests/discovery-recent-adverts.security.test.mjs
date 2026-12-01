@@ -358,10 +358,10 @@ test("new Marketplace snapshots retain discovery details after an asset changes"
     marketplaceStore.indexOf("async function createMarketplaceListingSnapshot"),
     marketplaceStore.indexOf("function buildMarketplaceListing", marketplaceStore.indexOf("async function createMarketplaceListingSnapshot")),
   );
-  assert.match(snapshot, /yearModel: snapshotYear/);
-  assert.match(snapshot, /usageAmount: snapshotUsageAmount, usageUnit/);
-  assert.match(snapshot, /conditionLabel: snapshotCondition/);
-  assert.match(snapshot, /familyLabel: snapshotFamilyLabel/);
+  assert.match(snapshot, /yearModel: details\.year/);
+  assert.match(snapshot, /usageAmount: details\.usageAmount,[\s\S]*?usageUnit: details\.usageUnit/);
+  assert.match(snapshot, /conditionLabel: details\.condition/);
+  assert.match(snapshot, /familyLabel: details\.familyLabel/);
 });
 
 test("recent adverts and contact confirmation remain accessible and responsive", () => {
