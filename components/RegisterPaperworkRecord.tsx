@@ -78,10 +78,10 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   return { loaded: Boolean(record), accessDenied, answers, dirty: Boolean(Object.keys(changes).length), error, setError, change, save, retry: () => setAttempt(n => n + 1) };
 }
 
-export function RegisterPaperworkField({ field, value, onChange }: {
-  field: PaperworkField; value: string; onChange: (value: string) => void;
+export function RegisterPaperworkField({ field, value, onChange, pagedChoices = false }: {
+  field: PaperworkField; value: string; onChange: (value: string) => void; pagedChoices?: boolean;
 }) {
-  if (field.options) return <AssetChoiceCards className={ui.field} label={field.label} value={value}
+  if (field.options) return <AssetChoiceCards singleLine={pagedChoices} className={ui.field} label={field.label} value={value}
     options={field.options.map(value => ({ value, label: value }))} confirmLabel="Save choice" onChange={onChange} />;
   const note = field.key === 'note' || field.key === 'renewalNote' || field.key === 'licenseNote';
   return <label className={`${styles.field} ${ui.field} ${note ? ui.wide : ''}`}>

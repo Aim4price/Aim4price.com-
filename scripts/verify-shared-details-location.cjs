@@ -6,7 +6,10 @@ async function main(){let server,browser;try{
 import {useState} from 'react';
 import Work from '../../../components/leads/SharedAssetWorkDialog';
 import Location from '../../../components/leads/SharedAssetLocationDialog';
-export default function Page(){const [action,setAction]=useState('');return <><button onClick={()=>setAction('details')}>Details</button><button onClick={()=>setAction('location')}>Location</button>{action==='details'&&<Work endpoint="/api/fixture-settings" assetTitle="2023 Toyota Hilux" action="details" onClose={()=>setAction('')}/>} {action==='location'&&<Location endpoint="/api/fixture-settings" assetTitle="2023 Toyota Hilux" onClose={()=>setAction('')}/>}</>}`);
+import PartnerFinance from '../../../components/RegisterPaperworkDialog';
+export default function Page(){const [action,setAction]=useState('');return <><button onClick={()=>setAction('balance')}>Partner balance</button>
+  {action==='balance' && <PartnerFinance section="finance" asset={{id:'sample',title:'Sample tractor'}} share={{token:'example',action:'balance'}} onSaved={()=>setAction('')} onClose={()=>setAction('')}/>}
+  <button onClick={()=>setAction('details')}>Details</button><button onClick={()=>setAction('location')}>Location</button>{action==='details'&&<Work endpoint="/api/fixture-settings" assetTitle="2023 Toyota Hilux" action="details" onClose={()=>setAction('')}/>} {action==='location'&&<Location endpoint="/api/fixture-settings" assetTitle="2023 Toyota Hilux" onClose={()=>setAction('')}/>}</>}`);
  server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-p','3043'],{cwd:root,env:{...process.env,PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'fixture',PGPASSWORD:'fixture-only',PGDATABASE:'fixture',BETTER_AUTH_SECRET:'fixture-only-shared-cost'},stdio:['ignore','pipe','pipe']});
  await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Next startup timed out')),90000);server.stdout.on('data',d=>{if(d.toString().includes('Ready')){clearTimeout(timeout);resolve();}});server.stderr.on('data',d=>process.stderr.write(d));server.once('exit',code=>{clearTimeout(timeout);reject(Error('Next exited '+code));});});
  browser=await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH||await require('@sparticuz/chromium').executablePath(),args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-zygote'],headless:true});
@@ -14,7 +17,12 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  const page=await browser.newPage(),errors=[],writes=[];let canDetails=true;
  page.on('pageerror',e=>errors.push(e.message));await page.setRequestInterception(true);
  const draft=Object.fromEntries(['financeType','financeCurrentOutstandingExVat','financierName','financeNote','financeBoughtWhen','financeBoughtForExVat','financeOriginalAmountExVat','financeMonthlyPaymentExVat','financeInterestRatePercent','financeTermMonths','financeBalloonPaymentExVat','financeSettlementDate','financeReferenceNumber','insuredValueExVat','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','insuranceNote','licenseRegistrationNumber','licenseRenewalDate','licenseNote'].map(k=>[k,'']));Object.assign(draft,{financeStatus:'unknown',insuranceStatus:'unknown',licenseStatus:'unknown'});
- page.on('request',r=>{const u=new URL(r.url());if(!u.pathname.startsWith('/api/'))return r.continue();if(r.method()==='POST')writes.push({path:u.pathname,body:JSON.parse(r.postData()||'{}')});let data={ok:true};if(u.pathname.endsWith('/paperwork')&&r.method()==='GET')data={ok:true,draft,kind:'vehicle'};else if(u.pathname.endsWith('/location')&&r.method()==='GET')data={ok:true,location:{latitude:null,longitude:null,locationText:''}};else if(u.pathname.endsWith('/details'))data={asset:{id:'10000000-0000-4000-8000-000000000001',title:'2023 Toyota Hilux',kind:'vehicle',yearModel:2023,usageReading:100,usageMetric:'km',condition:'good'},permissions:{yearModel:true,usage:true,condition:true,updateDetails:canDetails}};return r.respond({status:200,contentType:'application/json',body:JSON.stringify(data)});});
+ page.on('request',r=>{const u=new URL(r.url());if(!u.pathname.startsWith('/api/'))return r.continue();
+ if(u.pathname.endsWith('/role-paperwork')){
+   if (r.method()==='PUT') writes.push({body:r.postDataJSON()});
+   return r.respond({contentType:'application/json',body:JSON.stringify({answers:{financeStatus:'Financed',sharedFacility:'No'},version:'test'})});
+ }
+ if(r.method()==='POST')writes.push({path:u.pathname,body:JSON.parse(r.postData()||'{}')});let data={ok:true};if(u.pathname.endsWith('/paperwork')&&r.method()==='GET')data={ok:true,draft,kind:'vehicle'};else if(u.pathname.endsWith('/location')&&r.method()==='GET')data={ok:true,location:{latitude:null,longitude:null,locationText:''}};else if(u.pathname.endsWith('/details'))data={asset:{id:'10000000-0000-4000-8000-000000000001',title:'2023 Toyota Hilux',kind:'vehicle',yearModel:2023,usageReading:100,usageMetric:'km',condition:'good'},permissions:{yearModel:true,usage:true,condition:true,updateDetails:canDetails}};return r.respond({status:200,contentType:'application/json',body:JSON.stringify(data)});});
  await page.evaluateOnNewDocument(()=>{Object.defineProperty(window,'outerWidth',{configurable:true,get:()=>innerWidth});localStorage.setItem('aim4price.website-canvas.v2.intro','seen');navigator.geolocation.getCurrentPosition=success=>success({coords:{latitude:-34,longitude:19,accuracy:5}});window.mapLayers=[];window.mapZoom=5;window.L={
  markerClusterGroup(){},divIcon(options){window.mapPin=options;return options;},
  map(){const handlers={};return {
@@ -133,6 +141,20 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  assert.equal(writes.length,6,'Map save creates exactly one additional request');
  assert.equal(writes[5].body.latitude,-32);assert.equal(writes[5].body.longitude,20);assert.equal(writes[5].body.source,'manual');
  await page.click('[aria-label="Close action form"]');canDetails=false;await click('Details');await page.waitForSelector('[data-manage-action=details]');assert.equal(await page.$$eval('[data-manage-action=documents]',n=>n.length),0,'Legacy permission hides Paperwork');await page.click('[data-manage-action=details]');await page.waitForSelector('[data-asset-detail-edit-target=year]');assert.equal(await page.$$eval('[role=tab]',n=>n.length),0,'Legacy year/usage access does not expose paperwork');assert.deepEqual(errors,[]);
+ await page.goto('http://127.0.0.1:3043/business/shared-settings-validation',{waitUntil:'networkidle0'});
+ await page.setViewport({width:844,height:390});
+ await click('Partner balance');
+ await fill('Outstanding balance','12500');
+ await click('Next');
+ await fill('Settlement quote amount','11500');
+ await click('Back');
+ const balance=await page.$eval('[data-finance-slide] fieldset input',el=>el.value);
+ assert.equal(balance,'12500');
+ assert.equal(writes.length,6,'Paging through partner details keeps edits local');
+ await click('Next');
+ await click('Save details');
+ await page.waitForFunction(()=>!document.querySelector('[data-finance-slide]'));
+ assert.deepEqual(writes[6].body.answers,{financeCurrentOutstandingExVat:'12500',quote:'11500'});
  console.log('PASS paperwork sections, canonical dropdowns, scoped writes, manual/device/map location and legacy permission boundary');
  }finally{if(browser)await browser.close();if(server&&server.exitCode===null){server.kill('SIGTERM');await new Promise(resolve=>server.once('exit',resolve));}await fs.rm(fixture,{recursive:true,force:true});await fs.rm(path.join(root,'.next/types/app/business/shared-settings-validation'),{recursive:true,force:true});}}
 main().catch(e=>{console.error(e);process.exitCode=1});

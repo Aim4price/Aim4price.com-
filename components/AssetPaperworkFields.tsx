@@ -205,7 +205,7 @@ function PaperworkEditor({
       const field = definitions.find(field => field.key === key);
       if (section === 'finance' && !financeApplies(key)) return [];
       if (!field || !visibleQuestion(field, record.answers)) return [];
-      return <RegisterPaperworkField key={key} field={field} value={record.answers[key] ?? ''}
+      return <RegisterPaperworkField pagedChoices={section === 'finance'} key={key} field={field} value={record.answers[key] ?? ''}
         onChange={value => record.change(key, value)} />;
     });
   }

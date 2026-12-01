@@ -118,3 +118,6 @@
 @container (min-width: 27rem) {
   :global([data-finance-slide]) .fields:has(> .field:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.partnerFinance.partnerFinance > div { overflow: visible !important; scrollbar-gutter: auto !important; }
+.partnerFinance.partnerFinance header p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
