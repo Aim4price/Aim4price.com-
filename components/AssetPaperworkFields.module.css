@@ -82,3 +82,39 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Finance uses short pages. Each pair fits in one row on wider dialogs. */
+:global([data-finance-slide]) .editor { gap: .55rem; }
+:global([data-finance-slide]) .fields { gap: .55rem; }
+:global([data-finance-slide]) .fields > .field { padding: .55rem .75rem; gap: .3rem; }
+:global([data-finance-slide]) .fields > .field > :is(input, button),
+:global([data-finance-slide]) .fields > .field > span > input { min-height: 2.75rem !important; height: 2.75rem !important; }
+:global([data-finance-slide]) .field textarea { min-height: 3.5rem; resize: none; scrollbar-width: none; }
+
+.pager { display: flex; align-items: center; justify-content: center; gap: .65rem; color: var(--app-text, #173d32); }
+.pager span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pager button {
+  padding: .5rem .8rem; border: 1px solid var(--app-info-line, #90afc7); border-radius: .7rem;
+  font: inherit; font-weight: 700; color: var(--app-text, #173d32); background: var(--app-info-soft, #e8f1f8); cursor: pointer;
+}
+.pager button:disabled { opacity: .5; cursor: default; }
+
+.groupPicker.groupPicker.groupPicker.groupPicker[data-asset-choice-modal] {
+  height: auto !important; max-height: calc(var(--website-visible-height, 100dvh) - 1rem) !important;
+  scrollbar-gutter: auto !important;
+}
+.groupPicker.groupPicker.groupPicker.groupPicker[data-asset-choice-modal] [data-asset-choice-list] {
+  flex: none !important; gap: .35rem !important; overflow: visible !important; margin: 0 !important; padding: .4rem var(--picker-padding) !important;
+}
+.groupPicker.groupPicker.groupPicker.groupPicker[data-asset-choice-modal] [data-asset-choice-row] {
+  min-height: 0 !important; padding: .55rem .75rem !important;
+}
+.groupPicker.groupPicker.groupPicker.groupPicker[data-asset-choice-modal] [data-asset-choice-copy] :is(strong,small) {
+  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.groupPicker.groupPicker.groupPicker.groupPicker[data-asset-choice-modal] [data-asset-choice-footer] {
+  display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; align-items: center; padding-block: .6rem !important;
+}
+@container (min-width: 27rem) {
+  :global([data-finance-slide]) .fields:has(> .field:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

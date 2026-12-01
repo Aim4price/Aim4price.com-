@@ -62,13 +62,17 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await choose('Finance status','Financed');
  await click('Next');
  await choose('Finance type','Asset-specific finance');
+ await click('Next');
  await fill('Financier','Example bank');
+ await click('Next'); // Balance
+ await click('Next'); // Payment terms
  await page.click('[data-asset-paperwork] input[type="checkbox"]');
- await click('Next');
+ await click('Next'); // Payments
+ await click('Next'); // Rate and term
  await fill('Interest rate','8.5');
- await click('Next');
  await fill('Finance term','48');
- await click('Next');
+ await click('Next'); // End of agreement
+ await click('Next'); // Notes
  await click('Done');
  await page.waitForFunction(()=>document.body.textContent.includes('Saved to the owner'));
  assert.equal(writes[1].body.section,'finance');

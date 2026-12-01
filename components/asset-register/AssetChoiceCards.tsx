@@ -6,6 +6,8 @@ import LeadActionDialog from '../leads/LeadActionDialog';
 import type { ModalSelectOption } from '../AssetModalSelect';
 import cards from '../../app/my-invoices/cost-categories.module.css';
 import AssetOptionIcon from './AssetOptionIcon';
+import { useDialogPageSize } from './useDialogPageSize';
+import layout from '../AssetPaperworkFields.module.css';
 import field from '../AssetDetailChoiceField.module.css';
 import styles from './AssetChoiceCards.module.css';
 
@@ -58,14 +60,20 @@ export function AssetChoiceDialog<T extends string>({ title, subtitle = '', sing
   error?: string;
   renderOptionAction?: (option: ModalSelectOption<T>) => ReactNode;
 }) {
-  return createPortal(<LeadActionDialog title={title} assetTitle={subtitle} busy={busy} className={`${cards.categoryDialog} ${styles.dialog} ${confirmAction ? styles.confirmChoice : ''}`}
+  const {ref, size} = useDialogPageSize(Boolean(singleLine), 78, 216, 5, 273);
+  const [first, setFirst] = useState(() => Math.max(0, options.findIndex(option => option.value === value)));
+  const pageSize = singleLine ? size : Math.max(1, options.length);
+  const page = Math.min(Math.floor(first / pageSize), Math.max(0, Math.ceil(options.length / pageSize) - 1));
+  const start = page * pageSize;
+  const pages = Math.ceil(options.length / pageSize);
+  return createPortal(<LeadActionDialog title={title} assetTitle={subtitle} busy={busy} className={`${cards.categoryDialog} ${styles.dialog} ${singleLine ? styles.financeChoices : ''} ${confirmAction ? styles.confirmChoice : ''}`}
       closeLabel={`Close ${title} choices`} onClose={onClose}
       footer={<><button type="button" className={styles.back} disabled={busy} onClick={onBack}>Back</button>{confirmAction}</>}>
-      <div className={`${cards.cards} ${styles.grid}`} role="group" aria-label={title}>
-        {options.map((option, index) => {
+      <div ref={ref} className={`${cards.cards} ${styles.grid}`} role="group" aria-label={title}>
+        {options.slice(start, start + pageSize).map((option, index) => {
           const action = renderOptionAction?.(option);
           const card = <button type="button" key={option.value} className={cards.card} title={option.label}
-          data-category={['storage', 'rental', 'insurance', 'service'][index % 4]} aria-pressed={value === option.value}
+          data-category={['storage', 'rental', 'insurance', 'service'][(start + index) % 4]} aria-pressed={value === option.value}
           disabled={busy} onClick={event => onSelect(option.value, event.currentTarget)}>
           <span className={cards.icon} aria-hidden="true"><AssetOptionIcon value={option.value} /></span>
           <span className={`${cards.copy} ${styles.copy} ${singleLine ? styles.singleLine : ''}`}><strong>{option.label}</strong>{option.description && <small>{option.description}</small>}</span>
@@ -73,6 +81,11 @@ export function AssetChoiceDialog<T extends string>({ title, subtitle = '', sing
           return action ? <div key={option.value} className={styles.actionCard}>{card}{action}</div> : card;
         })}
       </div>
+      {singleLine && pages > 1 && <nav aria-label="Choice pages" className={layout.pager}>
+        <button type="button" disabled={page===0} onClick={()=>setFirst(start-pageSize)}>Previous</button>
+        <span aria-live="polite">{page+1} / {pages}</span>
+        <button type="button" disabled={page+1===pages} onClick={()=>setFirst(start+pageSize)}>Next</button>
+      </nav>}
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>, document.body);
 }
