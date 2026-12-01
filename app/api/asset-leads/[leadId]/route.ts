@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from '../../../../lib/auth-session';
-import { canViewLiveAssetLead, deleteDeclinedAssetLead, normalizeLeadStatus, updateAssetLeadStatus } from '../../../../lib/partner-access';
+import { canViewLiveAssetLead, deleteDeclinedAssetLead, markReceivedGroupOpened, normalizeLeadStatus, updateAssetLeadStatus } from '../../../../lib/partner-access';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,6 +13,7 @@ type RouteContext = {
 
 type UpdateLeadBody = {
   status?: unknown;
+  groupOpened?: boolean;
 };
 
 function unauthorized() {
@@ -34,13 +35,17 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ ok: false, error: 'Send a valid lead status.' }, { status: 400 });
   }
 
-  const status = normalizeLeadStatus(body.status);
-
-  if (!status) {
-    return NextResponse.json({ ok: false, error: 'Choose a valid lead status.' }, { status: 400 });
-  }
-
   try {
+    if (body?.groupOpened === true) {
+      const found = await markReceivedGroupOpened(session.user.id, context.params.leadId);
+      return found ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false, error: 'Share not found.' }, { status: 404 });
+    }
+
+    const status = normalizeLeadStatus(body?.status);
+    if (!status) {
+      return NextResponse.json({ ok: false, error: 'Choose a valid lead status.' }, { status: 400 });
+    }
+
     const lead = await updateAssetLeadStatus({
       currentUserId: session.user.id,
       leadId: context.params.leadId,

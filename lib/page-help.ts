@@ -124,8 +124,8 @@ export const pageHelp = {
     title: "Shared Assets",
     purpose: "Find the assets that owners have shared with your business.",
     actions: [
-      "Use New, Viewed or All shared to find an asset.",
-      "Select View assets to expand an asset group. Each asset is marked viewed when you open it.",
+      "Use New, Viewed or All shared to find a share.",
+      "Opening an individual share or an asset group moves one share from New to Viewed.",
       "The sender chooses which details, reports and actions you can access.",
     ],
     start: "Select Open on an asset, or follow the link you received from its sender.",

@@ -11,6 +11,7 @@ export function receivedUmbrella(lead: ReceivedAsset) {
       typeof share.batchId !== 'string' || !share.batchId.trim()) return null;
   return {
     key: JSON.stringify([lead.ownerUserId, lead.partnerUserId, share.batchId]),
+    opened: 'opened' in share && share.opened === true,
     name: 'name' in share && typeof share.name === 'string' && share.name.trim() ? share.name : 'Asset group',
     position: 'childIndex' in share && typeof share.childIndex === 'number' ? share.childIndex : Infinity,
   };
@@ -45,4 +46,8 @@ export function sharedAssetRows<T extends ReceivedAsset>(received: T[], matches:
     }
   }
   return rows;
+}
+
+export function isNewShare<T extends ReceivedAsset>(row: { name: string | null; members: T[] }, isNewLead: (member: T) => boolean) {
+  return row.members.every(member => isNewLead(member) && (row.name === null || !receivedUmbrella(member)?.opened));
 }

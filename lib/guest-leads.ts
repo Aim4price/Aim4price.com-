@@ -120,7 +120,18 @@ export async function listReceivedSharedEnquiries(options: { documentUploadsOnly
  const session=await getServerSession({requireActive:false,allowDealerApp:true});
  if(!session?.user?.email)return[];
  await ensureGuestLeadSchema();await ensureSharingFoundation();
- const candidates = (await getDb().query<{token:string;request:string;sender:string;created_at:string;viewed:string[];dismissed:string[]}>(`SELECT ARRAY(SELECT v.asset_id::text FROM shared_asset_views v WHERE v.account_id=$2 AND v.token=s.token) AS viewed, ARRAY(SELECT v.asset_id::text FROM shared_asset_views v WHERE v.account_id=$2 AND v.token=s.token AND v.dismissed) AS dismissed,token,lead_details->>'request' AS request,lead_details->>'replyName' AS sender,created_at FROM asset_share_links s WHERE (lower(lead_details->>'recipientEmail')=$1 OR EXISTS(SELECT 1 FROM sharing_usage_events e WHERE e.token=s.token AND e.account_id=$2 AND e.metric='enquiry_opened')) AND revoked_at IS NULL AND ${liveShareOwnershipSql()} ORDER BY created_at DESC,token`,[session.user.email.toLowerCase(),session.user.id])).rows;
+ const candidates = (await getDb().query<{
+   token: string; request: string; sender: string; created_at: string; opened: boolean; viewed: string[]; dismissed: string[];
+ }>(`SELECT s.token, s.created_at, s.lead_details->>'request' AS request, s.lead_details->>'replyName' AS sender, receipt.opened,
+     ARRAY(SELECT v.asset_id::text FROM shared_asset_views v WHERE v.account_id=$2 AND v.token=s.token) AS viewed,
+     ARRAY(SELECT v.asset_id::text FROM shared_asset_views v WHERE v.account_id=$2 AND v.token=s.token AND v.dismissed) AS dismissed
+   FROM asset_share_links s
+   CROSS JOIN LATERAL (SELECT EXISTS(
+     SELECT 1 FROM sharing_usage_events e WHERE e.token=s.token AND e.account_id=$2 AND e.metric='enquiry_opened'
+   ) AS opened) receipt
+   WHERE (lower(s.lead_details->>'recipientEmail')=$1 OR receipt.opened)
+     AND s.revoked_at IS NULL AND ${liveShareOwnershipSql()}
+   ORDER BY s.created_at DESC, s.token`, [session.user.email.toLowerCase(), session.user.id])).rows;
  const {externalLeadAccess}=await import('./external-lead-access');
  const result = [];
  for(const candidate of candidates){
@@ -141,6 +152,7 @@ export async function listReceivedSharedEnquiries(options: { documentUploadsOnly
     title: lead.share.umbrellaName || (assets.length === 1 ? assets[0].title : 'Shared Assets'),
     umbrella: lead.share.umbrellaName || '',
     assets: assets.map(asset => ({id: asset.assetId || '', title: asset.title, serial: asset.serialNumber || '', viewed: candidate.viewed.includes(asset.assetId || '')})),
+    viewed: candidate.opened || assets.some(asset => candidate.viewed.includes(asset.assetId || '')),
     assetCount: assets.length,
   });
  }

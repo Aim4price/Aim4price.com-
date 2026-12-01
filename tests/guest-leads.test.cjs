@@ -141,10 +141,13 @@ test('incoming documents are opt-in, owner-private, review-only and respect link
   session={user:{id:'receiver',email:details.recipientEmail,emailVerified:true}};
   const delivered = await lead.listReceivedSharedEnquiries();
   assert.equal(delivered.length,2);
-  assert.ok(delivered.every(share=>share.assets.every(asset=>!asset.viewed)));
+  assert.ok(delivered.every(share=>!share.viewed && share.assets.every(asset=>!asset.viewed)));
+  await pg.query("INSERT INTO sharing_usage_events(token,account_id,metric) VALUES($1,'receiver','enquiry_opened'),($2,'another','enquiry_opened')",[disabled.token,one.token]);
+  assert.deepEqual((await lead.listReceivedSharedEnquiries()).filter(share=>share.viewed).map(share=>share.token),[disabled.token]);
   await lead.markSharedAssetViewed('receiver',one.token,A);
   await lead.markSharedAssetViewed('receiver',one.token,A);
   const refreshed=await lead.listReceivedSharedEnquiries();
+  assert.equal(refreshed.filter(share=>share.viewed).length,2);
   assert.deepEqual(refreshed.flatMap(share=>share.assets.filter(asset=>asset.viewed).map(asset=>[share.token,asset.id])),[[one.token,A]]);
   session={user:{id:'receiver',email:details.recipientEmail,emailVerified:false}};assert.equal((await lead.listReceivedSharedEnquiries()).length,2);
   await base.revokeAssetShareLink('owner',one.token);

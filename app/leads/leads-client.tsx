@@ -10,7 +10,7 @@ import registerActions from '../../components/asset-register/RegisterActionButto
 import { assetValueMethodLabel, registerAssetFacts, assetDetailLine, savedPropertySize, savedDetail } from '../../lib/asset-display-details';
 import { PageHelpHeading } from '../../components/PageHelp';
 
-import { receivedUmbrella, sharedAssetRows } from './shared-asset-rows';
+import { isNewShare, receivedUmbrella, sharedAssetRows } from './shared-asset-rows';
 import sharedStyles from './shared-assets.module.css';
 import PartsInbox from "../../components/PartsInbox";
 import ListPagination from '../../components/ListPagination';
@@ -1815,6 +1815,7 @@ export default function LeadsClient({
     useDealerWorkspaceStyles ? classNames.join(' ') : '';
   const [vatIncluded,setVatIncluded]=useState<Record<string,boolean>>({});
   const [sessionUserId, setSessionUserId] = useState(initialSessionUserId);
+  const [shareCountsReady, setShareCountsReady] = useState(Boolean(initialSessionUserId) && !initialLeadsHaveMore);
   const [leads, setLeads] = useState<AssetLead[]>(initialLeads);
   const router = useRouter();
   useEffect(() => {
@@ -1911,30 +1912,13 @@ export default function LeadsClient({
     });
   }, [monthFilter, receivedLeads, yearFilter]);
 
-  const filteredLeads = useMemo(() => {
-    const query = searchTerm.trim().toLowerCase();
-
-    return periodLeads.filter((lead) => {
-      if (statusFilter === 'new' && !isNewLead(lead)) return false;
-      if (statusFilter === 'viewed' && isNewLead(lead)) return false;
-      if (statusFilter === 'open' && (isNewLead(lead) || isCompletedLead(lead))) return false;
-      if (statusFilter === 'completed' && !isCompletedLead(lead)) return false;
-      if (statusFilter === 'tracking' && !isTrackingLead(lead)) return false;
-
-      return leadMatchesSearch(lead, query);
-    });
-  }, [periodLeads, searchTerm, statusFilter]);
-
   const summaryLeads = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
     return query ? periodLeads.filter((lead) => leadMatchesSearch(lead, query)) : periodLeads;
   }, [periodLeads, searchTerm]);
-  const newLeadCount = useMemo(
-    () => summaryLeads.filter((lead) => isNewLead(lead)).length,
-    [summaryLeads],
-  );
-  // Includes previously handled shares: viewing is independent of work status.
-  const viewedLeadCount = summaryLeads.length - newLeadCount;
+  const summaryRows = useMemo(() => sharedAssetRows(receivedLeads, summaryLeads, isDealerLeadsMode),
+    [receivedLeads, summaryLeads, isDealerLeadsMode]);
+  const newLeadCount = summaryRows.filter(row => isNewShare(row, isNewLead)).length;
   const activeLeadCount = useMemo(
     () => summaryLeads.filter((lead) => !isNewLead(lead) && !isCompletedLead(lead)).length,
     [summaryLeads],
@@ -1944,9 +1928,19 @@ export default function LeadsClient({
     [summaryLeads],
   );
   const [openUmbrellas, setOpenUmbrellas] = useState<Set<string>>(() => new Set());
-  const rows = useMemo(() => sharedAssetRows(receivedLeads, filteredLeads, isDealerLeadsMode),
-    [receivedLeads, filteredLeads, isDealerLeadsMode]);
-  const umbrellaCount = rows.filter(row => row.name !== null).length;
+  const rows = useMemo(() => {
+    if (statusFilter === 'all') return summaryRows;
+    if (statusFilter === 'new' || statusFilter === 'viewed') {
+      return summaryRows.filter(row => isNewShare(row, isNewLead) === (statusFilter === 'new'));
+    }
+    const matching = summaryLeads.filter(lead => {
+      if (statusFilter === 'tracking') return isTrackingLead(lead);
+      if (statusFilter === 'completed') return isCompletedLead(lead);
+      return !isNewLead(lead) && !isCompletedLead(lead);
+    });
+    return sharedAssetRows(receivedLeads, matching, isDealerLeadsMode);
+  }, [statusFilter, summaryRows, summaryLeads, receivedLeads, isDealerLeadsMode]);
+  const umbrellaCount = rows.filter(row => row.name !== null || isFullRegisterLead(row.members[0])).length;
   const individualCount = rows.length - umbrellaCount;
   const totalLeadPages = Math.max(1, Math.ceil(rows.length / LEADS_PER_PAGE));
   const visibleLeadPage = Math.min(Math.max(currentPage, 1), totalLeadPages);
@@ -1987,6 +1981,7 @@ export default function LeadsClient({
         }
 
         setLeads(data.leads);
+        setShareCountsReady(true);
         return true;
       }
 
@@ -2008,6 +2003,7 @@ export default function LeadsClient({
 
       setSessionUserId(sessionData.user.id);
       setLeads(leadsData.leads);
+      setShareCountsReady(true);
       return true;
     } catch (error) {
       if (!background) {
@@ -2023,6 +2019,24 @@ export default function LeadsClient({
     if (initialSessionUserId) return;
     void loadData(true);
   }, [initialSessionUserId, loadData]);
+
+  const shareViewChannel = useRef<BroadcastChannel | null>(null);
+  useEffect(() => {
+    if (!isDealerLeadsMode || !sessionUserId) return;
+    const channel = typeof BroadcastChannel === 'function'
+      ? new BroadcastChannel('aim4price:share-viewed:' + sessionUserId) : null;
+    shareViewChannel.current = channel;
+    const refresh = () => { void loadData(false, true); };
+    if (!standalone) {
+      window.addEventListener('focus', refresh);
+      channel?.addEventListener('message', refresh);
+    }
+    return () => {
+      window.removeEventListener('focus', refresh);
+      channel?.close();
+      shareViewChannel.current = null;
+    };
+  }, [isDealerLeadsMode, loadData, sessionUserId, standalone]);
 
   useEffect(() => {
     if (!initialSessionUserId || !initialLeadsHaveMore) return undefined;
@@ -2232,6 +2246,7 @@ export default function LeadsClient({
         throw new Error(data.error ?? 'Failed to mark lead as opened.');
       }
 
+      shareViewChannel.current?.postMessage('viewed');
       const updatedLead = data.lead;
       setLeads((current) => current.map((lead) => (lead.id === updatedLead.id ? {...lead, status:updatedLead.status, viewedAtIso:updatedLead.viewedAtIso, updatedAtIso:updatedLead.updatedAtIso} : lead)));
     } catch (error) {
@@ -2242,12 +2257,32 @@ export default function LeadsClient({
     }
   }
 
+  async function markGroupOpened(member: AssetLead) {
+    const group = receivedUmbrella(member);
+    if (!group || group.opened) return;
+    try {
+      const response = await fetch('/api/asset-leads/' + encodeURIComponent(member.id), {
+        method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ groupOpened: true }),
+      });
+      if (!response.ok) throw new Error();
+      shareViewChannel.current?.postMessage('viewed');
+      setLeads(current => current.map(lead => receivedUmbrella(lead)?.key === group.key
+        ? { ...lead, includedSections: { ...lead.includedSections,
+            assetGroupShare: { ...asRecord(lead.includedSections.assetGroupShare), opened: true } } }
+        : lead));
+    } catch {
+      setNotice({ tone: 'error', message: 'Could not mark this share as viewed. Open it again to retry.' });
+    }
+  }
+
   const openedAsset = useRef('');
   useEffect(() => {
     const member = initialLeads[0];
-    if (standalone === 'asset' && member && openedAsset.current !== member.id) {
+    if (standalone && member && openedAsset.current !== member.id) {
       openedAsset.current = member.id;
-      void markLeadViewed(member);
+      if (standalone === 'group') void markGroupOpened(member);
+      else void markLeadViewed(member);
     }
   }, [initialLeads, standalone]);
 
@@ -3788,7 +3823,7 @@ export default function LeadsClient({
           )}
 
           {useDealerWorkspaceStyles ? (
-            <SharedAssetStatus statusFilter={statusFilter} chooseLeadStatusFilter={chooseLeadStatusFilter} newLeadCount={newLeadCount} viewedLeadCount={viewedLeadCount} total={summaryLeads.length}/>
+            <SharedAssetStatus statusFilter={statusFilter} chooseLeadStatusFilter={chooseLeadStatusFilter} newCount={newLeadCount} total={shareCountsReady ? summaryRows.length : null}/>
           ) : !useDealerWorkspaceStyles ? (
             <div className={`${styles.leadSummaryRow} ${dealerAppMode ? dealerStyles.dealerHidden : ''}`}>
               <article className={`${styles.leadSummaryCard} ${styles.leadSummaryCardNew}`}>
@@ -3858,32 +3893,35 @@ export default function LeadsClient({
             </div>
           </div>
 
-          {!isLoading ? (
+          {!isLoading && (!isDealerLeadsMode || shareCountsReady) ? (
             <div className={`${styles.leadResultSummary} ${useDealerWorkspaceStyles ? styles.leadResultSummaryDealer : ''}`}>
-              {isDealerLeadsMode && !searchTerm.trim() && !hasActiveLeadFilter ? (
-                <strong>{filteredLeads.length} shared {filteredLeads.length === 1 ? 'asset' : 'assets'} · {individualCount} individual {individualCount === 1 ? 'asset' : 'assets'} · {umbrellaCount} {umbrellaCount === 1 ? 'asset group' : 'asset groups'}</strong>
+              {isDealerLeadsMode ? (
+                <strong>{rows.length} {rows.length === 1 ? 'share' : 'shares'} · {individualCount} individual {individualCount === 1 ? 'asset' : 'assets'} · {umbrellaCount} {umbrellaCount === 1 ? 'asset group' : 'asset groups'}</strong>
               ) : <><span>Showing</span>
-              <strong>{filteredLeads.length}</strong>
-              <span>of {periodLeads.length} {isDealerLeadsMode ? 'shared assets' : 'leads'} for the selected period</span></>}
+              <strong>{rows.length}</strong>
+              <span>of {periodLeads.length} leads for the selected period</span></>}
             </div>
           ) : null}
 
-          {!isLoading && !filteredLeads.length ? (
-            <div className={`${assetStyles.emptyState} ${useDealerWorkspaceStyles ? workspaceStyles.emptyState : ''}`}>No leads match this search or filter.</div>
+          {!isLoading && !rows.length ? (
+            <div className={`${assetStyles.emptyState} ${useDealerWorkspaceStyles ? workspaceStyles.emptyState : ''}`}>{isDealerLeadsMode ? 'No shares match this search or filter.' : 'No leads match this search or filter.'}</div>
           ) : null}
 
-          {!isLoading && filteredLeads.length ? (
+          {!isLoading && rows.length ? (
             <div className={styles.leadStack}>
               {pageRows.map(row => {
                 if (!row.name) return renderLead(row.members[0]);
                 const expanded = openUmbrellas.has(row.key);
                 const first = row.members[0];
-                const toggle = () => setOpenUmbrellas(current => {
-                  const next = new Set(current);
-                  if (next.has(row.key)) next.delete(row.key);
-                  else next.add(row.key);
-                  return next;
-                });
+                const toggle = () => {
+                  if (!expanded) void markGroupOpened(first);
+                  setOpenUmbrellas(current => {
+                    const next = new Set(current);
+                    if (expanded) next.delete(row.key);
+                    else next.add(row.key);
+                    return next;
+                  });
+                };
                 const panelId = `shared-umbrella-${first.id}`;
                 return (
                   <div key={row.key} className={assetStyles.assetList}>
