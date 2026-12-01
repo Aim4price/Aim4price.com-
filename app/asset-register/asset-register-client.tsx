@@ -17184,7 +17184,7 @@ export default function AssetRegisterClient({
                                   </div>
 
                                   <div className={`${styles.assetDetailsPanel} ${cardLayout.details}`}>
-                                    <div className={styles.assetDetailsGrid}>
+                                    <div className={`${styles.assetDetailsGrid} ${cardLayout.statusFacts}`}>
                                       <div className={styles.assetPrimaryDetails}>
                                         {rules.serial ? (
                                           renderAssetDetailRow('serial', rules.serialLabel, asset.serialNumber, asset.serialNumber || 'Not provided')
@@ -17248,12 +17248,12 @@ export default function AssetRegisterClient({
                                       data-tooltip="Update finance details"
                                             aria-label={`Update finance status for ${asset.title}`}
                                           >
-                                            <span>{readFinanceStatusChoice(asset) === 'paid' ? 'Paid off' : 'Financed'}</span>
+                                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="finance"/>{readFinanceStatusChoice(asset) === 'paid' ? 'Paid off' : 'Financed'}</span>
                                             {renderAssetStatusMark(readFinanceStatusChoice(asset))}
                                           </button>
                                         ) : (
                                           <div className={styles.assetStatusRow}>
-                                            <span>{readFinanceStatusChoice(asset) === 'paid' ? 'Paid off' : 'Financed'}</span>
+                                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="finance"/>{readFinanceStatusChoice(asset) === 'paid' ? 'Paid off' : 'Financed'}</span>
                                             {renderAssetStatusMark(readFinanceStatusChoice(asset))}
                                           </div>
                                         )}
@@ -17267,12 +17267,12 @@ export default function AssetRegisterClient({
                                       data-tooltip="Update insurance details"
                                             aria-label={`Update insurance status for ${asset.title}`}
                                           >
-                                            <span>Insured</span>
+                                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="insurance"/>Insured</span>
                                             {renderAssetStatusMark(readInsuranceStatusChoice(asset))}
                                           </button>
                                         ) : (
                                           <div className={styles.assetStatusRow}>
-                                            <span>Insured</span>
+                                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="insurance"/>Insured</span>
                                             {renderAssetStatusMark(readInsuranceStatusChoice(asset))}
                                           </div>
                                         )}
@@ -17287,12 +17287,12 @@ export default function AssetRegisterClient({
                                       data-tooltip="Update license details"
                                               aria-label={`Update license status for ${asset.title}`}
                                             >
-                                              <span>Licensed</span>
+                                              <span className={cardLayout.detailLabel}><AssetDetailIcon kind="license"/>Licensed</span>
                                               {renderAssetStatusMark(licenseStatus)}
                                             </button>
                                           ) : (
                                             <div className={styles.assetStatusRow}>
-                                              <span>Licensed</span>
+                                              <span className={cardLayout.detailLabel}><AssetDetailIcon kind="license"/>Licensed</span>
                                               {renderAssetStatusMark(licenseStatus)}
                                             </div>
                                           )
@@ -17307,12 +17307,12 @@ export default function AssetRegisterClient({
                                       data-tooltip="Update asset location"
                                             aria-label={`Update mapped location status for ${asset.title}`}
                                           >
-                                            <span>Mapped</span>
+                                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="location"/>Mapped</span>
                                             {renderAssetStatusMark(mappedStatus)}
                                           </button>
                                         ) : (
                                           <div className={styles.assetStatusRow}>
-                                            <span>Mapped</span>
+                                            <span className={cardLayout.detailLabel}><AssetDetailIcon kind="location"/>Mapped</span>
                                             {renderAssetStatusMark(mappedStatus)}
                                           </div>
                                         )}
