@@ -3,6 +3,7 @@ import { assetFinanceStatus, financeLabels, financeCardLabel, withoutActiveFinan
 import RegisterGroupCard from '../../components/asset-register/RegisterGroupCard';
 import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
 import AssetUpdateSectionIcon from '../../components/asset-register/AssetUpdateSectionIcon';
+import RegisterHeaderButton from '../../components/asset-register/RegisterHeaderButton';
 import RegisterActionButton from '../../components/asset-register/RegisterActionButton';
 import { registerAssetDetailLine, savedPropertySize } from '../../lib/asset-display-details';
 import { conversionFamily, type ConversionFamily } from '../../lib/manual-asset-conversion';
@@ -53,7 +54,7 @@ import { DocumentIcon, MoneyBagIcon, renderQuoteOptionIcon, type AssetLeadType }
 import RegisterAudienceReport, {AudiencePicker} from '../../components/RegisterAudienceReport';
 import type { Audience, FinanceAudience, PaperworkSection } from '../../lib/register-paperwork';
 import AssetPaperworkFields, {type AssetStatusDraft} from '../../components/AssetPaperworkFields';
-import AssetActionIcon from '../../components/asset-register/AssetActionIcon';
+import AssetActionIcon, { DownloadIcon } from '../../components/asset-register/AssetActionIcon';
 import LeadActionDialog from '../../components/leads/LeadActionDialog';
 const SharedAssetWorkDialog = dynamic(() => import('../../components/leads/SharedAssetWorkDialog'));
 import AssetDetailsFields from '../../components/AssetDetailsFields';
@@ -1991,17 +1992,6 @@ function ChangeRegisterIcon({ className }: IconProps) {
   );
 }
 
-function FilterIcon({ className }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
-      <path d="M4 5h16M7 12h10M10 19h4" />
-      <circle cx="15" cy="5" r="1.5" />
-      <circle cx="9" cy="12" r="1.5" />
-      <circle cx="15" cy="19" r="1.5" />
-    </svg>
-  );
-}
-
 function FlagIcon({ className }: IconProps) {
   return (
     <svg
@@ -2131,16 +2121,6 @@ function QuoteMachineIcon({ className }: IconProps) {
       <path d="M10 10V7h4v3" />
       <path d="M19 6v4" />
       <path d="M17 8h4" />
-    </svg>
-  );
-}
-
-function DownloadIcon({ className }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className} aria-hidden="true">
-      <path d="M12 3v10" />
-      <path d="m8 9 4 4 4-4" />
-      <path d="M4 20h16" />
     </svg>
   );
 }
@@ -15989,59 +15969,38 @@ export default function AssetRegisterClient({
                 </button>
               ) : null}
 
-              <button
+              <RegisterHeaderButton
+                action="summary"
                 ref={summaryTriggerRef}
-                type="button"
-                className={`${styles.secondaryButton} ${styles.summaryTriggerButton} ${styles.headerOptionsButton}`}
                 onClick={desktopAccess ? handleDownloadRegisterSummary : () => setReportRequest({mode:'summary'})}
                 data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportAssets ? "true" : undefined}
                 disabled={isLoading || isExporting || Boolean(desktopAccess && !desktopAccess.data.permissions.exportAssets)}
-                data-tooltip={desktopAccess ? "Get a quick overview of your permitted assets." : "Get a quick overview of the assets in this register."}
-                data-tooltip-style="description"
+                tooltip={desktopAccess ? "Get a quick overview of your permitted assets." : undefined}
                 aria-haspopup="dialog"
                 aria-expanded={isSummaryModalOpen || reportRequest?.mode === 'summary'}
                 aria-controls="asset-register-summary-dialog"
-              >
-                <svg className={styles.buttonIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                  <path d="M7 8h3M7 12h2M7 16h2" />
-                  <path d="M16 3a2.12 2.12 0 0 1 3 3l-7 7-4 1 1-4Z" />
-                  <path d="m14 5 3 3" />
-                </svg>
-                <span>Summary</span>
-              </button>
+              />
 
               <div className={styles.assetFilterWrap} ref={assetFilterWrapRef}>
-                <button
-                  type="button"
-                  className={`${styles.secondaryButton} ${styles.filterTriggerButton} ${hasActiveAssetFilter ? styles.filterTriggerButtonActive : ''} ${isAssetFilterOpen ? styles.filterTriggerButtonOpen : ''}`}
+                <RegisterHeaderButton
+                  action="filters"
+                  filterCount={activeAssetFilterCount}
                   onClick={() => setIsAssetFilterOpen(true)}
-                  data-tooltip="Filter assets to narrow your search."
-                  data-tooltip-style="description"
                   disabled={isLoading}
                   aria-haspopup="dialog"
                   aria-expanded={isAssetFilterOpen}
                   aria-controls="asset-register-filter-modal"
-                >
-                  <FilterIcon className={styles.buttonIcon} />
-                  <span>Filters</span>
-                  {hasActiveAssetFilter ? <span className={styles.filterActiveBadge}>{activeAssetFilterCount}</span> : null}
-                </button>
+                />
               </div>
 
-              <button
-                type="button"
-                className={`${styles.secondaryButton} ${styles.headerDownloadButton}`}
+              <RegisterHeaderButton
+                action="download"
                 onClick={() => desktopAccess ? openExportModal() : setReportRequest({mode:'download'})}
                 aria-haspopup="dialog"
                 aria-expanded={isExportModalOpen || reportRequest?.mode === 'download'}
-                data-tooltip="Download all or selected assets as Excel or PDF."
-                data-tooltip-style="description"
-                data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportAssets ? "true" : undefined} disabled={!assets.length || isLoading || isExporting || Boolean(desktopAccess && !desktopAccess.data.permissions.exportAssets)}
-              >
-                <DownloadIcon className={styles.buttonIcon} />
-                <span>Download</span>
-              </button>
+                data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportAssets ? "true" : undefined}
+                disabled={!assets.length || isLoading || isExporting || Boolean(desktopAccess && !desktopAccess.data.permissions.exportAssets)}
+              />
             </div>
           </div>
 

@@ -7,7 +7,7 @@ import AssetFilterDialog, { ActiveAssetFilters, replaceFilterGroup, type FilterG
 import RegisterAudienceReport from '../RegisterAudienceReport';
 import { createPortal } from '../WebsitePortal';
 import LeadActionDialog from '../leads/LeadActionDialog';
-import AssetActionIcon from './AssetActionIcon';
+import RegisterHeaderButton from './RegisterHeaderButton';
 import AssetMessageReader from './AssetMessageReader';
 import type { Audience } from '../../lib/register-paperwork';
 import type { SharedRegisterMessage } from '../../lib/shared-register-messages';
@@ -34,13 +34,12 @@ const sortOptions = [{value:'shared', label:'Share order'}, {value:'az', label:'
 const money = new Intl.NumberFormat('en-ZA', {style:'currency', currency:'ZAR', maximumFractionDigits:0});
 const plural = (count: number, noun: string) => count + ' ' + noun + (count === 1 ? '' : 's');
 
-function Icon({kind}: {kind: 'messages' | 'assets' | 'next' | 'search' | 'filter'}) {
+function Icon({kind}: {kind: 'messages' | 'assets' | 'next' | 'search'}) {
   return <svg aria-hidden="true" className={owner.buttonIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     {kind === 'assets' && <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></>}
     {kind === 'messages' && <><path d="M5 6h14M5 12h9M5 18h6"/><circle cx="18" cy="17" r="2.5"/></>}
     {kind === 'next' && <path d="m9 6 6 6-6 6"/>}
     {kind === 'search' && <><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></>}
-    {kind === 'filter' && <><path d="M3 6h8m5 0h5M3 17h3m5 0h10"/><circle cx="13.5" cy="6" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></>}
   </svg>;
 }
 
@@ -83,20 +82,29 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
   const updates = messages.filter(m => !m.assetId || assetIds.has(m.assetId)).sort((a,b) => b.date.localeCompare(a.date));
   const downloads = Array.from(new Map(assets.flatMap(a => a.download ? [[a.download.id,a.download] as const] : [])).values());
   const canDownload = report ? report.canDownload : files.length > 0 || downloads.length > 0;
+  const directDownload = !report && !files.length && downloads.length === 1;
   const title = businessName.trim() || 'Shared Assets';
   function clearFilters() { setSelected([]); setSort('shared'); }
   function openDownload() {
     if (!canDownload) return;
-    if (!report && !files.length && downloads.length === 1) downloads[0].open();
+    if (directDownload) downloads[0].open();
     else setDialog('download');
   }
   return <div className={ui.workspace} data-shared-register-workspace>
     <header className={owner.registerHeader}>
     <div className={owner.registerTitleBlock+' '+owner.businessRegisterTitleBlock}><div className={owner.businessRegisterTitleCard}><h1>{title}</h1></div></div>
-    <div className={owner.headerActions+' '+owner.sharedRegisterHeaderActions+' '+ui.actions}>
-      <button type="button" className={owner.secondaryButton+' '+owner.summaryTriggerButton+' '+owner.headerOptionsButton} onClick={() => setDialog('summary')}><AssetActionIcon action="details" className={owner.buttonIcon}/>Summary</button>
-      <button type="button" className={owner.secondaryButton+' '+owner.filterTriggerButton} onClick={() => setDialog('filters')}><Icon kind="filter"/>Filters</button>
-      <button type="button" className={owner.secondaryButton+' '+owner.headerDownloadButton} onClick={openDownload} disabled={!canDownload} title={canDownload ? undefined : 'Downloads have not been shared'}><AssetActionIcon action="reports" className={owner.buttonIcon}/>Download</button>
+    <div className={owner.headerActions+' '+owner.sharedRegisterHeaderActions}>
+      <RegisterHeaderButton action="summary" onClick={() => setDialog('summary')}
+        aria-haspopup="dialog" aria-expanded={dialog === 'summary'} />
+      <div className={owner.assetFilterWrap}>
+        <RegisterHeaderButton action="filters" onClick={() => setDialog('filters')}
+          filterCount={selected.length + (sort === 'shared' ? 0 : 1)}
+          aria-haspopup="dialog" aria-expanded={dialog === 'filters'} />
+      </div>
+      <RegisterHeaderButton action="download" onClick={openDownload} disabled={!canDownload}
+        aria-haspopup={directDownload ? undefined : 'dialog'} aria-expanded={directDownload ? undefined : dialog === 'download'}
+        title={canDownload ? undefined : 'Downloads have not been shared'}
+        tooltip={!canDownload ? 'Downloads have not been shared' : report ? undefined : 'Download the files shared with you.'} />
     </div>
     </header>
     <div className={overview.viewSwitch+' '+ui.switcher} role="group" aria-label="Choose Asset Register view">

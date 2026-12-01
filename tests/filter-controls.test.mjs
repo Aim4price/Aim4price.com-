@@ -6,16 +6,18 @@ import test from 'node:test';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 const assetRegister = read('../app/asset-register/asset-register-client.tsx');
+const registerHeaderButton = read('../components/asset-register/RegisterHeaderButton.tsx');
+const sharedRegister = read('../components/asset-register/SharedRegisterWorkspace.tsx');
 const assetRegisterStyles = read('../app/asset-register/page.module.css');
 const documents = read('../app/documents/documents-client.tsx');
 const documentStyles = read('../app/documents/page.module.css');
 
+const leads = read('../app/leads/leads-client.tsx');
 const filterClients = [
-  assetRegister,
+  registerHeaderButton,
   documents,
-  read('../app/asset-discovery/asset-discovery-client.tsx'),
   read('../app/fuel/fuel-client.tsx'),
-  read('../app/leads/leads-client.tsx'),
+  leads,
   read('../app/maintenance/maintenance-client.tsx'),
   read('../app/my-invoices/my-invoices-client.tsx'),
 ];
@@ -30,22 +32,20 @@ test('all filter launchers use the Documents slider icon', () => {
 });
 
 test('filter launchers do not show a decorative dropdown icon', () => {
-  const assetFilterButton = assetRegister.slice(
-    assetRegister.indexOf('className={`${styles.secondaryButton} ${styles.filterTriggerButton}'),
-    assetRegister.indexOf('</button>', assetRegister.indexOf('className={`${styles.secondaryButton} ${styles.filterTriggerButton}')),
-  );
   const documentsFilterButton = documents.slice(
     documents.indexOf('className={`${styles.headerButton} ${styles.filtersButton}`}'),
     documents.indexOf('</button>', documents.indexOf('className={`${styles.headerButton} ${styles.filtersButton}`}')),
   );
-  const leads = filterClients[4];
   const leadsFilterButton = leads.slice(
-    leads.indexOf('className={`${assetStyles.secondaryButton} ${assetStyles.filterTriggerButton}'),
-    leads.indexOf('</button>', leads.indexOf('className={`${assetStyles.secondaryButton} ${assetStyles.filterTriggerButton}')),
+    leads.indexOf('${assetStyles.secondaryButton} ${assetStyles.filterTriggerButton}'),
+    leads.indexOf('</button>', leads.indexOf('${assetStyles.secondaryButton} ${assetStyles.filterTriggerButton}')),
   );
 
-  assert.match(assetFilterButton, /<FilterIcon/);
-  assert.doesNotMatch(assetFilterButton, /ChevronDownIcon|filterChevron/);
+  for (const register of [assetRegister, sharedRegister]) {
+    assert.match(register, /<RegisterHeaderButton\s+action="filters"/);
+  }
+  assert.match(registerHeaderButton, /label: 'Filters', icon: FilterIcon/);
+  assert.doesNotMatch(registerHeaderButton, /ChevronDownIcon|filterChevron/);
   assert.match(documentsFilterButton, /<Icon name="filter" \/>/);
   assert.doesNotMatch(documentsFilterButton, /chevron-down|buttonChevron/);
   assert.match(leadsFilterButton, /<FilterIcon/);
@@ -95,17 +95,13 @@ test('summary arrows show concise Previous and Next hover words', () => {
 });
 
 test('quick export choices reuse the filter wording and exact option typography', () => {
-  const quickChoices = assetRegister.slice(
-    assetRegister.indexOf('{quickPdfReportOptions.map((option) => ('),
-    assetRegister.indexOf('</div>', assetRegister.indexOf('{quickPdfReportOptions.map((option) => (')),
-  );
+  const quickChoices = assetRegister.match(/<FilterQuestion\s+label="Include assets"[\s\S]*?\/>/)?.[0] ?? '';
 
-  assert.match(quickChoices, /styles\.pdfReportQuickLabel/);
   assert.match(quickChoices, /ASSET_FILTER_LABEL_BY_VALUE\.get\(option\.value\) \?\? option\.label/);
   assert.match(assetRegister, /const ASSET_FILTER_LABEL_BY_VALUE:\s*ReadonlyMap<string, string>/);
-  assert.doesNotMatch(quickChoices, /<strong>\{option\.label\}<\/strong>/);
-  assert.match(assetRegister, /<strong>\{fullPdfReportOption\.label\}<\/strong>/);
-  assert.match(assetRegister, /<strong>Choose Specific Assets<\/strong>/);
+  assert.match(quickChoices, /value: 'full', label: 'Full asset register'/);
+  assert.match(quickChoices, /value: 'specific', label: 'Choose specific assets'/);
+  assert.match(read('../components/AssetFilterDialog.tsx'), /<FilterQuestion/);
   assert.match(
     assetRegisterStyles,
     /\.assetFilterOptionGrid \.assetFilterOptionText strong,\s*\.exportModal \.pdfReportChoices \.pdfReportQuickLabel\s*\{[\s\S]*?font-family:\s*var\(--font-body, 'Montserrat'\), sans-serif !important;[\s\S]*?font-size:\s*0\.94rem !important;[\s\S]*?font-weight:\s*720 !important;[\s\S]*?line-height:\s*1\.16 !important;[\s\S]*?letter-spacing:\s*-0\.018em !important;/,
