@@ -8,8 +8,10 @@ export const specialistSection: Partial<Record<Audience,PaperworkSection>> = {
   Insurer:'insurance', Financier:'finance', Accountant:'accounting', 'Licence renewal partner':'license',
 };
 type Cell = string | number;
-type Row = Record<string,Cell>;
-export type AudienceReport = {audience:Audience; date:string; rows:Row[]; summary:Row[]};
+export type ReportRow = Record<string,Cell>;
+type Row = ReportRow;
+export type AudienceReport = {audience:Audience; date:string; rows:Row[]; summary:Row[]; topics?:ReportTopic[]};
+export type ReportTopic = {name:'Finance'|'Accounting'|'Insurance'|'Licensing'; rows:Row[]};
 const missing = 'Not recorded';
 function display(value: unknown): Cell {
   return typeof value === 'number' && Number.isFinite(value) ? value : typeof value === 'string' && value.trim() ? value : missing;

@@ -12,7 +12,7 @@ import type { AudienceReport } from '../lib/register-audience-report';
 import styles from '../app/asset-register/page.module.css';
 
 const reportAudiences = [
-  { id: 'Owner', tone: 'owner', description: 'Asset values and status', icon: <AssetOptionIcon value="home" /> },
+  { id: 'Owner', tone: 'owner', description: 'All relevant asset details', icon: <AssetOptionIcon value="home" /> },
   { id: 'Dealer', tone: 'replacement_quote', description: 'Condition and asset values', icon: renderQuoteOptionIcon('replacement_quote') },
   { id: 'Financier', tone: 'finance', description: 'Agreements and balances', icon: renderQuoteOptionIcon('finance') },
   { id: 'Accountant', tone: 'finance', description: 'Book values and depreciation', icon: <AssetDetailIcon kind="calculator" /> },
@@ -28,7 +28,7 @@ export function AudiencePicker({ mode, onSelect, onClose }: {
   const titleId = useId();
   return <InsideShareDialog titleId={titleId} columns={3}
     title={mode === 'summary' ? 'Who is this summary for?' : 'Who is this document for?'}
-    subtitle="Choose a role to see the relevant asset information."
+    subtitle="Choose whose view to include."
     closeLabel="Close audience selection" onClose={onClose}
     options={reportAudiences.map(option => ({ ...option, title: option.id, onSelect: () => onSelect(option.id) }))} />;
 }
@@ -36,7 +36,7 @@ export function AudiencePicker({ mode, onSelect, onClose }: {
 export default function RegisterAudienceReport({ids,audience,mode,onClose,token,canDownload=true,registerIds,filterDisposals}:{ids:string[];audience:Audience;mode:'summary'|'download';onClose:()=>void;token?:string;canDownload?:boolean;registerIds?:string[];filterDisposals?:(assets:RegisterAsset[])=>string[]}) {
   const [date,setDate] = useState(()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'}));
   const [report,setReport] = useState<AudienceReport|null>(null);
-  const [activeSection,setActiveSection]=useState('Values');
+  const [activeSection,setActiveSection]=useState('Overview');
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const [attempt,setAttempt] = useState(0);
@@ -64,6 +64,8 @@ export default function RegisterAudienceReport({ids,audience,mode,onClose,token,
       .catch(e=>{if(!controller.signal.aborted)setError(e.message);});
     return ()=>controller.abort();
   },[payload,endpoint,mode,date,attempt,archiveReady]);
+  const sections = [...new Set(report?.summary.map(row => String(row.Section)) ?? [])];
+  const visibleSection = sections.includes(activeSection) ? activeSection : sections[0];
   async function download(format:'xlsx'|'pdf') {
     if (busy || !canDownload || !archiveReady) return;
     setError('');setBusy(true);
@@ -81,10 +83,10 @@ export default function RegisterAudienceReport({ids,audience,mode,onClose,token,
     {audience==='Accountant' && <label>Reporting date<DateInput value={date} onValueChange={setDate}/></label>}
     {error && <p role="alert">{error} <button type="button" onClick={()=>setAttempt(attempt+1)}>Retry</button></p>}
     {mode==='summary' && report && audience==='Owner' && <nav className={styles.summarySectionTabs} aria-label="Register summary sections">
-      {['Values','Status','Valuation','Asset types','Supporting'].map(label=><button type="button" key={label} aria-pressed={activeSection===label}
-        className={styles.summarySectionTab+' '+(activeSection===label?styles.summarySectionTabActive:'')} onClick={()=>setActiveSection(label)}>{label}</button>)}
+      {sections.map(label=><button type="button" key={label} aria-pressed={visibleSection===label}
+        className={styles.summarySectionTab+' '+(visibleSection===label?styles.summarySectionTabActive:'')} onClick={()=>setActiveSection(label)}>{label}</button>)}
     </nav>}
     {mode==='summary' && (report ? <table className={styles.summaryDataTable}><thead><tr><th>Metric</th><th>Result</th></tr></thead>
-      <tbody>{report.summary.filter(row=>audience!=='Owner' || row.Section===activeSection).map(row=><tr key={row.Metric}><th>{row.Metric}</th><td>{row.Count}</td></tr>)}</tbody></table> : !error && <p role="status">Loading summary…</p>)}
+      <tbody>{report.summary.filter(row=>audience!=='Owner' || row.Section===visibleSection).map((row,index)=><tr key={index}><th>{row.Metric}</th><td>{row.Count}</td></tr>)}</tbody></table> : !error && <p role="status">Loading summary…</p>)}
   </LeadActionDialog>;
 }

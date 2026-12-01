@@ -248,3 +248,68 @@ test('a renewal-only recipient can read the current licence status and expiry wh
   const put=new Request(url,{method:'PUT',body:JSON.stringify({version:'4',answers:{licenseRenewalDate:'2028-04-05'}})});put.nextUrl=new URL(url);
   assert.equal((await handler.PUT(put,context)).status,403);
 });
+
+test('the owner register combines separate paperwork sections, dated books and applicable fields without expanding shared access', async()=>{
+  const landId='10000000-0000-4000-8000-000000000002';
+  const assets=[
+    {...item,id,condition:'good',isFinanced:true,photos:[],specsJson:{insuranceStatus:'yes',insuranceRenewalDate:'2026-12-20',
+      licenseStatus:'expired',licenseRenewalDate:'2026-11-30',financeType:'bulk_group'}},
+    {...item,id:landId,title:'North field',kind:'property',yearModel:null,condition:null,serialNumber:'',specsJson:{propertyAssetSubtype:'land',propertySize:'20 ha'},photos:[]}
+  ];
+  const queries=[];
+  const db={query:async(sql,args)=>{
+    queries.push(sql);
+    assert.equal(args[0],'owner');
+    if(sql.includes('asset_paperwork_revisions')) return {rows:[
+      {asset_id:id,section:'insurance',answers:{listing:'Individually',vatBasis:'Including VAT'}},
+      {asset_id:id,section:'accounting',answers:{vatBasis:'No VAT',treatment:'Fixed asset',carrying:'999999'}},
+      {asset_id:id,section:'finance',answers:{facility:'Farm tractors',agreementEnd:'2027-01-01'}}
+    ]};
+    if(sql.includes('asset_accounting_value_snapshots')) {
+      assert.equal(args[2],'2026-12-01');
+      return {rows:[{asset_id:id,amount:'0',depreciation:'1234',day:'2026-11-01'}]};
+    }
+    return {rows:[]};
+  }};
+  const data=load('lib/register-audience-data.ts',{
+    './db':{getDb:()=>db},'./asset-register-db':{getAssetRegisterItemsByRefs:async()=>assets},
+    './asset-maintenance':{attachUpcomingMaintenanceAlertsToAssets:async()=>assets.map(a=>({...a,maintenanceAlerts:[]}))},
+    './asset-issue-notes':{attachOpenIssueNoteStatusToAssets:async()=>assets.map(a=>({...a,issueNoteStatuses:[]}))},
+    './register-share-documents':{eligibleShareDocuments:async()=>[{assetId:id,title:'Invoice'}]},
+    './accounting-collaboration':{listFinanceAgreements:async()=>[{agreementName:'Fleet',outstandingBalance:12000,links:[{assetId:id}]}]}
+  });
+  const report=await data.buildAudienceReport('owner',[landId,id],'Owner','2026-12-01');
+  const books=report.topics.find(t=>t.name==='Accounting').rows[1];
+  assert.equal(books['Carrying amount'],'0');
+  assert.equal(books['Accumulated depreciation'],'1234');
+  assert.equal(books['Purchase VAT basis'],'No VAT');
+  assert.equal(report.topics.find(t=>t.name==='Insurance').rows[1]['Scheduled amount VAT basis'],'Including VAT');
+  assert.equal(report.rows[0]['Land area'],'20 ha');
+  assert.equal(report.rows[1].Documents,'Invoice');
+  assert.equal(report.summary[0].Section,'Overview');
+  assert.equal(report.summary.find(r=>r.Metric==='Recorded carrying amounts').Count,'R 0');
+  assert.equal(report.summary.find(r=>r.Metric==='Past-due dates').Count,1);
+  assert.equal(report.summary.find(r=>r.Metric.includes('next 30 days')).Count,1);
+  assert.ok(!report.summary.some(r=>r.Section==='Missing information' && r.Metric==='North field'));
+  assert.ok(!report.summary.some(r=>r.Metric==='Recorded asset-specific balances excl. VAT'));
+  assert.equal(report.summary.filter(r=>r.Metric.includes('Facility · Fleet')).length,1);
+  const ExcelJS=require('exceljs');
+  let html;
+  const {audienceExport}=load('lib/register-audience-export.ts',{
+    './report-theme':{REPORT_THEME_CSS:''},
+    './report-pdf':{renderReportHtmlToPdf:async value=>{html=value;return Buffer.from('pdf')}}
+  });
+  await audienceExport(report,'pdf',false);
+  assert.ok(html.indexOf('North field')<html.indexOf('Landini'));
+  assert.match(html,/<h3>Accounting<\/h3>[\s\S]*?<th>Carrying amount<\/th><td>0<\/td>/);
+  const wb=new ExcelJS.Workbook();
+  await wb.xlsx.load(await (await audienceExport(report,'xlsx',false)).arrayBuffer());
+  assert.deepEqual(wb.worksheets.map(s=>s.name),['Register','Finance','Accounting','Insurance','Licensing']);
+  assert.equal(wb.getWorksheet('Accounting').getRow(5).getCell(1).value,'Landini');
+  queries.length=0;
+  const link=await data.buildAudienceReport('owner',[landId,id],'Owner','2026-12-01',{token:'shared',sharedValues:[]});
+  assert.equal(link.topics,undefined);
+  assert.ok(!queries.length);
+  assert.ok(!JSON.stringify(link).includes('Fleet'));
+  assert.ok(!link.summary.some(row=>row.Metric==='Current value incl. VAT'));
+});
