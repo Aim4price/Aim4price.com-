@@ -7602,12 +7602,10 @@ export default function AssetRegisterClient({
   }
 
   const availableAssetQuoteOptions = useMemo(
-    () => (
-      quoteAsset?.kind === 'property'
-        ? ASSET_QUOTE_OPTIONS.filter((option) => option.leadType !== 'replacement_quote')
-        : ASSET_QUOTE_OPTIONS
-    ),
-    [quoteAsset?.kind],
+    () => ASSET_QUOTE_OPTIONS.filter(option =>
+      (option.leadType !== 'replacement_quote' || quoteAsset?.kind !== 'property') &&
+      (option.leadType !== 'license_renewal' || !quoteAsset || licenceCanRenew(readLicenseStatusChoice(quoteAsset)))),
+    [quoteAsset],
   );
   const quoteTrackingAssetTitle = useMemo(() => {
     if (!isFullRegisterQuoteLead) return quoteAsset?.title || 'Selected asset';
@@ -19798,8 +19796,7 @@ export default function AssetRegisterClient({
                                   <DealerAssetShareSelection
                                     assets={assets
                                       .filter((asset) => selectedQuoteOption.leadType !== 'license_renewal' || (
-                                        readLicenseStatusChoice(asset) === 'yes' &&
-                                        Boolean(readSpecsText(asset, ['licenseRenewalDate', 'license_renewal_date', 'licenceRenewalDate', 'licence_renewal_date']))
+                                        licenceShareMissingDetails(asset).length === 0
                                       ))
                                       .map((asset) => ({
                                       id: asset.id,

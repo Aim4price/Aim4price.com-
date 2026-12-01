@@ -241,8 +241,9 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
   const linkReportComplete = useRef<((source: ExternalShareFileSource | null) => void) | null>(null);
 
   const availableOptions = useMemo(
-    () => assetKind === 'property' ? QUOTE_OPTIONS.filter((option) => option.leadType !== 'replacement_quote') : QUOTE_OPTIONS,
-    [assetKind],
+    () => QUOTE_OPTIONS.filter(option => (option.leadType !== 'replacement_quote' || assetKind !== 'property') &&
+      (option.leadType !== 'license_renewal' || assetIsLicensed)),
+    [assetKind, assetIsLicensed],
   );
   const selectedOption = useMemo(
     () => QUOTE_OPTIONS.find((option) => option.leadType === selectedLeadType) ?? null,

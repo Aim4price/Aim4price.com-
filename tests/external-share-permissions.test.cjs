@@ -29,7 +29,7 @@ async function setup(){
  const fullLeads=load('lib/guest-leads.ts',mocks);
  const docs=load('lib/lead-submissions.ts',mocks);
  mocks['./live-shared-asset-access']=load('lib/live-shared-asset-access.ts',mocks);
- const corrections=load('lib/dealer-asset-corrections.ts',{...mocks,'./asset-register-revaluation':{revalueAssetRegisterItem:async()=>{}},'./database-schema-readiness':load('lib/database-schema-readiness.ts')});
+ const corrections=load('lib/dealer-asset-corrections.ts',{...mocks,'./licence-share-readiness':require('./helpers/load-ts.cjs')('lib/licence-share-readiness.ts'),'./asset-register-revaluation':{revalueAssetRegisterItem:async()=>{}},'./database-schema-readiness':load('lib/database-schema-readiness.ts')});
  const details={recipientName:'Workshop',recipientEmail:'workshop@example.com',request:'Please check the assets.',replyName:'Owner Business',replyEmail:'owner@example.com',replyPhone:'',allowReply:false,permissions:{reports:true,replacementPrice:true,serialNumber:true,documents:true}};
  const report={label:'Selected report',fileName:'asset.pdf',data:Buffer.from('%PDF-1.4\nreport')};
  const link=await leads.createGuestLead('owner',[B,A],false,details,[report]);

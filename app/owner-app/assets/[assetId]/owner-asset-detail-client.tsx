@@ -1,7 +1,7 @@
 'use client';
 import { usePaperworkRecord, RegisterPaperworkField } from '../../../../components/RegisterPaperworkRecord';
 import { paperworkFields, visibleQuestion } from '../../../../lib/register-paperwork';
-import { assetLicenceStatus, licenceCanRenew, licenceLabels } from '../../../../lib/licence-share-readiness';
+import { assetLicenceStatus, licenceApplies, licenceShowsRegistration, licenceCanRenew, licenceLabels } from '../../../../lib/licence-share-readiness';
 
 import { registerAssetDetailLine, registerAssetFacts, savedPropertySize, savedDetail } from '../../../../lib/asset-display-details';
 import { managerAssetSectionAllowed } from '../../../../lib/manager-mobile-policy';
@@ -1218,7 +1218,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
                       <small>{isOwner ? 'Excl. VAT · Open ›' : 'Excl. VAT'}</small>
                     </AccessLink>
                   ) : null}
-                  {draft.licenseRegistrationNumber ? (
+                  {licenceShowsRegistration(licenseStatus) && draft.licenseRegistrationNumber ? (
                     <AccessLink allowed={isOwner} className={styles.detailValueSummary} href={`${manageBase}/licence`}>
                       <span>Registration</span>
                       <strong>{draft.licenseRegistrationNumber}</strong>
@@ -1228,11 +1228,11 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
                 </div>
 
                 <div className={styles.assetMirrorSecondaryGrid}>
-                  <AccessLink allowed={isOwner} href={`${manageBase}/licence`}>
+                  {licenceCanRenew(licenseStatus) && <AccessLink allowed={isOwner} href={`${manageBase}/licence`}>
                     <span>Licence renewal</span>
                     <strong>{isOwner ? dateOnly(licenceRenewalDate) : 'Access restricted'}</strong>
                     <small>{isOwner ? (licenceRenewalDate ? 'Open licence ›' : 'Add date ›') : 'Only available to the account owner'}</small>
-                  </AccessLink>
+                  </AccessLink>}
                   {can('viewMaintenance') ? <Link href={`/owner-app/assets/${encodeURIComponent(assetId)}/maintenance`} prefetch={false}><span>Maintenance</span><strong>{upcomingMaintenance ? hasRecurringMaintenance(upcomingMaintenance) ? 'Recurring schedule active' : 'Maintenance scheduled' : 'Nothing upcoming'}</strong><small>{upcomingMaintenance ? `Next: ${maintenanceDueLabel(upcomingMaintenance)} ›` : 'Schedule ›'}</small></Link> : <div aria-disabled="true"><span>Maintenance</span><strong>Access restricted</strong></div>}
                   {draft.marketplaceStatus === 'live' ? (
                     <AccessLink allowed={isOwner} href={`${manageBase}/marketplace`}><span>Marketplace</span><strong>Listed</strong><small>Open listing ›</small></AccessLink>
@@ -1364,6 +1364,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
     const manageMeta = [rules.serial && savedDetail(draft.serialNumber) ? `${rules.serialLabel}: ${draft.serialNumber}` : '', registerAssetDetailLine(draft)].filter(Boolean).join(' · ');
     const availableManageSections = MANAGE_SECTIONS.filter((item) => (
       (item.id !== 'marketplace' || draft.kind !== 'property')
+      && (item.id !== 'licence' || licenceApplies(draft.kind))
       && (item.id !== 'dealer-tracking' || dealerTrackingAccess.length > 0)
       && managerAssetSectionAllowed(item.id, isOwner, can)
     ));
@@ -1539,7 +1540,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
         <div className={styles.actions}><button type="button" className={styles.primaryButton} onClick={() => void saveAsset()} disabled={saving || Boolean(actionBusy)}>{saving ? 'Saving…' : 'Save changes'}</button></div>
       </section> : null}
 
-      {section === 'licence' ? <section className={`${styles.section} ${styles.editorSection}`}>
+      {section === 'licence' && licenceApplies(draft.kind) ? <section className={`${styles.section} ${styles.editorSection}`}>
         {editorHeader('Licence and registration', '')}
         {licenceRecord.error && <p role="alert">{licenceRecord.error} <button type="button" onClick={licenceRecord.retry}>Retry</button></p>}
         {licenceRecord.loaded && <div className={styles.formGrid}>
