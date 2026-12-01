@@ -9747,10 +9747,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       <div className={styles.container}>
         <section className={`${styles.wizardShell} ${styles.sectorWizardShell}`}>
           <div id="valuation-wizard-card" data-valuation-entry={step === 1 ? !selectedSector ? 'sector' : !estimateExperience ? 'mode' : 'family' : undefined} tabIndex={-1} className={`${styles.wizardCard} ${styles.sectorWizardCard}`}>
-            {changeAssetType && <div className={styles.assetChangeHeader}>
-              <p>Change asset type{conversionSourceAsset && ` · ${conversionSourceAsset.title}`}</p>
-              <button type="button" className={styles.secondaryButton} disabled={saveLoading} onClick={returnToEditedAsset}>Back to asset</button>
-            </div>}
             {step > 1 || (compactAppMode && selectedSector && estimateExperience) ? (
               <div className={styles.wizardHeader}>
                 {compactAppMode ? (
