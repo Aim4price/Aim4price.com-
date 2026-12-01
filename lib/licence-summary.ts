@@ -81,13 +81,13 @@ export function licenceTables(rows:ReportRow[], section:LicenceSection) {
     return windows.map(title => ({title, rows:selected.filter(row => row.Window === title)}))
       .filter(group => group.rows.length);
   }
-  return [{title:section === 'Overview' ? 'Licence status' : 'Assets', rows:selected}];
+  return [{title:section === 'Overview' ? 'Status breakdown' : 'Assets', rows:selected}];
 }
 
 export function licenceHighlights(rows:ReportRow[]) {
   const renewals = rows.filter(row => row.Section === 'Renewals');
   return [
     {label:'Expired', count:renewals.filter(row => row.Window === windows[0]).length},
-    {label:'Due in 30 days', count:renewals.filter(row => row.Window === windows[1]).length},
+    {label:'Due within 30 days', count:renewals.filter(row => row.Window === windows[1]).length},
   ];
 }

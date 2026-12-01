@@ -2,6 +2,8 @@
   width: min(60rem, var(--website-dialog-reference-width, 100%));
 }
 
+.dialog > footer { display: flex; justify-content: flex-end; }
+
 .content { container-type: inline-size; min-width: 0; }
 .tabs.tabs { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 .panel { display: grid; gap: 1rem; margin-top: 1rem; }
