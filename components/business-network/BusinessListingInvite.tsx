@@ -174,7 +174,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
       <span>{busy ? 'Preparing enquiry…' : 'Business not listed?'}</span><span aria-hidden="true">+</span>
     </button>}
     {error && !selection && <p role="alert">{error}</p>}
-    {selection && <Dialog shareLayout linkSettings={step === 'permissions'} onViewOnly={step==='permissions'?viewOnly:undefined} assetTitle={sendLink && internalRecipient && step === 'permissions' ? `${internalRecipient.name} · ${assetTitle}` : assetTitle} guideLayout={!link && step === 'password'} className={styles.inviteDialog} subheader={!link && step === 'recipient' ? <p>{assetTitle}</p> : undefined} title={link ? (sendLink ? "Send link" : "Invite a business") : step === 'permissions' ? "Asset link settings" : step === 'password' ? "Protect your asset link" : "Before you share"} titleId={titleId} descriptionId={step === 'permissions' || link ? descriptionId : undefined} closeLabel={sendLink ? "Back to share options" : "Close business invitation"} onClose={close} footer={!link && step === 'permissions' ? (<div data-access-actions className={`${assetStyles.formActions} ${assetStyles.exportActions} ${assetStyles.quoteTrackingSettingsActions}`}>
+    {selection && <Dialog shareLayout linkSettings onViewOnly={step==='permissions'?viewOnly:undefined} assetTitle={sendLink && internalRecipient && step === 'permissions' ? `${internalRecipient.name} · ${assetTitle}` : assetTitle} guideLayout={!link && step === 'password'} className={styles.inviteDialog} subheader={!link && step === 'recipient' ? <p>{assetTitle}</p> : undefined} title={link ? (sendLink ? "Send link" : "Invite a business") : step === 'permissions' ? "Asset link settings" : step === 'password' ? "Protect your asset link" : "Before you share"} titleId={titleId} descriptionId={step === 'permissions' || link ? descriptionId : undefined} closeLabel={sendLink ? "Back to share options" : "Close business invitation"} onClose={close} footer={!link && step === 'permissions' ? (<div data-access-actions className={`${assetStyles.formActions} ${assetStyles.exportActions} ${assetStyles.quoteTrackingSettingsActions}`}>
             {!sendLink && <button type="button" className={assetStyles.secondaryButton} onClick={viewOnly}>Continue view only</button>}
             <button type="button" className={assetStyles.primaryButton} onClick={()=>setStep(internalRecipient?'recipient':'password')}>Continue</button>
           </div>) : !link && step === 'password' ? (<div data-access-actions className={`${assetStyles.formActions} ${assetStyles.exportActions} ${assetStyles.quoteTrackingSettingsActions}`}>
@@ -203,16 +203,15 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
           }}
           onPasswordChange={value => { setPassword(value); setAccepted(false); }}
         />}
-        {!link && step === 'recipient' && <form className={styles.form} onSubmit={e=>{e.preventDefault();void prepare();}}>
+        {!link && step === 'recipient' && <form className={styles.reviewForm} onSubmit={e=>{e.preventDefault();void prepare();}}>
           <fieldset disabled={busy}>
             {sendLink && audience && <ShareDocumentPicker ids={selection.assetIds} audience={audience} selected={documentIds}
               onChange={ids => { setDocumentIds(ids); setAccepted(false); }} />}
             <ShareDisclaimer standalone accepted={accepted} onChange={setAccepted} disabled={busy} disclosure={internalRecipient ? `${internalRecipient.name} can open these assets in their Aim4price account with the permissions you selected.` : `Anyone with ${protectLink ? 'the link and password' : 'the link'} can view the selected asset details and included photos. Recipients can forward the link. They must sign in to use the actions you allow. Report downloads follow the permissions you selected.`} />
             <footer className={styles.confirmActions}>
               <button type="button" className={assetStyles.secondaryButton} onClick={() => {
-                setAccepted(false);
-                setError('');
                 setStep(internalRecipient ? 'permissions' : 'password');
+                setAccepted(false);
               }}>Back</button>
               <button type="submit" data-step-action="primary" className={assetStyles.primaryButton} disabled={!accepted || busy}>
                 {busy ? (internalRecipient ? 'Sharing assets…' : 'Creating link…') : internalRecipient ? 'Share assets' : sendLink ? 'Create asset link' : 'Create invitation link'}

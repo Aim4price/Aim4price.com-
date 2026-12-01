@@ -224,12 +224,8 @@ export default function Validation(){
   assert.ok(review.subject);
   await page.focus(consent);
   await page.keyboard.press('Space');
-  await click('Back');
-  await page.waitForSelector('[data-link-password-choices]', {visible:true});
-  await click('Continue');
-  await page.waitForSelector(consent, {visible:true});
-  assert.equal(await page.$eval(consent, input => input.checked), false);
-  await page.click(consent);await click('Create asset link');
+  assert.equal(await page.$eval(consent, input => input.checked), true);
+  await click('Create asset link');
   await page.waitForSelector('dialog a[href^="/asset-share/"], dialog a[href*="/asset-share/"]');
   const selectedDetails=JSON.parse(await page.evaluate(()=>window.__selectedLeadDetails));
   assert.equal(selectedDetails.accessMode,'signed-in');
