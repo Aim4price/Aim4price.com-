@@ -211,7 +211,7 @@ export default function Validation(){
   await page.screenshot({path:path.join(output,'send-link-options.png')});
   await click('Copy link');
   await page.waitForFunction(()=>document.body.textContent.includes('Who will receive this link?'));
-  await click('Finance & accounting');await click('Accountant');await click('Choose permissions');await click('Continue view only');
+  await click('Finance & accounting');await click('Accountant');await page.click('[aria-label="View only"]');
   await click('Continue');
    await page.waitForSelector('dialog[open] [data-share-consent]',{visible:true});
   assert.equal(await page.$eval('dialog button[type="submit"], dialog button:not([type])',b=>b.disabled),true);

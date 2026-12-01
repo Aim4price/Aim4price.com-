@@ -15,6 +15,11 @@ const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
 async function check(browser, url) {
   const page=await browser.newPage(); const errors=[]; const requests=[];
   const documentId = '10000000-0000-4000-8000-000000000003';
+  const roleActions = {
+    Dealer: ['upload'], Accountant: ['classify','books','dispose','upload','history'],
+    Financier: ['agreement','balance','settle','upload','history'], Insurer: ['cover','upload','history'],
+    'Licence renewal partner': ['licence','renew','upload','history'],
+  };
   let expectedAudience;page.on('pageerror',e=>errors.push(e.message));
   const make=(id,title,value,extra={})=>({id,userId:user.id,registerId:'canvas-register',title,kind:'tractor',value,selectedValueExVat:value,aim4priceValueExVat:value,replacementPriceExVat:500000,selectedMethod:'aim4price',specsJson:{},brandName:'New Holland',modelName:'TT4.90',equipmentFamilyKey:'tractor',equipmentFamilyLabel:'Tractors',yearModel:2022,hours:1276,condition:'good',note:'',serialNumber:'',marketplaceStatus:'draft',photos:[],documents:[],createdAtIso:'2026-09-13T00:00:00Z',updatedAtIso:'2026-09-13T00:00:00Z',...extra});
   const assets=[make('member','2018 Massey Ferguson 4708',194438),make('member2','Farm trailer',15000,{specsJson:{assetFlagged:true}}),make('normal','2022 New Holland TT4.90 4WD Openstation',327133),make('live','Year Unknown Zimmatic 6-Tower + Overhang',459000,{marketplaceStatus:'live',isPublishedToMarketplace:true})];
@@ -26,7 +31,8 @@ async function check(browser, url) {
     if(target.pathname.startsWith('/api/')) {
       requests.push(target.pathname);
       if (target.pathname === '/api/asset-share-links/document-options') {
-        const documents = JSON.parse(request.postData()).audience === 'Dealer' ? [{id:documentId,title:'Loader invoice.pdf'}] : [];
+        assert.equal(JSON.parse(request.postData()).audience, expectedAudience);
+        const documents = [{id:documentId,title:'Asset record.pdf'}];
         return request.respond({status:200, contentType:'application/json', body:JSON.stringify({documents})});
       }
       if (target.pathname === '/api/partners') {
@@ -45,11 +51,12 @@ async function check(browser, url) {
         const bytes = request.postData() || Buffer.from((request.postDataEntries() || []).map(e=>e.bytes || '').join(''), 'base64').toString();
         assert.ok(bytes.includes('name="internalRecipientId"\r\n\r\naccount-'+expectedAudience+'\r\n'));
         assert.ok(bytes.includes('"audience":"'+expectedAudience+'"'));
-        if (expectedAudience === 'Dealer') {
-          for (const grant of ['"downloadReports":true','"roleActions":["upload"]','"serialNumber":true', '"documentIds":["'+documentId+'"]']) {
-            assert.ok(bytes.includes(grant), 'Missing dealer share grant '+grant);
-          }
-        }
+        const details = JSON.parse(bytes.match(/name="details"\r\n\r\n([^\r]+)\r\n/)[1]);
+        assert.deepEqual(details.roleActions.sort(), [...roleActions[expectedAudience]].sort());
+        assert.deepEqual(details.documentIds, [documentId]);
+        assert.equal(details.downloadReports, true);
+        assert.equal(details.permissions.serialNumber, expectedAudience === 'Dealer');
+        assert.equal(details.includeGroupFigures, expectedAudience === 'Financier' || expectedAudience === 'Insurer');
         return request.respond({status:200, contentType:'application/json', body:JSON.stringify({share:{token:'fixture-share'}})});
       }
       if(target.pathname==='/api/asset-groups' && request.method()==='PATCH') {const data=JSON.parse(request.postData());groups=groups.map(g=>({...g,isFlagged:data.isFlagged}));}
@@ -115,20 +122,22 @@ async function check(browser, url) {
         await page.waitForFunction(name=>document.querySelector('[role="dialog"]')?.textContent.includes(name+' · '),{},'Test '+role);
         const rect=await page.$eval('[role="dialog"]',e=>e.getBoundingClientRect().toJSON());
         assert.ok(rect.left>=-1 && rect.right<=width+1);
-        if(width===1440 && scope==='asset' && (finance || role==='Dealer')) {
+        if(width===1440 && scope==='asset') {
           const consent = 'dialog[open] [data-share-consent]';
-          if (role === 'Dealer') {
-            await page.click('[data-permission-toolbar] input');
-            await clickText('Continue');
-            await page.waitForSelector('dialog[open] fieldset fieldset input');
-            assert.equal(await page.$eval('dialog[open] fieldset fieldset input', checkbox => checkbox.checked), false);
-            await page.click(consent);
-            await clickText('Select all Dealer documents');
-            assert.equal(await page.$eval(consent, checkbox => checkbox.checked), false);
-          } else {
-            await clickText('Continue view only');
+          await page.click('[data-permission-toolbar] input');
+          if (role === 'Financier' || role === 'Insurer') {
+            await page.$$eval('[data-permission-grid] label', labels => {
+              const input = labels.find(label => label.textContent.startsWith('Include ')).querySelector('input');
+              if (input.checked) throw Error('Select all disclosed group figures');
+              input.click();
+            });
           }
-          await page.waitForSelector(consent);
+          await clickText('Continue');
+          await page.waitForSelector('dialog[open] fieldset fieldset input');
+          assert.equal(await page.$eval('dialog[open] fieldset fieldset input', checkbox => checkbox.checked), false);
+          await page.click(consent);
+          await clickText('Select all '+role+' documents');
+          assert.equal(await page.$eval(consent, checkbox => checkbox.checked), false);
           await page.click(consent);
           await clickText('Share assets');
           await page.waitForFunction(()=>document.body.innerText.includes('Assets shared'));
@@ -162,28 +171,34 @@ async function check(browser, url) {
         }
         await page.waitForSelector('[aria-label="Choose permissions"]');
         await page.click('[aria-label="Choose permissions"]');
-        if (role === 'Dealer') {
-          const grid = '[data-permission-groups]';
-          const selectAll = grid + ' [data-permission-toolbar] input';
-          await page.waitForSelector(selectAll);
-          assert.equal(await page.$$eval(grid + ' fieldset', groups => groups.length), 4);
-          assert.equal(await page.$$eval('[data-access-footer] button', buttons => buttons.map(b => b.textContent).join()), 'Continue');
-          assert(!await page.$eval('[data-asset-link-dialog]', el => el.textContent.includes('Select all Dealer permissions')));
-          if (width === 1440) {
-            await page.setViewport({width:1920,height:870});
-            await page.waitForFunction(selector => {
-              const body = document.querySelector(selector)?.parentElement;
-              return body && body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1;
-            }, {}, grid);
-            await page.setViewport({width,height:900});
-          }
-          await page.click(selectAll);
-          assert(await page.$$eval(grid + ' input', boxes => boxes.every(box => box.checked)));
-          await page.click(selectAll);
-          assert(await page.$$eval(grid + ' input', boxes => boxes.every(box => !box.checked)));
-        } else {
-          await clickText('Select all '+role+' permissions');
+        const grid = '[data-permission-groups]';
+        const selectAll = grid + ' [data-permission-toolbar] input';
+        await page.waitForSelector(selectAll);
+        assert.equal(await page.$$eval(grid + ' fieldset', groups => groups.length), 4);
+        assert.deepEqual(await page.$$eval('[data-access-footer] button', buttons => buttons.map(b => b.textContent)), ['Continue']);
+        assert.equal(await page.$(grid + ' button'), null);
+        if (width === 1440 && scope === 'asset') {
+          await page.setViewport({width:1920,height:870});
+          await page.waitForFunction(selector => {
+            const body = document.querySelector(selector)?.parentElement;
+            return body && body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1;
+          }, {}, grid);
+          const overflowing = await page.$$eval(grid + ' label strong', titles => titles.filter(title => {
+            const range = document.createRange();
+            range.selectNodeContents(title);
+            return range.getBoundingClientRect().right > title.closest('label').getBoundingClientRect().right - 1;
+          }).map(title => title.textContent));
+          assert.deepEqual(overflowing, [], role + ' permission labels must fit their cards');
+          await page.screenshot({path:path.join(output, role.replaceAll(' ', '-') + '.png')});
+          await page.setViewport({width,height:900});
         }
+        await page.click(grid + ' input');
+        assert(await page.$eval(selectAll, input => input.indeterminate));
+        await page.click(selectAll);
+        assert(await page.$$eval(grid + ' label', labels => labels.every(label =>
+          label.querySelector('input').checked === !label.textContent.startsWith('Include '))));
+        await page.click(selectAll);
+        assert(await page.$$eval(grid + ' input', boxes => boxes.every(box => !box.checked)));
         await page.click('[aria-label="Close Asset link settings"]');
         if (finance) {
           await assertFinanceChoices();

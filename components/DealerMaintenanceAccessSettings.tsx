@@ -81,67 +81,86 @@ type PermissionPickerProps = {
   disabled?: boolean;
 };
 
+export type SharePermissionChoice = {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+};
+
+export type SharePermissionGroup = {
+  title: string;
+  choices: SharePermissionChoice[];
+  note?: string;
+  // Group-wide figures are disclosed separately from the recipient's permissions.
+  disclosure?: SharePermissionChoice;
+};
+
+export function SharePermissionGrid({ groups, onSelectAll, disabled = false }: {
+  groups: SharePermissionGroup[];
+  onSelectAll: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  const editable = groups.flatMap(group => group.choices).filter(choice => !choice.disabled);
+  const allSelected = editable.length > 0 && editable.every(choice => choice.checked);
+  return <div className={styles.permissionGroups} data-permission-groups>
+    {groups.map((group, index) => (
+      <fieldset key={group.title} className={styles.permissionGroup}>
+        <legend>{group.title}</legend>
+        <div className={styles.permissions} data-permission-grid>
+          {(group.disclosure ? [...group.choices, group.disclosure] : group.choices).map(choice => (
+            <label key={choice.label} className={`${styles.permission} ${choice.checked ? styles.permissionEnabled : ''}`}>
+              <input type="checkbox" checked={choice.checked} disabled={disabled || choice.disabled}
+                onChange={event => choice.onChange(event.target.checked)} />
+              <span><strong>{choice.label}</strong></span>
+            </label>
+          ))}
+        </div>
+        {index === groups.length - 1 && <div className={styles.permissionToolbar} data-permission-toolbar>
+          <label className={styles.selectAll}>
+            <input type="checkbox" disabled={disabled || !editable.length} checked={allSelected}
+              ref={input => { if (input) input.indeterminate = !allSelected && editable.some(choice => choice.checked); }}
+              onChange={event => onSelectAll(event.target.checked)} />
+            <span>Select all permissions</span>
+          </label>
+        </div>}
+        {group.note && <p className={styles.permissionNote} data-permission-note>{group.note}</p>}
+      </fieldset>
+    ))}
+  </div>;
+}
+
 export function DealerMaintenancePermissionPicker({
-  value,
-  onChange,
-  disabled = false,
-  lockedPermissions = [],
-  marketPrice,
-  reportDownloads,
+  value, onChange, disabled = false, lockedPermissions = [], marketPrice, reportDownloads,
 }: PermissionPickerProps) {
-  const editableOptions = dealerMaintenancePermissionOptions.filter(({key}) => !lockedPermissions.includes(key));
-  const selected = editableOptions.map(({key}) => value[key] === true);
-  if (marketPrice) selected.push(marketPrice.enabled);
-  if (reportDownloads) selected.push(reportDownloads.enabled);
-  const allSelected = selected.length > 0 && selected.every(Boolean);
-  return (
-    <>
-      <div className={styles.permissionGroups} data-permission-groups>
-        {dealerMaintenancePermissionGroups.map(group => (
-          <fieldset key={group.title} className={styles.permissionGroup}>
-            <legend>{group.title}</legend>
-            <div className={styles.permissions} data-permission-grid>
-              {group.keys.map(key => dealerMaintenancePermissionOptions.find(option => option.key === key)!).map(option => (
-                <label key={option.key} className={`${styles.permission} ${value[option.key] ? styles.permissionEnabled : ''}`}>
-                  <input type="checkbox" checked={value[option.key] === true}
-                    onChange={event => onChange({ ...value, [option.key]: event.target.checked, ...(option.key === 'canUpdateDetails' ? Object.fromEntries(['canUpdateYear', 'canUpdateUsage', 'canUpdateCondition'].filter(key => !lockedPermissions.includes(key as keyof DealerMaintenancePermissions)).map(key => [key,event.target.checked])) : {}) })}
-                    disabled={disabled || lockedPermissions.includes(option.key)} />
-                  <span><strong>{option.title}</strong></span>
-                </label>
-              ))}
-              {group.title === 'Costs and values' && marketPrice && <label className={`${styles.permission} ${marketPrice.enabled ? styles.permissionEnabled : ''}`}>
-                <input type="checkbox" checked={marketPrice.enabled} disabled={disabled} onChange={event => marketPrice.onChange(event.target.checked)} />
-                <span><strong>Update market price</strong></span>
-              </label>}
-              {group.title === 'History and reports' && reportDownloads && <label className={`${styles.permission} ${reportDownloads.enabled ? styles.permissionEnabled : ''}`}>
-                <input type="checkbox" checked={reportDownloads.enabled} disabled={disabled} onChange={event => reportDownloads.onChange(event.target.checked)} />
-                <span><strong>Download reports</strong></span>
-              </label>}
-            </div>
-            {group.title === 'History and reports' && (
-                <div className={styles.permissionToolbar} data-permission-toolbar>
-                  <label className={styles.selectAll}>
-                    <input type="checkbox" disabled={disabled || !selected.length}
-                      checked={allSelected}
-                      ref={input => { if (input) input.indeterminate = !allSelected && selected.some(Boolean); }}
-                      onChange={event => {
-                        const checked = event.target.checked;
-                        onChange({ ...value,
-                          ...(!lockedPermissions.includes('canUpdateDetails') ? Object.fromEntries(['canUpdateYear', 'canUpdateUsage', 'canUpdateCondition'].filter(key => !lockedPermissions.includes(key as keyof DealerMaintenancePermissions)).map(key => [key, checked])) : {}),
-                          ...Object.fromEntries(editableOptions.map(({key}) => [key, checked])),
-                        }, marketPrice ? checked : undefined);
-                        reportDownloads?.onChange(checked);
-                      }} />
-                    <span>Select all permissions</span>
-                  </label>
-                </div>
-            )}
-            {group.note && <p className={styles.permissionNote} data-permission-note>{group.note}</p>}
-          </fieldset>
-        ))}
-      </div>
-    </>
-  );
+  const detailKeys = (['canUpdateYear','canUpdateUsage','canUpdateCondition'] as const)
+    .filter(key => !lockedPermissions.includes(key));
+  const detailPermissions = (checked: boolean) => Object.fromEntries(detailKeys.map(key => [key, checked]));
+  const groups = dealerMaintenancePermissionGroups.map(group => {
+    const choices: SharePermissionChoice[] = group.keys.map(key => ({
+      label: dealerMaintenancePermissionOptions.find(option => option.key === key)!.title,
+      checked: value[key] === true,
+      disabled: lockedPermissions.includes(key),
+      onChange: checked => onChange({ ...value, [key]: checked, ...(key === 'canUpdateDetails' ? detailPermissions(checked) : {}) }),
+    }));
+    if (group.title === 'Costs and values' && marketPrice) {
+      choices.push({label: 'Update market price', checked: marketPrice.enabled, onChange: marketPrice.onChange});
+    }
+    if (group.title === 'History and reports' && reportDownloads) {
+      choices.push({label: 'Download reports', checked: reportDownloads.enabled, onChange: reportDownloads.onChange});
+    }
+    return {title: group.title, note: group.note, choices};
+  });
+  function selectAll(checked: boolean) {
+    const editable = dealerMaintenancePermissionOptions.filter(option => !lockedPermissions.includes(option.key));
+    onChange({
+      ...value,
+      ...(!lockedPermissions.includes('canUpdateDetails') ? detailPermissions(checked) : {}),
+      ...Object.fromEntries(editable.map(option => [option.key, checked])),
+    }, marketPrice ? checked : undefined);
+    reportDownloads?.onChange(checked);
+  }
+  return <SharePermissionGrid groups={groups} onSelectAll={selectAll} disabled={disabled} />;
 }
 
 export default function DealerMaintenanceAccessSettings({
