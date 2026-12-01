@@ -1,4 +1,5 @@
 'use client';
+import RegisterActionButton from '../../components/asset-register/RegisterActionButton';
 import { registerAssetDetailLine, savedPropertySize } from '../../lib/asset-display-details';
 import { conversionFamily, type ConversionFamily } from '../../lib/manual-asset-conversion';
 import { appendReportCategories } from '../../lib/cost-categories';
@@ -15748,6 +15749,12 @@ export default function AssetRegisterClient({
   const manualAssetType = isLivestockEntry ? LIVESTOCK_ENTRY : getManualAssetOption(assetFormKind);
   const selectedManualAssetType = assetFormKind === 'other' && assetDraft.customAssetType
     ? { ...manualAssetType, label: assetDraft.customAssetType } : manualAssetType;
+  const updateDetailFields = [
+    assetFormKind === 'property' && draftRules.year ? draftRules.yearLabel.toLowerCase() : 'name',
+    draftRules.area && draftRules.areaLabel.toLowerCase(),
+    draftRules.condition && 'condition',
+    draftRules.usage && (showUsageHoursField || showPercentUsageField) && 'usage',
+  ].filter((field): field is string => typeof field === 'string');
   const isLandPropertyDraft = assetFormKind === 'property' && assetDraft.propertyAssetSubtype === 'land';
   const assetFormSummary = [
     draftRules.year && assetDraft.yearModel.trim() && `${yearFieldLabel}: ${assetDraft.yearModel}`,
@@ -18185,8 +18192,8 @@ export default function AssetRegisterClient({
             <div className={`${styles.modalHeader} ${styles.assetFormModalHeader} ${styles.manualWizardHeader} ${styles.assetFormModalChromeHeader}`}>
               {showAssetUpdateMenu ? (
                 <div className={styles.modalHeaderText}>
-                  <h3>Update asset</h3>
-                  <p>{assetDraft.title.trim() || editingAsset?.title}</p>
+                  <h3>{assetDraft.title.trim() || editingAsset?.title || 'Update asset'}</h3>
+                  {editingAsset && <p>{buildAssetMeta(editingAsset)}</p>}
                 </div>
               ) : manualAssetStep === 1 ? (
                 <div className={styles.modalHeaderText}>
@@ -18223,14 +18230,17 @@ export default function AssetRegisterClient({
               <div className={`${styles.modalScrollBody} ${styles.assetUpdateMenuBody} ${styles.ownerCommandModal}`}>
                 <div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${actionColours.grid}`} data-manage-actions>
                   {ASSET_FORM_SECTION_TABS.map((section) => (
-                    <button key={section.step} type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction} ${section.step === 2 ? styles.optionFeaturedButton : ''}`}
+                    <RegisterActionButton key={section.step} type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction} ${section.step === 2 ? styles.optionFeaturedButton : ''}`}
                       data-manage-action={section.step === 2 ? 'details' : section.step === 3 ? 'documents' : 'addPhotos'}
                       data-access-restricted={desktopAccess && (section.step === 3 || (section.step === 2 && !(desktopAccess.data.permissions.editDetails || desktopAccess.data.permissions.updateUsage))) ? "true" : undefined}
                       data-asset-update-section={section.step} onClick={() => openAssetFormSection(section.step)}
                       autoFocus={section.step === 2}>
                       {section.step === 2 ? <UpdateAssetIcon className={styles.buttonIcon} /> : section.step === 3 ? <ShieldIcon className={styles.buttonIcon} /> : <DocumentIcon className={styles.buttonIcon} />}
-                      <span><strong>{section.label}</strong><small>{section.step === 2 ? 'Edit asset details and usage.' : section.step === 3 ? 'Finance, insurance and licensing.' : 'Manage documents and photos.'}</small></span>
-                    </button>
+                      <span>
+                        <strong>{section.step === 2 ? 'Asset details' : section.step === 4 ? 'Documents & photos' : section.label}</strong>
+                        <small>{section.step === 2 ? 'Edit the ' + new Intl.ListFormat('en-GB').format(updateDetailFields) + '.' : section.step === 3 ? 'Manage finance, insurance and licensing.' : 'Upload and view files.'}</small>
+                      </span>
+                    </RegisterActionButton>
                   ))}
                 </div>
               </div>
@@ -20062,8 +20072,8 @@ export default function AssetRegisterClient({
             <div className={`${styles.modalScrollBody} ${styles.optionsScrollBody} ${styles.ownerCommandScrollBody}`}>
               <div className={styles.optionsContent}>
                 <div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${actionColours.grid}`} data-manage-actions>
-                  <button data-manage-action="history" data-access-restricted={desktopAccess ? "true" : undefined} aria-disabled={Boolean(desktopAccess)} type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={()=>setHistoryAsset({id:activeAsset.id,title:activeAsset.title,details:buildAssetMeta(activeAsset)})}><AssetActionIcon action="history" className={styles.buttonIcon} /><span><strong>History</strong><small>View asset changes and corrections.</small></span></button>
-                  <button data-manage-action="details" data-access-restricted={desktopAccess && !(desktopAccess.data.permissions.editDetails || desktopAccess.data.permissions.updateUsage || desktopAccess.data.permissions.uploadPhotos || desktopAccess.data.permissions.uploadDocuments) ? "true" : undefined}
+                  <RegisterActionButton data-manage-action="history" data-access-restricted={desktopAccess ? "true" : undefined} aria-disabled={Boolean(desktopAccess)} type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={()=>setHistoryAsset({id:activeAsset.id,title:activeAsset.title,details:buildAssetMeta(activeAsset)})}><AssetActionIcon action="history" className={styles.buttonIcon} /><span><strong>History</strong><small>View asset changes and corrections.</small></span></RegisterActionButton>
+                  <RegisterActionButton data-manage-action="details" data-access-restricted={desktopAccess && !(desktopAccess.data.permissions.editDetails || desktopAccess.data.permissions.updateUsage || desktopAccess.data.permissions.uploadPhotos || desktopAccess.data.permissions.uploadDocuments) ? "true" : undefined}
                     type="button"
                     className={`${styles.optionActionButton} ${styles.optionFeaturedButton} ${styles.ownerCommandAction}`}
                     data-asset-return-action="manage-update"
@@ -20079,17 +20089,17 @@ export default function AssetRegisterClient({
                       <strong>Update asset</strong>
                       <small>Edit details, documents and photos.</small>
                     </span>
-                  </button>
+                  </RegisterActionButton>
 
-                  <button data-manage-action="reports" type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={openAssetReportDialog}>
+                  <RegisterActionButton data-manage-action="reports" type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={openAssetReportDialog}>
                     <DownloadIcon className={styles.buttonIcon} />
                     <span>
                       <strong>Reports</strong>
                       <small>Choose and download asset reports.</small>
                     </span>
-                  </button>
+                  </RegisterActionButton>
 
-                  <Link data-manage-action="addCosts" data-access-restricted={desktopAccess && !desktopAccess.data.permissions.addCosts ? "true" : undefined} aria-disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.addCosts)}
+                  <RegisterActionButton data-manage-action="addCosts" data-access-restricted={desktopAccess && !desktopAccess.data.permissions.addCosts ? "true" : undefined} aria-disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.addCosts)}
                     href={buildOwnerAssetPageHref('/my-invoices', activeAsset.id, { add: true }, ownerCommandReturnLocation)}
                     className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                   >
@@ -20098,10 +20108,10 @@ export default function AssetRegisterClient({
                       <strong>Add cost</strong>
                       <small>Record an expense for this asset.</small>
                     </span>
-                  </Link>
+                  </RegisterActionButton>
 
                   {(desktopAccess || accountProfile?.accountType === 'owner') ? (
-                    <button data-manage-action="budget" data-access-restricted={desktopAccess && !desktopAccess.data.permissions.viewBudgets ? "true" : undefined} aria-disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.viewBudgets)}
+                    <RegisterActionButton data-manage-action="budget" data-access-restricted={desktopAccess && !desktopAccess.data.permissions.viewBudgets ? "true" : undefined} aria-disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.viewBudgets)}
                       type="button"
                       className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                       disabled={!desktopAccess && budgetLookupState === 'loading'}
@@ -20118,11 +20128,11 @@ export default function AssetRegisterClient({
                         <strong>{desktopAccess ? 'Budgets' : budgetLookupState === 'loading' ? 'Loading budget…' : budgetLookupState === 'error' ? 'Retry budget' : budgetAssetIds.has(activeAsset.id) ? 'Manage budget' : 'Add budget'}</strong>
                         <small>{budgetLookupState === 'error' ? 'Check this asset’s budget again.' : budgetAssetIds.has(activeAsset.id) ? 'Review or change this asset’s budget.' : 'Set a spending limit for this asset.'}</small>
                       </span>
-                    </button>
+                    </RegisterActionButton>
                   ) : null}
 
                   {canAssetReceiveFuel(activeAsset) ? (
-                    <Link data-manage-action="fuel" data-access-restricted={desktopAccess && !desktopAccess.data.permissions.addFuel ? "true" : undefined} aria-disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.addFuel)}
+                    <RegisterActionButton data-manage-action="fuel" data-access-restricted={desktopAccess && !desktopAccess.data.permissions.addFuel ? "true" : undefined} aria-disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.addFuel)}
                       href={buildOwnerAssetPageHref('/fuel', activeAsset.id, { add: true }, ownerCommandReturnLocation)}
                       className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                     >
@@ -20131,10 +20141,10 @@ export default function AssetRegisterClient({
                         <strong>Add fuel</strong>
                         <small>Capture a fuel record for this asset.</small>
                       </span>
-                    </Link>
+                    </RegisterActionButton>
                   ) : null}
 
-                  <button data-manage-action="addMaintenance" data-access-restricted={desktopAccess && !desktopAccess.data.permissions.viewMaintenance ? "true" : undefined}
+                  <RegisterActionButton data-manage-action="addMaintenance" data-access-restricted={desktopAccess && !desktopAccess.data.permissions.viewMaintenance ? "true" : undefined}
                     type="button"
                     className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                     data-asset-return-action="manage-maintenance"
@@ -20145,18 +20155,18 @@ export default function AssetRegisterClient({
                       <strong>Maintenance</strong>
                       <small>Add or review maintenance records.</small>
                     </span>
-                  </button>
+                  </RegisterActionButton>
 
-                  <button data-manage-action="suggestValue" data-access-restricted={desktopAccess ? "true" : undefined} aria-disabled={Boolean(desktopAccess)} type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction} ${actionColours.ownerPricingAction}`} onClick={openPricingDialog}>
+                  <RegisterActionButton data-manage-action="suggestValue" data-access-restricted={desktopAccess ? "true" : undefined} aria-disabled={Boolean(desktopAccess)} type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction} ${actionColours.ownerPricingAction}`} onClick={openPricingDialog}>
                     <TrendIcon className={styles.buttonIcon} />
                     <span>
                       <strong>Manage pricing</strong>
                       <small>Refresh values or calculate future value.</small>
                     </span>
-                  </button>
+                  </RegisterActionButton>
 
                   {(canUseOwnerOnlyAssetActions || desktopAccess) ? (
-                    <button data-manage-action="location" data-access-restricted={desktopAccess && !desktopAccess.data.permissions.viewMap ? "true" : undefined} aria-disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.viewMap)}
+                    <RegisterActionButton data-manage-action="location" data-access-restricted={desktopAccess && !desktopAccess.data.permissions.viewMap ? "true" : undefined} aria-disabled={Boolean(desktopAccess && !desktopAccess.data.permissions.viewMap)}
                       type="button"
                       className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                       data-asset-return-action="manage-map-location"
@@ -20166,34 +20176,34 @@ export default function AssetRegisterClient({
                       <span>
                         <strong>{hasAssetGpsCoordinates(activeAsset) ? 'Asset map' : 'Map asset'}</strong>
                         <small>{hasAssetGpsCoordinates(activeAsset)
-                          ? 'View this asset selected on the map.'
+                          ? 'View the saved location.'
                           : 'Add a GPS location.'}</small>
                       </span>
-                    </button>
+                    </RegisterActionButton>
                   ) : null}
 
                   {(canUseOwnerOnlyAssetActions || desktopAccess) ? (
-                    <button data-manage-action="qr" data-access-restricted={desktopAccess ? "true" : undefined} aria-disabled={Boolean(desktopAccess)} type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={openQrDialog}>
+                    <RegisterActionButton data-manage-action="qr" data-access-restricted={desktopAccess ? "true" : undefined} aria-disabled={Boolean(desktopAccess)} type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={openQrDialog}>
                       <QrIcon className={styles.buttonIcon} />
                       <span>
                         <strong>QR code</strong>
                         <small>Copy, download or print the QR label.</small>
                       </span>
-                    </button>
+                    </RegisterActionButton>
                   ) : null}
 
                   {(canUseMarketplaceActions || desktopAccess) && isMarketplaceEligible(activeAsset) ? (
-                    <button data-manage-action="marketplace" data-access-restricted={desktopAccess ? "true" : undefined} aria-disabled={Boolean(desktopAccess)} type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={() => handlePublishFromDialog(activeAsset)}>
+                    <RegisterActionButton data-manage-action="marketplace" data-access-restricted={desktopAccess ? "true" : undefined} aria-disabled={Boolean(desktopAccess)} type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={() => handlePublishFromDialog(activeAsset)}>
                       <CartIcon className={styles.buttonIcon} />
                       <span>
                         <strong>Marketplace</strong>
                         <small>{isLiveOnMarketplace(activeAsset) ? 'Update or remove the live listing.' : 'Create a listing for this asset.'}</small>
                       </span>
-                    </button>
+                    </RegisterActionButton>
                   ) : null}
 
                   {(canUseOwnerOnlyAssetActions || desktopAccess) ? (
-                    <button
+                    <RegisterActionButton
                       type="button"
                       className={`${styles.optionActionButton} ${styles.optionDangerButton} ${styles.ownerCommandAction} ${styles.ownerCommandDangerAction}`}
                       data-access-restricted={desktopAccess ? "true" : undefined} disabled={Boolean(desktopAccess) || busyDeleteId === activeAsset.id}
@@ -20204,7 +20214,7 @@ export default function AssetRegisterClient({
                         <strong>{busyDeleteId === activeAsset.id ? 'Removing...' : 'Dispose or remove asset'}</strong>
                         <small>Archive, sell, write off or remove.</small>
                       </span>
-                    </button>
+                    </RegisterActionButton>
                   ) : null}
                 </div>
               </div>
@@ -20244,7 +20254,7 @@ export default function AssetRegisterClient({
 
             <div className={styles.ownerCommandChoiceBody}>
               <div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${styles.maintenanceMenuGrid} ${actionColours.grid} ${actionColours.maintenance}`} data-manage-actions>
-                <Link data-manage-action="addMaintenance"
+                <RegisterActionButton data-manage-action="addMaintenance"
                   href={buildOwnerAssetPageHref('/maintenance', activeAsset.id, { add: true, maintenanceAction: 'record' }, ownerCommandReturnLocation)}
                   className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                 >
@@ -20253,28 +20263,28 @@ export default function AssetRegisterClient({
                     <strong>Add maintenance</strong>
                     <small>Record completed work.</small>
                   </span>
-                </Link>
+                </RegisterActionButton>
 
-                <Link data-manage-action="maintenanceSchedules"
+                <RegisterActionButton data-manage-action="maintenanceSchedules"
                   href={buildOwnerAssetPageHref('/maintenance', activeAsset.id, { add: true, maintenanceAction: 'schedule' }, ownerCommandReturnLocation)}
                   className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                 >
                   <AssetActionIcon action="maintenanceSchedules" className={styles.buttonIcon} />
                   <span><strong>Schedule maintenance</strong><small>Plan upcoming work.</small></span>
-                </Link>
+                </RegisterActionButton>
 
-                <Link data-manage-action="maintenanceChecklists"
+                <RegisterActionButton data-manage-action="maintenanceChecklists"
                   href={buildOwnerAssetPageHref('/maintenance', activeAsset.id, { checklists: true }, ownerCommandReturnLocation)}
                   className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                 >
                   <DocumentIcon className={styles.buttonIcon} /><span><strong>Maintenance checklists</strong><small>Choose checks and tasks.</small></span>
-                </Link>
+                </RegisterActionButton>
 
-                <button data-manage-action="viewParts" type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={() => setPartsOpen(true)}>
+                <RegisterActionButton data-manage-action="viewParts" type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={() => setPartsOpen(true)}>
                   <ManageIcon className={styles.buttonIcon} /><span><strong>Parts</strong><small>View and add parts.</small></span>
-                </button>
+                </RegisterActionButton>
 
-                <Link data-manage-action="allMaintenance"
+                <RegisterActionButton data-manage-action="allMaintenance"
                   href={buildOwnerAssetPageHref('/maintenance', activeAsset.id, {}, ownerCommandReturnLocation)}
                   className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                 >
@@ -20283,10 +20293,10 @@ export default function AssetRegisterClient({
                     <strong>All maintenance</strong>
                     <small>Records and schedules.</small>
                   </span>
-                </Link>
+                </RegisterActionButton>
 
                 {activeAsset.kind !== 'property' && activeDealerTrackingByAssetId[activeAsset.id] === true ? (
-                  <button data-manage-action="maintenanceSchedules"
+                  <RegisterActionButton data-manage-action="maintenanceSchedules"
                     type="button"
                     className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                     onClick={() => {
@@ -20300,7 +20310,7 @@ export default function AssetRegisterClient({
                       <strong>Shared maintenance</strong>
                       <small>Manage shared access.</small>
                     </span>
-                  </button>
+                  </RegisterActionButton>
                 ) : null}
               </div>
             </div>
@@ -20377,8 +20387,8 @@ export default function AssetRegisterClient({
                 {activeAsset.registerIncludedInCombinedTotals === false ? <p>This register is excluded from combined totals.</p> : null}
               </> : null}
               <div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${actionColours.grid} ${actionColours.pricing} ${actionColours.ownerPricing}`} data-manage-actions>
-                <button data-manage-action="suggestValue" type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={()=>setValueReviewAsset(activeAsset)}><ManageValuesIcon className={styles.buttonIcon}/><span><strong>Manage values</strong><small>Values and price history.</small></span></button>
-                <button data-manage-action="suggestValue"
+                <RegisterActionButton data-manage-action="suggestValue" type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={()=>setValueReviewAsset(activeAsset)}><ManageValuesIcon className={styles.buttonIcon}/><span><strong>Manage values</strong><small>Values and price history.</small></span></RegisterActionButton>
+                <RegisterActionButton data-manage-action="suggestValue"
                   type="button"
                   className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                   disabled={!canRefreshAssetEstimate(activeAsset) || busyRevalueAssetId === activeAsset.id || isLoadingPricingPreview || isSavingPricingPreview}
@@ -20389,9 +20399,9 @@ export default function AssetRegisterClient({
                     <strong>Recalculate value</strong>
                     <small title={getRecalculationUnavailableReason(activeAsset) ?? undefined} aria-label={getRecalculationUnavailableReason(activeAsset) ?? undefined}>{getRecalculationUnavailableReason(activeAsset) ? (activeAsset.selectedMethod === 'manual' ? 'Save an estimate first.' : 'Update asset details.') : 'Refresh saved value.'}</small>
                   </span>
-                </button>
+                </RegisterActionButton>
 
-                <button data-manage-action="replacementPrice"
+                <RegisterActionButton data-manage-action="replacementPrice"
                   type="button"
                   className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                   disabled={!canProjectFuturePrice(activeAsset) || busyRevalueAssetId === activeAsset.id || isLoadingPricingPreview || isSavingPricingPreview}
@@ -20400,11 +20410,11 @@ export default function AssetRegisterClient({
                   <TrendIcon className={styles.buttonIcon} />
                   <span>
                     <strong>Calculate future price</strong>
-                    <small title={getProjectionUnavailableReason(activeAsset) ?? undefined} aria-label={getProjectionUnavailableReason(activeAsset) ?? undefined}>{getProjectionUnavailableReason(activeAsset) ? (activeAsset.selectedMethod === 'manual' ? 'Save an estimate first.' : 'Update asset details.') : 'Estimate a future value.'}</small>
+                    <small title={getProjectionUnavailableReason(activeAsset) ?? undefined} aria-label={getProjectionUnavailableReason(activeAsset) ?? undefined}>{getProjectionUnavailableReason(activeAsset) ? (activeAsset.selectedMethod === 'manual' ? 'Save an estimate first.' : 'Update asset details.') : 'Choose a future valuation year.'}</small>
                   </span>
-                </button>
+                </RegisterActionButton>
 
-                {assetFieldRules(activeAsset.kind, activeAsset.specsJson).market && <button data-manage-action="marketplace"
+                {assetFieldRules(activeAsset.kind, activeAsset.specsJson).market && <RegisterActionButton data-manage-action="marketplace"
                   type="button"
                   className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                   disabled={isLoadingPricingPreview || isSavingPricingPreview}
@@ -20415,7 +20425,7 @@ export default function AssetRegisterClient({
                     <strong>Realistic Market Value</strong>
                     <small>Estimate a selling price.</small>
                   </span>
-                </button>}
+                </RegisterActionButton>}
               </div>
 
             </div>
@@ -20876,53 +20886,53 @@ export default function AssetRegisterClient({
                 </>
               ) : (
                 <div className={styles.assetReportOptionsGrid} data-download-grid="true">
-                  <button type="button" className={styles.assetReportOptionButton} data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportAssets ? "true" : undefined} onClick={() => handlePrintAssetSheet(reportAsset)} data-download-option="true">
+                  <RegisterActionButton type="button" className={styles.assetReportOptionButton} data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportAssets ? "true" : undefined} onClick={() => handlePrintAssetSheet(reportAsset)} data-download-option="true">
                     <AssetReportTypeIcon kind="valuation" className={styles.buttonIcon} />
                     <span>
                       <strong>Asset valuation</strong>
                       <small>{isAttachingExternalReport ? 'Asset valuation PDF.' : 'Values, notes and documents.'}</small>
                     </span>
-                  </button>
+                  </RegisterActionButton>
 
                   {(canUseOwnerOnlyAssetActions || desktopAccess) ? (
                     <>
-                      <button type="button" className={styles.assetReportOptionButton} data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportMaintenance ? "true" : undefined} onClick={openAssetMaintenanceReportFilter} data-download-option="true">
+                      <RegisterActionButton type="button" className={styles.assetReportOptionButton} data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportMaintenance ? "true" : undefined} onClick={openAssetMaintenanceReportFilter} data-download-option="true">
                         <AssetReportTypeIcon kind="maintenance" className={styles.buttonIcon} />
                         <span>
                           <strong>Maintenance report</strong>
                           <small>Recorded services, repairs &amp; checks.</small>
                         </span>
-                      </button>
+                      </RegisterActionButton>
 
                       {canDownloadAssetFuelReport(reportAsset) ? (
-                        <button type="button" className={styles.assetReportOptionButton} data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportFuel ? "true" : undefined} onClick={openAssetFuelReportFilter} data-download-option="true">
+                        <RegisterActionButton type="button" className={styles.assetReportOptionButton} data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportFuel ? "true" : undefined} onClick={openAssetFuelReportFilter} data-download-option="true">
                           <AssetReportTypeIcon kind="fuel" className={styles.buttonIcon} />
                           <span>
                             <strong>Fuel report</strong>
                             <small>Monthly fuel costs.</small>
                           </span>
-                        </button>
+                        </RegisterActionButton>
                       ) : null}
 
                       {canDownloadAssetDepreciationReport(reportAsset) ? (
-                        <button type="button" className={styles.assetReportOptionButton} data-access-restricted={desktopAccess ? "true" : undefined} onClick={openAssetDepreciationReportFilter} data-download-option="true">
+                        <RegisterActionButton type="button" className={styles.assetReportOptionButton} data-access-restricted={desktopAccess ? "true" : undefined} onClick={openAssetDepreciationReportFilter} data-download-option="true">
                           <AssetReportTypeIcon kind="depreciation" className={styles.buttonIcon} />
                           <span>
                             <strong>Depreciation log</strong>
                             <small>Saved value changes.</small>
                           </span>
-                        </button>
+                        </RegisterActionButton>
                       ) : null}
 
-                      <button type="button" className={styles.assetReportOptionButton} data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportCosts ? "true" : undefined} onClick={openAssetOwnershipReportFilter} data-download-option="true">
+                      <RegisterActionButton type="button" className={styles.assetReportOptionButton} data-access-restricted={desktopAccess && !desktopAccess.data.permissions.exportCosts ? "true" : undefined} onClick={openAssetOwnershipReportFilter} data-download-option="true">
                         <AssetReportTypeIcon kind="ownership" className={styles.buttonIcon} />
                         <span>
                           <strong>Cost of ownership</strong>
                           <small>Ownership costs and budgets.</small>
                         </span>
-                      </button>
+                      </RegisterActionButton>
 
-                        <button
+                        <RegisterActionButton
                           type="button"
                           className={styles.assetReportOptionButton}
                           disabled={isDownloadingIndividualAssetMap || !hasAssetGpsCoordinates(reportAsset)}
@@ -20933,7 +20943,7 @@ export default function AssetRegisterClient({
                             <strong>{isDownloadingIndividualAssetMap ? 'Preparing map…' : 'Asset map'}</strong>
                             <small>{hasAssetGpsCoordinates(reportAsset) ? 'Saved asset location.' : 'Add a map location first.'}</small>
                           </span>
-                        </button>
+                        </RegisterActionButton>
                     </>
                   ) : null}
                 </div>

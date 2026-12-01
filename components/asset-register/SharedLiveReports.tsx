@@ -1,4 +1,5 @@
 'use client';
+import registerActions from './RegisterActionButton.module.css';
 import type { ExternalSharePermissions } from '../../lib/external-share-permissions';
 import { useState } from 'react';
 import AssetReportTypeIcon from './AssetReportTypeIcon';
@@ -36,7 +37,7 @@ export default function SharedLiveReports({token,assetId,assetTitle,onClose,perm
     else await downloadCanonicalReportFile(url);
   }}/>;
   return <LeadReportDialog title={assetTitle} description="Shared reports · latest asset information" onClose={onClose}>
-    {reports.filter(report => report.key === 'maintenance' ? permissions.maintenanceReports : report.key === 'cost' ? permissions.costOfOwnership : true).map(report=><button key={report.key} type="button" className={styles.assetReportOptionButton} data-download-option="true" onClick={()=>setSelected(report.key)}>
+    {reports.filter(report => report.key === 'maintenance' ? permissions.maintenanceReports : report.key === 'cost' ? permissions.costOfOwnership : true).map(report=><button key={report.key} type="button" className={`${styles.assetReportOptionButton} ${registerActions.action}`} data-download-option="true" onClick={()=>setSelected(report.key)}>
       <AssetReportTypeIcon kind={report.key === 'cost' ? 'ownership' : report.key} className={styles.buttonIcon} />
       <span><strong>{report.label}</strong><small>{report.description}</small></span>
     </button>)}

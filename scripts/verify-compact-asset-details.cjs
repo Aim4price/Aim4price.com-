@@ -23,6 +23,54 @@ const assets = Array.from({ length: 25 }, (_, i) => ({
   note: '', createdAtIso: '2026-09-01T00:00:00Z', updatedAtIso: '2026-09-01T00:00:00Z',
 }));
 
+async function readActionLayout(page, dialog, choices) {
+  const selector = dialog + ' ' + choices;
+  await page.waitForSelector(selector, {visible: true});
+  const rows = await page.$$eval(selector, elements => elements.map(button => {
+    const icon = button.querySelector(':scope > svg');
+    const title = button.querySelector(':scope > span > strong');
+    const description = button.querySelector(':scope > span > small');
+    const font = node => {
+      const s = getComputedStyle(node);
+      return [s.fontFamily, s.fontSize, s.fontWeight, s.lineHeight];
+    };
+    const s = getComputedStyle(button);
+    return {
+      label: title.textContent,
+      font: [font(title), font(description)],
+      dimensions: [s.paddingLeft, s.columnGap, s.minHeight, getComputedStyle(icon).width, getComputedStyle(icon).height, getComputedStyle(icon).paddingLeft],
+      offset: (title.getBoundingClientRect().left - button.getBoundingClientRect().left) * button.offsetWidth / button.getBoundingClientRect().width,
+      fits: [button, title, description].every(node => node.scrollWidth <= node.clientWidth + 1),
+    };
+  }));
+  return rows;
+}
+
+async function checkRegisterActionDialogs(page, width) {
+  const manage = '[aria-labelledby="asset-manage-title"]';
+  const rows = await readActionLayout(page, manage, '[data-manage-actions] > :is(button,a)');
+  for (const [action, title, choices, close] of [
+    ['suggestValue', 'asset-pricing-title', '[data-manage-action]', 'Close pricing options'],
+    ['addMaintenance', 'owner-command-choice-title', '[data-manage-action]', 'Close maintenance choices'],
+    ['reports', 'asset-report-title', '[data-download-option]', 'Close report options'],
+  ]) {
+    await page.$eval(manage + ' [data-manage-action="' + action + '"]', e => e.click());
+    rows.push(...await readActionLayout(page, '[aria-labelledby="' + title + '"]', choices));
+    await page.$eval('[aria-label="' + close + '"]', e => e.click());
+  }
+  await page.$eval(manage + ' [data-manage-action="details"]',e=>e.click());
+  rows.push(...await readActionLayout(page, '[role="dialog"][aria-label="Update asset"]', '[data-asset-update-section]'));
+  const reference = rows.find(row => row.label === 'Manage values');
+  for (const row of rows) {
+    const message = width + 'px, ' + row.label;
+    assert.deepEqual(row.font, reference.font, message + ' type');
+    assert.deepEqual(row.dimensions, reference.dimensions, message + ' geometry');
+    assert.ok(Math.abs(row.offset - reference.offset) <= 2, message + ' text alignment ' + row.offset + ' vs ' + reference.offset);
+    assert.ok(row.fits, message + ' text fits');
+  }
+  console.log('PASS five register action dialogs at ' + width + 'px');
+}
+
 async function click(page, text) {
  await page.waitForFunction(text => {
    const roots=[...document.querySelectorAll('[role="dialog"], [data-download-dialog="true"]')].filter(e=>e.getBoundingClientRect().width);
@@ -144,7 +192,8 @@ async function click(page, text) {
       }
       await page.$eval('#asset-card-1 [data-tooltip="Manage asset"]',e=>e.click());
       await page.waitForSelector('[data-manage-action="details"]');
-      await page.$eval('[data-manage-action="details"]',e=>e.click());
+      if (width === 1920 || width === 430) await checkRegisterActionDialogs(page, width);
+      else await page.$eval('[data-manage-action="details"]',e=>e.click());
       await page.waitForSelector('[data-asset-update-section="2"]');
       await page.$eval('[data-asset-update-section="2"]',e=>e.click());
       // The browser-zoom case targets the tracking dialog; Details retains its existing viewport matrix.

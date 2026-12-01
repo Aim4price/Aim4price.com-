@@ -1,4 +1,5 @@
 'use client';
+import registerActions from './RegisterActionButton.module.css';
 import SharedMaintenanceMenu from '../leads/SharedMaintenanceMenu';
 import AssetPartsModal from '../AssetPartsModal';
 import ManageActionGrid from '../leads/ManageActionGrid';
@@ -69,7 +70,7 @@ export default function ExternalLeadActions({ token, permissions: suppliedPermis
   const title = action === 'access' ? 'Recipient access' : EXTERNAL_SHARE_OPTIONS.find(option => option.key === action)?.label || 'Manage enquiry';
   return <>
     <div className={assetStyles.optionsContent}>
-      <ManageActionGrid className={`${assetStyles.optionsGrid} ${assetStyles.assetOptionsGrid} ${assetStyles.ownerCommandGrid}`}>
+      <ManageActionGrid className={`${assetStyles.optionsGrid} ${assetStyles.assetOptionsGrid} ${assetStyles.ownerCommandGrid} ${registerActions.menu}`}>
         {EXTERNAL_SHARE_OPTIONS.filter(option => !['addDocuments','marketPrice','addMaintenance','maintenanceSchedules','updateDetails','yearModel','usage','condition','viewParts','addParts','suggestValue','serialNumber','replacementPrice'].includes(option.key) && permissions[option.key] && !(permissions.allReports && ['maintenanceReports','costOfOwnership'].includes(option.key)) && !(canCorrect && ['serialNumber','replacementPrice'].includes(option.key))).map(option => <button data-manage-action={option.key} key={option.key} type="button" className={actionClassName} onClick={() => setAction(option.key)}>
           <AssetActionIcon action={option.key} className={assetStyles.buttonIcon} />
           <span><strong>{option.label}</strong><small>{option.description}</small></span>

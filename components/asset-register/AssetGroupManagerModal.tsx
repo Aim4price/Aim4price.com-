@@ -1,4 +1,5 @@
 'use client';
+import registerActions from './RegisterActionButton.module.css';
 import OwnershipReportCategories from '../OwnershipReportCategories';
 import categoryStyles from '../../app/my-invoices/cost-categories.module.css';
 import AssetPickerDetail from '../AssetPickerDetail';
@@ -870,7 +871,7 @@ export default function AssetGroupManagerModal({
         {group && view === 'menu' ? (
           <div className={`${registerStyles.modalScrollBody} ${registerStyles.optionsScrollBody} ${styles.manageMenuBody}`} data-download-body="true">
             <div className={`${registerStyles.optionsContent} ${styles.manageMenuContent}`} data-download-body="true">
-              <div className={`${registerStyles.optionsGrid} ${registerStyles.assetOptionsGrid} ${styles.manageMenuGrid}`} data-download-grid="true">
+              <div className={`${registerStyles.optionsGrid} ${registerStyles.assetOptionsGrid} ${styles.manageMenuGrid} ${registerActions.menu}`} data-download-grid="true">
                 <button type="button" className={`${registerStyles.optionActionButton} ${registerStyles.optionFeaturedButton} ${styles.manageMenuAction}`} onClick={() => {
                   setEditorStep(1);
                   setView('members');
@@ -911,7 +912,7 @@ export default function AssetGroupManagerModal({
         ) : group && view === 'reports' ? (
           <div className={`${registerStyles.modalScrollBody} ${registerStyles.assetReportModalBody}`} data-download-body="true">
             {reportStep === 'options' ? (
-              <div className={registerStyles.assetReportOptionsGrid} data-download-grid="true">
+              <div className={`${registerStyles.assetReportOptionsGrid} ${registerActions.menu}`} data-download-grid="true">
                 <button type="button" className={registerStyles.assetReportOptionButton} onClick={() => chooseReport('valuation')} data-download-option="true">
                   <AssetReportTypeIcon kind="valuation" className={registerStyles.buttonIcon} />
                   <span><strong>Group valuation</strong><small>{isAttachingReport ? 'Asset valuation PDF.' : 'Grouped asset values.'}</small></span>
