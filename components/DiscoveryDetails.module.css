@@ -1,0 +1,87 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: max(.75rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+  background: rgb(11 31 25 / 52%);
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(62rem, 100%);
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.panel:has(.single) { width: min(41rem, 100%); }
+.scroll { overflow-y: auto; scrollbar-gutter: stable; }
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: clamp(1rem, calc(var(--website-design-vw, 1vw) * 2.3), 2rem);
+  align-items: start;
+}
+.single, .information { display: grid; gap: 1.15rem; min-width: 0; }
+.columns > *, .single > * { min-width: 0; }
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8.25rem, 100%), 1fr));
+  gap: .85rem 1rem;
+  margin: 0;
+  padding: 0 0 1rem;
+  border-bottom: 1px solid var(--app-line, #d8e4de);
+}
+.facts dt, .caption { font-size: .9rem; font-weight: 650; color: var(--app-muted, #466458); }
+.facts dd { margin: .3rem 0 0; font-size: 1.04rem; line-height: 1.4; font-weight: 750; overflow-wrap: anywhere; }
+.section, .mediaNote { display: grid; gap: .55rem; min-width: 0; }
+.section h3, .section p, .mediaNote p { margin: 0; }
+.section h3, .mediaNote strong { color: var(--app-text, #193c31); font-size: 1.08rem; line-height: 1.4; }
+.section p, .mediaNote p, .description { font-weight: 500; color: var(--app-text, #244639); font-size: 1rem; line-height: 1.55; overflow-wrap: anywhere; }
+.description { white-space: pre-line; }
+.mediaNote {
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: .85rem;
+  align-items: center;
+  padding: 1rem;
+  border: 1px solid var(--app-line, #d8e4de);
+  border-radius: .9rem;
+  background: var(--app-surface-soft, #f2f7f4);
+}
+.mediaNote svg { width: 1.65rem; height: 1.65rem; justify-self: center; color: var(--app-accent, #175640); }
+.actions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.primary, .secondary {
+  display: inline-flex; justify-content: center; align-items: center; gap: .5rem;
+  min-height: 2.75rem; border: 1px solid var(--app-line, #c3d7cc);
+  border-radius: .8rem; padding: .65rem 1rem; font: inherit; font-weight: 750;
+  color: var(--app-text, #204c39); background: var(--app-surface, white);
+  cursor: pointer; text-decoration: none;
+}
+.primary { color: #fff; background: #15583f; border-color: #15583f; }
+.primary:hover:not(:disabled) { background: #104631; }
+.secondary:hover:not(:disabled) { background: var(--app-surface-soft, #edf4ef); }
+.actions svg { width: 1.25rem; height: 1.25rem; }
+.actions :focus-visible { outline: 3px solid var(--app-accent, #237a55); outline-offset: 2px; }
+.primary:disabled, .secondary:disabled { opacity: .7; cursor: default; }
+.badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: fit-content; max-width: 100%; border-radius: 99rem; padding: .35rem .78rem;
+  font-size: .88rem; line-height: 1.35; font-weight: 750; text-align: center;
+  color: #354e44; background: #eaf0ed;
+}
+.approved { color: #115339; background: #dcefe4; }
+.pending { color: #714608; background: #fff0ce; }
+.price { display: block; margin-top: .2rem; font-size: clamp(1.35rem, calc(var(--website-design-vw, 1vw) * 2), 1.7rem); font-weight: 800; letter-spacing: -.035em; }
+.price small { font-size: .9rem; white-space: nowrap; letter-spacing: normal; }
+.recordNote { margin: 0; padding: .7rem 1rem; border-inline-start: 3px solid #be8627; background: #fff5df; color: #63430e; line-height: 1.5; }
+@media (max-width: 700px) {
+  :global(:where(html:not(:has([data-website-canvas])))) .columns { grid-template-columns: minmax(0, 1fr); }
+  :global(:where(html:not(:has([data-website-canvas])))) .panel { width: min(36rem, 100%); }
+}
+
+
+@layer modal-scrollbars {
+  .panel .scroll.scroll { scrollbar-width: thin !important; }
+  .panel .scroll.scroll::-webkit-scrollbar { width: 8px !important; }
+}

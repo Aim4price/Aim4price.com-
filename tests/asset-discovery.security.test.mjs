@@ -8,6 +8,7 @@ const migration = read(
   "database/migrations/60-owner-discovery-participation.sql",
 );
 const client = read("app/asset-discovery/asset-discovery-client.tsx");
+const detailsPanel = read("components/DiscoveryAppDetails.tsx");
 const css = read("app/asset-discovery/page.module.css");
 const photoRoute = read(
   "app/api/asset-discovery/assets/[assetId]/photos/[photoIndex]/route.ts",
@@ -70,18 +71,14 @@ test("approved owner enquiries expose each party's permitted contact only to the
 });
 
 test("approved contact gives the requester a direct WhatsApp action", () => {
-  const approvedContactStart = client.indexOf(
-    "{privateDiscoveryAccess && activeEnquiry ? (",
-  );
-  const approvedContactModal = client.slice(
-    approvedContactStart,
-    client.indexOf("</section>", approvedContactStart),
-  );
-  assert.match(approvedContactModal, /activeEnquiry\.ownerContact\?\.phone/);
-  assert.match(approvedContactModal, /ownerWhatsAppHref\(activeEnquiry\.ownerContact, activeEnquiry\.asset\)/);
-  assert.match(approvedContactModal, /WhatsApp owner/);
-  assert.match(approvedContactModal, /target="_blank"/);
-  assert.match(approvedContactModal, /referrerPolicy="no-referrer"/);
+  const contact = client.slice(client.indexOf("function renderContact("), client.indexOf("function renderOpenControl("));
+  assert.match(contact, /privateDiscoveryAccess && details\.contactUnlocked && details\.ownerContact/);
+  assert.match(contact, /ownerWhatsAppHref\(contact, asset\)/);
+  assert.match(contact, /WhatsApp owner/);
+  assert.match(contact, /tel:\$\{contact\.phone\}/);
+  assert.match(contact, /mailto:\$\{contact\.email\}/);
+  assert.match(contact, /target="_blank"/);
+  assert.match(contact, /referrerPolicy="no-referrer"/);
 });
 
 test("locked list responses do not select photos or owner private fields", () => {
@@ -135,8 +132,8 @@ test("public Discovery opens with a dedicated contact-free projection", () => {
   assert.match(publicProjection, /PUBLIC_SAFE_PROVINCE_SQL/);
   assert.match(client, /access\?\.accountType === "public"/);
   assert.match(client, /Sign in to contact/);
-  assert.match(client, /Available after the owner approves access/);
-  assert.match(client, /discoveryPublicContactPreview/);
+  assert.match(detailsPanel, /Available after the owner approves access/);
+  assert.doesNotMatch(client, /private@example\.com|000 000 0000/);
   assert.match(client, /toggleAssetDetails\(requestedAsset, data\.access\)/);
 });
 
@@ -193,18 +190,16 @@ test("non-contactable access clears and gates all private client state", () => {
   // Gallery selection is local to the expanded card and unmounts when access is cleared.
   assert.match(client, /<RecentAdvertGallery/);
   assert.match(accessTransition, /setPhotoModal\(null\)/);
-  assert.match(accessTransition, /setActiveEnquiry\(null\)/);
+  assert.match(accessTransition, /detailsRequest\.current \+= 1/);
   assert.match(client, /privateDiscoveryAccess && details\?\.photosUnlocked/);
-  assert.match(client, /privateDiscoveryAccess && details\.ownerContact/);
+  assert.match(client, /privateDiscoveryAccess && details\.contactUnlocked && details\.ownerContact/);
   assert.match(client, /privateDiscoveryAccess && photoModal/);
-  assert.match(client, /privateDiscoveryAccess && activeEnquiry/);
+  assert.doesNotMatch(client, /activeEnquiry/);
 });
 
 test("locked cards render a static placeholder without a private image", () => {
-  const lockedBlock = client.slice(
-    client.indexOf('className={styles.discoveryLockedMedia}'),
-    client.indexOf("discoveryInlineContact"),
-  );
+  const lockedBlock = detailsPanel.slice(detailsPanel.indexOf("export function PhotoNotice"));
+  assert.match(client, /<PhotoNotice locked=\{!details\.photosUnlocked\}/);
   assert.match(lockedBlock, /Available after the owner approves access/);
   assert.doesNotMatch(lockedBlock, /<img/);
 });
@@ -251,8 +246,8 @@ test("active 90-day denials remain visible only to a denied requester", () => {
     discovery,
     /viewer_denial\.requester_user_id = \$1[\s\S]*viewer_denial\.status = 'temporarily_denied'/,
   );
-  assert.match(client, /discoveryAssetCardDenied/);
-  assert.match(css, /\.discoveryAssetCardDenied/);
+  assert.match(client, /return "Access declined"/);
+  assert.match(client, /!temporaryDenialExpired\(asset\)/);
 });
 
 test("owner settings can disable participation without deleting Asset Register records", () => {
@@ -310,8 +305,8 @@ test("owner and dealer Discovery follow the Overview layout", () => {
   assert.match(ownerDiscoveryPage, /<AssetDiscoveryClient ownerAppMode \/>/);
   assert.match(css, /\.discoveryOverviewIntro/);
   assert.match(css, /\.discoverySectionHeading/);
-  assert.match(client, /isExpanded \? styles\.discoveryCloseButton/);
-  assert.match(client, /styles\.discoveryCloseDetailsButton/);
+  assert.match(client, /<DiscoveryAppDetails/);
+  assert.match(detailsPanel, /aria-label="Close asset details"/);
   assert.match(client, /closeButtonClassName=\{styles\.discoveryPhotoCloseButton\}/);
   assert.match(photoViewer, /closeButtonClassName\?: string/);
   assert.match(css, /\.compactAppSurface \.toolbar/);
@@ -343,7 +338,7 @@ test("approved notification opens the matching Discovery card", () => {
   assert.match(discoveryRoute, /focusAssetId: searchParams\.get\("focusAssetId"\)/);
   assert.match(discovery, /focusOrderSql/);
   assert.match(client, /void toggleAssetDetails\(requestedAsset, data\.access\)/);
-  assert.match(client, /scrollIntoView\(\{ behavior: "smooth", block: "start" \}\)/);
+  assert.match(client, /selectedAsset && renderExpandedAsset\(selectedAsset\)/);
 });
 
 test("Owner App More keeps separate Discovery and Marketplace destinations", () => {
