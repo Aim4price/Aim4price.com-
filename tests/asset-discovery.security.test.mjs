@@ -19,7 +19,6 @@ const marketplaceClient = read("app/marketplace/marketplace-client.tsx");
 const marketplaceEntry = read("app/marketplace/page.tsx");
 const ownerAppMore = read("app/owner-app/more/page.tsx");
 const photoViewer = read("components/LeadPhotoViewerModal.tsx");
-const dealerCss = read("app/dealer/dealer.module.css");
 const dealerDiscoveryPage = read("app/dealer/discovery/page.tsx");
 const ownerDiscoveryPage = read("app/owner-app/discovery/page.tsx");
 
@@ -323,17 +322,10 @@ test("owner and dealer Discovery follow the Overview layout", () => {
 });
 
 test("dealer Discovery Open actions use the visible Overview treatment", () => {
-  assert.match(client, /styles\.discoveryOverviewOpenButton/);
-  assert.match(css, /\.compactAppSurface \.discoveryOverviewOpenButton/);
-  assert.match(
-    css,
-    /background: linear-gradient\(180deg, #ffffff 0%, #e6f8ef 100%\) !important/,
-  );
-  assert.match(
-    dealerCss,
-    /\.dealerDiscoverySurface \[class\*='discoveryOverviewOpenButton'\]/,
-  );
-  assert.match(dealerCss, /color: #0a543d !important/);
+  const open = client.slice(client.indexOf("function renderOpenControl("), client.indexOf("function openDiscoveryPhotoModal("));
+  assert.match(open, /documentStyles\.disclosureAction/);
+  assert.match(open, /m6 9 6 6 6-6/);
+  assert.doesNotMatch(open, /actionGreen|openLeadButton/);
 });
 
 test("Discovery and Marketplace pages do not render the old switch", () => {

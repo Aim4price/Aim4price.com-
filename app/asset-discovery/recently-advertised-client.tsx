@@ -12,6 +12,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { workspaceStyles } from "../../components/WorkspacePrimitives";
+import documentStyles from "../documents/page.module.css";
 import assetStyles from "../asset-register/page.module.css";
 import leadStyles from "../leads/page.module.css";
 import native_mobileStyles from "../../components/manager/mobile.module.css";
@@ -728,22 +729,18 @@ export default function RecentlyAdvertisedClient({
 
   function renderAdvertCard(advert: RecentAdvert) {
     const isExpanded = expandedAdvertId === advert.id;
-    const compactOpenClassName = `${styles.discoveryOpenButton} ${
-      isExpanded
-        ? styles.discoveryCloseButton
-        : `${mobileStyles.mobilePrimaryButton} ${mobileStyles.overviewOpenButton} ${styles.discoveryOverviewOpenButton}`
-    }`;
-    const desktopOpenClassName = `${assetStyles.primaryButton} ${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${leadStyles.openLeadButton} ${styles.discoveryOpenButton} ${isExpanded ? styles.discoveryCloseButton : ""}`;
+
     const openControl = (
       <button
         type="button"
-        className={compactAppMode ? compactOpenClassName : desktopOpenClassName}
+        className={`${documentStyles.disclosureAction} ${isExpanded ? styles.discoveryCloseButton : ""}`}
         onClick={() => setExpandedAdvertId(isExpanded ? null : advert.id)}
         data-tooltip={isExpanded ? "Close" : "Open"}
         aria-expanded={isExpanded}
         aria-controls={`recent-advert-${advert.id}`}
         aria-label={`${isExpanded ? "Close" : "Open"} ${advert.title} advert details`}
       >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         {isExpanded ? "Close" : "Open"}
       </button>
     );
