@@ -326,7 +326,7 @@ test('quick controls use clear chevrons, balanced spacing, and concise hover lab
   assert.match(client, /isResolvedCombinedGroup\s+\? 'Open combined group'/);
   assert.match(client, /:\s+'Group assets'/);
   assert.match(client, /'Show excl\. VAT' : 'Show incl\. VAT'/);
-  assert.match(client, /className=\{`\$\{styles\.assetHeaderActions\} \$\{styles\.assetGroupHeaderActions\}`\}/);
+  assert.match(await readFile(new URL('../components/asset-register/RegisterGroupCard.tsx', import.meta.url), 'utf8'), /className=\{`\$\{styles\.assetHeaderActions\} \$\{styles\.assetGroupHeaderActions\}`\}/);
   assert.match(client, /data-tooltip=\{isCollapsed \? 'Open group' : 'Close group'\}/);
   assert.match(client, /styles\.assetDetailsChevron/);
   assert.doesNotMatch(client, /assetGroupCollapseButton|assetGroupCollapseChevron/);

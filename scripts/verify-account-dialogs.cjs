@@ -242,6 +242,9 @@ async function main(){
       assert.equal(await page.$eval('#lead-note-title',node=>node.textContent.trim()),'Send note');
       await page.keyboard.press('Escape');
       await page.goto(inboxUrl.replace('view=leads','view=lead-group'), {waitUntil:'networkidle0'});
+      await page.waitForSelector('[data-shared-register-group]');
+      assert.equal(await page.$('[data-shared-register-card]'),null);
+      await page.click('[data-shared-register-group] button[aria-expanded="false"]');
       await page.waitForSelector('[data-shared-register-card]');
       assert.equal(await page.$$eval('[data-shared-register-card]', cards=>cards.length),9);
       assert.equal(await page.$$eval('[data-shared-register-card] a[target="_blank"]',links=>links.filter(a=>a.textContent.trim()==='Open').length),0);

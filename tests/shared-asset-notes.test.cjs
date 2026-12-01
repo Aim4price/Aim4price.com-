@@ -30,9 +30,12 @@ test('register notes stay within the active share, recipient and selected assets
  const pg=new PGlite(),first=randomUUID(),second=randomUUID();
  try {
   await pg.exec(`CREATE TABLE account_profiles(user_id text,business_name text,display_name text);
-   CREATE TABLE asset_partner_notes(id uuid,owner_user_id text,partner_user_id text,asset_register_item_id uuid,note_text text,created_at timestamptz DEFAULT now());
+   CREATE TABLE asset_partner_notes(id uuid,owner_user_id text,partner_user_id text,asset_register_item_id uuid,note_text text,created_at timestamptz DEFAULT now(),status text DEFAULT 'open',noted_at timestamptz);
    CREATE TABLE sharing_usage_events(account_id text,asset_id uuid,event_key text,metric text,token text);
-   CREATE TABLE asset_groups(id uuid,user_id text,name text); CREATE TABLE asset_group_members(group_id uuid,asset_id uuid);`);
+   CREATE TABLE asset_groups(id uuid,user_id text,name text,register_id uuid);
+   CREATE TABLE asset_registers(id uuid,user_id text,include_in_combined_totals boolean);
+   CREATE TABLE asset_register_items(id uuid,user_id text,specs_json jsonb,register_id uuid);
+   CREATE TABLE asset_group_members(group_id uuid,asset_id uuid,sort_order integer,role text,counts_toward_total boolean);`);
   async function add(token,recipient,asset,note){
    const id=randomUUID();
    await pg.query('INSERT INTO asset_partner_notes(id,owner_user_id,partner_user_id,asset_register_item_id,note_text) VALUES($1,$2,$3,$4,$5)',[id,'owner',recipient,asset,note]);
@@ -46,10 +49,13 @@ test('register notes stay within the active share, recipient and selected assets
   assert.deepEqual(items.map(x=>[x.text,x.assetTitle]),[['visible','Tractor']]);
   const group=randomUUID(),third=randomUUID();
   await pg.query('INSERT INTO asset_groups VALUES($1,$2,$3)',[group,'owner','Tractors']);
-  for(const id of [first,second,third])await pg.query('INSERT INTO asset_group_members VALUES($1,$2)',[group,id]);
+  for(const [index,id] of [first,second,third].entries()){
+    await pg.query('INSERT INTO asset_register_items VALUES($1,$2,$3,NULL)',[id,'owner',JSON.stringify({includeInRegisterTotal:index!==1})]);
+    await pg.query('INSERT INTO asset_group_members VALUES($1,$2,$3,$4,true)',[group,id,index,index===0?'primary':'member']);
+  }
   const groups=load('lib/shared-register-groups.ts',db).sharedRegisterGroups;
   assert.deepEqual(await groups('owner',[first]),{});
   assert.deepEqual(await groups('another',[first,second]),{});
-  assert.deepEqual(await groups('owner',[first,second]),{[first]:{key:group,name:'Tractors'},[second]:{key:group,name:'Tractors'}});
+  assert.deepEqual(await groups('owner',[first,second]),{[first]:{key:group,name:'Tractors',primary:true,combined:true,position:0,counted:true},[second]:{key:group,name:'Tractors',primary:false,combined:true,position:1,counted:false}});
  }finally{await pg.close();}
 });

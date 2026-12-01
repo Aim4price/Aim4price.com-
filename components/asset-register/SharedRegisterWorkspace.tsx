@@ -1,6 +1,8 @@
 'use client';
 
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactElement, type ReactNode } from 'react';
+import SharedRegisterGroupCard from './SharedRegisterGroupCard';
+import type {SharedRegisterGroup} from '../../lib/shared-register-groups';
 import AssetFilterDialog, { ActiveAssetFilters, replaceFilterGroup, type FilterGroup } from '../AssetFilterDialog';
 import RegisterAudienceReport from '../RegisterAudienceReport';
 import { createPortal } from '../WebsitePortal';
@@ -21,8 +23,10 @@ export type WorkspaceAsset = {
   year?: string;
   condition?: string;
   value?: number | null;
-  group?: { key: string; name: string };
-  card: ReactNode;
+  group?: SharedRegisterGroup;
+  card: ReactElement<{className?: string}>;
+  shareControl?: ReactNode;
+  manage?: () => void;
   download?: {id:string; label:string; open:() => void};
 };
 
@@ -95,7 +99,7 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
       <button type="button" className={owner.secondaryButton+' '+owner.headerDownloadButton} onClick={openDownload} disabled={!canDownload} title={canDownload ? undefined : 'Downloads have not been shared'}><AssetActionIcon action="reports" className={owner.buttonIcon}/>Download</button>
     </div>
     </header>
-    <div className={overview.viewSwitch+' '+ui.switcher} role="group" aria-label="Shared register view">
+    <div className={overview.viewSwitch+' '+ui.switcher} role="group" aria-label="Choose Asset Register view">
       {(['messages','assets'] as const).map(key => <button key={key} type="button" aria-pressed={view===key}
         className={overview.viewSwitchButton+' '+(view===key ? overview.viewSwitchButtonActive : '')} onClick={() => setView(key)}>
         <span className={overview.viewSwitchIcon}><Icon kind={key}/></span>
@@ -117,10 +121,13 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
           <button type="button" key={label} aria-pressed={grouped===(label === 'Grouped')} onClick={() => setGrouped(label === 'Grouped')}>{label}</button>)}</div>
       </div>
       <ActiveAssetFilters selected={selected} sort={sort} options={options} sortOptions={sortOptions} onRemove={v => setSelected(current => current.filter(x => x!==v))} onResetSort={() => setSort('shared')} onClear={clearFilters}/>
-      <div className={leads.leadStack}>{Array.from(buckets, ([key, members]) => grouped && members[0].group
-        ? <details key={key} className={ui.group} open><summary>{members[0].group.name} <small>{plural(members.length,'asset')}</small></summary>
-            <div className={leads.leadStack}>{members.map(a => <Fragment key={a.id}>{a.card}</Fragment>)}</div></details>
-        : <Fragment key={key}>{members[0].card}</Fragment>)}
+      <div className={owner.assetList}>{Array.from(buckets, ([key, members]) => {
+        if (!grouped || !members[0].group) return <Fragment key={key}>{members[0].card}</Fragment>;
+        if (sort === 'shared') members.sort((a,b) => Number(!!b.group?.primary)-Number(!!a.group?.primary) ||
+          (a.group?.position ?? 0)-(b.group?.position ?? 0));
+        const ids = new Set(members.map(a => a.id));
+        return <SharedRegisterGroupCard key={key} members={members} messages={updates.filter(m => m.assetId && ids.has(m.assetId))}/>;
+      })}
         {!visible.length && <p className={owner.emptyState}>No shared assets match your search or filters.</p>}
       </div>
     </>}

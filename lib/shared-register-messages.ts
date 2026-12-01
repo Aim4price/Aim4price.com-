@@ -5,7 +5,7 @@ import { ensureSharingFoundation } from './sharing-foundation';
 import { getDb } from './db';
 
 export type SharedRegisterMessage = {
-  id: string; assetId?: string; assetTitle: string; title: string; text: string; author: string; date: string;
+  attention?: 'issue' | 'update'; id: string; assetId?: string; assetTitle: string; title: string; text: string; author: string; date: string;
 };
 type MessageAsset = { id: string; title: string; problems: boolean; maintenance: boolean };
 
@@ -17,8 +17,8 @@ export async function sharedRegisterActivity(assets: MessageAsset[]): Promise<Sh
     attachLatestMaintenanceStatusToAssets(assets.filter(a => a.maintenance)),
   ]);
   return [
-    ...issues.map(p => ({id:'issue:'+p.id, assetId:p.assetRegisterItemId, assetTitle:titles.get(p.assetRegisterItemId) || '', title:'Open issue reported', text:p.note, author:p.operatorName, date:p.createdAtIso})),
-    ...maintenance.flatMap(a => a.maintenanceStatuses.map(m => ({id:'maintenance:'+m.id, assetId:a.id, assetTitle:a.title, title:'Maintenance has been done', text:m.summary, author:m.operatorName, date:m.createdAtIso}))),
+    ...issues.map(p => ({attention:p.notedAtIso ? undefined : 'issue' as const, id:'issue:'+p.id, assetId:p.assetRegisterItemId, assetTitle:titles.get(p.assetRegisterItemId) || '', title:'Open issue reported', text:p.note, author:p.operatorName, date:p.createdAtIso})),
+    ...maintenance.flatMap(a => a.maintenanceStatuses.map(m => ({attention:m.notedAtIso ? undefined : 'update' as const, id:'maintenance:'+m.id, assetId:a.id, assetTitle:a.title, title:'Maintenance has been done', text:m.summary, author:m.operatorName, date:m.createdAtIso}))),
   ];
 }
 
@@ -26,8 +26,8 @@ export async function sharedRegisterActivity(assets: MessageAsset[]): Promise<Sh
 export async function sharedLinkNotes(token: string, ownerId: string, actorId: string, assets: {id:string;title:string}[]): Promise<SharedRegisterMessage[]> {
   if (!assets.length) return [];
   await Promise.all([ensurePartnerAccessTables(), ensureSharingFoundation()]);
-  const result = await getDb().query<{id:string;asset_id:string;note_text:string;created_at:Date;author:string}>(`
-    SELECT n.id, n.asset_register_item_id AS asset_id, n.note_text, n.created_at,
+  const result = await getDb().query<{id:string;asset_id:string;note_text:string;created_at:Date;author:string;pending:boolean}>(`
+    SELECT n.id, n.asset_register_item_id AS asset_id, n.note_text, n.created_at, n.status = 'open' AND n.noted_at IS NULL AS pending,
            coalesce(nullif(p.business_name,''),p.display_name,'') AS author
     FROM asset_partner_notes n
     JOIN sharing_usage_events e ON e.event_key = 'shared-note:' || n.id::text
@@ -38,7 +38,7 @@ export async function sharedLinkNotes(token: string, ownerId: string, actorId: s
       AND n.asset_register_item_id = ANY($4::uuid[])
     ORDER BY n.created_at DESC`, [token,ownerId,actorId,assets.map(a => a.id)]);
   const titles = new Map(assets.map(a => [a.id,a.title]));
-  return result.rows.map(n => ({id:'note:'+n.id,assetId:n.asset_id,assetTitle:titles.get(n.asset_id) || '',title:'Partner note',text:n.note_text,author:n.author,date:new Date(n.created_at).toISOString()}));
+  return result.rows.map(n => ({attention:n.pending ? 'update' : undefined,id:'note:'+n.id,assetId:n.asset_id,assetTitle:titles.get(n.asset_id) || '',title:'Partner note',text:n.note_text,author:n.author,date:new Date(n.created_at).toISOString()}));
 }
 
 export async function receivedRegisterMessages(leads: import('./partner-access').AssetLead[], actorId: string): Promise<SharedRegisterMessage[]> {
@@ -53,8 +53,8 @@ export async function receivedRegisterMessages(leads: import('./partner-access')
   }));
   const [activity, notes] = await Promise.all([
     sharedRegisterActivity(assets),
-    getDb().query<{id:string;asset_id:string;note_text:string;created_at:Date}>(`
-      SELECT id,asset_register_item_id AS asset_id,note_text,created_at FROM asset_partner_notes
+    getDb().query<{id:string;asset_id:string;note_text:string;created_at:Date;pending:boolean}>(`
+      SELECT id,asset_register_item_id AS asset_id,note_text,created_at,status='open' AND noted_at IS NULL AS pending FROM asset_partner_notes
       WHERE owner_user_id=$1 AND partner_user_id=$2 AND asset_register_item_id=ANY($3::uuid[])
       ORDER BY created_at DESC`,[ownerId,actorId,assets.map(a => a.id)]),
   ]);
@@ -64,7 +64,7 @@ export async function receivedRegisterMessages(leads: import('./partner-access')
       ...activity.filter(m => m.assetId === l.assetRegisterItemId && l.maintenanceAccess?.isActive &&
         (m.id.startsWith('issue:') ? l.maintenanceAccess?.permissions.canViewLoggedProblems : l.maintenanceAccess?.permissions.canViewMaintenanceReports))
         .map(m => ({...m,id:l.id+':'+m.id,assetId:l.id})),
-      ...notes.rows.filter(n => n.asset_id === l.assetRegisterItemId).map(n => ({id:l.id+':note:'+n.id,assetId:l.id,assetTitle:title,title:'Partner note',text:n.note_text,author:l.partnerBusinessName || l.partnerName,date:new Date(n.created_at).toISOString()})),
+      ...notes.rows.filter(n => n.asset_id === l.assetRegisterItemId).map(n => ({attention:n.pending ? 'update' as const : undefined,id:l.id+':note:'+n.id,assetId:l.id,assetTitle:title,title:'Partner note',text:n.note_text,author:l.partnerBusinessName || l.partnerName,date:new Date(n.created_at).toISOString()})),
     ];
   });
 }

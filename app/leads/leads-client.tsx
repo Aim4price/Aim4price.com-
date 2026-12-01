@@ -1,5 +1,6 @@
 'use client';
 import SharedRegisterWorkspace, {type WorkspaceAsset} from '../../components/asset-register/SharedRegisterWorkspace';
+import type {SharedRegisterGroups} from '../../lib/shared-register-groups';
 import type {SharedRegisterMessage} from '../../lib/shared-register-messages';
 import { useRouter } from 'next/navigation';
 import { formatAssetCardPrice } from '../../lib/pricing-vat';
@@ -1794,6 +1795,7 @@ function leadMatchesSearch(lead: AssetLead, search: string): boolean {
 
 type LeadsClientProps = {
   workspaceMessages?: SharedRegisterMessage[];
+  groupMemberships?: SharedRegisterGroups;
   standalone?: 'asset' | 'group';
   meterBusinessCredits?: boolean;
   dealerAppMode?: boolean;
@@ -1807,6 +1809,7 @@ type LeadsClientProps = {
 export default function LeadsClient({
   standalone,
   workspaceMessages = [],
+  groupMemberships = {},
   meterBusinessCredits = false,
   dealerAppMode = false,
   dealerWorkspaceMode,
@@ -3511,6 +3514,10 @@ export default function LeadsClient({
     );
   }
 
+  function renderLeadShare(lead: AssetLead) {
+    return <SharedAssetExport availabilityUrl={`/api/asset-leads/${lead.id}`} title={assetTitle(lead)} photos={[...assetPhotos(lead), ...leadSharedPhotoUrls(lead)]} asset={{fieldRules:assetFieldRules(asText(lead.assetSnapshot.kind),assetSpecs(lead) ?? {}),propertySize:savedPropertySize(assetSpecs(lead) ?? {}),serialNumber:asText(lead.assetSnapshot.serialNumber),yearModel:asNumber(lead.assetSnapshot.yearModel),usage:assetUsageValue(lead),condition:conditionLabel(lead.assetSnapshot.condition),valueExVat:assetValue(lead),replacementPriceExVat:snapshotReplacementPrice(lead.assetSnapshot)}}/>;
+  }
+
   function renderLead(lead: AssetLead, insideUmbrella = false) {
     const isLeadOpen = Boolean(standalone) || openLeadId === lead.id;
     const pageHref = '/leads?' + new URLSearchParams({asset:lead.id});
@@ -3671,7 +3678,7 @@ export default function LeadsClient({
                 )}
 
                 <div className={standalone ? `${assetStyles.assetHeaderActions} ${sharedStyles.registerActions}` : `${assetStyles.assetHeaderActions} ${styles.leadAssetHeaderActions} ${styles.exportHeaderActions}`}>
-                  <SharedAssetExport availabilityUrl={`/api/asset-leads/${lead.id}`} title={assetTitle(lead)} photos={[...assetPhotos(lead), ...leadSharedPhotoUrls(lead)]} asset={{fieldRules:assetFieldRules(asText(lead.assetSnapshot.kind),assetSpecs(lead) ?? {}),propertySize:savedPropertySize(assetSpecs(lead) ?? {}),serialNumber:asText(lead.assetSnapshot.serialNumber),yearModel:asNumber(lead.assetSnapshot.yearModel),usage:assetUsageValue(lead),condition:conditionLabel(lead.assetSnapshot.condition),valueExVat:assetValue(lead),replacementPriceExVat:snapshotReplacementPrice(lead.assetSnapshot)}}/>
+                  {renderLeadShare(lead)}
                   {isDealerLeadsMode ? (
                     <button
                       type="button"
@@ -3731,7 +3738,7 @@ export default function LeadsClient({
       }
       for (const note of member.partnerNotes || []) {
         const id = member.id+':note:'+note.id;
-        messages.set(id,{id,assetId,assetTitle:title,title:'Partner note',text:note.noteText,
+        messages.set(id,{attention:note.status === 'open' && !note.notedAtIso ? 'update' : undefined,id,assetId,assetTitle:title,title:'Partner note',text:note.noteText,
           author:note.partnerBusinessName || note.partnerName || '',date:note.createdAtIso});
       }
       if (snapshots.length) {
@@ -3739,8 +3746,15 @@ export default function LeadsClient({
           const id = member.id+':'+index;
           const name = snapshotTitle(asset);
           const expanded = expandedLeadDetailsId === id;
+          const membership = asRecord(asset.assetGroup);
+          const group = membership && asText(membership.id) ? {
+            key:member.id+':'+asText(membership.id), name:asText(membership.name) || 'Asset group',
+            counted:typeof membership.countsTowardTotal === 'boolean' ? membership.countsTowardTotal : undefined,
+            primary:membership.role === 'primary', position:index,
+          } : undefined;
           rows.push({id,title:name,year:asText(String(asset.yearModel ?? '')),condition:asText(asset.condition),
-            search:searchableAssetSnapshotText(asset),value:snapshotAssetValue(asset),group:{key:member.id,name:title},
+            search:searchableAssetSnapshotText(asset),value:snapshotAssetValue(asset),group,
+            manage:() => void openManage(member.id, () => setManagedLead(member)),
             download,card:<article className={assetStyles.assetCardRow+' '+sharedStyles.registerRow}>
               <LeadAssetCard registerLayout expanded={expanded} identity={<h2>{name}</h2>} aside={<div className={assetStyles.assetHeaderActions}>
                 <button type="button" className={assetStyles.cardViewDetailsButton+' '+assetStyles.expandButton} aria-expanded={expanded} onClick={() => setExpandedLeadDetailsId(expanded ? null : id)}>{expanded ? 'Hide details' : 'View details'}</button>
@@ -3750,9 +3764,15 @@ export default function LeadsClient({
         continue;
       }
       const snapshot = member.assetSnapshot;
+      const umbrella = standalone === 'group' ? receivedUmbrella(member) : null;
+      const membership = groupMemberships[member.assetRegisterItemId];
+      const originalGroupId = asRecord(member.includedSections.assetGroupShare)?.groupId;
+      const matchingGroup = membership && membership.key === originalGroupId ? membership : undefined;
       rows.push({id:member.id,title,search:[leadAssetIdentifier(member),snapshot.brandName,snapshot.modelName,snapshot.typedModelName].join(' '),
         year:String(snapshot.yearModel ?? ''),condition:asText(snapshot.condition),value:asNumber(snapshot.value ?? snapshot.selectedValueExVat ?? snapshot.aim4priceValueExVat),
-        group:receivedUmbrella(member) ?? undefined,card:renderLead(member),download});
+        group:umbrella ? {...umbrella,...matchingGroup,key:umbrella.key} : undefined,
+        shareControl:renderLeadShare(member),manage:() => void openManage(member.id, () => setManagedLead(member)),
+        card:renderLead(member),download});
     }
     const first = members[0];
     return <SharedRegisterWorkspace businessName={first ? first.ownerBusinessName || ownerDisplayName(first) : ''} assets={rows} messages={[...messages.values()]}/>;

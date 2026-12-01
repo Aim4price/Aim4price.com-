@@ -35,8 +35,13 @@ export default async function LeadsPage({ searchParams }: { searchParams?: { ass
     const members = await listAssetLeadsForUser(session.user.id, asset ? {receivedAsset:id} : {receivedGroup:id});
     if (!members.length) notFound();
     const {receivedRegisterMessages} = await import('../../lib/shared-register-messages');
-    const messages = await receivedRegisterMessages(members,session.user.id);
-    return <LeadsClient workspaceMessages={messages} key={id + (asset ? 'asset' : 'group')} standalone={asset ? 'asset' : 'group'}
+    const {sharedRegisterGroups} = await import('../../lib/shared-register-groups');
+    const ownerId = members[0].ownerUserId;
+    const assetIds = members.filter(m => m.ownerUserId === ownerId && m.partnerUserId === session.user.id).map(m => m.assetRegisterItemId);
+    const [messages, groupMemberships] = await Promise.all([
+      receivedRegisterMessages(members,session.user.id), sharedRegisterGroups(ownerId,assetIds),
+    ]);
+    return <LeadsClient groupMemberships={groupMemberships} workspaceMessages={messages} key={id + (asset ? 'asset' : 'group')} standalone={asset ? 'asset' : 'group'}
       meterBusinessCredits={profile.accountType === "business"} dealerWorkspaceMode
       allowDealerCosts={profile.accountType !== "business"} initialLeads={members} initialSessionUserId={session.user.id}/>;
   }
