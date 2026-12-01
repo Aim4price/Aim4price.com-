@@ -1,4 +1,5 @@
-.dialog.dialog { width:min(60rem,calc(var(--website-dialog-reference-width, 100vw) - 2rem)); max-width:100%; padding:2.25rem; min-width:0; max-height:calc(var(--website-visible-height, 100dvh) - 2rem); display:flex; flex-direction:column; }
+.dialog.dialog { width:min(var(--inside-share-dialog-width, 60rem),calc(var(--website-dialog-reference-width, 100vw) - 2rem)); max-width:100%; padding:2.25rem; min-width:0; max-height:calc(var(--website-visible-height, 100dvh) - 2rem); display:flex; flex-direction:column; }
+.dialog:has(> .destinationGrid) { --inside-share-dialog-width: 64rem; }
 .header { flex:none; padding-bottom:1.6rem; }
 .header.header p { margin-top:.65rem; font-size:1rem; }
 .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.1rem; padding-top:1.6rem; min-height:0; overflow-y:auto; }
