@@ -3721,6 +3721,7 @@ export default function LeadsClient({
     const rows: WorkspaceAsset[] = [];
     for (const member of members) {
       const title = assetTitle(member);
+      const download = {id:member.id,label:title,open:() => openLeadReportModal(member)};
       const snapshots = isFullRegisterLead(member) ? registerLeadAssets(member) : [];
       // Snapshot-wide messages apply to the whole saved register.
       const assetId = snapshots.length ? undefined : member.id;
@@ -3740,7 +3741,7 @@ export default function LeadsClient({
           const expanded = expandedLeadDetailsId === id;
           rows.push({id,title:name,year:asText(String(asset.yearModel ?? '')),condition:asText(asset.condition),
             search:searchableAssetSnapshotText(asset),value:snapshotAssetValue(asset),group:{key:member.id,name:title},
-            download:() => openLeadReportModal(member),card:<article className={assetStyles.assetCardRow+' '+sharedStyles.registerRow}>
+            download,card:<article className={assetStyles.assetCardRow+' '+sharedStyles.registerRow}>
               <LeadAssetCard registerLayout expanded={expanded} identity={<h2>{name}</h2>} aside={<div className={assetStyles.assetHeaderActions}>
                 <button type="button" className={assetStyles.cardViewDetailsButton+' '+assetStyles.expandButton} aria-expanded={expanded} onClick={() => setExpandedLeadDetailsId(expanded ? null : id)}>{expanded ? 'Hide details' : 'View details'}</button>
                 <LeadManageButton label="Manage shared register" onClick={() => void openManage(member.id, () => setManagedLead(member))}/>
@@ -3751,7 +3752,7 @@ export default function LeadsClient({
       const snapshot = member.assetSnapshot;
       rows.push({id:member.id,title,search:[leadAssetIdentifier(member),snapshot.brandName,snapshot.modelName,snapshot.typedModelName].join(' '),
         year:String(snapshot.yearModel ?? ''),condition:asText(snapshot.condition),value:asNumber(snapshot.value ?? snapshot.selectedValueExVat ?? snapshot.aim4priceValueExVat),
-        group:receivedUmbrella(member) ?? undefined,card:renderLead(member),download:() => openLeadReportModal(member)});
+        group:receivedUmbrella(member) ?? undefined,card:renderLead(member),download});
     }
     const first = members[0];
     return <SharedRegisterWorkspace businessName={first ? first.ownerBusinessName || ownerDisplayName(first) : ''} assets={rows} messages={[...messages.values()]}/>;

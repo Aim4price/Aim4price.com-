@@ -23,7 +23,7 @@ export type WorkspaceAsset = {
   value?: number | null;
   group?: { key: string; name: string };
   card: ReactNode;
-  download?: () => void;
+  download?: {id:string; label:string; open:() => void};
 };
 
 const sortOptions = [{value:'shared', label:'Share order'}, {value:'az', label:'Asset name A–Z'}, {value:'za', label:'Asset name Z–A'}];
@@ -77,12 +77,13 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
   }
   const assetIds = new Set(assets.map(asset => asset.id));
   const updates = messages.filter(m => !m.assetId || assetIds.has(m.assetId)).sort((a,b) => b.date.localeCompare(a.date));
-  const canDownload = report ? report.canDownload : files.length > 0 || assets.some(asset => asset.download);
+  const downloads = Array.from(new Map(assets.flatMap(a => a.download ? [[a.download.id,a.download] as const] : [])).values());
+  const canDownload = report ? report.canDownload : files.length > 0 || downloads.length > 0;
   const title = businessName.trim() || 'Shared Assets';
   function clearFilters() { setSelected([]); setSort('shared'); }
   function openDownload() {
     if (!canDownload) return;
-    if (!report && !files.length && assets.length === 1 && assets[0].download) assets[0].download();
+    if (!report && !files.length && downloads.length === 1) downloads[0].open();
     else setDialog('download');
   }
   return <div className={ui.workspace} data-shared-register-workspace>
@@ -132,7 +133,7 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
           {dialog === 'summary' ? <ul className={ui.summary}>{assets.map(a => <li key={a.id}><strong>{a.title}</strong>
             {a.value != null && <span>{money.format(a.value)} excl. VAT</span>}</li>)}</ul>
             : <div className={ui.downloads}>{files.map(f => <a className={owner.secondaryButton} href={f.url} key={f.id} download>{f.label}</a>)}
-                {assets.filter(a => a.download).map(a => <button className={owner.secondaryButton} type="button" key={a.id} onClick={() => {close();a.download?.();}}>{a.title}</button>)}</div>}
+                {downloads.map(d => <button className={owner.secondaryButton} type="button" key={d.id} onClick={() => {close();d.open();}}>{d.label}</button>)}</div>}
         </LeadActionDialog>, document.body)}
   </div>;
 }
