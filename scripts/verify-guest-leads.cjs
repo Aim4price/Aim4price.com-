@@ -215,7 +215,21 @@ export default function Validation(){
   await click('Continue');
    await page.waitForSelector('dialog[open] [data-share-consent]',{visible:true});
   assert.equal(await page.$eval('dialog button[type="submit"], dialog button:not([type])',b=>b.disabled),true);
-  await page.click('dialog input[type="checkbox"]');await click('Create asset link');
+  const consent = 'dialog[open] [data-share-consent]';
+  const review = await page.$eval('dialog[open]', dialog => ({
+    headings: dialog.innerText.split('Before you share').length - 1,
+    subject: dialog.querySelector('header p')?.textContent,
+  }));
+  assert.equal(review.headings, 1);
+  assert.ok(review.subject);
+  await page.focus(consent);
+  await page.keyboard.press('Space');
+  await click('Back');
+  await page.waitForSelector('[data-link-password-choices]', {visible:true});
+  await click('Continue');
+  await page.waitForSelector(consent, {visible:true});
+  assert.equal(await page.$eval(consent, input => input.checked), false);
+  await page.click(consent);await click('Create asset link');
   await page.waitForSelector('dialog a[href^="/asset-share/"], dialog a[href*="/asset-share/"]');
   const selectedDetails=JSON.parse(await page.evaluate(()=>window.__selectedLeadDetails));
   assert.equal(selectedDetails.accessMode,'signed-in');
