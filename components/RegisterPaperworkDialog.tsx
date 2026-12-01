@@ -12,7 +12,7 @@ import styles from '../app/asset-register/page.module.css';
 const titles = {
   accounting:'Acquisition and classification',
   insurance:'Listing and cover details',
-  finance:'Acquisition, security and dates',
+  finance:'Finance details',
   license:'Licence type and renewal',
 };
 
@@ -24,7 +24,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [attempt,setAttempt] = useState(0);
-  const permitted=actionFields(section,share.action).filter(key=>section!=='finance' || (record && financeQuestionApplies(key,record.answers.financeStatus,record.answers.sharedFacility==='Yes')));
+  const permitted=actionFields(section,share.action).filter(key=>section!=='finance' || (record && financeQuestionApplies(key,record.answers.financeStatus,record.answers.sharedFacility==='Yes',record.answers)));
   const endpoint = '/api/asset-share-links/'+share.token+'/assets/'+asset.id+'/role-paperwork?action='+encodeURIComponent(share.action);
   useEffect(() => {
     const controller = new AbortController();

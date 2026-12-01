@@ -276,7 +276,7 @@ test('the owner register combines separate paperwork sections, dated books and a
     './asset-maintenance':{attachUpcomingMaintenanceAlertsToAssets:async()=>assets.map(a=>({...a,maintenanceAlerts:[]}))},
     './asset-issue-notes':{attachOpenIssueNoteStatusToAssets:async()=>assets.map(a=>({...a,issueNoteStatuses:[]}))},
     './register-share-documents':{eligibleShareDocuments:async()=>[{assetId:id,title:'Invoice'}]},
-    './accounting-collaboration':{listFinanceAgreements:async()=>[{agreementName:'Fleet',outstandingBalance:12000,links:[{assetId:id}]}]}
+    './accounting-collaboration':{listFinanceAgreements:async()=>[{agreementName:'Fleet',agreementStatus:'active',outstandingBalance:12000,links:[{assetId:id}]}]}
   });
   const report=await data.buildAudienceReport('owner',[landId,id],'Owner','2026-12-01');
   const books=report.topics.find(t=>t.name==='Accounting').rows[1];

@@ -30,7 +30,7 @@ test('recurring commitment uses concise copy and the shared saved-asset picker',
 
 test('owner group finance exposes card-based multi-asset selection', () => {
   assert.match(ownerRegister, /Choose assets for bulk finance/);
-  assert.match(ownerRegister, /saveLinkedBulkFinanceAssets/);
-  assert.match(ownerRegister, /financeType: 'bulk_group'/);
+  assert.match(ownerRegister, /facility:\{members:bulkFinanceAssetIds/);
+  assert.match(ownerRegister, /setBulkFinanceAssetIds\(data\.members\)/);
 
 });

@@ -37,7 +37,7 @@ export default function Page(){const [action,setAction]=useState('');return <><b
   const card='[role="group"][aria-label="'+label+'"] button[title="'+option+'"]';
   await page.waitForSelector(card,{visible:true});await page.click(card);
   assert.equal(await page.$eval(card,e=>e.getAttribute('aria-pressed')),'true');
-  await click('Save status');await page.waitForSelector(card,{hidden:true});
+  await click(label==='Finance type'?'Save type':'Save status');await page.waitForSelector(card,{hidden:true});
  }
  await page.setViewport({width:1440,height:900});await page.goto('http://127.0.0.1:3043/business/shared-settings-validation',{waitUntil:'networkidle0',timeout:120000});
  await click('Details');

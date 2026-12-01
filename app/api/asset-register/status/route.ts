@@ -1,3 +1,4 @@
+import { FinanceFacilityError, readFinanceFacility, saveFinanceFacility, type FacilitySelection } from '../../../../lib/register-finance-facility';
 import { assetLicenceStatus, licenceApplies, licenceCanRenew, licenceShowsRegistration, parseLicenceStatus } from '../../../../lib/licence-share-readiness';
 import { NextRequest, NextResponse } from 'next/server';
 import { recordAdminUsageEventSafely } from '../../../../lib/admin-usage-events';
@@ -25,6 +26,7 @@ type StatusRequestBody = {
   section?: unknown;
   financeStatus?: unknown;
   financeType?: unknown;
+  facility?: FacilitySelection;
   financeCurrentOutstandingExVat?: unknown;
   financierName?: unknown;
   financeNote?: unknown;
@@ -305,6 +307,22 @@ function formatUnknownError(error: unknown, fallback: string): string {
   return fallback;
 }
 
+export async function GET(request: NextRequest) {
+  const session = await getServerSession({allowBusinessWorkspace:true, allowDealerApp:true});
+  if (!session?.user?.id) return unauthorized();
+  const denied = await requireAssetRegisterAccount(session);
+  if (denied) return denied;
+  const id = request.nextUrl.searchParams.get('assetId') || '';
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) || !await getAssetRegisterItemById(session.user.id,id))
+    return NextResponse.json({error:'Asset unavailable.'},{status:404});
+  try {
+    return NextResponse.json(await readFinanceFacility(session.user.id,id),{headers:{'Cache-Control':'private, no-store'}});
+  } catch (error) {
+    if (error instanceof FinanceFacilityError) return NextResponse.json({error:error.message},{status:409});
+    throw error;
+  }
+}
+
 export async function PATCH(request: NextRequest) {
   const session = await getServerSession({allowBusinessWorkspace:true,  allowDealerApp: true });
 
@@ -344,18 +362,22 @@ export async function PATCH(request: NextRequest) {
   try {
     const licensingApplicable = licenceApplies(existing.kind);
     let item: Awaited<ReturnType<typeof updateAssetRegisterItemStatusDetails>>;
+    let linkedItems: typeof item[] = [];
     let statusMetadata: Record<string, unknown> = { assetId, section };
 
     if (section === 'finance') {
       const financeStatus = normalizeFinanceStatusChoice(body.financeStatus, existing.isFinanced ? 'yes' : 'unknown');
       const specsJson = buildFinanceSpecsUpdate(body, financeStatus);
 
-      item = await updateAssetRegisterItemStatusDetails(session.user.id, {
-        assetId,
-        isFinanced: financeStatus === 'yes',
-        financeNote: ['yes', 'paid'].includes(financeStatus) ? normalizeOptionalText(body.financeNote, 1000) : null,
-        specsJson,
-      });
+      const input = {assetId, isFinanced:financeStatus === 'yes', specsJson,
+        financeNote:['yes','paid'].includes(financeStatus) ? normalizeOptionalText(body.financeNote,1000) : null};
+      if (body.facility) {
+        if (financeStatus !== 'yes' || specsJson.financeType !== 'bulk_group') throw new FinanceFacilityError('Select group finance first.');
+        linkedItems = await saveFinanceFacility(session.user.id,input,body.facility);
+        item = linkedItems.find(asset=>asset.id===assetId)!;
+      } else {
+        item = await updateAssetRegisterItemStatusDetails(session.user.id,input);
+      }
       statusMetadata = { ...statusMetadata, financeStatus };
     } else if (section === 'insurance') {
       const insuranceStatus = normalizeAssetStatusChoice(body.insuranceStatus, existing.isInsured ? 'yes' : 'unknown');
@@ -404,8 +426,9 @@ export async function PATCH(request: NextRequest) {
       });
     }
 
-    return NextResponse.json({ ok: true, item: itemWithAlerts });
+    return NextResponse.json({ ok: true, item: itemWithAlerts, items:linkedItems.filter(asset=>asset.id!==assetId) });
   } catch (error) {
+    if (error instanceof FinanceFacilityError) return NextResponse.json({ok:false,error:error.message},{status:409});
     if (error instanceof Error && error.message === 'ASSET_NOT_FOUND') {
       return NextResponse.json({ ok: false, error: 'Asset not found.' }, { status: 404 });
     }

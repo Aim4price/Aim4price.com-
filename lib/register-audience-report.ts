@@ -36,7 +36,7 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
   const shared = isGroupFinance(spec(asset,'financeType'));
   if (section) for (const field of paperworkFields[section].flat()) {
     if (['groupLimit','financeCurrentOutstandingExVat','insuredValueExVat','licenseStatus','insuranceStatus','licenseRenewalDate','licenseRegistrationNumber','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','financierName','financeReferenceNumber','acquisitionCost','acquisitionDate'].includes(field.key)) continue;
-    if (section === 'finance' && !financeQuestionApplies(field.key,financeStatus,shared)) continue;
+    if (section === 'finance' && !financeQuestionApplies(field.key,financeStatus,shared,answers)) continue;
     if (visibleQuestion(field,answers)) row[field.label] = display(answers[field.key]);
   }
   if (audience === 'Accountant') return {...row,'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),
@@ -57,7 +57,7 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
   if (audience === 'Financier') {
     Object.assign(row,{Status:financeStatus,'Asset valuation excl. VAT':display(asset.value),'Valuation date':valuationDate});
     if (financeQuestionApplies('acquired',financeStatus,shared)) Object.assign(row,{
-      'Acquisition date':display(spec(asset,'financeBoughtWhen')),'Purchase amount excl. VAT':display(spec(asset,'financeBoughtForExVat')),
+      'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),'Purchase amount excl. VAT':display(answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat')),
     });
     if (financeStatus !== 'Financed' && financeStatus !== 'Paid off') return row;
     Object.assign(row,{
@@ -122,7 +122,10 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
         else if(near(row.Expiry)){count('Upcoming expiries');follow(row,String(row.Registration)+' · Renewal due',row.Expiry);}
       }
     } else if (audience === 'Financier') {
-      amount('Recorded asset-specific balances excl. VAT',row['Outstanding balance excl. VAT']);
+      if (row.Status === 'Unknown') follow(row,'Confirm finance status','Outstanding');
+      if (row.Status === 'Paid off' && row['Pledged as security?']==='Yes' && (!row['Security release date'] || row['Security release date']===missing))
+        follow(row,'Awaiting security release','Outstanding');
+      if (row.Status === 'Financed') amount('Recorded asset-specific balances excl. VAT',row['Outstanding balance excl. VAT']);
       if(near(row['Agreement end date']))count('Upcoming agreement ends');
       if(near(row['Settlement quote expiry']))count('Expiring settlement quotes');
       if (row['Pledged as security?'] === 'Yes') count('Pledged');

@@ -35,8 +35,8 @@ async function handle(request:NextRequest,{params}:Context) {
     if(!keys.length)return new Response(null,{status:403});
     if(request.method==='GET'){
       const value=await readPaperwork(owner,params.assetId,section);
-      const readOnlyKeys = section === 'license' && action === 'renew' ? ['licenseStatus', 'licenseRenewalDate'] : section === 'finance' ? ['financeStatus','sharedFacility'] : [];
-      const answers=Object.fromEntries(Object.entries(value.answers).filter(([key])=>(keys.includes(key) && (section!=='finance' || financeQuestionApplies(key,value.answers.financeStatus,value.answers.sharedFacility==='Yes')) || readOnlyKeys.includes(key) || (action==='books' && key==='treatment')) && !(value.answers.sharedFacility==='Yes' && key==='financeCurrentOutstandingExVat') && !(value.answers.listing==='Under a group' && key==='insuredValueExVat')));
+      const readOnlyKeys = section === 'license' && action === 'renew' ? ['licenseStatus', 'licenseRenewalDate'] : section === 'finance' ? ['financeStatus','sharedFacility','pledged'] : [];
+      const answers=Object.fromEntries(Object.entries(value.answers).filter(([key])=>(keys.includes(key) && (section!=='finance' || financeQuestionApplies(key,value.answers.financeStatus,value.answers.sharedFacility==='Yes',value.answers)) || readOnlyKeys.includes(key) || (action==='books' && key==='treatment')) && !(value.answers.sharedFacility==='Yes' && key==='financeCurrentOutstandingExVat') && !(value.answers.listing==='Under a group' && key==='insuredValueExVat')));
       return NextResponse.json({...value,answers},{headers:{'Cache-Control':'private, no-store'}});
     }
     const body=await request.json();

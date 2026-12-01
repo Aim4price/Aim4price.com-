@@ -21,12 +21,14 @@ export function isGroupFinance(value:unknown) {
   return ['bulk_group','bulk','group','group_finance'].includes(key);
 }
 
-export function financeQuestionApplies(key:string, status:string, group:boolean) {
+export function financeQuestionApplies(key:string, status:string, group:boolean, security?:{pledged?:string;released?:string}) {
   const active = status === 'Financed';
   const history = active || status === 'Paid off';
   const acquisition = history || status === 'Not financed';
   switch (key) {
-    case 'acquired': case 'pledged': case 'facility': case 'released': return acquisition;
+    case 'acquired': case 'pledged': return acquisition;
+    case 'facility': return acquisition && (!security || group || security.pledged==='Yes');
+    case 'released': return acquisition && (!security || security.pledged==='Yes' || Boolean(security.released));
     case 'financierName': case 'financeReferenceNumber': return history;
     case 'settled': return history && (!group || status === 'Paid off');
     case 'agreementEnd': return active;

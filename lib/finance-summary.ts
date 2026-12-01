@@ -36,6 +36,8 @@ export function financeSummaryRows(rows:ReportRow[], date:string, facilities:Fac
       followups.push({Section:'Follow-ups',Asset:row.Asset,Action:action,Date:date ? displayDate(date) : '—',SortDate:date ?? '9999-12-31'});
     }
     if (status === 'Unknown') follow('Confirm finance status');
+    if (status === 'Paid off' && row['Pledged as security?'] === 'Yes' && reportDay(row['Security release date'])===null)
+      follow('Awaiting security release');
     if (!active) continue;
     if (!grouped && !hasBalance) follow('Record outstanding balance');
     if (hasBalance && reportDay(row['Balance as at'])===null) follow('Record statement date');

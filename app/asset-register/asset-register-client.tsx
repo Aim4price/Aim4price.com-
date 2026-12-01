@@ -6188,6 +6188,9 @@ export default function AssetRegisterClient({
   const [assetStatusError, setAssetStatusError] = useState('');
   const [isSavingAssetStatus, setIsSavingAssetStatus] = useState(false);
   const [bulkFinanceAssetIds, setBulkFinanceAssetIds] = useState<string[]>([]);
+  const [facility, setFacility] = useState<{assetId:string; version:string; balance:string; day:string} | null>(null);
+  const [facilityAttempt, setFacilityAttempt] = useState(0);
+  const [facilityLoadError, setFacilityLoadError] = useState('');
   const [bulkFinanceAssetPickerOpen, setBulkFinanceAssetPickerOpen] = useState(false);
   const [bulkFinanceAssetSearch, setBulkFinanceAssetSearch] = useState('');
   const [editingAssetId, setEditingAssetId] = useState<string | null>(null);
@@ -8958,6 +8961,25 @@ export default function AssetRegisterClient({
     return editingAssetId === null ? null : assets.find((asset) => asset.id === editingAssetId) ?? null;
   }, [assets, editingAssetId]);
 
+  const facilityAssetId = !desktopAccess && isAssetModalOpen && assetStatusEditView === 'finance' && assetStatusDraft.financeStatus === 'yes' &&
+    assetStatusDraft.financeType === 'bulk_group' ? editingAsset?.id : undefined;
+  useEffect(() => {
+    setFacility(null);
+    setFacilityLoadError('');
+    if (!facilityAssetId) return;
+    const controller = new AbortController();
+    ownerFetch('/api/asset-register/status?assetId=' + encodeURIComponent(facilityAssetId), {cache:'no-store',signal:controller.signal})
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error || 'Could not load the facility.');
+        if (!controller.signal.aborted) {
+          setBulkFinanceAssetIds(data.members);
+          setFacility({assetId:facilityAssetId,version:data.version,balance:data.balance,day:data.day});
+        }
+      }).catch(error => { if (!controller.signal.aborted) setFacilityLoadError(error.message); });
+    return () => controller.abort();
+  },[facilityAssetId,facilityAttempt]);
+
   const bulkFinanceAssetIdSet = useMemo(() => new Set(bulkFinanceAssetIds), [bulkFinanceAssetIds]);
   const selectedBulkFinanceAssets = useMemo(
     () => assets.filter((asset) => bulkFinanceAssetIdSet.has(asset.id)),
@@ -9065,11 +9087,12 @@ export default function AssetRegisterClient({
   const hasLowerUsageDraft = (!editingAsset || assetDraft.usageMetric === buildDraftFromAsset(editingAsset).usageMetric) && lowerUsageValue !== null && savedUsageValue !== null && lowerUsageValue < savedUsageValue;
 
   useEffect(() => {
-    if (!isAssetModalOpen || !editingAssetId || isAssetSettingsModalOpen || hasLowerUsageDraft) {
+    if (!isAssetModalOpen || !editingAssetId || isAssetSettingsModalOpen || hasLowerUsageDraft || facilityAssetId) {
       if (assetAutosaveTimerRef.current) {
         clearTimeout(assetAutosaveTimerRef.current);
         assetAutosaveTimerRef.current = null;
       }
+      if (facilityAssetId && assetAutosaveState === 'pending') setAssetAutosaveState('idle');
       return;
     }
 
@@ -9126,6 +9149,7 @@ export default function AssetRegisterClient({
   }, [
     assetAutosaveState,
     currentAssetAutosaveSignature,
+    facilityAssetId,
     isAssetSettingsModalOpen,
     hasLowerUsageDraft,
     editingAssetId,
@@ -10590,7 +10614,6 @@ export default function AssetRegisterClient({
 
   function openAssetStatusEditView(section: PaperworkSection) {
     if (section === 'license' && !assetKindSupportsLicensing(assetFormKind)) return;
-    if (section === 'finance' && editingAsset) void loadFinanceAcquisitionDetails(editingAsset);
     setAssetStatusEditView(section);
     setAssetStatusAdvancedOpen(false);
     setAssetStatusError('');
@@ -10638,37 +10661,8 @@ export default function AssetRegisterClient({
     setPendingUsageOverride(null);
     setAssetSettingsError('');
     setIsAssetModalOpen(true);
-    if (section === 'finance') void loadFinanceAcquisitionDetails(asset);
   }
 
-  async function loadFinanceAcquisitionDetails(asset: RegisterAsset) {
-    try {
-      const response = await ownerFetch(`/api/asset-lifecycle?assetId=${encodeURIComponent(asset.id)}`, { credentials: 'include', cache: 'no-store' });
-      const data = await response.json().catch(() => null) as {
-        ok?: boolean;
-        acquisition?: { newlyAcquired?: boolean; acquisitionDate?: string; acquisitionAmountExVat?: number | null; note?: string; sourceDocumentReference?: string } | null;
-      } | null;
-      if (!response.ok || !data?.ok || !data.acquisition) return;
-      const acquisitionDate = data.acquisition.acquisitionDate || '';
-      const acquisitionAmount = data.acquisition.acquisitionAmountExVat === null || typeof data.acquisition.acquisitionAmountExVat === 'undefined'
-        ? ''
-        : formatRegisterValueInput(data.acquisition.acquisitionAmountExVat);
-      setAcquisitionDetailsDraft({
-        newlyAcquired: data.acquisition.newlyAcquired ?? false,
-        acquisitionDate,
-        acquisitionAmountExVat: acquisitionAmount,
-        note: data.acquisition.note || '',
-        sourceDocumentReference: data.acquisition.sourceDocumentReference || '',
-      });
-      setAssetStatusDraft((current) => ({
-        ...current,
-        financeBoughtWhen: acquisitionDate || current.financeBoughtWhen,
-        financeBoughtForExVat: acquisitionAmount || current.financeBoughtForExVat,
-      }));
-    } catch {
-      // Finance can still be edited when older assets do not yet have lifecycle details.
-    }
-  }
 
   function openMappedStatusEditor(asset: RegisterAsset, trigger: HTMLElement | null = null) {
     if (!canUseOwnerOnlyAssetActions) return;
@@ -10696,10 +10690,9 @@ export default function AssetRegisterClient({
   }
 
   function validateAssetStatusDraft(section: AssetStatusSection, showFeedback = true): boolean {
-    if (section === 'finance') {
+    if (section === 'finance' && assetStatusDraft.financeStatus === 'yes' && assetStatusDraft.financeType !== 'bulk_group') {
       const moneyChecks: Array<[string, string]> = [
         ['Current outstanding amount', assetStatusDraft.financeCurrentOutstandingExVat],
-        ['Bought for', assetStatusDraft.financeBoughtForExVat],
         ['Original financed amount', assetStatusDraft.financeOriginalAmountExVat],
         ['Monthly payment', assetStatusDraft.financeMonthlyPaymentExVat],
         ['Balloon / residual amount', assetStatusDraft.financeBalloonPaymentExVat],
@@ -10784,57 +10777,24 @@ export default function AssetRegisterClient({
     };
   }
 
-  async function saveLinkedBulkFinanceAssets(currentAsset: RegisterAsset, draft: AssetStatusDraft): Promise<RegisterAsset[]> {
-    if (draft.financeStatus !== 'yes' || draft.financeType !== 'bulk_group') return [];
-    const linkedAssets = bulkFinanceAssetIds
-      .filter((assetId) => assetId !== currentAsset.id)
-      .map((assetId) => assets.find((asset) => asset.id === assetId))
-      .filter((asset): asset is RegisterAsset => Boolean(asset));
-    const updatedAssets: RegisterAsset[] = [];
-
-    for (const linkedAsset of linkedAssets) {
-      const linkedDraft: AssetStatusDraft = {
-        ...buildAssetStatusDraftFromAsset(linkedAsset),
-        financeStatus: draft.financeStatus,
-        financeType: 'bulk_group',
-        financierName: draft.financierName,
-        financeNote: draft.financeNote,
-        financeSettlementDate: draft.financeSettlementDate,
-        financeReferenceNumber: draft.financeReferenceNumber,
-      };
-      const response = await ownerFetch('/api/asset-register/status', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(buildAssetStatusPayload('finance', linkedDraft, linkedAsset)),
-      });
-      const data = (await response.json().catch(() => null)) as AssetRegisterApiResponse | null;
-      if (!response.ok || !data?.ok || !data.item) {
-        throw new Error(data?.error ?? `Finance could not be linked to ${linkedAsset.title}.`);
-      }
-      updatedAssets.push(data.item);
-    }
-
-    return updatedAssets;
-  }
-
-  async function saveAssetStatusSection(section: AssetStatusSection) {
-    if (section === 'finance' && assetStatusDraft.financeStatus === 'yes' && assetStatusDraft.financeType === 'bulk_group' && editingAsset && readFinanceType(editingAsset) !== 'bulk_group' && bulkFinanceAssetIds.length < 2) {
-      setAssetStatusError('Choose at least one additional asset for bulk finance.');
+  async function saveAssetStatusSection(section: AssetStatusSection, financeOverride?: FinanceStatusChoice) {
+    const grouped = section === 'finance' && !financeOverride && Boolean(facilityAssetId);
+    if (grouped && (facility?.assetId !== facilityAssetId || bulkFinanceAssetIds.length < 2)) {
+      setAssetStatusError('Load the facility and choose at least two assets.');
       return;
     }
-    if (!validateAssetStatusDraft(section)) return;
+    if (!financeOverride && !validateAssetStatusDraft(section)) return;
 
     const normalizedStatusDraft: AssetStatusDraft = {
       ...assetStatusDraft,
+      ...(financeOverride ? {financeStatus:financeOverride} : {}),
       licenseRegistrationNumber: normalizeLicenseRegistrationText(assetStatusDraft.licenseRegistrationNumber),
       licenseStatus: assetKindSupportsLicensing(assetFormKind) ? assetStatusDraft.licenseStatus : 'not_applicable',
     };
 
-    setAssetStatusDraft(normalizedStatusDraft);
-    setAssetDraft((current) => applyStatusDraftToAssetDraft(current, normalizedStatusDraft, assetFormKind));
-
     if (!editingAsset) {
+      setAssetStatusDraft(normalizedStatusDraft);
+      setAssetDraft(current => applyStatusDraftToAssetDraft(current, normalizedStatusDraft, assetFormKind));
       setAssetStatusEditView('hub');
       setAssetStatusAdvancedOpen(false);
       setAssetStatusError('');
@@ -10849,7 +10809,8 @@ export default function AssetRegisterClient({
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify(buildAssetStatusPayload(section, normalizedStatusDraft, editingAsset)),
+        body: JSON.stringify({...buildAssetStatusPayload(section, normalizedStatusDraft, editingAsset),
+          ...(grouped && facility ? {facility:{members:bulkFinanceAssetIds,version:facility.version,balance:facility.balance,day:facility.day}} : {})}),
       });
       const data = (await response.json().catch(() => null)) as AssetRegisterApiResponse | null;
 
@@ -10857,37 +10818,14 @@ export default function AssetRegisterClient({
         throw new Error(data?.error ?? 'Failed to update asset status.');
       }
 
-      if (section === 'finance' && normalizedStatusDraft.financeBoughtWhen.trim()) {
-        const acquisitionResponse = await ownerFetch('/api/asset-lifecycle', {
-          method: 'PUT',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            assetId: editingAsset.id,
-            newlyAcquired: acquisitionDetailsDraft.newlyAcquired ?? false,
-            acquisitionDate: normalizedStatusDraft.financeBoughtWhen,
-            acquisitionAmountExVat: normalizedStatusDraft.financeBoughtForExVat,
-            note: acquisitionDetailsDraft.note,
-            sourceDocumentReference: acquisitionDetailsDraft.sourceDocumentReference,
-          }),
-        });
-        const acquisitionData = await acquisitionResponse.json().catch(() => null) as { ok?: boolean; error?: string } | null;
-        if (!acquisitionResponse.ok || !acquisitionData?.ok) {
-          throw new Error(acquisitionData?.error || 'Finance was saved, but acquisition details could not be updated.');
-        }
-      }
-
-      const linkedBulkAssets = section === 'finance'
-        ? await saveLinkedBulkFinanceAssets(editingAsset, normalizedStatusDraft)
-        : [];
-
+      const linkedBulkAssets = data.items ?? [];
       syncSettingsUpdatedAsset(data.item);
       linkedBulkAssets.forEach(syncSettingsUpdatedAsset);
       setAssetDraft(buildDraftFromAsset(data.item));
       setAssetStatusDraft(buildAssetStatusDraftFromAsset(data.item));
       setExpandedAssetId(data.item.id);
       setNotice({ tone: 'success', message: linkedBulkAssets.length
-        ? `Finance linked to ${linkedBulkAssets.length + 1} assets.`
+        ? 'Finance agreement updated.'
         : 'Asset status updated.' });
 
       if (assetStatusQuickOrigin === 'detail-card') {
@@ -18742,7 +18680,14 @@ export default function AssetRegisterClient({
                     ownerPaperwork={editingAsset && !desktopAccess ? {
                       assetId: editingAsset.id,
                       openAccounting: () => openAssetStatusEditView('accounting'),
-                      returnToPaperwork: () => setAssetStatusEditView('hub'),
+                      returnToPaperwork: () => {
+                        if (facilityAssetId) {
+                          setAssetStatusDraft(buildAssetStatusDraftFromAsset(editingAsset));
+                          setAssetDraft(buildDraftFromAsset(editingAsset));
+                        }
+                        setAssetStatusEditView('hub');
+                      },
+                      finishFinanceStatus: value => saveAssetStatusSection('finance', value),
                       finishLicence: () => { if (assetStatusQuickOrigin === 'detail-card') closeAssetModal(); else setAssetStatusEditView('hub'); },
                       assetSavePending: isAssetAutosaveBusy || assetAutosaveState === 'error',
                       setSaving: setIsSavingAssetStatus,
@@ -18752,8 +18697,11 @@ export default function AssetRegisterClient({
                         const status = buildAssetStatusDraftFromAsset(next);
                         syncSettingsUpdatedAsset(next);
                         assetAutosaveBaselineRef.current = buildAssetAutosaveSignature(draft, status);
-                        setAssetDraft(draft);
-                        setAssetStatusDraft(status);
+                        // Group agreement edits are committed together on Done.
+                        if (!facilityAssetId) {
+                          setAssetDraft(draft);
+                          setAssetStatusDraft(status);
+                        }
                       },
                     } : undefined}
                     footerHost={paperworkFooter}
@@ -18780,7 +18728,7 @@ export default function AssetRegisterClient({
                     </label>, finance: (<div className={`${styles.assetStatusDocumentUpload} ${styles.assetStatusWideField}`}>
                                 <div className={styles.assetStatusDocumentUploadCopy}>
                                   <strong>Finance documents</strong>
-                                  <small>Agreements, statements or settlement letters</small>
+                                  <small>Agreements and letters</small>
                                 </div>
                                 <label className={`${styles.secondaryButton} ${styles.filePickerButton} ${styles.assetStatusDocumentPicker} ${isUploadingDocuments || manualDraftDocumentCount >= MAX_DOCUMENTS ? styles.filePickerButtonDisabled : ''}`}>
                                   <DocumentIcon className={styles.buttonIcon} />
@@ -18835,16 +18783,23 @@ export default function AssetRegisterClient({
                                 </label>
                                 <small className={styles.assetStatusDocumentCount}>{manualDraftDocumentCount} / {MAX_DOCUMENTS} documents</small>
                               </div>)}}
-                    bulkFinanceControl={assetStatusDraft.financeType === 'bulk_group' && editingAsset ? (
+                    bulkFinanceControl={facilityAssetId && editingAsset ? (
                                 <div className={`${styles.bulkFinanceLinkCard} ${styles.assetStatusWideField}`}>
                                   <div>
                                     <strong>Assets in this finance agreement</strong>
-                                    <small>Choose every asset covered by the same facility.</small>
+                                    <small>One shared balance</small>
                                   </div>
-                                  <button type="button" className={styles.bulkFinanceChooseButton} onClick={() => setBulkFinanceAssetPickerOpen(true)}>
+                                  <button type="button" className={styles.bulkFinanceChooseButton} disabled={!facility} onClick={() => setBulkFinanceAssetPickerOpen(true)}>
                                     <span>{bulkFinanceAssetIds.length} selected</span>
                                     <strong>Choose assets</strong><AssetChooseIcon />
                                   </button>
+                                  {facility ? <>
+                                    <label className={styles.field}><span>Facility balance excl. VAT</span>
+                                      <input inputMode="decimal" placeholder="Optional" value={facility.balance} onChange={e=>setFacility({...facility,balance:e.target.value})}/></label>
+                                    <label className={styles.field}><span>Statement date</span>
+                                      <DateInput value={facility.day} onValueChange={day=>setFacility({...facility,day})}/></label>
+                                  </> : facilityLoadError ? <p role="alert">{facilityLoadError} <button type="button" onClick={()=>setFacilityAttempt(n=>n+1)}>Retry</button></p>
+                                    : <p role="status">Loading facility…</p>}
                                   <div className={styles.bulkFinanceSelectedAssets}>
                                     {selectedBulkFinanceAssets.map((asset) => <span key={asset.id}>{asset.title}</span>)}
                                   </div>
@@ -20933,7 +20888,7 @@ export default function AssetRegisterClient({
             <div className={`${styles.modalHeader} ${styles.exportModalHeader}`} data-asset-choice-header="true">
               <div className={styles.modalHeaderText}>
                 <h3 id="bulk-finance-assets-title">Choose assets for bulk finance</h3>
-                <p>Select every asset covered by the same finance agreement.</p>
+                <p>Assets in this facility</p>
               </div>
               <button type="button" className={styles.modalCloseButton} onClick={() => setBulkFinanceAssetPickerOpen(false)} aria-label="Close bulk finance asset picker" data-modal-close="true">
                 <CloseIcon className={styles.buttonIcon} />

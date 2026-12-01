@@ -45,7 +45,7 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
     if (section === 'license' && action === 'renew' && !['Licensed','Expired'].includes(current.answers.licenseStatus))
       throw Error('Renewals apply only to licensed or expired discs.');
     if (section === 'finance' && action && Object.keys(answers).some(key =>
-        !financeQuestionApplies(key,current.answers.financeStatus,current.answers.sharedFacility==='Yes')))
+        !financeQuestionApplies(key,current.answers.financeStatus,current.answers.sharedFacility==='Yes',{...current.answers,...answers})))
       throw Error('The finance status has changed. Reopen the asset to review its available actions.');
     if(actor!==owner && current.answers.sharedFacility==='Yes' && answers.financeCurrentOutstandingExVat!==undefined && answers.financeCurrentOutstandingExVat!==current.answers.financeCurrentOutstandingExVat)throw Error('Record a facility balance in the finance agreement.');
     const renewed=section==='license' && answers.licenseRenewalDate && current.answers.licenseRenewalDate &&

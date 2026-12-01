@@ -47,7 +47,7 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
     {key:'financeCurrentOutstandingExVat',label:'Outstanding balance excl. VAT',type:'money'},
     {key:'settled',label:'Confirmed settlement date',type:'date'},
     {key:'released',label:'Security release date',type:'date'},
-    {key:'acquired', label:'Acquisition method', options:['Bought outright','Leased','Other','Unknown']},
+    {key:'acquired', label:'Acquisition method', options:['Bought outright','Bought on finance','Leased','Other','Unknown']},
     {key:'pledged', label:'Pledged as security?', options:['Yes','No','Unknown']},
     {key:'facility', label:'Facility reference'},
     {key:'balanceDate', label:'Balance as at', type:'date'},
