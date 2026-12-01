@@ -73,6 +73,25 @@ async function check(browser, url) {
       !b.disabled && (b.textContent.trim() === text || b.querySelector('strong')?.textContent === text)), {}, label);
     await control.evaluate(button => button.click());
   };
+  async function assertSingleLineOptions(role) {
+    await page.evaluate(() => document.fonts.ready);
+    const problems = await page.$eval('[data-permission-groups]', grid => {
+      const bounds = grid.getBoundingClientRect();
+      return [...grid.querySelectorAll('legend, label strong, [data-permission-toolbar] span')].flatMap(title => {
+        const range = document.createRange();
+        range.selectNodeContents(title);
+        const text = range.getBoundingClientRect();
+        const card = title.closest('label, fieldset').getBoundingClientRect();
+        const outOfBounds = text.left < card.left - 1 || text.right > card.right + 1 ||
+          card.left < bounds.left - 1 || card.right > bounds.right + 1;
+        return range.getClientRects().length === 1 && !outOfBounds ? [] : [{
+          label: title.textContent, lines: range.getClientRects().length, textWidth: text.width, cardWidth: card.width,
+          columns: getComputedStyle(grid).gridTemplateColumns, gridWidth: grid.clientWidth,
+        }];
+      });
+    });
+    assert.deepEqual(problems, [], role + ' headings and options must fit on one line');
+  }
   const categories = ['Finance & accounting', 'Insurance', 'Dealer', 'Licence renewal'];
   const paths = [
     ['Finance & accounting','Financier'], ['Finance & accounting','Accountant'],
@@ -122,6 +141,7 @@ async function check(browser, url) {
         await page.waitForFunction(name=>document.querySelector('[role="dialog"]')?.textContent.includes(name+' · '),{},'Test '+role);
         const rect=await page.$eval('[role="dialog"]',e=>e.getBoundingClientRect().toJSON());
         assert.ok(rect.left>=-1 && rect.right<=width+1);
+        await assertSingleLineOptions(role);
         if(width===1440 && scope==='asset') {
           const consent = 'dialog[open] [data-share-consent]';
           await page.click('[data-permission-toolbar] input');
@@ -183,15 +203,17 @@ async function check(browser, url) {
             const body = document.querySelector(selector)?.parentElement;
             return body && body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1;
           }, {}, grid);
-          const overflowing = await page.$$eval(grid + ' label strong', titles => titles.filter(title => {
-            const range = document.createRange();
-            range.selectNodeContents(title);
-            return range.getBoundingClientRect().right > title.closest('label').getBoundingClientRect().right - 1;
-          }).map(title => title.textContent));
-          assert.deepEqual(overflowing, [], role + ' permission labels must fit their cards');
+          await assertSingleLineOptions(role);
           await page.screenshot({path:path.join(output, role.replaceAll(' ', '-') + '.png')});
+          const dialog = await page.$('[data-asset-link-dialog]');
+          for (const dialogWidth of [1100, 768, 390, 320]) {
+            await dialog.evaluate((el, px) => el.style.setProperty('width', px + 'px', 'important'), dialogWidth);
+            await assertSingleLineOptions(role + ' at dialog width ' + dialogWidth);
+          }
+          await dialog.evaluate(el => el.style.removeProperty('width'));
           await page.setViewport({width,height:900});
         }
+        await assertSingleLineOptions(role);
         await page.click(grid + ' input');
         assert(await page.$eval(selectAll, input => input.indeterminate));
         await page.click(selectAll);
