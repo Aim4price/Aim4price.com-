@@ -1,3 +1,5 @@
+import { assetLicenceStatus, licenceLabels } from './licence-share-readiness';
+import { licenceReportRow } from './licence-report';
 import {readContextAnswers} from './asset-context';
 import {formatResolvedAssetUsage,resolveAssetUsage} from './asset-usage';
 import type { AssetRegisterItem } from './asset-register-db';
@@ -26,16 +28,12 @@ function status(asset:AssetRegisterItem,key:string,flag:boolean,yes:string,no:st
   return raw ? labels[String(raw)] ?? String(raw) : flag ? yes : 'Unknown';
 }
 export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:Answers): Row {
+  if (audience === 'Licence renewal partner') return licenceReportRow(asset,answers);
   const row:Row = {Asset:asset.title,'Serial / VIN':display(asset.serialNumber)};
   const section = specialistSection[audience];
   if (section) for (const field of paperworkFields[section].flat()) {
     if (['groupLimit','financeCurrentOutstandingExVat','insuredValueExVat','licenseStatus','insuranceStatus','licenseRenewalDate','licenseRegistrationNumber','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','financierName','financeReferenceNumber','acquisitionCost','acquisitionDate'].includes(field.key)) continue;
     if (visibleQuestion(field,answers)) row[field.label] = display(answers[field.key]);
-  }
-  if (audience === 'Licence renewal partner') {
-    return {...row,Make:display(asset.brandName),Model:display(asset.modelName),Year:display(asset.yearModel),
-      Registration:display(asset.licenseRegistrationNumber),Status:status(asset,'licenseStatus',asset.isLicensed,'Licensed','Unlicensed'),
-      Expiry:display(spec(asset,'licenseRenewalDate')),'Licence note':display(spec(asset,'licenseNote'))};
   }
   if (audience === 'Accountant') return {...row,'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),
     'Acquisition cost excl. VAT':display(answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat')),
@@ -65,7 +63,7 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
   if(audience==='Owner')Object.assign(row,{
     'Insurance status':status(asset,'insuranceStatus',asset.isInsured,'Insured','Not insured'),
     'Finance status':status(asset,'financeStatus',asset.isFinanced,'Financed','Not financed'),
-    'Licence status':status(asset,'licenseStatus',asset.isLicensed,'Licensed','Unlicensed'),
+    'Licence status':licenceLabels[assetLicenceStatus(asset)],
     'Valuation method':asset.selectedMethod,'Asset type':asset.kind,
     Mapped:Number.isFinite(asset.lastKnownLat)&&Number.isFinite(asset.lastKnownLng)?'Yes':'No',
     'Current value incl. VAT':Math.round(asset.value*1.15)
@@ -99,10 +97,12 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
       if (near(row.Renewal)) {count('Upcoming renewals');follow(row,'Policy renewal',row.Renewal);}
       if (row.Status === 'Insured' && row['Recorded scheduled amount excl. VAT'] === missing) count('Insured amount missing');
     } else if (audience === 'Licence renewal partner') {
-      if (row['Renewal submitted?'] === 'Yes') count('Renewal submitted');
-      if (row.Status !== 'Not applicable' && row.Status !== 'Scrapped / deregistered') {
+      if (row.Status === 'Unknown') follow(row,'Confirm licence status','Outstanding');
+      if (row.Status === 'Deregistration pending') follow(row,'Confirm deregistration','Outstanding');
+      if (row.Status === 'Licensed' || row.Status === 'Expired') {
+        if (row['Renewal submitted?'] === 'Yes') count('Renewal submitted');
         if (row.Expiry === missing) count('Expiry unknown');
-        else if (String(row.Expiry)<date) {count('Expiry date passed');follow(row,String(row.Registration)+' · Expired',row.Expiry);}
+        else if (String(row.Expiry)<date) {count('Expiry date passed');follow(row,row['Renewal submitted?']==='Yes' ? 'Follow up submitted renewal' : String(row.Registration)+' · Expired',row.Expiry);}
         else if(near(row.Expiry)){count('Upcoming expiries');follow(row,String(row.Registration)+' · Renewal due',row.Expiry);}
       }
     } else if (audience === 'Financier') {

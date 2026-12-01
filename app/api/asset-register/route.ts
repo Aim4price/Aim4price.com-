@@ -650,9 +650,7 @@ export async function POST(request: NextRequest) {
   const title = String(body.title ?? '').trim();
   const value = Math.round(Number(body.value) || 0);
   const usageMetric = normalizeUsageMetric(body.usageMetric);
-  const licenseRegistrationNumber = Boolean(body.isLicensed)
-    ? normalizeLicenseRegistrationNumber((body as { licenseRegistrationNumber?: unknown }).licenseRegistrationNumber)
-    : null;
+  const licenseRegistrationNumber = normalizeLicenseRegistrationNumber(body.licenseRegistrationNumber);
   const lifeWorkedPercent = normalizeLifeWorkedPercent((body as { lifeWorkedPercent?: unknown }).lifeWorkedPercent);
   const replacementPriceExVat = normalizeReplacementPrice(
     (body as { replacementPriceExVat?: unknown; replacementPrice?: unknown }).replacementPriceExVat ??
@@ -783,9 +781,7 @@ export async function PUT(request: NextRequest) {
   const title = String(body.title ?? '').trim();
   const value = Math.round(Number(body.value) || 0);
   const usageMetric = normalizeUsageMetric(body.usageMetric);
-  const licenseRegistrationNumber = Boolean(body.isLicensed)
-    ? normalizeLicenseRegistrationNumber((body as { licenseRegistrationNumber?: unknown }).licenseRegistrationNumber)
-    : null;
+  const licenseRegistrationNumber = normalizeLicenseRegistrationNumber(body.licenseRegistrationNumber);
   const lifeWorkedPercent = normalizeLifeWorkedPercent((body as { lifeWorkedPercent?: unknown }).lifeWorkedPercent);
   const incomingReplacementPrice = body.replacementPriceExVat ?? (body as { replacementPrice?: unknown }).replacementPrice;
   const insuredValueExVat = normalizeReplacementPrice(

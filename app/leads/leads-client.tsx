@@ -1,4 +1,5 @@
 'use client';
+import { assetLicenceStatus, licenceShowsRegistration, type LicenceStatus } from '../../lib/licence-share-readiness';
 import SharedRegisterWorkspace, {type WorkspaceAsset} from '../../components/asset-register/SharedRegisterWorkspace';
 import type {SharedRegisterGroups} from '../../lib/shared-register-groups';
 import type {SharedRegisterMessage} from '../../lib/shared-register-messages';
@@ -1401,23 +1402,9 @@ function snapshotFinanceStatusChoice(asset: Record<string, unknown>): AssetStatu
   return typeof asset.isFinanced === 'boolean' ? (asset.isFinanced ? 'yes' : 'no') : 'unknown';
 }
 
-function snapshotLicenseStatusChoice(asset: Record<string, unknown>): AssetStatusChoice {
+function snapshotLicenseStatusChoice(asset: Record<string, unknown>): LicenceStatus {
   const specs = asRecord(asset.specsJson) ?? asRecord(asset.specs) ?? asRecord(asset.specAnswers);
-  const explicitStatus =
-    specs?.licenseStatus
-    ?? specs?.license_status
-    ?? specs?.licenceStatus
-    ?? specs?.licence_status
-    ?? asset.licenseStatus
-    ?? asset.license_status
-    ?? asset.licenceStatus
-    ?? asset.licence_status;
-
-  if (explicitStatus !== undefined && explicitStatus !== null && String(explicitStatus).trim()) {
-    return normalizeAssetStatusChoice(explicitStatus);
-  }
-
-  return typeof asset.isLicensed === 'boolean' ? (asset.isLicensed ? 'yes' : 'no') : 'unknown';
+  return assetLicenceStatus({kind:asset.kind, isLicensed:asset.isLicensed, specsJson:{...asset,...specs}});
 }
 
 function snapshotAssetPhotos(asset: Record<string, unknown>): string[] {
@@ -2999,28 +2986,8 @@ export default function LeadsClient({
     );
   }
 
-  function readLeadLicenseStatusChoice(lead: AssetLead): AssetStatusChoice {
-    const specs = assetSpecs(lead) ?? {};
-
-    return normalizeAssetStatusChoice(
-      specs.licenseStatus ??
-        specs.license_status ??
-        specs.licensedStatus ??
-        specs.licensed_status ??
-        specs.licenceStatus ??
-        specs.licence_status ??
-        specs.licencedStatus ??
-        specs.licenced_status ??
-        lead.assetSnapshot.licenseStatus ??
-        lead.assetSnapshot.license_status ??
-        lead.assetSnapshot.licensedStatus ??
-        lead.assetSnapshot.licensed_status ??
-        lead.assetSnapshot.licenceStatus ??
-        lead.assetSnapshot.licence_status ??
-        lead.assetSnapshot.licencedStatus ??
-        lead.assetSnapshot.licenced_status,
-      asBoolean(lead.assetSnapshot.isLicensed) ? 'yes' : 'no',
-    );
+  function readLeadLicenseStatusChoice(lead: AssetLead): LicenceStatus {
+    return snapshotLicenseStatusChoice({...lead.assetSnapshot, specsJson:assetSpecs(lead)});
   }
 
   function readLeadLicenseRegistrationNumber(lead: AssetLead): string {
@@ -3165,9 +3132,11 @@ export default function LeadsClient({
     });
   }
 
-  function renderLeadAssetStatusMark(value: AssetStatusChoice) {
-    const status = normalizeAssetStatusChoice(value);
+  function renderLeadAssetStatusMark(status: LicenceStatus) {
     const config = {
+      expired: { label: 'Expired', className: assetStyles.statusMarkNo, title: 'Expired' },
+      deregistration_pending: { label: 'Pending', className: assetStyles.statusMarkUnknown, title: 'Deregistration pending' },
+      deregistered: { label: 'Deregistered', className: assetStyles.statusMarkNotApplicable, title: 'Deregistered' },
       yes: { label: '✓', className: assetStyles.statusMarkYes, title: 'Yes' },
       no: { label: '×', className: assetStyles.statusMarkNo, title: 'No' },
       unknown: { label: '?', className: assetStyles.statusMarkUnknown, title: 'Not sure' },
@@ -3340,7 +3309,7 @@ export default function LeadsClient({
                 {rules.serial && savedDetail(serialNumber) && <div className={assetStyles.assetDetailRow}>
                   <span className={cardLayout.detailLabel}><AssetDetailIcon kind="serial"/>{rules.serialLabel}</span><strong>{serialNumber}</strong>
                 </div>}
-                {licenseStatus === 'yes' && registrationNumber && <div className={assetStyles.assetDetailRow}>
+                {licenceShowsRegistration(licenseStatus) && registrationNumber && <div className={assetStyles.assetDetailRow}>
                   <span className={cardLayout.detailLabel}><AssetDetailIcon kind="registration"/>Registration</span>
                   <strong>{registrationNumber}</strong>
                 </div>}

@@ -11,7 +11,7 @@ function load(file, mocks = {}) {
 }
 const A = '10000000-0000-4000-8000-000000000001';
 const B = '10000000-0000-4000-8000-000000000002';
-const snapshot = load('lib/asset-share-snapshot.ts', {'./asset-display-details':require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),'./asset-field-rules':require('./helpers/load-ts.cjs')('lib/asset-field-rules.ts'),
+const snapshot = load('lib/asset-share-snapshot.ts', {'./licence-share-readiness':require('./helpers/load-ts.cjs')('lib/licence-share-readiness.ts'),'./asset-display-details':require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),'./asset-field-rules':require('./helpers/load-ts.cjs')('lib/asset-field-rules.ts'),
   './asset-usage': load('lib/asset-usage.ts'),
   './tractor-logic': { conditionLabel: key => key === 'good' ? 'Good' : key },
 });

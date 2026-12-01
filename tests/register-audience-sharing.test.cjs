@@ -173,7 +173,7 @@ test('saved paperwork reopens with the same zero book figure and retains prior r
     await assert.rejects(save('accounting',{carrying:'20',bookDate:'2026-01-31'},first));
     assert.equal((await store.readPaperwork('owner',id,'accounting')).answers.carrying,'0');
     assert.equal((await store.readBookFigures('owner',id,'2026-06-01')).carrying,'150');
-    const renewal=await save('license',{licenseRenewalDate:'2026-10-01',submitted:'Yes',submissionDate:'2026-10-05'},'');
+    const renewal=await save('license',{licenseStatus:'Licensed',licenseRenewalDate:'2026-10-01',submitted:'Yes',submissionDate:'2026-10-05'},'');
     await save('license',{licenseRenewalDate:'2027-10-01'},renewal);
     assert.equal((await store.readPaperwork('owner',id,'license')).answers.submitted,'No');
     const entry=await db.query('SELECT actor_id,answers FROM asset_paperwork_revisions WHERE id=$1',[renewal]);
@@ -312,4 +312,75 @@ test('the owner register combines separate paperwork sections, dated books and a
   assert.ok(!queries.length);
   assert.ok(!JSON.stringify(link).includes('Fleet'));
   assert.ok(!link.summary.some(row=>row.Metric==='Current value incl. VAT'));
+});
+
+test('licence questions, summaries, partner eligibility and download rows agree for every status', () => {
+  const {licenceLabels,licenceShareMissingDetails,licenceStatusCounts} = load('lib/licence-share-readiness.ts');
+  const {audienceSummary} = load('lib/register-audience-report.ts');
+  const {audienceSheet} = load('lib/register-audience-export.ts',{'./report-pdf':{}});
+  const answers = {submitted:'Yes',submissionDate:'2026-10-10',firstApplication:'Yes',applicationReference:'APP123',
+    deregistrationReason:'Scrapped',deregistrationDate:'2026-10-12'};
+  const registration='CAW 35092';
+  const assets=Object.keys(licenceLabels).map(licenseStatus=>({...item,isLicensed:licenseStatus==='yes',licenseRegistrationNumber:registration,
+    specsJson:{licenseStatus,licenseRenewalDate:'2026-10-01'}}));
+  const rows=assets.map(asset=>audienceRow(asset,'Licence renewal partner',answers));
+  for (const [index,asset] of assets.entries()) {
+    const status=asset.specsJson.licenseStatus;
+    const renewable=['yes','expired'].includes(status);
+    const showRegistration=!['unknown','not_applicable'].includes(status);
+    const row=rows[index];
+    assert.equal(row.Status,licenceLabels[status]);
+    assert.equal(row.Registration,showRegistration ? registration : undefined);
+    assert.equal('Expiry' in row,renewable);
+    assert.equal('Submission date' in row,renewable);
+    assert.equal('Application reference' in row,status==='no');
+    assert.equal('Reason for deregistration' in row,status.startsWith('deregist'));
+    assert.equal('Confirmed deregistration date' in row,status==='deregistered');
+    assert.equal(licenceShareMissingDetails(asset).length===0,renewable);
+    const visible=policy.paperworkFields.license.flat().filter(field=>policy.visibleQuestion(field,{...answers,licenseStatus:row.Status}));
+    assert.equal(visible.some(field=>field.key==='licenseRenewalDate'),renewable);
+    if(!showRegistration) assert.deepEqual(visible.map(field=>field.key),['licenseStatus']);
+  }
+  assert.equal(licenceStatusCounts(assets).length,7);
+  const summary=audienceSummary('Licence renewal partner',rows,'2026-11-01');
+  assert.equal(summary.find(r=>r.Metric==='Expiry date passed').Count,2);
+  assert.ok(!summary.some(r=>r.Metric==='Expiry unknown'));
+  const sheet=audienceSheet('Licensing','Licence paperwork','2026-11-01',rows);
+  const columns=sheet.rows[2].map(cell=>cell.value);
+  assert.equal(sheet.rows[4][columns.indexOf('Registration')],registration);
+  assert.equal(sheet.rows.at(-1)[columns.indexOf('Expiry')],'');
+  assert.equal(licenceShareMissingDetails({...assets[1],specsJson:{licenseStatus:'expired',licenseRenewalDate:'2026-02-30'}}).length,1);
+  assert.equal(audienceRow({...assets[0],kind:'property'},'Licence renewal partner',answers).Status,'Not applicable');
+});
+
+test('an expired Landini retains its plate and history through deregistration and stale partner writes',async()=>{
+  const db=new PGlite();
+  try {
+    await db.exec('CREATE TABLE asset_register_items(id uuid PRIMARY KEY,user_id text,lifecycle_state text,kind text); CREATE TABLE asset_share_links(token text PRIMARY KEY);');
+    await db.exec(readFileSync('database/migrations/170-register-paperwork.sql','utf8'));
+    await db.query("INSERT INTO asset_register_items VALUES($1,'owner','active','tractor')",[id]);
+    let live={licenseStatus:'Licensed',licenseRegistrationNumber:'CAW 35092',licenseRenewalDate:'2026-10-01'};
+    const client={query:async(sql,args)=>{const result=await db.query(sql,args);return {...result,rowCount:result.rows.length}},release(){}};
+    const store=load('lib/register-paperwork-db.ts',{'./db':{getDb:()=>({...client,connect:async()=>client})},
+      './asset-history-schema':{setAssetHistoryActor:async()=>{}},'./register-paperwork-live':{
+        livePaperwork:async()=>({...live}),applyLivePaperwork:async(_db,_owner,_id,_section,_previous,next)=>{
+          live=Object.fromEntries(Object.keys(live).map(key=>[key,next[key]]));
+        }}});
+    const save=(answers,version,actor='owner',action)=>store.savePaperwork('owner',id,actor,'license',answers,version,undefined,action);
+    const expired=await save({licenseStatus:'Expired'},'');
+    assert.equal(live.licenseRegistrationNumber,'CAW 35092');
+    assert.equal(live.licenseRenewalDate,'2026-10-01');
+    const submitted=await save({submitted:'Yes',submissionDate:'2026-10-05'},expired,'partner','renew');
+    const pending=await save({licenseStatus:'Deregistration pending',deregistrationReason:'Scrapped'},submitted);
+    await assert.rejects(save({},pending,'partner','renew'),/Renewals apply/);
+    await assert.rejects(save({renewalNote:'Stale'},expired,'partner','renew'),/Another user/);
+    await assert.rejects(save({deregistrationDate:'2026-10-06'},pending),/does not apply/);
+    const confirmed=await save({licenseStatus:'Deregistered',deregistrationDate:'2026-10-06'},pending);
+    await save({licenseStatus:'Not applicable'},confirmed);
+    assert.equal(live.licenseRegistrationNumber,'CAW 35092');
+    const history=await db.query("SELECT answers FROM asset_paperwork_revisions ORDER BY id");
+    assert.equal(history.rows[0].answers.licenseStatus,'Licensed');
+    assert.equal(history.rows.find(r=>r.answers.submitted==='Yes').answers.submissionDate,'2026-10-05');
+    assert.equal(history.rows.at(-1).answers.licenseRenewalDate,'');
+  } finally {await db.close();}
 });

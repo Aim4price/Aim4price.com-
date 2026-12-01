@@ -47,6 +47,22 @@ export const ACCOUNT_DOCUMENT_TYPES = [
     keywords: ['registration', 'natis', 'rc1'],
   },
   {
+    value: 'deregistration-certificate',
+    scope: 'asset',
+    label: 'Deregistration certificate',
+    category: 'licence',
+    description: 'Confirmation of deregistration',
+    keywords: ['deregistered', 'scrapped'],
+  },
+  {
+    value: 'licence-application-proof',
+    scope: 'asset',
+    label: 'Licence application or renewal receipt',
+    category: 'licence',
+    description: 'Proof of submission',
+    keywords: ['licence receipt', 'renewal application'],
+  },
+  {
     value: 'roadworthy-certificate',
     scope: 'asset',
     label: 'Roadworthy / certificate of fitness',

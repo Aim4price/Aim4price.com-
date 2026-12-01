@@ -1,3 +1,4 @@
+import { assetLicenceStatus, licenceCanRenew } from './licence-share-readiness';
 import {setAssetHistoryActor} from './asset-history-schema';
 import {ensureSharedAssetActivity,recordSharedAssetActivity} from './shared-asset-activity';
 import {notifyReplacementSuggestion} from './asset-replacement-mail';
@@ -618,6 +619,8 @@ export async function createOrUpdateDealerAssetCorrection(input: {
     // Only explicitly permitted manual assets may change immediately. Legacy enquiry rights remain proposals.
     const latestAsset=await getAssetRegisterItemById(access.owner_user_id,asset.id,client);
     if(!latestAsset)throw new Error('ASSET_NOT_FOUND');
+    if (input.field==='licenseRenewalDate' && !licenceCanRenew(assetLicenceStatus(latestAsset)))
+      throw Error('LICENCE_RENEWAL_CHANGED');
     const manualReplacement=input.field==='replacementPriceExVat'&&latestAsset.selectedMethod==='manual'&&directUpdates;
     if(input.field==='replacementPriceExVat'){
       directUpdates=manualReplacement;
@@ -656,7 +659,7 @@ export async function createOrUpdateDealerAssetCorrection(input: {
     const serialNumberChanged = Boolean(proposedSerialNumber && proposedSerialNumber !== asset.serialNumber);
     const replacementPriceChanged = proposedReplacementPriceExVat !== null
       && proposedReplacementPriceExVat !== asset.replacementPriceExVat;
-    const currentLicenseRenewalDate = assetLicenseRenewalDate(asset);
+    const currentLicenseRenewalDate = assetLicenseRenewalDate(latestAsset);
     const licenseRenewalDateChanged = Boolean(
       proposedLicenseRenewalDate && proposedLicenseRenewalDate !== currentLicenseRenewalDate,
     );
@@ -952,6 +955,9 @@ async function applyAcceptedCorrectionToAsset(input: {
   }
 
   if (current.licenseRenewalDateChanged && current.proposedLicenseRenewalDate) {
+    const live = await getAssetRegisterItemById(ownerUserId,current.assetId,client);
+    if (!live || !licenceCanRenew(assetLicenceStatus(live)) || assetLicenseRenewalDate(live)!==current.currentLicenseRenewalDate)
+      throw Error('LICENCE_RENEWAL_CHANGED');
     const specsColumn = firstAvailableColumn(assetColumns, ['specs_json']);
     if (!specsColumn) throw new Error('ASSET_UPDATE_UNSUPPORTED');
     const specsMeta = assetColumns.get(specsColumn);

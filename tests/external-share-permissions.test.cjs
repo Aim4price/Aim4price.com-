@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const ts=require('typescript');
 const {PGlite}=require('@electric-sql/pglite');
-function load(file,mocks={}){const exports={};new Function('require','exports',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(n=>n in mocks?mocks[n]:n==='./register-paperwork'?load('lib/register-paperwork.ts',{}):n==='./asset-history-schema'?load('lib/asset-history-schema.ts',{'./db':mocks['./db']}):n==='./shared-asset-activity'?load('lib/shared-asset-activity.ts',{'./db':mocks['./db']}):n==='./asset-replacement-mail'?{notifyReplacementSuggestion:async()=>{}}:n==='./guest-enquiry-credits'?{guestEnquiryAccess:async()=>({access:'sign-in'})}:require(n),exports);return exports;}
+function load(file,mocks={}){const exports={};new Function('require','exports',ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(n=>n in mocks?mocks[n]:n==='./register-paperwork'?require('./helpers/load-ts.cjs')('lib/register-paperwork.ts'):n==='./asset-history-schema'?load('lib/asset-history-schema.ts',{'./db':mocks['./db']}):n==='./shared-asset-activity'?load('lib/shared-asset-activity.ts',{'./db':mocks['./db']}):n==='./asset-replacement-mail'?{notifyReplacementSuggestion:async()=>{}}:n==='./guest-enquiry-credits'?{guestEnquiryAccess:async()=>({access:'sign-in'})}:require(n),exports);return exports;}
 const permissions=load('lib/external-share-permissions.ts');
 const A='10000000-0000-4000-8000-000000000001',B='10000000-0000-4000-8000-000000000002';
 async function setup(){
@@ -14,7 +14,7 @@ async function setup(){
  const query=(sql,p)=> /create extension/i.test(sql)?Promise.resolve({rows:[]}):p?pg.query(sql,p):pg.exec(sql).then(r=>r.at(-1));
  const db={query,connect:async()=>({query,release(){}})};
  const assetDb={getAssetRegisterItemsByRefs:async refs=>(await pg.query('SELECT * FROM asset_register_items')).rows.filter(r=>refs.some(ref=>ref.userId===r.user_id&&ref.assetId===r.id)).map(r=>({id:r.id,title:r.title,serialNumber:r.serial_number,replacementPriceExVat:Number(r.replacement_price_ex_vat),photos:[]})),getAssetRegisterItemById:async(user,id)=>(await assetDb.getAssetRegisterItemsByRefs([{userId:user,assetId:id}]))[0]};
- const snapshot=load('lib/asset-share-snapshot.ts',{
+ const snapshot=load('lib/asset-share-snapshot.ts',{'./licence-share-readiness':require('./helpers/load-ts.cjs')('lib/licence-share-readiness.ts'),
    './asset-display-details':require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),'./asset-field-rules':require('./helpers/load-ts.cjs')('lib/asset-field-rules.ts'),'./asset-usage':load('lib/asset-usage.ts'),'./tractor-logic':{conditionLabel:k=>k}});
  const groups={getAssetGroupById:async(user,id)=>{const g=(await pg.query('SELECT * FROM asset_groups WHERE id=$1 AND user_id=$2',[id,user])).rows[0];return g?{id:g.id,name:g.name,members:(await pg.query('SELECT asset_id FROM asset_group_members WHERE group_id=$1',[id])).rows.map(r=>({assetId:r.asset_id}))}:null;}};
  const base=load('lib/asset-share-links.ts',{'./shared-market-assessment':{sharedMarketAssessments:async()=>({})},'./asset-groups':groups,'./db':{getDb:()=>db},'./asset-share-snapshot':snapshot,'./asset-register-db':assetDb});
@@ -29,7 +29,7 @@ async function setup(){
  const fullLeads=load('lib/guest-leads.ts',mocks);
  const docs=load('lib/lead-submissions.ts',mocks);
  mocks['./live-shared-asset-access']=load('lib/live-shared-asset-access.ts',mocks);
- const corrections=load('lib/dealer-asset-corrections.ts',{...mocks,'./asset-register-revaluation':{revalueAssetRegisterItem:async()=>{}},'./database-schema-readiness':load('lib/database-schema-readiness.ts')});
+ const corrections=load('lib/dealer-asset-corrections.ts',{...mocks,'./licence-share-readiness':require('./helpers/load-ts.cjs')('lib/licence-share-readiness.ts'),'./asset-register-revaluation':{revalueAssetRegisterItem:async()=>{}},'./database-schema-readiness':load('lib/database-schema-readiness.ts')});
  const details={recipientName:'Workshop',recipientEmail:'workshop@example.com',request:'Please check the assets.',replyName:'Owner Business',replyEmail:'owner@example.com',replyPhone:'',allowReply:false,permissions:{reports:true,replacementPrice:true,serialNumber:true,documents:true}};
  const report={label:'Selected report',fileName:'asset.pdf',data:Buffer.from('%PDF-1.4\nreport')};
  const link=await leads.createGuestLead('owner',[B,A],false,details,[report]);

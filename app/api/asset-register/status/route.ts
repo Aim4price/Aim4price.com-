@@ -1,3 +1,4 @@
+import { assetLicenceStatus, licenceApplies, licenceCanRenew, licenceShowsRegistration, parseLicenceStatus } from '../../../../lib/licence-share-readiness';
 import { NextRequest, NextResponse } from 'next/server';
 import { recordAdminUsageEventSafely } from '../../../../lib/admin-usage-events';
 import { getServerSession, isAdminSupportSession } from '../../../../lib/auth-session';
@@ -15,7 +16,7 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered';
+type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered' | 'deregistration_pending';
 type FinanceStatusChoice = AssetStatusChoice | 'paid';
 type StatusSection = 'finance' | 'insurance' | 'license';
 
@@ -273,10 +274,9 @@ function buildInsuranceSpecsUpdate(body: StatusRequestBody, insuranceStatus: Ass
 
 function buildLicenseSpecsUpdate(body: StatusRequestBody, licenseStatus: AssetStatusChoice, isPropertyAsset: boolean): Record<string, unknown> {
   const resolvedStatus: AssetStatusChoice = isPropertyAsset ? 'not_applicable' : licenseStatus;
-  const isLicensed = !isPropertyAsset;
-  const registrationNumber = isLicensed ? normalizeLicenseRegistrationNumber(body.licenseRegistrationNumber) : '';
-  const renewalDate = isLicensed ? normalizeOptionalDate(body.licenseRenewalDate, 'License renewal date') : '';
-  const licenseNote = isLicensed ? normalizeOptionalText(body.licenseNote, 1000) : '';
+  const registrationNumber = !isPropertyAsset ? normalizeLicenseRegistrationNumber(body.licenseRegistrationNumber) : '';
+  const renewalDate = licenceCanRenew(resolvedStatus) ? normalizeOptionalDate(body.licenseRenewalDate, 'License renewal date') : '';
+  const licenseNote = licenceShowsRegistration(resolvedStatus) ? normalizeOptionalText(body.licenseNote, 1000) : '';
 
   const specs: Record<string, unknown> = {};
 
@@ -342,7 +342,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   try {
-    const isPropertyAsset = existing.kind === 'property';
+    const licensingApplicable = licenceApplies(existing.kind);
     let item: Awaited<ReturnType<typeof updateAssetRegisterItemStatusDetails>>;
     let statusMetadata: Record<string, unknown> = { assetId, section };
 
@@ -372,12 +372,11 @@ export async function PATCH(request: NextRequest) {
       });
       statusMetadata = { ...statusMetadata, insuranceStatus };
     } else {
-      const requestedLicenseStatus = body.licenseStatus === 'expired' || body.licenseStatus === 'deregistered' ? body.licenseStatus : normalizeAssetStatusChoice(body.licenseStatus, existing.isLicensed ? 'yes' : 'unknown');
-      const licenseStatus: AssetStatusChoice = isPropertyAsset ? 'not_applicable' : requestedLicenseStatus;
-      const licenseRegistrationNumber = licenseStatus === 'yes'
-        ? normalizeLicenseRegistrationNumber(body.licenseRegistrationNumber)
-        : '';
-      const specsJson = buildLicenseSpecsUpdate(body, licenseStatus, isPropertyAsset);
+      const licenseStatus = licensingApplicable
+        ? parseLicenceStatus(body.licenseStatus) ?? assetLicenceStatus(existing) : 'not_applicable';
+      const licenseRegistrationNumber = licenceShowsRegistration(licenseStatus) && Object.hasOwn(body,'licenseRegistrationNumber')
+        ? normalizeLicenseRegistrationNumber(body.licenseRegistrationNumber) : existing.licenseRegistrationNumber;
+      const specsJson = buildLicenseSpecsUpdate({...body,licenseRegistrationNumber},licenseStatus,!licensingApplicable);
 
       item = await updateAssetRegisterItemStatusDetails(session.user.id, {
         assetId,

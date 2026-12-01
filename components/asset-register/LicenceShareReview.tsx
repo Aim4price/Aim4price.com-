@@ -4,7 +4,7 @@ import { useId } from 'react';
 import ShareDisclosureDialog from './ShareDisclosureDialog';
 import styles from './LicenceShareReview.module.css';
 
-type Asset = { id: string; title: string; applicable: boolean; missing: string[]; registration: string; renewal: string };
+type Asset = { id: string; title: string; status?: string; applicable: boolean; missing: string[]; registration: string; renewal: string };
 export default function LicenceShareReview({ assets, onEdit, onContinue, onClose }: {
   assets: Asset[]; onEdit: (id: string) => void; onContinue: () => void; onClose: () => void;
 }) {
@@ -37,11 +37,11 @@ export default function LicenceShareReview({ assets, onEdit, onContinue, onClose
             {asset.missing.length ? <p className={styles.missing}>Missing: {asset.missing.join(' and ')}</p> : <p className={styles.complete}>Licence details complete</p>}
             <button type="button" onClick={() => onEdit(asset.id)}>{asset.missing.length ? 'Fill in licence details' : 'Edit licence details'}<ShareNextIcon /></button>
           </div>
-        </> : <p className={styles.excludedNote}>Not applicable · excluded from this request</p>}
+        </> : <p className={styles.excludedNote}>{asset.status || 'Not applicable'} · excluded from this request</p>}
       </section>)}
     </div>
     <footer className={styles.footer}>
-      <p role="status">{!included.length ? 'There are no assets that support licensing in this selection.' : incomplete ? 'Fill in the missing details to continue.' : 'All included assets are ready to share.'}</p>
+      <p role="status">{!included.length ? 'There are no licensed or expired discs in this selection.' : incomplete ? 'Fill in the missing details to continue.' : 'All included assets are ready to share.'}</p>
       <button type="button" className={styles.continue} disabled={!ready} onClick={onContinue}>Continue with {included.length} {included.length === 1 ? 'asset' : 'assets'}</button>
     </footer>
   </ShareDisclosureDialog>;

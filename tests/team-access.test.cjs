@@ -161,6 +161,9 @@ function routes(f, options = {}) {
  // Exercise the actual canonical report renderer with the same scoped service used by production.
  class NextRequest extends Request {}
  const reportModules={
+  '../../../../lib/licence-share-readiness':load('lib/licence-share-readiness.ts'),
+  '../../../../lib/licence-report':require('./helpers/load-ts.cjs')('lib/licence-report.ts'),
+  '../../../../lib/register-licence-report-data':{}, '../../../../lib/register-audience-export':{},
   '../../../../lib/asset-sheet':require('./helpers/load-ts.cjs')('lib/asset-sheet.ts'),
   'node:async_hooks':require('node:async_hooks'), 'next/server':{NextRequest,NextResponse},
   '../../../../lib/team-access':f.service,

@@ -890,11 +890,8 @@ function buildManualSpecsJson(
   const explicitLifeWorkedPercent = input.lifeWorkedPercent === null || typeof input.lifeWorkedPercent === 'undefined'
     ? null
     : Math.max(0, Math.min(100, Number(input.lifeWorkedPercent)));
-  const hasIncomingLicenseStatus = Object.prototype.hasOwnProperty.call(input, 'isLicensed');
   const hasIncomingLicenseRegistration = Object.prototype.hasOwnProperty.call(input, 'licenseRegistrationNumber');
-  const licenseRegistrationNumber = hasIncomingLicenseStatus && !Boolean(input.isLicensed)
-    ? ''
-    : hasIncomingLicenseRegistration
+  const licenseRegistrationNumber = kind === 'property' ? '' : hasIncomingLicenseRegistration
       ? normalizeLicenseRegistrationNumber(input.licenseRegistrationNumber)
       : readLicenseRegistrationFromSpecs(specs);
   const lifeWorkedPercent = Number.isFinite(explicitLifeWorkedPercent as number)
@@ -2639,7 +2636,7 @@ export async function createManualAssetRegisterItem(
   if (nextKind === 'stock' && (incomingSpecsJson.stockAssetSubtype ?? incomingSpecsJson.stock_asset_subtype) === 'third_party_stock' && incomingSpecsJson.includeInRegisterTotal === undefined) {
     nextSpecsJson.includeInRegisterTotal = false;
   }
-  const nextLicenseRegistrationNumber = Boolean(input.isLicensed) ? normalizeLicenseRegistrationNumber(input.licenseRegistrationNumber) : null;
+  const nextLicenseRegistrationNumber = nextKind === 'property' ? null : readLicenseRegistrationFromSpecs(nextSpecsJson) || null;
   const nextLifeWorkedPercent = percentFromSpecs(nextSpecsJson);
   const fields: SqlField[] = [];
 
@@ -3378,7 +3375,9 @@ export async function updateAssetRegisterItem(
   }
   // Ordinary edits cannot replace an owner-approved valuation anchor.
   baseSpecsJson.approved_value_baseline = existing.specsJson.approved_value_baseline ?? null;
-  const nextLicenseRegistrationNumber = Boolean(input.isLicensed) ? normalizeLicenseRegistrationNumber(input.licenseRegistrationNumber) : null;
+  const nextLicenseRegistrationNumber = nextKind === 'property' ? null : Object.hasOwn(input,'licenseRegistrationNumber')
+    ? normalizeLicenseRegistrationNumber(input.licenseRegistrationNumber) || null
+    : existing.licenseRegistrationNumber || readLicenseRegistrationFromSpecs(baseSpecsJson) || null;
   const existingLifeWorkedPercent = existing.lifeWorkedPercent ?? percentFromSpecs(existing.specsJson);
   const baseLifeWorkedPercent = percentFromSpecs(baseSpecsJson);
   const nextLifeWorkedPercent = usageChange ? (usageChange.metric === 'percentage' ? usageChange.value : null) :

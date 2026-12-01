@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { bookFields, validateAnswers, type Answers, type PaperworkSection, type PaperworkField } from '../lib/register-paperwork';
+import { bookFields, paperworkFields, visibleQuestion, validateAnswers, type Answers, type PaperworkSection, type PaperworkField } from '../lib/register-paperwork';
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
 import DateInput from './DateInput';
@@ -50,8 +50,13 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     setError('');
   }
 
-  async function save(): Promise<RegisterAsset | undefined> {
+  async function save(overrides: Answers = {}): Promise<RegisterAsset | undefined> {
     if (!endpoint || !record) throw Error('Wait for the saved details to load.');
+    Object.assign(changes, overrides);
+    if (section === 'license') {
+      const next = {...answers, ...overrides};
+      for (const field of paperworkFields.license.flat()) if (!visibleQuestion(field,next)) delete changes[field.key];
+    }
     if (!Object.keys(changes).length) return;
     if (section === 'accounting' && bookFields.some(({ key }) => key in changes)) {
       for (const { key } of bookFields) changes[key] = answers[key] ?? '';
@@ -78,12 +83,12 @@ export function RegisterPaperworkField({ field, value, onChange }: {
 }) {
   if (field.options) return <AssetChoiceCards className={ui.field} label={field.label} value={value}
     options={field.options.map(value => ({ value, label: value }))} confirmLabel="Save choice" onChange={onChange} />;
-  const note = field.key === 'note' || field.key === 'renewalNote';
+  const note = field.key === 'note' || field.key === 'renewalNote' || field.key === 'licenseNote';
   return <label className={`${styles.field} ${ui.field} ${note ? ui.wide : ''}`}>
     <span>{field.label}</span>
     {field.type === 'date' ? <DateInput value={value} onValueChange={onChange} /> : note
       ? <textarea rows={3} value={value} maxLength={2000} placeholder="Optional" onChange={event => onChange(event.target.value)} />
       : <input value={value} inputMode={field.type ? 'decimal' : 'text'} maxLength={2000}
-        placeholder="Optional" onChange={event => onChange(event.target.value)} />}
+        placeholder="Optional" onChange={event => onChange(field.key === 'licenseRegistrationNumber' ? event.target.value.toUpperCase() : event.target.value)} />}
   </label>;
 }

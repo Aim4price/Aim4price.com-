@@ -87,14 +87,14 @@ test('the Owner App includes the licence renewal sharing flow', () => {
   assert.match(ownerAssetOptions, /title: 'Licence renewal'/);
   assert.match(ownerAssetOptions, /valuationSummary: selectedOption\.leadType !== 'license_renewal'/);
   assert.match(ownerAssetOptions, /basic details, renewal date, saved photos, licence documents/);
-  assert.match(ownerAssetDetail, /assetIsLicensed=\{licenseStatus === 'yes'\}/);
+  assert.match(ownerAssetDetail, /assetIsLicensed=\{licenceCanRenew\(licenseStatus\)\}/);
   assert.match(ownerStyles, /\.ownerOptionLicensing/);
 });
 
 test('licence renewal sharing is date-gated in the API, desktop and Owner App', () => {
   assert.match(assetLeadsRoute, /leadType === 'license_renewal' && !dealerShareAssetIds\.length/);
   assert.match(assetLeadsRoute, /hasLicenceRenewalDate\(ownedAsset\)/);
-  assert.match(assetLeadsRoute, /Every selected asset must be licensed and have a renewal date/);
+  assert.match(assetLeadsRoute, /Every selected asset needs a licensed or expired disc and a valid expiry date/);
   assert.match(registerClient, /openQuickAssetStatusEditor\(asset, 'license'\)/);
   assert.match(registerClient, /Only assets with a renewal date can be shared/);
   assert.match(ownerAssetOptions, /window\.location\.assign\(`\$\{assetHref\}\/manage\/licence`\)/);
@@ -111,7 +111,7 @@ test('every document constructor supplies category and document type metadata', 
 
 test('renewal lead snapshots do not carry valuation or unrelated private specs', () => {
   assert.match(partnerAccess, /const snapshotSpecs = leadType === 'license_renewal'/);
-  assert.match(partnerAccess, /licenseStatus: 'yes'/);
+  assert.match(partnerAccess, /licenseStatus: assetLicenceStatus\(asset\)/);
   assert.match(partnerAccess, /licenceRenewalDate: licenseRenewalDate/);
   assert.match(partnerAccess, /if \(leadType === 'license_renewal'\) return baseSnapshot/);
 });

@@ -1,4 +1,5 @@
 'use client';
+import { licenceApplies, licenceLabels } from '../../lib/licence-share-readiness';
 import {useEffect,useState} from 'react';
 import AssetPaperworkFields,{type AssetStatusDraft} from '../AssetPaperworkFields';
 import styles from '../../app/asset-register/page.module.css';
@@ -19,8 +20,8 @@ export default function SharedAssetPaperwork({endpoint,onSaved,view,setView,foot
   else { setView('hub'); setError(''); }
  }
  return <>{notice&&<p role="status">{notice}</p>}
- <AssetPaperworkFields footerHost={footerHost} onReturn={returnToPaperwork} documentControls={onUpload?Object.fromEntries((['finance','insurance','license'] as const).map(section=>[section,<div key={section} className={`${styles.assetStatusDocumentUpload} ${styles.assetStatusWideField}`}><div className={styles.assetStatusDocumentUploadCopy}><strong>{section==='license'?'Licence':section==='finance'?'Finance':'Insurance'} documents</strong><small>Asset paperwork only — no invoices.</small></div><button type="button" className={`${styles.secondaryButton} ${styles.assetStatusDocumentPicker}`} onClick={onUpload}>Add {section==='license'?'licence':section} documents</button></div>])):undefined} assetStatusDraft={draft} assetStatusEditView={view} assetLicenseApplicable={kind!=='property'} openAssetStatusEditView={section=>{setView(section);setError('');setNotice('')}} updateAssetStatusDraftField={update}
+ <AssetPaperworkFields footerHost={footerHost} onReturn={returnToPaperwork} documentControls={onUpload?Object.fromEntries((['finance','insurance','license'] as const).map(section=>[section,<div key={section} className={`${styles.assetStatusDocumentUpload} ${styles.assetStatusWideField}`}><div className={styles.assetStatusDocumentUploadCopy}><strong>{section==='license'?'Licence':section==='finance'?'Finance':'Insurance'} documents</strong><small>Asset paperwork only — no invoices.</small></div><button type="button" className={`${styles.secondaryButton} ${styles.assetStatusDocumentPicker}`} onClick={onUpload}>Add {section==='license'?'licence':section} documents</button></div>])):undefined} assetStatusDraft={draft} assetStatusEditView={view} assetLicenseApplicable={licenceApplies(kind)} openAssetStatusEditView={section=>{setView(section);setError('');setNotice('')}} updateAssetStatusDraftField={update}
  setAssetFinanceStatus={v=>update('financeStatus',v)} setAssetFinanceType={v=>update('financeType',v)} setAssetInsuranceStatus={v=>update('insuranceStatus',v)} setAssetLicenseStatus={v=>update('licenseStatus',v)} handleInsuredValueChange={v=>update('insuredValueExVat',v)} formatRegisterValueInput={v=>String(v??'')}
- finishAssetStatusSection={save} isSavingAssetStatus={busy} assetStatusError={error} summaries={{finance:label(draft.financeStatus,'Financed','Not financed'),insurance:label(draft.insuranceStatus,'Insured','Not insured'),license:label(draft.licenseStatus,'Licensed','Not licensed')}} />
+ finishAssetStatusSection={save} isSavingAssetStatus={busy} assetStatusError={error} summaries={{finance:label(draft.financeStatus,'Financed','Not financed'),insurance:label(draft.insuranceStatus,'Insured','Not insured'),license:licenceLabels[draft.licenseStatus]}} />
  </>;
 }

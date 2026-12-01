@@ -65,7 +65,8 @@ import cardLayout from '../../components/asset-register/AssetCardDetails.module.
 import AssetDocumentsRow,{AddDocumentButton} from '../../components/asset-register/AssetDocumentsRow';
 import AssetAccessSettingsDialog from '../../components/asset-register/AssetAccessSettingsDialog';
 import LicenceShareReview from '../../components/asset-register/LicenceShareReview';
-import { licenceShareMissingDetails } from '../../lib/licence-share-readiness';
+import { loadOwnerLicenceFacts } from '../../lib/licence-report';
+import { licenceStatusCounts, assetLicenceStatus, licenceApplies, licenceCanRenew, licenceLabels, licenceShareMissingDetails, licenceShowsRegistration, type LicenceStatus } from '../../lib/licence-share-readiness';
 import ShareModalCloseButton from '../../components/asset-register/ShareModalCloseButton';
 import DateInput from '../../components/DateInput';
 import { registerIdFromLocation, buildAssetRegisterApiUrl } from '../../lib/asset-register-location';
@@ -435,7 +436,7 @@ const PROJECTION_CONDITION_OPTIONS = conditionOptions.map((option) => ({
 type UsageMetric = 'hours' | 'km';
 type AssetDraftUsageMetric = UsageTypeChoice;
 type ProjectionUsageMetric = UsageMetric | 'percent';
-type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered';
+type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered' | 'deregistration_pending';
 type FinanceStatusChoice = AssetStatusChoice | 'paid';
 type InsuranceUseContext = 'business' | 'home' | 'mixed';
 type InsuranceMobility = 'premises' | 'portable' | 'moves_between_locations' | 'fixed';
@@ -889,6 +890,7 @@ type RegisterBasicSummary = {
   licensedValueExVat: number;
   assetsInsured: number;
   assetsLicensed: number;
+  licenceCounts: ReturnType<typeof licenceStatusCounts>;
   assetsFinanced: number;
   aim4priceAssets: RegisterSummaryCountValue;
   manualAssets: RegisterSummaryCountValue;
@@ -2888,7 +2890,7 @@ function normalizeStockMovement(value: unknown): StockMovement | '' {
 }
 
 function assetKindSupportsLicensing(kind: AssetKind): boolean {
-  return kind === 'tractor' || kind === 'equipment' || kind === 'vehicle';
+  return licenceApplies(kind);
 }
 
 function normalizeUsageMetric(value: unknown, kind?: AssetKind): UsageMetric {
@@ -3219,26 +3221,8 @@ function readInsuranceStatusChoice(asset: RegisterAsset): AssetStatusChoice {
   );
 }
 
-function readLicenseStatusChoice(asset: RegisterAsset): AssetStatusChoice {
-  if (asset.kind === 'property') {
-    return 'not_applicable';
-  }
-
-  const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
-
-  const saved = specs.licenseStatus ?? specs.license_status;
-  if (saved === 'expired' || saved === 'deregistered') return saved;
-  return normalizeAssetStatusChoice(
-    specs.licenseStatus ??
-      specs.license_status ??
-      specs.licensedStatus ??
-      specs.licensed_status ??
-      specs.licenceStatus ??
-      specs.licence_status ??
-      specs.licencedStatus ??
-      specs.licenced_status,
-    asset.isLicensed ? 'yes' : 'no',
-  );
+function readLicenseStatusChoice(asset: RegisterAsset): LicenceStatus {
+  return assetLicenceStatus(asset);
 }
 
 function normalizeLicenseRegistrationText(value: unknown): string {
@@ -3379,7 +3363,7 @@ function buildAssetStatusDraftFromAsset(asset: RegisterAsset): AssetStatusDraft 
 
 function statusChoiceSentenceLabel(value: AssetStatusChoice, labels: { yes: string; no: string; unknown: string; notApplicable: string }): string {
   if (value === 'expired') return 'Expired';
-  if (value === 'deregistered') return 'Scrapped / deregistered';
+  if (value === 'deregistered' || value === 'deregistration_pending') return licenceLabels[value];
   if (value === 'yes') return labels.yes;
   if (value === 'no') return labels.no;
   if (value === 'not_applicable') return labels.notApplicable;
@@ -3425,17 +3409,9 @@ function insuranceStatusSummary(draft: AssetStatusDraft): string {
 }
 
 function licenseStatusSummary(draft: AssetStatusDraft): string {
-  if (draft.licenseStatus !== 'yes') {
-    return statusChoiceSentenceLabel(draft.licenseStatus, {
-      yes: 'Licensed',
-      no: 'Not licensed',
-      unknown: 'Not sure',
-      notApplicable: 'Not applicable',
-    });
-  }
-
-  const registrationNumber = normalizeLicenseRegistrationText(draft.licenseRegistrationNumber);
-  return registrationNumber ? `Licensed · ${registrationNumber}` : 'Licensed';
+  const label = licenceLabels[draft.licenseStatus];
+  const plate = normalizeLicenseRegistrationText(draft.licenseRegistrationNumber);
+  return licenceShowsRegistration(draft.licenseStatus) && plate ? `${label} · ${plate}` : label;
 }
 
 function optionalMoneyForStatusPayload(value: string): number | null {
@@ -3544,7 +3520,7 @@ function buildStatusSpecsFragment(draft: AssetStatusDraft, licenseApplicable: bo
 
 function statusChoiceLabel(value: AssetStatusChoice): string {
   if(value==='expired')return 'Expired';
-  if(value==='deregistered')return 'Scrapped / deregistered';
+  if(value==='deregistered' || value==='deregistration_pending')return licenceLabels[value];
   if (value === 'yes') return 'Yes';
   if (value === 'no') return 'No';
   if (value === 'not_applicable') return 'N/A';
@@ -3558,11 +3534,12 @@ function statusChoiceReportLabel(value: FinanceStatusChoice): string {
 }
 
 function renderAssetStatusMark(value: FinanceStatusChoice) {
-  const status = value === 'paid' || value === 'expired' || value === 'deregistered' ? value : normalizeAssetStatusChoice(value);
+  const status = value === 'paid' || value === 'expired' || (value === 'deregistered' || value === 'deregistration_pending') ? value : normalizeAssetStatusChoice(value);
   const config = {
     yes: { label: '✓', className: styles.statusMarkYes, title: 'Yes' },
     expired: {label:'!',className:styles.statusMarkNo,title:'Expired'},
-    deregistered: {label:'×',className:styles.statusMarkNo,title:'Scrapped / deregistered'},
+    deregistered: {label:'×',className:styles.statusMarkNo,title:'Deregistered'},
+    deregistration_pending: {label:'…',className:styles.statusMarkNo,title:'Deregistration pending'},
     paid: { label: '✓', className: styles.statusMarkYes, title: 'Paid off' },
     no: { label: '×', className: styles.statusMarkNo, title: 'No' },
     unknown: { label: '?', className: styles.statusMarkUnknown, title: 'Not sure' },
@@ -5359,6 +5336,7 @@ function buildRegisterBasicSummary(assets: RegisterAsset[], groups: AssetGroup[]
     licensedValueExVat,
     assetsInsured,
     assetsLicensed,
+    licenceCounts: licenceStatusCounts(uniqueAssets),
     assetsFinanced,
     aim4priceAssets,
     manualAssets,
@@ -7625,12 +7603,10 @@ export default function AssetRegisterClient({
   }
 
   const availableAssetQuoteOptions = useMemo(
-    () => (
-      quoteAsset?.kind === 'property'
-        ? ASSET_QUOTE_OPTIONS.filter((option) => option.leadType !== 'replacement_quote')
-        : ASSET_QUOTE_OPTIONS
-    ),
-    [quoteAsset?.kind],
+    () => ASSET_QUOTE_OPTIONS.filter(option =>
+      (option.leadType !== 'replacement_quote' || quoteAsset?.kind !== 'property') &&
+      (option.leadType !== 'license_renewal' || !quoteAsset || licenceCanRenew(readLicenseStatusChoice(quoteAsset)))),
+    [quoteAsset],
   );
   const quoteTrackingAssetTitle = useMemo(() => {
     if (!isFullRegisterQuoteLead) return quoteAsset?.title || 'Selected asset';
@@ -9292,6 +9268,14 @@ export default function AssetRegisterClient({
               ...moneyPair(registerBasicSummary.financedValueExVat),
             },
           ],
+        },
+        {
+          id: 'licences',
+          tabLabel: 'Licences',
+          title: 'Licence status',
+          description: 'Assets by recorded licence status.',
+          rows: registerBasicSummary.licenceCounts.map(({label,count})=>({label,count:String(count)})),
+          hasValueColumn:false,
         },
         {
           id: 'valuation',
@@ -12414,7 +12398,7 @@ export default function AssetRegisterClient({
           ? savedUsageReading
           : null
       : null;
-    const licenseRegistrationNumber = nextLicenseStatus === 'yes'
+    const licenseRegistrationNumber = licenseApplicable
       ? normalizeLicenseRegistrationText(assetStatusDraft.licenseRegistrationNumber)
       : '';
     const specsJson: Record<string, unknown> = {
@@ -14749,10 +14733,10 @@ export default function AssetRegisterClient({
       setLicenceReviewAssetIds(shareAssets.map(asset => asset.id));
       return;
     }
-    if (leadType === 'license_renewal' && shareAssets.some(asset => assetKindSupportsLicensing(asset.kind) && licenceShareMissingDetails(asset).length)) return;
+    if (leadType === 'license_renewal' && shareAssets.some(asset => licenceCanRenew(readLicenseStatusChoice(asset)) && licenceShareMissingDetails(asset).length)) return;
     const eligibleShareAssets = leadType === 'license_renewal'
       ? shareAssets.filter((asset) => (
-          assetKindSupportsLicensing(asset.kind) && licenceShareMissingDetails(asset).length === 0
+          licenceCanRenew(readLicenseStatusChoice(asset)) && licenceShareMissingDetails(asset).length === 0
         ))
       : shareAssets;
     const anchorAsset = eligibleShareAssets[0];
@@ -15074,6 +15058,13 @@ export default function AssetRegisterClient({
     const eligibleSellingAssets = orderedReportAssets.filter(asset=>assetFieldRules(asset.kind, asset.specsJson).market && assetCountsTowardRegisterTotal(asset,reportAssetGroupMemberships));
     const sellingAssessments = eligibleSellingAssets.map(asset=>reportSellingAssessment(asset,savedSaleability[asset.id])).filter(item=>item && !item.needsReview);
     const sellingTotal = sellingAssessments.reduce((sum,item)=>sum+(item?.priceExVat ?? 0),0);
+    let licenceDetails;
+    try {
+      licenceDetails = await loadOwnerLicenceFacts(externalShareReportScope ? [] : orderedReportAssets.map(asset=>asset.id), ownerFetch);
+    } catch (error) {
+      reportWindow?.close();
+      throw error;
+    }
     const reportPayload: AssetRegisterSummaryPayload = {
       logoUrl: reportLogoUrl,
       generatedAt: formatDate(new Date().toISOString()),
@@ -15139,8 +15130,9 @@ export default function AssetRegisterClient({
           insured: statusChoiceReportLabel(readInsuranceStatusChoice(asset)),
           insuredValue: readAssetInsuredValueExVat(asset) !== null ? money(readAssetInsuredValueExVat(asset) ?? 0) : '—',
           financed: statusChoiceReportLabel(readFinanceStatusChoice(asset)),
-          licensed: isPropertyAsset ? 'N/A' : statusChoiceReportLabel(readLicenseStatusChoice(asset)),
-          licenseRegistrationNumber: isPropertyAsset ? undefined : readLicenseRegistrationNumber(asset) || undefined,
+          licensed: licenceLabels[readLicenseStatusChoice(asset)],
+          licenceFacts: licenceDetails.get(asset.id),
+          licenseRegistrationNumber: licenceShowsRegistration(readLicenseStatusChoice(asset)) ? readLicenseRegistrationNumber(asset) || undefined : undefined,
           documents: documentsCount ? `${documentsCount} saved` : 'None',
           updated: assetStatusDateLabel(asset),
           photoUrl: reportPhotoUrlByAssetId.get(asset.id) ?? toAbsoluteUrl(assetPreviewImage(asset)) ?? null,
@@ -18089,7 +18081,7 @@ export default function AssetRegisterClient({
 
       {licenceReviewAssetIds && !isAssetModalOpen && <LicenceShareReview
         assets={assets.filter(asset => licenceReviewAssetIds.includes(asset.id)).map(asset => ({
-          id: asset.id, title: asset.title, applicable: assetKindSupportsLicensing(asset.kind),
+          id: asset.id, title: asset.title, status: licenceLabels[readLicenseStatusChoice(asset)], applicable: licenceCanRenew(readLicenseStatusChoice(asset)),
           missing: licenceShareMissingDetails(asset), registration: asset.licenseRegistrationNumber || '',
           renewal: readSpecsText(asset, ['licenseRenewalDate', 'license_renewal_date', 'licenceRenewalDate', 'licence_renewal_date']),
         }))}
@@ -18762,6 +18754,7 @@ export default function AssetRegisterClient({
                       assetId: editingAsset.id,
                       openAccounting: () => openAssetStatusEditView('accounting'),
                       returnToPaperwork: () => setAssetStatusEditView('hub'),
+                      finishLicence: () => { if (assetStatusQuickOrigin === 'detail-card') closeAssetModal(); else setAssetStatusEditView('hub'); },
                       assetSavePending: isAssetAutosaveBusy || assetAutosaveState === 'error',
                       setSaving: setIsSavingAssetStatus,
                       onSaved: item => {
@@ -19489,8 +19482,7 @@ export default function AssetRegisterClient({
                       <div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.assetQuoteChoiceGrid}`}>
                         {availableAssetQuoteOptions.map((option) => {
                           const needsLicenceRenewalDate = option.leadType === 'license_renewal' && Boolean(quoteAsset) && (
-                            readLicenseStatusChoice(quoteAsset!) !== 'yes'
-                            || !readSpecsText(quoteAsset!, ['licenseRenewalDate', 'license_renewal_date', 'licenceRenewalDate', 'licence_renewal_date'])
+                            licenceShareMissingDetails(quoteAsset!).length > 0
                           );
                           return (
                           <button
@@ -19505,7 +19497,7 @@ export default function AssetRegisterClient({
                             <span className={styles.assetQuoteChoiceText}>
                               <strong>{option.title}</strong>
                               <small>
-                                <span>{needsLicenceRenewalDate ? 'Add a renewal date before sharing.' : option.description}</span>
+                                <span>{needsLicenceRenewalDate ? 'Review the licence status and disc expiry before sharing.' : option.description}</span>
                               </small>
                             </span>
                           </button>
@@ -19759,8 +19751,7 @@ export default function AssetRegisterClient({
                                   <DealerAssetShareSelection
                                     assets={assets
                                       .filter((asset) => selectedQuoteOption.leadType !== 'license_renewal' || (
-                                        readLicenseStatusChoice(asset) === 'yes' &&
-                                        Boolean(readSpecsText(asset, ['licenseRenewalDate', 'license_renewal_date', 'licenceRenewalDate', 'licence_renewal_date']))
+                                        licenceShareMissingDetails(asset).length === 0
                                       ))
                                       .map((asset) => ({
                                       id: asset.id,
