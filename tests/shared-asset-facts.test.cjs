@@ -26,7 +26,6 @@ test('live lead facts require recipient access, preserve owner scope and expose 
 
 test('specialist share cards omit empty identity rows and preserve recorded zero amounts', () => {
   const React = require('react');
-  const { renderToStaticMarkup } = require('react-dom/server');
   const filename = 'components/SharedAudienceRegister.tsx';
   const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
@@ -35,13 +34,17 @@ test('specialist share cards omit empty identity rows and preserve recorded zero
   const dependencies = {
     react: React, 'react/jsx-runtime': require('react/jsx-runtime'),
     '../lib/asset-display-details': require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),
-    './leads/LeadAssetCard': { default: ({identity, aside, children}) => React.createElement('article', null, identity, aside, children) },
-    './RoleAssetActions': { default: () => null }, './RegisterAudienceReport': { default: () => null },
+    './asset-register/SharedAssetCards': { default: 'SharedAssetCards' },
+    './WebsitePortal': {}, './RegisterAudienceReport': { default: () => null },
   };
   new Function('require', 'exports', source)(name => name.endsWith('.css') ? { default: {} } : dependencies[name], exports);
   const row = { Asset: 'Shed', 'Serial / VIN': 'Not recorded', 'Individual sum insured excl. VAT': 0, Status: 'Unknown', Renewal: 'Not recorded' };
-  const html = renderToStaticMarkup(React.createElement(exports.default, {report:{audience:'Insurer',rows:[row]},ids:['asset'],photos:[],actions:[]}));
-  assert.match(html, /Shed/);
-  assert.match(html, /Individual sum insured excl\. VAT<\/dt><dd>0<\/dd>/);
-  assert.doesNotMatch(html, /Serial \/ VIN|Not recorded|Unknown|Needs review|Renews/);
+  const cards = exports.default({report:{audience:'Insurer',rows:[row]},ids:['asset'],photos:[['front.jpg','rear.jpg']],actions:[]});
+  assert.equal(cards.type,'SharedAssetCards');
+  assert.equal(cards.props.share.assets[0].title,'Shed');
+  assert.deepEqual(cards.props.share.assets[0].photoUrls,['front.jpg','rear.jpg']);
+  const [details]=cards.props.audienceCards;
+  assert.deepEqual(details.facts,[['Individual sum insured excl. VAT',0]]);
+  assert.match(details.value,/0/);
+  assert.equal(details.summary,'');
 });

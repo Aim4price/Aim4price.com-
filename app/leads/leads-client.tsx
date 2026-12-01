@@ -3503,7 +3503,7 @@ export default function LeadsClient({
 
   function renderLead(lead: AssetLead, insideUmbrella = false) {
     const isLeadOpen = Boolean(standalone) || openLeadId === lead.id;
-    const pageHref = '/leads?' + new URLSearchParams({asset:lead.id,welcome:"1"});
+    const pageHref = '/leads?' + new URLSearchParams({asset:lead.id});
     const showLeadDetails = !isDealerLeadsMode || expandedLeadDetailsId === lead.id;
     const isLeadNew = isNewLead(lead);
     const isLeadDone = !isDealerLeadsMode && isCompletedLead(lead);
@@ -3850,7 +3850,7 @@ export default function LeadsClient({
                 return (
                   <div key={row.key} className={assetStyles.assetList}>
                     <div className={`${assetStyles.assetGroupHeaderRow} ${sharedStyles.frame}`}>
-                      <SharedUmbrellaSummary title={row.name} titles={row.members.map(assetTitle)} sender={first.ownerBusinessName || ownerDisplayName(first)} date={formatDate(first.createdAtIso)} href={dealerWorkspaceMode ? '/leads?' + new URLSearchParams({group:first.id,welcome:"1"}) : undefined} expanded={expanded} toggle={toggle} panelId={panelId}/>
+                      <SharedUmbrellaSummary title={row.name} titles={row.members.map(assetTitle)} sender={first.ownerBusinessName || ownerDisplayName(first)} date={formatDate(first.createdAtIso)} href={dealerWorkspaceMode ? '/leads?' + new URLSearchParams({group:first.id}) : undefined} expanded={expanded} toggle={toggle} panelId={panelId}/>
                     </div>
                     <div id={panelId} hidden={!expanded} className={expanded ? assetStyles.assetList : undefined}>
                       {expanded && row.members.map((member, index) => (
