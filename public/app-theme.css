@@ -216,7 +216,7 @@
     }
     :where([data-step-action], button#note-back, button#fuel-back):focus-visible {
       outline: 3px solid var(--app-accent, #228663) !important;
-      outline-offset: 3px !important;
+      outline-offset: var(--action-focus-outline-offset, 3px) !important;
     }
   }
 }

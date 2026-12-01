@@ -17,7 +17,7 @@
 .dialog [data-permission-grid] small { display: block; margin: 0; font-size: 0.82rem; line-height: 1.35; }
 .dialog input[type="checkbox"] { width: 1.4rem; height: 1.4rem; margin: 0; align-self: center; flex-shrink: 0; accent-color: #197454; cursor: pointer; }
 .dialog [data-permission-grid] > label > span { display: grid; align-content: center; gap: 0.25rem; text-align: left; }
-.dialog [data-permission-grid] > label:hover { transform: none; border-color: var(--app-accent, #43836d); box-shadow: 0 2px 8px var(--app-shadow-colour, rgba(16, 52, 41, .06)); }
+.dialog [data-permission-grid] > label:hover { transform: none; border-color: var(--app-accent, #43836d); box-shadow: var(--action-hover-shadow); }
 .dialog [data-permission-grid] > label:has(input:checked) { border-color: var(--app-accent, #43836d); background: var(--app-surface-soft, #edf6f1); box-shadow: none; }
 .dialog [data-permission-grid] > label:has(input:focus-visible) { outline: 2px solid var(--app-accent, #43836d); outline-offset: -3px; }
 .dialog .body [data-access-actions] { margin: 0; padding: 0.45rem 0 0 !important; flex-shrink: 0; }
