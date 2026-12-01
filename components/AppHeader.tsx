@@ -6,7 +6,6 @@ import ShareModalCloseButton from './asset-register/ShareModalCloseButton';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEventHandler, type ReactNode } from 'react';
 import { createPortal, WebsiteCanvasContext } from './WebsitePortal';
 import { useContext } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {
@@ -2354,23 +2353,10 @@ export default function AppHeader({
 
   return (
     <>
-      <header className={styles.header}>
+      <header className={styles.header} data-app-header>
         <div
           className={`${styles.inner} ${isDealerAccount ? styles.innerDealer : ''} ${!isLoadingSession && !session ? styles.innerPublic : ''} ${usesCompactHeader ? styles.innerCompact : ''} ${brandAlignmentClass ? styles.innerBrandAligned : ''}`}
         >
-          <Link href={desktopHref("/")} className={`${styles.brand} ${brandAlignmentClass}`} aria-label="Go to Aim4price home">
-            <Image
-              src="/brand/aim4price-mark-black.png"
-              alt="Aim4price"
-              width={660}
-              height={515}
-              className={styles.headerBrandLogo}
-              priority
-            />
-          </Link>
-
-          <div className={styles.zoomHost} data-website-zoom-host={headerHydrated ? 'ready' : undefined} />
-
           <nav
             className={`${styles.nav} ${usesCompactHeader ? styles.navCompact : ''}`}
             aria-label="Primary navigation"
@@ -2434,6 +2420,7 @@ export default function AppHeader({
 
           <div className={styles.actions}>
             <div className={styles.actionsRail}>
+              <div className={styles.zoomHost} data-website-zoom-host={headerHydrated ? 'ready' : undefined} />
               <BackgroundToggle styledTooltip className={`${styles.notificationButton} ${styles.themeToggle}`} iconClassName={styles.notificationIcon} />
               {isLoadingSession ? null : session ? (
                 <>
