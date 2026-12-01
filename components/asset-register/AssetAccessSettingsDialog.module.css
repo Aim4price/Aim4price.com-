@@ -54,8 +54,7 @@
 
 /* Match the Manage Umbrella chooser's proportions and coloured action tiles. */
 .dialog.guideDialog {
-  width: min(var(--website-dialog-reference-width, 100%), 100%, 68rem) !important;
-  padding: .85rem clamp(.75rem, calc(var(--website-design-vw, 1vw) * 3), 1.5rem) !important;
+  width: min(var(--website-dialog-reference-width, 100%), 100%, 72rem) !important;
   border-radius: 1.55rem !important;
   background: linear-gradient(180deg, var(--app-surface, #fff), var(--app-surface, #f7faf8)) !important;
   font-family: var(--font-heading, 'Montserrat'), var(--font-body, 'Inter'), sans-serif;
@@ -63,15 +62,15 @@
 .dialog.guideDialog .header h3 { font-size: 1.65rem !important; font-weight: 800; line-height: 1.18 !important; letter-spacing: -.04em; }
 .dialog.guideDialog .header p { color: var(--app-muted, #64746a); font-size: .88rem !important; font-weight: 650; line-height: 1.4; }
 .dialog.guideDialog .body > .guideBody { padding: 0 !important; }
-.guideBody { display: block; text-align: left; }
-.guideBody .guideHeading { margin: 0; color: var(--app-text, #183f30); font-size: 1.05rem; font-weight: 750; line-height: 1.4; }
-.guideDescription { margin: .25rem 0 .75rem; color: var(--app-muted, #64746a); font-size: .88rem; font-weight: 650; line-height: 1.5; }
+.guideBody { container: share-choices / inline-size; display: block; text-align: left; }
+.guideBody .guideHeading { margin: 0; color: var(--app-text, #183f30); font-size: 1.2rem; font-weight: 750; line-height: 1.4; }
+.guideDescription { margin: .375rem 0 1rem; color: var(--app-muted, #64746a); font-size: var(--share-text-size, 1rem); font-weight: 650; line-height: 1.5; }
 .accessChoices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: .75rem; }
 .accessChoices > :only-child { grid-column: 1 / -1; }
 .dialog .accessChoice {
   display: grid; grid-template-columns: 2.5rem minmax(0,1fr); grid-template-rows: auto auto;
-  align-content: center; align-items: center; column-gap: .75rem; row-gap: .15rem;
-  padding: .75rem 1rem !important; min-height: 4.75rem !important;
+  align-content: center; align-items: center; column-gap: .75rem; row-gap: .25rem;
+  padding: .875rem 1rem !important; min-height: 5.5rem !important;
   border: 1px solid var(--choice-line) !important; border-radius: 1rem !important;
   background: linear-gradient(145deg, var(--app-surface, #fff), color-mix(in srgb, var(--choice-soft) 60%, var(--app-surface, #fff))) !important;
   color: var(--choice-ink) !important; text-align: left; font: inherit; cursor: pointer;
@@ -83,8 +82,30 @@
 .dialog .accessChoice:focus-visible { outline: 2px solid var(--choice-ink); outline-offset: -4px; }
 .choiceIcon { grid-column: 1; grid-row: 1 / 3; align-self: center; display: grid; place-items: center; box-sizing: border-box; width: 2.5rem; height: 2.5rem; border: 1px solid var(--choice-line); border-radius: 15px; background: linear-gradient(180deg, var(--app-surface, #fff), var(--choice-soft)); color: var(--choice-ink); box-shadow: inset 0 1px 0 rgba(255,255,255,.82); }
 .choiceIcon svg { display: block; width: 24px; height: 24px; }
-.choiceTitle { grid-column: 2; align-self: end; padding: 0; white-space: nowrap; font-size: 1rem; font-weight: 800; line-height: 1.2; }
-.choiceDescription { grid-column: 2; align-self: start; color: var(--app-muted, #64746a); font-size: .88rem; font-weight: 650; line-height: 1.5; overflow-wrap: normal; }
+.choiceTitle { grid-column: 2; align-self: end; padding: 0; white-space: nowrap; font-size: var(--share-choice-size, 1.125rem); font-weight: 800; line-height: 1.2; }
+.choiceDescription { grid-column: 2; align-self: start; color: var(--app-muted, #64746a); font-size: var(--share-text-size, 1rem); font-weight: 650; line-height: 1.5; overflow-wrap: normal; }
+@container share-choices (max-width: 19rem) {
+  .dialog .accessChoice {
+    grid-template-columns: 1.875rem minmax(0, 1fr);
+    column-gap: .375rem;
+    padding-inline: .45rem !important;
+  }
+  .choiceIcon { width: 1.875rem; height: 1.875rem; }
+  .choiceIcon svg { width: 1.25rem; height: 1.25rem; }
+}
+
+/* Give the longer protected-link choices the full card width on the smallest phones. */
+@container share-choices (max-width: 17rem) {
+  .dialog [data-link-password-choices]:has(> button:nth-child(3)) .accessChoice {
+    grid-template: auto auto auto / minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  .dialog [data-link-password-choices]:has(> button:nth-child(3)) .accessChoice > * {
+    grid-area: auto / 1;
+  }
+}
+
 /* Compact settings preserve room for permission cards and action buttons. */
 .dialog [data-permission-grid] { gap: .45rem; }
 .dialog [data-permission-grid] > label { min-height: 3.55rem; padding: .5rem .85rem; }
@@ -111,6 +132,18 @@
 @media (max-width: 620px) {
   :global(:where(html:not(:has([data-website-canvas])))) .dialog .body { padding-right: .65rem !important; }
   :global(:where(html:not(:has([data-website-canvas])))) .dialog .footer [data-access-actions] > button { flex: 1 1 8rem; min-width: 0; }
+}
+
+@media (max-width: 620px) {
+  :global(:where(html:not(:has([data-website-canvas])))) .dialog.guideDialog .footer [data-access-actions]:has(> button:nth-child(2):last-child) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: .5rem;
+  }
+  :global(:where(html:not(:has([data-website-canvas])))) .dialog.guideDialog .footer [data-access-actions] > button {
+    width: 100%;
+    padding-inline: .5rem !important;
+  }
 }
 
 /* Chromium uses the inset rounded thumb; Firefox keeps the standard colour fallback. */
@@ -189,7 +222,7 @@
   margin: 0 -1.5rem -1.5rem;
   scroll-padding: 1.5rem;
 }
-.dialog.subjectDialog .body.body.body { padding-top: 1.6rem !important; }
+.dialog.subjectDialog .body.body.body { padding-top: var(--share-section-gap, 1rem) !important; }
 .dialog .footer { padding-inline: 1.5rem; margin-inline: -1.5rem; }
 
 .dialog.dialog .body.body:has([data-tracker-install]) { scrollbar-width:none; scrollbar-gutter:auto; }
@@ -234,18 +267,11 @@
   gap: .5rem;
 }
 .dialog [data-permission-grid] input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
-.dialog [data-permission-grid] strong { font-size: .85rem; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+.dialog [data-permission-grid] strong { font-size: .95rem; font-weight: 700; line-height: 1.35; white-space: nowrap; }
 
-/* Keep the title, subject and permissions together. The footer has its own divider. */
-.dialog:is(.guideDialog, :has([data-permission-groups])) .header {
-  margin: 0 !important;
-  padding: 0 0 .5rem !important;
-}
-.dialog:is(.guideDialog, :has([data-permission-groups])) .header > div { gap: .25rem; }
-.dialog:is(.guideDialog, :has([data-permission-groups])) .header :is(h3, p) { margin: 0 !important; }
 .dialog:is(.guideDialog, :has([data-permission-groups])) .footer {
   margin-block: 0;
-  padding-block: .625rem 0;
+  padding-block: .875rem 0;
 }
 
 /* Permission choices fit the desktop dialog without a separate scrollbar.
@@ -253,7 +279,7 @@
 .dialog.guideDialog .body.body.body,
 .dialog.dialog .body.body:has([data-permission-groups]) {
   margin: 0 !important;
-  padding: .75rem 0 .875rem !important;
+  padding: var(--share-section-gap, 1rem) 0 !important;
   scroll-padding-block: .75rem;
   scrollbar-width: none !important;
   scrollbar-gutter: auto !important;
@@ -264,21 +290,6 @@
   height: 0 !important;
 }
 
-/* These content-sized steps scroll on short displays without a track or gutter. */
-@layer modal-scrollbars {
-  :global(html):has(.dialog:is(.guideDialog, [data-asset-link-dialog])) {
-    scrollbar-gutter: auto !important;
-  }
-  .dialog.guideDialog, .dialog.guideDialog .body {
-    scrollbar-width: none !important;
-    scrollbar-gutter: auto !important;
-  }
-  .dialog.guideDialog::-webkit-scrollbar, .dialog.guideDialog .body::-webkit-scrollbar {
-    display: none !important;
-    width: 0 !important;
-    height: 0 !important;
-  }
-}
 .dialog.guideDialog:not(:has(.footer)) .body.body.body { padding-bottom: 0 !important; }
 .dialog.guideDialog .footer { margin-inline: 0; padding-inline: 0; background: transparent; }
 .dialog.dialog .body.body:has([data-permission-groups]) { container: share-permissions / inline-size; }
@@ -286,10 +297,11 @@
 /* Reflow the groups using the available dialog width, including in the scaled website canvas. */
 .dialog:has([data-permission-groups]) { container: share-dialog / inline-size; scrollbar-gutter: auto; }
 .dialog [data-permission-groups] { grid-template-columns: repeat(4, minmax(max-content, 1fr)); }
-.dialog [data-permission-groups] legend { white-space: nowrap; }
-.dialog [data-permission-note] { contain: inline-size; }
+.dialog [data-permission-groups] legend { font-size: 1rem; white-space: nowrap; }
+.dialog [data-permission-note] { contain: inline-size; font-size: .875rem; }
+.dialog [data-permission-toolbar] label { font-size: .95rem; }
 
-@container share-permissions (max-width: 64rem) {
+@container share-permissions (max-width: 69rem) {
   .dialog [data-permission-groups] { grid-template-columns: repeat(2, minmax(max-content, 1fr)); }
 }
 @container share-permissions (max-width: 38rem) {
@@ -298,7 +310,7 @@
 
 @container share-dialog (max-width: 26rem) {
   .dialog.dialog .body.body.body:has([data-permission-groups]) {
-    margin-inline: -1.1rem !important;
+    margin-inline: calc(.375rem - var(--share-inline-inset, 1.5rem)) !important;
     padding-inline: 0 !important;
   }
   .dialog [data-permission-grid] > label { padding-inline: .3rem; gap: .3rem; }

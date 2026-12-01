@@ -3,12 +3,13 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from '../WebsitePortal';
 import { useLeadDialog } from '../leads/useLeadDialog';
 import ShareModalCloseButton from './ShareModalCloseButton';
+import flow from './ShareFlowLayout.module.css';
 import layout from './AssetAccessSettingsDialog.module.css';
 import styles from '../../app/asset-register/page.module.css';
 
 /** The same settings surface for inside sharing and asset links. */
-export default function AssetAccessSettingsDialog({title,assetTitle,onClose,children,footer,linkSettings=false,onViewOnly,subjectHeader=false,locationLayout=false,documentsLayout=false,compactLayout=false,guideLayout=false,focusSelector='input',guideDescription='Sign in to use additional permissions.',permissionsDescription='Edits and reports.'}: {
-  title:string;assetTitle:string;onClose:()=>void;children:ReactNode;footer?:ReactNode;linkSettings?:boolean;onViewOnly?:()=>void;subjectHeader?:boolean;locationLayout?:boolean;documentsLayout?:boolean;compactLayout?:boolean;guideLayout?:boolean;focusSelector?:string;guideDescription?:string;permissionsDescription?:string;
+export default function AssetAccessSettingsDialog({title,assetTitle,onClose,children,footer,linkSettings=false,onViewOnly,subjectHeader=false,locationLayout=false,documentsLayout=false,compactLayout=false,guideLayout=false,shareLayout=linkSettings || guideLayout || subjectHeader,focusSelector='input',guideDescription='Sign in to use additional permissions.',permissionsDescription='Edits and reports.'}: {
+  title:string;assetTitle:string;onClose:()=>void;children:ReactNode;footer?:ReactNode;linkSettings?:boolean;onViewOnly?:()=>void;subjectHeader?:boolean;locationLayout?:boolean;documentsLayout?:boolean;compactLayout?:boolean;guideLayout?:boolean;shareLayout?:boolean;focusSelector?:string;guideDescription?:string;permissionsDescription?:string;
 }) {
   const titleId=useId();
   const [showGuide,setShowGuide]=useState(linkSettings);
@@ -17,8 +18,8 @@ export default function AssetAccessSettingsDialog({title,assetTitle,onClose,chil
   useEffect(()=>{ref.current?.querySelector<HTMLElement>(showGuide?'[data-access-start]':focusSelector)?.focus();},[showGuide,focusSelector,ref]);
   return createPortal(<div className={`${styles.modalOverlay} ${styles.subModalOverlay} ${styles.quoteTrackingSettingsOverlay}`} data-website-overlay data-page-scroll-lock>
     <div className={styles.modalBackdrop} data-website-overlay onClick={dismiss}/>
-    <section ref={ref} tabIndex={-1} className={`${styles.modalCard} ${styles.pricingModal} ${styles.dealerTrackingModal} ${styles.quoteTrackingSettingsModal} ${layout.dialog} ${compactLayout && !showGuide ? layout.compactDialog : ''} ${documentsLayout ? layout.documentsDialog : ''} ${locationLayout ? `${styles.assetSettingsLocationModal} ${layout.locationDialog}` : ''} ${(showGuide || guideLayout) ? layout.guideDialog : ''} ${subjectHeader ? layout.subjectDialog : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} data-asset-link-dialog={linkSettings || undefined}>
-      <div className={`${styles.modalHeader} ${styles.pricingModalHeader} ${styles.dealerTrackingHeader} ${layout.header}`}>
+    <section ref={ref} tabIndex={-1} className={`${styles.modalCard} ${styles.pricingModal} ${styles.dealerTrackingModal} ${styles.quoteTrackingSettingsModal} ${layout.dialog} ${shareLayout ? flow.frame : ''} ${compactLayout && !showGuide ? layout.compactDialog : ''} ${documentsLayout ? layout.documentsDialog : ''} ${locationLayout ? `${styles.assetSettingsLocationModal} ${layout.locationDialog}` : ''} ${(showGuide || guideLayout) ? layout.guideDialog : ''} ${subjectHeader ? layout.subjectDialog : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} data-asset-link-dialog={linkSettings || undefined}>
+      <div className={`${styles.modalHeader} ${styles.pricingModalHeader} ${styles.dealerTrackingHeader} ${layout.header} ${shareLayout ? flow.heading : ''}`}>
         <div className={styles.modalHeaderText}><h3 id={titleId}>{title}</h3><p>{assetTitle}</p></div>
         <ShareModalCloseButton onClick={dismiss} aria-label={`Close ${title}`} />
       </div>

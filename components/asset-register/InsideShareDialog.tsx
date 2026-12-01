@@ -3,6 +3,7 @@ import { useLeadDialog } from '../leads/useLeadDialog';
 import ShareModalCloseButton from './ShareModalCloseButton';
 
 import type { ReactNode } from 'react';
+import flow from './ShareFlowLayout.module.css';
 import base from './ShareDestinationDialog.module.css';
 import styles from './InsideShareDialog.module.css';
 
@@ -26,8 +27,8 @@ export default function InsideShareDialog({
   return (
     <div className={base.overlay} data-website-overlay>
       <div className={base.backdrop} data-website-overlay onClick={disabled ? undefined : onClose} />
-      <section ref={dialog} tabIndex={-1} data-dialog-initial-focus className={`${base.dialog} ${styles.dialog}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <header className={`${base.header} ${styles.header}`}>
+      <section ref={dialog} tabIndex={-1} data-dialog-initial-focus className={`${base.dialog} ${styles.dialog} ${flow.frame}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <header className={`${base.header} ${styles.header} ${flow.heading}`}>
           <div>
             <h3 id={titleId} tabIndex={-1} title={subject}>{title}</h3>
             <p>{subtitle}</p>

@@ -13,7 +13,7 @@ export default function LicenceShareReview({ assets, onEdit, onContinue, onClose
   const included = assets.filter(asset => asset.applicable);
   const incomplete = included.filter(asset => asset.missing.length > 0).length;
   const ready = included.length > 0 && incomplete === 0;
-  return <ShareDisclosureDialog className={styles.dialog} title="Review licence details" titleId={titleId} descriptionId={descriptionId} closeLabel="Close licence review" onClose={onClose}>
+  return <ShareDisclosureDialog shareLayout className={styles.dialog} title="Review licence details" titleId={titleId} descriptionId={descriptionId} closeLabel="Close licence review" onClose={onClose}>
     <div className={styles.intro}>
       <p id={descriptionId}>Check the licence status and renewal date before sharing.</p>
       <div className={styles.summary} aria-label="Licence review summary">

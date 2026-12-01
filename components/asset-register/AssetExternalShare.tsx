@@ -556,7 +556,7 @@ export default function AssetExternalShare({
           </button>
         </div>
       </footer>
-      {pendingShare && <ShareDisclosureDialog title={`Share via ${pendingShare.target === 'email' ? 'Email' : 'WhatsApp'}`} titleId={disclosureId} closeLabel="Close sharing disclosure" onClose={closeDisclosure}>
+      {pendingShare && <ShareDisclosureDialog shareLayout title={`Share via ${pendingShare.target === 'email' ? 'Email' : 'WhatsApp'}`} titleId={disclosureId} closeLabel="Close sharing disclosure" onClose={closeDisclosure}>
         <p className={disclosureStyles.description}>Share {assets.length === 1 ? 'this asset' : `${assets.length} assets`} via {pendingShare.target === 'email' ? 'Email' : 'WhatsApp'}.</p>
         <p className={disclosureStyles.hint}>{usePdf ? `One PDF containing ${attachmentSummary(selectedPhotoCount, reportFiles.length)}` : attachmentSummary(selectedPhotoCount, reportFiles.length)}. {recipient ? `Recipient: ${recipient.name}.` : 'Choose the recipient in your sharing app.'}</p>
         <p className={disclosureStyles.hint}>{pendingShare.target === 'whatsapp'
