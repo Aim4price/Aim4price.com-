@@ -152,7 +152,8 @@ async function click(page, text) {
         await click(page,'Use for this calculation only');await advancePreview();await fit('custom-preview',width);
         assert.equal(writes.at(-1).replacementPriceExVat,600000,'Incl. VAT input is converted once');
         assert.equal(writes.at(-1).previewOnly,true,'Choosing an option only previews');
-        await click(page,'Excl. VAT');
+        await page.click('button[aria-label^="Value display VAT —"]');
+        await page.click('[role="group"][aria-label="Value display VAT"] button[title="Excluding VAT"]');
         assert(await page.$eval(dialog,e=>e.textContent.replace(/[ ,\u00a0]/g,'').includes('360000')),'Preview display converts VAT without another request');
         await click(page,'Back');if(mode==='km')await click(page,'Back');await click(page,'Back');
         assert.equal(await page.$eval(dialog+' input',e=>e.value.replace(/\D/g,'')),'600000','Back preserves canonical replacement price');
