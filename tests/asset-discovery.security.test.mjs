@@ -239,7 +239,7 @@ test("expired, retracted and revoked access cannot unlock photos", () => {
 
 test("owner opt-out immediately revokes active Discovery enquiries", () => {
   assert.match(discovery, /set status = 'revoked'/);
-  assert.match(discovery, /owner_user_id = \$1 or requester_user_id = \$1/);
+  assert.match(discovery, /owner_user_id = \$1 or \(requester_user_id = \$1 and updated\.account_type = 'owner'\)/);
 });
 
 test("active 90-day denials remain visible only to a denied requester", () => {

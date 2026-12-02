@@ -1,6 +1,6 @@
 import { getAccountProfile } from '../../../../lib/account-profile';
 import { NextRequest, NextResponse } from "next/server";
-import { setOwnerDiscoveryParticipation } from "../../../../lib/asset-discovery";
+import { setDiscoveryParticipation } from "../../../../lib/asset-discovery";
 import { getServerSession } from "../../../../lib/auth-session";
 
 export const runtime = "nodejs";
@@ -26,19 +26,19 @@ export async function PATCH(request: NextRequest) {
   }
 
   try {
-    const profile = await getAccountProfile(session.user,{businessToolsFor:session});
-    if (profile.accountType !== "owner") {
+    const profile = await getAccountProfile(session.user);
+    if (profile.accountStatus !== "active" || !["owner", "dealer", "business"].includes(profile.accountType)) {
       return NextResponse.json(
         {
           ok: false,
-          error: "Only an owner can change Discovery participation.",
+          error: "An active owner or business account is required.",
         },
         { status: 403 },
       );
     }
 
-    const access = await setOwnerDiscoveryParticipation({
-      ownerUserId: session.user.id,
+    const access = await setDiscoveryParticipation({
+      userId: session.user.id,
       enabled: body.enabled,
     });
     return NextResponse.json({ ok: true, access });

@@ -802,6 +802,7 @@ export default function AccountClient({
   const isAssetRegisterAccount = isFreeBusiness || isOwnerAccount || (isDealerAccount && !isMiddlemanAccount);
   const isPartnerAccount = !sharedAccount && !isOwnerAccount && !isMiddlemanAccount;
   const showScanPinControls = !isLoading && isOwnerAccount;
+  const showDiscoverySettings = !isLoading && ["owner", "dealer", "business"].includes(normalizedAccountType);
   const showPartnerDirectory = !isLoading && (isPartnerAccount || sharedAccount);
   const directorySubtype = profile?.accountSubtype ?? "";
   const directoryCopy = partnerDirectoryCopy(accountAudience(normalizedAccountType, directorySubtype), directorySubtype);
@@ -929,12 +930,10 @@ export default function AccountClient({
           "Content-Type": "application/json",
         },
         body: JSON.stringify(sharedAccount ? {
-          ...nextDraft, website:nextDraft.websiteUrl, editProfile:true,
+          ...nextDraft, discoveryParticipationEnabled: undefined, website:nextDraft.websiteUrl, editProfile:true,
         } : {
           ...nextDraft,
-          discoveryParticipationEnabled: isOwnerAccount
-            ? nextDraft.discoveryParticipationEnabled
-            : undefined,
+          discoveryParticipationEnabled: undefined,
           extraPhotoUrls: [],
           syncPrimaryLogoToRegister: shouldSyncPrimaryLogo,
         }),
@@ -970,6 +969,30 @@ export default function AccountClient({
 
     if (didSave) {
       setActiveAccountModal(null);
+    }
+  }
+
+  async function handleDiscoverySubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSavingProfile) return;
+    const enabled = profileDraft.discoveryParticipationEnabled;
+    setIsSavingProfile(true);
+    setActionModalNotice(null);
+    try {
+      const response = await fetch("/api/asset-discovery/participation", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || "Failed to save Discovery settings.");
+      setProfile(current => current && { ...current, discoveryParticipationEnabled: enabled });
+      setNotice({ tone: "success", message: "Discovery settings saved." });
+      setActiveAccountModal(null);
+    } catch (error) {
+      setActionModalNotice({ tone: "error", message: error instanceof Error ? error.message : "Failed to save Discovery settings." });
+    } finally {
+      setIsSavingProfile(false);
     }
   }
 
@@ -1277,6 +1300,12 @@ export default function AccountClient({
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     openPartnerDirectory();
   }, [sharedAccount, directory.loading]);
+
+  useEffect(() => {
+    if (!showDiscoverySettings || window.location.hash !== "#discovery-settings") return;
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    openDiscoveryEditor();
+  }, [showDiscoverySettings]);
 
   function openPartnerDirectory() {
     openActionModal("partnerDirectory");
@@ -1801,7 +1830,7 @@ export default function AccountClient({
                       </button>
                     ) : null}
 
-                    {isOwnerAccount ? (
+                    {showDiscoverySettings ? (
                       <button
                         type="button"
                         className={styles.quickActionButton}
@@ -2622,9 +2651,9 @@ export default function AccountClient({
         </div>
       ) : null}
 
-      {activeAccountModal === "discovery" && isOwnerAccount ? (
+      {activeAccountModal === "discovery" && showDiscoverySettings ? (
         <div
-          className={styles.modalBackdrop} data-website-overlay
+          className={styles.modalBackdrop} data-website-overlay data-page-scroll-lock
           onClick={closeActionModal}
         >
           <section
@@ -2659,9 +2688,9 @@ export default function AccountClient({
               <form
                 className={`${styles.compactEditForm} ${notificationStyles.form}`}
                 aria-busy={isSavingProfile}
-                onSubmit={handleProfileSubmit}
+                onSubmit={handleDiscoverySubmit}
               >
-                <div className={notificationStyles.options}>
+                <div className={`${notificationStyles.options} ${styles.discoveryOptions}`}>
                   <ModalInlineNotice notice={actionModalNotice} />
                   <button
                     type="button"
@@ -2678,14 +2707,14 @@ export default function AccountClient({
                       }))
                     }
                   >
-                    <span className={notificationStyles.optionLabel}>
+                    <span className={`${notificationStyles.optionLabel} ${styles.discoveryOption}`}>
                       <span className={notificationStyles.notificationIcon}>
                         <SettingsDetailIcon name="discovery" />
                       </span>
                       <span>
-                        <span id="discovery-participation-label">Participate in Discovery</span>
+                        <strong id="discovery-participation-label">Show my assets in Discovery</strong>
                         <small id="discovery-participation-description">
-                          All your eligible assets participate. Your own assets stay hidden from you.
+                          {isOwnerAccount ? "Other users can find your eligible register assets." : "Only eligible assets in your business’s own register appear."}
                         </small>
                       </span>
                     </span>
@@ -2699,24 +2728,24 @@ export default function AccountClient({
 
                   <div className={notificationStyles.categories}>
                     <div className={`${notificationStyles.row} ${styles.discoveryInfoRow}`}>
-                      <span className={notificationStyles.optionLabel}>
+                      <span className={`${notificationStyles.optionLabel} ${styles.discoveryOption}`}>
                         <span className={notificationStyles.notificationIcon}>
                           <SettingsDetailIcon name="lock" />
                         </span>
                         <span>
-                          Private information stays locked
-                          <small>Photos and contact details are shared only after you approve an enquiry.</small>
+                          <strong>Enquiry approval</strong>
+                          <small>Approve an enquiry to share photos and contact details.</small>
                         </span>
                       </span>
                     </div>
                     <div className={`${notificationStyles.row} ${styles.discoveryInfoRow}`}>
-                      <span className={notificationStyles.optionLabel}>
+                      <span className={`${notificationStyles.optionLabel} ${styles.discoveryOption}`}>
                         <span className={notificationStyles.notificationIcon}>
                           <SettingsDetailIcon name="discovery" />
                         </span>
                         <span>
-                          When you turn it off
-                          <small>Once saved, your assets are removed and Discovery-only access is revoked.</small>
+                          <strong>Turning Discovery off</strong>
+                          <small>Your assets leave Discovery and approvals for those assets end.</small>
                         </span>
                       </span>
                     </div>

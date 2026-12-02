@@ -366,6 +366,16 @@ const PROVINCE_ABBREVIATION_SQL = `case lower(nullif(trim(owner.province), ''))
   when 'north west' then 'NW'
   else coalesce(owner.province, '')
 end`;
+// A business can host client registers under its own user ID. Only its primary register belongs to it.
+const DISCOVERY_REGISTER_SCOPE_SQL = `(
+  owner.account_type = 'owner'
+  or (owner.account_type in ('dealer', 'business') and exists (
+    select 1 from public.asset_registers own_register
+    where own_register.id = asset.register_id
+      and own_register.user_id = asset.user_id
+      and own_register.is_primary
+  ))
+)`;
 const DISCOVERY_ELIGIBLE_ASSET_SQL = `
   coalesce(to_jsonb(asset)->>'lifecycle_state', 'active') = 'active' and
   (
@@ -408,6 +418,9 @@ const DISCOVERY_ELIGIBLE_ASSET_SQL = `
 `;
 const PROPERTY_LIKE_ASSET_PATTERN =
   "(property|building|land|house|office|shed|storage|warehouse)";
+const DISCOVERY_ELIGIBILITY_SQL = `(${DISCOVERY_ELIGIBLE_ASSET_SQL})
+  and (${BASIC_ASSET_TYPE_SQL} is not null or ${RESOLVED_ASSET_TYPE_SQL} !~* '${PROPERTY_LIKE_ASSET_PATTERN}')
+  and (${BASIC_ASSET_TYPE_SQL} is not null or coalesce(asset.title, '') !~* '${PROPERTY_LIKE_ASSET_PATTERN}')`;
 const ASSET_DISCOVERY_DEFAULT_PAGE_SIZE = 10;
 const ASSET_DISCOVERY_PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
 const PUBLIC_DISCOVERY_SEARCH_MAX_LENGTH = 120;
@@ -1090,81 +1103,45 @@ export async function getAssetDiscoveryBrowseAccess(input: {
 }): Promise<AssetDiscoveryBrowseAccess> {
   await ensureAssetDiscoveryTables();
   const requestedType = asText(input.accountType).toLowerCase();
-  if (!["owner", "dealer"].includes(requestedType)) throw new Error("Discovery is available to owners, dealers and suppliers.");
-  const accountType = requestedType === "owner" ? "owner" : "dealer";
-  const db = getDb();
-
-  if (accountType === "dealer") {
-    const dealer = await db.query<{ allowed: boolean }>(
-      `
-        select (
-          (account_type = $2 OR ($2='dealer' AND account_type='business'))
-          and account_status = 'active'
-        ) as allowed
-        from public.account_profiles
-        where user_id = $1
-        limit 1
-      `,
-      [input.userId, accountType],
-    );
-
-    if (!dealer.rows[0]?.allowed) {
-      throw new Error("Asset Discovery is available to active owners, dealers and suppliers.");
-    }
-
-    return {
-      accountType,
-      canBrowse: true,
-      canContact: true,
-      participationEnabled: true,
-      eligibleAssetCount: 0,
-      reason: "allowed",
-    };
+  if (!["owner", "dealer", "business"].includes(requestedType)) {
+    throw new Error("Discovery requires an active owner or business account.");
   }
-
-  const result = await db.query<{
-    participation_enabled: boolean | null;
-    eligible_asset_count: number | string | null;
+  const accountType = requestedType === "owner" ? "owner" : "dealer";
+  const result = await getDb().query<{
+    participation_enabled: boolean;
+    eligible_asset_count: number;
   }>(
-    `
-      select
-        profile.discovery_participation_enabled as participation_enabled,
-        count(eligible_asset.id)::int as eligible_asset_count
-      from public.account_profiles profile
-      left join (
-        select asset.id, asset.user_id
-        from public.asset_register_items asset
-        left join public.equipment_families family
-          on family.id = asset.equipment_family_id
-        left join public.equipment_models model
-          on model.id = asset.equipment_model_id
-        left join public.brands brand
-          on brand.id = model.brand_id
-        where (${DISCOVERY_ELIGIBLE_ASSET_SQL})
-          and (${BASIC_ASSET_TYPE_SQL} is not null or ${RESOLVED_ASSET_TYPE_SQL} !~* '${PROPERTY_LIKE_ASSET_PATTERN}')
-          and (${BASIC_ASSET_TYPE_SQL} is not null or coalesce(asset.title, '') !~* '${PROPERTY_LIKE_ASSET_PATTERN}')
-      ) eligible_asset on eligible_asset.user_id = profile.user_id
-      where profile.user_id = $1
-        and profile.account_type = 'owner'
-        and profile.account_status = 'active'
-      group by profile.discovery_participation_enabled
-      limit 1
-    `,
-    [input.userId],
+    `select owner.discovery_participation_enabled as participation_enabled,
+            count(eligible_asset.id)::int as eligible_asset_count
+     from public.account_profiles owner
+     left join lateral (
+       select asset.id
+       from public.asset_register_items asset
+       left join public.equipment_families family on family.id = asset.equipment_family_id
+       left join public.equipment_models model on model.id = asset.equipment_model_id
+       left join public.brands brand on brand.id = model.brand_id
+       where asset.user_id = owner.user_id and ${DISCOVERY_REGISTER_SCOPE_SQL}
+         and ${DISCOVERY_ELIGIBILITY_SQL}
+     ) eligible_asset on true
+     where owner.user_id = $1 and owner.account_status = 'active'
+       and (owner.account_type = $2 or ($2 = 'dealer' and owner.account_type = 'business'))
+     group by owner.discovery_participation_enabled`,
+    [input.userId, accountType],
   );
   const row = result.rows[0];
 
   if (!row) {
-    throw new Error("Asset Discovery is available to active owners, dealers and suppliers.");
+    throw new Error("Discovery requires an active owner or business account.");
   }
 
   const participationEnabled = Boolean(row.participation_enabled);
   const eligibleAssetCount = Math.max(0, asInt(row.eligible_asset_count));
-  const reason = !participationEnabled
-    ? "participation_disabled"
-    : eligibleAssetCount < 1
-      ? "no_eligible_assets"
-      : "allowed";
+  // Business browsing is independent of publishing its own assets.
+  let reason: AssetDiscoveryBrowseAccess["reason"] = "allowed";
+  if (accountType === "owner") {
+    if (!participationEnabled) reason = "participation_disabled";
+    else if (eligibleAssetCount < 1) reason = "no_eligible_assets";
+  }
 
   return {
     accountType,
@@ -1187,45 +1164,33 @@ export function getPublicAssetDiscoveryBrowseAccess(): AssetDiscoveryBrowseAcces
   };
 }
 
-export async function setOwnerDiscoveryParticipation(input: {
-  ownerUserId: string;
+export async function setDiscoveryParticipation(input: {
+  userId: string;
   enabled: boolean;
 }): Promise<AssetDiscoveryBrowseAccess> {
   await ensureAssetDiscoveryTables();
-  const db = getDb();
-  const updated = await db.query<{ user_id: string }>(
-    `
-      update public.account_profiles
-      set discovery_participation_enabled = $2,
-          updated_at = now()
-      where user_id = $1
-        and account_type = 'owner'
-      returning user_id
-    `,
-    [input.ownerUserId, input.enabled],
+  const result = await getDb().query<{ account_type: string }>(
+    `with updated as (
+       update public.account_profiles
+       set discovery_participation_enabled = $2, updated_at = now()
+       where user_id = $1 and account_status = 'active'
+         and account_type in ('owner', 'dealer', 'business')
+       returning account_type
+     ), revoked as (
+       update public.asset_discovery_enquiries
+       set status = 'revoked', approved_at = null, updated_at = now()
+       from updated
+       where not $2 and status in ('pending', 'approved')
+         and (owner_user_id = $1 or (requester_user_id = $1 and updated.account_type = 'owner'))
+     )
+     select account_type from updated`,
+    [input.userId, input.enabled],
   );
-
-  if (!updated.rows[0]) {
-    throw new Error("Only an owner can change Discovery participation.");
-  }
-
-  if (!input.enabled) {
-    await db.query(
-      `
-        update public.asset_discovery_enquiries
-        set status = 'revoked',
-            approved_at = null,
-            updated_at = now()
-        where (owner_user_id = $1 or requester_user_id = $1)
-          and status in ('pending', 'approved')
-      `,
-      [input.ownerUserId],
-    );
-  }
-
+  const profile = result.rows[0];
+  if (!profile) throw new Error("Discovery participation requires an active owner or business account.");
   return getAssetDiscoveryBrowseAccess({
-    userId: input.ownerUserId,
-    accountType: "owner",
+    userId: input.userId,
+    accountType: profile.account_type === "owner" ? "owner" : "dealer",
   });
 }
 
@@ -1256,14 +1221,12 @@ function baseAssetWhere(input: {
 
   const params: unknown[] = [input.viewerUserId];
   const where = [
-    "owner.account_type = 'owner'",
+    DISCOVERY_REGISTER_SCOPE_SQL,
     "owner.account_status = 'active'",
     "owner.discovery_participation_enabled = true",
     "coalesce(to_jsonb(asset)->>'lifecycle_state', 'active') = 'active'",
     "asset.user_id <> $1",
-    `(${DISCOVERY_ELIGIBLE_ASSET_SQL})`,
-    `(${BASIC_ASSET_TYPE_SQL} is not null or ${RESOLVED_ASSET_TYPE_SQL} !~* '${PROPERTY_LIKE_ASSET_PATTERN}')`,
-    `(${BASIC_ASSET_TYPE_SQL} is not null or coalesce(asset.title, '') !~* '${PROPERTY_LIKE_ASSET_PATTERN}')`,
+    DISCOVERY_ELIGIBILITY_SQL,
   ];
   {
     where.push(`(
@@ -1330,10 +1293,11 @@ function basePublicAssetWhere(input: {
 }) {
   const params: unknown[] = [];
   const where = [
-    "owner.account_type = 'owner'",
+    DISCOVERY_REGISTER_SCOPE_SQL,
     "owner.account_status = 'active'",
     "owner.discovery_participation_enabled = true",
     "coalesce(to_jsonb(asset)->>'lifecycle_state', 'active') = 'active'",
+    `(owner.account_type = 'owner' or (${DISCOVERY_ELIGIBILITY_SQL}))`,
     `(family.id is not null or ${BASIC_ASSET_TYPE_SQL} is not null)`,
     "lower(coalesce(asset.selected_method, '')) <> 'manual'",
     `(${BASIC_ASSET_TYPE_SQL} is not null or ${PUBLIC_ASSET_TYPE_SQL} !~* '${PROPERTY_LIKE_ASSET_PATTERN}')`,
@@ -1520,7 +1484,7 @@ export async function listAssetDiscoveryAssets(input: {
           else true
         end as is_active
       from public.asset_discovery_enquiries e
-      where e.asset_register_item_id = asset.id
+      where e.asset_register_item_id = asset.id and e.owner_user_id = asset.user_id
         and e.requester_user_id = $1
         and e.status in ('pending', 'approved', 'temporarily_denied')
       order by e.created_at desc
@@ -1765,13 +1729,11 @@ async function findSafeAssetForEnquiry(
       left join public.brands brand on brand.id = model.brand_id
       where asset.id = $1::uuid
         and asset.user_id <> $2
-        and owner.account_type = 'owner'
+        and ${DISCOVERY_REGISTER_SCOPE_SQL}
         and owner.account_status = 'active'
         and owner.discovery_participation_enabled = true
-        and (${DISCOVERY_ELIGIBLE_ASSET_SQL})
         and $3 in ('owner', 'dealer')
-        and (${BASIC_ASSET_TYPE_SQL} is not null or ${RESOLVED_ASSET_TYPE_SQL} !~* '${PROPERTY_LIKE_ASSET_PATTERN}')
-        and (${BASIC_ASSET_TYPE_SQL} is not null or coalesce(asset.title, '') !~* '${PROPERTY_LIKE_ASSET_PATTERN}')
+        and ${DISCOVERY_ELIGIBILITY_SQL}
         and (not exists (
           select 1
           from public.asset_discovery_enquiries blocked_enquiry
@@ -1980,11 +1942,9 @@ async function loadDiscoveryDetailRow(
       left join public.equipment_models model on model.id = asset.equipment_model_id
       left join public.brands brand on brand.id = model.brand_id
       where asset.id = $1::uuid
-        and owner.account_type = 'owner'
+        and ${DISCOVERY_REGISTER_SCOPE_SQL}
         and owner.account_status = 'active'
-        and (${DISCOVERY_ELIGIBLE_ASSET_SQL})
-        and (${BASIC_ASSET_TYPE_SQL} is not null or ${RESOLVED_ASSET_TYPE_SQL} !~* '${PROPERTY_LIKE_ASSET_PATTERN}')
-        and (${BASIC_ASSET_TYPE_SQL} is not null or coalesce(asset.title, '') !~* '${PROPERTY_LIKE_ASSET_PATTERN}')
+        and ${DISCOVERY_ELIGIBILITY_SQL}
       limit 1
     `,
     [assetId],
@@ -2016,7 +1976,7 @@ async function resolveDiscoveryAssetAccess(input: {
       select discovery_participation_enabled
       from public.account_profiles
       where user_id = $1
-        and account_type = 'owner'
+        and account_type in ('owner', 'dealer', 'business')
         and account_status = 'active'
       limit 1
     `,
@@ -2047,10 +2007,11 @@ async function resolveDiscoveryAssetAccess(input: {
       from public.asset_discovery_enquiries
       where asset_register_item_id = $1::uuid
         and requester_user_id = $2
+        and owner_user_id = $3
       order by created_at desc
       limit 1
     `,
-    [input.asset.id, input.viewerUserId],
+    [input.asset.id, input.viewerUserId, input.asset.owner_user_id],
   );
   const enquiryRow = enquiry.rows[0];
   const enquiryStatus = enquiryRow?.status
@@ -2358,6 +2319,8 @@ function enquirySelectSql(whereClause: string): string {
     left join public.equipment_models model on model.id = asset.equipment_model_id
     left join public.brands brand on brand.id = model.brand_id
     join public.account_profiles owner on owner.user_id = enquiry.owner_user_id
+      and owner.user_id = asset.user_id and ${DISCOVERY_REGISTER_SCOPE_SQL}
+      and (owner.account_type = 'owner' or (${DISCOVERY_ELIGIBILITY_SQL}))
     join public.account_profiles requester on requester.user_id = enquiry.requester_user_id
     left join public."user" ownerUser on ownerUser.id = enquiry.owner_user_id
     left join public."user" requesterUser on requesterUser.id = enquiry.requester_user_id
@@ -2488,8 +2451,9 @@ export async function updateAssetDiscoveryOwnerDecision(input: {
             and exists (
               select 1
               from public.account_profiles owner
-              where owner.user_id = $2
-                and owner.account_type = 'owner'
+              join public.asset_register_items asset on asset.user_id = owner.user_id
+              where owner.user_id = $2 and asset.id = candidate.asset_register_item_id
+                and ${DISCOVERY_REGISTER_SCOPE_SQL}
                 and owner.account_status = 'active'
                 and owner.discovery_participation_enabled = true
             )
@@ -2541,8 +2505,9 @@ export async function updateAssetDiscoveryOwnerDecision(input: {
           and exists (
             select 1
             from public.account_profiles owner
-            where owner.user_id = $2
-              and owner.account_type = 'owner'
+            join public.asset_register_items asset on asset.user_id = owner.user_id
+            where owner.user_id = $2 and asset.id = candidate.asset_register_item_id
+              and ${DISCOVERY_REGISTER_SCOPE_SQL}
               and owner.account_status = 'active'
               and owner.discovery_participation_enabled = true
           )

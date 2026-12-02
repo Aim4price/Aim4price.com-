@@ -76,7 +76,10 @@ export async function POST(request: Request) {
         previousType = profile.account_type;
         await db.query(`UPDATE account_profiles SET account_type=$2,account_subtype=$3,
           partner_directory_enabled=CASE WHEN $2='owner' OR $3='equipment-middleman' THEN false ELSE partner_directory_enabled END,
-          discovery_participation_enabled=CASE WHEN $2='owner' THEN discovery_participation_enabled ELSE false END,
+          discovery_participation_enabled=CASE
+            WHEN account_type='owner' AND $2='owner' THEN discovery_participation_enabled
+            WHEN account_type IN ('dealer','business') AND $2 IN ('dealer','business') THEN discovery_participation_enabled
+            ELSE false END,
           updated_at=now() WHERE user_id=$1`,[userId,storedType,input.subtype]);
       }
       if (type === "business" || previousType === "business") {

@@ -4,7 +4,7 @@ import {
   upsertAccountProfile,
   type UpsertAccountProfileInput,
 } from "../../../lib/account-profile";
-import { setOwnerDiscoveryParticipation } from "../../../lib/asset-discovery";
+import { setDiscoveryParticipation } from "../../../lib/asset-discovery";
 import {
   getServerSession,
   isDealerAppSession,
@@ -90,11 +90,11 @@ export async function PUT(request: NextRequest) {
     const participationWasProvided =
       typeof body.discoveryParticipationEnabled === "boolean";
 
-    if (participationWasProvided && current.accountType !== "owner") {
+    if (participationWasProvided && !["owner", "dealer", "business"].includes(current.accountType)) {
       return NextResponse.json(
         {
           ok: false,
-          error: "Only an owner can change Discovery participation.",
+          error: "An owner or business account is required to change Discovery participation.",
         },
         { status: 403 },
       );
@@ -114,8 +114,8 @@ export async function PUT(request: NextRequest) {
     );
 
     if (participationWasProvided) {
-      await setOwnerDiscoveryParticipation({
-        ownerUserId: session.user.id,
+      await setDiscoveryParticipation({
+        userId: session.user.id,
         enabled: discoveryParticipationEnabled === true,
       });
     }

@@ -189,9 +189,12 @@ test("profile progress opens the first incomplete editable section", async () =>
   [{displayName:'Name',businessName:'Business',phone:'123',marketplaceEmail:'mail@test.com',province:'',townCity:'George',addressLine1:''},2],
   [{displayName:'Name',businessName:'Business',phone:'123',marketplaceEmail:'mail@test.com',province:'Western Cape',townCity:'George',addressLine1:'Street'},1],
  ]) {
-  let modal,step;
-  const open=new Function('sharedAccount','profile','profileDraft','buildProfileDraft','openActionModal','setBusinessDetailsStep',code+';return openOverviewDetails;')(false,saved,saved,v=>v,v=>modal=v,v=>step=v);
-  open(true);assert.equal(modal,'business');assert.equal(step,expected);
+  let modal, step, reviewed;
+  const openActionModal = value => { modal = value; step = 1; reviewed = 0; };
+  const open = new Function('sharedAccount','profile','profileDraft','buildProfileDraft','openActionModal','setBusinessDetailsStep','setReviewedAccountSteps',code+';return openOverviewDetails;')(
+    false,saved,saved,v=>v,openActionModal,v=>step=v,v=>reviewed=v);
+
+  open(true);assert.equal(modal,'business');assert.equal(step,expected);assert.equal(reviewed,expected-1);
  }
  assert.match(source,/business: "Business"/);
  // Account type is displayed read-only; profile completion must not expose a type editor.

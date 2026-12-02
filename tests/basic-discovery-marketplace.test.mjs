@@ -53,19 +53,31 @@ test('every reviewed Basic family resolves consistently in JavaScript and Postgr
   } finally { await db.close(); }
 });
 
-test('public Discovery lists Basic assets across sectors, filters by family, and preserves privacy and lifecycle rules', async () => {
-  const db = new PGlite();
-  try {
-    await db.exec(`
-      create table account_profiles (user_id text, account_type text, account_status text, discovery_participation_enabled boolean, province text);
-      create table asset_register_items (id uuid, user_id text, specs_json jsonb, equipment_family_id int, equipment_model_id int, brand_id int,
-        selected_method text, kind text, lifecycle_state text, title text, year_model int, hours numeric, life_worked_percent numeric, condition text, updated_at timestamp, created_at timestamp);
+async function setupDiscovery(db) {
+  await db.exec(`
+      create table "user" (id text, email text);
+      create table account_profiles (user_id text, account_type text, account_status text, discovery_participation_enabled boolean default false, province text,
+        business_name text, display_name text, phone text, marketplace_email text, town_city text, updated_at timestamp);
+      create table asset_registers (id int primary key, user_id text, is_primary boolean);
+      create table asset_register_items (id uuid primary key, register_id int, user_id text, specs_json jsonb, equipment_family_id int, equipment_model_id int, brand_id int,
+        selected_method text, kind text, lifecycle_state text, title text, year_model int, hours numeric, life_worked_percent numeric, condition text, updated_at timestamp, created_at timestamp,
+        valuation_run_id uuid, brand_name text, model_name text, typed_model_name text, depreciation_method_used text);
       create table equipment_families (id int, family_label text, usage_metric_type text);
       create table equipment_models (id int, brand_id int, model_name text, display_name text);
       create table brands (id int, name text);
-      create table asset_discovery_enquiries (asset_register_item_id uuid, status text, request_again_at timestamp);
+      create table asset_discovery_enquiries (id uuid primary key default gen_random_uuid(), asset_register_item_id uuid, status text,
+        requester_user_id text, requester_account_type text, owner_user_id text, requester_message text, approved_at timestamp,
+        updated_at timestamp, denied_at timestamp, request_again_at timestamp, created_at timestamp);
+      create table asset_leads (asset_register_item_id uuid, owner_user_id text, partner_user_id text, included_sections_json jsonb, status text);
+      create table dealer_maintenance_access (asset_register_item_id uuid, owner_user_id text, dealer_user_id text, is_active boolean);
       insert into account_profiles values ('owner', 'owner', 'active', true, 'Western Cape');
     `);
+}
+
+test('public Discovery lists Basic assets across sectors, filters by family, and preserves privacy and lifecycle rules', async () => {
+  const db = new PGlite();
+  try {
+    await setupDiscovery(db);
     const families = load('basic-usage-profiles', db).BASIC_USAGE_FAMILIES;
     const samples = ['agricultural', 'construction', 'industrial', 'motor'].map(sector => families.find(row => row[0] === sector));
     for (const [index, [sector, key]] of samples.entries()) {
@@ -74,8 +86,6 @@ test('public Discovery lists Basic assets across sectors, filters by family, and
         values ($1,'owner',$2,'aim4price','equipment','active','PRIVATE OWNER TITLE',2020,1200,25,'good')`,
         [`00000000-0000-0000-0000-00000000000${index + 1}`, JSON.stringify(specs)]);
     }
-    await db.exec(`alter table asset_register_items add column valuation_run_id uuid, add column brand_name text, add column model_name text, add column typed_model_name text;
-      alter table asset_discovery_enquiries add column requester_user_id text;`);
     const discovery = load('asset-discovery', db, '\nexports.baseAssetWhere = baseAssetWhere;');
     const signedInWhere = discovery.baseAssetWhere({ viewerUserId: 'viewer', viewerAccountType: 'dealer' });
     const signedIn = await db.query(`select asset.id from asset_register_items asset
@@ -98,6 +108,64 @@ test('public Discovery lists Basic assets across sectors, filters by family, and
     assert.equal((await discovery.listPublicAssetDiscoveryAssets({})).assets.length, 3);
     await db.exec('update account_profiles set discovery_participation_enabled = false');
     assert.equal((await discovery.listPublicAssetDiscoveryAssets({})).assets.length, 0);
+  } finally { await db.close(); }
+});
+
+test('business Discovery publishes only eligible assets in its own register and revokes listing approvals on opt-out', async () => {
+  const db = new PGlite();
+  try {
+    await setupDiscovery(db);
+    const discovery = load('asset-discovery', db, '\nassetDiscoveryTablesPromise = Promise.resolve(); exports.findSafeAssetForEnquiry = findSafeAssetForEnquiry;');
+    await db.exec(`
+      insert into account_profiles (user_id, account_type, account_status, phone) values
+        ('publisher','business','active','0123456789'), ('viewer','dealer','active','0111111111');
+      insert into asset_registers values (1,'publisher',true), (2,'publisher',false), (3,'viewer',true);
+      insert into equipment_families values (1,'Tractor','hours');
+    `);
+    const assets = [];
+    for (const [register, method] of [[1,'aim4price'], [2,'aim4price'], [3,'aim4price'], [null,'aim4price'], [1,'manual']]) {
+      const { rows } = await db.query(`insert into asset_register_items (id,register_id,user_id,equipment_family_id,selected_method,kind)
+        values (gen_random_uuid(),$1,'publisher',1,$2,'equipment') returning id`, [register, method]);
+      assets.push(rows[0].id);
+    }
+    const [own, hosted] = assets;
+    const publicIds = async () => (await discovery.listPublicAssetDiscoveryAssets({})).assets.map(asset => asset.id);
+    const toggle = enabled => discovery.setDiscoveryParticipation({userId:'publisher',enabled});
+    const details = assetId => discovery.getAssetDiscoveryAssetDetails({assetId,viewerUserId:'viewer',viewerAccountType:'dealer'});
+    assert.deepEqual(await publicIds(), []);
+    const enabled = await toggle(true);
+    assert.equal(enabled.eligibleAssetCount, 1);
+    assert.deepEqual(await publicIds(), [own]);
+    for (const id of assets.slice(1)) {
+      assert.equal(await discovery.findSafeAssetForEnquiry(id, 'viewer', 'dealer'), null);
+      await assert.rejects(details(id), /not found/);
+    }
+    assert.equal(await discovery.findSafeAssetForEnquiry(own, 'publisher', 'dealer'), null);
+    assert.equal((await details(own)).ownerContact, null);
+    const enquiry = await db.query(`insert into asset_discovery_enquiries
+      (asset_register_item_id,owner_user_id,requester_user_id,requester_account_type,status,created_at)
+      values ($1,'publisher','viewer','dealer','pending',now()) returning id`, [own]);
+    const enquiryId = enquiry.rows[0].id;
+    assert.equal((await discovery.listPendingAssetDiscoveryEnquiriesForOwner('publisher'))[0].id, enquiryId);
+    await discovery.updateAssetDiscoveryOwnerDecision({enquiryId, ownerUserId:'publisher', decision:'yes'});
+    assert.equal((await details(own)).ownerContact.phone, '0123456789');
+    await db.query('update asset_register_items set register_id=2 where id=$1',[own]);
+    assert.deepEqual(await publicIds(), []);
+    await assert.rejects(details(own), /not found/);
+    await assert.rejects(discovery.getAssetDiscoveryEnquiryForUser({enquiryId, userId:'viewer', accountType:'dealer'}), /not found/);
+    await db.query('update asset_register_items set register_id=1 where id=$1',[own]);
+    await db.query(`insert into asset_discovery_enquiries (asset_register_item_id,owner_user_id,requester_user_id,status)
+      values ($1,'viewer','publisher','pending')`, [hosted]);
+    const disabled = await toggle(false);
+    assert.equal(disabled.canBrowse, true);
+    assert.equal(disabled.participationEnabled, false);
+    assert.deepEqual(await publicIds(), []);
+    const statuses = (await db.query('select owner_user_id, status from asset_discovery_enquiries')).rows;
+    assert.deepEqual(Object.fromEntries(statuses.map(row => [row.owner_user_id, row.status])), {publisher:'revoked',viewer:'pending'});
+    await toggle(true);
+    assert.equal((await details(own)).ownerContact, null);
+    await db.exec("update account_profiles set account_type='dealer' where user_id='publisher'");
+    assert.deepEqual(await publicIds(), [own]);
   } finally { await db.close(); }
 });
 
