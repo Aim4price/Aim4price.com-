@@ -308,23 +308,6 @@ function ChevronLeftIcon({ className }: IconProps) {
   );
 }
 
-function ChevronRightIcon({ className }: IconProps) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.25"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m9 18 6-6-6-6" />
-    </svg>
-  );
-}
-
 function cleanText(value: string | null | undefined): string {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -1281,90 +1264,41 @@ export default function AssetDiscoveryClient({
           </div>
         ) : null}
 
-        <section className={styles.discoveryAccessPanel}>
-          <div className={styles.discoveryAccessIcon} aria-hidden="true">
-            <DiscoveryParticipationIcon
-              className={styles.discoveryAccessIconGraphic}
-            />
-          </div>
-          <div className={styles.discoveryAccessIntro}>
-            <h2>
-              {participationDisabled
-                ? "Participate to browse Discovery"
-                : "Add an eligible asset first"}
-            </h2>
-            <p>
-              {participationDisabled
-                ? "Join the owner-to-owner Discovery exchange. Your eligible machinery becomes discoverable while you browse assets shared by other participating owners."
-                : "Participation is enabled, but Discovery needs at least one eligible Aim4price asset in your Asset Register before you can browse."}
+        {participationDisabled ? (
+          <section className={styles.optInCard} aria-labelledby="discovery-opt-in-title">
+            <h2 id="discovery-opt-in-title">Discover other owners’ assets</h2>
+            <p className={styles.optInDescription}>
+              Browse other owners’ equipment.
+              <strong>Your eligible assets will also be shared with other owners in Discovery.</strong>
             </p>
-          </div>
-
-          {participationDisabled ? (
-            <div className={styles.discoveryAccessPrivacy}>
-              <strong>Your details stay private.</strong>
-              <span>
-                No contact details are shared immediately. Every interested
-                user must send a request, and you decide whether to approve it.
-              </span>
+            <p className={styles.optInPrivacy}>
+              <SettingsDetailIcon name="lock" />
+              <span>Photos and contact details stay private until you approve an enquiry.</span>
+            </p>
+            <div className={styles.optInActions}>
+              <button
+                type="button"
+                className={styles.optInButton}
+                onClick={() => void enableDiscoveryParticipation()}
+                disabled={isUpdatingParticipation}
+              >
+                {isUpdatingParticipation ? "Turning on…" : "Turn on Discovery"}
+              </button>
+              <button
+                type="button"
+                className={styles.exclusionsToggle}
+                onClick={() => setShowParticipationExclusions(current => !current)}
+                aria-expanded={showParticipationExclusions}
+                aria-controls="discovery-participation-exclusions"
+              >
+                {showParticipationExclusions ? "Hide exclusions" : "View exclusions"}
+                <ChevronDownIcon className={styles.buttonIcon} />
+              </button>
             </div>
-          ) : null}
-
-          <div className={styles.discoveryAccessActions}>
-            {participationDisabled ? (
-              <>
-                <button
-                  type="button"
-                  className={`${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${styles.discoveryParticipationButton}`}
-                  onClick={() => void enableDiscoveryParticipation()}
-                  disabled={isUpdatingParticipation}
-                >
-                  {isUpdatingParticipation
-                    ? "Enabling…"
-                    : "Enable Discovery participation"}
-                  <ChevronRightIcon
-                    className={styles.discoveryParticipationButtonIcon}
-                  />
-                </button>
-                <button
-                  type="button"
-                  className={`${workspaceStyles.actionButton} ${workspaceStyles.actionNeutral} ${styles.discoveryExclusionsButton}`}
-                  onClick={() =>
-                    setShowParticipationExclusions((current) => !current)
-                  }
-                  aria-expanded={showParticipationExclusions}
-                  aria-controls="discovery-participation-exclusions"
-                >
-                  {showParticipationExclusions
-                    ? "Hide exclusions"
-                    : "View exclusions"}
-                  <ChevronDownIcon
-                    className={`${styles.buttonIcon} ${showParticipationExclusions ? styles.discoveryExclusionsChevronOpen : ""}`}
-                  />
-                </button>
-              </>
-            ) : (
-              <>
-                <a
-                  href={ownerAppMode ? "/owner-app/assets" : "/asset-register"}
-                  className={`${workspaceStyles.actionButton} ${workspaceStyles.actionGreen}`}
-                >
-                  Open Asset Register
-                </a>
-                <a
-                  href={ownerAppMode ? "/owner-app/valuation" : "/valuation"}
-                  className={`${workspaceStyles.actionButton} ${workspaceStyles.actionNeutral}`}
-                >
-                  Value My Asset
-                </a>
-              </>
-            )}
-          </div>
-
-          {participationDisabled && showParticipationExclusions ? (
             <div
               id="discovery-participation-exclusions"
               className={styles.discoveryExclusions}
+              hidden={!showParticipationExclusions}
             >
               <strong>Assets not included in Discovery</strong>
               <ul>
@@ -1374,14 +1308,37 @@ export default function AssetDiscoveryClient({
                 <li>Tools and small loose equipment</li>
               </ul>
             </div>
-          ) : null}
-
-          <small>
-            Discovery includes eligible machinery and equipment only. Recently
-            advertised Marketplace equipment is available through the separate
-            view above; maintenance sharing remains separate.
-          </small>
-        </section>
+          </section>
+        ) : (
+          <section className={styles.discoveryAccessPanel}>
+            <div className={styles.discoveryAccessIcon} aria-hidden="true">
+              <DiscoveryParticipationIcon className={styles.discoveryAccessIconGraphic} />
+            </div>
+            <div className={styles.discoveryAccessIntro}>
+              <h2>Add an eligible asset first</h2>
+              <p>Participation is enabled, but Discovery needs at least one eligible Aim4price asset in your Asset Register before you can browse.</p>
+            </div>
+            <div className={styles.discoveryAccessActions}>
+              <a
+                href={ownerAppMode ? "/owner-app/assets" : "/asset-register"}
+                className={`${workspaceStyles.actionButton} ${workspaceStyles.actionGreen}`}
+              >
+                Open Asset Register
+              </a>
+              <a
+                href={ownerAppMode ? "/owner-app/valuation" : "/valuation"}
+                className={`${workspaceStyles.actionButton} ${workspaceStyles.actionNeutral}`}
+              >
+                Value My Asset
+              </a>
+            </div>
+            <small>
+              Discovery includes eligible machinery and equipment only. Recently
+              advertised Marketplace equipment is available through the separate
+              view above; maintenance sharing remains separate.
+            </small>
+          </section>
+        )}
       </section>
     );
   }

@@ -258,7 +258,8 @@ test("desktop Settings is available to owners and business accounts", () => {
 });
 
 test("participation explains request-based contact privacy and exclusions", () => {
-  assert.match(client, /No contact details are shared immediately/);
+  assert.match(client, /Your eligible assets will also be shared with other owners in Discovery/);
+  assert.match(client, /Photos and contact details stay private until you approve an enquiry/);
   assert.match(client, /Property, land and buildings/);
   assert.match(client, /Manual or unclassified entries/);
   assert.match(client, /Tools and small loose equipment/);
