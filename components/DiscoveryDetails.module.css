@@ -97,3 +97,65 @@
   .panel .scroll.scroll { scrollbar-width: thin !important; }
   .panel .scroll.scroll::-webkit-scrollbar { width: 8px !important; }
 }
+
+/* Keep the asset facts together above the gallery and owner information. */
+.scroll:has(.assetBody) { container-type: inline-size; scrollbar-gutter: auto; }
+.panel:has(.assetBody) > header { --account-dialog-padding: 1.4rem; }
+.panel:has(.assetBody) > .scroll { --account-dialog-padding: 1.4rem; }
+.assetBody { display: grid; gap: 1.1rem; min-width: 0; }
+.assetBody .columns { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 1.1rem; }
+.assetBody .single { gap: .85rem; }
+.assetBody .facts {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 0;
+  padding: .85rem 0;
+  border: 1px solid var(--app-line, #d7e4dd);
+  border-radius: 1rem;
+  background: var(--app-surface-soft, #f2f7f4);
+}
+.assetBody .facts > div {
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.assetBody .facts > div + div { border-inline-start: 1px solid var(--app-line, #d7e4dd); }
+.assetBody .facts dt { padding: 0; gap: .45rem; background: transparent; color: var(--app-text, #29483b); }
+.assetBody .facts dt svg { width: 1rem; height: 1rem; flex-basis: 1rem; padding: 0; background: transparent; color: var(--app-accent, #17654d); }
+.assetBody .facts dd { margin-top: .25rem; padding: 0; font-size: 1.12rem; line-height: 1.25; }
+.ownerCard {
+  display: grid;
+  align-content: start;
+  gap: .9rem;
+  min-width: 0;
+  padding: 1.15rem;
+  border: 1px solid var(--app-line, #d3e1da);
+  border-radius: 1rem;
+  background: var(--app-surface, #fff);
+}
+.ownerCard :is(h3, p) { margin: 0; overflow-wrap: anywhere; }
+.ownerIdentity { display: grid; grid-template-columns: 2.65rem minmax(0, 1fr); gap: .75rem; align-items: start; }
+.ownerIcon { display: grid; place-items: center; height: 2.65rem; border-radius: .8rem; background: var(--app-surface-soft, #e8f3ed); }
+.ownerIcon svg { width: 1.45rem; height: 1.45rem; color: var(--app-accent, #186149); }
+.ownerLabel, .ownerIdentity p, .accessUntil { font-size: .9rem; line-height: 1.4; font-weight: 650; color: var(--app-muted, #425e51); }
+.ownerIdentity h3 { margin: .15rem 0; font-size: 1.25rem; line-height: 1.22; letter-spacing: -.025em; }
+.contactLinks { display: grid; border-block: 1px solid var(--app-line, #d7e4dd); }
+.contactLinks a { display: flex; align-items: center; gap: .7rem; min-width: 0; min-height: 2.75rem; padding: .25rem; font-weight: 700; color: var(--app-accent, #195d46); text-decoration: underline; text-underline-offset: .18em; text-decoration-color: var(--app-line, #acc5b9); }
+.contactLinks a + a { border-top: 1px solid var(--app-line, #d7e4dd); }
+.contactLinks a:hover { text-decoration-color: currentColor; }
+.contactLinks span { overflow-wrap: anywhere; }
+.contactLinks svg { color: inherit; }
+.whatsapp { width: 100%; }
+.whatsapp svg { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+.ownerCard a:focus-visible { outline: 3px solid var(--app-accent, #237a55); outline-offset: 2px; }
+.ownerCard .actions:empty { display: none; }
+@container (max-width: 38rem) {
+  .assetBody .columns { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 25rem) {
+  .assetBody .facts { grid-template-columns: minmax(0, 1fr); padding: .15rem .85rem; }
+  .assetBody .facts > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: .8rem; padding: .5rem 0; }
+  .assetBody .facts > div + div { border-inline-start: 0; border-top: 1px solid var(--app-line, #d7e4dd); }
+  .assetBody .facts dd { margin: 0; text-align: end; font-size: 1rem; }
+  .ownerCard { padding: .85rem; }
+}

@@ -54,7 +54,7 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
  const browser=await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH||await chromium.executablePath(),args:chromium.args,headless:true,pipe:true});
  try{
   const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  let approved=false,fail=false,requested=false,denied=false;
+  let approved=false,fail=false,requested=false,denied=false,failedPhoto=false;
   const state = () => approved ? 'approved' : denied ? 'temporarily_denied' : requested ? 'pending' : null;
   await page.setRequestInterception(true);
   page.on('request',request=>{
@@ -66,8 +66,8 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    if(url.includes('/enquiries/') && request.method()==='DELETE'){
     requested=false;return respond({ok:true});
    }
-   if(url.includes('/api/asset-discovery')&&!url.includes('/assets/'))return respond({ok:true,access:{accountType:'dealer',canBrowse:true,canContact:true,participationEnabled:true},assets:[{...asset,enquiryId:state()?'enquiry-1':null,enquiryStatus:state(),requestAgainAtIso:denied?'2099-01-01T12:00:00Z':null}],pagination:{page:1,pageSize:10,totalItems:1,totalPages:1,rangeStart:1,rangeEnd:1},summary:{totalAssets:1,typeCount:1,provinceCount:1}});
-   if(url.includes('/assets/'))return fail?request.respond({status:500,contentType:'application/json',body:'{"ok":false,"error":"Fixture details unavailable"}'}):respond({ok:true,details:{asset,enquiryStatus:state(),enquiryId:state()?'enquiry-1':null,photosUnlocked:approved,contactUnlocked:approved,photoUrls:approved?['data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="green"/></svg>']:[],ownerContact:approved?{businessName:'Test equipment owner',phone:'0123456789',email:'owner@example.test',location:'George, Western Cape'}:null,accessSource:approved?'approved_enquiry':null}});
+   if(url.includes('/api/asset-discovery')&&!url.includes('/assets/'))return respond({ok:true,access:{accountType:'dealer',canBrowse:true,canContact:true,participationEnabled:true},assets:[{...asset,approvedAtIso:approved?'2026-12-01T12:00:00Z':null,enquiryId:state()?'enquiry-1':null,enquiryStatus:state(),requestAgainAtIso:denied?'2099-01-01T12:00:00Z':null}],pagination:{page:1,pageSize:10,totalItems:1,totalPages:1,rangeStart:1,rangeEnd:1},summary:{totalAssets:1,typeCount:1,provinceCount:1}});
+   if(url.includes('/assets/'))return fail?request.respond({status:500,contentType:'application/json',body:'{"ok":false,"error":"Fixture details unavailable"}'}):respond({ok:true,details:{asset,enquiryStatus:state(),enquiryId:state()?'enquiry-1':null,photosUnlocked:approved,contactUnlocked:approved,photoUrls:approved?[...(failedPhoto?['https://discovery.test/unavailable.jpg']:[]),'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="green"/></svg>']:[],ownerContact:approved?{businessName:'Test equipment owner',phone:'0123456789',email:'owner@example.test',location:'George, Western Cape'}:null,accessSource:approved?'approved_enquiry':null}});
    if(url.startsWith('data:'))return request.continue();
    if(url==='https://discovery.test/')return request.respond({contentType:'text/html',body:'<html><body></body></html>'});
    return request.abort();
@@ -129,6 +129,30 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
   assert.ok(await page.$('#discovery-details-fixture-1'),'closing photos keeps asset details open');
   await page.keyboard.press('Escape');
   assert.equal(await page.$('#discovery-details-fixture-1'),null);
+  // The approved detail view must fit the normal desktop canvas and narrow app widths.
+  failedPhoto=true;
+  for (const width of [1440, 390, 320]) {
+   await open(width, width < 700);
+   if (width === 1440) await page.setViewport({width,height:650});
+   await page.click(openHilux);
+   await page.waitForFunction(selector => document.querySelector(selector)?.innerText.includes('Photo unavailable'), {}, details);
+   const measurement=await page.$eval(details, dialog => {
+    const body=dialog.querySelector('header + div');
+    const facts=[...body.querySelectorAll('dt')].map(label=>label.getBoundingClientRect());
+    return {fitsWidth:body.scrollWidth<=body.clientWidth, fitsHeight:body.scrollHeight<=body.clientHeight+1,
+     aligned:facts.every(label=>Math.abs(label.top-facts[0].top)<2)};
+   });
+   assert.ok(measurement.fitsWidth, 'No horizontal overflow at '+width);
+   if(width===1440) assert.ok(measurement.fitsHeight && measurement.aligned, 'Facts align and desktop content fits at 650px height');
+   assert.ok(await page.$(details+' a[href^="tel:"]'));
+   assert.ok(await page.$(details+' a[href^="mailto:"]'));
+   assert.ok(await page.$(details+' a[href*="wa.me"]'));
+   await page.screenshot({path:path.join(evidence,'approved-discovery-'+width+'.png')});
+   await page.click(details+' button[aria-label="Next photo"]');
+   await page.waitForSelector(details+' button[aria-label="Open Toyota Hilux photo 2"]:not([disabled])');
+   await page.keyboard.press('Escape');
+  }
+  failedPhoto=false;
   await open(390,true);await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText==='Recent adverts').click());await page.waitForSelector('button[aria-label="Open Toyota Hilux advert details"]');await page.click('button[aria-label="Open Toyota Hilux advert details"]');await page.waitForSelector('#recent-advert-advert-1');await page.screenshot({path:path.join(evidence,'recent-advert-390.png')});await page.click('button[aria-label="Close asset details"]');assert.equal(await page.$('#recent-advert-advert-1'),null);
   fail=true;await open(1440);await page.click('button[aria-label="Open Toyota Hilux details"]');
   await page.waitForFunction(()=>document.querySelector('#discovery-details-fixture-1')?.textContent.includes('Fixture details unavailable'));

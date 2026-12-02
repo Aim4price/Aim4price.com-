@@ -36,3 +36,10 @@
 .compact .navigation { flex: 1 0 145px; }
 .compact .openButton { flex: 1 0 110px; }
 .compact .counter { white-space: nowrap; }
+
+.assetGallery { gap: .65rem; padding: .6rem; border-radius: 1rem; }
+.assetGallery .stage { min-height: 0; aspect-ratio: 16 / 10; }
+.assetGallery .emptyStage { aspect-ratio: auto; min-height: 9rem; }
+.assetGallery .controls { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
+.assetGallery .navigation { flex: 1 1 9rem; }
+.assetGallery .openButton { flex: 0 1 auto; width: auto; min-height: 2.75rem; }
