@@ -4264,7 +4264,8 @@
 .editDocumentModal .notesField textarea { min-height: 3.5rem; height: 3.5rem; }
 
 .modalForm[data-upload-slide] .modalScroll { scrollbar-gutter: auto; }
-.modalForm[data-upload-slide] .uploadWizardPanel { padding: 0; border: 0; box-shadow: none; }
+.modalForm[data-upload-slide] .uploadWizardPanel { margin: 0; padding: 0; border: 0; box-shadow: none; }
+.modalForm[data-upload-slide] .modalNotice + .uploadWizardPanel { margin-top: .875rem; }
 .filePicker { min-height: 5rem; padding: .85rem 1rem; }
 .modalForm[data-upload-slide] .fileQueueList { max-height: none; overflow: visible; }
 .modalForm[data-upload-slide] .formGrid { gap: .75rem 1.1rem; }
@@ -4283,6 +4284,24 @@
 .assetSubheader { margin: .35rem 0 0; color: var(--app-text, #20483c); font-weight: 600; overflow-wrap: anywhere; }
 .assetSubheader strong { font-weight: 800; }
 
+/* Keep the file, metadata and navigation visually distinct on the final slide. */
+.modalForm[data-upload-slide='details'] .uploadWizardPanel { container-type: inline-size; }
+.modalForm[data-upload-slide='details'] .uploadWizardFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.modalForm[data-upload-slide='details'] .formGrid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .875rem 1.125rem;
+}
+.modalForm[data-upload-slide='details'] .field { gap: .5rem; }
+.modalForm[data-upload-slide='details'] .field > span { line-height: 1.35; }
+.modalForm[data-upload-slide='details'] .field > span em {
+  color: var(--app-muted, #526b60);
+  font-size: .72rem;
+  white-space: nowrap;
+}
 .modalForm[data-upload-slide='details'] .expiryFields { display: contents; }
 .modalForm[data-upload-slide='details'] .formGrid > .field input,
 .modalForm[data-upload-slide='details'] .expiryToggle {
@@ -4302,8 +4321,14 @@
   background: var(--app-surface-soft, #f3f8f5);
 }
 .modalForm[data-upload-slide='details'] .expiryFields:first-child > label { grid-column: 1 / -1; }
-/* Keep the revealed date beneath its switch when a document title is present. */
-.modalForm[data-upload-slide='details'] .formGrid:has(> label:first-child input) .expiryFields > .field { grid-column: -2 / -1; }
+@container (min-width: 38rem) {
+  .modalForm[data-upload-slide='details'] .formGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Keep the revealed date under its switch and the notes under the title. */
+  .modalForm[data-upload-slide='details'] .formGrid:has(> .field:first-child) .expiryFields > .field { grid-area: 2 / 2; }
+  .modalForm[data-upload-slide='details'] .expiryFields:has(> .field) + .notesField { grid-column: 1; grid-row: 2; }
+  .modalForm[data-upload-slide='details'] .expiryFields:first-child:has(> .field) > label { grid-column: auto; }
+  .modalForm[data-upload-slide='details'] .expiryFields:first-child + .notesField { grid-column: 1 / -1; }
+}
 .modalForm[data-upload-slide='details'] .expiryToggle input {
   appearance: none;
   box-sizing: border-box;
@@ -4430,11 +4455,12 @@
   color:var(--app-text,#17362c);
   background:var(--app-surface,white);
 }
-.reviewFile > span { flex:1; min-width:0; }
+.reviewFile > span { flex:1; min-width:0; display:grid; gap:.2rem; line-height:1.35; }
+.reviewFile > button { min-height:2.75rem; flex:none; }
 .reviewFile strong, .reviewFile small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .reviewFile small { color:var(--app-muted,#536d62); font-size:.8rem; }
 .reviewPager { display:flex; align-items:center; gap:.3rem; font-size:.8rem; }
-.reviewPager button { padding:.3rem .55rem; background:var(--app-surface); color:inherit; border:1px solid var(--app-line); border-radius:.5rem; cursor:pointer; }
+.reviewPager button { min-width:2.75rem; min-height:2.75rem; padding:.3rem .55rem; background:var(--app-surface); color:inherit; border:1px solid var(--app-line); border-radius:.5rem; cursor:pointer; }
 .reviewPager button:disabled { opacity:.45; }
 :where(.page,.uploadHost) :is(.modalFooter,.assetSelectionFooter,[data-download-footer]) button[data-document-back] {
   box-sizing:border-box;

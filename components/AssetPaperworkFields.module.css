@@ -1,6 +1,6 @@
 .editor {
   display: grid;
-  gap: .85rem;
+  gap: 1rem;
   min-width: 0;
   container-type: inline-size;
 }
@@ -19,7 +19,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
-  gap: .9rem;
+  gap: .75rem;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -30,9 +30,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr auto;
-  gap: .6rem;
+  gap: .5rem;
   min-width: 0;
-  padding: .9rem 1rem;
+  padding: .75rem .875rem;
   border: 1px solid var(--app-info-line, #d6e1e9);
   border-radius: 1rem;
   background: linear-gradient(var(--app-surface, #fff), var(--app-surface-soft, #f6faf8));
@@ -40,6 +40,7 @@
 
 .field {
   composes: paperworkField from '../app/asset-register/page.module.css';
+  --paperwork-control-height: 2.875rem;
 }
 .manualField {
   composes: paperworkField from '../app/asset-register/page.module.css';
@@ -49,15 +50,15 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 3.75rem;
+  min-height: var(--paperwork-control-height);
   margin: 0;
   font: inherit;
 }
 .fields > .field > :is(input, button), .fields > .field > span > input {
-  min-height: 3.75rem !important;
-  height: 3.75rem !important;
+  min-height: var(--paperwork-control-height) !important;
+  height: var(--paperwork-control-height) !important;
 }
-.field > textarea { min-height: 5rem; resize: vertical; }
+.field > textarea { min-height: 4rem; resize: none; }
 
 .fields > .wide { grid-column: 1 / -1; }
 
@@ -71,18 +72,10 @@
   }
 }
 
-/* Finance uses short pages. Each pair fits in one row on wider dialogs. */
-:global([data-finance-slide]) .editor { gap: .55rem; }
-:global([data-finance-slide]) .fields { gap: .55rem; }
-:global([data-finance-slide]) .fields > .field { padding: .55rem .75rem; gap: .3rem; }
-:global([data-finance-slide]) .fields > .field > :is(input, button),
-:global([data-finance-slide]) .fields > .field > span > input { min-height: 2.75rem !important; height: 2.75rem !important; }
-:global([data-finance-slide]) .field textarea { min-height: 3.5rem; resize: none; scrollbar-width: none; }
-
 .pager { display: flex; align-items: center; justify-content: center; gap: .65rem; color: var(--app-text, #173d32); }
 .pager span { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pager button {
-  padding: .5rem .8rem; border: 1px solid var(--app-info-line, #90afc7); border-radius: .7rem;
+  min-height: 2.75rem; padding: .5rem .8rem; border: 1px solid var(--app-info-line, #90afc7); border-radius: .7rem;
   font: inherit; font-weight: 700; color: var(--app-text, #173d32); background: var(--app-info-soft, #e8f1f8); cursor: pointer;
 }
 .pager button:disabled { opacity: .5; cursor: default; }
@@ -92,10 +85,10 @@
   scrollbar-gutter: auto !important;
 }
 .groupPicker.groupPicker.groupPicker.groupPicker[data-asset-choice-modal] [data-asset-choice-list] {
-  flex: none !important; gap: .35rem !important; overflow: visible !important; margin: 0 !important; padding: .4rem var(--picker-padding) !important;
+  flex: none !important; gap: .625rem !important; overflow: visible !important; margin: 0 !important; padding: .4rem var(--picker-padding) !important;
 }
 .groupPicker.groupPicker.groupPicker.groupPicker[data-asset-choice-modal] [data-asset-choice-row] {
-  min-height: 0 !important; padding: .55rem .75rem !important;
+  min-height: 2.75rem !important; padding: .625rem .85rem !important;
 }
 .groupPicker.groupPicker.groupPicker.groupPicker[data-asset-choice-modal] [data-asset-choice-copy] :is(strong,small) {
   display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -134,7 +127,7 @@
 .financeOption:hover { border-color: var(--app-accent, #226348); }
 .financeOption:has(input:focus-visible) { outline: 3px solid #76aeca; outline-offset: 2px; }
 .financeOption:has(input:checked) { color: white; background: #195e47; border-color: #195e47; }
-.financeOption > span { display: grid; gap: .15rem; min-width: 0; }
+.financeOption > span { display: grid; gap: .25rem; min-width: 0; }
 .financeOption strong { font-size: 1rem; line-height: 1.25; }
 .financeOption small { font-size: .84rem; line-height: 1.3; font-weight: 600; }
 .financeOption > input[type=checkbox] {

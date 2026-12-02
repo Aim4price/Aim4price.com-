@@ -107,11 +107,11 @@
 
 .financeChoices.financeChoices .grid.grid {
   grid-template-columns: repeat(var(--finance-columns, 1), minmax(0, 1fr));
-  gap: .45rem;
+  gap: .75rem;
 }
 .financeChoices.financeChoices .grid button { min-height: 3.65rem; padding-block: .45rem; }
 .financeChoices.financeChoices > div:has(> .grid) { scrollbar-gutter: auto !important; overflow: visible !important; }
-.financeChoices .grid + nav { margin-top: .5rem; }
+.financeChoices .grid + nav { margin-top: .75rem; }
 
 .check { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border: 2px solid currentColor; border-radius: .3rem; line-height: 1; }
 [aria-pressed="true"] .check { background: #195e47; border-color: #195e47; color: white; }
