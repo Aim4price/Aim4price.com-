@@ -4250,6 +4250,24 @@
   box-shadow: none;
 }
 .partnerDirectoryModalCard.polishedSettingsModal .wizardActions > button { min-height: 3rem; min-width: 8.75rem; margin: 0; padding: .7rem 1.1rem; }
+.directoryQuestion {
+  display: grid;
+  gap: .2rem;
+}
+.directoryQuestion h3 {
+  margin: 0;
+  color: var(--app-text, #12352d);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.directoryQuestion p {
+  margin: 0;
+  color: var(--app-muted, #536b60);
+  font-size: .94rem;
+  font-weight: 550;
+  line-height: 1.4;
+}
 .directoryChoices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding: .2rem 0; }
 .directoryChoice { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); align-items: center; gap: 1rem; padding: 1.1rem 1.25rem; border: 1px solid var(--app-info-line, #d5e1ea); border-radius: 1rem; background: var(--app-surface, #fff); color: var(--app-text, #12352d); text-align: left; cursor: pointer; }
 .directoryChoice > span:last-child { display: grid; gap: .3rem; }

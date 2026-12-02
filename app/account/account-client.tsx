@@ -2782,11 +2782,11 @@ export default function AccountClient({
               >
                 {partnerDirectoryStep === 1 ? (
                   <section className={`${styles.wizardStepPanel} ${styles.fullWidth}`}>
-                    <div className={styles.modalSectionHeading}>
-                      <strong><SettingsDetailIcon name="discovery" />Join the partner directory?</strong>
-                      <p>You can change this anytime.</p>
+                    <div className={styles.directoryQuestion}>
+                      <h3 id="directory-visibility-question">Join the partner directory?</h3>
+                      <p id="directory-visibility-hint">You can change this anytime.</p>
                     </div>
-                    <div className={styles.directoryChoices}>
+                    <div className={styles.directoryChoices} role="group" aria-labelledby="directory-visibility-question" aria-describedby="directory-visibility-hint">
                       {[{ enabled: true, icon: "discovery", title: "Yes, show my business", description: "Let owners find and contact you." }, { enabled: false, icon: "lock", title: "No, keep it private", description: "Keep your details saved but hidden." }].map((choice) => (
                         <button key={String(choice.enabled)} type="button" className={styles.directoryChoice} aria-pressed={profileDraft.partnerDirectoryEnabled === choice.enabled} onClick={() => setProfileDraft(current => ({ ...current, partnerDirectoryEnabled: choice.enabled }))}>
                           <span className={styles.directoryChoiceIcon} data-tone={choice.enabled ? "blue" : "amber"}><SettingsDetailIcon name={choice.icon as "discovery" | "lock"} /></span>
