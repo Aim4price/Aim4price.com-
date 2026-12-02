@@ -11,7 +11,7 @@ import asset from '../asset-register/page.module.css';
 import lead from '../leads/page.module.css';
 import card from '../leads/shared-assets.module.css';
 
-type Share = Awaited<ReturnType<typeof registerInbox>>[number];
+type Inbox = Awaited<ReturnType<typeof registerInbox>>;
 const receivedDate = new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'Africa/Johannesburg'});
 
 const defaults = {year: '', month: '', status: 'all' as SharedStatus};
@@ -22,7 +22,21 @@ const months = Array.from({length:12}, (_, i) => ({
   label: monthNames.format(Date.UTC(2000, i, 1)),
 }));
 
-export default function BusinessSharedAssets({shares,notice,base="/business"}:{shares:Share[];notice:string;base?:"/leads"|"/business"}) {
+export default function BusinessSharedAssets({shares:initial,remaining,notice,base="/business"}: {
+  shares:Inbox['shares']; remaining?:Inbox['remaining']; notice:string; base?:"/leads"|"/business";
+}) {
+  const [loaded,setLoaded] = useState<{batch:Promise<Inbox['shares']>;rows:Inbox['shares'] | null}>();
+  useEffect(() => {
+    if (!remaining) return;
+    let active = true;
+    remaining.then(
+      rows => { if (active) setLoaded({batch:remaining,rows}); },
+      () => { if (active) setLoaded({batch:remaining,rows:null}); },
+    );
+    return () => { active = false; };
+  }, [remaining]);
+  const extra = loaded && loaded.batch === remaining ? loaded.rows : undefined;
+  const shares = extra ? initial.concat(extra).sort((a,b) => b.date.localeCompare(a.date)) : initial;
   const router = useRouter();
   const [refreshing,startTransition] = useTransition();
   const [applied,setApplied] = useState(defaults);
@@ -68,7 +82,9 @@ export default function BusinessSharedAssets({shares,notice,base="/business"}:{s
             sender={share.sender} unread={share.unread} date={receivedDate.format(new Date(share.date))}
             href={base+'?'+new URLSearchParams({sender:share.owner})}/>
         </article>)}</div>
-        {!rows.length && <p className={asset.emptyState}>{shares.length?'No shares match your search or filters.':'Assets shared with your business will appear here.'}</p>}
+        {remaining && extra === null && <p role="status">Some shared assets could not load. Use Refresh to try again.</p>}
+        {remaining && extra === undefined && <p role="status">Loading more shared assets…</p>}
+        {!rows.length && (!remaining || extra) && <p className={asset.emptyState}>{shares.length?'No shares match your search or filters.':'Assets shared with your business will appear here.'}</p>}
       </>}
     </section></section>
     {draft && <FilterFlow overview title="Filter shared assets" onClose={()=>setDraft(null)}

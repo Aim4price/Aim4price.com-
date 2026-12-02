@@ -199,7 +199,7 @@ test('Business opens its inbox directly and only reads shares for active verifie
   '../../components/AppHeader':{default:'Header'},
   './BusinessSharedAssets':{default:'Inbox'},
   '../asset-register/page.module.css':{default:{}},
-  '../../lib/received-register':{registerInbox:async()=>{reads++;return [shared];}},
+  '../../lib/received-register':{registerInbox:async()=>{reads++;return {shares:[shared]};}},
   '../leads/ReceivedRegisterView':{default:'Register'},
   '../../lib/received-grants':{receivedGrants:async()=>shared.assets.map(a=>({source:token,asset_id:a.id,enabled:true}))},
   '../../lib/auth-session':{getServerSession:async()=>({user:{id:'business',emailVerified:verified}})},
@@ -328,7 +328,7 @@ test('individual and grouped Shared Assets pages load only their recipient-scope
  const page=load('app/leads/page.tsx',{
   '../asset-share/[token]/AssetShareView':{default:'AssetShareView'},'../../components/AppHeader':{default:'Header'},
   './ReceivedRegisterView':{default:'Register'},'../business/BusinessSharedAssets':{default:'Inbox'},
-  '../../lib/received-register':{registerInbox:async user=>{assert.deepEqual(user,viewer);return [];}},
+  '../../lib/received-register':{registerInbox:async user=>{assert.deepEqual(user,viewer);return {shares:[]};}},
   '../../lib/received-grants':{receivedGrants:async user=>{assert.deepEqual(user,viewer);return grants;}},
   'next/navigation':{notFound(){throw Error('404')},redirect(path){throw Error(path)}},
   '../../lib/account-profile':{getAccountProfile:async()=>({accountType:account})},

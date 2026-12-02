@@ -44,5 +44,6 @@ export default async function LeadsPage({ searchParams }: { searchParams?: { sen
     const ids=history.filter(g=>g.enabled && g.owner_id===origin.owner_id && (g.source===origin.source || (group && origin.batch && g.batch===origin.batch))).map(g=>g.asset_id);
     return <><AppHeader active="leads"/><ReceivedRegisterView viewer={session.user} owner={origin.owner_id} ids={ids}/></>;
   }
-  return <><AppHeader active="leads"/><BusinessSharedAssets shares={await registerInbox(session.user)} notice="" base="/leads"/></>;
+  const inbox = await registerInbox(session.user);
+  return <><AppHeader active="leads"/><BusinessSharedAssets {...inbox} notice="" base="/leads"/></>;
 }

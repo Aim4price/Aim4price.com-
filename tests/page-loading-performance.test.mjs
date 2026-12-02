@@ -43,25 +43,20 @@ test('lead list removes embedded logos and hydrates independent data concurrentl
   assert.match(partnerAccess, /assetSnapshot\.logoUrl = `\/api\/asset-leads\/\$\{row\.id\}\/logo`/);
   assert.match(partnerAccess, /const \[attachmentLeads, correctionLeads, maintenanceLeads\] = await Promise\.all/);
   assert.match(partnerAccess, /getAssetLeadLogoForUser/);
-  assert.match(partnerAccess, /l\.owner_user_id = \$2 or \(l\.partner_user_id = \$2 and l\.included_sections_json->>'recipientRemovedAt' is null\)/);
+  assert.match(partnerAccess, /l\.owner_user_id = \$2 or \(l\.partner_user_id = \$2 and l\.included_sections_json->>'recipientRemovedAt' is null\s+and \(\$3::jsonb->l\.id::text\) \? a\.id::text/);
   assert.match(partnerAccess, /asset_register_item_id = any\(\$2::uuid\[\]\)/);
 });
 
-test('Dealer Leads renders the first page before enriching the remaining inbox', async () => {
-  const [leadsPage, leadsClient, partnerAccess] = await Promise.all([
-    read('app/leads/page.tsx'),
-    read('app/leads/leads-client.tsx'),
-    read('lib/partner-access.ts'),
+test('the sender inbox renders the first ten registers before loading remaining senders', async () => {
+  const [page, service, inbox] = await Promise.all([
+    read('app/leads/page.tsx'), read('lib/received-register.ts'), read('app/business/BusinessSharedAssets.tsx'),
   ]);
-
-  assert.match(leadsPage, /INITIAL_LEAD_BATCH_SIZE = 10/);
-  assert.match(leadsPage, /limit: INITIAL_LEAD_BATCH_SIZE \+ 1/);
-  assert.match(leadsPage, /initialLeadsHaveMore=/);
-  assert.match(leadsClient, /loadData\(false, true\)/);
-  assert.match(leadsClient, /if \(!background\) setIsLoading\(true\)/);
-  assert.match(partnerAccess, /Math\.trunc\(options\.limit as number\)/);
-  assert.match(partnerAccess, /if \(limit\) queryParams\.push\(limit\)/);
-  assert.match(partnerAccess, /order by l\.created_at desc\$\{limitSql\}/);
+  assert.match(page, /registerInbox\(session.user\)/);
+  assert.match(service, /INITIAL_REGISTER_COUNT = 10/);
+  assert.match(service, /const shares = await inboxRows\(viewer, initial\)/);
+  assert.match(service, /remaining:rest.length \? inboxRows\(viewer, rest\)/);
+  assert.match(inbox, /remaining.then\(\s*rows/);
+  assert.match(inbox, /loaded.batch === remaining/);
 });
 
 test('Dealer lead actions and report flow match the Owner experience', async () => {

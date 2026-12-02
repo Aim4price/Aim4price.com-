@@ -13,7 +13,10 @@ export type RegisterAsset = {id:string;title:string;source:string;lead:boolean;s
 export type ReceivedRegister = {owner:string;sender:string;date:string;assets:RegisterAsset[];viewed:boolean;unread:number;messages:SharedRegisterMessage[]};
 
 export async function receivedRegisters(viewer:ShareViewer,owner?:string,presented?:string,ids?:string[]):Promise<ReceivedRegister[]> {
-  const history=await receivedGrants(viewer,owner,presented,ids);
+  return buildRegisters(viewer, await receivedGrants(viewer,owner,presented,ids));
+}
+
+async function buildRegisters(viewer:ShareViewer, history:Grant[]):Promise<ReceivedRegister[]> {
   if (!history.length) return [];
   const locked=new Set<string>();
   const protectedSources=new Map(history.filter(g=>g.password_hash).map(g=>[g.source,g]));
@@ -125,8 +128,26 @@ export async function receivedRegisters(viewer:ShareViewer,owner?:string,present
   return [...registers.values()];
 }
 
-export async function registerInbox(viewer:ShareViewer){
-  return (await receivedRegisters(viewer)).map(({owner,sender,date,viewed,unread,assets})=>({
-    owner,sender,date,viewed,unread,assets:assets.map(({id,title,serial})=>({id,title,serial})),
+const INITIAL_REGISTER_COUNT = 10;
+
+async function inboxRows(viewer: ShareViewer, grants: Grant[]) {
+  const registers = await buildRegisters(viewer, grants);
+  return registers.map(({owner,sender,date,viewed,unread,assets}) => ({
+    owner,sender,date,viewed,unread,assets:assets.map(({id,title,serial}) => ({id,title,serial})),
   }));
+}
+
+export async function registerInbox(viewer: ShareViewer) {
+  const history = await receivedGrants(viewer);
+  const current = [...latestGrants(history).values()].filter(grant => grant.enabled);
+  const senders = new Set(current.map(grant => grant.owner_id));
+  const firstSenders = new Set([...senders].slice(0, INITIAL_REGISTER_COUNT));
+  const initial: Grant[] = [];
+  const rest: Grant[] = [];
+  for (const grant of history) {
+    if (senders.has(grant.owner_id)) (firstSenders.has(grant.owner_id) ? initial : rest).push(grant);
+  }
+  // Keep all grants from one sender together when calculating permissions and unread counts.
+  const shares = await inboxRows(viewer, initial);
+  return {shares, remaining:rest.length ? inboxRows(viewer, rest) : undefined};
 }

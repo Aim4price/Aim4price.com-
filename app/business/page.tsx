@@ -32,5 +32,6 @@ export default async function BusinessPage({searchParams}:{searchParams?:{return
    if(!grants.length)notFound();
    return <><AppHeader active="leads"/><AssetShareView inline params={{token}} visibleIds={grants.map(g=>g.asset_id)} searchParams={{asset:searchParams?.asset}}/></>;
  }
- return <><AppHeader active="leads"/><BusinessSharedAssets shares={notice?[]:await registerInbox(session.user)} notice={notice}/></>;
+ const inbox = notice ? {shares:[]} : await registerInbox(session.user);
+ return <><AppHeader active="leads"/><BusinessSharedAssets {...inbox} notice={notice}/></>;
 }

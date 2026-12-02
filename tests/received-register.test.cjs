@@ -96,6 +96,17 @@ test('recipient register retains messages while grants, activity and read receip
     assert.equal((await query('SELECT is_active FROM dealer_maintenance_access',[])).rows[0].is_active,true,'a repeat visit preserves a later explicit tracking grant');
     await query('UPDATE asset_register_items SET user_id=$1 WHERE id=$2',['different-owner',trailer]);
     assert.ok(!(await list())[0].assets.some(a=>a.id===trailer));
+    for (let sender=0;sender<10;sender++) {
+      const assetId=randomUUID(),owner='sender-'+sender;
+      await query('INSERT INTO asset_register_items VALUES($1,$2,$2,$2)',[assetId,owner]);
+      await query('INSERT INTO asset_share_links(token,user_id,asset_ids,created_at,lead_details) VALUES($1,$1,ARRAY[$2::uuid],$3,$4)',[owner,assetId,'2026-05-01',{recipientEmail:viewer.email}]);
+    }
+    const inbox=await service.registerInbox(viewer);
+    assert.equal(inbox.shares.length,10);
+    const rest=await inbox.remaining;
+    assert.deepEqual(rest.map(register=>register.owner),['owner']);
+    assert.deepEqual(rest[0].assets.map(asset=>asset.id).sort(),[tractor,bakkie].sort());
+    assert.equal(rest[0].unread,(await list()).find(register=>register.owner==='owner').unread);
   }finally{await pg.close();}
 });
 
