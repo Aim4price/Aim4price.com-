@@ -75,8 +75,13 @@ export default function Page(){const [action,setAction]=useState('');return <><b
    assert.deepEqual(state, {reviewed, active:1, text:''});
  }
  async function fill(label,value){
-  await page.waitForFunction(label=>[...document.querySelectorAll('label')].some(n=>n.querySelector('span')?.textContent.startsWith(label)&&n.querySelector('input,textarea')),{},label);
-  const handle=await page.evaluateHandle(label=>[...document.querySelectorAll('label')].find(n=>n.querySelector('span')?.textContent.startsWith(label))?.querySelector('input,textarea'),label);const input=handle.asElement();assert(input,'Missing input '+label);await input.click({clickCount:3});await input.type(value);}
+  const handle=await page.waitForFunction(text=>Array.from(document.querySelectorAll('label'))
+    .find(node=>node.textContent.trim().startsWith(text) && node.control?.matches('input,textarea'))?.control,{},label);
+  const input=handle.asElement();
+  assert(input,'Missing input '+label);
+  await input.click({clickCount:3});
+  await input.type(value);
+ }
  async function choose(label,option,confirm){
   const trigger='button[aria-haspopup="dialog"][aria-label^="'+label+' —"]:enabled';
   await page.waitForSelector(trigger,{visible:true});
@@ -91,7 +96,9 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await click('Paperwork');
  await click('Insurance');
  await choose('Insurance status','Insured');
- await fill('Insured amount','350000');
+ await page.click('button[aria-label^="Insured amount VAT —"]');
+ await page.click('[role="group"][aria-label="Insured amount VAT"] button[title="Including VAT"]');
+ await fill('Insured amount','402500');
  await fill('Insurer name','Example insurer');
  await click('Next');
  await checkProgress(2,1);
