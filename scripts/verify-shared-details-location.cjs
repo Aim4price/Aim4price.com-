@@ -39,6 +39,16 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  marker(point,options){window.mapMarkerOptions=options;return {addTo(){return this;},on(){return this;},setLatLng(){return this;}};}
 };});
  async function click(text){await page.waitForFunction(text=>[...document.querySelectorAll('button')].some(n=>n.textContent.trim()===text||n.querySelector('strong')?.textContent===text),{},text);await page.$$eval('button',(nodes,text)=>nodes.find(n=>n.textContent.trim()===text||n.querySelector('strong')?.textContent===text).click(),text)}
+ const progress = '[role="progressbar"][aria-label="Paperwork progress"]';
+ async function checkProgress(section, reviewed) {
+   await page.waitForSelector(progress + '[aria-valuenow="' + section + '"]', {visible:true});
+   const state = await page.$eval(progress, element => ({
+     reviewed: element.querySelectorAll('[data-reviewed]').length,
+     active: element.querySelectorAll('[data-current]').length,
+     text: element.textContent.trim(),
+   }));
+   assert.deepEqual(state, {reviewed, active:1, text:''});
+ }
  async function fill(label,value){
   await page.waitForFunction(label=>[...document.querySelectorAll('label')].some(n=>n.querySelector('span')?.textContent.startsWith(label)&&n.querySelector('input,textarea')),{},label);
   const handle=await page.evaluateHandle(label=>[...document.querySelectorAll('label')].find(n=>n.querySelector('span')?.textContent.startsWith(label))?.querySelector('input,textarea'),label);const input=handle.asElement();assert(input,'Missing input '+label);await input.click({clickCount:3});await input.type(value);}
@@ -57,8 +67,10 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await fill('Insured amount','350000');
  await fill('Insurer name','Example insurer');
  await click('Next');
+ await checkProgress(2,1);
  await fill('Policy number','P-123');
  await click('Back');
+ await checkProgress(1,1);
  await click('Next');
  await click('Next');
  await click('Done');
@@ -76,8 +88,10 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await click('Next'); // Optional details
  const terms='[data-asset-paperwork] input[type="checkbox"]';
  await page.waitForSelector(terms);
+ const basicCount = await page.$eval(progress,e=>e.children.length);
  await page.$eval(terms,box=>box.closest('label').click());
  assert.equal(await page.$eval(terms,box=>box.checked),true);
+ assert.ok(await page.$eval(progress,e=>e.children.length)>basicCount,'Optional terms add progress stripes');
  await page.focus(terms);
  await page.keyboard.press('Space');
  assert.equal(await page.$eval(terms,box=>box.checked),false);
@@ -150,10 +164,13 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await page.goto('http://127.0.0.1:3043/business/shared-settings-validation',{waitUntil:'networkidle0'});
  await page.setViewport({width:844,height:390});
  await click('Partner balance');
+ await checkProgress(1,0);
  await fill('Outstanding balance','12500');
  await click('Next');
+ await checkProgress(2,1);
  await fill('Settlement quote amount','11500');
  await click('Back');
+ await checkProgress(1,1);
  const balance=await page.$eval('[data-finance-slide] fieldset input',el=>el.value);
  assert.equal(balance,'12500');
  assert.equal(writes.length,6,'Paging through partner details keeps edits local');

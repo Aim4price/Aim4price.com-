@@ -76,10 +76,11 @@ async function checkUpdateMenuText(page, width, choices = '[data-asset-update-se
   }
 }
 
+const paperworkProgress = '[role="progressbar"][aria-label="Paperwork progress"]';
 const detailsProgress = '[role="progressbar"][aria-label="Asset details progress"]';
 
-async function checkDetailsProgress(page, current, reviewed, count = 5) {
-  const state = await page.$eval(detailsProgress, element => {
+async function checkProgress(page, current, reviewed, count = 5, selector = detailsProgress) {
+  const state = await page.$eval(selector, element => {
     const lines = [...element.children];
     const widths = lines.map(line => line.getBoundingClientRect().width);
     return {
@@ -116,6 +117,21 @@ async function checkRegisterActionDialogs(page, width) {
   assert.equal(await page.$eval(paperworkChoices + '[data-manage-action="license"] small', node => node.textContent), 'Licensed · CAW 35092');
   await checkUpdateMenuText(page, width, paperworkChoices, 2);
   rows.push(...paperwork);
+  for (const section of ['finance', 'insurance', 'license', 'accounting']) {
+    assert.equal(await page.$(paperworkProgress), null, 'Paperwork menu has no progress stripes');
+    await page.click(`[data-asset-paperwork] [data-manage-action="${section}"]`);
+    await page.waitForSelector(paperworkProgress, {visible: true});
+    const count = await page.$eval(paperworkProgress, element => Number(element.getAttribute('aria-valuemax')));
+    assert.ok(count >= (section === 'finance' ? 1 : 2), section + ' has the applicable steps');
+    await checkProgress(page, 0, [], count, paperworkProgress);
+    if (count > 1) {
+      await click(page, 'Next');
+      await checkProgress(page, 1, [0], count, paperworkProgress);
+      await click(page, 'Back');
+      await checkProgress(page, 0, [0], count, paperworkProgress);
+    }
+    await click(page, 'Back to paperwork');
+  }
   await page.click('[aria-label="Back to update asset menu"]');
   await page.waitForSelector('[data-asset-update-section="2"]');
   const reference = rows.find(row => row.label === 'Manage values');
@@ -213,6 +229,11 @@ async function click(page, text) {
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/status') {
           return request.respond({contentType:'application/json',body:JSON.stringify({members:['1','2'],version:'test',balance:'0',day:''})});
         }
+        if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/paperwork') {
+          const answers = {license: {licenseStatus: 'Licensed'}, insurance: {insuranceStatus: 'Insured'},
+            accounting: {treatment: 'Fixed asset'}, finance: {}}[url.searchParams.get('section')];
+          return request.respond({contentType: 'application/json', body: JSON.stringify({answers, version: 'test'})});
+        }
         const body = url.pathname.endsWith('/tracking') ? (request.method()==='POST' ? {code:'ABCD-EF01-2345-6789',expiresInMinutes:15} : {device:null,assetTitle:assets[0].title}) : {asset:assets[0],ok:true,signedIn:true,user:{id:'test',accountType:'owner'},
           profile:{userId:'test',accountType:'owner',name:'Test owner'},
           items:empty?[]:assets,assets:empty?[]:assets,groups:[],
@@ -254,7 +275,7 @@ async function click(page, text) {
         await page.click(card + ' [aria-label="Open Asset"]');
         await page.$eval('[data-asset-return-action="detail-year"]', button => button.click());
         await page.waitForSelector('[data-details-page="condition"]');
-        await checkDetailsProgress(page, 2, []);
+        await checkProgress(page, 2, []);
         await page.click('[aria-label="Close asset form"]');
         await page.click(photoStage);
         await page.click('[role="dialog"] [aria-label="Show previous photo"]');
@@ -315,7 +336,7 @@ async function click(page, text) {
       for(const section of sections) {
         await page.waitForSelector(`[data-details-page="${section}"]`);
         const index = sections.indexOf(section);
-        await checkDetailsProgress(page, index, sections.slice(0, index).map((_, i) => i));
+        await checkProgress(page, index, sections.slice(0, index).map((_, i) => i));
         assert.equal(Boolean(await page.$(classification)), section === 'identity', 'Classification on ' + section);
         if (section === 'classification' && width === 1920) {
           await page.click('[data-details-section="classification"] button[aria-label^="How is it used?"]');
@@ -358,7 +379,7 @@ async function click(page, text) {
       for (const section of sections.slice(0, -1).reverse()) {
         await click(page, 'Back');
         await page.waitForSelector(`[data-details-page="${section}"]`);
-        await checkDetailsProgress(page, sections.indexOf(section), [0, 1, 2, 3]);
+        await checkProgress(page, sections.indexOf(section), [0, 1, 2, 3]);
       }
       }
       assert.equal(await page.$eval('[data-details-section="identity"] input',e=>e.value),'Vehicle 01');
@@ -448,6 +469,9 @@ async function click(page, text) {
     const financeDialog = '[role="dialog"][aria-label="Update asset"]';
     for (const title of ['Finance','Agreement','Group assets']) {
       await page.waitForFunction(t=>document.querySelector('[data-finance-slide] h4')?.textContent===t,{},title);
+      const index = ['Finance', 'Agreement', 'Group assets'].indexOf(title);
+      const count = await page.$eval(paperworkProgress, element => element.children.length);
+      await checkProgress(page, index, Array.from({length: index}, (_, i) => i), count, paperworkProgress);
       await assertFinancePageFits(page,financeDialog);
       if(title!=='Group assets') await click(page,'Next');
     }

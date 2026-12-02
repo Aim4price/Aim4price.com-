@@ -2,6 +2,7 @@
 import { assetFinanceStatus, financeLabels, financeQuestionApplies } from '../lib/asset-finance-status';
 import { licenceLabels, licenceCanRenew, licenceShowsRegistration, parseLicenceStatus } from '../lib/licence-share-readiness';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import AssetFlowProgress from './asset-register/AssetFlowProgress';
 import AssetUpdateSectionIcon from './asset-register/AssetUpdateSectionIcon';
 import RegisterActionButton from './asset-register/RegisterActionButton';
 import actionStyles from './leads/ManageActionGrid.module.css';
@@ -112,6 +113,7 @@ type Props = {
   showReturnAction?: boolean;
   onReturn?: () => void;
   footerHost?: HTMLElement | null;
+  progressHost?: HTMLElement | null;
 };
 
 export default function AssetPaperworkFields(props: Props) {
@@ -164,12 +166,13 @@ function FinanceOption({title, caption, checked, onChange}: {
 function PaperworkEditor({
   section, assetStatusDraft: draft, updateAssetStatusDraftField: update, setAssetFinanceStatus,
   setAssetFinanceType, setAssetInsuranceStatus, setAssetLicenseStatus, formatRegisterValueInput,
-  handleInsuredValueChange, documentControls, bulkFinanceControl, facilityBalanceControl, facilityDateControl, facilityReady, isSavingAssetStatus, footerHost,
+  handleInsuredValueChange, documentControls, bulkFinanceControl, facilityBalanceControl, facilityDateControl, facilityReady, isSavingAssetStatus, footerHost, progressHost,
   finishAssetStatusSection, onReturn, showReturnAction, ownerPaperwork: ownerContext,
 }: Props & { section: PaperworkSection }) {
   const endpoint = ownerContext && `/api/asset-register/${encodeURIComponent(ownerContext.assetId)}/paperwork?section=${section}`;
   const record = usePaperworkRecord(endpoint, section);
   const ownerPaperwork = record.accessDenied && section !== 'accounting' ? undefined : ownerContext;
+  const [reviewedPages, setReviewedPages] = useState<string[]>([]);
   const [pageTitle, setPageTitle] = useState('');
   const layout = useDialogPageSize(section !== 'license', 140, 250, 2, 355);
   const roomy = layout.size >= 4;
@@ -446,6 +449,12 @@ function PaperworkEditor({
     await destination();
   }
 
+  function advance() {
+    if (lastPage) return finish();
+    setReviewedPages(previous => previous.includes(page.title) ? previous : [...previous, page.title]);
+    setPageTitle(pages[current + 1].title);
+  }
+
   const navigation = (
     <div className={styles.assetUpdateFooterActions}>
       {current > 0 ? (
@@ -454,13 +463,18 @@ function PaperworkEditor({
         <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => navigate(returnToPaperwork)}>Back to paperwork</button>
       )}
       <button type="button" className={styles.primaryButton} disabled={busy || loading || (page?.title === 'Group assets' && facilityReady === false) || (lastPage && ownerPaperwork?.assetSavePending)}
-        onClick={() => navigate(lastPage ? finish : () => setPageTitle(pages[current + 1].title))}>
+        onClick={() => navigate(advance)}>
         {isSavingAssetStatus ? 'Saving…' : lastPage ? 'Done' : 'Next'}
       </button>
     </div>
   );
   return (
     <>
+      {progressHost && !loading && createPortal(
+        <AssetFlowProgress label="Paperwork progress" steps={pages.map(({title}) => ({id: title, label: title}))}
+          current={current} reviewed={reviewedPages} />,
+        progressHost,
+      )}
       <div ref={section !== 'license' ? layout.ref : undefined} className={ui.editor}>
         <h4 ref={heading} tabIndex={-1} className={ui.heading}>{page?.title}</h4>
         {ownerPaperwork && record.error && <p role="alert" className={styles.assetStatusError}>{record.error}</p>}
