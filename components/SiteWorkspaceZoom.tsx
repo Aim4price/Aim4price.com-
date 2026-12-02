@@ -27,6 +27,12 @@ function availableUnzoomedWidth(coarsePointer: boolean): number {
   return Math.max(1, width - Math.max(0, window.innerWidth - document.documentElement.getBoundingClientRect().width));
 }
 
+function syncOverlayWidth(overlay: HTMLElement) {
+  const style = getComputedStyle(overlay);
+  const padding = (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
+  overlay.style.setProperty('--website-dialog-reference-width', `${WEBSITE_DESIGN_WIDTH - padding}px`);
+}
+
 export default function SiteWorkspaceZoom({ children, footer, operational }: {
   children: ReactNode;
   footer: ReactNode;
@@ -40,11 +46,7 @@ export default function SiteWorkspaceZoom({ children, footer, operational }: {
   const [showZoom, setShowZoom] = useState(false);
   const landscapeBypassRef = useRef(false);
   const syncOverlayWidths = useCallback(() => {
-    canvasRef.current?.querySelectorAll<HTMLElement>('[data-website-overlay]').forEach((overlay) => {
-      const style = getComputedStyle(overlay);
-      const padding = (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
-      overlay.style.setProperty('--website-dialog-reference-width', `${WEBSITE_DESIGN_WIDTH - padding}px`);
-    });
+    canvasRef.current?.querySelectorAll<HTMLElement>('[data-website-overlay]').forEach(syncOverlayWidth);
   }, []);
   const [preference, setPreference] = useState<WebsitePreference>({ mode: 'auto' });
   const [automaticScale, setAutomaticScale] = useState(1);
@@ -163,7 +165,21 @@ export default function SiteWorkspaceZoom({ children, footer, operational }: {
       setControlHost(zoomHost instanceof HTMLElement ? zoomHost : null);
     };
     bindControls();
-    const observer = new MutationObserver(bindControls);
+    const portal = document.getElementById(WEBSITE_OVERLAY_ROOT_ID);
+    const observer = new MutationObserver(records => {
+      // Changes inside a dialog cannot replace the page header. Size only newly mounted overlays.
+      if (!portal || records.some(record => !portal.contains(record.target))) {
+        bindControls();
+        return;
+      }
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (!(node instanceof HTMLElement) || !portal.contains(node)) continue;
+          if (node.hasAttribute('data-website-overlay')) syncOverlayWidth(node);
+          node.querySelectorAll<HTMLElement>('[data-website-overlay]').forEach(syncOverlayWidth);
+        }
+      }
+    });
     // A streamed header may still be hydrating when the canvas mounts.
     // Wait for its host marker before inserting portal children into it.
     observer.observe(canvas, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-website-zoom-host'] });

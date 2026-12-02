@@ -77,7 +77,7 @@ export function AssetChoiceDialog<T extends string>({ title, subtitle = '', sing
           const card = <button type="button" key={option.value} className={cards.card} title={option.label}
           data-category={['storage', 'rental', 'insurance', 'service'][(start + index) % 4]} aria-pressed={selected}
           disabled={busy} onClick={event => onSelect(option.value, event.currentTarget)}>
-          <span className={cards.icon} aria-hidden="true">{selectedValues ? <span className={styles.check} data-checked={selected}>{selected ? '✓' : ''}</span> : <AssetOptionIcon value={option.value} />}</span>
+          <span className={cards.icon} aria-hidden="true">{selectedValues ? <span className={styles.check} /> : <AssetOptionIcon value={option.value} />}</span>
           <span className={`${cards.copy} ${styles.copy} ${singleLine ? styles.singleLine : ''}`}><strong>{option.label}</strong>{option.description && <small>{option.description}</small>}</span>
           </button>;
           return action ? <div key={option.value} className={styles.actionCard}>{card}{action}</div> : card;
