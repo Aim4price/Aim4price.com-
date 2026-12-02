@@ -1,11 +1,14 @@
 import type { ExternalSharePermission } from '../../lib/external-share-permissions';
+import AssetUpdateSectionIcon from './AssetUpdateSectionIcon';
+
 type IconProps = { className?: string };
 
 /** Owner-style icons shared by the owner, Leads and external asset actions. */
 export default function AssetActionIcon({ action, className }: IconProps & { action: ExternalSharePermission | 'details' | 'history' | 'access' | 'qr' }) {
   switch (action) {
     case 'qr': return <QrIcon className={className} />;
-    case 'details': case 'yearModel': case 'usage': case 'condition': return <UpdateAssetIcon className={className} />;
+    case 'details': return <AssetUpdateSectionIcon section="details" className={className} />;
+    case 'yearModel': case 'usage': case 'condition': return <UpdateAssetIcon className={className} />;
     case 'viewParts': case 'addParts': case 'addMaintenance': return <ManageIcon className={className} />;
     case 'addPhotos': return <PhotosIcon className={className} />;
     case 'suggestValue': case 'addCosts': case 'costOfOwnership': case 'replacementPrice': return <MoneyBagIcon className={className} />;
