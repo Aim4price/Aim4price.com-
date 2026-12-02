@@ -39,7 +39,7 @@ export function FilePreviewDialog({file,allowDownload=true,onClose}: {
     onCancel={event=>{event.preventDefault();onClose();}}
     onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();onClose();} else if(event.key==='Tab')event.stopPropagation();}}>
     <header><div><h2 id={heading}>Document preview</h2><p>{file.name}</p></div>
-      <button type="button" onClick={onClose} aria-label="Close document preview">×</button>
+      <button type="button" onClick={onClose} aria-label="Close document preview" data-modal-close="true">×</button>
     </header>
     <div className={styles.viewer}>
       {!content ? <p role="status">Loading preview…</p> :

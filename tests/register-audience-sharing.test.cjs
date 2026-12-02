@@ -147,7 +147,7 @@ test('document list and direct download enforce the saved selection and uploader
       './register-share-access':{registerShareAccess:async()=>{if(revoked)throw new Denied('revoked',403);return {owner:'owner',user:{id:actor},lead}}},
       './guest-leads':{readLeadPage:async()=>lead},
       './register-paperwork':policy,'./db':{getDb:()=>({query:async(sql,params)=>({rows:params[1]==='recipient'?[{document_id:'uploaded'}]:[]})})},
-      './account-documents':{listAccountDocuments:async()=>documents,getAccountDocumentUploadReference:async()=>({uploadId:'fixture',fileName:'doc.txt'})},
+      './account-documents':{listAccountDocuments:async()=>documents,getAccountDocumentUploadReference:async()=>({uploadId:'fixture',fileName:'private-original.txt'})},
       './asset-register-uploads':{resolveAssetRegisterUploadBytes:async()=>({status:'ready',upload:{data:Buffer.from('document'),mimeType:'text/plain'}})},
       './shared-asset-contributions':{},'./sharing-foundation':{},'./shared-asset-activity':{},'./business-network':{},
       './business-network-api':{businessJson:(data,status=200)=>Response.json(data,{status}),businessError:e=>{throw e}},
@@ -157,7 +157,9 @@ test('document list and direct download enforce the saved selection and uploader
     const listing=await (await open()).json();
     assert.deepEqual(listing.documents.map(d=>d.id),['selected','uploaded']);
     assert.ok(!JSON.stringify(listing).includes('private-name'));
-    assert.equal(await (await open('uploaded')).text(),'document');
+    const download=await open('uploaded');
+    assert.equal(download.headers.get('content-disposition'),'attachment; filename="uploaded.txt"');
+    assert.equal(await download.text(),'document');
     assert.equal((await open('later')).status,404);
     actor='another';assert.equal((await open('uploaded')).status,404);
     revoked=true;assert.equal((await open('selected')).status,403);
