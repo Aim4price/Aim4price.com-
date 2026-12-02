@@ -56,9 +56,6 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
   });
   const newCount = matchingShares.filter(({ share }) => !share.viewed).length;
   const rows = matchingShares.filter(({ share }) => status === 'all' || share.viewed === (status === 'viewed'));
-  const registerCount = rows.filter(row => row.share.register).length;
-  const umbrellaCount = rows.filter(row => row.group).length;
-  const individualCount = rows.length - umbrellaCount - registerCount;
   function memberCard(share:Share,item:Share['assets'][number],date:string) {
     const query = new URLSearchParams({share:share.token,asset:item.id || ''});
     const href = item.id ? '/business?' + query : '/asset-share/' + share.token;
@@ -77,7 +74,6 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
               Filter shared assets
             </button></div>
         </div>
-        <div className={`${lead.leadResultSummary} ${lead.leadResultSummaryDealer}`}><strong>{rows.length} {rows.length===1?'share':'shares'} · {individualCount} individual {individualCount===1?'asset':'assets'} · {umbrellaCount} {umbrellaCount===1?'asset group':'asset groups'}{registerCount > 0 && ` · ${registerCount} ${registerCount === 1 ? 'register' : 'registers'}`}</strong></div>
         <div className={lead.leadStack}>{rows.map(({share,assets,group})=>{
           const date=receivedDate.format(new Date(share.created_at));
           if (share.register) return <article key={share.token} className={card.frame}>
