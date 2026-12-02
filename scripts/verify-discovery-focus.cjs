@@ -83,13 +83,22 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});await page.addScriptTag({content:appCode});
    await page.waitForSelector('[data-discovery-card] button[aria-expanded]');
   }
-  for(const [width,compact] of [[1440,false],[390,true],[320,true]]){
-   approved=false;fail=false;await open(width,compact);
+  async function accessMessageLines() {
+   await page.evaluate(() => document.fonts.ready.then(() => true));
+   return page.$eval('[role="dialog"] [aria-label="Owner access"] p', paragraph => {
+    const range = document.createRange();
+    range.selectNodeContents(paragraph);
+    return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
+   });
+  }
+  for(const [width,compact] of [[1920,false],[1440,false],[768,false],[390,true],[320,true]]){
+   approved=false;fail=false;await open(width,compact,width===1920 ? 1.325 : 1);
    if(compact) await page.screenshot({path:path.join(evidence,'browse-'+width+'.png')});
    const trigger='button[aria-label="Open Toyota Hilux details"]';
    await page.click('[data-discovery-card] h2, [data-discovery-card] h3');
    const dialog = '#discovery-details-fixture-1';
    await page.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('Request the owner’s approval to view photos and contact details.'), {}, dialog);
+   if(!compact) assert.equal(await accessMessageLines(),1,'Approval message fits on one line at '+width);
    assert.equal(await page.$$eval('[role="dialog"]', nodes => nodes.length), 1);
    assert.equal(await page.$eval(dialog, e => e.closest('[data-discovery-card]')), null);
    assert(await page.$eval('#app', e => e.inert));
@@ -118,6 +127,7 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
   }
   await clickAction('Request access');
   await page.waitForFunction(() => document.querySelector('[data-discovery-card]').textContent.includes('Awaiting approval'));
+  assert.equal(await accessMessageLines(),1,'Pending message fits beside the retract button');
   await clickAction('Retract request');
   await page.waitForFunction(() => document.querySelector('[data-discovery-card]').textContent.includes('Approval required'));
   await page.keyboard.press('Escape');
