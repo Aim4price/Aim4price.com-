@@ -128,7 +128,7 @@ test('only activated Paid Business owners gain desktop access on migration; free
  } finally {await pg.close();}
 });
 
-test('the Business details wizard saves all three steps together and preserves review evidence and tier', async () => {
+test('the Business details wizard saves the profile fields together and preserves review evidence and tier', async () => {
     const {pg,mod} = await setup();
     try {
         await pg.exec('ALTER TABLE account_profiles ADD display_name text, ADD marketplace_seller_name text, ADD marketplace_phone text, ADD marketplace_location text, ADD marketplace_email text, ADD province text, ADD town_city text, ADD address_line_1 text, ADD address_line_2 text, ADD logo_url text, ADD website_url text');

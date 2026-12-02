@@ -40,18 +40,23 @@ test("the restored account receives server-preloaded profile and PIN data", asyn
   assert.match(source, /if \(!sharedAccount && !initialScanPinStatus\)/);
 });
 
-test("business modal uses a short contact, address and logo workflow", async () => {
+test("business details keeps contact, address and logo compact and reviews account emails last", async () => {
   const source = await read("app/account/account-client.tsx");
 
   assert.match(source, /businessDetailsModalCard/);
   assert.match(source, /<AssetFlowProgress\s/);
   assert.match(source, /<AccountFlowProgress\s+label="Business details progress"/);
-  assert.match(source, /labels=\{\["Contact info", "Business address", "Business logo"\]\}/);
+  const modal = source.slice(source.indexOf('data-business-step='), source.indexOf('{activeAccountModal === "scanPin" ? ('));
+  assert.match(modal, /labels=\{\["Contact info", "Business address", "Business logo", canEditSignInSettings \? "Account and billing" : "Account email"\]\}/);
+  assert.doesNotMatch(modal.slice(0, modal.indexOf("businessDetailsStep === 4 ? (\n")), /styles\.(?:accountEmailRow|billingEmailRow)/);
+  assert.match(modal, /businessDetailsStep === 4 \? \(\s*<section[\s\S]*?styles\.accountEmailRow[\s\S]*?styles\.billingEmailRow/);
+  assert.doesNotMatch(modal, /AccountModalScroller/);
+  assert.match(modal, /businessDetailsStep === 4 \? \(isSavingProfile \? "Saving\.\.\." : "Save business details"\) : "Next"/);
   assert.match(source, /businessDetailsStep === 1/);
   assert.match(source, /businessDetailsStep === 2/);
   assert.match(source, /businessDetailsStep === 3/);
   assert.match(source, /addressLine2: event\.target\.value/);
-  assert.match(source, /Your changes are saved\s+together on the final step/);
+  assert.match(source, /Your business details are saved\s+together on the final step/);
 });
 
 test("partner directory separates visibility, address, services and preview", async () => {

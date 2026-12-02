@@ -21,6 +21,7 @@ test('billing preferences reject unauthenticated, cross-origin and malformed wri
 test('email changes require the exact phrase before reaching the authentication handler',async()=>{
  let forwarded=0;
  const route=load('app/api/auth/[...all]/route.ts',{
+ '../../../../lib/middleman-account':load('lib/middleman-account.ts',{}),
  '../../../../lib/retired-workspaces':{},'../../../../lib/billing':{},'../../../../lib/auth':{auth:{}},'../../../../lib/signup-workspace-context':{},
  'better-auth/next-js':{toNextJsHandler:()=>({GET:()=>{},POST:async()=>{forwarded++;return Response.json({status:true});}})},
  });
