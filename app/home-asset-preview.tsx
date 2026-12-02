@@ -464,18 +464,7 @@ function WorthPreview() {
 function ManageActionGlyph({ type }: { type: ManageGlyph | 'budget' | 'pricing' }) {
   const glyphs: Record<ManageGlyph | 'pricing', ReactNode> = {
     history: <AssetActionIcon action="history" />,
-    edit: (<svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.15"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 20h9" />
-      <path d="m16.5 3.5 4 4L8 20l-5 1 1-5z" />
-    </svg>),
+    edit: <AssetActionIcon action="details" />,
     reports: (<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
       <path d="M12 3v10" />
       <path d="m8 9 4 4 4-4" />

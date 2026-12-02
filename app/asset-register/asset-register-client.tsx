@@ -2069,24 +2069,6 @@ function ManageIcon({ className }: IconProps) {
   );
 }
 
-function UpdateAssetIcon({ className }: IconProps) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.15"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M12 20h9" />
-      <path d="m16.5 3.5 4 4L8 20l-5 1 1-5z" />
-    </svg>
-  );
-}
-
 function CartIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className} aria-hidden="true">
@@ -20033,7 +20015,7 @@ export default function AssetRegisterClient({
                       openUpdater(asset);
                     }}
                   >
-                    <UpdateAssetIcon className={styles.buttonIcon} />
+                    <AssetActionIcon action="details" className={styles.buttonIcon} />
                     <span>
                       <strong>Update asset</strong>
                       <small>Edit details, documents and photos.</small>
