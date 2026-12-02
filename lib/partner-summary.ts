@@ -6,7 +6,7 @@ import type {Audience} from './register-paperwork';
 type RecordAudience = 'Insurer' | 'Accountant';
 const recordColumns = {
   Insurer: ['Asset','Status','Confirmed cover','Renewal'],
-  Accountant: ['Asset','Treatment','Book date','Carrying amount','Disposal date'],
+  Accountant: ['Asset','Treatment','Book date','Carrying amount','VAT basis','Disposal date'],
 };
 export function recordSummaryRows(audience:RecordAudience,metrics:ReportRow[],assets:ReportRow[]):ReportRow[] {
   const rows = metrics.map((row):ReportRow=>row.Action
@@ -17,7 +17,7 @@ export function recordSummaryRows(audience:RecordAudience,metrics:ReportRow[],as
     rows.push(audience==='Insurer' ? {Section:'Asset list',Asset:row.Asset,Status:row.Status,
       'Confirmed cover':cell(row,'Confirmed cover type'),Renewal:cell(row,'Renewal')} :
       {Section:'Asset list',Asset:row.Asset,Treatment:row['Accounting treatment'],'Book date':cell(row,'Book figure date'),
-        'Carrying amount':cell(row,'Carrying amount'),'Disposal date':cell(row,'Disposal date')});
+        'Carrying amount':cell(row,'Carrying amount'),'VAT basis':cell(row,'Carrying amount VAT basis'),'Disposal date':cell(row,'Disposal date')});
   }
   return rows;
 }

@@ -1,3 +1,4 @@
+import {purchaseExVat} from './accounting-paperwork';
 import {financeQuestionApplies} from './asset-finance-status';
 import { currentLicenceAnswers } from './register-paperwork';
 import { licenceApplies } from './licence-share-readiness';
@@ -8,15 +9,15 @@ import {setAssetHistoryActor} from './asset-history-schema';
 import { paperworkFields, visibleQuestion, bookFields, type Answers, type PaperworkSection } from './register-paperwork';
 
 export async function readBookFigures(owner: string, assetId: string, asAt?: string, db: Pick<PoolClient,'query'> = getDb()): Promise<Answers> {
-  const {rows} = await db.query(`SELECT amount::text, depreciation::text, day::text FROM (
+  const {rows} = await db.query(`SELECT amount::text, depreciation::text, day::text, carrying_vat_basis, depreciation_vat_basis FROM (
     SELECT accounting_book_value AS amount, accumulated_depreciation AS depreciation, book_value_date AS day,
-      created_at AS recorded FROM asset_accounting_value_snapshots WHERE owner_user_id=$1 AND asset_register_item_id=$2
+      created_at AS recorded, carrying_vat_basis, depreciation_vat_basis FROM asset_accounting_value_snapshots WHERE owner_user_id=$1 AND asset_register_item_id=$2
     UNION ALL
-    SELECT carrying_value, accumulated_depreciation, as_at_date, updated_at FROM asset_accounting_values
+    SELECT carrying_value, accumulated_depreciation, as_at_date, updated_at, NULL, NULL FROM asset_accounting_values
       WHERE owner_user_id=$1 AND asset_register_item_id=$2) figures
     WHERE ($3::date IS NULL OR day <= $3::date) ORDER BY day DESC, recorded DESC LIMIT 1`,[owner,assetId,asAt || null]);
   const row = rows[0];
-  return row ? {carrying:row.amount, accumulated:row.depreciation ?? '', bookDate:row.day} : {};
+  return row ? {carrying:row.amount, accumulated:row.depreciation ?? '', bookDate:row.day, carryingVat:row.carrying_vat_basis ?? '', accumulatedVat:row.depreciation_vat_basis ?? ''} : {};
 }
 
 export async function readPaperwork(owner: string, assetId: string, section: PaperworkSection, db: Pick<PoolClient,'query'> = getDb()) {
@@ -53,11 +54,22 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
     const bookUpdate = section === 'accounting' && bookFields.some(field=>Object.hasOwn(answers,field.key));
     if (section === 'insurance' || section === 'accounting') {
       const next = {...current.answers,...answers};
+      if (section === 'accounting') {
+        const treatment = next.treatment;
+        if (['Biological asset','Investment property'].includes(treatment) && treatment !== current.answers.treatment && treatment !== current.answers.specialistTreatment)
+          throw Error('This field does not apply to this asset type.');
+        if (treatment === 'Other' && !next.customTreatment?.trim() && (current.answers.treatment !== 'Other' || Object.hasOwn(answers,'customTreatment')))
+          throw Error('Enter a treatment name.');
+        if (treatment !== 'Other') next.customTreatment = '';
+        if (current.answers.treatment && treatment !== current.answers.treatment && !Object.hasOwn(answers,'depreciates')) next.depreciates = '';
+      }
+      if (section === 'accounting' && next.acquisitionGross && (next.vatBasis !== 'Including VAT' ||
+          !next.acquisitionCost || Number(purchaseExVat(next.acquisitionGross)) !== Number(next.acquisitionCost))) next.acquisitionGross = '';
       const fields = [...paperworkFields[section].flat(),...(section === 'accounting' ? bookFields : [])];
       for (const field of fields) {
         if (visibleQuestion(field,next)) continue;
         if (answers[field.key]) throw Error('This field does not apply to the selection: '+field.label+'.');
-        if (section === 'insurance' || ['proceeds','disposalDate','disposalReference'].includes(field.key)) next[field.key] = '';
+        if (section === 'insurance' || ['proceeds','proceedsVat','disposalDate','disposalReference'].includes(field.key)) next[field.key] = '';
       }
       if (section === 'insurance' && !current.version && Object.keys(current.answers).some(key =>
         key !== 'coverProfile' && current.answers[key] && next[key] === '')) {
@@ -100,11 +112,13 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
     }
     delete answers.groupLimit;
     delete answers.coverProfile;
+    delete answers.specialistTreatment;
     await applyLivePaperwork(db,owner,assetId,section,current.answers,answers);
     if (bookUpdate && answers.bookDate && bookFields.some(({key}) => (answers[key] ?? '') !== (current.answers[key] ?? ''))) {
       await db.query(`INSERT INTO asset_accounting_value_snapshots(owner_user_id,asset_register_item_id,accounting_book_value,
-        book_value_date,accumulated_depreciation,recorded_by_user_id) VALUES ($1,$2,$3,$4,$5,$6)`,
-        [owner,assetId,answers.carrying,answers.bookDate,visibleQuestion(bookFields[2],answers) ? answers.accumulated || null : null,actor]);
+        book_value_date,accumulated_depreciation,recorded_by_user_id,carrying_vat_basis,depreciation_vat_basis) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+        [owner,assetId,answers.carrying,answers.bookDate,visibleQuestion(bookFields[2],answers) ? answers.accumulated || null : null,actor,answers.carryingVat || null,
+          visibleQuestion(bookFields[2],answers) && answers.accumulated ? answers.accumulatedVat || null : null]);
     }
     const {rows} = await db.query('INSERT INTO asset_paperwork_revisions(owner_id,asset_id,section,answers,actor_id) VALUES($1,$2,$3,$4,$5) RETURNING id::text',[owner,assetId,section,JSON.stringify(answers),actor]);
     await db.query('COMMIT');

@@ -36,26 +36,26 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       FROM asset_paperwork_revisions WHERE owner_id=$1 AND asset_id=ANY($2::uuid[]) AND section=ANY($3::text[])
       ORDER BY asset_id,section,id DESC`,[owner,ids,sections]);
     for (const row of revisions.rows) {
-      const {bookDate,carrying,accumulated,...answers} = row.answers;
+      const {bookDate,carrying,accumulated,carryingVat,accumulatedVat,...answers} = row.answers;
       paperwork[row.section as PaperworkSection].set(row.asset_id,answers);
     }
   }
   if (audience === 'Accountant' || fullOwner) {
     const byAsset = paperwork.accounting;
-    const figures = await db.query(`SELECT DISTINCT ON (asset_id) asset_id, amount::text, depreciation::text, day::text FROM (
+    const figures = await db.query(`SELECT DISTINCT ON (asset_id) asset_id, amount::text, depreciation::text, day::text, carrying_vat_basis, depreciation_vat_basis FROM (
       SELECT asset_register_item_id AS asset_id, accounting_book_value AS amount, accumulated_depreciation AS depreciation,
-        book_value_date AS day, created_at AS recorded FROM asset_accounting_value_snapshots
+        book_value_date AS day, created_at AS recorded, carrying_vat_basis, depreciation_vat_basis FROM asset_accounting_value_snapshots
         WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND book_value_date <= $3::date
-      UNION ALL SELECT asset_register_item_id,carrying_value,accumulated_depreciation,as_at_date,updated_at FROM asset_accounting_values
+      UNION ALL SELECT asset_register_item_id,carrying_value,accumulated_depreciation,as_at_date,updated_at,NULL,NULL FROM asset_accounting_values
         WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND as_at_date <= $3::date) f
       ORDER BY asset_id,day DESC,recorded DESC`,[owner,ids,date]);
-    for (const row of figures.rows) byAsset.set(row.asset_id,{...byAsset.get(row.asset_id),carrying:row.amount,accumulated:row.depreciation,bookDate:row.day});
+    for (const row of figures.rows) byAsset.set(row.asset_id,{...byAsset.get(row.asset_id),carrying:row.amount,accumulated:row.depreciation,bookDate:row.day,carryingVat:row.carrying_vat_basis || '',accumulatedVat:row.depreciation_vat_basis || ''});
     const disposals=await db.query(`SELECT DISTINCT ON (asset_register_item_id) asset_register_item_id, effective_date::text, amount_ex_vat::text
       FROM asset_lifecycle_events WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND event_type='disposed' AND effective_date <= $3::date
       ORDER BY asset_register_item_id,effective_date DESC,created_at DESC`,[owner,ids,date]);
     for(const row of disposals.rows) {
       const answers=byAsset.get(row.asset_register_item_id) ?? {};
-      byAsset.set(row.asset_register_item_id,{...answers,disposalDate:answers.disposalDate || row.effective_date,proceeds:answers.proceeds || row.amount_ex_vat});
+      byAsset.set(row.asset_register_item_id,{...answers,disposalDate:answers.disposalDate || row.effective_date,proceeds:answers.proceeds || row.amount_ex_vat,proceedsVat:answers.proceeds ? answers.proceedsVat : row.amount_ex_vat != null ? 'Excluding VAT' : ''});
     }
   }
   if (audience==='Financier' || audience==='Accountant' || fullOwner) {

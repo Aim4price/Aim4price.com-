@@ -1,3 +1,4 @@
+import {purchaseInclVat, treatmentLabel} from './accounting-paperwork';
 import {insuranceStatusLabel,insuranceCoverProfile,liabilityOnly} from './asset-insurance-cover';
 import {assetFinanceStatus,financeLabels,financeQuestionApplies,isGroupFinance} from './asset-finance-status';
 import { assetLicenceStatus, licenceLabels } from './licence-share-readiness';
@@ -37,7 +38,11 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
     if (section === 'finance' && !financeQuestionApplies(field.key,financeStatus,shared,answers)) continue;
     if (visibleQuestion(field,answers)) row[field.label] = display(field.key === 'cover' ? answers[field.key]?.split('\n').join(' · ') : answers[field.key]);
   }
-  if (audience === 'Accountant') return {...row,'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),
+  if (audience === 'Accountant' && answers.vatBasis === 'Including VAT') {
+    const net = answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat');
+    if (net != null && net !== '') row['Purchase amount incl. VAT'] = purchaseInclVat(String(net), answers.acquisitionGross);
+  }
+  if (audience === 'Accountant') return {...row,'Accounting treatment':display(treatmentLabel(answers.treatment,answers.customTreatment)),'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),
     'Acquisition cost excl. VAT':display(answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat')),
     ...Object.fromEntries(bookFields.filter(field=>visibleQuestion(field,answers)).map(field=>[field.key==='bookDate'?'Book figure date':field.label,display(answers[field.key])]))};
   const context=readContextAnswers(asset.specsJson.contextAnswers);
@@ -145,9 +150,10 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
       if(String(row['Acquisition date']).startsWith(scopeYear) && String(row['Acquisition date'])<=date)count('Additions year to date');
       if(String(row['Disposal date']).startsWith(scopeYear) && String(row['Disposal date'])<=date)count('Disposals year to date');
       if (row['Accounting treatment'] === missing || row['Accounting treatment'] === 'Needs review') follow(row,'Review accounting treatment','Outstanding');
+      if (row['Accounting treatment'] === 'Other') follow(row,'Name the accounting treatment','Outstanding');
       if (row['Carrying amount'] === missing) {
         count('Carrying amount missing');
-        if (['Fixed asset','Inventory'].includes(String(row['Accounting treatment']))) follow(row,'Record book value','Outstanding');
+        if (row['Accounting treatment'] !== missing) follow(row,'Record book value','Outstanding');
       }
       else if (row['Book figure date'] && String(row['Book figure date'])<date) count('Earlier book figure');
       if (row['Fully depreciated?'] === 'Yes' && row['Still in use?'] === 'Yes') count('Fully depreciated and still in use');

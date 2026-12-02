@@ -1,3 +1,4 @@
+import {specialistTreatment} from './accounting-paperwork';
 import {insuranceCoverProfile,insuranceStatusLabel} from './asset-insurance-cover';
 import {assetFinanceStatus,financeLabels,isGroupFinance} from './asset-finance-status';
 import { assetLicenceStatus, licenceLabels, licenceShareRenewalDate } from './licence-share-readiness';
@@ -39,6 +40,7 @@ export async function livePaperwork(owner:string,id:string,section:PaperworkSect
     answers.sharedFacility=isGroupFinance(asset.specsJson.financeType ?? asset.specsJson.finance_type)?'Yes':'No';
   }
   if(section==='accounting'){
+    answers.specialistTreatment = specialistTreatment(asset);
     const acquisition=await getAssetAcquisitionDetails(owner,id);
     answers.acquisitionDate=acquisition?.acquisitionDate || String(asset.specsJson.financeBoughtWhen ?? '');
     answers.acquisitionCost=String(acquisition?.acquisitionAmountExVat ?? asset.specsJson.financeBoughtForExVat ?? '');

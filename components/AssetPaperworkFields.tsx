@@ -223,7 +223,7 @@ function PaperworkEditor({
       const field = definitions.find(field => field.key === key);
       if (section === 'finance' && !financeApplies(key)) return [];
       if (!field || !visibleQuestion(field, record.answers)) return [];
-      return <RegisterPaperworkField coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
+      return <RegisterPaperworkField accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
         onChange={value => record.change(key, value)} />;
     });
   }
@@ -361,9 +361,9 @@ function PaperworkEditor({
     questions('First licence application', 'firstApplication','applicationDate','applicationReference');
     questions('Deregistration', 'deregistrationReason','deregistrationDate');
   } else {
-    questions('Accounting · Acquisition', 'acquisitionDate', 'acquisitionCost');
-    questions('Purchase details','supplier','vatBasis');
-    questions('Classification','treatment','assetClass','reference');
+    questions('Classification','treatment','assetClass');
+    questions('Acquisition','acquisitionDate','acquisitionCost');
+    questions('Purchase details','supplier','reference');
     questions('Asset use','inUse','depreciates');
     questions('Depreciation dates','available','start');
     questions('Depreciation terms','method','life','residual');
