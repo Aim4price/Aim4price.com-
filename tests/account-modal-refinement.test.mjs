@@ -59,10 +59,14 @@ test("business details keeps contact, address and logo compact and reviews accou
   assert.match(source, /Your business details are saved\s+together on the final step/);
 });
 
-test("partner directory separates visibility, address, services and preview", async () => {
+test("partner directory uses six compact slides with stripe progress and a final review", async () => {
   const source = await read("app/account/account-client.tsx");
 
-  assert.match(source, /labels=\{\["Visibility", "Address", "Details & services", "Preview"\]\}/);
+  assert.match(source, /directorySteps = \["Visibility", "Address", "Contact", "Services", "About", "Review"\]/);
+  const modal = source.slice(source.indexOf("data-directory-step="), source.indexOf('form="partner-directory-form"'));
+  assert.doesNotMatch(modal, /AccountModalScroller/);
+  assert.match(modal, /labels=\{directorySteps\}/);
+  assert.match(modal, /partnerDirectoryStep === 5[\s\S]*?partnerDirectoryStep === 6/);
   assert.match(source, /<AccountFlowProgress\s+label="Partner directory progress"/);
   assert.match(source, /partnerDirectoryStep === 1/);
   assert.match(source, /partnerDirectoryStep === 2/);

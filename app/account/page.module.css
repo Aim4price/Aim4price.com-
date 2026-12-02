@@ -4169,11 +4169,11 @@
 .polishedSettingsModal .businessLogoPanel { padding:1rem; }
 .polishedSettingsModal .businessLogoPreview { width:6rem; height:6rem; min-height:6rem; }
 
-/* Business details: size each step to its content and keep actions inside the card. */
-:global(html):has(.businessDetailsModalCard) {
+/* Both account wizards size each slide to its content. */
+:global(html):has(.accountWizardBody) {
   scrollbar-gutter: auto;
 }
-.businessDetailsBody {
+.accountWizardBody {
   min-height: 0;
   min-width: 0;
   padding: 1.5rem 2rem;
@@ -4182,13 +4182,16 @@
   scrollbar-gutter: auto;
 }
 @layer modal-scrollbars {
-  .businessDetailsModalCard .businessDetailsBody { scrollbar-width: none !important; }
-  .businessDetailsModalCard .businessDetailsBody::-webkit-scrollbar { display: none; }
+  .polishedSettingsModal .accountWizardBody,
+  .partnerDirectoryModalCard .partnerDescriptionField textarea { scrollbar-width: none !important; }
+  .polishedSettingsModal .accountWizardBody::-webkit-scrollbar,
+  .partnerDirectoryModalCard .partnerDescriptionField textarea::-webkit-scrollbar { display: none; }
 }
 .businessDetailsModalCard.polishedSettingsModal .wizardStepPanel {
   min-height: 0;
   gap: .65rem;
 }
+.partnerDirectoryModalCard.polishedSettingsModal .modalHeader,
 .businessDetailsModalCard.polishedSettingsModal .modalHeader {
   margin-bottom: .8rem !important;
   padding-bottom: .75rem !important;
@@ -4216,7 +4219,7 @@
   padding: .7rem 1.1rem;
 }
 @media (max-width: 640px) {
-  :global(:where(html:not(:has([data-website-canvas])))) .businessDetailsBody { padding: 1rem 1.1rem; }
+  :global(:where(html:not(:has([data-website-canvas])))) .accountWizardBody { padding: 1rem 1.1rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .businessDetailsModalCard.polishedSettingsModal .wizardActions > button { flex: 1 1 8rem; min-width: 0; }
 }
 .businessDetailsModalCard.polishedSettingsModal .modalSectionHeading { display: none; }
@@ -4224,16 +4227,30 @@
 
 
 /* Partner directory: a compact, map-free account wizard. */
-.partnerDirectoryModalCard.polishedSettingsModal { width: min(var(--website-dialog-reference-width, 100%), 58rem) !important; }
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollContent { padding: 1.5rem 2rem !important; }
-.partnerDirectoryModalCard.polishedSettingsModal .wizardStepPanel { min-height: 0; gap: 1rem; }
+.partnerDirectoryModalCard.polishedSettingsModal {
+  width: min(var(--website-dialog-reference-width, 100%), 64rem) !important;
+  display: flex;
+  flex-direction: column;
+}
+.partnerDirectoryModalCard.polishedSettingsModal .wizardStepPanel { min-height: 0; gap: .75rem; }
 .partnerDirectoryModalCard.polishedSettingsModal .field > span { text-transform: none; letter-spacing: 0; font-size: .88rem; font-weight: 750; }
 .partnerDirectoryModalCard.polishedSettingsModal .field input,
 .partnerDirectoryModalCard.polishedSettingsModal .field textarea { font-size: 1rem; font-weight: 650; line-height: 1.45; }
-.partnerDirectoryModalCard.polishedSettingsModal .field textarea { min-height: 6rem; resize: vertical; }
-.partnerDirectoryModalCard.polishedSettingsModal .wizardActions { position: static; bottom: auto !important; margin: .85rem 0 0 !important; padding: 1rem 0 .25rem !important; display: flex; flex-wrap: wrap; gap: .75rem; box-shadow: none; }
+.partnerDirectoryModalCard.polishedSettingsModal .field textarea { min-height: 7rem; resize: none; }
+.partnerDirectoryModalCard.polishedSettingsModal .wizardActions {
+  position: static;
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin: 0 !important;
+  padding: 1rem 2rem !important;
+  border-top: 1px solid var(--app-line, #d5e1da);
+  background: var(--app-surface, #fff);
+  box-shadow: none;
+}
 .partnerDirectoryModalCard.polishedSettingsModal .wizardActions > button { min-height: 3rem; min-width: 8.75rem; margin: 0; padding: .7rem 1.1rem; }
-.directoryChoices { display: grid; gap: .85rem; }
+.directoryChoices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding: .2rem 0; }
 .directoryChoice { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); align-items: center; gap: 1rem; padding: 1.1rem 1.25rem; border: 1px solid var(--app-info-line, #d5e1ea); border-radius: 1rem; background: var(--app-surface, #fff); color: var(--app-text, #12352d); text-align: left; cursor: pointer; }
 .directoryChoice > span:last-child { display: grid; gap: .3rem; }
 .directoryChoice strong { font-size: 1rem; font-weight: 800; line-height: 1.3; }
@@ -4243,62 +4260,38 @@
 .directoryChoiceIcon { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: .9rem; border: 1px solid var(--app-info-line, #b8d4f5); background: var(--app-info-soft, #edf5ff); color: var(--app-info, #2466a7); }
 .directoryChoiceIcon[data-tone="amber"] { border-color: var(--app-warning-line, #e8c58c); background: var(--app-warning-soft, #fff5e3); color: var(--app-warning, #99601d); }
 .directoryChoiceIcon svg { width: 1.5rem; height: 1.5rem; }
-.directoryListingPreview { padding: 1.25rem; border: 1px solid var(--app-line, #d5e1da); border-radius: 1.1rem; background: var(--app-surface-soft, #f6faf8); }
-.directoryPreviewGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--app-line, #d5e1da); }
-.directoryPreviewGrid > div { display: flex; align-items: flex-start; gap: .75rem; min-width: 0; padding: .85rem; border: 1px solid var(--app-line, #d5e1da); border-radius: .85rem; background: var(--app-surface, #fff); }
-.directoryPreviewGrid svg { flex: 0 0 1.25rem; width: 1.25rem; height: 1.25rem; color: var(--app-accent, #237454); }
-.directoryPreviewGrid span { display: grid; gap: .3rem; min-width: 0; }
+.directoryListingPreview { display: grid; min-width: 0; gap: .75rem; }
+.directoryPreviewGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.directoryPreviewGrid button {
+  display: grid;
+  min-width: 0;
+  gap: .15rem;
+  padding: .55rem .8rem;
+  border: 1px solid var(--app-line, #d5e1da);
+  border-radius: .7rem;
+  background: var(--app-surface, #fff);
+  color: var(--app-text, #12352d);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+.directoryPreviewGrid button:hover, .directoryPreviewGrid button:focus-visible {
+  border-color: var(--app-accent, #237454);
+  background: var(--app-success-soft, #f2faf6);
+}
 .directoryPreviewGrid small { font-size: .8rem; font-weight: 650; color: var(--app-muted, #64746a); }
-.directoryPreviewGrid strong { font-size: .88rem; font-weight: 750; line-height: 1.45; overflow-wrap: anywhere; }
-.directoryPreviewDescription { margin: 1rem 0 0; font-size: .88rem; line-height: 1.5; font-weight: 650; color: var(--app-muted, #64746a); white-space: pre-wrap; overflow-wrap: anywhere; }
+.directoryPreviewGrid strong { font-size: .9rem; line-height: 1.4; }
+.directoryPreviewGrid strong, .directoryListingPreview .partnerPreviewIdentity > div:last-child > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 @media (max-width: 640px) {
- :global(:where(html:not(:has([data-website-canvas])))) .partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollContent { padding: 1.1rem !important; }
- :global(:where(html:not(:has([data-website-canvas])))) .directoryPreviewGrid { grid-template-columns: 1fr; }
- :global(:where(html:not(:has([data-website-canvas])))) .partnerDirectoryModalCard.polishedSettingsModal .wizardActions > button { flex: 1 1 8rem; min-width: 0; }
+  :global(:where(html:not(:has([data-website-canvas])))) .directoryChoices { grid-template-columns: 1fr; }
+  :global(:where(html:not(:has([data-website-canvas])))) .directoryPreviewGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :global(:where(html:not(:has([data-website-canvas])))) .partnerDirectoryModalCard.polishedSettingsModal .wizardActions { padding: .8rem 1.1rem !important; }
+  :global(:where(html:not(:has([data-website-canvas])))) .partnerDirectoryModalCard.polishedSettingsModal .wizardActions > button { flex: 1 1 0; min-width: 0; }
 }
-
-/* Directory rhythm: evenly spaced steps and an always-visible action footer. */
-.partnerDirectoryModalCard.polishedSettingsModal { width: min(var(--website-dialog-reference-width, 100%), 64rem) !important; }
-.partnerDirectoryModalCard.polishedSettingsModal[data-directory-step="3"],
-.partnerDirectoryModalCard.polishedSettingsModal[data-directory-step="4"] { width: min(var(--website-dialog-reference-width, 100%), 72rem) !important; }
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollContent { padding: 1.6rem 2rem 1.4rem !important; }
-.partnerDirectoryModalCard.polishedSettingsModal .modalSectionHeading { margin-bottom: .4rem; }
-.partnerDirectoryModalCard.polishedSettingsModal .wizardActions { flex: 0 0 auto; margin: 0 !important; padding: 1rem 2rem !important; border-top: 1px solid var(--app-line, #d5e1da); background: var(--app-surface, #fff); }
-.partnerDirectoryModalCard.polishedSettingsModal[data-directory-step="3"] .wizardFieldGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 1.25rem; }
-.partnerDirectoryModalCard.polishedSettingsModal .field textarea { min-height: 4.5rem; }
-.partnerDirectoryModalCard.polishedSettingsModal .directoryChoices { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; padding: .2rem 0; }
-.partnerDirectoryModalCard.polishedSettingsModal .directoryChoice { min-height: 7rem; padding: 1.25rem; }
-.partnerDirectoryModalCard.polishedSettingsModal .directoryChoiceIcon svg { color: inherit; }
-.partnerDirectoryModalCard.polishedSettingsModal .directoryPreviewGrid > div { padding: .75rem 1rem; }
-.partnerDirectoryModalCard.polishedSettingsModal .directoryListingPreview { background: var(--app-surface, #fff); }
-@media (max-width: 640px) {
- :global(:where(html:not(:has([data-website-canvas])))) .partnerDirectoryModalCard.polishedSettingsModal .directoryChoices,
- :global(:where(html:not(:has([data-website-canvas])))) .partnerDirectoryModalCard.polishedSettingsModal[data-directory-step="3"] .wizardFieldGrid,
- :global(:where(html:not(:has([data-website-canvas])))) .partnerDirectoryModalCard.polishedSettingsModal .directoryPreviewGrid { grid-template-columns: 1fr; }
- :global(:where(html:not(:has([data-website-canvas])))) .partnerDirectoryModalCard.polishedSettingsModal .wizardActions { padding: .8rem 1.1rem !important; }
-}
-.partnerDirectoryModalCard.polishedSettingsModal { display: flex; flex-direction: column; }
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollShell { display: flex; flex-direction: column; flex: 1 1 auto; max-height: none !important; border-radius: 0; }
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollViewport { flex: 1 1 auto; max-height: none !important; }
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollRail,
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollRailVisible:hover {
-  width: 1rem !important; right: .45rem !important;
-  top: 1rem; bottom: 1rem;
-  border: 1px solid var(--app-line, #d2e1d9);
-  background: var(--app-surface-soft, #eaf2ed);
-  box-shadow: inset 0 1px 3px rgba(20, 73, 54, .05);
-}
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollThumb {
-  left: 2px; right: 2px; width: auto; min-height: 2.75rem;
-  border: 0; background: #6a9b87; border-radius: 999px;
-}
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollRailVisible:hover .accountModalScrollThumb,
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollThumb:active { background: #25775b; }
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollContent { padding-right: 2.25rem !important; }
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollThumb,
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollRailVisible:hover .accountModalScrollThumb,
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollThumb:active { width: auto; margin-left: 0; }
-.partnerDirectoryModalCard.polishedSettingsModal .accountModalScrollRailVisible { opacity: 1; }
 .businessDetailsModalCard.polishedSettingsModal { width: min(var(--website-dialog-reference-width, 100%), 64rem) !important; display: flex; flex-direction: column; }
 .businessDetailsModalCard.polishedSettingsModal .wizardFieldGrid { gap: 1.1rem 1.25rem; align-items: start; }
 .businessDetailsModalCard.polishedSettingsModal .wizardStepPanel { gap: 1.25rem; }
