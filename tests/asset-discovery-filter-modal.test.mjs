@@ -19,13 +19,10 @@ test("desktop Discovery has no filter button, modal or hidden filter handlers", 
   assert.match(client, /if \(compactAppMode && type !== "all"\)/);
 });
 
-test("Discovery settings use the shared account dialog, switch and focus handling", () => {
-  const dialog = read("app/asset-discovery/discovery-settings-dialog.tsx");
-  assert.match(dialog, /AccountDialog\.module\.css/);
-  assert.match(dialog, /notifications\/page\.module\.css/);
-  assert.match(dialog, /useLeadDialog\(onClose, busy\)/);
-  assert.match(dialog, /data-page-scroll-lock/);
-  assert.match(dialog, /role="switch" aria-checked=\{showAssets\}/);
+test("Discovery Settings links directly to the Account participation editor", () => {
+  const account = read("app/account/account-client.tsx");
+  assert.match(client, /href="\/account#discovery-settings"/);
+  assert.match(account, /window\.location\.hash !== "#discovery-settings"[\s\S]*?openDiscoveryEditor\(\)/);
 });
 
 test("Recently advertised has search and refresh without a filter modal", () => {
