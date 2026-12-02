@@ -22,9 +22,10 @@ type Props<T extends string> = {
   compactLabel?: string;
   singleLine?: boolean;
   confirmLabel?: string;
+  disabled?: boolean;
 };
 
-export default function AssetChoiceCards<T extends string>({ label, value, options, onChange, placeholder, className, hideLabel, compactLabel, confirmLabel, singleLine }: Props<T>) {
+export default function AssetChoiceCards<T extends string>({ label, value, options, onChange, placeholder, className, hideLabel, compactLabel, confirmLabel, singleLine, disabled }: Props<T>) {
   const [pending, setPending] = useState<T | ''>(value);
   const [open, setOpen] = useState(false);
   const [confirmedValue, setConfirmedValue] = useState<T | null>(null);
@@ -35,13 +36,13 @@ export default function AssetChoiceCards<T extends string>({ label, value, optio
 
   return <div className={className || styles.field}>
     {!hideLabel && <span>{label}</span>}
-    <button type="button" className={compactLabel ? field.trigger : `${field.trigger} ${styles.questionTrigger}`} data-answered={answered} aria-label={`${question} — ${display}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => { setPending(value); setOpen(true); }}>
+    <button type="button" disabled={disabled} className={compactLabel ? field.trigger : `${field.trigger} ${styles.questionTrigger}`} data-answered={answered} aria-label={`${question} — ${display}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => { setPending(value); setOpen(true); }}>
       <span>{compactLabel ?? display}</span>
       {!compactLabel && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>}
     </button>
     {open && <AssetChoiceDialog singleLine={singleLine} title={question} value={confirmLabel ? pending : value} options={options}
       onClose={() => setOpen(false)} onBack={() => setOpen(false)}
-      confirmAction={confirmLabel && <button type="button" className={styles.confirmButton} disabled={!options.some(option => option.value === pending)} onClick={() => { setConfirmedValue(pending as T); onChange(pending as T); setOpen(false); }}>{confirmLabel}</button>}
+      confirmAction={confirmLabel && <button type="button" className={styles.confirmButton} disabled={disabled || !options.some(option => option.value === pending)} onClick={() => { setConfirmedValue(pending as T); onChange(pending as T); setOpen(false); }}>{confirmLabel}</button>}
       onSelect={next => { if (confirmLabel) { setPending(next); return; } setConfirmedValue(next); onChange(next); setOpen(false); }} />}
   </div>;
 }

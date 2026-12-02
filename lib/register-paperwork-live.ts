@@ -9,7 +9,8 @@ import {withDatabaseClient} from './db';
 import type {Answers,PaperworkSection} from './register-paperwork';
 
 const liveKeys:Record<PaperworkSection,string[]> = {
-  finance:['financierName','financeReferenceNumber','financeCurrentOutstandingExVat'],
+  finance:['financierName','financeReferenceNumber','financeCurrentOutstandingExVat','financeOriginalAmountExVat','financeMonthlyPaymentExVat',
+    'financeInterestRatePercent','financeTermMonths','financeBalloonPaymentExVat','financeNote'],
   insurance:['insuranceStatus','insuredValueExVat','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','insuranceNote'],
   license:['licenseStatus','licenseRegistrationNumber','licenseRenewalDate','licenseNote'],
   accounting:['acquisitionDate','acquisitionCost'],
@@ -25,6 +26,7 @@ export async function livePaperwork(owner:string,id:string,section:PaperworkSect
   const answers:Answers={};
   for(const key of liveKeys[section]) {
     let value=asset.specsJson[key] ?? asset.specsJson[key.replace(/[A-Z]/g,c=>'_'+c.toLowerCase())];
+    if(key==='financeNote')value=asset.financeNote;
     if(key==='insuredValueExVat')value=asset.insuredValueExVat ?? value;
     if(key==='licenseRegistrationNumber')value=asset.licenseRegistrationNumber || value || asset.specsJson.licenceRegistrationNumber || asset.specsJson.licence_registration_number || asset.specsJson.registrationNumber || asset.specsJson.registration_number || asset.specsJson.numberPlate || asset.specsJson.number_plate;
     if(key==='licenseRenewalDate')value=licenceShareRenewalDate(asset);
@@ -60,6 +62,8 @@ export async function applyLivePaperwork(db:PoolClient,owner:string,id:string,se
       pair(key,status);
       if(section==='insurance'){patch.isInsured=status==='yes'; pair('insuredStatus',status);}else patch.isLicensed=status==='yes';
     } else if(key==='insuredValueExVat'){patch.insuredValueExVat=text ? Number(text) : null;for(const alias of [key,'insuredValue','insuranceValue','insuranceValueExVat']) pair(alias,patch.insuredValueExVat);}
+    else if(key==='financeNote')patch.financeNote=text;
+    else if(section==='finance' && (key.endsWith('ExVat') || key==='financeTermMonths' || key==='financeInterestRatePercent'))pair(key,text ? Number(text) : null);
     else if(key==='insuranceNote'){pair(key,text);pair('insuredNote',text);}
     else if(key==='licenseRegistrationNumber'){
       patch.licenseRegistrationNumber=text;
@@ -77,7 +81,7 @@ export async function applyLivePaperwork(db:PoolClient,owner:string,id:string,se
     next.financeCurrentOutstandingExVat='';
   }
   if(section==='finance' && next.released && next.released!==previous.released)next.pledged='No';
-  if(Object.keys(specs).length)await updateAssetRegisterItemStatusDetails(owner,patch,db);
+  if(Object.keys(specs).length || patch.financeNote!==undefined)await updateAssetRegisterItemStatusDetails(owner,patch,db);
   if(section==='accounting' && (Object.hasOwn(specs,'financeBoughtWhen')||Object.hasOwn(specs,'financeBoughtForExVat'))){
     if(!next.acquisitionDate)throw Error('Enter the acquisition date when updating acquisition details.');
     await withDatabaseClient(db,async()=>{

@@ -36,3 +36,10 @@
   .details tbody td::before { content: attr(data-label); font-weight: 600; color: var(--app-muted, #50665d); }
   .details tbody td:last-child { padding-bottom: .8rem; }
 }
+
+.content[data-finance] .tabs.tabs { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
+.paging { display:flex; align-items:center; justify-content:space-between; gap:.6rem; }
+.paging span { white-space:nowrap; font-variant-numeric:tabular-nums; }
+@container (max-width: 38rem) {
+  .content[data-finance] .tabs.tabs { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+}

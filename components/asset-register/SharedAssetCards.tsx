@@ -314,6 +314,7 @@ export default function SharedAssetCards({
         </section>
       ) : (
         <>
+          {roleAccess?.audience==='Financier' && reportDownload}
           {example && <header className={styles.shareHeader}>
             <div className={styles.intro}><h1>Example enquiry</h1><span>Fictional assets for illustration.</span></div>
             {request}
@@ -370,7 +371,7 @@ export default function SharedAssetCards({
                   actions were included.
                 </p>
               )}
-              {reportDownload}
+              {roleAccess?.audience!=='Financier' && reportDownload}
               {backHref && <a className={assetStyles.secondaryButton} href={backHref}>Back to Shared Assets</a>}
               {canRemove && asset.assetId && <button type="button" className={assetStyles.secondaryButton} disabled={removing} onClick={() => void removeAsset(asset.assetId!, asset.title)}>Remove from Shared Assets</button>}
               {visit.current && enquiry?.reply && asset.assetId && <div className={assetStyles.assetHeaderActions}>

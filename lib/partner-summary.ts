@@ -35,13 +35,14 @@ export function partnerSummary(audience:Audience,rows:ReportRow[]) {
   if (audience === 'Financier') {
     const followups=rows.filter(r=>r.Section==='Follow-ups');
     return {
-      title:'Finance summary', subtitle:'Finance status, agreements and balances',
+      title:'Finance summary', subtitle:'Agreements and security',
       empty:'No finance follow-ups for this selection.',
       highlights:[{label:'Financed',count:Number(rows.find(r=>r.Metric==='Financed')?.Result ?? 0)},
         {label:'Follow-ups',count:followups.length}],
-      sections:financeSections.map(name=>({name,columns:financeColumns[name],groups:
+      sections:[...financeSections.map(name=>({name,columns:financeColumns[name],groups:
         name==='Follow-ups' && !followups.length ? [] : [{title:{Overview:'Finance breakdown','Follow-ups':'Items to review','Asset list':'Assets'}[name],
           rows:rows.filter(r=>r.Section===name)}]})),
+        {name:'Asset details',columns:['Asset','Detail','Value'],groups:[{title:'Recorded details',rows:rows.filter(r=>r.Section==='Asset details')}]}],
     };
   }
   if (audience === 'Licence renewal partner') return {

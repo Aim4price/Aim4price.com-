@@ -38,16 +38,22 @@ async function handle(request:NextRequest,{params}:Context) {
       const value=await readPaperwork(owner,params.assetId,section);
       const readOnlyKeys = section === 'accounting' && action === 'classify' ? ['specialistTreatment'] : section === 'license' && action === 'renew' ? ['licenseStatus', 'licenseRenewalDate'] : section === 'insurance' ? ['coverProfile'] : section === 'finance' ? ['financeStatus','sharedFacility','pledged'] : [];
       const fields=[...paperworkFields[section].flat(),...bookFields];
-      const answers=Object.fromEntries(Object.entries(value.answers).filter(([key])=>(keys.includes(key) && (!['accounting','insurance'].includes(section) || visibleQuestion(fields.find(field=>field.key===key)!,value.answers)) && (section!=='finance' || financeQuestionApplies(key,value.answers.financeStatus,value.answers.sharedFacility==='Yes',value.answers)) || readOnlyKeys.includes(key) || (action==='books' && key==='treatment')) && !(value.answers.sharedFacility==='Yes' && key==='financeCurrentOutstandingExVat') && !(value.answers.listing==='Under a group' && key==='insuredValueExVat')));
+      const answers=Object.fromEntries(Object.entries(value.answers).filter(([key])=>(keys.includes(key) && (!['accounting','insurance','finance'].includes(section) || visibleQuestion(fields.find(field=>field.key===key)!,value.answers)) && (section!=='finance' || financeQuestionApplies(key,value.answers.financeStatus,value.answers.sharedFacility==='Yes',value.answers)) || readOnlyKeys.includes(key) || (action==='books' && key==='treatment')) && !(value.answers.sharedFacility==='Yes' && key==='financeCurrentOutstandingExVat') && !(value.answers.listing==='Under a group' && key==='insuredValueExVat')));
       return NextResponse.json({...value,answers},{headers:{'Cache-Control':'private, no-store'}});
     }
     const body=await request.json();
     const answers=validateAnswers(section,body.answers);
     if(typeof body.version!=='string'||Object.keys(answers).some(key=>!keys.includes(key)))return new Response(null,{status:403});
-    const version=await savePaperwork(owner,params.assetId,user.id,section,answers,body.version,lock,action);
+    const expected=section==='finance' ? body.expected : undefined;
+    if(expected!==undefined && (!expected || typeof expected!=='object' || Object.keys(answers).some(key=>typeof expected[key]!=='string')))
+      return new Response(null,{status:400});
+    const version=await savePaperwork(owner,params.assetId,user.id,section,answers,body.version,lock,action,expected);
     return NextResponse.json({version});
   }catch(error){
     if(error instanceof ExternalLeadAccessError)return NextResponse.json({error:error.message},{status:error.status});
+    if(error instanceof Error && error.message.startsWith('Agreement end must'))return NextResponse.json({error:error.message},{status:400});
+    if(error instanceof Error && error.message.startsWith('Another user'))return NextResponse.json({error:error.message},{status:409});
+    if(error instanceof Error && error.message.startsWith('Record the security release'))return NextResponse.json({error:error.message},{status:403});
     return NextResponse.json({error:'Could not complete this paperwork request. Review the fields and retry.'},{status:400});
   }
 }

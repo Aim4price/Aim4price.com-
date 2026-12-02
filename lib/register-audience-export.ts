@@ -2,6 +2,7 @@ import { audienceDisplayLabel } from './asset-partner-labels';
 import { createXlsxWorkbook, type XlsxSheet } from './simple-xlsx';
 import { renderReportHtmlToPdf } from './report-pdf';
 import {partnerSummary} from './partner-summary';
+import { financeDisplayValue } from './finance-summary';
 import { licenceDisplayDate } from './licence-summary';
 import { REPORT_THEME_CSS } from './report-theme';
 import type { AudienceReport, ReportRow } from './register-audience-report';
@@ -84,7 +85,7 @@ export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',s
     const content=rows.map((row,index)=>{
       if(summary) return '<p>'+(row.Section?escape(row.Section)+' · ':'')+escape(row.Metric)+' · '+escape(row.Count)+'</p>';
       const entries=Object.entries(row).filter(([key])=>key!=='Asset');
-      let details=table(entries);
+      let details=table(report.audience==='Financier' ? entries.map(([field,value])=>[field,financeDisplayValue(field,value)]) : entries);
       for (const topic of topics ?? []) {
         const facts=Object.entries(topic.rows[index]).filter(([key,value])=>
           key!=='Asset' && key!=='Serial / VIN' && value!=='Not recorded' && value!=='');

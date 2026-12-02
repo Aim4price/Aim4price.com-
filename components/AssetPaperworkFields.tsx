@@ -190,13 +190,14 @@ function PaperworkEditor({
   const [termsChoice, setTermsChoice] = useState<boolean>();
   const [quoteChoice, setQuoteChoice] = useState<boolean>();
   const includeTerms = termsChoice ?? [draft.financeOriginalAmountExVat, draft.financeMonthlyPaymentExVat, draft.financeInterestRatePercent,
-    draft.financeTermMonths, draft.financeBalloonPaymentExVat, record.answers.agreementEnd, draft.financeSettlementDate].some(Boolean);
+    draft.financeTermMonths, draft.financeBalloonPaymentExVat, record.answers.agreementEnd, record.answers.agreementStart, record.answers.paymentFrequency, record.answers.nextPayment, draft.financeSettlementDate].some(Boolean);
   const showQuote = quoteChoice ?? Boolean(record.answers.quote || record.answers.quoteExpiry);
   const [settlementOpen,setSettlementOpen] = useState(false);
   const [settlementDate,setSettlementDate] = useState('');
   const navigating = useRef(false);
   const pledged = record.answers.pledged === 'Yes';
   const hasRelease = Boolean(record.answers.released);
+  const [releaseOpen,setReleaseOpen] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, [pageTitle]);
 
@@ -238,8 +239,16 @@ function PaperworkEditor({
       const field = definitions.find(field => field.key === key);
       if (section === 'finance' && !financeApplies(key)) return [];
       if (!field || !visibleQuestion(field, record.answers)) return [];
-      return <RegisterPaperworkField insurance={section==='insurance' ? record : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
-        onChange={value => record.change(key, value)} />;
+      return <RegisterPaperworkField disabled={section==='finance' && Boolean(field.options) && (isSavingAssetStatus || ownerPaperwork.assetSavePending)} insurance={section==='insurance' ? record : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
+        onChange={value => {
+          record.change(key,value);
+          if (section==='finance' && field.options) void navigate(()=>{
+            if (key==='pledged') {
+              setReleaseOpen(false);
+              if (value==='Yes') setPageTitle('Security details');
+            }
+          },{[key]:value});
+        }} />;
     });
   }
 
@@ -278,9 +287,15 @@ function PaperworkEditor({
       {securityApplies && (roomy || noAgreement) && questionFields('pledged')}
     </>});
     if (!roomy && (active || paid)) questions('Security','pledged');
-    if (securityApplies && (pledged || hasRelease)) {
-      questions('Security details', ...(pledged ? ['facility','released'] : ['released']));
-    }
+    if (securityApplies && pledged) {
+      questions('Security details','securityHolder','securityPurpose');
+      questions('Secured facility','securityPurposeOther','facility');
+      questions('Secured amount','securityAmountBasis','securityAmount');
+      if (releaseOpen) questions('Confirm release','released');
+      else pages.push({title:'Security release',fields:<>
+        <FinanceOption title="Record release" caption="Security released by lender" checked={false} onChange={()=>{setReleaseOpen(true);setPageTitle('Confirm release');}} />
+      </>});
+    } else if (securityApplies && hasRelease) questions('Security release','released');
 
     const balance = active && !groupFinance && <>
       {field('financeCurrentOutstandingExVat', 'Balance excl. VAT', {kind:'amount'})}
@@ -308,11 +323,14 @@ function PaperworkEditor({
         </>}
       </div>});
       if (includeTerms) {
+        questions('Payment schedule','paymentFrequency','paymentFrequencyOther');
+        questions('Payment dates','agreementStart','nextPayment');
         const interest = field('financeInterestRatePercent','Interest rate %',{kind:'percent'});
         const term = field('financeTermMonths','Finance term (months)',{kind:'months'});
         pages.push({title:'Payments', fields:<>
           {field('financeOriginalAmountExVat','Loan amount excl. VAT',{kind:'amount'})}
-          {field('financeMonthlyPaymentExVat','Monthly payment',{kind:'amount'})}
+          {record.answers.paymentFrequency && record.answers.paymentFrequency!=='Monthly' ? questionFields('scheduledInstalment')
+            : field('financeMonthlyPaymentExVat','Monthly instalment excl. VAT',{kind:'amount'})}
           {roomy && interest}
         </>});
         if (!roomy) pages.push({title:'Rate and term', fields:<>{interest}{term}</>});

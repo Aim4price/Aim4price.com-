@@ -137,6 +137,7 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       if(!scoped.length || facility.outstandingBalance===null)continue;
       const row=financeRows[index.get(scoped[0].assetId)!];
       row['Facility · '+facility.agreementName]=facility.outstandingBalance;
+      if (facility.latestBalanceDate) row['Facility balance date · '+facility.agreementName]=facility.latestBalanceDate;
       if (audience==='Financier') facilities.push({name:facility.agreementName,balance:Number(facility.outstandingBalance),date:facility.latestBalanceDate});
       else summary.push({Section:'Finance',Metric:'Facility · '+facility.agreementName+' · '+(facility.latestBalanceDate || 'Date not recorded'),Count:'R '+facility.outstandingBalance});
     }
