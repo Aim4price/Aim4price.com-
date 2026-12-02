@@ -36,6 +36,16 @@ test('each personal workspace has four ordered header links and role-specific ca
   assert.ok(owner.some(card=>card.href==='/budgets'));
 });
 
+test('Owner profiles always use the Owner workspace and have no received-assets entry', () => {
+  for (const plan of ['free', 'desktop']) {
+    const role = nav.workspaceRole('owner', 'farmer', plan);
+    assert.equal(role, 'owner');
+    const inbox = nav.receivedAssetsHref('owner', plan);
+    const links = [...nav.workspaceHeader(role, inbox), ...nav.workspaceCards(role, plan === 'free', inbox)];
+    assert.ok(links.every(item => item.href !== inbox && item.label !== 'Shared Assets'));
+  }
+});
+
 test('both Business tiers keep the same inventory with their own inbox and personal tools', () => {
   const free = nav.workspaceCards('business',true,nav.receivedAssetsHref('business','free'));
   const paid = nav.workspaceCards('business',false,nav.receivedAssetsHref('dealer','desktop'));

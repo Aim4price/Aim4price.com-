@@ -20,6 +20,8 @@ export default async function SharedEnquiries() {
         redirect('/business');
     if (profile.accountStatus === 'suspended')
         redirect('/pending-payment');
+    if (profile.accountType === 'owner')
+        redirect('/workspace');
     if (await sharingPlan(session.user.id, profile.accountType) !== 'free') {
         if (profile.accountType === 'dealer' && profile.accountStatus === 'active') redirect('/leads');
         const shares=await listReceivedSharedEnquiries();

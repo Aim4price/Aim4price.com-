@@ -988,7 +988,10 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
         : authenticatedSession?.accountType === "licensing"
           ? getAbsoluteUrl("/")
           : getAbsoluteUrl("/leads");
-      const redirectUrl = (authenticatedSession as {sharingPlan?:string}|null)?.sharingPlan === "free" ? getAbsoluteUrl(sharedEnquiryReturnTo(getSafeReturnTo()) || (authenticatedSession?.accountType === "business" ? "/business" : "/shared-enquiries")) : authenticatedSession?.accountType === "business" ? getAbsoluteUrl(sharedEnquiryReturnTo(getSafeReturnTo()) || "/business") :
+      const sharingHome = authenticatedSession?.accountType === "business" ? "/business"
+        : authenticatedSession?.sharingPlan === "free" && authenticatedSession.accountType !== "owner" ? "/shared-enquiries"
+        : null;
+      const redirectUrl = sharingHome ? getAbsoluteUrl(sharedEnquiryReturnTo(getSafeReturnTo()) || sharingHome) :
         !getSafeReturnTo() &&
         normalizeEmail(email) !== ADMIN_EMAIL &&
         (authenticatedSession?.accountType === "dealer" ||

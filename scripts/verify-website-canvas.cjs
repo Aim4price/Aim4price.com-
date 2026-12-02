@@ -394,6 +394,8 @@ async function check(browser, url) {
   console.log('PASS Cost Ledger download opens the full category grid on the website canvas');
   await visit('/canvas-validation?page=account',768);
   await page.click('[aria-label="Open manage menu"]');await page.waitForSelector('[class*="accountPopover"]');
+  assert.ok(await page.$('#header-account-menu a[href="/asset-register"]'));
+  assert.equal(await page.$('#header-account-menu a[href="/shared-enquiries"]'), null);
   await page.screenshot({path:path.join(output,'manage-768.png')});await page.click('[aria-label="Open manage menu"]');
   await page.click('[aria-label^="Notifications"]');await page.waitForSelector('[aria-label="Close notifications"]');
   assert.equal(await page.$eval('[aria-label="Close notifications"]',e=>Boolean(e.closest('#aim4price-website-overlays'))),true);

@@ -12,6 +12,7 @@ export default async function UpgradeAccountPage() {
  if(!session?.user)redirect('/auth#login');
  const profile=await getAccountProfile(session.user);
  if(await sharingPlan(session.user.id,profile.accountType)!=='free')redirect('/auth');
+ if(profile.accountType==='owner')redirect('/workspace');
  return <main className={`${styles.page} ${styles.switchPage}`}><AppHeader active="none"/>
   <section className={styles.switchShell} aria-labelledby="upgrade-heading"><div className={styles.switchCard}>
    <h1 id="upgrade-heading" className={styles.switchTitle}>Oops, upgrade your account</h1>

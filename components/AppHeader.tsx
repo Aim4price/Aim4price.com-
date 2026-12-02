@@ -249,7 +249,7 @@ const ACCOUNT_MENU_ITEMS: AccountMenuItem[] = [
   { href: '/ad-studio', label: 'Advert Studio', accountTypes: ['dealer'] },
   { href: '/my-showroom', label: 'My Showroom', accountTypes: ['dealer'] },
   { href: '/leads', label: 'Shared Assets', accountTypes: ['dealer'] },
-  { href: '/shared-enquiries', label: 'Shared Assets', accountTypes: ['owner', 'finance', 'insurance', 'licensing'] },
+  { href: '/shared-enquiries', label: 'Shared Assets', accountTypes: ['finance', 'insurance', 'licensing'] },
   { href: '/dealer-costs', label: 'Cost Ledger', accountTypes: ['dealer'] },
 ];
 
@@ -1025,9 +1025,10 @@ export default function AppHeader({
   const isMiddlemanAccount = isDealerAccount && isMiddlemanAccountSubtype(session?.accountSubtype);
 
   const partsAccess = isDealerAccount && !isMiddlemanAccount;
-  const navAccountType = isLoadingSession ? null : (session?.sharingPlan === 'free' ? 'business' : session?.accountType ?? 'public');
+  const hasFreeSharingMenu = !isOwnerAccount && session?.sharingPlan === 'free';
+  const navAccountType = isLoadingSession ? null : (hasFreeSharingMenu ? 'business' : session?.accountType ?? 'public');
   const role = desktopContext || isLoadingSession ? null : workspaceRole(session?.accountType, session?.accountSubtype, session?.sharingPlan);
-  const freeBusinessMenu = role === 'business' && session?.sharingPlan === 'free';
+  const freeBusinessMenu = role === 'business' && hasFreeSharingMenu;
   const { hidden: hiddenWorkspacePages } = useWorkspaceVisibility(freeBusinessMenu || role === 'owner' ? session?.id : undefined, role);
   const navItems = useMemo<NavItem[]>(() => {
     if (role) return [...workspaceHeader(role, receivedAssetsHref(session?.accountType, session?.sharingPlan))];
@@ -2497,7 +2498,7 @@ export default function AppHeader({
                                   ? workspaceCards('owner', false, '').filter(card => !hiddenWorkspacePages.includes(card.key))
                                   : isMiddlemanAccount
                                   ? MIDDLEMAN_ACCOUNT_MENU_ITEMS
-                                  : session?.sharingPlan === 'free' || session?.accountType === 'business' ? [
+                                  : hasFreeSharingMenu || session?.accountType === 'business' ? [
                                       { href: '/', label: 'Home' },
                                       { href: '/valuation', label: 'Value Asset' },
                                       { href: '/account', label: 'Account' },
