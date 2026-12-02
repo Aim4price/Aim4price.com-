@@ -31,7 +31,7 @@ test('history access is rechecked before records are expanded', () => {
     tracker,
     /fetch\('\/api\/dealer\/maintenance', \{ credentials: 'include', cache: 'no-store' \}\)/,
   );
-  assert.match(tracker, /This asset is no longer shared with your dealership/);
+  assert.match(tracker, /This asset is no longer shared with your business/);
 });
 
 test('upcoming work is collapsed by default and remains outside maintenance history', () => {

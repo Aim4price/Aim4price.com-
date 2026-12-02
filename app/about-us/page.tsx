@@ -83,7 +83,7 @@ export default async function AboutUsPage() {
             Build a clearer picture, together.
           </h2>
           <p>
-            An asset’s story involves more than its owner. Dealers, mechanics
+            An asset’s story involves more than its owner. Dealers, suppliers, mechanics
             and other businesses all contribute knowledge that can help complete
             the picture.
           </p>
@@ -130,7 +130,7 @@ export default async function AboutUsPage() {
               maintaining, repairing, replacing or selling.
             </p>
             <p>
-              <strong>For dealers,</strong> it supports informed trade-ins,
+              <strong>For dealers and suppliers,</strong> it supports informed trade-ins,
               buying and pricing.
             </p>
             <p>
@@ -167,7 +167,7 @@ export default async function AboutUsPage() {
                 Our ambition is simple.
                 <br />
                 Help all asset owners to get more from their assets, and help
-                the dealers and businesses around them deliver greater value
+                the dealers, suppliers and other businesses around them deliver greater value
                 throughout ownership.
               </p>
               <div className={styles.heroActions}>

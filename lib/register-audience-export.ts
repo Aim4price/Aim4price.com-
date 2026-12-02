@@ -1,3 +1,4 @@
+import { audienceDisplayLabel } from './asset-partner-labels';
 import { createXlsxWorkbook, type XlsxSheet } from './simple-xlsx';
 import { renderReportHtmlToPdf } from './report-pdf';
 import {partnerSummary} from './partner-summary';
@@ -63,7 +64,7 @@ async function partnerSummaryHtml(report:AudienceReport, presentation:NonNullabl
 export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',summary:boolean, reportName = '') {
   const rows = summary ? report.summary : report.rows;
   const presentation = summary ? partnerSummary(report.audience,rows) : null;
-  const roleTitle = presentation ? presentation.title : report.audience+' '+(summary ? 'summary' : 'asset register');
+  const roleTitle = presentation ? presentation.title : audienceDisplayLabel(report.audience)+' '+(summary ? 'summary' : 'asset register');
   const title = !summary && reportName ? reportName+' · '+roleTitle : roleTitle;
   const topics = summary ? undefined : report.topics;
   let buffer:Buffer;

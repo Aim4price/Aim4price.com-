@@ -321,7 +321,7 @@ export default function DealerMaintenanceScheduleModal({
           throw new Error(payload?.error || 'Failed to load the shared asset.');
         }
         if (!payload.asset.permissions.canCreateMaintenanceSchedules) {
-          throw new Error('The asset owner has not enabled dealer-created maintenance schedules.');
+          throw new Error('The asset owner has not enabled scheduling by a dealer or supplier.');
         }
         setAsset(payload.asset);
         setScheduleStep(0);

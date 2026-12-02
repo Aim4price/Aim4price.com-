@@ -1,5 +1,6 @@
 'use client';
 
+import { dealerOrSupplier } from '../../lib/asset-partner-labels';
 import type { Audience } from '../../lib/register-paperwork';
 import register from '../../app/asset-register/page.module.css';
 import AssetDetailIcon from './AssetDetailIcon';
@@ -17,7 +18,7 @@ type Choice = {
 const categories: Choice[] = [
   { category: 'finance', recipient: null, title: 'Finance & accounting', description: 'Accountant, financier or bank' },
   { category: 'insurance', recipient: 'Insurer', title: 'Insurance', description: 'Insurer or broker' },
-  { category: 'replacement_quote', recipient: 'Dealer', title: 'Dealer', description: 'Share with a dealer' },
+  { category: 'replacement_quote', recipient: 'Dealer', ...dealerOrSupplier },
   { category: 'license_renewal', recipient: 'Licence renewal partner', title: 'Licence renewal', description: 'Share with a licence renewal partner' },
 ];
 

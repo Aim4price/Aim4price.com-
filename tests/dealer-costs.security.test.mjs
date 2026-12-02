@@ -59,7 +59,7 @@ test('all dealer cost endpoints require a dealer request context', () => {
     dealerExtractRoute,
   ]) {
     assert.match(route, /getDealerCostRequestContext\(\)/);
-    assert.match(route, /Dealer sign-in is required/);
+    assert.match(route, /Dealer or Supplier sign-in is required/);
   }
 });
 
@@ -172,7 +172,7 @@ test('owners can view a dealer cost and choose yes or no from notifications', ()
   assert.match(appHeader, /<DealerCostDecisionModal/);
   assert.match(ownerNotifications, /<DealerCostDecisionModal/);
   assert.match(decisionModal, /Open invoice or photo/);
-  assert.match(decisionModal, /Keep dealer-only/);
+  assert.match(decisionModal, /Keep with dealer or supplier/);
   assert.match(decisionModal, /Add to Cost Ledger/);
 });
 

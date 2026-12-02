@@ -47,7 +47,7 @@ export default function PartsEnquiryDialog({dealer, listName, parts, owned = fal
         <section className={styles.enquiryRequest} aria-label="Requested parts">
           <div className={styles.enquirySectionHeading}><h3>Requested parts</h3><span>{requestedParts.length} {requestedParts.length === 1 ? "part" : "parts"}</span></div>
           <div className={styles.enquiryRequestCard}>
-            <section className={styles.enquiryDealer} aria-label="Dealer details">
+            <section className={styles.enquiryDealer} aria-label="Dealer or Supplier details">
               <h3>{dealer.business_name}</h3>
               <div className={styles.enquiryDealerMeta}>
                 {dealer.town && <span>{dealer.town}</span>}
@@ -75,15 +75,15 @@ export default function PartsEnquiryDialog({dealer, listName, parts, owned = fal
           {!enquiryValid && <p id={quantityErrorId} role="alert" className={styles.error}>Enter a positive whole quantity for each part.</p>}
         </section>
         {enquiryCompose && !owned && <label className={styles.enquiryMessage}>
-          Message to dealer
+          Message to dealer or supplier
           <textarea value={enquiry} maxLength={messageLimit} rows={3} onChange={e=>setEnquiry(e.target.value)} />
         </label>}
-        {!enquiryCompose && <section className={styles.enquiryChannels} aria-label="Contact dealer">
-          <div className={styles.enquirySectionHeading}><h3>Contact dealer</h3></div>
+        {!enquiryCompose && <section className={styles.enquiryChannels} aria-label="Contact dealer or supplier">
+          <div className={styles.enquirySectionHeading}><h3>Contact dealer or supplier</h3></div>
           <div className={styles.enquiryContactGrid}>
             <button type="button" className={styles.enquiryContact} data-tone="green" disabled={owned || desktop}
               onClick={()=>setEnquiryCompose(true)}>
-              <span className={styles.enquiryContactIcon}><Icon kind="message" /></span><span><strong>Aim4price</strong><small>{owned ? "Your own list" : desktop ? "Account holder only" : "Send to dealer’s Leads"}</small></span>
+              <span className={styles.enquiryContactIcon}><Icon kind="message" /></span><span><strong>Aim4price</strong><small>{owned ? "Your own list" : desktop ? "Account holder only" : "Send to partner’s Leads"}</small></span>
             </button>
             {dealer.phone && <a className={styles.enquiryContact} href={"tel:" + dealer.phone.replace(/[^+0-9]/g, "")}>
               <span className={styles.enquiryContactIcon}><Icon kind="phone" /></span><span><strong>Call</strong><small>{dealer.phone}</small></span>
@@ -94,10 +94,10 @@ export default function PartsEnquiryDialog({dealer, listName, parts, owned = fal
             </a>}
             {dealer.phone && <a className={styles.enquiryContact} data-tone="green" target="_blank" rel="noopener noreferrer" onClick={e=>{if(!enquiryValid)e.preventDefault();}} aria-disabled={!enquiryValid}
               href={"https://wa.me/" + dealer.phone.replace(/\D/g, "").replace(/^0/, "27") + "?text=" + encodeURIComponent(enquiryText)}>
-              <span className={styles.enquiryContactIcon}><Icon kind="whatsapp" /></span><span><strong>WhatsApp</strong><small>Message dealer</small></span>
+              <span className={styles.enquiryContactIcon}><Icon kind="whatsapp" /></span><span><strong>WhatsApp</strong><small>Message dealer or supplier</small></span>
             </a>}
           </div>
-          <p className={styles.enquiryHint}>Confirm price and availability with the dealer.</p>
+          <p className={styles.enquiryHint}>Confirm price and availability with the dealer or supplier.</p>
         </section>}
         {error && <p role="alert" className={styles.error}>{error}</p>}
       </div>

@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 async function assetRegisterSession() {
   const session = await getServerSession({ allowDealerApp: true });
   if (!session?.user?.id) return { session: null, response: NextResponse.json({ ok: false, error: 'You must be signed in.' }, { status: 401 }) };
-  if (!await getAssetRegisterAccountAccess(session)) return { session: null, response: NextResponse.json({ ok: false, error: 'Only an authorised Owner or Dealer inventory user can change acquisition details.' }, { status: 403 }) };
+  if (!await getAssetRegisterAccountAccess(session)) return { session: null, response: NextResponse.json({ ok: false, error: 'Only an authorised owner, dealer or supplier can change acquisition details.' }, { status: 403 }) };
   return { session, response: null };
 }
 

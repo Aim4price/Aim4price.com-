@@ -223,7 +223,7 @@ export async function createPartsNetwork(
 ) {
   if (actor.staff || actor.viewerOnly)
     throw new PartsError(
-      "Only the dealership account owner can create a parts list.",
+      "Only the business account owner can create a parts list.",
       403,
     );
   const title = str(name, 80);
@@ -285,7 +285,7 @@ export async function invitePartsMember(
       );
       if (!eligible.rows.length)
         throw new PartsError(
-          "Choose an active dealer or business account, or share a private link instead.",
+          "Choose an active dealer, supplier or other business account, or share a private link instead.",
         );
       if (memberRole !== "viewer" && !eligible.rows[0].can_contribute)
         throw new PartsError("This account can receive view and enquire access only.");
@@ -378,7 +378,7 @@ export async function partsInvitePin(
 ) {
   if (actor.staff)
     throw new PartsError(
-      "Use the dealership owner’s Aim4price login to accept an invitation.",
+      "Use the business owner’s Aim4price login to accept an invitation.",
       403,
     );
   const raw = str(token, 128);
@@ -529,7 +529,7 @@ export async function importParts(
   return transaction(async (db) => {
     const member = await access(db, actor, id, "write");
     if (!member)
-      throw new PartsError("Upload from an approved dealership account.");
+      throw new PartsError("Upload from an approved business account.");
     if (
       commit &&
       (!Number.isInteger(input.revision) || input.revision !== member.revision)
@@ -616,7 +616,7 @@ export async function importParts(
       !/^\S+@\S+\.\S+$/.test(email))
     )
       throw new PartsError(
-        "Enter the dealership name, town, phone and contact email.",
+        "Enter the business name, town, phone and contact email.",
       );
     if (typeof vatIncluded !== "boolean")
       throw new PartsError("Choose the price VAT basis.");
@@ -824,7 +824,7 @@ export async function createPartsEnquiry(
         ? [{ partNumber: input.partNumber, quantity: 1 }]
         : input.items;
     if (!Array.isArray(items) || !items.length || items.length > 50)
-      throw new PartsError("Choose between 1 and 50 parts from one dealer.");
+      throw new PartsError("Choose between 1 and 50 parts from one dealer or supplier.");
     const seen = new Set<string>();
     const requested: { partNumber: string; quantity: number }[] = [];
     for (const item of items) {
@@ -852,7 +852,7 @@ export async function createPartsEnquiry(
       ).rows[0];
       if (!row || recipient === actor.id)
         throw new PartsError(
-          "Choose available parts from another dealer. Refresh the list and try again.",
+          "Choose available parts from another dealer or supplier. Refresh the list and try again.",
         );
       requested.push({ partNumber: row.part_number, quantity: item.quantity });
     }

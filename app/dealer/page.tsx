@@ -149,7 +149,7 @@ export default async function DealerHome() {
   return (
     <main className={`${styles.shell} ${styles.homeShell}`}>
       <div className={styles.homeContent}>
-        <nav className={`${styles.homeLauncher} ${launcherStyles.list}`} aria-label={middlemanMode ? 'Middleman tools' : 'Dealer tools'}>
+        <nav className={`${styles.homeLauncher} ${launcherStyles.list}`} aria-label={middlemanMode ? 'Middleman tools' : 'Dealer or Supplier tools'}>
           {tools.map((tool) => tool.capability === 'notifications'
             ? <AppNotificationsLink key={tool.href} app="dealer" />
             : <ToolCard key={tool.href} tool={tool} />)}

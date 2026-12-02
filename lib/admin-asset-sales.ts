@@ -224,7 +224,7 @@ export async function listAdminAssetAllocationAccounts(): Promise<AdminAssetAllo
       return {
         userId: text(row.user_id),
         name: text(row.business_name || row.display_name || row.auth_name || row.email)
-          || `${accountType === 'dealer' ? 'Dealer' : 'Owner'} account`,
+          || `${accountType === 'dealer' ? 'Dealer or Supplier' : 'Owner'} account`,
         email: text(row.email),
         accountSubtype: text(row.account_subtype) || accountType,
         accountType,

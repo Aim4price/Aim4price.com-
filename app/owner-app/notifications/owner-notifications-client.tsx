@@ -360,8 +360,8 @@ export default function OwnerNotificationsClient({ viewerId: _viewerId }: { view
             ? 'The cost was kept in your Cost Ledger.'
             : 'The cost was permanently deleted from your Cost Ledger.'
           : decision === 'approve'
-            ? 'The dealer cost was stored in your Cost Ledger.'
-            : 'The cost will remain visible to the dealer only.'
+            ? 'The dealer or supplier cost was stored in your Cost Ledger.'
+            : 'The cost will remain visible to the dealer or supplier only.'
       ),
     });
     window.dispatchEvent(new Event('aim4price:cost-ledger-updated'));

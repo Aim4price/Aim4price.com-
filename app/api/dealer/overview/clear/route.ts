@@ -27,7 +27,7 @@ function readOutcome(value: unknown): OverviewClearOutcome | null {
 export async function POST(request: Request) {
   const session = await getServerSession({ allowDealerApp: true });
   if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, error: 'Sign in to the Dealer App.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Sign in to the Dealer or Supplier App.' }, { status: 401 });
   }
 
   const [profile, dealerAppSession] = await Promise.all([
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     getDealerAppSession(),
   ]);
   if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') {
-    return NextResponse.json({ ok: false, error: 'Sign in to the Dealer App.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Sign in to the Dealer or Supplier App.' }, { status: 401 });
   }
 
   try {
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
             || profile.displayName
             || profile.businessName
             || session.user.name
-            || 'Dealer App user',
+            || 'Dealer or Supplier App user',
         },
         {
           assetId: item.assetId,

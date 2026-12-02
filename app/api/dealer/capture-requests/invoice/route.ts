@@ -22,7 +22,7 @@ export const dynamic = 'force-dynamic';
 
 const INTAKE_RECOVERY_ACTOR: CaptureEventActor = {
   actorType: 'system',
-  displayName: 'Dealer assisted invoice intake recovery',
+  displayName: 'Dealer or Supplier assisted invoice intake recovery',
 };
 
 function fileEntry(value: FormDataEntryValue | null): File | null {
@@ -31,7 +31,7 @@ function fileEntry(value: FormDataEntryValue | null): File | null {
 
 export async function POST(request: Request) {
   const context = await getDealerCostRequestContext();
-  if (!context) return NextResponse.json({ ok: false, error: 'Dealer sign-in is required.' }, { status: 401 });
+  if (!context) return NextResponse.json({ ok: false, error: 'Dealer or Supplier sign-in is required.' }, { status: 401 });
 
   let formData: FormData;
   let unlinkedUploadUrl = '';
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   const assetId = String(formData.get('assetId') ?? '').trim();
   const file = fileEntry(formData.get('file'));
   const access = assetId ? await getDealerCostAssetAccess(context.actor.dealerUserId, assetId) : null;
-  if (!access) return NextResponse.json({ ok: false, error: 'This asset is not currently shared with your dealership.' }, { status: 404 });
+  if (!access) return NextResponse.json({ ok: false, error: 'This asset is not currently shared with your business.' }, { status: 404 });
   if (!file) return NextResponse.json({ ok: false, error: 'Attach an invoice or photo.' }, { status: 400 });
 
   try {
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     const actor: CaptureEventActor = await getCaptureAdminActor() ?? {
       actorType: 'dealer' as const,
       userId: context.actor.dealerUserId,
-      displayName: context.actor.displayName || context.actor.supplierName || 'Dealer',
+      displayName: context.actor.displayName || context.actor.supplierName || 'Dealer or Supplier',
     };
     const capture = await createCaptureRequest({
       requestType: 'invoice',
@@ -97,7 +97,7 @@ export async function POST(request: Request) {
       await releaseFailedCaptureAllowance(createdCaptureId).catch(error => console.error('Capture allowance recovery failed', error));
       await transitionCaptureRequest(createdCaptureId, 'rejected', {
         actor: INTAKE_RECOVERY_ACTOR,
-        reason: 'Dealer assisted invoice intake did not finish attaching its verified source file.',
+        reason: 'Dealer or Supplier assisted invoice intake did not finish attaching its verified source file.',
       }).catch((recoveryError) => {
         console.error('Dealer assisted invoice request recovery failed.', { createdCaptureId, recoveryError });
       });

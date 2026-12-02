@@ -659,7 +659,7 @@ export const tutorials: Tutorial[] = [
     "category": "sharing",
     "id": "inside",
     "title": "Share inside Aim4price",
-    "description": "Send an asset to a business or dealer through the platform.",
+    "description": "Send an asset to a dealer, supplier or other business through the platform.",
     "where": "Asset or asset group / Share / Inside Aim4price",
     "steps": [
       "Open Share on an asset or asset group and choose Share inside Aim4price.",

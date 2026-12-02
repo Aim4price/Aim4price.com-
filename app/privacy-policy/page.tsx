@@ -111,7 +111,7 @@ export default async function PrivacyPolicyPage() {
                 operator. Contact: aim4price@gmail.com; telephone +27 62 572 1650.
               </p>
               <p>
-                This policy covers our website, Aim4price Manager, Dealer and Middleman
+                This policy covers our website, Aim4price Manager, Dealer or Supplier, and Middleman
                 experiences, estimates, Asset Registers, Document Vault, budgets, costs, fuel,
                 maintenance, reports, Advert Studio, showrooms, Discovery and Marketplace,
                 and professional workspaces where enabled. It also applies to people whose
@@ -152,7 +152,7 @@ export default async function PrivacyPolicyPage() {
             <section id="sources" className={styles.section}>
               <h2>3. Where information comes from</h2>
               <p>
-                We receive information from you; account owners and their authorised staff, Dealers
+                We receive information from you; account owners and their authorised staff, Dealer or Supplier accounts
                 and Manager users; professional collaborators; uploaded documents and photos;
                 past public invoice contributors; and your use of the platform. Catalogue research,
                 public business listings and user-supplied market information may also inform the
@@ -245,7 +245,7 @@ export default async function PrivacyPolicyPage() {
               <h2>5. Owner-controlled access and collaboration</h2>
               <p>
                 An owner or authorised administrator selects sharing and staff permissions.
-                Depending on those permissions, Dealers, Middlemen, Manager users, accountants,
+                Depending on those permissions, Dealer or Supplier accounts, Middlemen, Manager users, accountants,
                 insurers, financiers or other professionals may receive relevant asset details,
                 documents, contact information or workflow history. Authorised Aim4price staff may
                 access records to provide requested capture and support, maintain the service,
@@ -256,7 +256,7 @@ export default async function PrivacyPolicyPage() {
               <p>
                 Access may be limited to particular assets, registers, tasks or document categories.
                 Paying for an Owner account or introducing the customer does not itself grant a
-                Dealer ownership of the records or permission to view everything. Actions may record
+                Dealer or Supplier ownership of the records or permission to view everything. Actions may record
                 the acting user, organisation, time, approval and changes for accountability.
               </p>
               <p>

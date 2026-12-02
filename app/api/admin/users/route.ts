@@ -112,6 +112,7 @@ function audienceLabel(audience: string, count: number): string {
   if (audience === "finance") return `${count} finance and accounting ${plural}`;
   if (audience === "insurance") return `${count} insurance ${plural}`;
   if (audience === "licensing") return `${count} licensing ${plural}`;
+  if (audience === "dealer") return `${count} dealer or supplier ${plural}`;
   return `${count} ${audience} ${plural}`;
 }
 

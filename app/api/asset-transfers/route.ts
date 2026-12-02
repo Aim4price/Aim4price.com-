@@ -30,7 +30,7 @@ async function requireTransferSession() {
   if (!accountAccess) {
     return {
       response: NextResponse.json(
-        { ok: false, error: 'Asset transfers are available to Owner accounts and authorised Dealer inventory staff.' },
+        { ok: false, error: 'Asset transfers are available to Owner accounts and authorised Dealer or Supplier inventory staff.' },
         { status: 403 },
       ),
     } as const;

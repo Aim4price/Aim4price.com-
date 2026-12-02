@@ -1,4 +1,5 @@
 'use client';
+import { audienceDisplayLabel } from '../lib/asset-partner-labels';
 import {useEffect,useState} from 'react';
 import type {Audience} from '../lib/register-paperwork';
 export default function ShareDocumentPicker({ids,audience,selected,onChange}:{ids:string[];audience:Audience;selected:string[];onChange:(ids:string[])=>void}) {
@@ -14,7 +15,7 @@ export default function ShareDocumentPicker({ids,audience,selected,onChange}:{id
  },[payload]);
  if(!files.length)return error?<p role="alert">{error}</p>:null;
  return <fieldset><legend>Shared documents</legend>
-   <button type="button" onClick={()=>onChange(files.map(d=>d.id))}>Select all {audience} documents</button>
+   <button type="button" onClick={()=>onChange(files.map(d=>d.id))}>Select all {audienceDisplayLabel(audience)} documents</button>
    {files.map(file=><label key={file.id}><input type="checkbox" checked={selected.includes(file.id)} onChange={e=>onChange(e.target.checked?[...selected,file.id]:selected.filter(id=>id!==file.id))}/>{file.title}</label>)}
  </fieldset>;
 }

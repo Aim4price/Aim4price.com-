@@ -45,7 +45,7 @@ export async function GET() {
   if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') {
     return NextResponse.json({
       ok: false,
-      error: 'Dealer App is available to active dealer accounts only.',
+      error: 'An active dealer or supplier account is required to use this app.',
     }, { status: 403 });
   }
   return NextResponse.json({

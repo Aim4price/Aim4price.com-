@@ -26,7 +26,7 @@ function proposalError(error: unknown): { message: string; status: number } {
     return { message: 'This Maintenance Tracker share is no longer active.', status: 404 };
   }
   if (code === 'MAINTENANCE_SCHEDULE_PERMISSION_REQUIRED') {
-    return { message: 'The asset owner has not enabled dealer-created maintenance schedules.', status: 403 };
+    return { message: 'The asset owner has not enabled scheduling by a dealer or supplier.', status: 403 };
   }
   if (code === 'LEAD_NOT_FOUND') {
     return { message: 'This shared lead is no longer available.', status: 404 };
@@ -58,7 +58,7 @@ function proposalError(error: unknown): { message: string; status: number } {
 export async function GET(request: NextRequest) {
   const dealerUserId = await activeDealerUserId();
   if (!dealerUserId) {
-    return NextResponse.json({ ok: false, error: 'Dealer App login is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier App login is required.' }, { status: 401 });
   }
   const accessId = String(request.nextUrl.searchParams.get('accessId') ?? '').trim();
   if (!accessId) {
@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const dealerUserId = await activeDealerUserId();
   if (!dealerUserId) {
-    return NextResponse.json({ ok: false, error: 'Dealer App login is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier App login is required.' }, { status: 401 });
   }
   let draft: DealerMaintenanceScheduleProposalInput;
   try {
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   const dealerUserId = await activeDealerUserId();
   if (!dealerUserId) {
-    return NextResponse.json({ ok: false, error: 'Dealer App login is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier App login is required.' }, { status: 401 });
   }
   let draft: DealerMaintenanceScheduleProposalInput & { proposalId?: unknown };
   try {

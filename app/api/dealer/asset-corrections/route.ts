@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
   try{requireBusinessOrigin(request);}catch{return NextResponse.json({error:'Untrusted request.'},{status:403});}
   const session = await getServerSession({ allowDealerApp: true, allowBusiness:true });
   if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, error: 'Dealer sign-in is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier sign-in is required.' }, { status: 401 });
   }
 
   const profile = await getAccountProfile({
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     email: session.user.email,
   });
   if (!['dealer','business'].includes(profile.accountType) || profile.accountStatus !== 'active') {
-    return NextResponse.json({ ok: false, error: 'Dealer access is required.' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier access is required.' }, { status: 403 });
   }
 
   let body: CorrectionBody;
@@ -52,13 +52,13 @@ export async function POST(request: NextRequest) {
   const field = asText(body.field) as DealerAssetCorrectionField;
   const sourceId = asText(body.sourceId);
   if ((sourceType !== 'lead' && sourceType !== 'maintenance') || !sourceId) {
-    return NextResponse.json({ ok: false, error: 'A valid dealer lead or Maintenance Tracker asset is required.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'A valid dealer or supplier lead or Maintenance Tracker asset is required.' }, { status: 400 });
   }
   if (field !== 'serialNumber' && field !== 'replacementPriceExVat') {
     return NextResponse.json({ ok: false, error: 'Choose the serial number or replacement price.' }, { status: 400 });
   }
 
-  const dealerName = profile.businessName || profile.displayName || profile.name || 'Dealer';
+  const dealerName = profile.businessName || profile.displayName || profile.name || 'Dealer or Supplier';
   const actorName = isDealerAppSession(session)
     ? session.dealerApp.displayName
     : profile.displayName || profile.name || dealerName;
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
     const message = error instanceof Error ? error.message : '';
     if(message==='CORRECTION_RELOAD_CONFIRM')return NextResponse.json({error:'Reload the latest asset and confirm the manual price change.'},{status:409});
     if (message === 'CORRECTION_FORBIDDEN') {
-      return NextResponse.json({ ok: false, error: 'This asset is not shared with your dealership.' }, { status: 403 });
+      return NextResponse.json({ ok: false, error: 'This asset is not shared with your business.' }, { status: 403 });
     }
     if (message === 'ASSET_NOT_FOUND') {
       return NextResponse.json({ ok: false, error: 'The shared asset is no longer available.' }, { status: 404 });

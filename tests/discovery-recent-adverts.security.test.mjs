@@ -164,7 +164,7 @@ test("the recent-adverts API allows redacted public reads and protects contact w
   assert.match(getHandler, /canContactAdvertisers: viewer\.canContact/);
   assert.doesNotMatch(getHandler, /You must be signed in\.[\s\S]*401/);
   assert.match(postHandler, /You must be signed in\.[\s\S]*401/);
-  assert.match(postHandler, /Contact requests are available to active owner and dealer accounts\.[\s\S]*403/);
+  assert.match(postHandler, /An active owner, dealer or supplier account is required to send a contact request\.[\s\S]*403/);
   assert.match(
     postHandler,
     /!body \|\| typeof body !== 'object' \|\| Array\.isArray\(body\)[\s\S]*400/,

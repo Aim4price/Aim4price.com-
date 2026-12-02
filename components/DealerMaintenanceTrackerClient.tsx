@@ -643,7 +643,7 @@ function ProposalCard({ proposal }: { proposal: DealerMaintenanceScheduleProposa
     <article className={`${styles.recordCard} ${styles.proposalCard}`}>
       <header>
         <div>
-          <span>Dealer-created {proposal.maintenanceType === 'checkup' ? 'checkup' : 'service'}</span>
+          <span>Dealer or Supplier {proposal.maintenanceType === 'checkup' ? 'checkup' : 'service'}</span>
           <h4>{proposal.title}</h4>
         </div>
         <strong className={
@@ -659,7 +659,7 @@ function ProposalCard({ proposal }: { proposal: DealerMaintenanceScheduleProposa
       <div className={styles.recordGrid}>
         <div><span>Service due</span><strong>{due}</strong></div>
         <div><span>Created</span><strong>{formatDate(proposal.createdAtIso)}</strong></div>
-        <div><span>Visibility</span><strong>{proposal.status === 'declined' ? 'Dealer only' : proposal.status === 'approved' ? 'Dealer and owner' : 'Owner decision pending'}</strong></div>
+        <div><span>Visibility</span><strong>{proposal.status === 'declined' ? 'Dealer or Supplier only' : proposal.status === 'approved' ? 'Owner and their dealer or supplier' : 'Owner decision pending'}</strong></div>
       </div>
       {proposal.notes ? <div className={styles.note}><span>Proposal note</span><p>{proposal.notes}</p></div> : null}
     </article>
@@ -1045,7 +1045,7 @@ export default function DealerMaintenanceTrackerClient({ initialAssets, dealerAp
       if (!payload.assets.some((entry) => entry.accessId === asset.accessId)) {
         setOpenCardId(null);
         setMaintenanceViewAccessId(null);
-        throw new Error('This asset is no longer shared with your dealership.');
+        throw new Error('This asset is no longer shared with your business.');
       }
       clearHistoryFilters();
       if (openProblemsOnly) { setHistoryRecordType('notes'); setHistoryOpenProblemsOnly(true); }
@@ -1234,7 +1234,7 @@ export default function DealerMaintenanceTrackerClient({ initialAssets, dealerAp
             )}
           </div>
 
-          {!filteredCards.length ? <div className={`${assetStyles.emptyState} ${workspaceStyles.emptyState}`}>{assets.length ? 'No maintenance cards match this search or filter.' : 'No tracked assets yet. Assets appear here after an owner or Manager enables dealer maintenance tracking.'}</div> : null}
+          {!filteredCards.length ? <div className={`${assetStyles.emptyState} ${workspaceStyles.emptyState}`}>{assets.length ? 'No maintenance cards match this search or filter.' : 'No tracked assets yet. Assets appear here after an owner or Manager enables dealer or supplier maintenance tracking.'}</div> : null}
 
           <div className={leadStyles.leadStack}>
             {filteredCards.map((asset) => {
@@ -1484,7 +1484,7 @@ export default function DealerMaintenanceTrackerClient({ initialAssets, dealerAp
                         <details className={styles.section}>
                           <summary>
                             <div>
-                              <span>Dealer-created schedules</span>
+                              <span>Schedules from your dealer or supplier</span>
                               <h3>Awaiting owner approval</h3>
                               <small>{pendingScheduleProposals.length
                                 ? `${pendingScheduleProposals.length} proposed schedule${pendingScheduleProposals.length === 1 ? '' : 's'} waiting for the owner.`

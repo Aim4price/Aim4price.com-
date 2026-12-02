@@ -168,7 +168,7 @@ const MANAGE_SECTIONS: Array<{ id: OwnerAssetManageSection; group: OwnerAssetMan
   { id: 'reports', icon: 'document', group: 'records', title: 'Reports' },
   { id: 'activity', icon: 'history', group: 'records', title: 'Activity' },
   { id: 'maintenance', icon: 'calendar', group: 'records', title: 'Schedule work' },
-  { id: 'dealer-tracking', icon: 'work', group: 'records', title: 'Dealer tracking' },
+  { id: 'dealer-tracking', icon: 'work', group: 'records', title: 'Dealer or Supplier tracking' },
   { id: 'finance', icon: 'finance', group: 'records', title: 'Finance' },
   { id: 'insurance', icon: 'shield', group: 'records', title: 'Insurance' },
   { id: 'licence', icon: 'licence', group: 'records', title: 'Licence' },
@@ -464,13 +464,13 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
           return;
         }
         if (!response.ok || !payload?.ok || !Array.isArray(payload.trackingAccess)) {
-          throw new Error(payload?.error || 'Failed to load dealer tracking settings.');
+          throw new Error(payload?.error || 'Failed to load dealer or supplier tracking settings.');
         }
         if (!controller.signal.aborted) setDealerTrackingAccess(payload.trackingAccess);
       } catch (cause) {
         if (controller.signal.aborted) return;
         setDealerTrackingAccess([]);
-        setDealerTrackingError(cause instanceof Error ? cause.message : 'Failed to load dealer tracking settings.');
+        setDealerTrackingError(cause instanceof Error ? cause.message : 'Failed to load dealer or supplier tracking settings.');
       } finally {
         if (!controller.signal.aborted) setDealerTrackingLoading(false);
       }
@@ -859,7 +859,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
       setNotice({
         tone: 'error',
         message: disposalDraft.reason === 'traded_in'
-          ? 'Choose whether to archive the trade-in or send it to the dealer inventory.'
+          ? 'Choose whether to archive the trade-in or send it to the dealer or supplier inventory.'
           : 'Choose whether to archive the asset or send it to another Aim4price account.',
       });
       return;
@@ -900,7 +900,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
       `${transferReceipt.assetIdentifierLabel}: ${transferReceipt.assetIdentifier}`,
       `Transfer code: ${transferReceipt.transferCode}`,
       transferReceipt.transferReason === 'traded_in'
-        ? 'Open Dealer → Asset Register → Claim asset in Aim4price.'
+        ? 'Open Dealer or Supplier → Asset Register → Claim asset in Aim4price.'
         : 'Open Account → Asset transfers in Aim4price and choose Claim an asset.',
     ].join('\n');
     try {
@@ -1562,8 +1562,8 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
       {section === 'marketplace' ? <MarketplaceSection draft={draft} ownerContext={ownerContext} action={action} busy={Boolean(actionBusy)} /> : null}
       {section === 'maintenance' ? <MaintenanceSection assetTitle={draft.title} assetId={assetId} records={maintenance} action={action} busy={Boolean(actionBusy)} /> : null}
       {section === 'dealer-tracking' ? <section className={`${styles.section} ${styles.editorSection}`}>
-        {editorHeader('Dealer tracking', 'Control what each dealer can see or update for this asset.')}
-        {dealerTrackingLoading ? <p className={styles.ownerOptionsEmpty}>Loading dealer tracking settings…</p> : dealerTrackingError ? (
+        {editorHeader('Dealer or Supplier tracking', 'Control what each dealer or supplier can see or update for this asset.')}
+        {dealerTrackingLoading ? <p className={styles.ownerOptionsEmpty}>Loading dealer or supplier tracking settings…</p> : dealerTrackingError ? (
           <div className={styles.errorNotice}>{dealerTrackingError}</div>
         ) : (
           <DealerMaintenanceAccessSettings
@@ -1589,7 +1589,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
           {disposalDraft.reason === 'mistake_duplicate' ? <div className={styles.disposalInformation}><strong>No disposal details are needed</strong><p>The final step will confirm the duplicate removal and retained audit.</p></div> : <div className={styles.formGrid}>
             <label className={styles.field}><span>Effective date</span><DateInput value={disposalDraft.disposalDate} onValueChange={(value) => setDisposalDraft((current) => ({ ...current, disposalDate: value }))} disabled={Boolean(actionBusy)} /></label>
             <label className={styles.field}><span>{disposalAmountLabel(disposalDraft.reason)} excl. VAT (optional)</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput value={disposalDraft.disposalAmountExVat} onValueChange={(value) => setDisposalDraft((current) => ({ ...current, disposalAmountExVat: value }))} /></span></label>
-            <label className={`${styles.field} ${styles.fieldFull}`}><span>Reference or note (optional)</span><textarea value={disposalDraft.note} onChange={(event) => setDisposalDraft((current) => ({ ...current, note: event.target.value }))} placeholder="Buyer, dealer, insurer or other useful reference" disabled={Boolean(actionBusy)} /></label>
+            <label className={`${styles.field} ${styles.fieldFull}`}><span>Reference or note (optional)</span><textarea value={disposalDraft.note} onChange={(event) => setDisposalDraft((current) => ({ ...current, note: event.target.value }))} placeholder="Buyer, dealer, supplier, insurer or other reference" disabled={Boolean(actionBusy)} /></label>
           </div>}
         </div> : null}
 
@@ -1604,9 +1604,9 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
           <div className={styles.disposalStepHeader}><strong>What should happen to the asset information?</strong><span>Review the outcome before saving. Private account information is never sent with an asset.</span></div>
           <dl className={styles.disposalSummary}><div><dt>Outcome</dt><dd>{disposalReasonLabel(disposalDraft.reason)}</dd></div>{disposalDraft.reason !== 'mistake_duplicate' ? <><div><dt>Date</dt><dd>{disposalDraft.disposalDate}</dd></div><div><dt>Amount</dt><dd>{disposalDraft.disposalAmountExVat ? `R ${disposalDraft.disposalAmountExVat}` : 'Not recorded'}</dd></div></> : null}{disposalImpactRequired(disposalDraft.reason) ? <div><dt>Aim4price helped</dt><dd>{disposalDraft.aim4priceOutcomeInfluence === 'yes' ? 'Yes' : disposalDraft.aim4priceOutcomeInfluence === 'no' ? 'No' : 'Not sure'}</dd></div> : null}</dl>
           {disposalTransferAvailable(disposalDraft.reason) ? <section className={styles.saleQuestion} aria-labelledby="asset-transfer-choice-title">
-            <div className={styles.saleQuestionHeader}><strong id="asset-transfer-choice-title">Where should the portable asset record go?</strong><span>{disposalDraft.reason === 'traded_in' ? 'Archive it here, or create a secure dealer intake code.' : 'Archive it here, or create a secure one-time claim code for the buyer.'}</span></div>
-            <div className={styles.transferChoiceGrid} role="group" aria-label={disposalDraft.reason === 'traded_in' ? 'Choose what happens to the traded-in asset record' : 'Choose what happens to the sold asset record'}><button type="button" className={disposalDraft.transferAction === 'archive' ? styles.transferChoiceActive : ''} aria-pressed={disposalDraft.transferAction === 'archive'} onClick={() => setDisposalDraft((current) => ({ ...current, transferAction: 'archive' }))} disabled={Boolean(actionBusy)}><strong>{disposalDraft.reason === 'traded_in' ? 'Archive after trade-in' : 'Archive after sale'}</strong><span>{disposalDraft.reason === 'traded_in' ? 'Use this when the dealer does not use Aim4price or no digital hand-over is needed.' : 'The buyer does not use Aim4price, or no transfer is needed.'}</span></button><button type="button" className={disposalDraft.transferAction === 'claim_code' ? styles.transferChoiceActive : ''} aria-pressed={disposalDraft.transferAction === 'claim_code'} onClick={() => setDisposalDraft((current) => ({ ...current, transferAction: 'claim_code' }))} disabled={Boolean(actionBusy)}><strong>{disposalDraft.reason === 'traded_in' ? 'Send to dealer inventory' : 'Send to buyer'}</strong><span>{disposalDraft.reason === 'traded_in' ? 'Create a one-time code that only an active Business account can claim.' : 'Create a one-time code so an Owner or Business account can claim the asset.'}</span></button></div>
-            {disposalDraft.transferAction === 'claim_code' ? <div className={styles.transferExplainer}><strong>What moves with the asset</strong><p>Asset details, valuation and maintenance history, scan history, photos and portable asset documents move to the receiving account. Your private invoices, finance, insurance and dealer access stay on your account.</p>{!draft.serialNumber ? <p><strong>Tip:</strong> this asset has no saved serial number, so its Aim4price Asset ID will be used with the code.</p> : null}</div> : null}
+            <div className={styles.saleQuestionHeader}><strong id="asset-transfer-choice-title">Where should the portable asset record go?</strong><span>{disposalDraft.reason === 'traded_in' ? 'Archive it here, or create a secure dealer or supplier intake code.' : 'Archive it here, or create a secure one-time claim code for the buyer.'}</span></div>
+            <div className={styles.transferChoiceGrid} role="group" aria-label={disposalDraft.reason === 'traded_in' ? 'Choose what happens to the traded-in asset record' : 'Choose what happens to the sold asset record'}><button type="button" className={disposalDraft.transferAction === 'archive' ? styles.transferChoiceActive : ''} aria-pressed={disposalDraft.transferAction === 'archive'} onClick={() => setDisposalDraft((current) => ({ ...current, transferAction: 'archive' }))} disabled={Boolean(actionBusy)}><strong>{disposalDraft.reason === 'traded_in' ? 'Archive after trade-in' : 'Archive after sale'}</strong><span>{disposalDraft.reason === 'traded_in' ? 'Use this when the dealer or supplier does not use Aim4price or no digital hand-over is needed.' : 'The buyer does not use Aim4price, or no transfer is needed.'}</span></button><button type="button" className={disposalDraft.transferAction === 'claim_code' ? styles.transferChoiceActive : ''} aria-pressed={disposalDraft.transferAction === 'claim_code'} onClick={() => setDisposalDraft((current) => ({ ...current, transferAction: 'claim_code' }))} disabled={Boolean(actionBusy)}><strong>{disposalDraft.reason === 'traded_in' ? 'Send to dealer or supplier inventory' : 'Send to buyer'}</strong><span>{disposalDraft.reason === 'traded_in' ? 'Create a one-time code that only an active Business account can claim.' : 'Create a one-time code so an Owner or Business account can claim the asset.'}</span></button></div>
+            {disposalDraft.transferAction === 'claim_code' ? <div className={styles.transferExplainer}><strong>What moves with the asset</strong><p>Asset details, valuation and maintenance history, scan history, photos and portable asset documents move to the receiving account. Your private invoices, finance, insurance and dealer or supplier access stay on your account.</p>{!draft.serialNumber ? <p><strong>Tip:</strong> this asset has no saved serial number, so its Aim4price Asset ID will be used with the code.</p> : null}</div> : null}
           </section> : disposalDraft.reason === 'mistake_duplicate' ? <div className={styles.disposalInformationDanger}><strong>Remove duplicate from the active register</strong><p>Aim4price retains the final snapshot and deletion audit.</p></div> : <div className={styles.disposalInformation}><strong>Archive and retain history</strong><p>The asset leaves active totals while its lifecycle and reporting history remain available.</p></div>}
         </div> : null}
 
@@ -1625,8 +1625,8 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
             <div><span>Transfer code</span><strong className={styles.transferReceiptCode}>{transferReceipt.transferCode}</strong></div>
           </div>
           <div className={styles.transferExplainer}>
-            <strong>{transferReceipt.transferReason === 'traded_in' ? 'Dealer instructions' : 'Buyer instructions'}</strong>
-            <p>{transferReceipt.transferReason === 'traded_in' ? 'Sign in to the Aim4price Dealer App, open Asset Register → Claim asset, and enter the identifier with this code.' : 'Sign in to Aim4price, open Account → Asset transfers, and enter the identifier with this code.'}</p>
+            <strong>{transferReceipt.transferReason === 'traded_in' ? 'Dealer or Supplier instructions' : 'Buyer instructions'}</strong>
+            <p>{transferReceipt.transferReason === 'traded_in' ? 'Sign in to the Aim4price Dealer or Supplier App, open Asset Register → Claim asset, and enter the identifier with this code.' : 'Sign in to Aim4price, open Account → Asset transfers, and enter the identifier with this code.'}</p>
           </div>
           <div className={styles.transferReceiptActions}>
             <button type="button" className={styles.secondaryButton} onClick={() => void copyTransferDetails()}>Copy details</button>

@@ -34,7 +34,7 @@ async function dealerNotificationContext(): Promise<DealerNotificationContext | 
 
 export async function GET() {
   const context = await dealerNotificationContext();
-  if (!context) return NextResponse.json({ ok: false, error: 'Dealer App login is required.' }, { status: 401 });
+  if (!context) return NextResponse.json({ ok: false, error: 'Dealer or Supplier App login is required.' }, { status: 401 });
 
   try {
     const notifications = await listDealerMaintenanceNotificationsForViewer(context);
@@ -51,7 +51,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const context = await dealerNotificationContext();
-  if (!context) return NextResponse.json({ ok: false, error: 'Dealer App login is required.' }, { status: 401 });
+  if (!context) return NextResponse.json({ ok: false, error: 'Dealer or Supplier App login is required.' }, { status: 401 });
 
   try {
     const body = await request.json().catch(() => null) as { notificationIds?: unknown[] } | null;

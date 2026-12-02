@@ -59,10 +59,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  function Fixture(){const [entries,setEntries]=React.useState([window.entry]);return React.createElement(require('components/DealerMaintenanceAccessSettings').default,{assetId:'asset-1',assetTitle:'2022 John Deere 6135B',entries,mutationUrl:'/api/dealer-maintenance-access',onEntriesChange:setEntries});}
  ReactDOM.createRoot(document.getElementById('app')).render(React.createElement(Fixture));`});
  const click=async text=>page.evaluate(text=>{const button=[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===text);if(!button)throw Error('Missing button '+text);button.click();},text);
- const open=async()=>{await page.click('[aria-label="Businesses and dealers with access"] button');await page.waitForSelector('[role="dialog"]');};
- await page.waitForSelector('[aria-label="Businesses and dealers with access"] img');
- assert.equal(await page.$eval('[aria-label="Businesses and dealers with access"]',e=>e.textContent.includes('›')),false);
- await open();assert.equal(await page.$eval('[role="dialog"] h3',e=>e.textContent),'Business/Dealer asset settings');
+ const open=async()=>{await page.click('[aria-label="Businesses with access"] button');await page.waitForSelector('[role="dialog"]');};
+ await page.waitForSelector('[aria-label="Businesses with access"] img');
+ assert.equal(await page.$eval('[aria-label="Businesses with access"]',e=>e.textContent.includes('›')),false);
+ await open();assert.equal(await page.$eval('[role="dialog"] h3',e=>e.textContent),'Business asset settings');
  assert.equal(await page.$$eval('[data-permission-groups]',els=>els.length),1);
  assert.equal(await page.$$eval('[data-permission-grid] input',els=>els.length),15);
  await page.click('[data-permission-grid] input');await click('Cancel');
@@ -75,8 +75,8 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await open();
  for(const width of [1366,768,390]){await page.setViewport({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'page overflow '+width);assert(await page.$eval('[role="dialog"]',e=>e.scrollWidth<=e.clientWidth+1),'dialog overflow '+width);await page.screenshot({path:'/tmp/shared-access-'+width+'.png'});}
  await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
- await page.$eval('[aria-label="Businesses and dealers with access"] img',e=>e.dispatchEvent(new Event('error')));
- await page.waitForFunction(()=>!document.querySelector('[aria-label="Businesses and dealers with access"] img'));
+ await page.$eval('[aria-label="Businesses with access"] img',e=>e.dispatchEvent(new Event('error')));
+ await page.waitForFunction(()=>!document.querySelector('[aria-label="Businesses with access"] img'));
  await open();await click('Disable tracking');await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
  const revoke=await page.evaluate(()=>window.requests.at(-1));assert.equal(revoke.method,'DELETE');assert.equal(revoke.body.accessId,'access-1');assert.equal(revoke.body.dealerUserId,'dealer-1');
  console.log('Shared settings: logo fallback, standard dialog, cancel, failed/successful save, revoke and responsive layout passed.');

@@ -52,7 +52,7 @@ test('the asset share modal uses four concise desktop choices', () => {
   assert.match(registerStyles, /assetQuoteChoiceGrid\.registerShareOptionGrid[\s\S]*repeat\(4, minmax\(0, 1fr\)\)/);
   assert.match(registerClient, /title: 'Finance & accounting'/);
   assert.match(registerClient, /title: 'Insurance'/);
-  assert.match(registerClient, /title: 'Dealer'/);
+  assert.match(registerClient, /partnerType: 'dealer',\s*\.\.\.dealerOrSupplier/);
   assert.match(registerClient, /title: 'Licence renewal'/);
   assert.match(registerClient, /Choose who to share with\. Each partner sees only what they need\./);
   assert.doesNotMatch(registerClient, /descriptionLines/);

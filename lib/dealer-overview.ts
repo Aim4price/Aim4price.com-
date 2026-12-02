@@ -407,7 +407,7 @@ export async function updateDealerProblemAssignment(input: {
   if (input.assignedStaffId) {
     const staff = await listDealerStaff(input.dealerUserId);
     const assignee = staff.find((candidate) => candidate.id === input.assignedStaffId && candidate.isActive);
-    if (!assignee) throw new Error('Choose an active Dealer App staff member.');
+    if (!assignee) throw new Error('Choose an active Dealer or Supplier App staff member.');
   }
 
   const dueDate = input.dueDate && /^\d{4}-\d{2}-\d{2}$/.test(input.dueDate) ? input.dueDate : null;

@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 export async function POST() {
   const context = await getDealerCostRequestContext();
   if (!context) {
-    return NextResponse.json({ ok: false, error: 'Dealer sign-in is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier sign-in is required.' }, { status: 401 });
   }
 
   return NextResponse.json(

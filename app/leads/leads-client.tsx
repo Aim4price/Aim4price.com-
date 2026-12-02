@@ -702,7 +702,7 @@ function formatLeadType(value: LeadType): string {
   if (value === 'finance') return 'Finance lead';
   if (value === 'insurance') return 'Insurance lead';
   if (value === 'license_renewal') return 'Licence renewal';
-  return 'Dealer lead';
+  return 'Dealer or Supplier lead';
 }
 
 function formatStatus(value: LeadStatus): string {
@@ -1454,7 +1454,7 @@ function calculateRegisterLeadStats(assets: Record<string, unknown>[], predicate
 
 function formatPartnerNoteType(value: unknown): string {
   const normalized = asText(value).toLowerCase();
-  if (normalized === 'dealer') return 'Dealer';
+  if (normalized === 'dealer') return 'Dealer or Supplier';
   if (normalized === 'finance') return 'Finance';
   if (normalized === 'insurance') return 'Insurance';
   return 'Partner';
@@ -2375,7 +2375,7 @@ export default function LeadsClient({
       tone: 'success',
       message: correction.status === 'accepted' ? 'Asset updated successfully.' : correction.licenseRenewalDateChanged
         ? 'Renewal date sent to the owner for approval.'
-        : 'Dealer correction sent to the owner for approval.',
+        : 'Dealer or Supplier correction sent to the owner for approval.',
     });
   }
 
@@ -2694,7 +2694,7 @@ export default function LeadsClient({
       return;
     }
     if (!access.permissions.canCreateMaintenanceSchedules) {
-      setNotice({ tone: 'error', message: 'The asset owner has not enabled dealer-created maintenance schedules.' });
+      setNotice({ tone: 'error', message: 'The asset owner has not enabled scheduling by a dealer or supplier.' });
       return;
     }
     setMaintenanceScheduleLead(lead);

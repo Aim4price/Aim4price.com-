@@ -171,8 +171,8 @@ export function serviceCopyForProfile(profile: MaintenanceServiceProfile) {
     repairedSubheader: 'Capture the fault, fix and parts replaced.',
     detailsHeader: 'Who did the work?',
     detailsSubheader: implement ? 'Company and technician.' : 'Company and mechanic.',
-    companyLabel: implement ? 'Company / Workshop' : 'Company / Dealer',
-    companyPlaceholder: implement ? 'Company or workshop name' : 'Company or dealer name',
+    companyLabel: implement ? 'Company / Workshop' : 'Company / Dealer or Supplier',
+    companyPlaceholder: implement ? 'Company or workshop name' : 'Business name',
     mechanicLabel: implement ? 'Technician name' : 'Mechanic name',
     mechanicPlaceholder: implement ? 'Technician name' : 'Mechanic name',
     checkedNotePlaceholder: implement

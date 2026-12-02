@@ -31,7 +31,7 @@ function paperwork(asset:NonNullable<Awaited<ReturnType<typeof getAssetRegisterI
 export async function sharedAssetSettings(request:NextRequest,target:ContributionTarget,action:'paperwork'|'location') {
  try {
   if(request.method!=='GET')requireBusinessOrigin(request);
-  if(action==='paperwork' && 'token' in target && (await readLeadPage(target.token))?.details?.audience==='Dealer')throw new ExternalLeadAccessError('Dealer paperwork is private.',403);
+  if(action==='paperwork' && 'token' in target && (await readLeadPage(target.token))?.details?.audience==='Dealer')throw new ExternalLeadAccessError('Dealer or Supplier paperwork is private.',403);
   const scope=await contributionScope(target,action==='paperwork'?'updateDetails':'location');
   const asset=await getAssetRegisterItemById(scope.ownerId,scope.assetId);
   if(!asset)throw new ExternalLeadAccessError('Asset unavailable.',404);

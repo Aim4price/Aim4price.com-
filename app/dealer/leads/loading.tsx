@@ -6,7 +6,7 @@ export default function DealerLeadsLoading() {
     <div className={styles.workspaceLoading}>
       <PageLoadingState
         label="Loading leads"
-        detail="Getting your latest Dealer App leads ready."
+        detail="Getting your latest Dealer or Supplier App leads ready."
       />
     </div>
   );

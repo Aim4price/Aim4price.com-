@@ -66,8 +66,8 @@ async function main(){
       await page.setViewport({width,height});
       async function visit(view){await page.goto('http://127.0.0.1:3036'+route+'?view='+view,{waitUntil:'networkidle0',timeout:120000});}
       await visit('cost');await page.waitForFunction(()=>document.body.textContent.includes('Example maintenance supplier'));
-      await capture(`cost-${width}`,'[role="dialog"] button[aria-label="Close dealer cost decision"]');
-      await page.click('[role="dialog"] button[aria-label="Close dealer cost decision"]');await page.waitForFunction(()=>document.body.textContent.includes('Dialog closed'));
+      await capture(`cost-${width}`,'[role="dialog"] button[aria-label="Close dealer or supplier cost decision"]');
+      await page.click('[role="dialog"] button[aria-label="Close dealer or supplier cost decision"]');await page.waitForFunction(()=>document.body.textContent.includes('Dialog closed'));
       await visit('correction');await clickText('Update serial number');await capture(`correction-${width}`,'[aria-label="Close correction form"]');
       await visit('schedule');await clickText('Service');await capture(`schedule-trigger-${width}`,'[aria-label="Close maintenance trigger selection"]');
       await clickText('Specific date');await capture(`schedule-form-${width}`,'[aria-label="Close maintenance form"]');

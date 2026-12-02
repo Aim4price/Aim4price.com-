@@ -12,7 +12,7 @@ const OPEN_STATUSES = CAPTURE_REQUEST_STATUSES.filter((status) => (
 
 export async function GET(request: NextRequest) {
   const context = await getDealerCostRequestContext();
-  if (!context) return NextResponse.json({ ok: false, error: 'Dealer sign-in is required.' }, { status: 401 });
+  if (!context) return NextResponse.json({ ok: false, error: 'Dealer or Supplier sign-in is required.' }, { status: 401 });
 
   try {
     const requests = await listCaptureRequests({

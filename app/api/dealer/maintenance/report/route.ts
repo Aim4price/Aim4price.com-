@@ -96,12 +96,12 @@ function reportScopeLabel(scope: ReportScope, selectedAsset: AssetMaintenanceAss
 export async function GET(request: NextRequest) {
   const session = await getServerSession({allowBusinessWorkspace:true,  allowDealerApp: true });
   if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, error: 'Dealer sign-in is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier sign-in is required.' }, { status: 401 });
   }
 
   const dealerProfile = await getAccountProfile(session.user,{businessToolsFor:session});
   if (dealerProfile.accountType !== 'dealer' || dealerProfile.accountStatus !== 'active') {
-    return NextResponse.json({ ok: false, error: 'Dealer access is required.' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier access is required.' }, { status: 403 });
   }
 
   const accessId = String(request.nextUrl.searchParams.get('accessId') ?? '').trim();
@@ -128,7 +128,7 @@ export async function GET(request: NextRequest) {
     const logoUrl = await resolveReportLogoUrlForHtml(rawLogoUrl, request.url);
     const selectedAsset = findSelectedAsset(data.assets, filters);
     if (filters.assetId && !selectedAsset) {
-      return NextResponse.json({ ok: false, error: 'This asset is not authorised for dealer reports.' }, { status: 403 });
+      return NextResponse.json({ ok: false, error: 'This asset is not authorised for dealer or supplier reports.' }, { status: 403 });
     }
 
     const ownerDetails = buildAssetMaintenanceOwnerDetails(ownerProfile, {

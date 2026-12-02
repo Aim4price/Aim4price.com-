@@ -70,7 +70,7 @@ export function quoteSaleability(valueExVat: number, answers: SaleabilityRefinem
   if (raw <= 0) throw Error('Invalid pricing result.');
   const increment = raw >= 100000 ? 1000 : raw >= 10000 ? 500 : raw >= 1000 ? 100 : raw >= 100 ? 10 : 0.01;
   const priceExVat = Math.round(Math.max(increment, Math.round(raw / increment) * increment) * 100) / 100;
-  const resultLabel = answers.sellingRoute === 'dealer' ? 'Estimated dealer offer'
+  const resultLabel = answers.sellingRoute === 'dealer' ? 'Estimated trade-in offer'
     : answers.sellingRoute === 'auction' ? 'Estimated auction price' : 'Estimated selling price';
   // A score outage must not change or prevent an otherwise valid price estimate.
   let ease: SaleabilityQuote['ease'];

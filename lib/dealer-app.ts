@@ -35,7 +35,7 @@ export function normalizeDealerStaffRole(value: unknown, fallback: DealerStaffRo
 
 function requiredDealerStaffRole(value: unknown): DealerStaffRole {
   const role = text(value).toLowerCase() as DealerStaffRole;
-  if (!DEALER_STAFF_ROLES.has(role)) throw new Error('Choose a valid Dealer App role.');
+  if (!DEALER_STAFF_ROLES.has(role)) throw new Error('Choose a valid Dealer or Supplier App role.');
   return role;
 }
 

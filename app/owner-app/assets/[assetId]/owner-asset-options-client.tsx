@@ -1,5 +1,6 @@
 'use client';
 
+import { dealerOrSupplier } from '../../../../lib/asset-partner-labels';
 import BusinessListingInvite from '../../../../components/business-network/BusinessListingInvite';
 import BusinessInvite from '../../../../components/business-network/BusinessInvite';
 import BusinessSharePreview from '../../../../components/business-network/BusinessSharePreview';
@@ -81,11 +82,10 @@ const QUOTE_OPTIONS: QuoteOption[] = [
   {
     leadType: 'replacement_quote',
     partnerType: 'dealer',
-    title: 'Get dealership help',
-    shortTitle: 'Dealership help',
-    description: 'Send this asset to a dealer and request a replacement price.',
-    pickerTitle: 'Choose a dealer',
-    emptyText: 'No listed dealers were found.',
+    ...dealerOrSupplier,
+    shortTitle: dealerOrSupplier.title,
+    pickerTitle: 'Choose a dealer or supplier',
+    emptyText: 'No listed dealers or suppliers were found.',
   },
   {
     leadType: 'license_renewal',
@@ -191,7 +191,7 @@ function partnerTypeLabel(type: PartnerType) {
   if (type === 'finance') return 'Finance provider';
   if (type === 'insurance') return 'Insurer or broker';
   if (type === 'licensing') return 'Licence renewal expert';
-  return 'Dealer';
+  return dealerOrSupplier.title;
 }
 
 function optionTone(type: AssetLeadType) {
@@ -588,8 +588,8 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
                 {trackMaintenance ? '✓' : ''}
               </span>
               <span className={styles.ownerTrackingChoiceCopy}>
-                <strong>Enable dealer tracking</strong>
-                <small>The dealer can download maintenance reports and create schedules. Enabled schedules take effect immediately.</small>
+                <strong>Enable dealer or supplier tracking</strong>
+                <small>The dealer or supplier can download maintenance reports and create schedules. Enabled schedules take effect immediately.</small>
                 <em>{trackMaintenance ? 'Permissions selected. Tap to review.' : 'Choose access to parts, maintenance and asset updates.'}</em>
               </span>
             </button>
@@ -617,7 +617,7 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
               <p>By sending this request, you allow Aim4price to share this selected asset, its saved valuation details and your saved business contact details with {partnerName(selectedPartner)}.</p>
             )}
             <p>This is a lead request only. It does not create a finance, insurance, licence renewal, valuation or sales agreement. {selectedPartner.isAim4priceManaged ? 'The selected town is a service area, not a physical Aim4price branch.' : 'The selected company may contact you outside Aim4price.'}</p>
-            {selectedOption.leadType === 'replacement_quote' && trackMaintenance ? <p>The dealer will receive ongoing Maintenance Tracker access with the permissions you selected. Enabled maintenance schedules take effect immediately. Value changes follow the asset’s existing approval rules.</p> : null}
+            {selectedOption.leadType === 'replacement_quote' && trackMaintenance ? <p>The dealer or supplier will receive ongoing Maintenance Tracker access with the permissions you selected. Enabled maintenance schedules take effect immediately. Value changes follow the asset’s existing approval rules.</p> : null}
           </div>
           <label className={styles.ownerConsentField}>
             <input type="checkbox" checked={consentAccepted} onChange={(event) => setConsentAccepted(event.target.checked)} />

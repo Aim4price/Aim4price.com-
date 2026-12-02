@@ -678,7 +678,7 @@ export default function PartsImportForm({
                       <label key={key}>
                         {
                           [
-                            "Dealership",
+                            "Business name",
                             "Town",
                             "Contact phone",
                             "Contact email",

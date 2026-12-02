@@ -1,6 +1,6 @@
 export const PUSH_APPS = {
   owner: { root: '/owner-app', name: 'Aim4price Manager', icon: '/owner-app-icon-192.png', worker: '/owner-app-sw.js' },
-  dealer: { root: '/dealer', name: 'Aim4price Dealer', icon: '/dealer-icon-192-dark.png', worker: '/dealer-sw.js' },
+  dealer: { root: '/dealer', name: 'Aim4price Dealer or Supplier', icon: '/dealer-icon-192-dark.png', worker: '/dealer-sw.js' },
   middleman: { root: '/middleman', name: 'Aim4price Middleman', icon: '/middleman-icon-192.png', worker: '/middleman-sw.js' },
 } as const;
 export type PushApp = keyof typeof PUSH_APPS;

@@ -13,7 +13,7 @@ export async function GET(_request:Request,{params}:{params:{leadId:string}}){
   const session=await getServerSession({allowBusiness:true,allowDealerApp:true});
   if(!session?.user?.id)return businessJson({error:'Sign in to view this asset.'},401);
   const profile=await getAccountProfile(session.user);
-  if(!['dealer','business'].includes(profile.accountType)||profile.accountStatus!=='active')return businessJson({error:'An active business or dealer account is required.'},403);
+  if(!['dealer','business'].includes(profile.accountType)||profile.accountStatus!=='active')return businessJson({error:'An active business account is required.'},403);
   const lead=await getAssetLeadForPartner({dealerUserId:session.user.id,leadId:params.leadId});
   if(!lead)return businessJson({error:'This asset is no longer shared with you.'},403);
   const asset=await getAssetRegisterItemById(lead.ownerUserId,lead.assetRegisterItemId);

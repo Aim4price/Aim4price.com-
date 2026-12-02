@@ -518,7 +518,7 @@ async function createInvoiceOutput(
     ? {
         dealerUserId,
         dealerStaffId: text(request.candidatePayload.dealerStaffId, 200),
-        displayName: request.sender.businessName || request.sender.name || 'Dealer',
+        displayName: request.sender.businessName || request.sender.name || 'Dealer or Supplier',
         ownerApproved: request.submissionChannel === 'dealer_upload'
           || ownerApprovalOverridden
           || request.events.some((event) => event.eventType === 'owner_approved'),

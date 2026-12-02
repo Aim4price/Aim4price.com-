@@ -60,7 +60,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     );
     if (!pendingDecision) {
       return NextResponse.json(
-        { ok: false, error: 'This dealer cost request was not found or has already been decided.' },
+        { ok: false, error: 'This dealer or supplier cost request was not found or has already been decided.' },
         { status: 404 },
       );
     }
@@ -75,7 +75,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     );
   } catch (error) {
     console.error('Owner dealer cost proposal GET failed.', error);
-    return NextResponse.json({ ok: false, error: 'Failed to load the dealer cost.' }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'Failed to load the dealer or supplier cost.' }, { status: 500 });
   }
 }
 
@@ -90,7 +90,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const pendingDecision = await getOwnerDealerCostDecision(ownerUserId, invoiceId);
     if (!pendingDecision) {
       return NextResponse.json(
-        { ok: false, error: 'This dealer cost request was not found or has already been decided.' },
+        { ok: false, error: 'This dealer or supplier cost request was not found or has already been decided.' },
         { status: 404 },
       );
     }
@@ -121,7 +121,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         action: 'delete',
         dealerDeletionStatus,
         message: deletionDecision === 'keep'
-          ? 'The cost was kept in your Cost Ledger. It is no longer available to the dealer.'
+          ? 'The cost was kept in your Cost Ledger. It is no longer available to the dealer or supplier.'
           : 'The cost was permanently deleted from your Cost Ledger.',
       });
     }
@@ -137,21 +137,21 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       action: 'store',
       ownerStorageStatus,
       message: storageDecision === 'approve'
-        ? 'This dealer cost is now in your Cost Ledger and will be included in owner cost reports.'
-        : 'The cost will remain visible to the dealer only.',
+        ? 'This dealer or supplier cost is now in your Cost Ledger and will be included in owner cost reports.'
+        : 'The cost will remain visible to the dealer or supplier only.',
     });
   } catch (error) {
     const code = error instanceof Error ? error.message : '';
     if (code === 'DEALER_COST_DECISION_NOT_FOUND' || code === 'DEALER_COST_DELETION_NOT_FOUND') {
-      return NextResponse.json({ ok: false, error: 'This dealer cost request was not found.' }, { status: 404 });
+      return NextResponse.json({ ok: false, error: 'This dealer or supplier cost request was not found.' }, { status: 404 });
     }
     if (
       code === 'DEALER_COST_DECISION_ALREADY_RESOLVED'
       || code === 'DEALER_COST_DELETION_ALREADY_RESOLVED'
     ) {
-      return NextResponse.json({ ok: false, error: 'This dealer cost has already been decided.' }, { status: 409 });
+      return NextResponse.json({ ok: false, error: 'This dealer or supplier cost has already been decided.' }, { status: 409 });
     }
     console.error('Owner dealer cost proposal PATCH failed.', error);
-    return NextResponse.json({ ok: false, error: 'Failed to save the dealer cost decision.' }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'Failed to save the dealer or supplier cost decision.' }, { status: 500 });
   }
 }

@@ -28,13 +28,13 @@ async function resolveDealerUserId(): Promise<string | null> {
 export async function GET() {
   const dealerUserId = await resolveDealerUserId();
   if (!dealerUserId) {
-    return NextResponse.json({ ok: false, error: 'Dealer App login is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier App login is required.' }, { status: 401 });
   }
 
   try {
     const profile = await getAccountProfile({ id: dealerUserId });
     if (isMiddlemanAccountSubtype(profile.accountSubtype)) {
-      return NextResponse.json({ ok: false, error: 'Leads are available to paid dealer accounts.' }, { status: 403 });
+      return NextResponse.json({ ok: false, error: 'Leads are available to paid dealer or supplier accounts.' }, { status: 403 });
     }
     const leads = await listAssetLeadsForUser(dealerUserId);
     return NextResponse.json({
@@ -44,7 +44,7 @@ export async function GET() {
     });
   } catch (error) {
     console.error('Dealer App leads GET failed.', error);
-    return NextResponse.json({ ok: false, error: 'Failed to load Dealer leads.' }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'Failed to load Dealer or Supplier leads.' }, { status: 500 });
   }
 }
 

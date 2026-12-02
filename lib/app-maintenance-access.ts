@@ -16,10 +16,10 @@ export async function resolveAppMaintenanceAccess(request: NextRequest, app: Mai
   }
   if (app !== 'dealer') throw new ExternalLeadAccessError('This app is no longer available.', 410);
   const session = await getServerSession({ allowDealerApp: true });
-  if (!session) throw new ExternalLeadAccessError('Sign in to the Dealer App.', 401);
+  if (!session) throw new ExternalLeadAccessError('Sign in to the Dealer or Supplier App.', 401);
   if (isDealerAppSession(session) && !dealerRoleCan(session.dealerApp.role, 'maintenance')) throw new ExternalLeadAccessError('Maintenance access is not enabled for this login.', 403);
   const profile = await getAccountProfile(session.user);
-  if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') throw new ExternalLeadAccessError('Dealer access is not available.', 403);
+  if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') throw new ExternalLeadAccessError('Dealer or Supplier access is not available.', 403);
   const asset = await getDealerTrackedAsset(session.user.id, id);
   if (!asset || !(asset.permissions.canAddMaintenance || asset.permissions.canCreateMaintenanceSchedules || asset.permissions.canViewMaintenanceReports)) throw new ExternalLeadAccessError('The owner has not shared maintenance access.', 403);
   return { ownerId: asset.ownerUserId, assetId: asset.assetId, canRecord: !!asset.permissions.canAddMaintenance, canSchedule: !!asset.permissions.canCreateMaintenanceSchedules, canEdit: !!asset.permissions.canAddMaintenance, canRemove: !!asset.permissions.canAddMaintenance };

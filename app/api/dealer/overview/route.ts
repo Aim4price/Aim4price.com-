@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const session = await getServerSession({ allowDealerApp: true });
   if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, error: 'Sign in to the Dealer App.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Sign in to the Dealer or Supplier App.' }, { status: 401 });
   }
 
   const dealerAppSession = await getDealerAppSession();

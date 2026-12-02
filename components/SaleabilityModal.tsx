@@ -21,8 +21,8 @@ type SaleabilityModalProps = {
 type Choice<T extends string> = { value: T; label: string; help?: string };
 const ROUTE_OPTIONS: Choice<NonNullable<SaleabilityRefinementAnswers['sellingRoute']>>[] = [
   { value: 'direct', label: 'Sell directly', help: 'To an end buyer' },
-  { value: 'dealer', label: 'Dealer / trade-in', help: 'A dealer buys it' },
-  { value: 'consignment', label: 'Sell on my behalf', help: 'Through a dealer or broker' },
+  { value: 'dealer', label: 'Dealer or Supplier', help: 'Sell as a trade-in' },
+  { value: 'consignment', label: 'Sell on my behalf', help: 'Through a dealer, supplier or broker' },
   { value: 'auction', label: 'Auction', help: 'Sell through bidding' },
 ];
 const TIMELINE_OPTIONS: Choice<SaleabilityRefinementAnswers['desiredTimeline']>[] = [
@@ -220,7 +220,7 @@ export default function SaleabilityModal({
           {step !== 'result' ? <section key={step} className={`${styles.settingsCard} ${styles.singleQuestion}`}>
             {step === 1 ? <ChoiceQuestion icon="route" label="How would you like to sell?" value={answers.sellingRoute} options={ROUTE_OPTIONS} onChange={value => update('sellingRoute', value)} /> : null}
             {step === 2 ? <ChoiceQuestion icon="time" label="When would you like to sell?" value={answers.desiredTimeline} options={TIMELINE_OPTIONS} onChange={value => update('desiredTimeline', value)} /> : null}
-            {step === 3 ? <ChoiceQuestion icon="location" label={answers.sellingRoute === 'dealer' ? 'Where will you seek dealer offers?' : 'Where will you sell?'} value={answers.saleArea} options={SALE_AREA_OPTIONS} onChange={value => update('saleArea', value)} /> : null}
+            {step === 3 ? <ChoiceQuestion icon="location" label={answers.sellingRoute === 'dealer' ? 'Where will you seek trade-in offers?' : 'Where will you sell?'} value={answers.saleArea} options={SALE_AREA_OPTIONS} onChange={value => update('saleArea', value)} /> : null}
             {step === 4 ? <ChoiceQuestion icon="demand" label="Current demand?" value={answers.currentDemand} options={DEMAND_OPTIONS} onChange={value => update('currentDemand', value)} /> : null}
             {step === 5 ? <ChoiceQuestion icon="assets" label="How many similar assets are for sale in that area?" value={answers.similarAssetsAvailable} options={AVAILABLE_OPTIONS} onChange={value => update('similarAssetsAvailable', value)} /> : null}
           </section> : null}

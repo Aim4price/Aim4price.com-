@@ -3954,7 +3954,7 @@ export async function GET(request: NextRequest) {
     } catch { return NextResponse.json({error:'Shared report access is no longer available.'},{status:403}); }
   } else if (dealerAccessId) {
     if (groupId || reportKind !== 'maintenance' || !UUID_PATTERN.test(dealerAccessId)) {
-      return NextResponse.json({ ok: false, error: 'Dealer tracking access only supports maintenance reports for one asset.' }, { status: 403 });
+      return NextResponse.json({ ok: false, error: 'Dealer or Supplier tracking access only supports maintenance reports for one asset.' }, { status: 403 });
     }
 
     const trackedAsset = await getDealerTrackedAsset(session.user.id, dealerAccessId);

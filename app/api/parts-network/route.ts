@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
       return reply(
         {
           error:
-            "Sign in with your dealer account. Active accounts are required for network access.",
+            "Sign in with your dealer or supplier account. Active accounts are required for network access.",
         },
         403,
       );

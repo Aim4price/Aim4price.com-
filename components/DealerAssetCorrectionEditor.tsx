@@ -220,7 +220,7 @@ export default function DealerAssetCorrectionEditor({
           className={`${actionClassName || styles.actionButton} ${styles.actionButtonBase}`}
           onClick={() => openEditor('serialNumber')}
           disabled={Boolean(effectiveCorrection)}
-          title={effectiveCorrection ? 'Resolve the pending dealer update before proposing another change.' : undefined}
+          title={effectiveCorrection ? 'Resolve the pending dealer or supplier update before proposing another change.' : undefined}
         >
           <SerialIcon className={iconClassName} />
           <span>
@@ -236,7 +236,7 @@ export default function DealerAssetCorrectionEditor({
           className={`${actionClassName || styles.actionButton} ${styles.actionButtonBase}`}
           onClick={() => openEditor('replacementPriceExVat')}
           disabled={Boolean(effectiveCorrection)}
-          title={effectiveCorrection ? 'Resolve the pending dealer update before proposing another change.' : undefined}
+          title={effectiveCorrection ? 'Resolve the pending dealer or supplier update before proposing another change.' : undefined}
         >
           <PriceIcon className={iconClassName} />
           <span>

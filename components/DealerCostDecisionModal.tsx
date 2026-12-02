@@ -117,13 +117,13 @@ export default function DealerCostDecisionModal({
           return;
         }
         if (!response.ok || !payload?.ok || !payload.invoice || !payload.action) {
-          throw new Error(payload?.error || 'Failed to load this dealer cost.');
+          throw new Error(payload?.error || 'Failed to load this dealer or supplier cost.');
         }
         setInvoice(payload.invoice);
         setAction(payload.action);
       } catch (cause) {
         if (controller.signal.aborted) return;
-        setError(cause instanceof Error ? cause.message : 'Failed to load this dealer cost.');
+        setError(cause instanceof Error ? cause.message : 'Failed to load this dealer or supplier cost.');
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -182,8 +182,8 @@ export default function DealerCostDecisionModal({
               ? 'The cost was kept in your Cost Ledger.'
               : 'The cost was permanently deleted from your Cost Ledger.'
             : decision === 'approve'
-              ? 'This dealer cost is now in your Cost Ledger.'
-              : 'The cost will remain visible to the dealer only.'
+              ? 'This dealer or supplier cost is now in your Cost Ledger.'
+              : 'The cost will remain visible to the dealer or supplier only.'
         ),
       );
     } catch (cause) {
@@ -209,7 +209,7 @@ export default function DealerCostDecisionModal({
         type="button"
         className={styles.backdrop}
         onClick={onClose}
-        aria-label="Close dealer cost decision"
+        aria-label="Close dealer or supplier cost decision"
         disabled={Boolean(savingDecision)}
       />
       <section
@@ -226,8 +226,8 @@ export default function DealerCostDecisionModal({
               </h2>
               <p>
                 {isDeletion
-                  ? 'The dealer removed this record. Your copy stays protected until you decide what should happen.'
-                  : 'Check the details before adding this dealer cost to your Cost Ledger.'}
+                  ? 'The dealer or supplier removed this record. Your copy stays protected until you decide what should happen.'
+                  : 'Check the details before adding this dealer or supplier cost to your Cost Ledger.'}
               </p>
             </div>
           </div>
@@ -235,7 +235,7 @@ export default function DealerCostDecisionModal({
             type="button"
             className={`${styles.closeButton} ${dialogStyles.close}`}
             onClick={onClose}
-            aria-label="Close dealer cost decision"
+            aria-label="Close dealer or supplier cost decision"
             disabled={Boolean(savingDecision)}
             data-modal-close="true"
           >
@@ -258,7 +258,7 @@ export default function DealerCostDecisionModal({
             <>
               <section className={styles.summary}>
                 <div className={styles.summaryContext}>
-                  <strong>{invoice.createdByDisplayName || 'Dealer'}</strong>
+                  <strong>{invoice.createdByDisplayName || 'Dealer or Supplier'}</strong>
                   <p>{invoice.assetTitle}</p>
                 </div>
                 <div className={styles.total}>
@@ -339,8 +339,8 @@ export default function DealerCostDecisionModal({
                   <strong>{isDeletion ? 'Your copy, your decision' : 'What happens next?'}</strong>
                   <p>
                     {isDeletion
-                      ? 'Keep retains the cost in your ledger and reports. Delete permanently removes your copy. The dealer can no longer edit either outcome.'
-                      : 'Keep dealer-only saves this cost on the dealer side only. Add to Cost Ledger also saves it in your Cost Ledger and owner reports.'}
+                      ? 'Keep retains the cost in your ledger and reports. Delete permanently removes your copy. The dealer or supplier can no longer edit either outcome.'
+                      : 'Choose “Keep with dealer or supplier” to leave the cost in their records. Add to Cost Ledger also includes it in your ledger and reports.'}
                   </p>
                 </div>
               </aside>
@@ -376,7 +376,7 @@ export default function DealerCostDecisionModal({
                 onClick={() => void saveDecision('decline')}
                 disabled={!invoice || Boolean(savingDecision)}
               >
-                {savingDecision === 'decline' ? 'Saving…' : 'Keep dealer-only'}
+                {savingDecision === 'decline' ? 'Saving…' : 'Keep with dealer or supplier'}
               </button>
               <button
                 type="button"

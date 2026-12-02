@@ -402,7 +402,7 @@ const SOURCE_FILTER_OPTIONS: FilterSelectOption[] = [
 ];
 
 const DEALER_SOURCE_FILTER_OPTIONS: FilterSelectOption[] = [
-  { value: 'all', label: 'All dealer cost sources' },
+  { value: 'all', label: 'All dealer or supplier cost sources' },
   { value: 'manual', label: 'Manual cost records' },
   { value: 'automatic', label: 'Uploaded invoice/photo records' },
 ];
@@ -852,8 +852,8 @@ function sourceLabel(source: InvoiceSource): string {
 }
 
 function ownerStorageLabel(status: OwnerStorageStatus): string {
-  if (status === 'approved') return 'Dealer and owner';
-  if (status === 'declined') return 'Dealer only';
+  if (status === 'approved') return 'Owner and their dealer or supplier';
+  if (status === 'declined') return 'Dealer or Supplier only';
   if (status === 'pending') return 'Owner decision pending';
   return 'Owner Cost Ledger';
 }
@@ -2961,7 +2961,7 @@ export default function MyInvoicesClient({
       setNotice({
         tone: 'success',
         message: dealerMode
-          ? `Cost record saved on the dealer side. The owner has been notified and can choose whether to store it in their Cost Ledger.${duplicateText}`
+          ? `Cost saved in your records. The owner can now choose whether to add it to their Cost Ledger.${duplicateText}`
           : `Cost record saved.${duplicateText}`,
       });
     } catch (error) {
@@ -3052,7 +3052,7 @@ export default function MyInvoicesClient({
       setDeleteCandidateInvoice((current) => (current?.id === invoiceId ? null : current));
       setNotice({
         tone: 'success',
-        message: data.message || (dealerMode ? 'Cost removed from your dealer records.' : 'Cost record deleted.'),
+        message: data.message || (dealerMode ? 'Cost removed from your dealer or supplier records.' : 'Cost record deleted.'),
       });
     } catch (error) {
       setNotice({ tone: 'error', message: error instanceof Error ? error.message : 'The cost record could not be deleted.' });
@@ -5010,7 +5010,7 @@ export default function MyInvoicesClient({
           >
             <div className={styles.modalHeader}>
               <h3 id="delete-cost-confirm-title">
-                {dealerMode ? 'Remove this cost from your dealer records?' : 'Are you sure you want to delete this?'}
+                {dealerMode ? 'Remove this cost from your dealer or supplier records?' : 'Are you sure you want to delete this?'}
               </h3>
               <button
                 type="button"
@@ -5026,7 +5026,7 @@ export default function MyInvoicesClient({
             <div className={styles.deleteConfirmContent}>
               <p id="delete-cost-confirm-copy">
                 {dealerMode
-                  ? 'The cost will disappear from your dealer workspace. The owner will be notified and can choose whether to keep their copy in the Cost Ledger or delete it permanently.'
+                  ? 'The cost will disappear from your dealer or supplier workspace. The owner will be notified and can choose whether to keep their copy in the Cost Ledger or delete it permanently.'
                   : 'This cost record will be permanently removed from the Asset Cost Tracking System, including saved invoice details and any attached invoice/photo file.'}
               </p>
 
@@ -5058,7 +5058,7 @@ export default function MyInvoicesClient({
                     {deletingInvoiceId === deleteCandidateInvoice.id
                       ? 'Removing...'
                       : dealerMode
-                        ? 'Yes, remove from dealer records'
+                        ? 'Yes, remove from dealer or supplier records'
                         : 'Yes, delete cost record'}
                   </span>
                 </button>

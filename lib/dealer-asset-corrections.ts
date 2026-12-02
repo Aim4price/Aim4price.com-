@@ -207,8 +207,8 @@ function mapCorrection(row: DealerAssetCorrectionRow): DealerAssetCorrectionRequ
     assetTitle: asText(row.asset_title) || 'Asset register item',
     sourceType: normalizeSource(row.source_type) ?? 'lead',
     sourceId: row.source_id,
-    dealerName: asText(row.dealer_name) || 'Dealer',
-    actorName: asText(row.actor_name) || asText(row.dealer_name) || 'Dealer',
+    dealerName: asText(row.dealer_name) || 'Dealer or Supplier',
+    actorName: asText(row.actor_name) || asText(row.dealer_name) || 'Dealer or Supplier',
     reason: asText(row.reason),
     currentSerialNumber: asText(row.current_serial_number),
     proposedSerialNumber: row.proposed_serial_number === null ? null : asText(row.proposed_serial_number),
@@ -668,7 +668,7 @@ export async function createOrUpdateDealerAssetCorrection(input: {
       throw new Error('CORRECTION_NO_CHANGES');
     }
 
-    const dealerName = asText(input.dealerName).slice(0, 160) || 'Dealer';
+    const dealerName = asText(input.dealerName).slice(0, 160) || 'Dealer or Supplier';
     const actorName = asText(input.actorName).slice(0, 160) || dealerName;
     const inserted = await client.query<{ id: string }>(
       `
@@ -1265,7 +1265,7 @@ function safeRevaluationFailure(error: unknown): { code: string; message: string
 
 function resolutionMessage(outcome: DealerAssetCorrectionResolutionOutcome): string {
   if (outcome === 'accepted_revalued') {
-    return 'Dealer replacement price accepted. Aim4price recalculated the asset and saved the latest estimate.';
+    return 'Dealer or Supplier replacement price accepted. Aim4price recalculated the asset and saved the latest estimate.';
   }
   if (outcome === 'accepted_revaluation_failed') {
     return 'Replacement price accepted and saved. Aim4price could not recalculate this asset automatically.';

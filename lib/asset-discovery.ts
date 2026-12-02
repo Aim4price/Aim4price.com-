@@ -1090,7 +1090,7 @@ export async function getAssetDiscoveryBrowseAccess(input: {
 }): Promise<AssetDiscoveryBrowseAccess> {
   await ensureAssetDiscoveryTables();
   const requestedType = asText(input.accountType).toLowerCase();
-  if (!["owner", "dealer"].includes(requestedType)) throw new Error("Discovery is available to owners and dealers.");
+  if (!["owner", "dealer"].includes(requestedType)) throw new Error("Discovery is available to owners, dealers and suppliers.");
   const accountType = requestedType === "owner" ? "owner" : "dealer";
   const db = getDb();
 
@@ -1109,7 +1109,7 @@ export async function getAssetDiscoveryBrowseAccess(input: {
     );
 
     if (!dealer.rows[0]?.allowed) {
-      throw new Error("Asset Discovery is available to active owners and dealers.");
+      throw new Error("Asset Discovery is available to active owners, dealers and suppliers.");
     }
 
     return {
@@ -1155,7 +1155,7 @@ export async function getAssetDiscoveryBrowseAccess(input: {
   const row = result.rows[0];
 
   if (!row) {
-    throw new Error("Asset Discovery is available to active owners and dealers.");
+    throw new Error("Asset Discovery is available to active owners, dealers and suppliers.");
   }
 
   const participationEnabled = Boolean(row.participation_enabled);

@@ -90,7 +90,7 @@ const ROUTE_LABELS: Array<{
   { prefix: "/asset-discovery", key: "asset-discovery", label: "Discovery" },
   { prefix: "/valuation", key: "valuation", label: "Get Estimate" },
   { prefix: "/account", key: "account", label: "Account" },
-  { prefix: "/dealer", key: "dealer-workspace", label: "Dealer Workspace" },
+  { prefix: "/dealer", key: "dealer-workspace", label: "Dealer or Supplier Workspace" },
   { prefix: "/owner-app", key: "owner-app", label: "Manager App" },
   { prefix: "/", key: "home", label: "Home" },
 ];

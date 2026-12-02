@@ -113,7 +113,7 @@ export async function GET() {
         || (profile.accountType !== 'owner' && profile.accountType !== 'dealer')
       ) {
         return marketplaceResponse(
-          { ok: false, error: 'Marketplace is only available to owner and dealer accounts.' },
+          { ok: false, error: 'The marketplace is available to owners, dealers and suppliers.' },
           403,
         );
       }
@@ -190,7 +190,7 @@ export async function POST(request: NextRequest) {
 
     if (accountType !== 'owner' && accountType !== 'dealer') {
       return NextResponse.json(
-        { ok: false, error: 'Only owner, dealer and auctioneer accounts can send assets to marketplace.' },
+        { ok: false, error: 'Only owner, dealer, supplier and auctioneer accounts can send assets to marketplace.' },
         { status: 403 },
       );
     }

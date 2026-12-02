@@ -66,7 +66,7 @@ export async function PUT(request: NextRequest) {
   if (!session?.user?.id) return unauthorized();
   if (isDealerAppSession(session)) {
     return NextResponse.json(
-      { ok: false, error: "Dealer App staff cannot edit account settings." },
+      { ok: false, error: "Dealer or Supplier App staff cannot edit account settings." },
       { status: 403 },
     );
   }

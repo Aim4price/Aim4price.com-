@@ -17,12 +17,12 @@ export const dynamic = 'force-dynamic';
 export async function GET(_request: Request, { params }: { params: { accessId: string } }) {
   const session = await getServerSession({allowBusinessWorkspace:true,  allowDealerApp: true });
   if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, error: 'Dealer App login is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier App login is required.' }, { status: 401 });
   }
 
   const profile = await getAccountProfile(session.user,{businessToolsFor:session});
   if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') {
-    return NextResponse.json({ ok: false, error: 'Dealer App access is not available.' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier App access is not available.' }, { status: 403 });
   }
 
   try {
@@ -40,13 +40,13 @@ export async function GET(_request: Request, { params }: { params: { accessId: s
 export async function POST(request: Request, { params }: { params: { accessId: string } }) {
   const session = await getServerSession({allowBusinessWorkspace:true,  allowDealerApp: true });
   if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, error: 'Dealer login is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier login is required.' }, { status: 401 });
   }
 
   if ((isDealerAppSession(session) && !dealerRoleCan(session.dealerApp.role, 'maintenance')) || !isTrustedRequestOrigin(request.headers.get('origin'), new URL(request.url).origin)) return NextResponse.json({ ok: false, error: 'Maintenance access is not available.' }, { status: 403 });
   const profile = await getAccountProfile(session.user,{businessToolsFor:session});
   if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') {
-    return NextResponse.json({ ok: false, error: 'Dealer maintenance access is not available.' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier maintenance access is not available.' }, { status: 403 });
   }
 
   let body: Record<string, unknown>;
@@ -65,7 +65,7 @@ export async function POST(request: Request, { params }: { params: { accessId: s
     return NextResponse.json({ ok: false, error: 'Confirm that the service has physically been completed.' }, { status: 400 });
   }
 
-  const dealerName = profile.businessName || profile.displayName || session.user.name || 'Dealer';
+  const dealerName = profile.businessName || profile.displayName || session.user.name || 'Dealer or Supplier';
   const technicianName = String(body.completedBy ?? '').replace(/\s+/g, ' ').trim();
 
   try {
@@ -75,8 +75,8 @@ export async function POST(request: Request, { params }: { params: { accessId: s
       completedNotes: body.completedNotes,
       maintenanceWork: body.maintenanceWork,
       completedBy: technicianName
-        ? `${technicianName} · Dealer entry by ${dealerName}`
-        : `Dealer entry by ${dealerName}`,
+        ? `${technicianName} · Dealer or Supplier entry by ${dealerName}`
+        : `Dealer or Supplier entry by ${dealerName}`,
     };
     const result = body.linkToScheduledMaintenance === false
       ? await recordDealerStandaloneMaintenance({
@@ -132,11 +132,11 @@ export async function POST(request: Request, { params }: { params: { accessId: s
 export async function PATCH(request: Request, { params }: { params: { accessId: string } }) {
   const session = await getServerSession({allowBusinessWorkspace:true,  allowDealerApp: true });
   if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, error: 'Dealer login is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier login is required.' }, { status: 401 });
   }
   const profile = await getAccountProfile(session.user,{businessToolsFor:session});
   if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') {
-    return NextResponse.json({ ok: false, error: 'Dealer maintenance access is not available.' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier maintenance access is not available.' }, { status: 403 });
   }
 
   let body: Record<string, unknown>;
@@ -167,7 +167,7 @@ export async function PATCH(request: Request, { params }: { params: { accessId: 
       return NextResponse.json({ ok: false, error: 'This maintenance schedule is no longer available.' }, { status: 404 });
     }
     if (code === 'MAINTENANCE_SCHEDULE_PERMISSION_REQUIRED') {
-      return NextResponse.json({ ok: false, error: 'The asset owner has not enabled dealer-created maintenance schedules.' }, { status: 403 });
+      return NextResponse.json({ ok: false, error: 'The asset owner has not enabled scheduling by a dealer or supplier.' }, { status: 403 });
     }
     if (code === 'DUE_DATE_REQUIRED') {
       return NextResponse.json({ ok: false, error: 'Choose a valid due date.' }, { status: 400 });
@@ -186,12 +186,12 @@ export async function PATCH(request: Request, { params }: { params: { accessId: 
 export async function DELETE(_request: Request, { params }: { params: { accessId: string } }) {
   const session = await getServerSession({allowBusinessWorkspace:true,  allowDealerApp: true });
   if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, error: 'Dealer App login is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier App login is required.' }, { status: 401 });
   }
 
   const profile = await getAccountProfile(session.user,{businessToolsFor:session});
   if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') {
-    return NextResponse.json({ ok: false, error: 'Dealer App access is not available.' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier App access is not available.' }, { status: 403 });
   }
 
   try {

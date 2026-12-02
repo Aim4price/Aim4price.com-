@@ -79,7 +79,7 @@ test('scheduled and separate work explain different outcomes before saving', () 
 
 test('Dealer completion is owner-asset guarded, audited and refreshes recurring cards', () => {
   assert.match(dealerRoute, /body\.confirmedComplete !== true/);
-  assert.match(dealerRoute, /Dealer entry by \$\{dealerName\}/);
+  assert.match(dealerRoute, /Dealer or Supplier entry by \$\{dealerName\}/);
   assert.match(dealerTracker, /asset\.openMaintenanceRecords\.find\(\(record\) => record\.id === input\.maintenanceId\)/);
   assert.match(dealerTracker, /\{ assetId: asset\.assetId, before: async client/);
   assert.match(dealerTracker, /const refreshedAsset = await getDealerTrackedAsset/);

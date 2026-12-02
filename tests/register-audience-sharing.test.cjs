@@ -557,15 +557,16 @@ test('named recipient downloads keep the report name and the selected audience i
   });
   const name = 'Farm & Fleet';
   for (const audience of policy.audiences.filter(value => value !== 'Owner')) {
+    const label = audience === 'Dealer' ? 'Dealer or Supplier' : audience;
     const row = audienceRow(item, audience, {});
     const report = {audience, date:'2026-12-01', rows:[row], summary:[]};
     const pdf = await audienceExport(report, 'pdf', false, name);
-    assert.ok((await pdf.text()).includes('<h1>Farm &amp; Fleet · '+audience+' asset register</h1>'));
+    assert.ok((await pdf.text()).includes('<h1>Farm &amp; Fleet · '+label+' asset register</h1>'));
     const workbook = new Workbook();
     const excel = await audienceExport(report, 'xlsx', false, name);
     await workbook.xlsx.load(await excel.arrayBuffer());
     const sheet = workbook.getWorksheet('Register');
-    assert.equal(sheet.getCell('A1').value, name+' · '+audience+' asset register');
+    assert.equal(sheet.getCell('A1').value, name+' · '+label+' asset register');
     assert.deepEqual(sheet.getRow(3).values.slice(1), Object.keys(row));
     assert.equal(sheet.getCell('A4').value, item.title);
   }

@@ -108,8 +108,7 @@ export default async function TermsOfServicePage() {
               <p>
                 You must be at least 18 and legally capable of contracting. If acting for a
                 business, owner or client, you must have authority for that action and must not
-                grant access or accept obligations beyond that authority. An invitation or a Dealer
-                paying a fee does not, by itself, establish that the Owner has accepted these terms
+                grant access or accept obligations beyond that authority. An invitation or a payment by a Dealer or Supplier does not, by itself, establish that the Owner has accepted these terms
                 or authorised access.
               </p>
             </section>
@@ -152,7 +151,7 @@ export default async function TermsOfServicePage() {
               <h2>3. Accounts, organisations and roles</h2>
               <p>
                 You must provide accurate account information, protect your login credentials and
-                promptly report suspected unauthorised use. Use individual authorised access and do not share an Owner password with a Dealer.
+                promptly report suspected unauthorised use. Use individual authorised access and do not share an Owner password with a Dealer or Supplier.
                 You must take reasonable steps to prevent misuse; you are not automatically liable
                 for an incident caused by Aim4price's failure to meet its own obligations.
               </p>
@@ -177,9 +176,9 @@ export default async function TermsOfServicePage() {
                 Recipients remain bound by privacy, confidentiality and purpose limitations.
               </p>
               <p>
-                Dealer funding, referral attribution and permission to manage an account are
+                Dealer or Supplier funding, referral attribution and permission to manage an account are
                 separate. Paying for an account does not transfer control of the Owner's records. An
-                authorised Dealer must act under their own identity and within the approved scope.
+                authorised Dealer or Supplier must act under their own identity and within the approved scope.
                 If funding ends, continuation, notice and any read-only period follow the agreed
                 plan and applicable law; the Owner may contact Aim4price about independent access
                 and export.
@@ -393,7 +392,7 @@ export default async function TermsOfServicePage() {
                 professional valuation work may have separate agreed charges. Any prepaid-hour
                 expiry, rollover restriction, additional-work rate or travel basis must be disclosed
                 before purchase and remain subject to applicable law. A referral commission or
-                Dealer-funded discount is governed by the separately accepted partner arrangement;
+                discount funded by a Dealer or Supplier is governed by the separately accepted partner arrangement;
                 it does not grant access to private records.
               </p>
               <p>
