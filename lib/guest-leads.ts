@@ -12,7 +12,7 @@ import { assetShareSnapshot,parseShareAssetIds } from './asset-share-snapshot';
 import { readPublicAssetShare, liveShareOwnershipSql, originalReportAssetsLiveSql, hashAssetSharePassword, assetSharePasswordIsUnlocked } from './asset-share-links';
 import { getServerSession } from './auth-session';
 import { getAssetRegisterAccountAccess } from './asset-register-account-access';
-export type LeadDetails={audience?:Audience;roleActions?:string[];documentIds?:string[];includeGroupFigures?:boolean;downloadReports?:boolean;accessMode?:'owner-approval'|'signed-in';recipientUserId?:string;permissions?:ExternalSharePermissions;recipientName:string;recipientEmail:string;recipientWhatsApp?:string;allowSubmissions?:boolean;request:string;replyName:string;replyEmail:string;replyPhone:string;allowReply:boolean};
+export type LeadDetails={audience?:Audience;registerName?:string;roleActions?:string[];documentIds?:string[];includeGroupFigures?:boolean;downloadReports?:boolean;accessMode?:'owner-approval'|'signed-in';recipientUserId?:string;permissions?:ExternalSharePermissions;recipientName:string;recipientEmail:string;recipientWhatsApp?:string;allowSubmissions?:boolean;request:string;replyName:string;replyEmail:string;replyPhone:string;allowReply:boolean};
 export type LeadReport={id:string;label:string};
 export type LeadAccess='owner'|'active'|'sign-in'|'wrong-recipient'|'payment-required';
 export function validateLeadDetails(input:Record<string,unknown>):LeadDetails{
@@ -21,7 +21,8 @@ export function validateLeadDetails(input:Record<string,unknown>):LeadDetails{
  if(input.audience && !audience) throw Error('Invalid share audience.');
  const allowedActions = audience ? specialistActions[audience] ?? {upload:'Upload documents'} : {};
  const roleActions = Array.isArray(input.roleActions) ? Object.keys(allowedActions).filter(key=>(input.roleActions as unknown[]).includes(key)) : [];
- const details={...(audience?{audience,roleActions,includeGroupFigures:input.includeGroupFigures===true,downloadReports:input.downloadReports===true}:{}),...(ownerApproval?{accessMode:input.accessMode as 'owner-approval'|'signed-in'}:{}),recipientName:businessText(input.recipientName),recipientEmail:businessText(input.recipientEmail)?businessEmail(input.recipientEmail):'',recipientWhatsApp:businessText(input.recipientWhatsApp).replace(/[\s()-]/g,''),allowSubmissions:input.allowSubmissions===true,request:String(input.request||'').trim(),replyName:businessText(input.replyName),replyEmail:businessEmail(input.replyEmail),replyPhone:businessText(input.replyPhone),allowReply:input.allowReply===true};
+ const registerName=typeof input.registerName==='string' ? input.registerName.trim().slice(0,200) : '';
+ const details={...(audience?{audience,...(registerName ? {registerName} : {}),roleActions,includeGroupFigures:input.includeGroupFigures===true,downloadReports:input.downloadReports===true}:{}),...(ownerApproval?{accessMode:input.accessMode as 'owner-approval'|'signed-in'}:{}),recipientName:businessText(input.recipientName),recipientEmail:businessText(input.recipientEmail)?businessEmail(input.recipientEmail):'',recipientWhatsApp:businessText(input.recipientWhatsApp).replace(/[\s()-]/g,''),allowSubmissions:input.allowSubmissions===true,request:String(input.request||'').trim(),replyName:businessText(input.replyName),replyEmail:businessEmail(input.replyEmail),replyPhone:businessText(input.replyPhone),allowReply:input.allowReply===true};
  if(!details.request||details.request.length>3000||!details.replyName||details.replyName.length>150||details.recipientName.length>200||details.replyPhone.length>40)throw new Error('Enter your request, name and valid contact details.');
  if(!ownerApproval&&!details.recipientEmail&&!details.recipientWhatsApp)throw new Error('Enter a recipient email or confirmed WhatsApp number.');
  if(details.recipientWhatsApp&&!/^\+[1-9]\d{7,14}$/.test(details.recipientWhatsApp))throw new Error('Enter the confirmed WhatsApp number with country code, for example +27821234567.');
@@ -110,13 +111,13 @@ export async function markSharedAssetViewed(accountId:string, token:string, asse
  await getDb().query('INSERT INTO shared_asset_views(account_id, token, asset_id) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[accountId,token,assetId]);
 }
 
-export async function listReceivedSharedEnquiries(options: { documentUploadsOnly?: boolean } = {}){
+export async function listReceivedSharedEnquiries(options: { documentUploadsOnly?: boolean; token?: string } = {}){
  const session=await getServerSession({requireActive:false,allowDealerApp:true});
  if(!session?.user?.email)return[];
  await ensureGuestLeadSchema();await ensureSharingFoundation();
  const candidates = (await getDb().query<{
-   token: string; request: string; sender: string; created_at: string; opened: boolean; viewed: string[]; dismissed: string[];
- }>(`SELECT s.token, s.created_at, s.lead_details->>'request' AS request, s.lead_details->>'replyName' AS sender, receipt.opened,
+   token: string; request: string; sender: string; created_at: string; original_count: number; opened: boolean; viewed: string[]; dismissed: string[];
+ }>(`SELECT s.token, s.created_at, s.lead_details->>'request' AS request, s.lead_details->>'replyName' AS sender, cardinality(s.asset_ids) AS original_count, receipt.opened,
      ARRAY(SELECT v.asset_id::text FROM shared_asset_views v WHERE v.account_id=$2 AND v.token=s.token) AS viewed,
      ARRAY(SELECT v.asset_id::text FROM shared_asset_views v WHERE v.account_id=$2 AND v.token=s.token AND v.dismissed) AS dismissed
    FROM asset_share_links s
@@ -124,8 +125,8 @@ export async function listReceivedSharedEnquiries(options: { documentUploadsOnly
      SELECT 1 FROM sharing_usage_events e WHERE e.token=s.token AND e.account_id=$2 AND e.metric='enquiry_opened'
    ) AS opened) receipt
    WHERE (lower(s.lead_details->>'recipientEmail')=$1 OR receipt.opened)
-     AND s.revoked_at IS NULL AND ${liveShareOwnershipSql()}
-   ORDER BY s.created_at DESC, s.token`, [session.user.email.toLowerCase(), session.user.id])).rows;
+     AND ($3::text IS NULL OR s.token=$3) AND s.revoked_at IS NULL AND ${liveShareOwnershipSql()}
+   ORDER BY s.created_at DESC, s.token`, [session.user.email.toLowerCase(), session.user.id, options.token ?? null])).rows;
  const {externalLeadAccess}=await import('./external-lead-access');
  const result = [];
  for(const candidate of candidates){
@@ -138,12 +139,15 @@ export async function listReceivedSharedEnquiries(options: { documentUploadsOnly
   if(!options.documentUploadsOnly)await recordDeliveredAssets(session.user.email,candidate.token,lead.share.assets.flatMap(asset=>asset.assetId?[asset.assetId]:[]));
   const assets = lead.share.assets.filter(asset => !candidate.dismissed.includes(asset.assetId || ''));
   if (!assets.length) continue;
+  // Older register invitations stored the selected IDs and audience but no register name.
+  const register = !lead.share.umbrellaName && Boolean(lead.details?.registerName || (lead.details?.audience && candidate.original_count > 1));
   result.push({
+    register,
     token: candidate.token,
     created_at: candidate.created_at,
     request: candidate.request,
     sender: lead.share.senderName || candidate.sender,
-    title: lead.share.umbrellaName || (assets.length === 1 ? assets[0].title : 'Shared Assets'),
+    title: lead.share.umbrellaName || (register ? lead.details?.registerName || 'Shared asset register' : assets.length === 1 ? assets[0].title : 'Shared Assets'),
     umbrella: lead.share.umbrellaName || '',
     assets: assets.map(asset => ({id: asset.assetId || '', title: asset.title, serial: asset.serialNumber || '', viewed: candidate.viewed.includes(asset.assetId || '')})),
     viewed: candidate.opened || assets.some(asset => candidate.viewed.includes(asset.assetId || '')),

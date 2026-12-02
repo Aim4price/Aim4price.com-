@@ -17710,6 +17710,7 @@ export default function AssetRegisterClient({
           onSelect={(role, leadType) => openInternalShareDirectory(leadType, 'register', role)} onClose={backFromShareModal}/>
       ) : isRegisterShareModalOpen && assetShareDestination === 'link'  ? (
         <BusinessListingInvite sendLink onDismiss={backFromShareModal}
+          registerName={isAssetGroupShare ? undefined : activeRegisterShareName}
           assetIds={directoryInvitationAssetIds}
           umbrellaId={isAssetGroupShare ? assetGroupShareTarget?.id : undefined}
           reportAssets={assets.filter(asset => directoryInvitationAssetIds.includes(asset.id)).map(asset => ({id: asset.id, title: asset.title}))}
@@ -19428,6 +19429,7 @@ export default function AssetRegisterClient({
         <BusinessListingInvite key={selectedQuotePartner.userId} sendLink
           internalRecipient={{id: selectedQuotePartner.userId, name: quotePartnerName(selectedQuotePartner), audience: selectedQuotePartner.shareAudience}}
           assetIds={directoryInvitationAssetIds} umbrellaId={directoryReportGroup?.id}
+          registerName={isFullRegisterQuoteLead && !isAssetGroupShare ? activeRegisterShareName : undefined}
           reportAssets={activeShareAssets} reportUmbrellaName={directoryReportGroup?.name}
           onDismiss={closeQuoteLeadStep} onShared={() => {
             if (selectedQuotePartners.length > 1) {

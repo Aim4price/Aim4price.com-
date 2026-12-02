@@ -192,3 +192,27 @@ test('document API rejects foreign writes, gates reviews by session, and validat
  assert.equal((await route.PATCH(patch(),ctx)).status,200);assert.equal(reviewed,1);
  const download=await route.GET(new NextRequest(url+'?id='+A),ctx);assert.equal(download.status,200);assert.match(download.headers.get('content-disposition'),/attachment/);assert.equal(download.headers.get('x-content-type-options'),'nosniff');assert.match(download.headers.get('cache-control'),/no-store/);
 });
+
+test('received registers keep their book identity and only open for the intended recipient',async()=>{
+ const {pg,db,schema,base,assetDb}=await setup();
+ let session={user:{id:'receiver',email:details.recipientEmail,emailVerified:true}};
+ const lead=load('lib/guest-leads.ts',{'./db':{getDb:()=>db},'./guest-lead-schema':schema,'./business-network-shared':shared,'./asset-register-db':assetDb,'./asset-share-snapshot':snapshot,'./asset-share-links':base,'./auth-session':{getServerSession:async()=>session},'./asset-register-account-access':{getAssetRegisterAccountAccess:async()=>null}});
+ try{
+  await pg.query('UPDATE asset_register_items SET user_id=$1 WHERE id=$2',['owner',B]);
+  const send=(ids,extra={})=>lead.createGuestLead('owner',ids,false,{...details,audience:'Dealer',...extra},[],undefined,undefined,undefined,'receiver');
+  const old=await send([A,B]), named=await send([A],{registerName:' Fleet Register '}), individual=await send([A]);
+  const read=token=>lead.listReceivedSharedEnquiries({token});
+  const [register]=await read(named.token);
+  assert.deepEqual([register.title,register.register,register.assetCount,register.viewed],['Fleet Register',true,1,false]);
+  assert.equal((await read(individual.token))[0].register,false);
+  const [legacy]=await read(old.token);
+  assert.deepEqual([legacy.title,legacy.register,legacy.assetCount],['Shared asset register',true,2]);
+  await pg.query('DELETE FROM asset_register_items WHERE id=$1',[B]);
+  assert.equal((await read(old.token))[0].register,true);
+  session.user.id='other';
+  assert.deepEqual(await read(named.token),[]);
+  session.user.id='receiver';
+  await base.revokeAssetShareLink('owner',named.token);
+  assert.deepEqual(await read(named.token),[]);
+ }finally{await pg.close();}
+});

@@ -303,7 +303,11 @@ test('active Owners can open accounting from Account using their own desktop log
 test('individual and grouped Shared Assets pages load only their recipient-scoped records', async () => {
  const id='bbbbbbbb-bbbb-4bbb-9bbb-bbbbbbbbbbbb';
  let account='business', records=[{id,assetRegisterItemId:id,ownerUserId:'sender',partnerUserId:'recipient',includedSections:{},assetSnapshot:{title:'New Holland'},ownerName:'Sender'}], calls=[];
+ let incoming=[{token,assets:[{id}]}];
+ const incomingReads=[];
  const page=load('app/leads/page.tsx',{
+  '../asset-share/[token]/AssetShareView':{default:'AssetShareView'},
+  '../../lib/guest-leads':{listReceivedSharedEnquiries:async options=>{incomingReads.push(options);return incoming;}},
   '../../components/SharedEnquiryLanding':{default:'Landing'}, '../../components/AppHeader':{default:'Header'},
   '../../lib/shared-register-prototype':load('lib/shared-register-prototype.ts',{}),
   '../../lib/shared-register-messages':{receivedRegisterMessages:async()=>[]},
@@ -329,9 +333,35 @@ test('individual and grouped Shared Assets pages load only their recipient-scope
   assert.equal(props.initialLeads,records);
   assert.equal(props.meterBusinessCredits,true);
  }
+ const inbox=await page.default({});
+ assert.equal(inbox.props.includeReceivedShares,true);
+ assert.ok(!JSON.stringify(inbox).includes('/shared-enquiries'));
+ const opened=await page.default({searchParams:{share:token}});
+ const view=opened.props.children[1];
+ assert.equal(view.type,'AssetShareView');
+ assert.deepEqual(view.props,{inline:true,backHref:'/leads',params:{token},visibleIds:[id]});
+ await assert.rejects(page.default({searchParams:{share:token,group:id}}),/404/);
+ await assert.rejects(page.default({searchParams:{share:'invalid'}}),/404/);
+ assert.deepEqual(incomingReads,[{token}]);
+ incoming=[];
+ await assert.rejects(page.default({searchParams:{share:token}}),/404/);
  records=[];
  await assert.rejects(page.default({searchParams:{asset:id}}),/404/);
  await assert.rejects(page.default({searchParams:{group:'invalid'}}),/404/);
  account='owner';
  await assert.rejects(page.default({searchParams:{asset:id}}),/account/);
+});
+
+test('registers in the shared enquiries inbox use the standard book card and open their share',()=>{
+ const card=load('components/asset-register/ReceivedShareCard.tsx',{
+  'next/link':{default:'Link'},'../leads/SharedInboxRow':{default:'InboxRow'},
+  '../leads/RecipientAssetSummary':{default:'Summary'},'../../app/leads/shared-assets.module.css':{default:{}}
+ }).default;
+ const share={register:true,token,title:'Fleet Register',assetCount:2,sender:'Test Farm',created_at:'2026-12-02'};
+ const row=card({share}).props.children;
+ assert.equal(row.type,'InboxRow');
+ assert.equal(row.props.fullRegister,true);
+ assert.equal(row.props.href,'/asset-share/'+token);
+ assert.equal(row.props.assetCount,2);
+ assert.equal(card({share:{...share,register:false}}).props.children.type,'Summary');
 });

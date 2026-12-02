@@ -173,7 +173,10 @@ type AssetLead = {
   updatedAtIso: string;
 };
 
+type ReceivedShare = Awaited<ReturnType<typeof import('../../lib/guest-leads').listReceivedSharedEnquiries>>[number];
+
 type LeadsResponse = {
+  receivedShares?: ReceivedShare[];
   ok: boolean;
   leads?: AssetLead[];
   lead?: AssetLead;
@@ -735,8 +738,8 @@ function isTrackingLead(lead: AssetLead): boolean {
   );
 }
 
-function leadDateParts(lead: AssetLead): { month: string; year: string } | null {
-  const parsed = new Date(lead.createdAtIso);
+function dateParts(value: string): { month: string; year: string } | null {
+  const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return null;
   return {
     month: String(parsed.getMonth()),
@@ -1772,6 +1775,7 @@ function leadMatchesSearch(lead: AssetLead, search: string): boolean {
 }
 
 type LeadsClientProps = {
+  includeReceivedShares?: boolean;
   workspaceMessages?: SharedRegisterMessage[];
   groupMemberships?: SharedRegisterGroups;
   standalone?: 'asset' | 'group';
@@ -1785,6 +1789,7 @@ type LeadsClientProps = {
 };
 
 export default function LeadsClient({
+  includeReceivedShares = false,
   standalone,
   workspaceMessages = [],
   groupMemberships = {},
@@ -1806,7 +1811,8 @@ export default function LeadsClient({
     useDealerWorkspaceStyles ? classNames.join(' ') : '';
   const [vatIncluded,setVatIncluded]=useState<Record<string,boolean>>({});
   const [sessionUserId, setSessionUserId] = useState(initialSessionUserId);
-  const [shareCountsReady, setShareCountsReady] = useState(Boolean(initialSessionUserId) && !initialLeadsHaveMore);
+  const [shareCountsReady, setShareCountsReady] = useState(Boolean(initialSessionUserId) && !initialLeadsHaveMore && !includeReceivedShares);
+  const [receivedShares, setReceivedShares] = useState<ReceivedShare[]>([]);
   const [leads, setLeads] = useState<AssetLead[]>(initialLeads);
   const router = useRouter();
   useEffect(() => {
@@ -1868,7 +1874,8 @@ export default function LeadsClient({
   const [isSavingNote, setIsSavingNote] = useState(false);
   const [isDeletingLead, setIsDeletingLead] = useState(false);
   const [markingLeadDoneId, setMarkingLeadDoneId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(!initialSessionUserId);
+  const firstInboxLoad = includeReceivedShares && initialLeads.length === 0;
+  const [isLoading, setIsLoading] = useState(!initialSessionUserId || firstInboxLoad);
   const [notice, setNotice] = useState<{ tone: NoticeTone; message: string } | null>(null);
 
   const receivedLeads = useMemo(
@@ -1878,13 +1885,13 @@ export default function LeadsClient({
 
   const availableYears = useMemo(() => {
     const years = new Set<string>();
-    receivedLeads.forEach((lead) => {
-      const parts = leadDateParts(lead);
+    [...receivedLeads.map(lead => lead.createdAtIso), ...receivedShares.map(share => share.created_at)].forEach(date => {
+      const parts = dateParts(date);
       if (parts?.year) years.add(parts.year);
     });
 
     return Array.from(years).sort((left, right) => Number(right) - Number(left));
-  }, [receivedLeads]);
+  }, [receivedLeads, receivedShares]);
 
   const yearFilterOptions = useMemo<LeadFilterOption[]>(
     () => [
@@ -1896,7 +1903,7 @@ export default function LeadsClient({
 
   const periodLeads = useMemo(() => {
     return receivedLeads.filter((lead) => {
-      const parts = leadDateParts(lead);
+      const parts = dateParts(lead.createdAtIso);
       if (monthFilter !== 'all' && parts?.month !== monthFilter) return false;
       if (yearFilter !== 'all' && parts?.year !== yearFilter) return false;
       return true;
@@ -1909,7 +1916,15 @@ export default function LeadsClient({
   }, [periodLeads, searchTerm]);
   const summaryRows = useMemo(() => sharedAssetRows(receivedLeads, summaryLeads, isDealerLeadsMode),
     [receivedLeads, summaryLeads, isDealerLeadsMode]);
-  const newLeadCount = summaryRows.filter(row => isNewShare(row, isNewLead)).length;
+  const matchingShares = useMemo(() => receivedShares.filter(share => {
+    const parts = dateParts(share.created_at);
+    if (monthFilter !== 'all' && monthFilter !== parts?.month) return false;
+    if (yearFilter !== 'all' && yearFilter !== parts?.year) return false;
+    const query = searchTerm.trim().toLowerCase();
+    return !query || [share.title, share.sender, ...share.assets.flatMap(asset => [asset.title, asset.serial])]
+      .some(value => value?.toLowerCase().includes(query));
+  }), [receivedShares, monthFilter, yearFilter, searchTerm]);
+  const newLeadCount = summaryRows.filter(row => isNewShare(row, isNewLead)).length + matchingShares.filter(share => !share.viewed).length;
   const activeLeadCount = useMemo(
     () => summaryLeads.filter((lead) => !isNewLead(lead) && !isCompletedLead(lead)).length,
     [summaryLeads],
@@ -1919,7 +1934,7 @@ export default function LeadsClient({
     [summaryLeads],
   );
   const [openUmbrellas, setOpenUmbrellas] = useState<Set<string>>(() => new Set());
-  const rows = useMemo(() => {
+  const leadRows = useMemo(() => {
     if (statusFilter === 'all') return summaryRows;
     if (statusFilter === 'new' || statusFilter === 'viewed') {
       return summaryRows.filter(row => isNewShare(row, isNewLead) === (statusFilter === 'new'));
@@ -1931,8 +1946,17 @@ export default function LeadsClient({
     });
     return sharedAssetRows(receivedLeads, matching, isDealerLeadsMode);
   }, [statusFilter, summaryRows, summaryLeads, receivedLeads, isDealerLeadsMode]);
-  const umbrellaCount = rows.filter(row => row.name !== null || isFullRegisterLead(row.members[0])).length;
-  const individualCount = rows.length - umbrellaCount;
+  const rows = useMemo(() => {
+    const linkRows = matchingShares.filter(share => statusFilter === 'all' ||
+      (statusFilter === 'new' && !share.viewed) || (statusFilter === 'viewed' && share.viewed)).map(share => ({share}));
+    if (!linkRows.length) return leadRows;
+    const receivedAt = (row: typeof leadRows[number] | typeof linkRows[number]) =>
+      new Date('share' in row ? row.share.created_at : row.members[0].createdAtIso).getTime();
+    return [...leadRows, ...linkRows].sort((a,b) => receivedAt(b) - receivedAt(a));
+  }, [leadRows, matchingShares, statusFilter]);
+  const registerCount = rows.filter(row => 'share' in row ? row.share.register : !row.name && isFullRegisterLead(row.members[0])).length;
+  const umbrellaCount = rows.filter(row => 'share' in row ? !row.share.register && (row.share.umbrella || row.share.assetCount > 1) : row.name !== null).length;
+  const individualCount = rows.length - umbrellaCount - registerCount;
   const totalLeadPages = Math.max(1, Math.ceil(rows.length / LEADS_PER_PAGE));
   const visibleLeadPage = Math.min(Math.max(currentPage, 1), totalLeadPages);
   const pageRows = useMemo(() => {
@@ -1961,10 +1985,11 @@ export default function LeadsClient({
 
   const loadData = useCallback(async (includeIdentity = true, background = false): Promise<boolean> => {
     if (!background) setIsLoading(true);
+    const endpoint = includeReceivedShares ? '/api/asset-leads?inbox=1' : '/api/asset-leads';
 
     try {
       if (!includeIdentity) {
-        const response = await fetch('/api/asset-leads', { cache: 'no-store', credentials: 'include' });
+        const response = await fetch(endpoint, { cache: 'no-store', credentials: 'include' });
         const data = (await response.json()) as LeadsResponse;
 
         if (!response.ok || !data.ok || !data.leads) {
@@ -1972,13 +1997,14 @@ export default function LeadsClient({
         }
 
         setLeads(data.leads);
+        if (includeReceivedShares) setReceivedShares(data.receivedShares ?? []);
         setShareCountsReady(true);
         return true;
       }
 
       const [sessionResponse, leadsResponse] = await Promise.all([
         fetch('/api/me', { cache: 'no-store', credentials: 'include' }),
-        fetch('/api/asset-leads', { cache: 'no-store', credentials: 'include' }),
+        fetch(endpoint, { cache: 'no-store', credentials: 'include' }),
       ]);
 
       const sessionData = (await sessionResponse.json()) as SessionResponse;
@@ -1994,6 +2020,7 @@ export default function LeadsClient({
 
       setSessionUserId(sessionData.user.id);
       setLeads(leadsData.leads);
+      if (includeReceivedShares) setReceivedShares(leadsData.receivedShares ?? []);
       setShareCountsReady(true);
       return true;
     } catch (error) {
@@ -2004,7 +2031,7 @@ export default function LeadsClient({
     } finally {
       if (!background) setIsLoading(false);
     }
-  }, []);
+  }, [includeReceivedShares]);
 
   useEffect(() => {
     if (initialSessionUserId) return;
@@ -2030,10 +2057,10 @@ export default function LeadsClient({
   }, [isDealerLeadsMode, loadData, sessionUserId, standalone]);
 
   useEffect(() => {
-    if (!initialSessionUserId || !initialLeadsHaveMore) return undefined;
-    const timeout = window.setTimeout(() => void loadData(false, true), 0);
+    if (!initialSessionUserId || (!initialLeadsHaveMore && !includeReceivedShares)) return undefined;
+    const timeout = window.setTimeout(() => void loadData(false, !firstInboxLoad), 0);
     return () => window.clearTimeout(timeout);
-  }, [initialLeadsHaveMore, initialSessionUserId, loadData]);
+  }, [initialLeadsHaveMore, includeReceivedShares, initialSessionUserId, firstInboxLoad, loadData]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -3804,7 +3831,7 @@ export default function LeadsClient({
           )}
 
           {useDealerWorkspaceStyles ? (
-            <SharedAssetStatus statusFilter={statusFilter} chooseLeadStatusFilter={chooseLeadStatusFilter} newCount={newLeadCount} total={shareCountsReady ? summaryRows.length : null}/>
+            <SharedAssetStatus statusFilter={statusFilter} chooseLeadStatusFilter={chooseLeadStatusFilter} newCount={newLeadCount} total={shareCountsReady ? summaryRows.length + matchingShares.length : null}/>
           ) : !useDealerWorkspaceStyles ? (
             <div className={`${styles.leadSummaryRow} ${dealerAppMode ? dealerStyles.dealerHidden : ''}`}>
               <article className={`${styles.leadSummaryCard} ${styles.leadSummaryCardNew}`}>
@@ -3877,20 +3904,28 @@ export default function LeadsClient({
           {!isLoading && (!isDealerLeadsMode || shareCountsReady) ? (
             <div className={`${styles.leadResultSummary} ${useDealerWorkspaceStyles ? styles.leadResultSummaryDealer : ''}`}>
               {isDealerLeadsMode ? (
-                <strong>{rows.length} {rows.length === 1 ? 'share' : 'shares'} · {individualCount} individual {individualCount === 1 ? 'asset' : 'assets'} · {umbrellaCount} {umbrellaCount === 1 ? 'asset group' : 'asset groups'}</strong>
+                <strong>{rows.length} {rows.length === 1 ? 'share' : 'shares'} · {individualCount} individual {individualCount === 1 ? 'asset' : 'assets'} · {umbrellaCount} {umbrellaCount === 1 ? 'asset group' : 'asset groups'}{registerCount > 0 && ` · ${registerCount} ${registerCount === 1 ? 'register' : 'registers'}`}</strong>
               ) : <><span>Showing</span>
               <strong>{rows.length}</strong>
               <span>of {periodLeads.length} leads for the selected period</span></>}
             </div>
           ) : null}
 
-          {!isLoading && !rows.length ? (
+          {!isLoading && (!includeReceivedShares || shareCountsReady) && !rows.length ? (
             <div className={`${assetStyles.emptyState} ${useDealerWorkspaceStyles ? workspaceStyles.emptyState : ''}`}>{isDealerLeadsMode ? 'No shares match this search or filter.' : 'No leads match this search or filter.'}</div>
           ) : null}
 
           {!isLoading && rows.length ? (
             <div className={styles.leadStack}>
               {pageRows.map(row => {
+                if ('share' in row) {
+                  const {share} = row;
+                  return <article className={sharedStyles.frame} key={share.token}>
+                    <SharedInboxRow title={share.title} sender={share.sender} date={formatDate(share.created_at)}
+                      fullRegister={share.register} assetCount={share.register || share.umbrella || share.assetCount > 1 ? share.assetCount : undefined}
+                      href={'/leads?' + new URLSearchParams({share:share.token})}/>
+                  </article>;
+                }
                 if (!row.name) return renderLead(row.members[0]);
                 const expanded = openUmbrellas.has(row.key);
                 const first = row.members[0];

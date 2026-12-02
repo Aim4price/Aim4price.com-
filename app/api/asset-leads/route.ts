@@ -144,7 +144,7 @@ function buildAssetGroupChildSections(input: {
   };
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const session = await getServerSession({ allowBusiness: true, allowDealerApp: true, allowOwnerApp: true });
 
   if (!session?.user?.id) {
@@ -156,8 +156,12 @@ export async function GET() {
     if (isMiddlemanAccountSubtype(profile.accountSubtype)) {
       return NextResponse.json({ ok: false, error: 'Leads are available to paid dealer or supplier accounts.' }, { status: 403 });
     }
-    const leads = await listAssetLeadsForUser(session.user.id);
-    return NextResponse.json({ ok: true, leads });
+    const includeShares = request?.nextUrl?.searchParams.get('inbox') === '1' && ['dealer','business'].includes(profile.accountType);
+    const [leads, receivedShares] = await Promise.all([
+      listAssetLeadsForUser(session.user.id),
+      includeShares ? import('../../../lib/guest-leads').then(({listReceivedSharedEnquiries}) => listReceivedSharedEnquiries()) : undefined,
+    ]);
+    return NextResponse.json({ ok: true, leads, receivedShares });
   } catch (error) {
     console.error('asset leads GET failed', error);
     return NextResponse.json({ ok: false, error: 'Failed to load leads.' }, { status: 500 });

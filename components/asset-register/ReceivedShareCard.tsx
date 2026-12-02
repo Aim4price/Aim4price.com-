@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import SharedInboxRow from '../leads/SharedInboxRow';
 import RecipientAssetSummary from '../leads/RecipientAssetSummary';
 import styles from '../../app/leads/shared-assets.module.css';
 import type { listReceivedSharedEnquiries } from '../../lib/guest-leads';
@@ -6,6 +7,12 @@ import type { listReceivedSharedEnquiries } from '../../lib/guest-leads';
 type ReceivedShare = Awaited<ReturnType<typeof listReceivedSharedEnquiries>>[number];
 
 export default function ReceivedShareCard({ share }: { share: ReceivedShare }) {
+  if (share.register) {
+    return <article className={styles.frame}>
+      <SharedInboxRow fullRegister title={share.title} sender={share.sender} assetCount={share.assetCount}
+        date={new Date(share.created_at).toLocaleDateString('en-ZA')} href={`/asset-share/${share.token}`}/>
+    </article>;
+  }
   return (
     <article className={styles.frame}>
       <RecipientAssetSummary
