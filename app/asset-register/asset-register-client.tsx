@@ -9088,7 +9088,7 @@ export default function AssetRegisterClient({
     }
 
     if (currentAssetAutosaveSignature === assetAutosaveBaselineRef.current) {
-      if (assetAutosaveState === 'pending') setAssetAutosaveState('idle');
+      if (assetAutosaveState === 'pending' || assetAutosaveState === 'error') setAssetAutosaveState('idle');
       return;
     }
 
@@ -10622,38 +10622,11 @@ export default function AssetRegisterClient({
 
     rememberAssetModalReturn(asset, 'card', `status-${section}`, trigger);
     setExpandedAssetId(asset.id);
-    if (section === 'license') {
-      openUpdater(asset);
-      setShowAssetUpdateMenu(false);
-      setManualAssetStep(3);
-      setAssetStatusEditView('license');
-      setAssetStatusQuickOrigin('detail-card');
-      return;
-    }
-    pendingPhotoFilesRef.current.forEach((entry) => revokePhotoPreviewUrl(entry.previewUrl));
-    pendingPhotoFilesRef.current = [];
-
-    setPendingPhotoFiles([]);
-    setPendingDocumentFiles([]);
-    setMainPhotoSelection(null);
-    setEditingAssetId(asset.id);
-    setAssetDraft(buildDraftFromAsset(asset));
-    setAssetStatusDraft(buildAssetStatusDraftFromAsset(asset));
+    openUpdater(asset);
+    setShowAssetUpdateMenu(false);
+    setManualAssetStep(3);
     setAssetStatusEditView(section);
     setAssetStatusQuickOrigin('detail-card');
-    setAssetStatusAdvancedOpen(false);
-    setAssetStatusError('');
-    setIsSavingAssetStatus(false);
-    setBulkFinanceAssetIds([asset.id]);
-    setBulkFinanceAssetPickerOpen(false);
-    setBulkFinanceAssetSearch('');
-    setManualAssetStep(3);
-    setHasManualAssetKindSelection(true);
-    setIsAssetSettingsModalOpen(false);
-    setIsManualConversionConfirmOpen(false);
-    setPendingUsageOverride(null);
-    setAssetSettingsError('');
-    setIsAssetModalOpen(true);
   }
 
 
@@ -18773,8 +18746,10 @@ export default function AssetRegisterClient({
                       finishLicence: () => { if (assetStatusQuickOrigin === 'detail-card') closeAssetModal(); else setAssetStatusEditView('hub'); },
                       assetSavePending: isAssetAutosaveBusy || assetAutosaveState === 'error',
                       setSaving: setIsSavingAssetStatus,
-                      onSaved: item => {
+                      onSaved: (item, securityOnly) => {
                         setPaperworkSavedAt(Date.now());
+                        // Pledge answers live in the paperwork revision. Keep any unsaved asset draft.
+                        if (securityOnly) return;
                         const next = { ...editingAsset, ...item };
                         const draft = buildDraftFromAsset(next);
                         const status = buildAssetStatusDraftFromAsset(next);
