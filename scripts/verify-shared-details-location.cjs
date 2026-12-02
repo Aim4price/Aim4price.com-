@@ -172,7 +172,7 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await click('Back');
  await checkProgress(1,1);
  const balance=await page.$eval('[data-finance-slide] fieldset input',el=>el.value);
- assert.equal(balance,'12500');
+ assert.equal(balance,'12 500','Reopened money fields keep the thousands separator');
  assert.equal(writes.length,6,'Paging through partner details keeps edits local');
  await click('Next');
  await click('Save details');
