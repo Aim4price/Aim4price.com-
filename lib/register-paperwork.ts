@@ -66,13 +66,14 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
   ]],
   insurance: [[
     {key:'insuranceStatus',label:'Insurance status',options:['Insured','Not insured','Unknown','Not applicable']},
+    {insurance:'individual',key:'scheduledAmount',label:'Sum insured',type:'money'},
     {insurance:'individual',key:'insuredValueExVat',label:'Scheduled amount excluding VAT',type:'money'},
     {insurance:'active',key:'insuranceInsurerName',label:'Insurer name'},
     {insurance:'active',key:'insurancePolicyNumber',label:'Policy number'},
     {insurance:'active',key:'insuranceRenewalDate',label:'Policy renewal date',type:'date'},
     {insurance:'active',key:'listing', label:'How is it listed?', options:['Individually','Under a group','Unknown']},
     {insurance:'active',key:'group', label:'Group reference', when:['listing','Under a group']},
-    {insurance:'active',key:'assetGroupAmount',label:'Asset-specific amount under group cover excl. VAT',type:'money',when:['listing','Under a group']},
+    {insurance:'active',key:'assetGroupAmount',label:'Asset share under group cover',type:'money',when:['listing','Under a group']},
     {insurance:'active',key:'groupLimit',label:'Group insurance limit',type:'money',when:['listing','Under a group']},
     {insurance:'active',key:'section', label:'Policy section or schedule item'},
     {insurance:'active',key:'cover', label:'Confirmed cover type'},
@@ -89,7 +90,7 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
     {key:'type', label:'Licence type', licenceStatuses:['yes','expired']},
     {key:'submitted', label:'Renewal submitted?', options:['Yes','No','Unknown'], licenceStatuses:['yes','expired']},
     {key:'submissionDate', label:'Submission date', type:'date', when:['submitted','Yes'], licenceStatuses:['yes','expired']},
-    {key:'renewalNote', label:'Renewal note', licenceStatuses:['yes','expired']},
+    {key:'renewalNote', label:'Renewal note', when:['submitted','Yes'], licenceStatuses:['yes','expired']},
     {key:'firstApplication', label:'First licence application underway?', options:['Yes','No','Unknown'], licenceStatuses:['no']},
     {key:'applicationDate', label:'Application date', type:'date', when:['firstApplication','Yes'], licenceStatuses:['no']},
     {key:'applicationReference', label:'Application reference', when:['firstApplication','Yes'], licenceStatuses:['no']},
@@ -125,7 +126,7 @@ export function visibleQuestion(field: PaperworkField, answers: Answers): boolea
   }
   if (field.key === 'depreciates') return canDepreciate(answers.treatment);
   if (field.insurance && answers.insuranceStatus !== 'Insured') return false;
-  if (field.insurance && ['insuredValueExVat','assetGroupAmount','basis','vatBasis'].includes(field.key) && liabilityOnly(answers)) return false;
+  if (field.insurance && ['scheduledAmount','insuredValueExVat','assetGroupAmount','basis','vatBasis'].includes(field.key) && liabilityOnly(answers)) return false;
   if (field.key === 'groupLimit' && !answers.group?.trim()) return false;
   if (field.key === 'liabilityLimit' && !(liabilityOnly(answers) || /liability/i.test(answers.cover || ''))) return false;
   if (field.insurance === 'individual' && answers.listing === 'Under a group') return false;

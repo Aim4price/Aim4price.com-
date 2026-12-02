@@ -5,6 +5,10 @@ export const accountingMoneyBasis: Record<string, string> = {
   residual: 'residualVat', proceeds: 'proceedsVat',
 };
 
+export function bookVatLabel(basis: unknown) {
+  return typeof basis === 'string' && ['Including VAT','Excluding VAT','No VAT'].includes(basis) ? basis : 'VAT basis unknown';
+}
+
 export function specialistTreatment(asset: {kind: string; specsJson: Record<string, unknown>}) {
   const specs = asset.specsJson;
   if (asset.kind === 'stock' && (specs.stockAssetSubtype || specs.stock_asset_subtype) === 'livestock') return 'Biological asset';

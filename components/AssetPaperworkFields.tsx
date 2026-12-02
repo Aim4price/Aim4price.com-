@@ -1,7 +1,9 @@
 'use client';
 import { assetFinanceStatus, financeLabels, financeQuestionApplies } from '../lib/asset-finance-status';
 import { licenceLabels, licenceCanRenew, licenceShowsRegistration, parseLicenceStatus } from '../lib/licence-share-readiness';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {treatmentLabel} from '../lib/accounting-paperwork';
+import SettlementConfirmation from './SettlementConfirmation';
 import AssetFlowProgress from './asset-register/AssetFlowProgress';
 import AssetUpdateSectionIcon from './asset-register/AssetUpdateSectionIcon';
 import RegisterActionButton from './asset-register/RegisterActionButton';
@@ -102,6 +104,7 @@ type Props = {
   facilityReady?: boolean;
   ownerPaperwork?: {
     assetId: string;
+    exitRef?: {current: ((leave:()=>void)=>void) | null};
     openAccounting: () => void;
     returnToPaperwork: () => void;
     finishLicence: () => void;
@@ -115,6 +118,13 @@ type Props = {
   footerHost?: HTMLElement | null;
   progressHost?: HTMLElement | null;
 };
+
+function AccountingSummary({assetId}: {assetId:string}) {
+  const record = usePaperworkRecord('/api/asset-register/'+encodeURIComponent(assetId)+'/paperwork?section=accounting','accounting');
+  if (!record.loaded) return <small>{record.error ? 'Open to review' : 'Loading…'}</small>;
+  const {treatment,customTreatment} = record.answers;
+  return <small>{treatment === 'Needs review' ? 'Ask my accountant' : treatmentLabel(treatment,customTreatment) || 'Choose treatment'}</small>;
+}
 
 export default function AssetPaperworkFields(props: Props) {
   const { assetStatusEditView, assetStatusError, openAssetStatusEditView, assetLicenseApplicable, isSavingAssetStatus, summaries } = props;
@@ -137,7 +147,7 @@ export default function AssetPaperworkFields(props: Props) {
               <RegisterActionButton className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                 data-manage-action="accounting" onClick={props.ownerPaperwork.openAccounting} disabled={isSavingAssetStatus}>
                 <AssetUpdateSectionIcon section="accounting" className={styles.buttonIcon} />
-                <span><strong>Accounting</strong><small>Class &amp; book value</small></span>
+                <span><strong>Accounting</strong><AccountingSummary key={props.ownerPaperwork.assetId} assetId={props.ownerPaperwork.assetId} /></span>
               </RegisterActionButton>
             )}
           </div>
@@ -174,7 +184,7 @@ function PaperworkEditor({
   const ownerPaperwork = record.accessDenied && section !== 'accounting' ? undefined : ownerContext;
   const [reviewedPages, setReviewedPages] = useState<string[]>([]);
   const [pageTitle, setPageTitle] = useState('');
-  const layout = useDialogPageSize(section !== 'license', 140, 250, 2, 355);
+  const layout = useDialogPageSize(true, 140, 250, 2, 355);
   const roomy = layout.size >= 4;
   const [booksChoice,setBooksChoice] = useState<boolean>();
   const [termsChoice, setTermsChoice] = useState<boolean>();
@@ -182,7 +192,9 @@ function PaperworkEditor({
   const includeTerms = termsChoice ?? [draft.financeOriginalAmountExVat, draft.financeMonthlyPaymentExVat, draft.financeInterestRatePercent,
     draft.financeTermMonths, draft.financeBalloonPaymentExVat, record.answers.agreementEnd, draft.financeSettlementDate].some(Boolean);
   const showQuote = quoteChoice ?? Boolean(record.answers.quote || record.answers.quoteExpiry);
-  const [showSettlement, setShowSettlement] = useState(false);
+  const [settlementOpen,setSettlementOpen] = useState(false);
+  const [settlementDate,setSettlementDate] = useState('');
+  const navigating = useRef(false);
   const pledged = record.answers.pledged === 'Yes';
   const hasRelease = Boolean(record.answers.released);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -226,7 +238,7 @@ function PaperworkEditor({
       const field = definitions.find(field => field.key === key);
       if (section === 'finance' && !financeApplies(key)) return [];
       if (!field || !visibleQuestion(field, record.answers)) return [];
-      return <RegisterPaperworkField accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
+      return <RegisterPaperworkField insurance={section==='insurance' ? record : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
         onChange={value => record.change(key, value)} />;
     });
   }
@@ -251,6 +263,11 @@ function PaperworkEditor({
     pages.push({title:'Finance', fields:<>
       <AssetChoiceCards singleLine confirmLabel="Save status" className={ui.field} label="Finance status" value={draft.financeStatus}
         options={QUICK_FINANCE_STATUS_OPTIONS} onChange={value => {
+          if (active && value==='paid') {
+            setSettlementDate('');
+            setSettlementOpen(true);
+            return;
+          }
           if (ownerPaperwork?.finishFinanceStatus && (value==='unknown' || value==='not_applicable')) {
             void ownerPaperwork.finishFinanceStatus(value);
           } else setAssetFinanceStatus(value);
@@ -287,7 +304,7 @@ function PaperworkEditor({
         <FinanceOption title="Payment terms" caption="Instalment, rate & term" checked={includeTerms} onChange={setTermsChoice} />
         {ownerPaperwork && <>
           <FinanceOption title="Settlement quote" caption="Amount & expiry" checked={showQuote} onChange={setQuoteChoice} />
-          <FinanceOption title="Record settlement" caption="Date paid in full" checked={showSettlement} onChange={setShowSettlement} />
+          <button type="button" className={styles.secondaryButton} onClick={()=>{setSettlementDate('');setSettlementOpen(true);}}>Mark as paid off</button>
         </>}
       </div>});
       if (includeTerms) {
@@ -306,7 +323,6 @@ function PaperworkEditor({
         </>});
       }
       if (showQuote) questions('Settlement quote','quote','quoteExpiry');
-      if (showSettlement) questions('Confirm settlement','settled');
     }
   } else if (section === 'insurance') {
     const status = ownerPaperwork ? record.answers.insuranceStatus : QUICK_INSURANCE_STATUS_OPTIONS.find(o=>o.value===draft.insuranceStatus)?.label;
@@ -331,7 +347,7 @@ function PaperworkEditor({
       questions('Schedule','section','cover');
       questions('Group cover','group','assetGroupAmount');
       questions('Group limit','groupLimit');
-      questions('Scheduled value','insuredValueExVat','vatBasis');
+      questions('Scheduled value','scheduledAmount');
       questions('Policy terms','basis','excess','liabilityLimit');
       if (insured && roomy && documentControls?.insurance) {
         pages.push({title:'Notes and documents',fields:<div className={ui.financeFiles}>{questionFields('insuranceNote')}{documentControls.insurance}</div>});
@@ -354,13 +370,14 @@ function PaperworkEditor({
             record.change('licenseStatus', label);
             if (!licenceShowsRegistration(value)) void navigate(ownerPaperwork.finishLicence, {licenseStatus:label});
           }} />
-        {ownerPaperwork ? questionFields('licenseRegistrationNumber','licenseRenewalDate') : <>
+        {ownerPaperwork ? questionFields('licenseRegistrationNumber',...(roomy ? ['type'] : []),'licenseRenewalDate') : <>
           {showNotes && field('licenseRegistrationNumber','Registration number',{kind:'registration'})}
           {licenceCanRenew(licenceStatus) && date('licenseRenewalDate','Licence disc expiry date')}
         </>}
       </>,
     });
-    questions('Renewal', 'type','submitted','submissionDate','renewalNote');
+    if (!roomy) questions('Licence details','type');
+    questions('Renewal', 'submitted','submissionDate','renewalNote');
     questions('First licence application', 'firstApplication','applicationDate','applicationReference');
     questions('Deregistration', 'deregistrationReason','deregistrationDate');
   } else {
@@ -432,22 +449,32 @@ function PaperworkEditor({
   const returnToPaperwork = onReturn ?? ownerPaperwork?.returnToPaperwork ?? finish;
 
   async function navigate(destination: () => void | Promise<void>, overrides?: Record<string,string>) {
-    if (busy) return;
+    if (busy || navigating.current) return;
     if (heading.current?.parentElement?.querySelector<HTMLInputElement>('input:invalid')?.reportValidity() === false) return;
-    if ((record.dirty || overrides) && ownerPaperwork) {
-      ownerPaperwork.setSaving(true);
-      try {
-        const item = await record.save(overrides);
-        if (item) ownerPaperwork.onSaved(item);
-      } catch (error) {
-        record.setError(error instanceof Error ? error.message : 'Could not save paperwork. Try again.');
-        return;
-      } finally {
-        ownerPaperwork.setSaving(false);
+    navigating.current = true;
+    try {
+      if ((record.dirty || overrides) && ownerPaperwork) {
+        ownerPaperwork.setSaving(true);
+        try {
+          const item = await record.save(overrides);
+          if (item) ownerPaperwork.onSaved(item);
+        } catch (error) {
+          record.setError(error instanceof Error ? error.message : 'Could not save paperwork. Try again.');
+          return;
+        } finally {
+          ownerPaperwork.setSaving(false);
+        }
       }
-    }
-    await destination();
+      await destination();
+    } finally { navigating.current = false; }
   }
+
+  useLayoutEffect(() => {
+    const ref = ownerPaperwork?.exitRef;
+    if (!ref) return;
+    ref.current = leave => { void navigate(leave); };
+    return () => { ref.current = null; };
+  });
 
   function advance() {
     if (lastPage) return finish();
@@ -470,12 +497,24 @@ function PaperworkEditor({
   );
   return (
     <>
+      {settlementOpen && <SettlementConfirmation
+        date={ownerPaperwork && !groupFinance ? settlementDate : undefined} onDate={setSettlementDate}
+        group={groupFinance} busy={busy || Boolean(ownerPaperwork?.assetSavePending)}
+        error={record.error} onClose={()=>setSettlementOpen(false)}
+        onConfirm={()=>{
+          if (ownerPaperwork && !groupFinance) {
+            void navigate(()=>{setSettlementOpen(false);ownerPaperwork.returnToPaperwork();},{settled:settlementDate});
+          } else {
+            setSettlementOpen(false);
+            setAssetFinanceStatus('paid');
+          }
+        }} />}
       {progressHost && !loading && createPortal(
         <AssetFlowProgress label="Paperwork progress" steps={pages.map(({title}) => ({id: title, label: title}))}
           current={current} reviewed={reviewedPages} />,
         progressHost,
       )}
-      <div ref={section !== 'license' ? layout.ref : undefined} className={ui.editor}>
+      <div ref={layout.ref} className={ui.editor}>
         <h4 ref={heading} tabIndex={-1} className={ui.heading}>{page?.title}</h4>
         {ownerPaperwork && record.error && <p role="alert" className={styles.assetStatusError}>{record.error}</p>}
         {loading ? record.error

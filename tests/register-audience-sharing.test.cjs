@@ -297,7 +297,7 @@ test('the owner register combines separate paperwork sections, dated books and a
   assert.equal(report.rows[0]['Land area'],'20 ha');
   assert.equal(report.rows[1].Documents,'Invoice');
   assert.equal(report.summary[0].Section,'Overview');
-  assert.equal(report.summary.find(r=>r.Metric==='Recorded carrying amounts').Count,'R 0');
+  assert.equal(report.summary.find(r=>r.Metric==='Recorded carrying amounts · VAT basis unknown').Count,'R 0');
   assert.equal(report.summary.find(r=>r.Metric==='Past-due dates').Count,1);
   assert.equal(report.summary.find(r=>r.Metric.includes('next 30 days')).Count,1);
   assert.ok(!report.summary.some(r=>r.Section==='Missing information' && r.Metric==='North field'));

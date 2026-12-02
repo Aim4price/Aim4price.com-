@@ -1,3 +1,4 @@
+import {insuranceSchedule, scheduledAmountExVat} from './insurance-schedule';
 import {purchaseExVat} from './accounting-paperwork';
 import {financeQuestionApplies} from './asset-finance-status';
 import { currentLicenceAnswers } from './register-paperwork';
@@ -21,17 +22,20 @@ export async function readBookFigures(owner: string, assetId: string, asAt?: str
 }
 
 export async function readPaperwork(owner: string, assetId: string, section: PaperworkSection, db: Pick<PoolClient,'query'> = getDb()) {
-  const {rows} = await db.query('SELECT id::text, answers FROM asset_paperwork_revisions WHERE owner_id=$1 AND asset_id=$2 AND section=$3 ORDER BY id DESC LIMIT 1',[owner,assetId,section]);
+  const {rows} = await db.query('SELECT r.id::text AS version, r.answers FROM asset_paperwork_revisions r WHERE owner_id=$1 AND asset_id=$2 AND section=$3 ORDER BY r.id DESC LIMIT 1',[owner,assetId,section]);
   const saved: Answers = rows[0]?.answers ?? {};
   const live = await livePaperwork(owner,assetId,section,'release' in db ? db as PoolClient : undefined);
   const answers = section === 'license' ? currentLicenceAnswers(saved,live) : {...saved,...live};
-  if (section === 'insurance') delete answers.requested;
+  if (section === 'insurance') {
+    delete answers.requested;
+    Object.assign(answers, insuranceSchedule(saved, live.insuredValueExVat));
+  }
   if(section==='insurance' && answers.insuranceStatus==='Insured' && answers.group && answers.listing==='Under a group'){
     const group=await db.query('SELECT amount::text FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=$2',[owner,answers.group]);
     answers.groupLimit=group.rows[0]?.amount || '';
   }
   if (section === 'accounting') Object.assign(answers, await readBookFigures(owner,assetId,undefined,db));
-  return {answers,version:String(rows[0]?.id ?? '')};
+  return {answers,version:String(rows[0]?.version ?? '')};
 }
 
 export async function savePaperwork(owner: string, assetId: string, actor: string, section: PaperworkSection, answers: Answers, version: string, lock?: (db:PoolClient)=>Promise<void>, action?: string) {
@@ -49,11 +53,18 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
     if (section === 'finance' && action && Object.keys(answers).some(key =>
         !financeQuestionApplies(key,current.answers.financeStatus,current.answers.sharedFacility==='Yes',{...current.answers,...answers})))
       throw Error('The finance status has changed. Reopen the asset to review its available actions.');
+    if (section==='finance' && answers.settled && answers.settled!==current.answers.settled &&
+        !financeQuestionApplies('settled',current.answers.financeStatus,current.answers.sharedFacility==='Yes'))
+      throw Error('This field does not apply to the current finance status.');
     if(actor!==owner && current.answers.sharedFacility==='Yes' && answers.financeCurrentOutstandingExVat!==undefined && answers.financeCurrentOutstandingExVat!==current.answers.financeCurrentOutstandingExVat)throw Error('Record a facility balance in the finance agreement.');
     const groupLimitPatch = answers.groupLimit;
     const bookUpdate = section === 'accounting' && bookFields.some(field=>Object.hasOwn(answers,field.key));
     if (section === 'insurance' || section === 'accounting') {
       const next = {...current.answers,...answers};
+      // Accept the field used for schedule entry by earlier clients.
+      if (section === 'insurance' && answers.insuredValueExVat !== undefined && answers.scheduledAmount === undefined) {
+        next.scheduledAmount = answers.insuredValueExVat;
+      }
       if (section === 'accounting') {
         const treatment = next.treatment;
         if (['Biological asset','Investment property'].includes(treatment) && treatment !== current.answers.treatment && treatment !== current.answers.specialistTreatment)
@@ -70,6 +81,10 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
         if (visibleQuestion(field,next)) continue;
         if (answers[field.key]) throw Error('This field does not apply to the selection: '+field.label+'.');
         if (section === 'insurance' || ['proceeds','proceedsVat','disposalDate','disposalReference'].includes(field.key)) next[field.key] = '';
+      }
+      if (section === 'insurance') {
+        if (next.scheduledAmount && !next.vatBasis) next.vatBasis = 'Excluding VAT';
+        next.insuredValueExVat = scheduledAmountExVat(next.scheduledAmount, next.vatBasis);
       }
       if (section === 'insurance' && !current.version && Object.keys(current.answers).some(key =>
         key !== 'coverProfile' && current.answers[key] && next[key] === '')) {

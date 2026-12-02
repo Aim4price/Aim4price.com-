@@ -6146,6 +6146,7 @@ export default function AssetRegisterClient({
   const [assetStatusEditView, setAssetStatusEditView] = useState<AssetStatusEditView>('hub');
   const [reportRequest,setReportRequest] = useState<{mode:'summary'|'download';audience?:Audience} | null>(null);
   const [paperworkProgressHost, setPaperworkProgressHost] = useState<HTMLDivElement | null>(null);
+  const paperworkExitRef = useRef<((leave:()=>void)=>void) | null>(null);
   const [paperworkFooter, setPaperworkFooter] = useState<HTMLDivElement | null>(null);
   const [assetStatusQuickOrigin, setAssetStatusQuickOrigin] = useState<AssetStatusQuickOrigin>(null);
   const [assetStatusAdvancedOpen, setAssetStatusAdvancedOpen] = useState(false);
@@ -6280,6 +6281,13 @@ export default function AssetRegisterClient({
   const [registerLoadError, setRegisterLoadError] = useState('');
   const [isRefreshingRegister, setIsRefreshingRegister] = useState(false);
   const [isSavingAsset, setIsSavingAsset] = useState(false);
+  const [paperworkSavedAt,setPaperworkSavedAt] = useState(0);
+  useEffect(() => {
+    if (!paperworkSavedAt) return;
+    const timer = window.setTimeout(()=>setPaperworkSavedAt(0),2500);
+    return ()=>window.clearTimeout(timer);
+  },[paperworkSavedAt]);
+  useEffect(()=>setPaperworkSavedAt(0),[editingAssetId]);
   const [assetAutosaveState, setAssetAutosaveState] = useState<AssetAutosaveState>('idle');
   const [isUploadingPhotos, setIsUploadingPhotos] = useState(false);
   const [isUploadingDocuments, setIsUploadingDocuments] = useState(false);
@@ -9113,6 +9121,7 @@ export default function AssetRegisterClient({
         autosaveSignature: signatureToSave,
       }).then((saved) => {
         setAssetAutosaveState(saved ? 'saved' : 'error');
+        if (saved && manualAssetStep === 3) setPaperworkSavedAt(Date.now());
       });
     }, 650);
 
@@ -9124,6 +9133,7 @@ export default function AssetRegisterClient({
     };
   }, [
     assetAutosaveState,
+    manualAssetStep,
     currentAssetAutosaveSignature,
     facilityAssetId,
     isAssetSettingsModalOpen,
@@ -9770,12 +9780,13 @@ export default function AssetRegisterClient({
 
   function navigateBackFromAssetForm() {
     if (isSavingAssetStatus || assetAutosaveState === 'pending' || assetAutosaveState === 'saving') return;
-    if (licenceReviewAssetIds) { closeAssetModal(); return; }
-    if (assetUpdateMenuEnabled && !showAssetUpdateMenu) {
-      returnToAssetUpdateMenu();
-      return;
-    }
-    closeAssetModal();
+    const leave = () => {
+      if (licenceReviewAssetIds) { closeAssetModal(); return; }
+      if (assetUpdateMenuEnabled && !showAssetUpdateMenu) returnToAssetUpdateMenu();
+      else closeAssetModal();
+    };
+    if (paperworkExitRef.current) paperworkExitRef.current(leave);
+    else leave();
   }
 
   function openUpdater(asset: RegisterAsset, target: AssetDetailEditTarget | { photoUrl: string } | null = null) {
@@ -10799,6 +10810,7 @@ export default function AssetRegisterClient({
         throw new Error(data?.error ?? 'Failed to update asset status.');
       }
 
+      setPaperworkSavedAt(Date.now());
       const linkedBulkAssets = data.items ?? [];
       syncSettingsUpdatedAsset(data.item);
       linkedBulkAssets.forEach(syncSettingsUpdatedAsset);
@@ -15789,7 +15801,7 @@ export default function AssetRegisterClient({
         ? 'Saving...'
         : assetAutosaveState === 'error'
           ? 'Check fields'
-          : assetAutosaveState === 'saved' ? 'Saved automatically' : '';
+          : manualAssetStep === 3 ? (paperworkSavedAt ? '✓ Saved' : '') : assetAutosaveState === 'saved' ? 'Saved automatically' : '';
   const isAssetAutosaveBusy = Boolean(editingAsset) && (assetAutosaveState === 'pending' || assetAutosaveState === 'saving');
   const isAssetStatusFocusedView = manualAssetStep === 3 && assetStatusEditView !== 'hub';
   const isPagedAssetForm = isPagedAssetDetails || (!showAssetUpdateMenu && isAssetStatusFocusedView);
@@ -18746,6 +18758,7 @@ export default function AssetRegisterClient({
                   <AssetPaperworkFields
                     ownerPaperwork={editingAsset && !desktopAccess ? {
                       assetId: editingAsset.id,
+                      exitRef: paperworkExitRef,
                       openAccounting: () => openAssetStatusEditView('accounting'),
                       returnToPaperwork: () => {
                         if (facilityAssetId) {
@@ -18759,6 +18772,7 @@ export default function AssetRegisterClient({
                       assetSavePending: isAssetAutosaveBusy || assetAutosaveState === 'error',
                       setSaving: setIsSavingAssetStatus,
                       onSaved: item => {
+                        setPaperworkSavedAt(Date.now());
                         const next = { ...editingAsset, ...item };
                         const draft = buildDraftFromAsset(next);
                         const status = buildAssetStatusDraftFromAsset(next);
