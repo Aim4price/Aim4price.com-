@@ -43,7 +43,7 @@ test('lead list removes embedded logos and hydrates independent data concurrentl
   assert.match(partnerAccess, /assetSnapshot\.logoUrl = `\/api\/asset-leads\/\$\{row\.id\}\/logo`/);
   assert.match(partnerAccess, /const \[attachmentLeads, correctionLeads, maintenanceLeads\] = await Promise\.all/);
   assert.match(partnerAccess, /getAssetLeadLogoForUser/);
-  assert.match(partnerAccess, /l\.owner_user_id = \$2 or l\.partner_user_id = \$2/);
+  assert.match(partnerAccess, /l\.owner_user_id = \$2 or \(l\.partner_user_id = \$2 and l\.included_sections_json->>'recipientRemovedAt' is null\)/);
   assert.match(partnerAccess, /asset_register_item_id = any\(\$2::uuid\[\]\)/);
 });
 
