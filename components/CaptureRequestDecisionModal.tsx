@@ -110,7 +110,7 @@ function displayField(key: string, value: string): string {
 
 function contributorLabel(request: CaptureReviewRequest): string {
   if (request.contributor.name) return request.contributor.name;
-  return request.submissionChannel === 'dealer_upload' ? 'Contributing dealer' : 'Public contributor';
+  return request.submissionChannel === 'dealer_upload' ? 'Contributing dealer or supplier' : 'Public contributor';
 }
 
 export default function CaptureRequestDecisionModal({

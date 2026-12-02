@@ -48,8 +48,8 @@ export const SIGNUP_ACCOUNT_SUBTYPE_OPTIONS: Record<
     { value: "equipment-middleman", label: "Equipment middleman" },
   ],
   dealer: [
-    { value: "machinery-dealer", label: "Machinery dealer" },
-    { value: "motor-dealer", label: "Motor dealer" },
+    { value: "machinery-dealer", label: "Machinery Dealer or Supplier" },
+    { value: "motor-dealer", label: "Motor Dealer or Supplier" },
     { value: "auctioneer", label: "Auctioneer / broker" },
     ...BUSINESS_SERVICE_OPTIONS,
   ],

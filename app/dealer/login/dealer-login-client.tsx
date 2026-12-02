@@ -46,7 +46,7 @@ function isStandaloneMode(): boolean {
 
 export default function DealerLoginClient({ hasAccountSession = false, middlemanMode = false }: { hasAccountSession?: boolean; middlemanMode?: boolean }) {
   const appRoot = middlemanMode ? '/middleman' : '/dealer';
-  const appName = middlemanMode ? 'Middleman App' : 'Dealer App';
+  const appName = middlemanMode ? 'Middleman App' : 'Dealer or Supplier App';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -285,7 +285,7 @@ export default function DealerLoginClient({ hasAccountSession = false, middleman
           <span className={styles.loginEyebrow}>Aim4price {appName}</span>
           <h1 id="dealer-login-title">Sign In</h1>
           <p className={styles.loginIntro}>
-            Use the username and password supplied by your dealership.
+            Use the username and password supplied by your business.
           </p>
         </header>
 

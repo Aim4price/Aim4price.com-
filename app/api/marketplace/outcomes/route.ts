@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
   }
   if (isDealerAppSession(session) && !dealerRoleCan(session.dealerApp.role, 'marketplace')) {
     return NextResponse.json(
-      { ok: false, error: 'Your Dealer App role cannot manage Marketplace adverts.' },
+      { ok: false, error: 'Your Dealer or Supplier App role cannot manage Marketplace adverts.' },
       { status: 403 },
     );
   }

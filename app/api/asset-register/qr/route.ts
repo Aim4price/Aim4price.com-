@@ -157,7 +157,7 @@ export async function GET(request: NextRequest) {
   if (leadId) {
     const profile = await getAccountProfile({ id: session.user.id });
     if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') {
-      return NextResponse.json({ ok: false, error: 'Dealer access is not available.' }, { status: 403 });
+      return NextResponse.json({ ok: false, error: 'Dealer or Supplier access is not available.' }, { status: 403 });
     }
 
     const lead = await getAssetLeadForPartner({

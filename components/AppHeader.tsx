@@ -1448,7 +1448,7 @@ export default function AppHeader({
       } | null;
 
       if (!response.ok || !data?.ok) {
-        throw new Error(data?.error || 'Failed to save the dealer correction decision.');
+        throw new Error(data?.error || 'Failed to save the dealer or supplier correction decision.');
       }
 
       const revaluationNeedsAttention =
@@ -1482,12 +1482,12 @@ export default function AppHeader({
         title: revaluationNeedsAttention ? 'Replacement price saved' : 'Asset Register updated',
         message: data.message || (
           decision === 'reject'
-            ? 'Dealer correction declined.'
-            : 'Dealer update accepted and saved.'
+            ? 'Dealer or Supplier correction declined.'
+            : 'Dealer or Supplier update accepted and saved.'
         ),
       });
     } catch (error) {
-      setNotificationDetailError(error instanceof Error ? error.message : 'Failed to save the dealer correction decision.');
+      setNotificationDetailError(error instanceof Error ? error.message : 'Failed to save the dealer or supplier correction decision.');
     } finally {
       setProcessingDealerCorrectionIds((current) => {
         const next = new Set(current);
@@ -1564,7 +1564,7 @@ export default function AppHeader({
           : 'Cost permanently deleted'
         : decision === 'approve'
           ? 'Cost added to your ledger'
-          : 'Cost kept dealer-only',
+          : 'Cost kept by the dealer or supplier',
       message,
     });
   }
@@ -1902,7 +1902,7 @@ export default function AppHeader({
 
           {isApproved && enquiry.requesterMessage ? (
             <div className={styles.notificationDetailMessageBox}>
-              <strong>{enquiry.requesterAccountType === 'dealer' ? 'Dealer' : enquiry.requesterAccountType === 'licensing' ? 'Licence renewal expert' : 'Owner'} message</strong>
+              <strong>{enquiry.requesterAccountType === 'dealer' ? 'Dealer or Supplier' : enquiry.requesterAccountType === 'licensing' ? 'Licence renewal expert' : 'Owner'} message</strong>
               <p>{enquiry.requesterMessage}</p>
             </div>
           ) : null}

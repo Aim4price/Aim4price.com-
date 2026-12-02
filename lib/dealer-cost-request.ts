@@ -19,7 +19,7 @@ export async function getDealerCostRequestContext(): Promise<DealerCostRequestCo
   const profile = await getAccountProfile(session.user,{businessToolsFor:session});
   if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') return null;
 
-  const supplierName = profile.businessName || profile.displayName || profile.name || 'Dealer';
+  const supplierName = profile.businessName || profile.displayName || profile.name || 'Dealer or Supplier';
   const displayName = dealerAppSession
     ? dealerAppSession.displayName
     : supplierName;

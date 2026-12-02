@@ -37,7 +37,7 @@ async function requireAssetRegisterAccount(session: Awaited<ReturnType<typeof ge
     return NextResponse.json(
       {
         ok: false,
-        error: 'Asset Registers are available to active Owner accounts and authorised Dealer inventory staff.',
+        error: 'Asset Registers are available to active Owner accounts and authorised Dealer or Supplier inventory staff.',
       },
       { status: 403 },
     );

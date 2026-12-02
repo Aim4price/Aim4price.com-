@@ -181,7 +181,7 @@ export async function saveTeamGrant(actor: TeamActor, body: Record<string, unkno
     const kind = teamAccountKind(issuerProfile.accountType, issuerProfile.accountSubtype)!;
     const clientWorkIds = body.clientWorkIds === undefined && body.id ? null : body.clientWorkIds === undefined ? [] : body.clientWorkIds;
     if (clientWorkIds !== null && (!Array.isArray(clientWorkIds) || clientWorkIds.length > 500 || clientWorkIds.some(id => typeof id !== 'string' || !/^(lead:[0-9a-f-]{36}|share:[0-9a-f]{64})$/.test(id)))) throw new TeamAccessError('Choose valid client work.', 400);
-    if (kind === 'owner' && Array.isArray(clientWorkIds) && clientWorkIds.length) throw new TeamAccessError('Client work is available to Dealer and Business accounts.', 400);
+    if (kind === 'owner' && Array.isArray(clientWorkIds) && clientWorkIds.length) throw new TeamAccessError('Client work is available to business accounts, including dealers and suppliers.', 400);
     if (Array.isArray(clientWorkIds) && clientWorkIds.length) {
         const available = await listTeamClientWork(actor.id);
         if (clientWorkIds.some(id => !available.some(work => work.id === id))) throw new TeamAccessError('Some client work is no longer shared with this business. Refresh the selection.', 400);
@@ -221,7 +221,7 @@ export async function saveTeamGrant(actor: TeamActor, body: Record<string, unkno
     const partsListIds = body.partsListIds === undefined && body.id ? undefined : ids(body.partsListIds || []);
     const fuelStorageIds = body.fuelStorageIds === undefined && body.id ? undefined : body.fuelStorageIds === null ? null : ids(body.fuelStorageIds || []);
     if (partsListIds?.length) {
-        if (kind !== 'dealer') throw new TeamAccessError('Parts Stock delegation is available to Dealers.', 400);
+        if (kind !== 'dealer') throw new TeamAccessError('Parts Stock delegation is available to dealers and suppliers.', 400);
         const {ensurePartsNetwork} = await import('./parts-network'); await ensurePartsNetwork();
         const available = (await getDb().query("SELECT n.id FROM parts_networks n JOIN parts_network_members m ON m.network_id=n.id WHERE m.dealer_id=$1 AND m.status='active' AND NOT n.archived", [actor.id])).rows;
         if (partsListIds.some(id=>!available.some(row=>row.id===id))) throw new TeamAccessError('Choose available stocklists belonging to or shared with this account.', 400);

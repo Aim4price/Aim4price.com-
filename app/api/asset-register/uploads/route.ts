@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     // register documents and branding.
     if (isDealerAppSession(session) && uploadType !== 'photo' && !dealerRoleCan(session.dealerApp.role, 'inventory')) {
       return NextResponse.json(
-        { ok: false, error: 'Dealer App staff can only upload Marketplace photos.' },
+        { ok: false, error: 'Dealer or Supplier App staff can only upload Marketplace photos.' },
         { status: 403 },
       );
     }

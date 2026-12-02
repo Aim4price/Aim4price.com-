@@ -36,7 +36,7 @@ export async function POST(_request: Request, context: RouteContext) {
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     if (message === 'CORRECTION_NOT_FOUND') {
-      return NextResponse.json({ ok: false, error: 'This dealer correction was not found.' }, { status: 404 });
+      return NextResponse.json({ ok: false, error: 'This dealer or supplier correction was not found.' }, { status: 404 });
     }
     if (message === 'CORRECTION_NOT_ACCEPTED') {
       return NextResponse.json({ ok: false, error: 'Only an accepted replacement-price correction can be retried.' }, { status: 409 });

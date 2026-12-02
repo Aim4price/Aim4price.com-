@@ -110,7 +110,7 @@ test('lead and dealer routes provide immediate loading feedback', async () => {
   ]);
 
   assert.match(leadsLoading, /Loading My Leads/);
-  assert.match(dealerLoading, /Loading Dealer workspace/);
+  assert.match(dealerLoading, /Loading Dealer or Supplier workspace/);
   assert.match(trackingLoading, /Loading maintenance/);
   assert.match(component, /aria-busy="true"/);
 });

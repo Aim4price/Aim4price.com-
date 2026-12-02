@@ -1,4 +1,5 @@
 'use client';
+import { audienceDisplayLabel, dealerOrSupplier } from '../lib/asset-partner-labels';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import LeadActionDialog from './leads/LeadActionDialog';
 import InsideShareDialog from './asset-register/InsideShareDialog';
@@ -17,7 +18,7 @@ import styles from '../app/asset-register/page.module.css';
 
 const reportAudiences = [
   { id: 'Owner', tone: 'owner', description: 'All relevant asset details', icon: <AssetOptionIcon value="home" /> },
-  { id: 'Dealer', tone: 'replacement_quote', description: 'Condition and asset values', icon: renderQuoteOptionIcon('replacement_quote') },
+  { id: 'Dealer', tone: 'replacement_quote', description: dealerOrSupplier.description, icon: renderQuoteOptionIcon('replacement_quote') },
   { id: 'Financier', tone: 'finance', description: 'Agreements and balances', icon: renderQuoteOptionIcon('finance') },
   { id: 'Accountant', tone: 'finance', description: 'Book values and depreciation', icon: <AssetDetailIcon kind="calculator" /> },
   { id: 'Insurer', tone: 'insurance', description: 'Cover and insured values', icon: renderQuoteOptionIcon('insurance') },
@@ -34,7 +35,7 @@ export function AudiencePicker({ mode, onSelect, onClose }: {
     title={mode === 'summary' ? 'Who is this summary for?' : 'Who is this document for?'}
     subtitle="Choose whose view to include."
     closeLabel="Close audience selection" onClose={onClose}
-    options={reportAudiences.map(option => ({ ...option, title: option.id, onSelect: () => onSelect(option.id) }))} />;
+    options={reportAudiences.map(option => ({ ...option, title: audienceDisplayLabel(option.id), onSelect: () => onSelect(option.id) }))} />;
 }
 
 export default function RegisterAudienceReport({ids,audience,mode,onClose,token,canDownload=true,registerIds,filterDisposals}:{ids:string[];audience:Audience;mode:'summary'|'download';onClose:()=>void;token?:string;canDownload?:boolean;registerIds?:string[];filterDisposals?:(assets:RegisterAsset[])=>string[]}) {
@@ -79,11 +80,11 @@ export default function RegisterAudienceReport({ids,audience,mode,onClose,token,
       if (r.status === 409) throw Error('The register has changed. Refresh the summary and download again.');
       if (!r.ok) throw Error('Could not download this report.');
       const url=URL.createObjectURL(await r.blob());
-      const a=document.createElement('a'); a.href=url; a.download=presentation ? 'Aim4price-'+presentation.title.replaceAll(' ','-')+'-'+date+'.'+format : 'Aim4price-'+audience+'-'+mode+'.'+format; a.click();
+      const a=document.createElement('a'); a.href=url; a.download=presentation ? 'Aim4price-'+presentation.title.replaceAll(' ','-')+'-'+date+'.'+format : 'Aim4price-'+audienceDisplayLabel(audience).replaceAll(' ','-')+'-'+mode+'.'+format; a.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
     } catch(e){setError((e as Error).message);} finally {setBusy(false);}
   }
-  return <LeadActionDialog title={presentation ? presentation.title : audience+(mode==='summary'?' summary':' register download')}
+  return <LeadActionDialog title={presentation ? presentation.title : audienceDisplayLabel(audience)+(mode==='summary'?' summary':' register download')}
     className={presentation ? licenceStyles.dialog : undefined}
     assetTitle={presentation ? presentation.subtitle+' as at '+licenceDisplayDate(date)+'.' : scopedIds.length+' assets'} onClose={onClose} busy={busy}
     footer={<>{canDownload && <button type="button" disabled={busy || !archiveReady || !date || (mode==='summary' && !report)} className={styles.primaryButton} onClick={()=>download('pdf')}>{mode==='summary'?'Download PDF':'PDF report'}</button>}

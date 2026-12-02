@@ -1,4 +1,5 @@
 'use client';
+import { audienceDisplayLabel } from '../../lib/asset-partner-labels';
 import { type ExternalShareFileSource } from '../../lib/external-file-share';
 import AssetAccessSettingsDialog from '../asset-register/AssetAccessSettingsDialog';
 import assetStyles from '../../app/asset-register/page.module.css';
@@ -162,7 +163,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
   }
   if(internalRecipient && link) return <AssetAccessSettingsDialog shareLayout title="Assets shared" assetTitle={internalRecipient.name} onClose={close}
     footer={<button type="button" className={assetStyles.primaryButton} onClick={close}>Done</button>}>
-    <p>The {audience} view is available in the recipient’s Shared Assets.</p></AssetAccessSettingsDialog>;
+    <p>The {audienceDisplayLabel(internalRecipient.audience)} view is available in the recipient’s Shared Assets.</p></AssetAccessSettingsDialog>;
   const assetTitle = reportUmbrellaName || (selection?.assetIds.length === 1
     ? reportAssets.find(asset => asset.id === selection.assetIds[0])?.title || 'Selected asset'
     : `${selection?.assetIds.length ?? 0} selected assets`);

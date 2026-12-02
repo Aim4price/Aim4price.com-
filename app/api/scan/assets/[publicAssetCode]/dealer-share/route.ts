@@ -169,7 +169,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   } catch (error) {
     console.error('scan dealer-share GET failed', error);
     return NextResponse.json(
-      { ok: false, error: errorMessage(error, 'Failed to load dealers.') },
+      { ok: false, error: errorMessage(error, 'Failed to load dealers and suppliers.') },
       { status: 500 },
     );
   }
@@ -195,7 +195,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   try {
     body = (await request.json()) as DealerShareRequest;
   } catch {
-    return NextResponse.json({ ok: false, error: 'Send a valid dealer help request.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Send a valid dealer or supplier help request.' }, { status: 400 });
   }
 
   const partnerUserId = asText(body.partnerUserId);
@@ -209,15 +209,15 @@ export async function POST(request: NextRequest, context: RouteContext) {
   const trackingPermissions = readPermissions(body.trackingPermissions);
 
   if (trackMaintenance && body.trackingPermissions && !trackingPermissions) {
-    return NextResponse.json({ ok: false, error: 'Choose valid dealer tracking permissions.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Choose valid dealer or supplier tracking permissions.' }, { status: 400 });
   }
 
   if (!partnerUserId) {
-    return NextResponse.json({ ok: false, error: 'Choose a dealer before sending.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Choose a dealer or supplier before sending.' }, { status: 400 });
   }
 
   if (operatorName.length < 2) {
-    return NextResponse.json({ ok: false, error: 'Enter your name before sending to a dealer.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Enter your name before sending to a dealer or supplier.' }, { status: 400 });
   }
 
   try {
@@ -227,7 +227,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       assetId: access.asset.id,
       partnerUserId,
       leadType: 'replacement_quote',
-      ownerMessage: ownerMessage || `${operatorName} requested dealer help from the asset QR page.`,
+      ownerMessage: ownerMessage || `${operatorName} requested dealer or supplier help from the asset QR page.`,
       includedSections: {
         assetDetails: true,
         valuationSummary: true,
@@ -285,12 +285,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     if (error instanceof Error && error.message === 'PARTNER_NOT_FOUND') {
-      return NextResponse.json({ ok: false, error: 'Selected dealer could not be found.' }, { status: 404 });
+      return NextResponse.json({ ok: false, error: 'Selected dealer or supplier could not be found.' }, { status: 404 });
     }
 
     console.error('scan dealer-share POST failed', error);
     return NextResponse.json(
-      { ok: false, error: errorMessage(error, 'Failed to send the asset to the dealer.') },
+      { ok: false, error: errorMessage(error, 'Failed to send the asset to the dealer or supplier.') },
       { status: 500 },
     );
   }
@@ -303,7 +303,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ ok: false, error: access.error, pinRequired: access.pinRequired }, { status: access.status });
   }
   if (access.accessMode === 'scan_pin') {
-    return NextResponse.json({ ok: false, error: 'Only the owner or a Field Manager can change dealer tracking.' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Only the owner or a Field Manager can change dealer or supplier tracking.' }, { status: 403 });
   }
   const body = await request.json().catch(() => null) as {
     accessId?: unknown;
@@ -312,7 +312,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   const accessId = asText(body?.accessId);
   const permissions = readPermissions(body?.permissions);
   if (!accessId || !permissions) {
-    return NextResponse.json({ ok: false, error: 'Choose a tracked dealer and valid permissions.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Choose a tracked dealer or supplier and valid permissions.' }, { status: 400 });
   }
   try {
     const trackingAccess = await updateDealerMaintenancePermissions({
@@ -322,12 +322,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       permissions,
     });
     if (!trackingAccess) {
-      return NextResponse.json({ ok: false, error: 'This dealer tracking access was not found.' }, { status: 404 });
+      return NextResponse.json({ ok: false, error: 'This dealer or supplier tracking access was not found.' }, { status: 404 });
     }
     return NextResponse.json({ ok: true, trackingAccess });
   } catch (error) {
     console.error('scan dealer-share PATCH failed', error);
-    return NextResponse.json({ ok: false, error: 'Failed to save dealer tracking permissions.' }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'Failed to save dealer or supplier tracking permissions.' }, { status: 500 });
   }
 }
 
@@ -338,7 +338,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ ok: false, error: access.error, pinRequired: access.pinRequired }, { status: access.status });
   }
   if (access.accessMode === 'scan_pin') {
-    return NextResponse.json({ ok: false, error: 'Only the owner or a Field Manager can change dealer tracking.' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Only the owner or a Field Manager can change dealer or supplier tracking.' }, { status: 403 });
   }
   const body = await request.json().catch(() => null) as {
     partnerUserId?: unknown;
@@ -346,7 +346,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
   } | null;
   const partnerUserId = asText(body?.partnerUserId);
   const accessId = asText(body?.accessId);
-  if (!partnerUserId && !accessId) return NextResponse.json({ ok: false, error: 'Choose a tracked dealer.' }, { status: 400 });
+  if (!partnerUserId && !accessId) return NextResponse.json({ ok: false, error: 'Choose a tracked dealer or supplier.' }, { status: 400 });
   try {
     const revoked = await revokeDealerMaintenanceTracking({
       ownerUserId: access.ownerUserId,
@@ -357,6 +357,6 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ ok: true, revoked });
   } catch (error) {
     console.error('scan dealer-share DELETE failed', error);
-    return NextResponse.json({ ok: false, error: 'Failed to stop dealer tracking.' }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'Failed to stop dealer or supplier tracking.' }, { status: 500 });
   }
 }

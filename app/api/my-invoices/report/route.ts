@@ -136,10 +136,10 @@ export async function GET(request: NextRequest) {
     }
     const dealerEntry = params.get('source') === 'dealer-cost';
     if (dealerEntry && (!invoiceId || !params.get('assetId') || ['groupId', 'accessId', 'shareToken', 'desktopMembershipId'].some(key => params.has(key)))) {
-      return NextResponse.json({ error: 'Choose one dealer cost.' }, { status: 400 });
+      return NextResponse.json({ error: 'Choose one dealer or supplier cost.' }, { status: 400 });
     }
     const dealer = dealerEntry ? await getDealerCostRequestContext() : null;
-    if (dealerEntry && !dealer) return NextResponse.json({ error: 'Dealer access required.' }, { status: 403 });
+    if (dealerEntry && !dealer) return NextResponse.json({ error: 'Dealer or Supplier access required.' }, { status: 403 });
     const shareToken = request.nextUrl.searchParams.get('shareToken');
     let sharedScope: Awaited<ReturnType<typeof requireLiveSharedAsset>> | null = null;
     if (shareToken) {
@@ -181,7 +181,7 @@ export async function GET(request: NextRequest) {
 
     if (dealerAccessId) {
       if (groupId) {
-        return NextResponse.json({ ok: false, error: 'Dealer report access supports one asset at a time.' }, { status: 400 });
+        return NextResponse.json({ ok: false, error: 'Dealer or Supplier report access supports one asset at a time.' }, { status: 400 });
       }
 
       if (!UUID_PATTERN.test(dealerAccessId)) {

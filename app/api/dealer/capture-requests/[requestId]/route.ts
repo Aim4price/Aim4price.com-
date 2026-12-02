@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export async function PATCH(request: NextRequest, context: { params: { requestId: string } }) {
   const access = await getDealerCostRequestContext();
-  if (!access) return NextResponse.json({ ok: false, error: 'Dealer sign-in is required.' }, { status: 401 });
+  if (!access) return NextResponse.json({ ok: false, error: 'Dealer or Supplier sign-in is required.' }, { status: 401 });
   const body = await request.json().catch(() => null);
   const message = typeof body?.message === 'string' ? body.message.trim().slice(0, 1000) : '';
   if (!message) return NextResponse.json({ ok: false, error: 'Enter your reply.' }, { status: 400 });
@@ -21,7 +21,7 @@ export async function PATCH(request: NextRequest, context: { params: { requestId
       return NextResponse.json({ ok: false, error: 'This capture request was not found.' }, { status: 404 });
     }
     const saved = await sendCaptureCustomerMessage(capture.id, {
-      actor: { actorType: 'dealer', userId: access.actor.dealerUserId, displayName: access.actor.displayName || 'Dealer' },
+      actor: { actorType: 'dealer', userId: access.actor.dealerUserId, displayName: access.actor.displayName || 'Dealer or Supplier' },
       action: 'reply', message, expectedVersion: body.version,
       expectedOwnerUserId: capture.ownerUserId, expectedAssetId: capture.assetId,
     });

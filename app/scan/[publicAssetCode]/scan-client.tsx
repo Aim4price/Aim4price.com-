@@ -785,7 +785,7 @@ function buildServiceNote(draft: DraftState): string {
 }
 
 function dealerPartnerName(partner: PartnerDirectoryEntry): string {
-  return partner.businessName || partner.displayName || "Aim4price dealer";
+  return partner.businessName || partner.displayName || "Aim4price dealer or supplier";
 }
 
 function dealerPartnerLocation(partner: PartnerDirectoryEntry): string {
@@ -802,7 +802,7 @@ function dealerPartnerAddress(partner: PartnerDirectoryEntry): string {
 }
 
 function dealerPartnerServicesDisplay(partner: PartnerDirectoryEntry): string {
-  return partner.services || partner.brandFocus || "Dealer services";
+  return partner.services || partner.brandFocus || "Dealer or Supplier services";
 }
 
 function normalizeWebsiteHref(value: string): string {
@@ -1892,7 +1892,7 @@ export default function ScanClient({
     if (remainingSlots <= 0) {
       setNotice({
         tone: "error",
-        message: `You can attach up to ${MAX_SHARE_PHOTOS} photos to this dealer message.`,
+        message: `You can attach up to ${MAX_SHARE_PHOTOS} photos to this dealer or supplier message.`,
       });
       event.target.value = "";
       return;
@@ -2077,7 +2077,7 @@ export default function ScanClient({
         .catch(() => null)) as PartnerDirectoryApiResponse | null;
 
       if (!response.ok || !data?.ok) {
-        throw new Error(apiErrorMessage(data, "Failed to load local dealers."));
+        throw new Error(apiErrorMessage(data, "Failed to load local dealers and suppliers."));
       }
 
       const nextPartners = data.partners ?? [];
@@ -2095,7 +2095,7 @@ export default function ScanClient({
         message:
           error instanceof Error
             ? error.message
-            : "Failed to load local dealers.",
+            : "Failed to load local dealers and suppliers.",
       });
     } finally {
       setIsLoadingSharePartners(false);
@@ -2163,7 +2163,7 @@ export default function ScanClient({
 
   function goToShareConsent() {
     if (!selectedSharePartnerId) {
-      setNotice({ tone: "error", message: "Choose a dealer before sending." });
+      setNotice({ tone: "error", message: "Choose a dealer or supplier before sending." });
       return;
     }
 
@@ -2187,14 +2187,14 @@ export default function ScanClient({
     );
 
     if (!selectedPartner) {
-      setNotice({ tone: "error", message: "Choose a dealer before sending." });
+      setNotice({ tone: "error", message: "Choose a dealer or supplier before sending." });
       return;
     }
 
     if (!shareConsentAccepted) {
       setNotice({
         tone: "error",
-        message: "Confirm that the asset may be sent to the dealer.",
+        message: "Confirm that the asset may be sent to the dealer or supplier.",
       });
       return;
     }
@@ -2210,7 +2210,7 @@ export default function ScanClient({
     if (operatorName.trim().length < 2) {
       setNotice({
         tone: "error",
-        message: "Enter your name before sending to a dealer.",
+        message: "Enter your name before sending to a dealer or supplier.",
       });
       return;
     }
@@ -2256,7 +2256,7 @@ export default function ScanClient({
 
       if (!response.ok || !data?.ok) {
         throw new Error(
-          apiErrorMessage(data, "Failed to send the asset to the dealer."),
+          apiErrorMessage(data, "Failed to send the asset to the dealer or supplier."),
         );
       }
 
@@ -2269,8 +2269,8 @@ export default function ScanClient({
       setNotice({
         tone: "success",
         message: shareTrackMaintenance
-          ? `Dealer request sent and maintenance tracking enabled for ${dealerPartnerName(selectedPartner)}.`
-          : `Dealer request sent to ${dealerPartnerName(selectedPartner)}.`,
+          ? `Dealer or Supplier request sent and maintenance tracking enabled for ${dealerPartnerName(selectedPartner)}.`
+          : `Dealer or Supplier request sent to ${dealerPartnerName(selectedPartner)}.`,
       });
       window.requestAnimationFrame(() => {
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -2281,7 +2281,7 @@ export default function ScanClient({
         message:
           error instanceof Error
             ? error.message
-            : "Failed to send the asset to the dealer.",
+            : "Failed to send the asset to the dealer or supplier.",
       });
     } finally {
       setIsSendingShareLead(false);
@@ -3477,7 +3477,7 @@ export default function ScanClient({
                   {canUseDealerShare ? (
                     <button type="button" className={`${styles.actionCard} ${ownerAppMode || fieldManagerMode ? styles.nativeActionCard : ""}`} onClick={handleShareTap}>
                       <span className={styles.actionIconWrap}><ShareIcon className={styles.actionIcon} /></span>
-                      <span className={styles.actionTextBlock}><strong>{isFieldManagerMode ? "Contact Dealer" : "Get dealership help"}</strong><small>Send asset and message</small></span>
+                      <span className={styles.actionTextBlock}><strong>{isFieldManagerMode ? "Contact Dealer or Supplier" : "Dealer or Supplier"}</strong><small>Send asset and message</small></span>
                     </button>
                   ) : null}
                 </section>
@@ -3539,15 +3539,15 @@ export default function ScanClient({
           >
             <header className={styles.shareHeader}>
               <div className={styles.shareTitleBlock}>
-                <span>{isFieldManagerMode ? "Dealer Support" : "Dealer help"}</span>
+                <span>{isFieldManagerMode ? "Dealer or Supplier Support" : "Dealer or Supplier help"}</span>
                 <h3 id="share-modal-title">
                   {shareLeadStep === "consent"
                     ? "Confirm Request"
                     : shareLeadStep === "message"
-                      ? "Message to Dealer"
-                      : isFieldManagerMode ? "Contact Dealer" : "Get assistance"}
+                      ? "Message to Dealer or Supplier"
+                      : isFieldManagerMode ? "Contact Dealer or Supplier" : "Get assistance"}
                 </h3>
-                <p>{isFieldManagerMode ? asset.title : "Get parts quotes, repair help or dealer support."}</p>
+                <p>{isFieldManagerMode ? asset.title : "Get parts quotes or repair help from your dealer or supplier."}</p>
               </div>
               {isFieldManagerMode ? (
                 <button
@@ -3563,7 +3563,7 @@ export default function ScanClient({
                   type="button"
                   className={styles.iconButton}
                   onClick={closeShareModal}
-                  aria-label="Close dealer share"
+                  aria-label="Close dealer or supplier share"
                   data-modal-close="true"
                 >
                   <CloseIcon className={styles.closeIcon} />
@@ -3576,7 +3576,7 @@ export default function ScanClient({
               <div className={styles.shareBody}>
                 {isFieldManagerMode ? (
                   <p className={styles.fieldManagerScreenDescription}>
-                    Search and choose the dealer you want to contact.
+                    Search and choose the dealer or supplier you want to contact.
                   </p>
                 ) : null}
                 <form
@@ -3585,7 +3585,7 @@ export default function ScanClient({
                 >
                   <input
                     type="search"
-                    placeholder="Search dealer, town, province or brand"
+                    placeholder="Search by business, town, province or brand"
                     value={sharePartnerSearch}
                     onChange={(event) =>
                       setSharePartnerSearch(event.target.value)
@@ -3600,9 +3600,9 @@ export default function ScanClient({
                   </button>
                 </form>
 
-                <div className={styles.shareDealerList} aria-label="Available dealers">
+                <div className={styles.shareDealerList} aria-label="Available dealers and suppliers">
                   {isLoadingSharePartners ? (
-                    <div className={styles.shareEmptyState}>Loading approved dealers…</div>
+                    <div className={styles.shareEmptyState}>Loading approved dealers and suppliers…</div>
                   ) : sharePartners.length ? (
                     sharePartners.map((partner) => (
                       <button
@@ -3622,7 +3622,7 @@ export default function ScanClient({
                       </button>
                     ))
                   ) : (
-                    <div className={styles.shareEmptyState}>No approved dealers found. Try a wider search.</div>
+                    <div className={styles.shareEmptyState}>No approved dealers or suppliers found. Try a wider search.</div>
                   )}
                 </div>
               </div>
@@ -3631,7 +3631,7 @@ export default function ScanClient({
                 <div className={styles.shareBody}>
                   <div className={styles.shareSelectedPanel}>
                     <div>
-                      <span>Dealer selected</span>
+                      <span>Dealer or Supplier selected</span>
                       <strong>{dealerPartnerName(selectedSharePartner)}</strong>
                       <small>
                         {dealerPartnerAddress(selectedSharePartner) ||
@@ -3668,7 +3668,7 @@ export default function ScanClient({
                   <label
                     className={`${styles.field} ${styles.shareMessageField}`}
                   >
-                    <span>Message to dealer</span>
+                    <span>Message to dealer or supplier</span>
                     <textarea
                       value={shareOwnerMessage}
                       onChange={(event) =>
@@ -3724,7 +3724,7 @@ export default function ScanClient({
                           >
                             <img
                               src={url}
-                              alt={`Attached dealer photo ${index + 1}`}
+                              alt={`Attached dealer or supplier photo ${index + 1}`}
                             />
                             <div>
                               <strong>Photo attached</strong>
@@ -3757,8 +3757,8 @@ export default function ScanClient({
                       {shareTrackMaintenance ? "✓" : ""}
                     </span>
                     <span className={styles.shareTrackingChoiceCopy}>
-                      <strong>Enable dealer tracking</strong>
-                      <small>The dealer can download maintenance reports and create schedules. Enabled schedules take effect immediately.</small>
+                      <strong>Enable dealer or supplier tracking</strong>
+                      <small>The dealer or supplier can download maintenance reports and create schedules. Enabled schedules take effect immediately.</small>
                       <em>{shareTrackMaintenance ? "Permissions selected. Tap to review." : "Choose access to parts, maintenance and asset updates."}</em>
                     </span>
                   </button>
@@ -3792,7 +3792,7 @@ export default function ScanClient({
                   <div className={styles.shareStepHeader}>
                     <strong>{dealerPartnerName(selectedSharePartner)}</strong>
                     <span>
-                      The asset will be shared with this dealer as an
+                      The asset will be shared with this dealer or supplier as an
                       opportunity.
                     </span>
                   </div>
@@ -3803,9 +3803,9 @@ export default function ScanClient({
                       Asset details, latest QR update, serial number, valuation
                       summary, main photos
                       {sharePhotoUrls.length ? ", attached photos" : ""} and
-                      relevant documents will be shared with this dealer.
+                      relevant documents will be shared with this dealer or supplier.
                     </p>
-                    {shareTrackMaintenance ? <p>This dealer will receive ongoing Maintenance Tracker access with the permissions selected. Enabled maintenance schedules take effect immediately. Value changes follow the asset’s existing approval rules.</p> : null}
+                    {shareTrackMaintenance ? <p>This dealer or supplier will receive ongoing Maintenance Tracker access with the permissions selected. Enabled maintenance schedules take effect immediately. Value changes follow the asset’s existing approval rules.</p> : null}
                   </div>
 
                   <label className={styles.shareConsentCheck}>
@@ -3817,7 +3817,7 @@ export default function ScanClient({
                       }
                     />
                     <span>
-                      I confirm this asset may be sent to the selected dealer
+                      I confirm this asset may be sent to the selected dealer or supplier
                       for help.
                     </span>
                   </label>
@@ -3848,21 +3848,21 @@ export default function ScanClient({
                       ? "Sending…"
                       : isUploadingSharePhoto
                         ? "Uploading…"
-                        : "Send to dealer"}
+                        : "Send to dealer or supplier"}
                   </button>
                 </footer>
               </>
             ) : (
               <div className={styles.shareBody}>
                 <div className={styles.shareEmptyState}>
-                  Choose a dealer again before sending.
+                  Choose a dealer or supplier again before sending.
                 </div>
                 <button
                   type="button"
                   className={styles.secondaryButton}
                   onClick={goBackToDealerList}
                 >
-                  Back to dealers
+                  Back to dealers and suppliers
                 </button>
               </div>
             )}

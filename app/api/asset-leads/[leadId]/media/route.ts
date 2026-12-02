@@ -63,7 +63,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     const access = await resolveDealerLeadAsset(session.user.id, context.params.leadId);
     if (!access) {
       return NextResponse.json(
-        { ok: false, error: 'This asset is not currently shared with your dealership.' },
+        { ok: false, error: 'This asset is not currently shared with your business.' },
         { status: 404 },
       );
     }

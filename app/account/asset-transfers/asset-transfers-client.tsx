@@ -85,7 +85,7 @@ const STATUS_LABELS: Record<TransferStatus, string> = {
 };
 
 function transferStatusLabel(item: OutgoingTransfer): string {
-  if (item.status === 'pending' && item.transferReason === 'traded_in') return 'Waiting for dealer';
+  if (item.status === 'pending' && item.transferReason === 'traded_in') return 'Waiting for dealer or supplier';
   return STATUS_LABELS[item.status];
 }
 
@@ -399,7 +399,7 @@ function ClaimRegisterPicker({
                 <span className={styles.registerPickerOptionCopy}>
                   <strong>{register.businessName}</strong>
                   <small>{claimRegisterTypeLabel(register)} · {claimRegisterAssetCountLabel(register)}</small>
-                  {register.isPrimary ? <em>Default for incoming dealer stock</em> : null}
+                  {register.isPrimary ? <em>Default for incoming dealer or supplier stock</em> : null}
                 </span>
                 <span className={styles.registerPickerCheck} aria-hidden="true">{isSelected ? <CheckIcon /> : null}</span>
               </button>
@@ -699,7 +699,7 @@ export default function AssetTransfersClient({
       `${receipt.assetIdentifierLabel}: ${receipt.assetIdentifier}`,
       `Transfer code: ${receipt.transferCode}`,
       receipt.transferReason === 'traded_in'
-        ? 'Open Dealer → My Inventory → Claim asset in Aim4price.'
+        ? 'Open Dealer or Supplier → My Inventory → Claim asset in Aim4price.'
         : 'Open Account → Asset transfers in Aim4price and choose Receive an asset.',
     ].join('\n');
     try {
@@ -715,7 +715,7 @@ export default function AssetTransfersClient({
     ? `Share these details with the ${receipt.transferReason === 'traded_in' ? 'dealer' : 'buyer'}. The previous code no longer works.`
     : cancelTransfer
       ? 'Review the asset before cancelling its one-time transfer code.'
-      : 'Manage assets waiting for a buyer or dealer.';
+      : 'Manage assets waiting for a buyer, dealer or supplier.';
 
   return (
     <main className={styles.page}>

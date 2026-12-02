@@ -31,7 +31,7 @@ export default function SharingSettings({ initial, accountId }: {
                 setBusy(false);
             }
         }}>
-  {accountId ? <label className={styles.check}><input type="checkbox" name="confirmed" required/> Subscription arranged; activate Dealer Desktop on this same account.</label> : <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>{['assets', 'uploads', 'interactions', 'emails'].map(key => <label key={key}>{key}<input aria-label={key} name={key} type="number" min={0} max={1000000} defaultValue={initial?.[key] ?? ''}/></label>)}</div>}
+  {accountId ? <label className={styles.check}><input type="checkbox" name="confirmed" required/> Subscription arranged; activate Dealer or Supplier Desktop on this same account.</label> : <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>{['assets', 'uploads', 'interactions', 'emails'].map(key => <label key={key}>{key}<input aria-label={key} name={key} type="number" min={0} max={1000000} defaultValue={initial?.[key] ?? ''}/></label>)}</div>}
   <button className={styles.button} disabled={busy} type="submit">{busy ? 'Saving…' : accountId ? 'Activate Desktop' : 'Save draft allowances'}</button>{notice && <p role="status">{notice}</p>}
  </form>;
 }

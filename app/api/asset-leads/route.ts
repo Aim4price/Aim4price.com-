@@ -154,7 +154,7 @@ export async function GET() {
   try {
     const profile = await getAccountProfile(session.user);
     if (isMiddlemanAccountSubtype(profile.accountSubtype)) {
-      return NextResponse.json({ ok: false, error: 'Leads are available to paid dealer accounts.' }, { status: 403 });
+      return NextResponse.json({ ok: false, error: 'Leads are available to paid dealer or supplier accounts.' }, { status: 403 });
     }
     const leads = await listAssetLeadsForUser(session.user.id);
     return NextResponse.json({ ok: true, leads });
@@ -173,7 +173,7 @@ export async function POST(request: NextRequest) {
 
   const requesterProfile = await getAccountProfile(session.user);
   if (isMiddlemanAccountSubtype(requesterProfile.accountSubtype)) {
-    return NextResponse.json({ ok: false, error: 'Leads are available to paid dealer accounts.' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Leads are available to paid dealer or supplier accounts.' }, { status: 403 });
   }
 
   let body: CreateAssetLeadBody;
@@ -197,7 +197,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Choose a valid asset, partner and lead type.' }, { status: 400 });
   }
   if (trackMaintenance && body.trackingPermissions && !trackingPermissions) {
-    return NextResponse.json({ ok: false, error: 'Choose valid dealer tracking permissions.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Choose valid dealer or supplier tracking permissions.' }, { status: 400 });
   }
   if (dealerShareAssetIds === null) {
     return NextResponse.json(
@@ -206,7 +206,7 @@ export async function POST(request: NextRequest) {
     );
   }
   if (dealerShareAssetIds.length && !dealerShareAssetIds.includes(assetId)) {
-    return NextResponse.json({ ok: false, error: 'The lead asset must be included in the dealer share.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'The lead asset must be included in the dealer or supplier share.' }, { status: 400 });
   }
 
   try {
@@ -226,7 +226,7 @@ export async function POST(request: NextRequest) {
       && leadType !== 'replacement_quote'
       && leadType !== 'license_renewal'
     ) {
-      return NextResponse.json({ ok: false, error: 'Bulk asset sharing is only available for dealers and licence renewal experts.' }, { status: 400 });
+      return NextResponse.json({ ok: false, error: 'Bulk asset sharing is only available for dealers, suppliers and licence renewal experts.' }, { status: 400 });
     }
 
     const leadAssetIds = dealerShareAssetIds.length && (

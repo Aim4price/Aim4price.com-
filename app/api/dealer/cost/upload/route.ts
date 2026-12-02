@@ -45,7 +45,7 @@ function pickUploadFile(formData: FormData): FormFile | null {
 export async function POST(request: Request) {
   const context = await getDealerCostRequestContext();
   if (!context) {
-    return NextResponse.json({ ok: false, error: 'Dealer sign-in is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier sign-in is required.' }, { status: 401 });
   }
 
   let formData: FormData;
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     : null;
 
   if (!access) {
-    return NextResponse.json({ ok: false, error: 'This asset is not currently shared with your dealership.' }, { status: 404 });
+    return NextResponse.json({ ok: false, error: 'This asset is not currently shared with your business.' }, { status: 404 });
   }
   if (!file) {
     return NextResponse.json({ ok: false, error: 'Choose a PDF or photo to upload.' }, { status: 400 });

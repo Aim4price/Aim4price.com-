@@ -27,9 +27,9 @@ export const AD_TEMPLATE_OPTIONS = [
   {
     id: 'classic',
     name: 'Classic',
-    description: 'A familiar dealer layout with strong borders and contact details.',
+    description: 'A business layout with strong borders and contact details.',
     photoCount: 1,
-    purpose: 'Dealer-style',
+    purpose: 'Business profile',
     recommended: false,
   },
   {

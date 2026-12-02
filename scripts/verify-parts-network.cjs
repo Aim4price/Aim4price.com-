@@ -1532,7 +1532,7 @@ const appCode =
     shareContactDetails=false;
     await page.click('button[aria-label^="Open "]');await page.waitForSelector('[role=dialog]');
     assert.equal(await page.$('a[href^="tel:"]'),null);assert.equal(await page.$('a[href^="mailto:"]'),null);
-    assert.ok(await page.$('[aria-label="Contact dealer"] button'),'Aim4price is available when no phone or email is supplied');
+    assert.ok(await page.$('[aria-label="Contact dealer or supplier"] button'),'Aim4price is available when no phone or email is supplied');
     await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
     shareContactDetails=true;shareContactAllowed=false;
     await page.click('button[aria-label^="Open "]');

@@ -28,7 +28,7 @@ function forbidden() {
   return NextResponse.json(
     {
       ok: false,
-      error: "Discovery is available to active owner, dealer and licence renewal accounts.",
+      error: "Discovery is available to active owner, dealer, supplier and licence renewal accounts.",
     },
     { status: 403 },
   );

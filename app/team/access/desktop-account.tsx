@@ -25,7 +25,7 @@ type Action = [QuickActionIconName, string];
 export function DesktopAccount({ item, username, onPermissions }: { item: DesktopAccountAccess; username: string; onPermissions: () => void }) {
   const owner = item.accountType !== 'dealer';
   const middleman = isMiddlemanAccountSubtype(item.accountSubtype);
-  const accountType = owner ? 'Owner' : middleman ? 'Middleman' : 'Dealer';
+  const accountType = owner ? 'Owner' : middleman ? 'Middleman' : 'Dealer or Supplier';
   const groups: [string, Action[]][] = [
     ['Assets & activity', [['registers', 'Manage asset registers'], ['claim', 'Claim or send an asset'], ['notifications', 'Notifications']]],
     ['Apps & connections', [['connections', middleman ? 'Desktop asset access' : 'Desktop users'], ...(owner ? [['ownerApp', 'Manager App access'], ['fieldManager', 'Field Manager access'], ['connections', 'AI connections']] as Action[] : [['dealer', middleman ? 'Middleman app access' : 'Business App']] as Action[])]],

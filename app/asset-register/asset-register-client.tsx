@@ -1,4 +1,5 @@
 'use client';
+import { audienceDisplayLabel, dealerOrSupplier } from '../../lib/asset-partner-labels';
 import { assetFinanceStatus, financeLabels, financeCardLabel, withoutActiveFinance } from '../../lib/asset-finance-status';
 import RegisterGroupCard from '../../components/asset-register/RegisterGroupCard';
 import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
@@ -1770,12 +1771,11 @@ const ASSET_QUOTE_OPTIONS: AssetQuoteOption[] = [
   {
     leadType: 'replacement_quote',
     partnerType: 'dealer',
-    title: 'Dealer',
-    shortTitle: 'Dealership help',
-    description: 'Share with a dealer.',
-    mapTitle: 'Choose a dealer.',
+    ...dealerOrSupplier,
+    shortTitle: dealerOrSupplier.title,
+    mapTitle: 'Choose a dealer or supplier.',
     sendLabel: 'Send replacement price request',
-    emptyPartnerText: 'No listed dealers found yet. Business accounts must enable their directory listing under Account details.',
+    emptyPartnerText: 'No listed dealers or suppliers found yet. Business accounts must enable their directory listing under Account details.',
   },
   {
     leadType: 'license_renewal',
@@ -5883,7 +5883,7 @@ function quoteOptionForLeadType(leadType: AssetLeadType | null): AssetQuoteOptio
 }
 
 function formatQuotePartnerType(value: PartnerType): string {
-  if (value === 'dealer') return 'Dealer';
+  if (value === 'dealer') return dealerOrSupplier.title;
   if (value === 'finance') return 'Accountant or finance';
   if (value === 'licensing') return 'Licence renewal expert';
   return 'Insurance';
@@ -11577,7 +11577,7 @@ export default function AssetRegisterClient({
       const fullRegisterQuoteLabel = selectedQuoteOption.leadType === 'insurance'
         ? 'insurance quote'
         : selectedQuoteOption.leadType === 'replacement_quote'
-          ? 'dealer request'
+          ? 'dealer or supplier request'
           : selectedQuoteOption.leadType === 'license_renewal'
             ? 'licence renewal request'
           : 'refinance quote';
@@ -12739,7 +12739,7 @@ export default function AssetRegisterClient({
         setNotice({
           tone: 'success',
           message: data.transfer.transferReason === 'traded_in'
-            ? 'Trade-in saved and a dealer intake code was created.'
+            ? 'Trade-in saved and a dealer or supplier intake code was created.'
             : 'Sale saved and a one-time transfer code was created.',
         });
       } else {
@@ -12790,7 +12790,7 @@ export default function AssetRegisterClient({
       setNotice({
         tone: 'error',
         message: disposalDraft.reason === 'traded_in'
-          ? 'Choose whether to archive the trade-in or send it to the dealer inventory.'
+          ? 'Choose whether to archive the trade-in or send it to the dealer or supplier inventory.'
           : 'Choose whether to archive the sold asset or send it to another Aim4price account.',
       });
       return;
@@ -12833,7 +12833,7 @@ export default function AssetRegisterClient({
       `${assetTransferReceipt.assetIdentifierLabel}: ${assetTransferReceipt.assetIdentifier}`,
       `Transfer code: ${assetTransferReceipt.transferCode}`,
       assetTransferReceipt.transferReason === 'traded_in'
-        ? 'Open Dealer → Asset Register → Claim asset in Aim4price.'
+        ? 'Open Dealer or Supplier → Asset Register → Claim asset in Aim4price.'
         : 'Open Account → Asset transfers in Aim4price and choose Receive an asset.',
     ].join('\n');
     try {
@@ -13524,7 +13524,7 @@ export default function AssetRegisterClient({
       } | null;
 
       if (!response.ok || !data?.ok) {
-        throw new Error(data?.error ?? 'Failed to save the dealer update decision.');
+        throw new Error(data?.error ?? 'Failed to save the dealer or supplier update decision.');
       }
 
       const applyDecision = (entry: RegisterAsset): RegisterAsset => {
@@ -13552,8 +13552,8 @@ export default function AssetRegisterClient({
           : 'success',
         message: data.message || (
           decision === 'accept'
-            ? 'Dealer update accepted and saved to the Asset Register.'
-            : 'Dealer update declined.'
+            ? 'Dealer or Supplier update accepted and saved to the Asset Register.'
+            : 'Dealer or Supplier update declined.'
         ),
       });
       if (data.outcome !== 'accepted_revaluation_failed' && data.outcome !== 'accepted_revaluation_pending') {
@@ -13564,7 +13564,7 @@ export default function AssetRegisterClient({
     } catch (error) {
       setNotice({
         tone: 'error',
-        message: error instanceof Error ? error.message : 'Failed to save the dealer update decision.',
+        message: error instanceof Error ? error.message : 'Failed to save the dealer or supplier update decision.',
       });
     } finally {
       setBusyDealerCorrectionId((current) => (current === correction.id ? null : current));
@@ -14594,7 +14594,7 @@ export default function AssetRegisterClient({
     const leadLabel = leadType === 'insurance'
       ? isAssetGroupShare ? 'Asset group insurance request' : 'Full insurance quote'
       : leadType === 'replacement_quote'
-        ? isAssetGroupShare ? 'Asset group dealership request' : 'Full dealership request'
+        ? isAssetGroupShare ? 'Asset group business request' : 'Full business request'
         : isAssetGroupShare ? 'Asset group finance request' : 'Full refinance quote';
     const registerLeadType = leadType === 'insurance'
       ? 'full_insurance_quote'
@@ -15155,7 +15155,7 @@ export default function AssetRegisterClient({
       const blob = await response.blob();
       const expectedType = format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
       if (!blob.size || !blob.type.includes(expectedType)) throw new Error('The report file could not be prepared.');
-      const fileName = shareFileSlug([reportName, exportAudience, 'register'].filter(Boolean).join('-')) + '.' + format;
+      const fileName = shareFileSlug([reportName, audienceDisplayLabel(exportAudience), 'register'].filter(Boolean).join('-')) + '.' + format;
       if (preview) {
         const pdf = URL.createObjectURL(new File([blob], fileName, { type: expectedType }));
         preview.location.replace(pdf);
@@ -15164,7 +15164,7 @@ export default function AssetRegisterClient({
         downloadBlob(blob, fileName);
       }
       setIsExportModalOpen(false);
-      setNotice({ tone: 'success', message: exportAudience + (preview ? ' PDF opened.' : ' workbook downloaded.') });
+      setNotice({ tone: 'success', message: audienceDisplayLabel(exportAudience) + (preview ? ' PDF opened.' : ' workbook downloaded.') });
     } catch (error) {
       preview?.close();
       setExportError(error instanceof Error ? error.message : 'Could not download this report.');
@@ -16078,7 +16078,7 @@ export default function AssetRegisterClient({
                 <div className={`${styles.modalHeader} ${styles.changeRegisterModalHeader}`}>
                   <div className={styles.modalHeaderText}>
                     <h3 id="asset-register-change-title">Change asset register</h3>
-                    <p>{desktopAccess ? 'Choose an asset register you have access to.' : dealerRegisterMode ? 'Choose your dealership register or a client register.' : 'Choose a saved asset register to open, or manage your registers.'}</p>
+                    <p>{desktopAccess ? 'Choose an asset register you have access to.' : dealerRegisterMode ? 'Choose your business register or a client register.' : 'Choose a saved asset register to open, or manage your registers.'}</p>
                   </div>
 
                   <button
@@ -17385,7 +17385,7 @@ export default function AssetRegisterClient({
                                       : 'Replacement price saved — valuation pending'
                                     : dealerAssetCorrection.licenseRenewalDateChanged
                                       ? 'Licence renewal awaiting your approval'
-                                      : dealerAssetCorrection.sourceType === 'external' ? 'Business update awaiting your approval' : 'Dealer update awaiting your approval'}</strong>
+                                      : dealerAssetCorrection.sourceType === 'external' ? 'Business update awaiting your approval' : 'Dealer or Supplier update awaiting your approval'}</strong>
                                   <p>{dealerCorrectionRevaluationAlert
                                     ? dealerAssetCorrection.revaluationStatus === 'failed'
                                       ? dealerAssetCorrection.revaluationFailureMessage || 'Aim4price could not recalculate this asset automatically.'
@@ -17395,7 +17395,7 @@ export default function AssetRegisterClient({
                                     ? 'The accepted replacement price remains saved regardless of the valuation result.'
                                     : dealerAssetCorrection.licenseRenewalDateChanged
                                       ? 'Review this date before the licence expert can submit another update.'
-                                      : dealerAssetCorrection.sourceType === 'external' ? 'Review this change before the business can submit another update for this asset.' : 'Review this one change before the dealer can submit another update for this asset.'}</small>
+                                      : dealerAssetCorrection.sourceType === 'external' ? 'Review this change before the business can submit another update for this asset.' : 'Review this change before the dealer or supplier can submit another update for this asset.'}</small>
                                 </div>
                               </div>
                               <div className={styles.dealerCorrectionActions}>
@@ -17815,8 +17815,8 @@ export default function AssetRegisterClient({
                           {renderQuoteOptionIcon('replacement_quote', styles.assetQuoteChoiceIcon)}
                         </span>
                         <span className={styles.assetQuoteChoiceText}>
-                          <strong>Dealer</strong>
-                          <small><span>{isAssetGroupShare ? 'Share every grouped asset with a dealer.' : 'Choose assets to share with a dealer.'}</span></small>
+                          <strong>{dealerOrSupplier.title}</strong>
+                          <small><span>{dealerOrSupplier.description}</span></small>
                         </span>
                       </button>
 
@@ -19822,13 +19822,13 @@ export default function AssetRegisterClient({
                                     {quoteTrackMaintenance ? '✓' : ''}
                                   </span>
                                   <span className={styles.assetQuoteTrackingCopy}>
-                                    <strong>{isFullRegisterQuoteLead ? 'Ongoing dealer access' : 'Enable dealer tracking'}</strong>
+                                    <strong>{isFullRegisterQuoteLead ? 'Ongoing dealer or supplier access' : 'Enable dealer or supplier tracking'}</strong>
                                     <small>{isFullRegisterQuoteLead
                                       ? isAssetGroupShare
                                         ? 'Apply these permissions to every grouped asset in this group. Access stays revocable.'
                                         : 'Apply these permissions to every selected asset. Access stays revocable.'
-                                      : 'The business/dealer can access reports and create active schedules with your selected permissions.'}</small>
-                                    <em>{quoteTrackMaintenance ? 'Permissions selected. Click to review.' : 'Choose the dealer permissions before sharing.'}</em>
+                                      : 'The selected business can access reports and create schedules with these permissions.'}</small>
+                                    <em>{quoteTrackMaintenance ? 'Permissions selected. Click to review.' : 'Choose the dealer or supplier permissions before sharing.'}</em>
                                   </span>
                                 </button>
                               ) : null}
@@ -19854,12 +19854,12 @@ export default function AssetRegisterClient({
                                   ? isAssetGroupShare
                                     ? `You confirm that you may share every grouped asset in this group and understand that the selected ${selectedQuotePartners.length === 1 ? 'company may' : 'companies may'} contact you outside Aim4price.`
                                     : selectedQuoteOption.leadType === 'replacement_quote'
-                                    ? `You confirm that you may share the selected asset information and understand that the selected ${selectedQuotePartners.length === 1 ? 'dealer may' : 'dealers may'} contact you outside Aim4price.`
+                                    ? `You confirm that you may share the selected asset information and understand that the selected ${selectedQuotePartners.length === 1 ? 'dealer or supplier may' : 'dealers or suppliers may'} contact you outside Aim4price.`
                                     : `You confirm that you have permission to share the complete register information and understand that the selected ${selectedQuotePartners.length === 1 ? 'company may' : 'companies may'} contact you outside Aim4price.`
                                   : `You confirm that you have permission to share this asset information and understand that the selected ${selectedQuotePartners.length === 1 ? 'company may' : 'companies may'} contact you outside Aim4price.`}
                               </p>
                               {selectedQuoteOption.leadType === 'replacement_quote' && quoteTrackMaintenance ? (
-                                <p>The selected {selectedQuotePartners.length === 1 ? 'dealer will' : 'dealers will'} receive ongoing Maintenance Tracker access with the permissions you selected. Enabled maintenance schedules take effect immediately. Serial-number and replacement-price changes still require your approval.</p>
+                                <p>The selected {selectedQuotePartners.length === 1 ? 'dealer or supplier will' : 'dealers or suppliers will'} receive ongoing Maintenance Tracker access with the permissions you selected. Enabled maintenance schedules take effect immediately. Serial-number and replacement-price changes still require your approval.</p>
                               ) : null}
                             </div>
 
@@ -19916,7 +19916,7 @@ export default function AssetRegisterClient({
       ) : null}
 
       {quoteAsset && isQuoteTrackingSettingsOpen ? (
-        <AssetAccessSettingsDialog title="Business/Dealer asset settings" assetTitle={quoteTrackingAssetTitle} onClose={cancelQuoteTrackingSettings} footer={
+        <AssetAccessSettingsDialog title="Business asset settings" assetTitle={quoteTrackingAssetTitle} onClose={cancelQuoteTrackingSettings} footer={
               <div data-access-actions className={`${styles.formActions} ${styles.exportActions} ${styles.quoteTrackingSettingsActions}`}>
                 <button type="button" className={styles.secondaryButton} onClick={cancelQuoteTrackingSettings}>
                   Cancel
@@ -20291,8 +20291,8 @@ export default function AssetRegisterClient({
               ) : (
                 <>
                   <div className={styles.dealerTrackingIntro}>
-                    <strong>Businesses and dealers with access</strong>
-                    <p>Manage access for businesses and dealers tracking this asset’s maintenance.</p>
+                    <strong>Businesses with access</strong>
+                    <p>Manage access for dealers, suppliers and other businesses tracking maintenance.</p>
                   </div>
                   <DealerMaintenanceAccessSettings
                     assetId={activeAsset.id}
@@ -20920,7 +20920,7 @@ export default function AssetRegisterClient({
               <div className={styles.modalHeaderText}>
                 <h3 id="delete-confirm-title">Record an asset outcome</h3>
                 <p id="delete-confirm-copy">
-                  Choose what happened to <strong>{deleteCandidateAsset.title}</strong>. If you sold it or traded it in, you can send its record to the buyer or dealer. You’ll review the details before saving.
+                  Choose what happened to <strong>{deleteCandidateAsset.title}</strong>. If you sold it or traded it in, you can send its record to the buyer, dealer or supplier. You’ll review the details before saving.
                 </p>
               </div>
               <button
@@ -21106,7 +21106,7 @@ export default function AssetRegisterClient({
                       </div>
                     </div>
                   </div>
-                  <label className={`${disposalStyles.textField} ${disposalStyles.noteField}`}><span>Reference or note <small>Optional</small></span><textarea value={disposalDraft.note} onChange={(event) => setDisposalDraft((current) => ({ ...current, note: event.target.value }))} placeholder="Buyer, dealer, insurer or other useful reference" /></label>
+                  <label className={`${disposalStyles.textField} ${disposalStyles.noteField}`}><span>Reference or note <small>Optional</small></span><textarea value={disposalDraft.note} onChange={(event) => setDisposalDraft((current) => ({ ...current, note: event.target.value }))} placeholder="Buyer, dealer, supplier, insurer or other reference" /></label>
                 </div>}
               </section> : null}
 
@@ -21128,14 +21128,14 @@ export default function AssetRegisterClient({
                     <small>Review the outcome before saving. Private account information is never sent with an asset.</small>
                 </div>
                 <dl className={`${disposalStyles.summary} ${disposalLayout.summary}`}><div><dt>Outcome</dt><dd>{disposalReasonLabel(disposalDraft.reason)}</dd></div>{disposalDraft.reason !== 'mistake_duplicate' ? <><div><dt>Date</dt><dd>{disposalDraft.disposalDate}</dd></div><div><dt>Amount (excl. VAT)</dt><dd>{disposalDraft.disposalAmountExVat ? `R ${Number(disposalDraft.disposalAmountExVat).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Not recorded'}</dd></div></> : null}{disposalImpactRequired(disposalDraft.reason) ? <div><dt>Aim4price helped</dt><dd>{disposalDraft.aim4priceOutcomeInfluence === 'yes' ? 'Yes' : disposalDraft.aim4priceOutcomeInfluence === 'no' ? 'No' : 'Not sure'}</dd></div> : null}</dl>
-                {disposalTransferAvailable(disposalDraft.reason) ? <p className={disposalLayout.reviewHint}>Next, choose whether to keep the portable asset record or send it to the receiving account.</p> : disposalDraft.reason === 'mistake_duplicate' ? <p className={disposalLayout.notice}>Deleting this asset removes it from shared links, dealer and business inboxes, and maintenance tracking. Its final snapshot and deletion audit are retained.</p> : <div className={disposalStyles.informationCard}><strong>Archive and retain history</strong><p>The asset leaves active totals while its lifecycle event, final snapshot and reporting history remain available.</p></div>}
+                {disposalTransferAvailable(disposalDraft.reason) ? <p className={disposalLayout.reviewHint}>Next, choose whether to keep the portable asset record or send it to the receiving account.</p> : disposalDraft.reason === 'mistake_duplicate' ? <p className={disposalLayout.notice}>Deleting this asset removes it from shared links, recipient inboxes and maintenance tracking. Its final snapshot and deletion audit are retained.</p> : <div className={disposalStyles.informationCard}><strong>Archive and retain history</strong><p>The asset leaves active totals while its lifecycle event, final snapshot and reporting history remain available.</p></div>}
               </section> : null}
 
               {disposalWizardStep === 4 && disposalInformationView === 'destination' && disposalTransferAvailable(disposalDraft.reason) ? <section className={disposalLayout.destination} aria-labelledby="asset-register-transfer-title">
-                    <div className={`${disposalStyles.stepHeader} ${disposalLayout.stepHeader}`}><strong id="asset-register-transfer-title" tabIndex={-1} data-disposal-heading>Where should the portable asset record go?</strong><small>{disposalDraft.reason === 'traded_in' ? 'Keep the record on your account, or let the dealer claim it.' : 'Keep the record on your account, or let the buyer claim it.'}</small></div>
+                    <div className={`${disposalStyles.stepHeader} ${disposalLayout.stepHeader}`}><strong id="asset-register-transfer-title" tabIndex={-1} data-disposal-heading>Where should the portable asset record go?</strong><small>{disposalDraft.reason === 'traded_in' ? 'Keep the record on your account, or let the dealer or supplier claim it.' : 'Keep the record on your account, or let the buyer claim it.'}</small></div>
                     <div className={disposalLayout.destinationChoices} role="group" aria-label={disposalDraft.reason === 'traded_in' ? 'Choose what happens to the traded-in asset record' : 'Choose what happens to the sold asset record'}>
                       <button type="button" className={`${disposalLayout.transferOption} ${disposalDraft.transferAction === 'archive' ? disposalStyles.helpButtonSelected : ''}`} aria-pressed={disposalDraft.transferAction === 'archive'} onClick={() => setDisposalDraft((current) => ({ ...current, transferAction: 'archive' }))}><span className={disposalLayout.choiceIcon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="5" rx="1.5"/><path d="M5 8v12h14V8M9 12h6"/></svg></span><span className={disposalLayout.choiceCopy}><strong>{disposalDraft.reason === 'traded_in' ? 'Archive after trade-in' : 'Archive after sale'}</strong><small>Remove from active list; keep history.</small></span><span className={disposalLayout.selectionMark} aria-hidden="true">✓</span></button>
-                      <button type="button" className={`${disposalLayout.transferOption} ${disposalDraft.transferAction === 'claim_code' ? disposalStyles.helpButtonSelected : ''}`} aria-pressed={disposalDraft.transferAction === 'claim_code'} onClick={() => setDisposalDraft((current) => ({ ...current, transferAction: 'claim_code' }))}><span className={disposalLayout.choiceIcon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4h6v6M20 4l-9 9M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></span><span className={disposalLayout.choiceCopy}><strong>{disposalDraft.reason === 'traded_in' ? 'Send to dealer inventory' : 'Send to buyer'}</strong><small>{disposalDraft.reason === 'traded_in' ? 'Create a one-time code that only an active Business account can claim.' : 'Let the buyer claim it with a code.'}</small></span><span className={disposalLayout.selectionMark} aria-hidden="true">✓</span></button>
+                      <button type="button" className={`${disposalLayout.transferOption} ${disposalDraft.transferAction === 'claim_code' ? disposalStyles.helpButtonSelected : ''}`} aria-pressed={disposalDraft.transferAction === 'claim_code'} onClick={() => setDisposalDraft((current) => ({ ...current, transferAction: 'claim_code' }))}><span className={disposalLayout.choiceIcon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4h6v6M20 4l-9 9M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></span><span className={disposalLayout.choiceCopy}><strong>{disposalDraft.reason === 'traded_in' ? 'Send to dealer or supplier inventory' : 'Send to buyer'}</strong><small>{disposalDraft.reason === 'traded_in' ? 'Create a one-time code that only an active Business account can claim.' : 'Let the buyer claim it with a code.'}</small></span><span className={disposalLayout.selectionMark} aria-hidden="true">✓</span></button>
                     </div>
                     {disposalDraft.transferAction === 'claim_code' ? <div className={disposalLayout.transferNote}><strong>What moves with the asset</strong><small>Asset details, valuation and maintenance history, scan history, photos and portable asset documents move to the receiving account. Private invoices, finance, insurance and account access stay with the current account.</small></div> : null}
                   </section> : null}
@@ -21170,8 +21170,8 @@ export default function AssetRegisterClient({
                 <div><span>Transfer code</span><strong>{assetTransferReceipt.transferCode}</strong></div>
               </div>
               <div className={styles.assetSaleTransferNote}>
-                <strong>{assetTransferReceipt.transferReason === 'traded_in' ? 'Dealer instructions' : 'Buyer instructions'}</strong>
-                <small>{assetTransferReceipt.transferReason === 'traded_in' ? 'Sign in to the Aim4price Dealer App, open Asset Register → Claim asset, and enter the identifier with this code.' : 'Sign in to Aim4price, open Account → Claim or send an asset, and enter the identifier with this code.'}</small>
+                <strong>{assetTransferReceipt.transferReason === 'traded_in' ? 'Dealer or Supplier instructions' : 'Buyer instructions'}</strong>
+                <small>{assetTransferReceipt.transferReason === 'traded_in' ? 'Sign in to the Aim4price Dealer or Supplier App, open Asset Register → Claim asset, and enter the identifier with this code.' : 'Sign in to Aim4price, open Account → Claim or send an asset, and enter the identifier with this code.'}</small>
               </div>
               <div className={`${styles.assetSettingsActions} ${styles.assetTransferReceiptActions}`}>
                 <button type="button" className={styles.secondaryButton} onClick={() => void copyAssetTransferDetails()}>Copy details</button>

@@ -2610,7 +2610,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           cache: 'no-store',
         });
         const data = (await response.json()) as DealerAssetRegistersApiResponse;
-        if (!response.ok || !data.ok) throw new Error(data.error ?? 'Failed to load dealer Asset Registers.');
+        if (!response.ok || !data.ok) throw new Error(data.error ?? 'Failed to load dealer or supplier Asset Registers.');
         if (!cancelled) {
           setDealerAssetRegisters(data.registers ?? []);
           setRegisterLoadError('');
@@ -4920,12 +4920,12 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     }
 
     if (intent === 'asset-register' && isDealerAccount && !targetRegisterId) {
-      setMessage('Choose the Dealer or Client Asset Register that should receive this estimate.');
+      setMessage('Choose your inventory register or a client register for this estimate.');
       return;
     }
 
     if (intent === 'marketplace' && !canUseMarketplacePublishFlow) {
-      setMessage('Marketplace listings are only available for owner, dealer and auctioneer accounts.');
+      setMessage('Marketplace listings are only available for owner, dealer, supplier and auctioneer accounts.');
       return;
     }
 
@@ -5001,7 +5001,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
     if (options.saveForMarketplace) {
       if (!canUseMarketplacePublishFlow) {
-        setError('Marketplace listings are only available for owner, dealer and auctioneer accounts.');
+        setError('Marketplace listings are only available for owner, dealer, supplier and auctioneer accounts.');
         return null;
       }
     } else if (!canSaveToAssetRegister) {
@@ -5383,7 +5383,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     }
 
     if (normalizedSignedInAccountType !== 'owner' && normalizedSignedInAccountType !== 'dealer') {
-      setMarketplacePublishError('Marketplace listings are only available for owner, dealer and auctioneer accounts.');
+      setMarketplacePublishError('Marketplace listings are only available for owner, dealer, supplier and auctioneer accounts.');
       return;
     }
 
@@ -9917,7 +9917,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                   <strong>Business Asset Register</strong>
                   <small>
                     {dealerOwnedRegister
-                      ? `Save to ${dealerOwnedRegister.businessName || "your dealership's own Asset Register"}.`
+                      ? `Save to ${dealerOwnedRegister.businessName || "your business's own Asset Register"}.`
                       : 'Create a Business Asset Register before saving here.'}
                   </small>
                 </span>
@@ -9931,7 +9931,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               >
                 <span className={styles.dealerRegisterDestinationOptionCopy}>
                   <strong>Client Asset Register</strong>
-                  <small>Choose a client register managed by this dealership.</small>
+                  <small>Choose a client register managed by this business.</small>
                 </span>
                 <span className={styles.dealerRegisterDestinationArrow} aria-hidden="true">→</span>
               </button>
@@ -10199,7 +10199,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 </>
               ) : isDealerAccount ? (
                 <>
-                  <strong>Dealer and auctioneer account.</strong>
+                  <strong>Dealer, supplier or auctioneer account.</strong>
                   <span>Continue from your valuation to preview and publish your listing.</span>
                 </>
               ) : (

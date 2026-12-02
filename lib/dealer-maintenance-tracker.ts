@@ -467,7 +467,7 @@ function accessOwnerName(row: DealerMaintenanceAccessRow): string {
 }
 
 function accessDealerName(row: DealerMaintenanceAccessRow): string {
-  return asText(row.dealer_business_name) || asText(row.dealer_display_name) || 'Dealer';
+  return asText(row.dealer_business_name) || asText(row.dealer_display_name) || 'Dealer or Supplier';
 }
 
 function assetUsageMetric(asset: AssetRegisterItem, record?: AssetMaintenanceRecord | null): AssetMaintenanceUsageMetric {
@@ -1033,7 +1033,7 @@ function mapScheduleProposal(row: DealerMaintenanceScheduleProposalRow): DealerM
     assetId: row.asset_register_item_id,
     leadId: row.lead_id,
     assetTitle: asText(row.asset_title) || 'Tracked asset',
-    dealerName: asText(row.dealer_business_name) || asText(row.dealer_display_name) || 'Dealer',
+    dealerName: asText(row.dealer_business_name) || asText(row.dealer_display_name) || 'Dealer or Supplier',
     status: normalizeProposalStatus(row.proposal_status),
     maintenanceType: normalizeProposalMaintenanceType(row.maintenance_type),
     triggerType: normalizeProposalTriggerType(row.trigger_type),
@@ -1777,7 +1777,7 @@ export async function recordDealerStandaloneMaintenance(input: {
     { before: async client => {
       const access = await client.query(`SELECT id FROM dealer_maintenance_access WHERE id=$1::uuid AND dealer_user_id=$2 AND owner_user_id=$3 AND asset_register_item_id=$4::uuid AND is_active=true AND can_add_maintenance=true FOR SHARE`, [input.accessId, input.dealerUserId, asset.ownerUserId, asset.assetId]);
       if (!access.rows.length) throw new Error('MAINTENANCE_ADD_PERMISSION_REQUIRED');
-      await setAssetHistoryActor(client,input.dealerUserId,typeof input.completion.completedBy === 'string' ? input.completion.completedBy : 'Dealer','Dealer maintenance');
+      await setAssetHistoryActor(client,input.dealerUserId,typeof input.completion.completedBy === 'string' ? input.completion.completedBy : 'Dealer or Supplier','Dealer or Supplier maintenance');
     }, after:async (client,record) => (await import('./business-credits')).spendBusinessCredit(client,input.dealerUserId,'Completed maintenance','maintenance:'+record.id) },
   );
   const refreshedAsset = await getDealerTrackedAsset(
@@ -1848,7 +1848,7 @@ export async function completeDealerTrackedMaintenance(input: {
       const access = await client.query(`SELECT id FROM dealer_maintenance_access WHERE id=$1::uuid AND dealer_user_id=$2 AND owner_user_id=$3 AND asset_register_item_id=$4::uuid AND is_active=true AND can_add_maintenance=true FOR SHARE`, [input.accessId, input.dealerUserId, asset.ownerUserId, asset.assetId]);
       if (!access.rows.length) throw new Error('MAINTENANCE_ADD_PERMISSION_REQUIRED');
       await (await import('./business-credits')).spendBusinessCredit(client,input.dealerUserId,'Completed maintenance','maintenance:'+openRecord.id);
-      await setAssetHistoryActor(client,input.dealerUserId,typeof input.completion.completedBy === 'string' ? input.completion.completedBy : 'Dealer','Dealer maintenance');
+      await setAssetHistoryActor(client,input.dealerUserId,typeof input.completion.completedBy === 'string' ? input.completion.completedBy : 'Dealer or Supplier','Dealer or Supplier maintenance');
     } },
   );
   const refreshedAsset = await getDealerTrackedAsset(input.dealerUserId, input.accessId);

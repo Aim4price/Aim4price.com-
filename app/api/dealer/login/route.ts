@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   if (realm !== 'dealer' && realm !== 'middleman') return genericError();
   if (await getDealerAppSession()) {
     return NextResponse.json(
-      { ok: false, error: 'Sign out of the current Dealer App user before switching staff logins.' },
+      { ok: false, error: 'Sign out of the current Dealer or Supplier App user before switching staff logins.' },
       { status: 409 },
     );
   }

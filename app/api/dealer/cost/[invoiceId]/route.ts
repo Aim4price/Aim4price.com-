@@ -17,15 +17,15 @@ type RouteContext = {
 
 function errorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
-  if (message === 'INVOICE_NOT_FOUND') return 'This dealership cost record could not be found.';
+  if (message === 'INVOICE_NOT_FOUND') return 'This business cost record could not be found.';
   if (message === 'DEALER_COST_ASSET_FORBIDDEN') {
-    return 'This asset is not currently shared with your dealership.';
+    return 'This asset is not currently shared with your business.';
   }
   if (message === 'INVOICE_DOCUMENT_NOT_FOUND') {
     return 'The selected invoice/photo could not be found for this shared asset.';
   }
   if (message === 'DEALER_FUEL_COST_NOT_ALLOWED') {
-    return 'Fuel slips cannot be saved from the dealer cost screen.';
+    return 'Fuel slips cannot be saved from the dealer or supplier cost screen.';
   }
   return message || 'The cost record could not be updated.';
 }
@@ -33,7 +33,7 @@ function errorMessage(error: unknown): string {
 export async function PATCH(request: NextRequest, route: RouteContext) {
   const context = await getDealerCostRequestContext();
   if (!context) {
-    return NextResponse.json({ ok: false, error: 'Dealer sign-in is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier sign-in is required.' }, { status: 401 });
   }
 
   let body: MyInvoiceDraftInput;
@@ -61,17 +61,17 @@ export async function PATCH(request: NextRequest, route: RouteContext) {
 export async function DELETE(_request: NextRequest, route: RouteContext) {
   const context = await getDealerCostRequestContext();
   if (!context) {
-    return NextResponse.json({ ok: false, error: 'Dealer sign-in is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier sign-in is required.' }, { status: 401 });
   }
 
   try {
     const deleted = await deleteDealerCost(context.actor, route.params.invoiceId);
     if (!deleted) {
-      return NextResponse.json({ ok: false, error: 'This dealership cost record could not be found.' }, { status: 404 });
+      return NextResponse.json({ ok: false, error: 'This business cost record could not be found.' }, { status: 404 });
     }
     return NextResponse.json({
       ok: true,
-      message: 'Cost removed from your dealer records. The owner has been asked whether to keep or delete their copy.',
+      message: 'Cost removed from your dealer or supplier records. The owner has been asked whether to keep or delete their copy.',
     });
   } catch (error) {
     console.error('Aim4price Dealer Costs DELETE failed.', error);

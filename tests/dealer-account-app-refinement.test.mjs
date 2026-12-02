@@ -36,7 +36,7 @@ test('Dealer App top controls follow the Owner App back, home and sign-out flow'
   const styles = read('app/dealer/dealer.module.css');
   assert.match(source, /function goBack\(\)/);
   assert.match(source, /styles\.navPair/);
-  assert.match(source, /Dealer App home/);
+  assert.match(source, /Dealer or Supplier App home/);
   assert.doesNotMatch(source, /navBrand|navArrow/);
   assert.match(styles, /\.navButton,[\s\S]*?\.signOut \{[\s\S]*?min-height: 50px/);
   assert.match(styles, /\.navSignOut \{[\s\S]*?position: absolute;[\s\S]*?left: 50%;[\s\S]*?transform: translateX\(-50%\)/);

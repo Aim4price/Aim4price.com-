@@ -120,7 +120,7 @@ const fixture=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,m
  await page.screenshot({path:'/tmp/disposal-destination-'+reason+'-'+width+'.png'});
  const gap=await page.evaluate(()=>{const section=document.querySelector('#asset-register-transfer-title').closest('section');return document.querySelector('footer').getBoundingClientRect().top-section.getBoundingClientRect().bottom;});assert(gap>=16,'Bottom gap '+gap);
  await click(save);assert.equal(await page.evaluate(()=>window.saved.transferAction),'archive');
- await click(reason==='sold'?'Send to buyer':'Send to dealer inventory');assert(await page.evaluate(()=>document.body.textContent.includes('Private invoices, finance, insurance and account access stay')));
+ await click(reason==='sold'?'Send to buyer':'Send to dealer or supplier inventory');assert(await page.evaluate(()=>document.body.textContent.includes('Private invoices, finance, insurance and account access stay')));
  await click(save+' & create code');assert.equal(await page.evaluate(()=>window.saved.transferAction),'claim_code');
  }
  for(const reason of ['scrapped','written_off','mistake_duplicate','other']){

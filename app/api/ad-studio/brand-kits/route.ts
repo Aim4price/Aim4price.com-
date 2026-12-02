@@ -66,7 +66,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Advert Studio is not available for this account.' }, { status: 403 });
   }
   if (!access.canManage) {
-    return NextResponse.json({ ok: false, error: 'Your Dealer login does not have permission to change company Brand Kits.' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Your Dealer or Supplier login does not have permission to change company Brand Kits.' }, { status: 403 });
   }
 
   const body = (await request.json().catch(() => null)) as SaveAdBrandKitInput | null;
@@ -92,7 +92,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Advert Studio is not available for this account.' }, { status: 403 });
   }
   if (!access.canManage) {
-    return NextResponse.json({ ok: false, error: 'Your Dealer login does not have permission to remove company Brand Kits.' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Your Dealer or Supplier login does not have permission to remove company Brand Kits.' }, { status: 403 });
   }
 
   const brandKitId = String(request.nextUrl.searchParams.get('brandKitId') ?? '').trim();

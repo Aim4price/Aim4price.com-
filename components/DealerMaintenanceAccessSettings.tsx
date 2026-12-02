@@ -170,7 +170,7 @@ export default function DealerMaintenanceAccessSettings({
   mutationUrl,
   onEntriesChange,
   canEdit = true,
-  emptyText = 'No dealer is currently tracking this asset.',
+  emptyText = 'No dealer or supplier is currently tracking this asset.',
 }: Props) {
   const [drafts, setDrafts] = useState<Record<string, DealerMaintenancePermissions>>({});
   const [busyId, setBusyId] = useState('');
@@ -208,13 +208,13 @@ export default function DealerMaintenanceAccessSettings({
       });
       const payload = await response.json().catch(() => null) as AccessResponse | null;
       if (!response.ok || !payload?.ok || !payload.trackingAccess) {
-        throw new Error(payload?.error || 'Failed to save dealer tracking permissions.');
+        throw new Error(payload?.error || 'Failed to save dealer or supplier tracking permissions.');
       }
       onEntriesChange(entries.map((item) => item.id === entry.id ? payload.trackingAccess as DealerMaintenanceAccessSummary : item));
       setSelectedEntryId('');
       setNotice({ tone: 'success', text: `${entry.dealerName} permissions saved.` });
     } catch (cause) {
-      setNotice({ tone: 'error', text: cause instanceof Error ? cause.message : 'Failed to save dealer tracking permissions.' });
+      setNotice({ tone: 'error', text: cause instanceof Error ? cause.message : 'Failed to save dealer or supplier tracking permissions.' });
     } finally {
       setBusyId('');
     }
@@ -234,13 +234,13 @@ export default function DealerMaintenanceAccessSettings({
       });
       const payload = await response.json().catch(() => null) as { ok?: boolean; error?: string } | null;
       if (!response.ok || !payload?.ok) {
-        throw new Error(payload?.error || 'Failed to stop dealer tracking.');
+        throw new Error(payload?.error || 'Failed to stop dealer or supplier tracking.');
       }
       onEntriesChange(entries.filter((item) => item.id !== entry.id));
       setSelectedEntryId('');
       setNotice({ tone: 'success', text: `${entry.dealerName} can no longer track this asset.` });
     } catch (cause) {
-      setNotice({ tone: 'error', text: cause instanceof Error ? cause.message : 'Failed to stop dealer tracking.' });
+      setNotice({ tone: 'error', text: cause instanceof Error ? cause.message : 'Failed to stop dealer or supplier tracking.' });
     } finally {
       setBusyId('');
     }
@@ -262,7 +262,7 @@ export default function DealerMaintenanceAccessSettings({
 
       {selectedEntry ? (
         <AssetAccessSettingsDialog
-          title="Business/Dealer asset settings"
+          title="Business asset settings"
           assetTitle={assetTitle}
           onClose={() => {
             if (busyId) return;
@@ -298,7 +298,7 @@ export default function DealerMaintenanceAccessSettings({
         </AssetAccessSettingsDialog>
       ) : null}
 
-        <div className={styles.list} aria-label="Businesses and dealers with access">
+        <div className={styles.list} aria-label="Businesses with access">
           {entries.map((entry) => {
             const enabledCount = dealerMaintenancePermissionOptions.filter((option) => (
               (drafts[entry.id] ?? entry.permissions)[option.key]

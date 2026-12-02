@@ -192,10 +192,10 @@ async function check(browser, url) {
     assert.deepEqual(spacing, {titleToSubject: 8, dividerToGroups: 16, selectAllToFooter: 16},
       role + ' must use the shared desktop permission spacing');
   }
-  const categories = ['Finance & accounting', 'Insurance', 'Dealer', 'Licence renewal'];
+  const categories = ['Finance & accounting', 'Insurance', 'Dealer or Supplier', 'Licence renewal'];
   const paths = [
     ['Finance & accounting','Financier'], ['Finance & accounting','Accountant'],
-    ['Insurance','Insurer'], ['Dealer','Dealer'], ['Licence renewal','Licence renewal partner'],
+    ['Insurance','Insurer'], ['Dealer or Supplier','Dealer'], ['Licence renewal','Licence renewal partner'],
   ];
   const financeCards = '[role="dialog"] button[data-tone="finance"] strong';
   async function assertFinanceChoices() {
@@ -225,6 +225,7 @@ async function check(browser, url) {
       for (const [category,role] of paths) {
         const actual = await page.$$eval('[role="dialog"] button[data-tone] strong',nodes=>nodes.map(n=>n.textContent));
         assert.deepEqual(actual,categories);
+        assert.equal(await page.$eval('[role="dialog"] [data-tone="replacement_quote"] small', el => el.textContent), 'Sold or looks after your asset');
         const finance = category === 'Finance & accounting';
         expectedAudience = role;
         const directoryRequestsBefore = requests.filter(path=>path==='/api/partners').length;

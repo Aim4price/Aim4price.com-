@@ -22,7 +22,7 @@ export const pageHelp = {
   },
   dealerTracking: {
     title: "Maintenance Tracking",
-    purpose: "Help dealers stay on top of service work for equipment their clients have shared.",
+    purpose: "Help dealers and suppliers stay on top of service work for equipment their clients have shared.",
     actions: [
       "Use Needs attention for work that is due, overdue or driven by usage.",
       "Find equipment in Tracked equipment or review completed work in Done.",
@@ -32,7 +32,7 @@ export const pageHelp = {
   },
   dealerRegisterChoice: {
     title: "Business Asset Registers",
-    purpose: "Keep your dealership’s equipment separate from the assets you manage for clients.",
+    purpose: "Keep your business’s equipment separate from the assets you manage for clients.",
     actions: [
       "Open Business Asset Register to work with your own equipment.",
       "Open Client Asset Registers to find registers you manage for clients.",
@@ -52,7 +52,7 @@ export const pageHelp = {
   },
   partsStock: {
     title: "Parts Stocklists",
-    purpose: "Help dealers find parts across businesses and give slow-moving stock another route to a buyer.",
+    purpose: "Help dealers and suppliers find parts across businesses and give slow-moving stock another route to a buyer.",
     actions: [
       "Open an owned or shared list to search for parts.",
       "Use Add parts list to make your own list if your account has access.",
@@ -101,8 +101,8 @@ export const pageHelp = {
     start: "Choose how to add your equipment. Check which details came across before continuing.",
   },
   dealerUsers: {
-    title: "Dealer App Staff",
-    purpose: "Give dealership staff their own app logins so you can control access for each person.",
+    title: "Dealer or Supplier App Staff",
+    purpose: "Give business staff their own app logins so you can control access for each person.",
     actions: [
       "Use Add login to set up a staff member and choose their role.",
       "Use Manage logins to change permissions or deactivate an account.",
@@ -132,10 +132,10 @@ export const pageHelp = {
   },
   dealerAccount: {
     title: "Business Account",
-    purpose: "Give dealerships one place to manage their profile, asset activity and staff access.",
+    purpose: "Give businesses one place to manage their profile, asset activity and staff access.",
     actions: [
       "Use Assets & activity for registers, transfers and notifications.",
-      "Use Apps & connections for desktop users, Dealer App staff and AI access where available.",
+      "Use Apps & connections for desktop users, Dealer or Supplier App staff and AI access where available.",
       "Keep contact, directory, billing and security details current.",
     ],
     start: "Open the relevant Quick actions option. For profile changes, start in Account overview.",

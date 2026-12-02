@@ -240,7 +240,7 @@ export default function DealerOverviewClient({ initialOverview }: { initialOverv
           />
         </label>
 
-        <p className={dealerStyles.dealerOverviewRole}>{overview.roleLabel} · Shared dealer view</p>
+        <p className={dealerStyles.dealerOverviewRole}>{overview.roleLabel} · Shared dealer or supplier view</p>
 
         {loadError ? <div className={overviewStyles.errorNotice} role="alert">{loadError}</div> : null}
 

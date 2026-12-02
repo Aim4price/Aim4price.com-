@@ -75,14 +75,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: true, trackingAccess });
   } catch (error) {
     console.error('Owner dealer maintenance access GET failed.', error);
-    return NextResponse.json({ ok: false, error: 'Failed to load dealer tracking settings.' }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'Failed to load dealer or supplier tracking settings.' }, { status: 500 });
   }
 }
 
 export async function PATCH(request: NextRequest) {
   const access = await getRegisterMaintenanceAccess();
   if (!access) return NextResponse.json({ ok: false, error: 'Asset Register access is required.' }, { status: 401 });
-  if (!access.canManageAccess) return NextResponse.json({ ok: false, error: 'Only an authorised register manager can change dealer access.' }, { status: 403 });
+  if (!access.canManageAccess) return NextResponse.json({ ok: false, error: 'Only an authorised register manager can change dealer or supplier access.' }, { status: 403 });
   const body = await request.json().catch(() => null) as {
     assetId?: unknown;
     accessId?: unknown;
@@ -92,7 +92,7 @@ export async function PATCH(request: NextRequest) {
   const accessId = String(body?.accessId ?? '').trim();
   const permissions = readPermissions(body?.permissions);
   if (!assetId || !accessId || !permissions || !(await getAssetRegisterItemById(access.ownerUserId, assetId))) {
-    return NextResponse.json({ ok: false, error: 'Tracked asset, dealer or permissions are invalid.' }, { status: 400 });
+    return NextResponse.json({ ok: false, error: 'Check the tracked asset, selected business and permissions.' }, { status: 400 });
   }
   try {
     const trackingAccess = await updateDealerMaintenancePermissions({
@@ -102,19 +102,19 @@ export async function PATCH(request: NextRequest) {
       permissions,
     });
     if (!trackingAccess) {
-      return NextResponse.json({ ok: false, error: 'This dealer tracking access was not found.' }, { status: 404 });
+      return NextResponse.json({ ok: false, error: 'This dealer or supplier tracking access was not found.' }, { status: 404 });
     }
     return NextResponse.json({ ok: true, trackingAccess });
   } catch (error) {
     console.error('Owner dealer maintenance permissions PATCH failed.', error);
-    return NextResponse.json({ ok: false, error: 'Failed to save dealer tracking permissions.' }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'Failed to save dealer or supplier tracking permissions.' }, { status: 500 });
   }
 }
 
 export async function DELETE(request: NextRequest) {
   const access = await getRegisterMaintenanceAccess();
   if (!access) return NextResponse.json({ ok: false, error: 'Asset Register access is required.' }, { status: 401 });
-  if (!access.canManageAccess) return NextResponse.json({ ok: false, error: 'Only an authorised register manager can change dealer access.' }, { status: 403 });
+  if (!access.canManageAccess) return NextResponse.json({ ok: false, error: 'Only an authorised register manager can change dealer or supplier access.' }, { status: 403 });
   const body = await request.json().catch(() => null) as {
     assetId?: unknown;
     dealerUserId?: unknown;
@@ -124,7 +124,7 @@ export async function DELETE(request: NextRequest) {
   const dealerUserId = String(body?.dealerUserId ?? '').trim();
   const accessId = String(body?.accessId ?? '').trim();
   if (!assetId || (!dealerUserId && !accessId) || !(await getAssetRegisterItemById(access.ownerUserId, assetId))) {
-    return NextResponse.json({ ok: false, error: 'Tracked asset or dealer not found.' }, { status: 404 });
+    return NextResponse.json({ ok: false, error: 'Could not find the tracked asset or its dealer or supplier.' }, { status: 404 });
   }
   try {
     const revoked = await revokeDealerMaintenanceTracking({
@@ -136,6 +136,6 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ ok: true, revoked });
   } catch (error) {
     console.error('Owner dealer maintenance access DELETE failed.', error);
-    return NextResponse.json({ ok: false, error: 'Failed to stop dealer tracking.' }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'Failed to stop dealer or supplier tracking.' }, { status: 500 });
   }
 }

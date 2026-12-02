@@ -631,7 +631,7 @@ export default function SoldAssetsClient({
                       onClick={() => setSelectedBuyerUserId(account.userId)}
                     >
                       <strong title={account.name}>{account.name}</strong>
-                      <span title={account.email || account.accountSubtype}>· {account.email || account.accountSubtype} · {account.accountType === 'dealer' ? 'Dealer' : 'Owner'}</span>
+                      <span title={account.email || account.accountSubtype}>· {account.email || account.accountSubtype} · {account.accountType === 'dealer' ? 'Dealer or Supplier' : 'Owner'}</span>
                     </button>
                   ))}
                   {!availableAccounts.length && accountSearch.trim() ? (

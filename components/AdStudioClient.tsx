@@ -590,7 +590,7 @@ export default function AdStudioClient({ initialMode = 'home', dealerAppMode = f
       {error ? <div className={`${styles.notice} ${styles.error}`} role="alert">{error}</div> : null}
       {feedback ? <div className={`${styles.notice} ${styles.success}`} role="status">{feedback}</div> : null}
       {!canManage && !loading ? (
-        <div className={styles.notice}>Your Dealer login does not have permission to edit advert templates.</div>
+        <div className={styles.notice}>Your Dealer or Supplier login does not have permission to edit advert templates.</div>
       ) : null}
 
       {!loading && studioMode === 'home' ? (
@@ -720,7 +720,7 @@ export default function AdStudioClient({ initialMode = 'home', dealerAppMode = f
                         Advert template name
                         <span className={styles.settingsInput}>
                           <SettingsDetailIcon name="listings" />
-                          <input value={draft.name} onChange={(event) => update('name', event.target.value)} maxLength={100} required placeholder="e.g. Main dealer style" />
+                          <input value={draft.name} onChange={(event) => update('name', event.target.value)} maxLength={100} required placeholder="e.g. Main business style" />
                         </span>
                       </label>
                       <label>

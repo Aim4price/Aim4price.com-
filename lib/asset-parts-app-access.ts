@@ -20,10 +20,10 @@ export async function resolveAppPartsAccess(request: NextRequest, app: App, id: 
     }
     if (app !== 'dealer') throw new ExternalLeadAccessError('This app is no longer available.', 410);
     const session = await getServerSession({ allowDealerApp: true });
-    if (!session) throw new ExternalLeadAccessError('Sign in to the Dealer App.', 401);
+    if (!session) throw new ExternalLeadAccessError('Sign in to the Dealer or Supplier App.', 401);
     if (isDealerAppSession(session) && !dealerRoleCan(session.dealerApp.role, 'maintenance')) throw new ExternalLeadAccessError('Maintenance access is not enabled for this login.', 403);
     const profile = await getAccountProfile(session.user);
-    if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') throw new ExternalLeadAccessError('Dealer access is not available.', 403);
+    if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') throw new ExternalLeadAccessError('Dealer or Supplier access is not available.', 403);
     const asset = await getDealerTrackedAsset(session.user.id, id);
     if (!asset) throw new ExternalLeadAccessError('This shared asset is no longer available.', 403);
     return { ownerId: asset.ownerUserId, assetId: asset.assetId, actorId: session.user.id, name: session.user.name || session.user.email, canView: !!asset.permissions.canViewParts, canAdd: !!asset.permissions.canAddParts, canReadMaintenance: !!(asset.permissions.canViewMaintenanceReports || asset.permissions.canAddMaintenance) };

@@ -505,7 +505,7 @@ export default function PartsClient({
       {admin && (
         <button
           className={styles.shareAction}
-          data-tooltip="Share this parts list with another dealer."
+          data-tooltip="Share this parts list with another dealer or supplier."
           data-tooltip-style="description"
           onClick={() => {
             setInviteEmail("");
@@ -644,7 +644,7 @@ export default function PartsClient({
                       {n.owned && !staff && contribute && (
                         <button
                           className={styles.shareAction}
-                          data-tooltip="Share this parts list with another dealer."
+                          data-tooltip="Share this parts list with another dealer or supplier."
                           data-tooltip-style="description"
                           onClick={() => {
                             setNetwork(n.id);
@@ -698,7 +698,7 @@ export default function PartsClient({
                 <div className={styles.empty}>
                   <h2>{listSearch ? "No matching lists" : "Parts lists"}</h2>
                   <p>
-                    {contribute ? "Add a list or accept a dealer’s invitation to get started." : "Accept a parts invitation to see the lists shared with you."}
+                    {contribute ? "Add a list or accept an invitation from a dealer or supplier to get started." : "Accept a parts invitation to see the lists shared with you."}
                   </p>
                 </div>
               )}
@@ -776,7 +776,7 @@ export default function PartsClient({
                   {!current?.owned && <button className={styles.primary} onClick={openDownload}><Icon kind="download" />Download</button>}
                   </div>
                   {!current?.owned && <div className={styles.selectionBar}>
-                    <span>{selectedParts.length} selected · Choose up to 50 parts from one dealer</span>
+                    <span>{selectedParts.length} selected · Choose up to 50 parts from one dealer or supplier</span>
                     <button disabled={desktop || !selectedParts.length} onClick={()=>startEnquiry(selectedParts)}>Enquire about selected</button>
                     {!!selectedParts.length && <button onClick={()=>setSelectedParts([])}>Clear selection</button>}
                   </div>}
@@ -791,7 +791,7 @@ export default function PartsClient({
                           {showBrand && <th scope="col" className={styles.brandColumn}>Brand</th>}
                           <th className={`${styles.numeric} ${styles.quantityColumn}`}>Quantity</th>
                           <th className={`${styles.numeric} ${styles.priceColumn}`}>Unit price</th>
-                          {!singleDealer && <><th className={styles.dealerColumn}>Dealer</th><th className={styles.updatedColumn}>Last updated</th></>}
+                          {!singleDealer && <><th className={styles.dealerColumn}>Dealer or Supplier</th><th className={styles.updatedColumn}>Last updated</th></>}
                           <th className={styles.contactColumn} aria-label={current?.owned && canUpload ? undefined : "Open part"}>{current?.owned && canUpload ? "Edit" : ""}</th>
                         </tr>
                       </thead>
@@ -813,7 +813,7 @@ export default function PartsClient({
                                 })}
                               </span>
                             </td>
-                            {!singleDealer && <><td data-label="Dealer">
+                            {!singleDealer && <><td data-label="Dealer or Supplier">
                               {r.business_name}
                               <small>{r.town}</small>
                             </td>
@@ -853,7 +853,7 @@ export default function PartsClient({
                   </div>
                   <div className={styles.topline}>
                     <small>
-                      Confirm availability and price with the dealer.
+                      Confirm availability and price with the dealer or supplier.
                     </small>
                   </div>
                   <ListPagination label="Parts pagination" page={page + 1} pageCount={partsPageSize === "all" ? 1 : Math.max(1, Math.ceil(total / partsPageSize))} pageSize={partsPageSize} pageSizeOptions={[20, 40, 60, "all"] as const} disabled={loading} onPageChange={next => setPage(next - 1)} onPageSizeChange={size => { setPartsPageSize(size); setPage(0); }} />
@@ -865,11 +865,11 @@ export default function PartsClient({
               {modal === "access" && !confirm && admin && (
                 <Modal access title="Sharing & access" subtitle={current?.name} onClose={close} busy={busy}>
                   <div className={styles.accessBody} aria-busy={accessLoading}>
-                    <div className={styles.accessIntro}><Icon kind="users" /><p>Control who can open this list.<small>Verify each dealership before approving access. Each dealer manages their own staff permissions.</small></p></div>
-                    {accessLoading ? <p className={styles.accessEmpty} role="status">Loading dealers and invitations…</p> : <>
+                    <div className={styles.accessIntro}><Icon kind="users" /><p>Control who can open this list.<small>Verify each business before approving access. Each dealer or supplier manages their own staff permissions.</small></p></div>
+                    {accessLoading ? <p className={styles.accessEmpty} role="status">Loading businesses and invitations…</p> : <>
                       <section aria-labelledby="parts-dealers-title" className={styles.accessSection}>
-                        <div className={styles.accessHeading}><h3 id="parts-dealers-title">Dealer access</h3><span>{members.length} {members.length === 1 ? "dealer" : "dealers"}</span></div>
-                        {members.length === 0 && <p className={styles.accessEmpty}>No dealers have access yet. Share this list to invite a dealer.</p>}
+                        <div className={styles.accessHeading}><h3 id="parts-dealers-title">Dealer or Supplier access</h3><span>{members.length} {members.length === 1 ? "dealer" : "dealers"}</span></div>
+                        {members.length === 0 && <p className={styles.accessEmpty}>No dealers or suppliers have access yet. Share this list to invite a dealer or supplier.</p>}
                         {members.map(m => {
                           const owner = Boolean(current?.list_mode && m.role === "admin");
                           const roleLabel = (role: string) => role === "admin" ? "Administrator" : role === "contributor" ? "Contributor" : "Viewer";
@@ -886,7 +886,7 @@ export default function PartsClient({
                       </section>
                       <section aria-labelledby="parts-invitations-title" className={styles.accessSection}>
                         <div className={styles.accessHeading}><h3 id="parts-invitations-title">Invitations</h3><span>{invites.length} {invites.length === 1 ? "invitation" : "invitations"}</span></div>
-                        {invites.length === 0 ? <div className={styles.accessEmpty}><Icon kind="share" /><div><strong>No invitations yet</strong><p>Use Share list to invite a dealer by link or inside Aim4price.</p></div></div> : invites.map(i=>{
+                        {invites.length === 0 ? <div className={styles.accessEmpty}><Icon kind="share" /><div><strong>No invitations yet</strong><p>Use Share list to invite a dealer or supplier by link or inside Aim4price.</p></div></div> : invites.map(i=>{
                           const status = i.consumed_at ? "Accepted" : i.revoked_at ? "Revoked" : new Date(i.expires_at).getTime() < Date.now() ? "Expired" : "Pending";
                           return <article key={i.id} className={styles.accessCard}>
                             <div className={styles.accessIdentity}><strong>{i.email || "Private invitation link"}</strong><span>{i.role === "admin" ? "Administrator" : i.role === "contributor" ? "Contributor" : "Viewer"} · Expires {date(i.expires_at)}</span></div>
@@ -968,8 +968,8 @@ export default function PartsClient({
                     </strong>
                     <small>
                       {current?.visible
-                        ? "Pause visibility for other dealers."
-                        : "Show parts to approved dealers."}
+                        ? "Pause visibility for other dealers and suppliers."
+                        : "Show parts to approved dealers and suppliers."}
                     </small>
                   </span>
                 </button>
@@ -1089,7 +1089,7 @@ export default function PartsClient({
         {modal === "share" && !current?.list_mode && (
           <Modal
             title={current?.name || "Parts list"}
-            subtitle={`${current?.part_count || 0} ${current?.part_count === 1 ? "part" : "parts"} · Private dealer sharing`}
+            subtitle={`${current?.part_count || 0} ${current?.part_count === 1 ? "part" : "parts"} · Private dealer or supplier sharing`}
             onClose={close}
             busy={busy}
           >
@@ -1116,7 +1116,7 @@ export default function PartsClient({
                 <Icon kind="building" />
                 <span>
                   <strong>Inside Aim4price</strong>
-                  <small>Share with an Aim4price dealer</small>
+                  <small>Share with an Aim4price dealer or supplier</small>
                 </span>
               </button>
             </div>
@@ -1128,7 +1128,7 @@ export default function PartsClient({
               >
                 <Icon kind="users" />
                 <strong>Sharing &amp; access</strong>
-                <span>Manage invitations and dealers</span>
+                <span>Manage businesses and invitations</span>
                 <Icon kind="open" />
               </button>
             </div>
@@ -1137,7 +1137,7 @@ export default function PartsClient({
         {modal === "invite" && (
           <Modal
             sharing
-            title={channel === "link" ? "Send link" : "Choose a dealer or business"}
+            title={channel === "link" ? "Send link" : "Choose a dealer, supplier or other business"}
             subtitle={current?.name}
             onClose={close}
             busy={busy}
@@ -1171,7 +1171,7 @@ export default function PartsClient({
               <>
                 <div className={styles.shareRecipientSection}>
                   {channel === 'direct' ? <>
-                    <label className={styles.shareSearch}>Find a dealer or business<input aria-label="Find sharing recipient" value={recipientSearch} onChange={e=>{setRecipientSearch(e.target.value);setInviteEmail("");setInviteRole("viewer");}} placeholder="Search business name, email or town"/></label>
+                    <label className={styles.shareSearch}>Find a dealer, supplier or other business<input aria-label="Find sharing recipient" value={recipientSearch} onChange={e=>{setRecipientSearch(e.target.value);setInviteEmail("");setInviteRole("viewer");}} placeholder="Search business name, email or town"/></label>
                     <div className={styles.shareRecipientResults} aria-label="Sharing recipients" aria-busy={recipientsLoading}>
                       <p role="status">{recipientsLoading ? "Searching accounts…" : `${recipients.length}${recipients.length === 50 ? "+" : ""} ${recipients.length === 1 ? "account" : "accounts"}`}</p>
                       {!recipientsLoading && recipients.map(r=><button type="button" key={r.email} className={styles.shareRecipientCard} aria-pressed={inviteEmail===r.email} onClick={()=>{setInviteEmail(r.email);setInviteRole("viewer");}}>
@@ -1180,13 +1180,13 @@ export default function PartsClient({
                         <span><strong>{r.town_city || "Location not provided"}</strong><small>Business account</small></span>
                         <span className={styles.shareSelectBadge}>{inviteEmail===r.email ? "Selected" : "Select"}</span>
                       </button>)}
-                      {!recipientsLoading && !recipients.length && <p>No matching dealer or business accounts. Try another name or town, or use Send link.</p>}
+                      {!recipientsLoading && !recipients.length && <p>No matching dealers, suppliers or other businesses. Try another name or town, or use Send link.</p>}
                     </div>
                   </> : <label>Recipient email<input type="email" autoComplete="email" value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)} placeholder="name@business.co.za"/></label>}
                   <PartsChoice label="Their access" value={inviteRole} onChange={setInviteRole} options={[
                     {value:"viewer",label:"View and enquire",hint:"View and download parts, and send enquiries. Cannot edit parts or manage sharing."},
                     ...(!current?.list_mode ? [
-                      {value:"contributor",label:"View and contribute",hint:"View, enquire and update their own dealership’s parts. Cannot manage sharing.",disabled:channel==='direct' && !recipients.find(r=>r.email===inviteEmail)?.can_contribute},
+                      {value:"contributor",label:"View and contribute",hint:"View, enquire and update their own business’s parts. Cannot manage sharing.",disabled:channel==='direct' && !recipients.find(r=>r.email===inviteEmail)?.can_contribute},
                       {value:"admin",label:"View, contribute and manage sharing",hint:"Also invite accounts, approve access and manage network members.",disabled:channel==='direct' && !recipients.find(r=>r.email===inviteEmail)?.can_contribute}
                     ] : [])
                   ]}/>
@@ -1342,14 +1342,14 @@ export default function PartsClient({
           owned={Boolean(current?.owned)} desktop={desktop} ledgerHref={contribute && website ? "/dealer-costs" : undefined}
           busy={busy} error={error} onClose={close} onSend={({items,message})=>void run(async()=>{
             await api({action:"enquire",network,dealerId:contact.dealer_id,items,message});
-            setContact(null);setSelectedParts([]);setNotice("Enquiry sent. The dealer can find it in Leads.");
+            setContact(null);setSelectedParts([]);setNotice("Enquiry sent. The dealer or supplier can find it in Leads.");
           })}/>}
         {confirm && (
           <Modal title="Update member access" onClose={() => { if (!busy) { setConfirm(null); setError(""); } }} busy={busy}>
             <p>
               {confirm.status === "active"
-                ? "Confirm that you have verified this dealership and approve its access."
-                : "This stops the dealership and its staff accessing this parts list and hides its contributions."}
+                ? "Confirm that you have verified this business and approve its access."
+                : "This stops the business and its staff accessing this parts list and hides its contributions."}
             </p>
             <p>Role: {confirm.role}</p>
             {feedback}

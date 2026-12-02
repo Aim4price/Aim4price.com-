@@ -33,7 +33,7 @@ export default function DealerNav({
   const isMaintenancePage = pathname.startsWith('/dealer/maintenance');
   const workspaceSurfaceClass = isLeadsPage || isMaintenancePage ? `${styles.navLeadsSurface} ${styles.navUnifiedSurface}` : '';
   const isHome = pathname === '/dealer';
-  const appName = appRoot === '/middleman' ? 'Middleman' : 'Dealer';
+  const appName = appRoot === '/middleman' ? 'Middleman' : 'Dealer or Supplier';
   const fallbackHref = pathname.startsWith('/dealer/maintenance/') ? '/dealer/maintenance'
     : pathname.startsWith('/dealer/inventory/') ? '/dealer/inventory' : '/dealer';
   function goBack() {
@@ -63,7 +63,7 @@ export default function DealerNav({
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
           <span>Back</span>
         </button>
-        <Link className={`${styles.navButton} ${styles.homeButton}`} href={appRoot} prefetch={false} aria-label={appRoot === '/middleman' ? 'Middleman App home' : 'Dealer App home'}>
+        <Link className={`${styles.navButton} ${styles.homeButton}`} href={appRoot} prefetch={false} aria-label={appRoot === '/middleman' ? 'Middleman App home' : 'Dealer or Supplier App home'}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3Z" /></svg>
           <span>Home</span>
         </Link>

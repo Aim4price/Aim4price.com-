@@ -71,7 +71,7 @@ test('Brand Kits are dealer-only and editing follows the Advert Studio capabilit
   assert.match(route, /profile\.accountType !== 'dealer'/);
   assert.doesNotMatch(route, /profile\.accountType !== 'owner'/);
   assert.match(route, /canManage: !dealerSession \|\| dealerRoleCan\(dealerSession\.role, 'ad_studio'\)/);
-  assert.match(route, /Your Dealer login does not have permission to change company Brand Kits/);
+  assert.match(route, /Your Dealer or Supplier login does not have permission to change company Brand Kits/);
   assert.match(database, /where user_id = \$1/);
   assert.match(database, /pg_advisory_xact_lock/);
   assert.match(capability, /'ad_studio'/);
@@ -1080,13 +1080,13 @@ test('Middleman installs with its own identity and blue icon set', async () => {
   });
   const middleman = middlemanGET(new Request('https://example.com/middleman/manifest.webmanifest'));
   assert.equal(middleman.scope, '/middleman');
-  assert.equal(GET(new Request('https://example.com/dealer/manifest.webmanifest?app=middleman')).short_name, 'Dealer');
+  assert.equal(GET(new Request('https://example.com/dealer/manifest.webmanifest?app=middleman')).short_name, 'Dealer or Supplier');
   const dealer = GET(new Request('https://example.com/dealer/manifest.webmanifest'));
   assert.notEqual(middleman.id, dealer.id);
   assert.equal(middleman.short_name, 'Middleman');
   assert.equal(middleman.theme_color, '#1877F2');
   assert.match(middleman.start_url, /^\/middleman\/login/);
-  assert.equal(dealer.short_name, 'Dealer');
+  assert.equal(dealer.short_name, 'Dealer or Supplier');
   assert.equal(dealer.theme_color, '#103f34');
   for (const icon of middleman.icons) {
     const bytes = await readFile(new URL('../public/' + icon.src.split('/').pop().split('?')[0], import.meta.url));

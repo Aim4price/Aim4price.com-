@@ -147,7 +147,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.evaluate(()=>window.allowSave=true);await click('Recalculate');await page.waitForFunction(()=>window.modalClosed);assert.equal(await page.evaluate(()=>window.sent.currentDemand),'normal');
  await click('Change answers');
  await page.waitForSelector('[aria-label="Question 1 of 5"]');
- await page.$$eval('button',nodes=>nodes.find(n=>n.textContent.includes('Dealer / trade-in')).click());
+ await page.$$eval('button',nodes=>nodes.find(n=>n.textContent.includes('Dealer or Supplier')).click());
  await page.waitForSelector('[aria-label="Question 2 of 5"]');
  // Complete all five questions and check the uncluttered result.
  await page.$$eval('button',nodes=>nodes.find(n=>n.querySelector('strong')?.textContent==='Within 30 days').click());
@@ -179,7 +179,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  };
  await questionFits(1);
  await page.screenshot({path:'/tmp/saleability-spacing-question.png'});
- await page.$$eval('button',nodes=>nodes.find(n=>n.textContent.includes('Dealer / trade-in')).click());
+ await page.$$eval('button',nodes=>nodes.find(n=>n.textContent.includes('Dealer or Supplier')).click());
  await questionFits(2);
  await page.$$eval('button',nodes=>nodes.find(n=>n.querySelector('strong')?.textContent==='Within 30 days').click());
  await questionFits(3);
@@ -206,7 +206,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await click('Calculate market value');await page.waitForSelector('[aria-label="Question 1 of 5"]');
  await page.click('[aria-label="Close Realistic Market Value"]');assert.deepEqual(errors,[], 'Closing the market modal must return without errors');await page.waitForSelector('#market-save-title');
  await click('Calculate market value');await page.waitForSelector('[aria-label="Question 1 of 5"]');
- await page.$$eval('button',nodes=>nodes.find(n=>n.textContent.includes('Dealer / trade-in')).click());
+ await page.$$eval('button',nodes=>nodes.find(n=>n.textContent.includes('Dealer or Supplier')).click());
  await page.waitForSelector('[aria-label="Question 2 of 5"]');
  await page.$$eval('button',nodes=>nodes.find(n=>n.querySelector('strong')?.textContent==='Within 30 days').click());
  await page.waitForSelector('[aria-label="Question 3 of 5"]');await click('Near me');

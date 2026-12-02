@@ -495,7 +495,7 @@ export default function MarketplaceOutcomeModal({
                           }}
                           rows={3}
                           maxLength={500}
-                          placeholder={reason === 'other' ? 'Briefly explain why the advert is being removed.' : 'Buyer, dealer or another useful reference'}
+                          placeholder={reason === 'other' ? 'Briefly explain why the advert is being removed.' : 'Buyer, dealer, supplier or another reference'}
                           disabled={submitting}
                           required={reason === 'other'}
                           aria-describedby={reason === 'other' ? otherHelpId : undefined}

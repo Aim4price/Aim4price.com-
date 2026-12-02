@@ -240,7 +240,7 @@ const STATUS_LABELS: Record<CaptureStatus, string> = {
 const CHANNEL_LABELS: Record<CaptureChannel, string> = {
   owner_upload: "Owner upload",
   accountant_upload: "Accountant upload",
-  dealer_upload: "Dealer upload",
+  dealer_upload: "Dealer or Supplier upload",
   public_drop: "Legacy submission",
 };
 
@@ -1101,7 +1101,7 @@ export default function CaptureQueueClient({ initialStatus = "open", initialOwne
               <option value="all">All sources</option>
               <option value="owner_upload">Owner uploads</option>
               <option value="accountant_upload">Accountant uploads</option>
-              <option value="dealer_upload">Dealer uploads</option>
+              <option value="dealer_upload">Dealer or Supplier uploads</option>
             </AdminSelect>
           </label>
           {hasActiveFilters ? (

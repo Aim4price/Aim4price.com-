@@ -38,7 +38,7 @@ function parseFilters(request: NextRequest): MyInvoiceListFilters {
 function errorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : '';
   if (message === 'DEALER_COST_ASSET_FORBIDDEN') {
-    return 'This asset is not currently shared with your dealership.';
+    return 'This asset is not currently shared with your business.';
   }
   if (message === 'INVOICE_DOCUMENT_NOT_FOUND') {
     return 'The selected invoice/photo could not be found for this shared asset.';
@@ -47,15 +47,15 @@ function errorMessage(error: unknown): string {
     return 'The cost record could not be saved. Please try again.';
   }
   if (message === 'DEALER_FUEL_COST_NOT_ALLOWED') {
-    return 'Fuel slips cannot be saved from the dealer cost screen.';
+    return 'Fuel slips cannot be saved from the dealer or supplier cost screen.';
   }
-  return message || 'The dealer Costs request could not be completed.';
+  return message || 'The dealer or supplier Costs request could not be completed.';
 }
 
 export async function GET(request: NextRequest) {
   const context = await getDealerCostRequestContext();
   if (!context) {
-    return NextResponse.json({ ok: false, error: 'Dealer sign-in is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier sign-in is required.' }, { status: 401 });
   }
 
   try {
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const context = await getDealerCostRequestContext();
   if (!context) {
-    return NextResponse.json({ ok: false, error: 'Dealer sign-in is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier sign-in is required.' }, { status: 401 });
   }
 
   let body: MyInvoiceDraftInput;

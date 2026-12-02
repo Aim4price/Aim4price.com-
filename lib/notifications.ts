@@ -469,7 +469,7 @@ async function listOwnerDealerMaintenanceScheduleNotifications(userId: string): 
       id: `dealer-maintenance-schedule:${proposal.id}:${proposal.updatedAtIso}`,
       category: 'dealer_schedule',
       tone: 'warning',
-      title: 'Dealer proposed a maintenance schedule',
+      title: 'Dealer or Supplier proposed a maintenance schedule',
       body: `${proposal.dealerName} proposed ${proposal.title} for ${proposal.assetTitle}. ${proposedScheduleDueText(proposal)}`,
       href: '',
       createdAtIso: proposal.createdAtIso,
@@ -490,7 +490,7 @@ async function listOwnerDealerCostNotifications(userId: string): Promise<HeaderN
       listPendingOwnerDealerCostDeletions(userId),
     ]);
     const storageNotifications = storageInvoices.map((invoice) => {
-      const dealerName = asText(invoice.createdByDisplayName) || 'A dealer';
+      const dealerName = asText(invoice.createdByDisplayName) || 'A dealer or supplier';
       const supplier = asText(invoice.supplierName);
       const invoiceReference = asText(invoice.invoiceNumber);
       const costDetail = [
@@ -514,7 +514,7 @@ async function listOwnerDealerCostNotifications(userId: string): Promise<HeaderN
       } satisfies HeaderNotificationItem;
     });
     const deletionNotifications = deletionInvoices.map((invoice) => {
-      const dealerName = asText(invoice.createdByDisplayName) || 'A dealer';
+      const dealerName = asText(invoice.createdByDisplayName) || 'A dealer or supplier';
       const supplier = asText(invoice.supplierName);
       const invoiceReference = asText(invoice.invoiceNumber);
       const costDetail = [
@@ -666,8 +666,8 @@ async function listOwnerLeadNotifications(userId: string): Promise<HeaderNotific
             id: `lead-owner-qr-help:${lead.id}:${lead.updatedAtIso}`,
             category: 'lead',
             tone: 'info',
-            title: 'Asset sent to dealer',
-            body: `${managerName} updated ${assetTitle} and sent the asset to ${partner} for dealer help.`,
+            title: 'Asset sent to dealer or supplier',
+            body: `${managerName} updated ${assetTitle} and sent the asset to ${partner} for dealer or supplier help.`,
             href: '/leads',
             createdAtIso: isoFallback(lead.updatedAtIso || lead.createdAtIso),
             assetId: lead.assetRegisterItemId,

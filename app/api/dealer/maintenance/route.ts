@@ -9,12 +9,12 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const session = await getServerSession({allowBusinessWorkspace:true,  allowDealerApp: true });
   if (!session?.user?.id) {
-    return NextResponse.json({ ok: false, error: 'Dealer App login is required.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier App login is required.' }, { status: 401 });
   }
 
   const profile = await getAccountProfile(session.user,{businessToolsFor:session});
   if (profile.accountType !== 'dealer' || profile.accountStatus !== 'active') {
-    return NextResponse.json({ ok: false, error: 'Dealer App access is not available.' }, { status: 403 });
+    return NextResponse.json({ ok: false, error: 'Dealer or Supplier App access is not available.' }, { status: 403 });
   }
 
   try {

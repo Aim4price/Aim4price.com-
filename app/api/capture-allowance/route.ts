@@ -15,7 +15,7 @@ async function resolve(request: Request) {
   const admin = await getCaptureAdminActor();
   if (params.get('dealer') === '1') {
     const context = await getDealerCostRequestContext();
-    if (!context || type !== 'invoice') return { response: NextResponse.json({ error: 'Dealer access required.' }, { status: 403 }) };
+    if (!context || type !== 'invoice') return { response: NextResponse.json({ error: 'Dealer or Supplier access required.' }, { status: 403 }) };
     const assetId = params.get('assetId') || '';
     const access = assetId ? await getDealerCostAssetAccess(context.actor.dealerUserId, assetId) : null;
     if (!access) return { response: NextResponse.json({ error: 'Cost access is no longer available for this asset. Ask the owner to enable permission to add costs, then choose the asset again.' }, { status: 404 }) };

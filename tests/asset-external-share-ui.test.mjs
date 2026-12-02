@@ -94,7 +94,7 @@ test('the existing internal partner choices remain in the inside Aim4price path'
   assert.match(client, /assetShareDestination === 'outside'[\s\S]*?assetShareInsideFlow/);
   assert.match(client, /Finance &amp; accounting/);
   assert.match(client, /<strong>Insurance<\/strong>/);
-  assert.match(client, /<strong>Dealer<\/strong>/);
+  assert.match(client, /<strong>\{dealerOrSupplier\.title\}<\/strong>/);
   assert.match(client, /<strong>Licence renewal<\/strong>/);
   assert.match(client, /openFullRegisterQuotePartnerPicker\('finance'\)/);
   assert.match(client, /openFullRegisterQuotePartnerPicker\('insurance'\)/);

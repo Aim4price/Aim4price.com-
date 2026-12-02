@@ -11,7 +11,11 @@ function load(file, mocks = {}) {
     '../../../components/SharedAudienceRegister':{__esModule:true,default:()=>null,SharedReportDownload:()=>null},
     '../../../lib/register-audience-data':{},
   };
-  if(file.endsWith('BusinessListingInvite.tsx'))roleComponents['../../lib/register-paperwork']=require('./helpers/load-ts.cjs')('lib/register-paperwork.ts');
+  if (file.endsWith('BusinessListingInvite.tsx')) {
+    const loadTs = require('./helpers/load-ts.cjs');
+    roleComponents['../../lib/register-paperwork'] = loadTs('lib/register-paperwork.ts');
+    roleComponents['../../lib/asset-partner-labels'] = loadTs('lib/asset-partner-labels.ts');
+  }
   mocks={...roleComponents,...mocks};
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
   const exports = {};

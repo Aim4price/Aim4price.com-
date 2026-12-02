@@ -36,7 +36,7 @@ export default function DealerBottomNav() {
     {label:'Account',href:`${root}/account`,icon:'account'},
   ];
   return <><div className={styles.bottomSpace} aria-hidden="true" />
-    <nav className={styles.bottomNav} aria-label={`${middleman ? 'Middleman' : 'Dealer'} bottom navigation`}>
+    <nav className={styles.bottomNav} aria-label={`${middleman ? 'Middleman' : 'Dealer or Supplier'} bottom navigation`}>
       {tabs.map(tab => <Link key={tab.href} className={styles.bottomTab} href={tab.href} prefetch={false} aria-current={pathname===tab.href ? 'page' : undefined}><OwnerIcon name={tab.icon} /><span>{tab.label}</span></Link>)}
     </nav></>;
 }

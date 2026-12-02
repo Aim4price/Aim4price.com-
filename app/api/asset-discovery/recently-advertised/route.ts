@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
       return json(
         {
           ok: false,
-          error: 'Contact requests are available to active owner and dealer accounts.',
+          error: 'An active owner, dealer or supplier account is required to send a contact request.',
         },
         403,
       );
@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
     }
     if (code === 'MARKETPLACE_SOURCING_REQUESTER_INELIGIBLE') {
       return json(
-        { ok: false, error: 'Only active owner and dealer accounts can send contact requests.' },
+        { ok: false, error: 'An active owner, dealer or supplier account is required to send a contact request.' },
         403,
       );
     }

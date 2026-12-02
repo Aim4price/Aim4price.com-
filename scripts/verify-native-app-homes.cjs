@@ -79,7 +79,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  }
 
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No horizontal page overflow');
- const header=appMode==='owner'?'Aim4price Manager account controls':appMode==='middleman'?'Middleman App navigation':'Dealer App navigation';
+ const header=appMode==='owner'?'Aim4price Manager account controls':appMode==='middleman'?'Middleman App navigation':'Dealer or Supplier App navigation';
  assert.equal(await page.$$eval('header[aria-label="'+header+'"] [aria-label="Back"]',els=>els.length),1);
  assert(await page.evaluate(label=>{const h=document.querySelector('header[aria-label="'+label+'"]');const controls=[...h.querySelectorAll('button,a')].filter(e=>e.textContent==='Back'||e.textContent==='Home');return controls.length===2&&controls.every(e=>e.getBoundingClientRect().height>=44);},header));
  const bottomLabel=appMode==='owner'?'Manager App navigation':null;
