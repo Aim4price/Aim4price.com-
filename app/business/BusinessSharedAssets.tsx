@@ -22,9 +22,20 @@ const months = Array.from({length:12}, (_, i) => ({
   label: monthNames.format(Date.UTC(2000, i, 1)),
 }));
 
-export default function BusinessSharedAssets({shares:initial,remaining,notice,base="/business"}: {
-  shares:Inbox['shares']; remaining?:Inbox['remaining']; notice:string; base?:"/leads"|"/business";
+export default function BusinessSharedAssets({shares:initial,remaining,unreadCounts,notice,base="/business"}: {
+  shares:Inbox['shares']; remaining?:Inbox['remaining']; unreadCounts?:Inbox['unreadCounts']; notice:string; base?:"/leads"|"/business";
 }) {
+  const [badges,setBadges] = useState<{source:NonNullable<Inbox['unreadCounts']>;counts:Record<string,number> | null}>();
+  useEffect(() => {
+    if (!unreadCounts) return;
+    let active = true;
+    unreadCounts.then(
+      counts => { if (active) setBadges({source:unreadCounts,counts}); },
+      () => { if (active) setBadges({source:unreadCounts,counts:null}); },
+    );
+    return () => { active = false; };
+  }, [unreadCounts]);
+  const counts = badges && badges.source === unreadCounts ? badges.counts : undefined;
   const [loaded,setLoaded] = useState<{batch:Promise<Inbox['shares']>;rows:Inbox['shares'] | null}>();
   useEffect(() => {
     if (!remaining) return;
@@ -48,9 +59,10 @@ export default function BusinessSharedAssets({shares:initial,remaining,notice,ba
   useEffect(()=>{
     const refresh = () => router.refresh();
     const timer=window.setInterval(()=>{if(document.visibilityState==='visible')refresh();},30000);
-    window.addEventListener('pageshow',refresh);
+    const restore = (event:PageTransitionEvent) => { if (event.persisted) refresh(); };
+    window.addEventListener('pageshow',restore);
     window.addEventListener('focus',refresh);
-    return () => {window.clearInterval(timer);window.removeEventListener('pageshow',refresh);window.removeEventListener('focus',refresh);};
+    return () => {window.clearInterval(timer);window.removeEventListener('pageshow',restore);window.removeEventListener('focus',refresh);};
   },[router]);
   const years = new Set<string>();
   const periodShares = shares.filter(share => {
@@ -79,10 +91,10 @@ export default function BusinessSharedAssets({shares:initial,remaining,notice,ba
         </div>
         <div className={lead.leadStack}>{rows.map(share=><article key={share.owner} className={card.frame}>
           <SharedInboxRow removal={removal('sender:'+share.owner)} fullRegister title="Shared asset register" assetCount={share.assets.length}
-            sender={share.sender} unread={share.unread} date={receivedDate.format(new Date(share.date))}
+            sender={share.sender} unread={counts?.[share.owner] ?? share.unread} date={receivedDate.format(new Date(share.date))}
             href={base+'?'+new URLSearchParams({sender:share.owner})}/>
         </article>)}</div>
-        {remaining && extra === null && <p role="status">Some shared assets could not load. Use Refresh to try again.</p>}
+        {(counts === null || (remaining && extra === null)) && <p role="status">Some shared assets could not load. Use Refresh to try again.</p>}
         {remaining && extra === undefined && <p role="status">Loading more shared assets…</p>}
         {!rows.length && (!remaining || extra) && <p className={asset.emptyState}>{shares.length?'No shares match your search or filters.':'Assets shared with your business will appear here.'}</p>}
       </>}

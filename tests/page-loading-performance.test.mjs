@@ -53,7 +53,7 @@ test('the sender inbox renders the first ten registers before loading remaining 
   ]);
   assert.match(page, /registerInbox\(session.user\)/);
   assert.match(service, /INITIAL_REGISTER_COUNT = 10/);
-  assert.match(service, /const shares = await inboxRows\(viewer, initial\)/);
+  assert.match(service, /const cards = await registerCards\(viewer, initial\)/);
   assert.match(service, /remaining:rest.length \? inboxRows\(viewer, rest\)/);
   assert.match(inbox, /remaining.then\(\s*rows/);
   assert.match(inbox, /loaded.batch === remaining/);
@@ -104,7 +104,8 @@ test('lead and dealer routes provide immediate loading feedback', async () => {
     read('components/PageLoadingState.tsx'),
   ]);
 
-  assert.match(leadsLoading, /Loading My Leads/);
+  assert.match(leadsLoading, /Loading Shared Assets/);
+  assert.match(leadsLoading, /Opening the assets shared with you/);
   assert.match(dealerLoading, /Loading Dealer or Supplier workspace/);
   assert.match(trackingLoading, /Loading maintenance/);
   assert.match(component, /aria-busy="true"/);

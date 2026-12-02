@@ -13,11 +13,15 @@ export type RegisterAsset = {id:string;title:string;source:string;lead:boolean;s
 export type ReceivedRegister = {owner:string;sender:string;date:string;assets:RegisterAsset[];viewed:boolean;unread:number;messages:SharedRegisterMessage[]};
 
 export async function receivedRegisters(viewer:ShareViewer,owner?:string,presented?:string,ids?:string[]):Promise<ReceivedRegister[]> {
-  return buildRegisters(viewer, await receivedGrants(viewer,owner,presented,ids));
+  const cards = await registerCards(viewer, await receivedGrants(viewer,owner,presented,ids));
+  return loadRegisterUpdates(viewer, cards);
 }
 
-async function buildRegisters(viewer:ShareViewer, history:Grant[]):Promise<ReceivedRegister[]> {
-  if (!history.length) return [];
+type RegisterCards = {registers:Map<string,ReceivedRegister>; current:Grant[]; history:Grant[]};
+
+async function registerCards(viewer:ShareViewer, history:Grant[]):Promise<RegisterCards> {
+  const registers = new Map<string,ReceivedRegister>();
+  if (!history.length) return {registers,current:[],history:[]};
   const locked=new Set<string>();
   const protectedSources=new Map(history.filter(g=>g.password_hash).map(g=>[g.source,g]));
   await Promise.all([...protectedSources.values()].map(async g=>{
@@ -35,24 +39,37 @@ async function buildRegisters(viewer:ShareViewer, history:Grant[]):Promise<Recei
     if(!await allowed)locked.add(g.source);
   }));
   const current=[...latestGrants(history).values()].filter(g=>g.enabled && !locked.has(g.source));
+  if (!current.length) return {registers,current,history:[]};
+  const byAsset = new Set(current.map(grant => grant.asset_id));
+  const permittedHistory = history.filter(grant => byAsset.has(grant.asset_id) && grant.enabled && !locked.has(grant.source));
+  const owners = [...new Set(current.map(grant => grant.owner_id))];
+  const opens = await getDb().query('SELECT owner_id FROM received_register_views WHERE account_id=$1 AND owner_id=ANY($2::text[])',[viewer.id,owners]);
+  const opened = new Set(opens.rows.map(row => row.owner_id));
+  for (const grant of permittedHistory) if (grant.viewed) opened.add(grant.owner_id);
+  for(const g of current){
+    let register=registers.get(g.owner_id);
+    if(!register){register={owner:g.owner_id,sender:g.sender,date:new Date(g.sent_at).toISOString(),assets:[],viewed:opened.has(g.owner_id),unread:0,messages:[]};registers.set(g.owner_id,register);}
+    register.assets.push({id:g.asset_id,title:g.title || 'Shared asset',source:g.source,lead:g.lead,serial:g.serial || ''});
+  }
+  return {registers,current,history:permittedHistory};
+}
+
+async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,history}:RegisterCards):Promise<ReceivedRegister[]> {
   if (!current.length) return [];
-  const visibleIds=current.map(g=>g.asset_id);
+  const visibleIds = current.map(grant => grant.asset_id);
   const db=getDb();
   await Promise.all([ensureDealerMaintenanceTrackerTables(),ensureAssetMaintenanceTables(),ensureAssetHistorySchema()]);
-  const [tracking,notes,reads,opens]=await Promise.all([
+  const [tracking,notes,reads]=await Promise.all([
     db.query('SELECT * FROM dealer_maintenance_access WHERE dealer_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND is_active',[viewer.id,visibleIds]),
     db.query(`SELECT n.id,n.note_text,n.asset_register_item_id,n.owner_user_id,n.created_at,p.display_name,
       e.token FROM asset_partner_notes n LEFT JOIN account_profiles p ON p.user_id=n.partner_user_id
       LEFT JOIN sharing_usage_events e ON e.account_id=n.partner_user_id AND e.metric='contribution' AND e.event_key='shared-note:'||n.id::text
       WHERE n.partner_user_id=$1 AND n.asset_register_item_id=ANY($2::uuid[])`,[viewer.id,visibleIds]),
     db.query('SELECT owner_id,event_id FROM received_update_reads WHERE account_id=$1 AND owner_id=ANY($2::text[])',[viewer.id,[...new Set(current.map(g=>g.owner_id))]]),
-    db.query('SELECT owner_id FROM received_register_views WHERE account_id=$1',[viewer.id]),
   ]);
   const seen=new Set(reads.rows.map(r=>JSON.stringify([r.owner_id,r.event_id])));
-  const opened=new Set(opens.rows.map(r=>r.owner_id));
   const byAsset=new Map(current.map(g=>[g.asset_id,g]));
-  const enabledNoteSources = new Set(history.filter(g => g.enabled && !locked.has(g.source)).map(g => JSON.stringify([g.source,g.asset_id])));
-  const registers=new Map<string,ReceivedRegister>();
+  const enabledNoteSources = new Set(history.map(g => JSON.stringify([g.source,g.asset_id])));
   const permissions=current.map(g=>{
     const t=tracking.rows.find(t=>t.asset_register_item_id===g.asset_id && t.owner_user_id===g.owner_id);
     const settings=g.settings as {permissions?:Record<string,boolean>;audience?:string;maintenanceTrackingEnabled?:boolean}|null;
@@ -64,16 +81,8 @@ async function buildRegisters(viewer:ShareViewer, history:Grant[]):Promise<Recei
       schedules:tracked ? !!t?.can_create_maintenance_schedules : regular && !!p?.maintenanceSchedules,
       history:tracked ? !!t?.can_view_history : regular && !!p?.history};
   });
-  for(const g of current){
-    let register=registers.get(g.owner_id);
-    if(!register){register={owner:g.owner_id,sender:g.sender,date:new Date(g.sent_at).toISOString(),assets:[],viewed:opened.has(g.owner_id),unread:0,messages:[]};registers.set(g.owner_id,register);}
-    register.assets.push({id:g.asset_id,title:g.title || 'Shared asset',source:g.source,lead:g.lead,serial:g.serial || ''});
-  }
   const deliveries=new Map<string,Grant[]>();
   for(const g of history){
-    if(!byAsset.has(g.asset_id) || !g.enabled || locked.has(g.source))continue;
-    const register=registers.get(g.owner_id)!;
-    register.viewed ||= g.viewed;
     const key=JSON.stringify([g.owner_id,g.batch || g.source,g.message]);
     const members=deliveries.get(key);
     if(members)members.push(g);else deliveries.set(key,[g]);
@@ -122,7 +131,7 @@ async function buildRegisters(viewer:ShareViewer, history:Grant[]):Promise<Recei
   for(const r of registers.values()){
     r.messages=[...new Map(r.messages.map(m=>[m.id,m])).values()].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
     const since=new Map<string,string>();
-    for(const g of history)if(g.owner_id===r.owner && g.enabled && !locked.has(g.source))since.set(g.asset_id,new Date(g.sent_at).toISOString());
+    for(const g of history)if(g.owner_id===r.owner)since.set(g.asset_id,new Date(g.sent_at).toISOString());
     r.unread=r.messages.filter(m=>(!m.assetId || m.date>=(since.get(m.assetId) || '')) && !seen.has(JSON.stringify([r.owner,m.id]))).length;
   }
   return [...registers.values()];
@@ -130,11 +139,13 @@ async function buildRegisters(viewer:ShareViewer, history:Grant[]):Promise<Recei
 
 const INITIAL_REGISTER_COUNT = 10;
 
+function inboxRow({owner,sender,date,viewed,unread,assets}: ReceivedRegister) {
+  return {owner,sender,date,viewed,unread,assets:assets.map(({id,title,serial}) => ({id,title,serial}))};
+}
+
 async function inboxRows(viewer: ShareViewer, grants: Grant[]) {
-  const registers = await buildRegisters(viewer, grants);
-  return registers.map(({owner,sender,date,viewed,unread,assets}) => ({
-    owner,sender,date,viewed,unread,assets:assets.map(({id,title,serial}) => ({id,title,serial})),
-  }));
+  const cards = await registerCards(viewer, grants);
+  return (await loadRegisterUpdates(viewer, cards)).map(inboxRow);
 }
 
 export async function registerInbox(viewer: ShareViewer) {
@@ -148,6 +159,9 @@ export async function registerInbox(viewer: ShareViewer) {
     if (senders.has(grant.owner_id)) (firstSenders.has(grant.owner_id) ? initial : rest).push(grant);
   }
   // Keep all grants from one sender together when calculating permissions and unread counts.
-  const shares = await inboxRows(viewer, initial);
-  return {shares, remaining:rest.length ? inboxRows(viewer, rest) : undefined};
+  const cards = await registerCards(viewer, initial);
+  const shares = [...cards.registers.values()].map(inboxRow);
+  const unreadCounts = shares.length ? loadRegisterUpdates(viewer,cards).then(registers =>
+    Object.fromEntries(registers.map(register => [register.owner,register.unread] as const))) : undefined;
+  return {shares, unreadCounts, remaining:rest.length ? inboxRows(viewer, rest) : undefined};
 }
