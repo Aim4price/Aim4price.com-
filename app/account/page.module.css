@@ -3080,8 +3080,7 @@
   width: min(var(--website-dialog-reference-width, 100%), 70rem) !important;
 }
 
-.marketplaceModalCard,
-.discoveryModalCard {
+.marketplaceModalCard {
   width: min(var(--website-dialog-reference-width, 100%), 58rem) !important;
 }
 
@@ -3219,7 +3218,6 @@
 }
 
 .scanPinModalCard .pinModalStatus,
-.discoveryModalCard .confirmBox,
 .deleteAccountModalCard .confirmBox {
   margin-top: 0;
   border-radius: 1rem;
@@ -3913,13 +3911,6 @@
   border-radius: 0 0 1.5rem 1.5rem;
 }
 
-/* Discovery shares notification rows; explanatory cards are not controls. */
-.discoveryModalCard .discoveryInfoRow {
-  cursor: default;
-  align-items: flex-start;
-}
-.discoveryInfoRow > span { align-items: flex-start; }
-
 /* The password dialog's close control, reusable in other modal headers. */
 .modalCloseButton.passwordModalCloseButton {
   position: static;
@@ -4250,13 +4241,87 @@
   box-shadow: none;
 }
 .partnerDirectoryModalCard.polishedSettingsModal .wizardActions > button { min-height: 3rem; min-width: 8.75rem; margin: 0; padding: .7rem 1.1rem; }
+/* Discovery uses one interactive row and two unboxed explanations. */
+.discoveryModalCard {
+  --discovery-inset: clamp(1rem, 4cqi, 2rem);
+  container-type: inline-size;
+}
+.discoveryModalCard.notificationModalCard .modalHeader {
+  min-height: 2.75rem;
+  align-content: center;
+  margin: var(--discovery-inset) var(--discovery-inset) 0 !important;
+  padding: 0 3.5rem 0 0 !important;
+  border-bottom: 0;
+}
+.discoveryOptions {
+  display: grid;
+  align-content: start;
+  gap: 1.45rem;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.35rem var(--discovery-inset) 1.65rem;
+}
+.discoverySwitch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 1rem 1.35rem;
+  border: 1px solid var(--app-line, #cedbd4);
+  border-radius: .85rem;
+  background: var(--app-surface, #fff);
+  color: var(--app-text, #14382d);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.discoverySwitch[aria-checked="true"] {
+  border-color: var(--app-success-line, #a8cebc);
+  background: var(--app-success-soft, #e9f5ee);
+}
+.discoverySwitch:focus-visible { outline: 2px solid var(--app-accent, #237454); outline-offset: 3px; }
+.discoverySwitch:disabled { cursor: wait; }
+.discoveryInfoRow {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  padding-inline: .65rem;
+}
+.discoveryInfoRow > svg { width: 1.5rem; height: 1.5rem; color: var(--app-accent, #237454); }
+.discoveryCopy { display: grid; gap: .3rem; min-width: 0; }
+.discoveryCopy strong { color: var(--app-text, #14382d); font-size: 1.125rem; font-weight: 800; line-height: 1.3; }
+.discoveryCopy small { color: var(--app-text, #234b3d); font-size: 1rem; font-weight: 550; line-height: 1.45; }
+.discoveryActions {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-inline: var(--discovery-inset);
+  border-top: 1px solid var(--app-line, #d5e1da);
+  padding-block: 1.15rem 1.4rem;
+}
+.discoveryActions > button { min-width: 8.5rem; min-height: 2.85rem; padding-inline: 1.35rem; }
+.discoveryActions .ghostButton {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--app-text, #14382d) 10%, var(--app-surface, #fff));
+}
+.discoveryActions .primaryButton { box-shadow: none; }
+@container (max-width: 28rem) {
+  .discoveryOptions { gap: 1.1rem; padding-block: 1rem; }
+  .discoverySwitch { padding: .85rem; gap: .65rem; }
+  .discoveryInfoRow { padding-inline: 0; gap: .75rem; }
+  .discoveryActions { padding-block: .85rem 1rem; }
+  .discoveryActions > button { min-width: 0; }
+}
+
 .directoryChoices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding: .2rem 0; }
 .directoryChoice { display: grid; grid-template-columns: 3.25rem minmax(0, 1fr); align-items: center; gap: 1rem; padding: 1.1rem 1.25rem; border: 1px solid var(--app-info-line, #d5e1ea); border-radius: 1rem; background: var(--app-surface, #fff); color: var(--app-text, #12352d); text-align: left; cursor: pointer; }
 .directoryChoice > span:last-child { display: grid; gap: .3rem; }
-.discoveryModalCard .discoveryOptions { scrollbar-gutter: auto; }
-.discoveryModalCard .discoveryOption strong,
 .directoryChoice strong { font-size: 1rem; font-weight: 800; line-height: 1.3; }
-.discoveryModalCard .discoveryOptions .discoveryOption small,
 .directoryChoice small { font-size: .88rem; font-weight: 650; line-height: 1.45; color: var(--app-muted, #64746a); }
 .directoryChoice[aria-pressed="true"] { border-color: var(--app-accent, #237454); background: var(--app-success-soft, #f2faf6); box-shadow: inset 0 0 0 1px var(--app-accent, #237454); }
 .directoryChoice:focus-visible { outline: 2px solid var(--app-info, #2466a7); outline-offset: 3px; }

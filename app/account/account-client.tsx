@@ -2665,112 +2665,73 @@ export default function AccountClient({
             tabIndex={-1}
             onClick={(event) => event.stopPropagation()}
           >
-            <div className={styles.accountModalScrollContent}>
-              <div className={styles.modalHeader}>
-                <h2 id="discovery-participation-modal-title">
-                  Discovery participation
-                </h2>
-                <p>
-                  Choose whether your eligible assets appear in Discovery.
-                </p>
+            <div className={styles.modalHeader}>
+              <h2 id="discovery-participation-modal-title">Discovery settings</h2>
+              <button
+                type="button"
+                className={styles.modalCloseButton}
+                onClick={closeActionModal}
+                disabled={isSavingProfile}
+                aria-label="Close Discovery settings"
+                data-modal-close="true"
+              >
+                ×
+              </button>
+            </div>
+
+            <form className={notificationStyles.form} aria-busy={isSavingProfile} onSubmit={handleDiscoverySubmit}>
+              <div className={styles.discoveryOptions}>
+                <ModalInlineNotice notice={actionModalNotice} />
                 <button
                   type="button"
-                  className={styles.modalCloseButton}
-                  onClick={closeActionModal}
+                  className={styles.discoverySwitch}
+                  role="switch"
+                  aria-checked={profileDraft.discoveryParticipationEnabled}
+                  aria-labelledby="discovery-participation-label"
+                  aria-describedby="discovery-participation-description"
                   disabled={isSavingProfile}
-                  aria-label="Close Discovery participation"
-                  data-modal-close="true"
+                  onClick={() => setProfileDraft(current => ({
+                    ...current,
+                    discoveryParticipationEnabled: !current.discoveryParticipationEnabled,
+                  }))}
                 >
-                  ×
-                </button>
-              </div>
-
-              <form
-                className={`${styles.compactEditForm} ${notificationStyles.form}`}
-                aria-busy={isSavingProfile}
-                onSubmit={handleDiscoverySubmit}
-              >
-                <div className={`${notificationStyles.options} ${styles.discoveryOptions}`}>
-                  <ModalInlineNotice notice={actionModalNotice} />
-                  <button
-                    type="button"
-                    className={notificationStyles.row}
-                    role="switch"
-                    aria-checked={profileDraft.discoveryParticipationEnabled}
-                    aria-labelledby="discovery-participation-label"
-                    aria-describedby="discovery-participation-description"
-                    disabled={isSavingProfile}
-                    onClick={() =>
-                      setProfileDraft((current) => ({
-                        ...current,
-                        discoveryParticipationEnabled: !current.discoveryParticipationEnabled,
-                      }))
-                    }
+                  <span className={styles.discoveryCopy}>
+                    <strong id="discovery-participation-label">Show my assets in Discovery</strong>
+                    <small id="discovery-participation-description">Only eligible assets in your own register appear.</small>
+                  </span>
+                  <span
+                    className={profileDraft.discoveryParticipationEnabled ? notificationStyles.on : notificationStyles.off}
+                    aria-hidden="true"
                   >
-                    <span className={`${notificationStyles.optionLabel} ${styles.discoveryOption}`}>
-                      <span className={notificationStyles.notificationIcon}>
-                        <SettingsDetailIcon name="discovery" />
-                      </span>
-                      <span>
-                        <strong id="discovery-participation-label">Show my assets in Discovery</strong>
-                        <small id="discovery-participation-description">
-                          {isOwnerAccount ? "Other users can find your eligible register assets." : "Only eligible assets in your business’s own register appear."}
-                        </small>
-                      </span>
-                    </span>
-                    <span
-                      className={profileDraft.discoveryParticipationEnabled ? notificationStyles.on : notificationStyles.off}
-                      aria-hidden="true"
-                    >
-                      {profileDraft.discoveryParticipationEnabled ? "On" : "Off"}
-                    </span>
-                  </button>
+                    {profileDraft.discoveryParticipationEnabled ? "On" : "Off"}
+                  </span>
+                </button>
 
-                  <div className={notificationStyles.categories}>
-                    <div className={`${notificationStyles.row} ${styles.discoveryInfoRow}`}>
-                      <span className={`${notificationStyles.optionLabel} ${styles.discoveryOption}`}>
-                        <span className={notificationStyles.notificationIcon}>
-                          <SettingsDetailIcon name="lock" />
-                        </span>
-                        <span>
-                          <strong>Enquiry approval</strong>
-                          <small>Approve an enquiry to share photos and contact details.</small>
-                        </span>
-                      </span>
-                    </div>
-                    <div className={`${notificationStyles.row} ${styles.discoveryInfoRow}`}>
-                      <span className={`${notificationStyles.optionLabel} ${styles.discoveryOption}`}>
-                        <span className={notificationStyles.notificationIcon}>
-                          <SettingsDetailIcon name="discovery" />
-                        </span>
-                        <span>
-                          <strong>Turning Discovery off</strong>
-                          <small>Your assets leave Discovery and approvals for those assets end.</small>
-                        </span>
-                      </span>
-                    </div>
+                <div className={styles.discoveryInfoRow}>
+                  <SettingsDetailIcon name="lock" />
+                  <div className={styles.discoveryCopy}>
+                    <strong>Photos and contact details</strong>
+                    <small>Only people whose enquiries you approve can see them.</small>
                   </div>
                 </div>
-
-                <div className={styles.marketplaceActions}>
-                  <button
-                    type="button"
-                    className={styles.ghostButton}
-                    onClick={closeActionModal}
-                    disabled={isSavingProfile}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className={styles.primaryButton}
-                    disabled={isSavingProfile}
-                  >
-                    {isSavingProfile ? "Saving..." : "Save participation"}
-                  </button>
+                <div className={styles.discoveryInfoRow}>
+                  <SettingsDetailIcon name="eyeOff" />
+                  <div className={styles.discoveryCopy}>
+                    <strong>When you turn Discovery off</strong>
+                    <small>Your assets leave Discovery and existing Discovery approvals end.</small>
+                  </div>
                 </div>
-              </form>
-            </div>
+              </div>
+
+              <div className={styles.discoveryActions}>
+                <button type="button" className={styles.ghostButton} onClick={closeActionModal} disabled={isSavingProfile}>
+                  Cancel
+                </button>
+                <button type="submit" className={styles.primaryButton} disabled={isSavingProfile}>
+                  {isSavingProfile ? "Saving..." : "Save changes"}
+                </button>
+              </div>
+            </form>
           </section>
         </div>
       ) : null}

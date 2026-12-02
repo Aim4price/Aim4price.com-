@@ -1,6 +1,6 @@
 import styles from './SettingsDetailIcon.module.css';
 
-export type SettingsIconName = 'person' | 'email' | 'business' | 'phone' | 'location' | 'globe' | 'image' | 'lock' | 'discovery' | 'maintenance' | 'licensing' | 'enquiries' | 'approvals' | 'assignments' | 'costs' | 'listings';
+export type SettingsIconName = 'person' | 'email' | 'business' | 'phone' | 'location' | 'globe' | 'image' | 'lock' | 'eyeOff' | 'discovery' | 'maintenance' | 'licensing' | 'enquiries' | 'approvals' | 'assignments' | 'costs' | 'listings';
 
 export default function SettingsDetailIcon({ name }: { name: SettingsIconName }) {
   const paths = {
@@ -12,6 +12,7 @@ export default function SettingsDetailIcon({ name }: { name: SettingsIconName })
     globe: <><circle cx="12" cy="12" r="9" /><ellipse cx="12" cy="12" rx="4" ry="9" /><path d="M3 12h18" /></>,
     image: <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8" cy="8" r="2" /><path d="m3 17 5-5 4 4 4-6 5 7" /></>,
     lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></>,
+    eyeOff: <path d="m3 3 18 18M10.6 5.2a10.8 10.8 0 0 1 1.4-.1c6 0 10 6.9 10 6.9a20.3 20.3 0 0 1-3.1 3.9M6.3 6.4A21.6 21.6 0 0 0 2 12s4 6.9 10 6.9a11.1 11.1 0 0 0 5.4-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2" />,
     discovery: <><circle cx="12" cy="12" r="9" /><path d="m16 8-2 6-6 2 2-6Z" /></>,
     maintenance: <path d="M14 6a6 6 0 0 0-7 8l-4 4a2 2 0 0 0 3 3l4-4a6 6 0 0 0 8-7l-4 4-4-4Z" />,
     licensing: <><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5" /></>,
