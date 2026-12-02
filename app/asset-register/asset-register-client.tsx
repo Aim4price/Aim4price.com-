@@ -6158,6 +6158,7 @@ export default function AssetRegisterClient({
   const [editingAssetId, setEditingAssetId] = useState<string | null>(null);
   const [isAssetModalOpen, setIsAssetModalOpen] = useState(false);
   const [assetDetailsPage, setAssetDetailsPage] = useState('identity');
+  const changeTypeButtonRef = useRef<HTMLButtonElement>(null);
   const [isAssetSettingsModalOpen, setIsAssetSettingsModalOpen] = useState(false);
   const [assetSettingsTypeDraft, setAssetSettingsTypeDraft] = useState<AssetKind | 'livestock'>('equipment');
   const [manualValueInput, setManualValueInput] = useState('');
@@ -9011,6 +9012,8 @@ export default function AssetRegisterClient({
   ];
   const assetDetailsPageIndex = Math.max(0, assetDetailsPages.findIndex(page => page.id === assetDetailsPage));
   const isPagedAssetDetails = manualAssetStep === 2 && !showAssetUpdateMenu;
+  const changingTypeFromDetails = isAssetModalOpen && isPagedAssetDetails && isAssetSettingsModalOpen
+    && (assetSettingsView === 'valueMethod' || assetSettingsView === 'type' || assetSettingsView === 'manualValue');
   const draftUsage = showPercentUsageField && assetDraft.lifeWorkedPercent.trim()
     ? `${assetDraft.lifeWorkedPercent}%`
     : showUsageHoursField && assetDraft.hours.trim()
@@ -10037,6 +10040,8 @@ export default function AssetRegisterClient({
       });
     } else if (returnOrigin) {
       restoreAssetCardOrigin(returnOrigin);
+    } else if (changingTypeFromDetails) {
+      window.requestAnimationFrame(() => changeTypeButtonRef.current?.focus({ preventScroll: true }));
     }
   }
 
@@ -10074,6 +10079,7 @@ export default function AssetRegisterClient({
 
   function openAssetSettingsTypeView() {
     if (isAssetSettingsBusy || !editingAsset || desktopAccess) return;
+    setIsAssetSettingsModalOpen(true);
     setAssetSettingsView('valueMethod');
     setManualValueInput(formatRegisterValueInput(editingAsset.value));
     setMethodDraftRevision(editingAsset.updatedAtIso);
@@ -18072,7 +18078,7 @@ export default function AssetRegisterClient({
           }}
           onSelect={(kind, trigger) => assetFlow.start(trigger, kind === 'livestock' ? LIVESTOCK_ENTRY.label : kindLabel(kind), () => kind === 'other' ? setChoosingCustomType(true) : selectManualAssetKind(kind, true))}
         />
-      ) : isAssetModalOpen && !(showAssetUpdateMenu && isAssetSettingsModalOpen) ? (
+      ) : isAssetModalOpen && !(showAssetUpdateMenu && isAssetSettingsModalOpen) && !changingTypeFromDetails ? (
         <div className={styles.modalOverlay} data-website-overlay data-account-asset-modal>
           <div className={styles.modalBackdrop} data-website-overlay onClick={() => { if (!isAssetAutosaveBusy) navigateBackFromAssetForm(); }} />
 
@@ -18216,14 +18222,23 @@ export default function AssetRegisterClient({
 
                 {manualAssetStep === 2 ? (
                   <section className={`${styles.manualStageCard} ${styles.manualSingleStageCard} ${styles.manualCompactStageCard} ${styles.assetUpdateStageCard} ${styles.fullWidth}`}>
-                    {editingAsset && <div className={updateStyles.classificationBar}>
+                    {editingAsset && assetDetailsPages[assetDetailsPageIndex].id === 'identity' && (
+                      <div className={updateStyles.classificationBar} data-asset-classification>
                         <dl className={updateStyles.classificationSummary}>
                           <div><dt>Asset type</dt><dd>{selectedManualAssetType.label}</dd></div>
                           {editingAsset?.equipmentFamilyLabel?.trim() ? (
                             <div><dt>Family</dt><dd>{editingAsset.equipmentFamilyLabel}</dd></div>
                           ) : null}
                         </dl>
-                    </div>}
+                        {!desktopAccess && (
+                          <button type="button" ref={changeTypeButtonRef} className={styles.secondaryButton}
+                            disabled={isSavingAsset || isAssetAutosaveBusy || assetAutosaveState === 'error' || hasLowerUsageDraft}
+                            onClick={openAssetSettingsTypeView}>
+                            Change type
+                          </button>
+                        )}
+                      </div>
+                    )}
 
                     {hasLowerUsageDraft && isSavedAim4priceAsset(editingAsset) ? (
                       <section className={styles.assetSettingsSection} aria-label="Review lower usage reading">
@@ -18969,7 +18984,7 @@ export default function AssetRegisterClient({
       {isAssetSettingsModalOpen && assetSettingsView === 'valueMethod' && editingAsset && !desktopAccess ? (
         <ChangeAssetMethodDialog assetTitle={editingAsset.title} current={editingAsset.selectedMethod === 'manual' || !isSavedAim4priceAsset(editingAsset) ? 'manual' : 'valuation'}
           valuationHref={changeAssetValuationHref(editingAsset)} onManual={() => setAssetSettingsView('type')}
-          onBack={goBackFromAssetSettingsSubView} onClose={closeAssetSettingsModal} />
+          onBack={changingTypeFromDetails ? closeAssetSettingsModal : goBackFromAssetSettingsSubView} onClose={closeAssetSettingsModal} />
       ) : isAssetSettingsModalOpen && assetSettingsView === 'manualValue' && editingAsset && !desktopAccess ? (
         <LeadActionDialog title="Manual Value" assetTitle={editingAsset.title} className={advancedStyles.manualValueDialog} busy={isAssetSettingsBusy} onClose={closeAssetSettingsModal}
           footer={<>

@@ -210,6 +210,7 @@ async function click(page, text) {
     });
     for(const {width,kind} of [{width:1920,kind:'vehicle'},{width:1536,kind:'vehicle'},{width:1366,kind:'vehicle'},{width:430,kind:'vehicle'},{width:1366,kind:'manual'},{width:1366,kind:'property'},{width:1366,kind:'stock'}]) {
       assets[0].kind=kind;
+      assets[0].equipmentFamilyLabel = kind === 'manual' ? 'Tractors' : '';
       assets[0].specsJson = kind === 'stock' ? {stockAssetSubtype:'parts_spares'} : kind === 'property' ? {propertyAssetSubtype:'building_structure',propertySize:'450 m²'} : {};
       if (width === 1920) {
         assets[0].photos = Array.from({length: 7}, (_, index) => '/brand/home-asset-hilux.webp?photo=' + (index + 1));
@@ -272,10 +273,24 @@ async function click(page, text) {
       assert.deepEqual(await page.$$eval('[data-asset-update-section] strong', labels => labels.map(el => el.textContent)),
         ['Asset details', 'Paperwork', 'Documents & photos', 'Advanced settings']);
       await page.$eval('[data-asset-update-section="2"]',e=>e.click());
+      const classification = '[data-asset-classification]';
+      const changeType = classification + ' button';
+      await page.waitForSelector(changeType, {visible:true});
+      assert.equal(await page.$eval(changeType, button => button.textContent.trim()), 'Change type');
+      const labels = await page.$$eval(classification + ' dt', terms => terms.map(term => term.textContent));
+      assert.deepEqual(labels, kind === 'manual' ? ['Asset type', 'Family'] : ['Asset type']);
+      if (kind === 'manual') assert.equal(await page.$eval(classification + ' dl > div:last-child dd', item => item.textContent), 'Tractors');
+      await page.click(changeType);
+      await page.waitForSelector('#change-method-title');
+      assert.equal(await page.$('[data-details-page]'), null);
+      assert.match(await page.$eval('[href*="conversion=change-asset-type"]', link => link.href), /convertAssetId=1/);
+      await click(page, 'Back');
+      await page.waitForFunction(selector => document.activeElement?.matches(selector), {}, changeType);
       // The browser-zoom case targets the tracking dialog; Details retains its existing viewport matrix.
       if(width!==1536) {
       for(const section of sections) {
         await page.waitForSelector(`[data-details-page="${section}"]`);
+        assert.equal(Boolean(await page.$(classification)), section === 'identity', 'Classification on ' + section);
         if (section === 'classification' && width === 1920) {
           await page.click('[data-details-section="classification"] button[aria-label^="How is it used?"]');
           await page.waitForSelector('button[aria-pressed][title="Business"]', {visible:true});

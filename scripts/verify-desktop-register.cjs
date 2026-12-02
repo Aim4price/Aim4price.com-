@@ -65,6 +65,8 @@ const root=path.resolve(__dirname,'..'),fixture=path.join(root,'app/desktop-vali
  assert.equal(await page.$('#asset-settings-title'), null);
  await page.$eval('[data-asset-update-section="2"]',e=>e.click());
  await page.waitForSelector('[data-details-page="identity"]');
+ assert(await page.$('[data-asset-classification]'));
+ assert.equal(await page.$('[data-asset-classification] button'), null);
  await page.$$eval('[role="dialog"] button',buttons=>buttons.find(b=>b.textContent.trim()==='Next').click());
  await page.waitForSelector('[data-details-page="condition"]');
  await page.waitForSelector('[data-asset-detail-edit-target="year"] input',{visible:true});
