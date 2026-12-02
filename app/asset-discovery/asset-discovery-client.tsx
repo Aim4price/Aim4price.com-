@@ -427,21 +427,17 @@ function statusPillLabel(asset: AssetDiscoveryAsset): string {
   return "Approval required";
 }
 
-function statusDescription(asset: AssetDiscoveryAsset): string {
-  if (asset.enquiryStatus === "approved") return "Approved by owner.";
-  if (asset.enquiryStatus === "pending") return "Waiting for owner approval.";
-  if (
-    asset.enquiryStatus === "temporarily_denied" &&
-    !temporaryDenialExpired(asset)
-  ) {
+function ownerAccessDescription(asset: AssetDiscoveryAsset, photosUnlocked: boolean) {
+  if (asset.enquiryStatus === "approved") return "The owner has approved access. No contact details are available.";
+  const subject = photosUnlocked ? "contact details" : "photos and contact details";
+  if (asset.enquiryStatus === "temporarily_denied" && !temporaryDenialExpired(asset)) {
     const retryDate = formatDate(asset.requestAgainAtIso);
-
     return retryDate
-      ? `Temporarily denied. Available again after ${retryDate}.`
-      : "Temporarily denied.";
+      ? <>You can request {subject} again after <time dateTime={asset.requestAgainAtIso ?? undefined}>{retryDate}</time>.</>
+      : `The owner declined your request to view ${subject}.`;
   }
-
-  return "";
+  if (asset.enquiryStatus === "pending") return `The owner is reviewing your request to view ${subject}.`;
+  return `Request the owner’s approval to view ${subject}.`;
 }
 
 function canEnquire(asset: AssetDiscoveryAsset): boolean {
@@ -1158,11 +1154,13 @@ export default function AssetDiscoveryClient({
         {asset.approvedAtIso && <p className={detailStyles.accessUntil}>Access until {contactAccessExpiry(asset.approvedAtIso)}</p>}
       </section>;
     }
-    return <section className={`${detailStyles.section} ${detailStyles.ownerCard}`} aria-label="Owner access">
-      <h3>Owner access</h3>
-      <p>{asset.enquiryStatus === "approved" ? "The owner has approved access. No contact details are available."
-        : statusDescription(asset) || "Request the owner’s approval to see contact details and enquire about this asset."}</p>
-      {details.accessSource === "dealer_share" && <p>Photos are available through your existing asset share.</p>}
+    return <section className={detailStyles.accessSummary} aria-label="Owner access">
+      <span className={detailStyles.ownerIcon}><SettingsDetailIcon name={asset.enquiryStatus === "approved" ? "approvals" : "lock"} /></span>
+      <div className={detailStyles.accessCopy}>
+        <h3>{statusPillLabel(asset)}</h3>
+        <p>{ownerAccessDescription(asset, details.photosUnlocked)}</p>
+        {details.accessSource === "dealer_share" && <p>Photos are available through your existing asset share.</p>}
+      </div>
       <div className={detailStyles.actions}>
         {access?.accountType === "public"
           ? <a className={detailStyles.primary} href="/auth">Sign in to contact</a>
@@ -1234,7 +1232,7 @@ export default function AssetDiscoveryClient({
               {photoUrls.length > 0
                 ? <RecentAdvertGallery assetDetails compact={compactAppMode} id={`discovery-${asset.id}`}
                     title={assetDisplayName(asset)} urls={photoUrls} onOpen={index => openDiscoveryPhotoModal(asset, photoUrls, index)} />
-                : <PhotoNotice locked={!details.photosUnlocked} />}
+                : details.photosUnlocked && <PhotoNotice />}
               {renderContact(asset, details)}
             </div>
             {notice && <div role={notice.tone === "error" ? "alert" : "status"} className={notice.tone === "error" ? styles.noticeError : styles.noticeSuccess}>{notice.message}</div>}
