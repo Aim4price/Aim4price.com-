@@ -36,7 +36,11 @@ export async function livePaperwork(owner:string,id:string,section:PaperworkSect
     if(section==='license' && key==='licenseStatus') value=licenceLabels[assetLicenceStatus(asset)];
     answers[key]=String(value ?? '');
   }
-  if(section==='insurance') answers.coverProfile=insuranceCoverProfile(asset);
+  if(section==='insurance') {
+    answers.coverProfile=insuranceCoverProfile(asset);
+    answers.savedSite=asset.lastKnownLocationText?.trim() ||
+      (Number.isFinite(asset.lastKnownLat) && Number.isFinite(asset.lastKnownLng) ? asset.lastKnownLat+', '+asset.lastKnownLng : '');
+  }
   if(section==='finance'){
     answers.financeStatus=financeLabels[assetFinanceStatus(asset)];
     answers.sharedFacility=isGroupFinance(asset.specsJson.financeType ?? asset.specsJson.finance_type)?'Yes':'No';

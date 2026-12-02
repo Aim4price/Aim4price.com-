@@ -1,9 +1,9 @@
-import { assetLicenceStatus, licenceLabels, licenceCanRenew, licenceShowsRegistration, licenceShareRenewalDate } from './licence-share-readiness';
+import { reportedLicenceStatus, licenceLabels, licenceCanRenew, licenceShowsRegistration, licenceShareRenewalDate } from './licence-share-readiness';
 import { currentLicenceAnswers, paperworkFields, visibleQuestion, type Answers } from './register-paperwork';
 import type { AssetRegisterItem } from './asset-register-db';
 
-export function licenceReportRow(asset: AssetRegisterItem, answers: Answers): Record<string,string|number> {
-  const status = assetLicenceStatus(asset);
+export function licenceReportRow(asset: AssetRegisterItem, answers: Answers, date?:string): Record<string,string|number> {
+  const status = reportedLicenceStatus(asset,date);
   const current = currentLicenceAnswers(answers,{licenseStatus:licenceLabels[status],licenseRenewalDate:licenceShareRenewalDate(asset)});
   const missing = 'Not recorded';
   const row: Record<string,string|number> = {

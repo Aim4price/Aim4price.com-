@@ -91,7 +91,7 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       }
       if (section === 'insurance' && !current.version && Object.keys(current.answers).some(key =>
         key !== 'coverProfile' && current.answers[key] && next[key] === '')) {
-        const {coverProfile, groupLimit, ...history} = current.answers;
+        const {coverProfile, groupLimit, savedSite, ...history} = current.answers;
         await db.query('INSERT INTO asset_paperwork_revisions(owner_id,asset_id,section,answers,actor_id) VALUES($1,$2,$3,$4,$5)',
           [owner,assetId,section,JSON.stringify(history),actor]);
       }
@@ -133,7 +133,7 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       if (renewedPledge) next.released='';
       for (const field of paperworkFields.finance.flat()) {
         if (!field.key.startsWith('security')) continue;
-        if (next.pledged!=='Yes' || !visibleQuestion(field,next)) {
+        if (next.pledged!=='Yes' || (field.key==='securityAgreement' && !financeQuestionApplies(field.key,next.financeStatus,next.sharedFacility==='Yes',next)) || !visibleQuestion(field,next)) {
           if (answers[field.key]) throw Error('This field does not apply to the current pledge.');
           next[field.key]='';
         } else if (renewedPledge && !Object.hasOwn(answers,field.key)) next[field.key]='';
@@ -151,6 +151,7 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       await db.query('DELETE FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=$2',[owner,answers.group]);
     }
     delete answers.groupLimit;
+    delete answers.savedSite;
     delete answers.coverProfile;
     delete answers.specialistTreatment;
     await applyLivePaperwork(db,owner,assetId,section,current.answers,answers);

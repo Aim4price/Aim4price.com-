@@ -41,6 +41,7 @@ export function financeQuestionApplies(key:string, status:string, group:boolean,
   const acquisition = history || status === 'Not financed' || status === financeLabels.outright;
   switch (key) {
     case 'acquired': return acquisition && status !== financeLabels.outright;
+    case 'securityAgreement': return history && (!security || security.pledged==='Yes');
     case 'pledged': return acquisition;
     case 'securityHolder': case 'securityPurpose': case 'securityPurposeOther': case 'securityAmountBasis': case 'securityAmount':
       return acquisition && (!security || security.pledged==='Yes');

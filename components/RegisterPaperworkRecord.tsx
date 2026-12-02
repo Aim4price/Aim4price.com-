@@ -6,6 +6,7 @@ import type { RegisterAsset } from '../app/asset-register/asset-register-client'
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
 import {PaperworkMoneyField, AccountingTreatmentField} from './AccountingPaperworkField';
 import InsuranceCoverField from './InsuranceCoverField';
+import InsuranceLocationField from './InsuranceLocationField';
 import DateInput from './DateInput';
 import GroupedCurrencyInput from './GroupedCurrencyInput';
 import styles from '../app/asset-register/page.module.css';
@@ -93,6 +94,7 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
   accounting?: {answers: Answers; change: (key: string, value: string) => void};
   field: PaperworkField; value: string; onChange: (value: string) => void; pagedChoices?: boolean; coverProfile?: string;
 }) {
+  if (insurance && field.key==='usualLocation') return <InsuranceLocationField value={value} saved={insurance.answers.savedSite || ''} onChange={onChange}/>;
   if (accounting && field.key === 'treatment') return <AccountingTreatmentField {...accounting} />;
   const moneyRecord = accounting || (['scheduledAmount','assetGroupAmount'].includes(field.key) ? insurance : undefined);
   if (moneyRecord && field.type === 'money') return <PaperworkMoneyField field={field} {...moneyRecord} />;

@@ -78,7 +78,9 @@ export default function Page(){const [action,setAction]=useState('');return <><b
   await page.waitForFunction(label=>[...document.querySelectorAll('label')].some(n=>n.querySelector('span')?.textContent.startsWith(label)&&n.querySelector('input,textarea')),{},label);
   const handle=await page.evaluateHandle(label=>[...document.querySelectorAll('label')].find(n=>n.querySelector('span')?.textContent.startsWith(label))?.querySelector('input,textarea'),label);const input=handle.asElement();assert(input,'Missing input '+label);await input.click({clickCount:3});await input.type(value);}
  async function choose(label,option,confirm){
-  await page.click('button[aria-haspopup="dialog"][aria-label^="'+label+' —"]');
+  const trigger='button[aria-haspopup="dialog"][aria-label^="'+label+' —"]:enabled';
+  await page.waitForSelector(trigger,{visible:true});
+  await page.click(trigger);
   const card='[role="group"][aria-label="'+label+'"] button[title="'+option+'"]';
   await page.waitForSelector(card,{visible:true});await page.click(card);
   assert.equal(await page.$eval(card,e=>e.getAttribute('aria-pressed')),'true');
@@ -214,9 +216,14 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  assert.deepEqual(pledgeWrites,[]);
  await choose('Pledged as security?','Yes','Save choice');
  await fill('Security holder','Example bank');
+ await click('Next');
+ await choose('Which agreement does it secure?','Another facility','Save choice');
+ await page.waitForSelector('button[aria-label="Which agreement does it secure? — Another facility"]:enabled');
+ await click('Back');
+ await page.waitForSelector('button[aria-label^="What does it secure? —"]:enabled');
  await click('Back');
  await page.waitForSelector(date,{visible:true});
- assert.deepEqual(pledgeWrites,[{pledged:'Yes'},{securityHolder:'Example bank'}]);
+ assert.deepEqual(pledgeWrites,[{pledged:'Yes'},{securityHolder:'Example bank'},{securityAgreement:'Another facility'}]);
  // A pledge choice must leave an outstanding settlement edit in the form.
  await page.type(date,'01/12');
  await choose('Pledged as security?','Yes','Save choice');

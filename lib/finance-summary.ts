@@ -16,6 +16,24 @@ export function financeDisplayValue(field:string,value:string|number) {
 }
 export type FacilityBalance = {name:string; balance:number; date:string | null};
 
+export function pledgeFollowUp(row:ReportRow) {
+  if (row.Status !== 'Paid off' || row['Pledged as security?'] !== 'Yes' || reportDay(row['Security release date']) !== null) return '';
+  switch (row['Which agreement does it secure?']) {
+    case 'This agreement': return 'Awaiting security release';
+    case 'Another facility': return '';
+    default: return 'Confirm which facility is secured';
+  }
+}
+
+export function pledgeCaption(row:ReportRow) {
+  if (row['Pledged as security?'] !== 'Yes') return '';
+  const holder = row['Security holder'];
+  const purpose = row['What does it secure?'] === 'Other' ? row['Describe the facility'] : row['What does it secure?'];
+  return [holder && holder !== missing ? 'Pledged to '+holder : 'Pledged',
+    purpose && purpose !== missing && purpose !== 'Unknown' ? purpose : '',
+    pledgeFollowUp(row)].filter(Boolean).join(' · ');
+}
+
 export function financeSummaryRows(rows:ReportRow[], date:string, facilities:FacilityBalance[] = []):ReportRow[] {
   const today = reportDay(date);
   if (today === null) throw Error('Invalid finance reporting date.');
@@ -46,8 +64,8 @@ export function financeSummaryRows(rows:ReportRow[], date:string, facilities:Fac
       followups.push({Section:'Follow-ups',Asset:row.Asset,Action:action,Date:date ? displayDate(date) : '—',SortDate:date ?? '9999-12-31'});
     }
     if (status === 'Unknown') follow('Confirm finance status');
-    if (status === 'Paid off' && row['Pledged as security?'] === 'Yes' && reportDay(row['Security release date'])===null)
-      follow('Awaiting security release');
+    const securityAction = pledgeFollowUp(row);
+    if (securityAction) follow(securityAction);
     if (row['Pledged as security?']==='Yes' && (!row['Security holder'] || row['Security holder']===missing)) follow('Confirm security holder');
     if (!active) continue;
     if (!grouped && !hasBalance) follow('Record outstanding balance');

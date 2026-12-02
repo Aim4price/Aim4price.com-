@@ -1,5 +1,5 @@
 import { assetFinanceStatus, financeLabels, withoutActiveFinance } from '../../../../lib/asset-finance-status';
-import { licenceStatusCounts, assetLicenceStatus, licenceLabels, licenceShowsRegistration, licenceCanRenew, licenceShareRenewalDate, type LicenceStatus } from '../../../../lib/licence-share-readiness';
+import { licenceStatusCounts, reportedLicenceStatus, licenceLabels, licenceShowsRegistration, licenceCanRenew, licenceShareRenewalDate, type LicenceStatus } from '../../../../lib/licence-share-readiness';
 import {assetFieldRules, registerConditionLabel} from '../../../../lib/asset-field-rules';
 import {generalAssetCategoryLabel,propertyAssetSubtypeLabel,stockAssetSubtypeLabel} from '../../../../lib/general-asset-catalogue';
 import { importPending } from '../../../../lib/asset-sheet';
@@ -369,7 +369,7 @@ function readInsuranceStatusChoice(item: AssetRegisterItem): AssetStatusChoice {
 }
 
 function readLicenseStatusChoice(item: AssetRegisterItem): LicenceStatus {
-  return assetLicenceStatus(item);
+  return reportedLicenceStatus(item);
 }
 
 function readLicenseRegistrationNumber(item: AssetRegisterItem): string {

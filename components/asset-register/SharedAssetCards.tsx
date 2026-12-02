@@ -52,7 +52,7 @@ export default function SharedAssetCards({
   example = false,
   senderName = "",
   allowBusinessDetails = false,
-  groups, workspaceMessages, reportDownload, roleAccess, guestReturnTo, creditToken, shareToken, initialAssetId, trackViews, backHref, canRemove, audienceCards,
+  groups, workspaceMessages, reportDownload, dealerDetails, roleAccess, guestReturnTo, creditToken, shareToken, initialAssetId, trackViews, backHref, canRemove, audienceCards,
 }: {
   example?: boolean;
   share: PublicAssetShare | null;
@@ -60,6 +60,7 @@ export default function SharedAssetCards({
   actions?: ReactNode;
   groups?: SharedRegisterGroups;
   workspaceMessages?: SharedRegisterMessage[];
+  dealerDetails?:Record<string,Array<[string,string|number]>>;
   reportDownload?: ReactNode;
   enquiry?: ExternalLeadActionData;
   senderName?: string;
@@ -267,6 +268,7 @@ export default function SharedAssetCards({
               </div> : <>
                 {enquiry && item.assetId && (enquiry.permissions.loggedProblems || enquiry.access === 'owner') && ['owner','active','read-only'].includes(enquiry.access) && <SharedProblems endpoint={`/api/asset-share-links/${enquiry.token}/assets/${item.assetId}/problems`} assetTitle={item.title} notesOnly canWrite={enquiry.access !== 'read-only'}/>}
 
+                {item.assetId && dealerDetails?.[item.assetId]?.map(([label,value])=><div className={assetStyles.assetDetailRow} key={label}><span>{label}</span><strong>{value}</strong></div>)}
                 <SharedAssetFacts propertySize={item.propertySize} fieldRules={item.fieldRules} financeStatus={item.financeStatus} documentTarget={!roleAccess && item.assetId && enquiry && (enquiry.access === 'owner' || (enquiry.access === 'active' && enquiry.permissions.addDocuments)) ? {assetId:item.assetId,client:senderName || 'Client',canView:enquiry.access==='owner' || enquiry.permissions.updateDetails} : undefined} vatIncluded={!!vatIncluded[item.assetId||String(index)]} assetTitle={item.title} serial={item.serialNumber} year={item.yearModel} usage={item.usage} condition={item.condition} replacementPrice={item.replacementPriceExVat} marketAssessment={item.marketAssessment}
                   statuses={{finance:statusMark(item.financeStatus),insurance:statusMark(item.insuranceStatus),license:statusMark(item.licenseStatus),location:statusMark(item.mapped===undefined?'unknown':item.mapped?'yes':'no')}}
                   permissions={enquiry && item.assetId && ['active','owner'].includes(enquiry.access) ? {
@@ -314,7 +316,7 @@ export default function SharedAssetCards({
         </section>
       ) : (
         <>
-          {roleAccess?.audience==='Financier' && reportDownload}
+          {roleAccess && ['Financier','Accountant','Insurer','Licence renewal partner'].includes(roleAccess.audience) && reportDownload}
           {example && <header className={styles.shareHeader}>
             <div className={styles.intro}><h1>Example enquiry</h1><span>Fictional assets for illustration.</span></div>
             {request}
@@ -371,7 +373,7 @@ export default function SharedAssetCards({
                   actions were included.
                 </p>
               )}
-              {roleAccess?.audience!=='Financier' && reportDownload}
+              {(!roleAccess || !['Financier','Accountant','Insurer','Licence renewal partner'].includes(roleAccess.audience)) && reportDownload}
               {backHref && <a className={assetStyles.secondaryButton} href={backHref}>Back to Shared Assets</a>}
               {canRemove && asset.assetId && <button type="button" className={assetStyles.secondaryButton} disabled={removing} onClick={() => void removeAsset(asset.assetId!, asset.title)}>Remove from Shared Assets</button>}
               {visit.current && enquiry?.reply && asset.assetId && <div className={assetStyles.assetHeaderActions}>

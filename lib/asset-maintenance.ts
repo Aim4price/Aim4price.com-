@@ -1119,6 +1119,46 @@ function maintenanceSelectSql(whereClause: string): string {
   `;
 }
 
+async function optionalCompletedScanHistory(assetIds:string[]):Promise<ScanMaintenanceStatus[]> {
+  try {
+    return await listCompletedMaintenanceScanEventsForAssets(assetIds);
+  } catch (error) {
+    // Historical scan rows pre-date the maintenance table and can vary across
+    // deployed schemas. They enrich reports, but must never block the current
+    // maintenance report from opening.
+    console.warn(
+      'Aim4price completed maintenance scan history could not be loaded.',
+      error instanceof Error ? error.message : error,
+    );
+    return [];
+  }
+}
+
+/** The same completed services and scheduled readings used in the maintenance register. */
+export async function dealerServiceFacts(owner:string,assets:AssetRegisterItem[]) {
+  const facts=new Map<string,Record<string,string>>();
+  if(!assets.length)return facts;
+  await ensureAssetMaintenanceTables();
+  const ids=assets.map(asset=>asset.id);
+  const [persisted,events]=await Promise.all([
+    getDb().query<MaintenanceRow>(maintenanceSelectSql("where m.user_id=$1 and m.asset_register_item_id=any($2::uuid[]) and m.status in ('done','upcoming')"),[owner,ids]),
+    optionalCompletedScanHistory(ids),
+  ]);
+  const records=mergeCompletedScanHistory(owner,assets.map(mapAssetOption),persisted.rows.map(mapMaintenanceRow),events,{});
+  for(const record of records) {
+    const values=facts.get(record.assetId) ?? {};
+    const metric=record.usageMetric ?? record.assetUsageMetric;
+    if(!values['Last completed service'] && assetMaintenanceRecordProcedureKind(record)==='serviced') {
+      values['Last completed service']=[record.title,record.completedAtIso?.slice(0,10),formatUsage(record.completedUsage,metric)].filter(Boolean).join(' · ');
+    } else if(!values['Next service'] && record.status==='upcoming' && record.maintenanceType==='service' &&
+        !/repair/i.test(record.title) && assetMaintenanceProcedureKindFromNote(record.notes)!=='repaired') {
+      values['Next service']=[record.title,record.dueDate,formatUsage(record.dueUsage,metric)].filter(Boolean).join(' · ');
+    }
+    facts.set(record.assetId,values);
+  }
+  return facts;
+}
+
 export async function listAssetMaintenanceRecords(userId: string, filters: AssetMaintenanceListFilters = {}): Promise<AssetMaintenanceRecord[]> {
   await ensureAssetMaintenanceTables();
 
@@ -1309,17 +1349,7 @@ export async function listAssetMaintenanceData(
   let completedScanHistory: ScanMaintenanceStatus[] = [];
 
   if (options.includeCompletedScanHistory && filters.status !== 'upcoming') {
-    try {
-      completedScanHistory = await listCompletedMaintenanceScanEventsForAssets(relevantAssetIds);
-    } catch (error) {
-      // Historical scan rows pre-date the maintenance table and can vary across
-      // deployed schemas. They enrich reports, but must never block the current
-      // maintenance report from opening.
-      console.warn(
-        'Aim4price completed maintenance scan history could not be loaded.',
-        error instanceof Error ? error.message : error,
-      );
-    }
+    completedScanHistory = await optionalCompletedScanHistory(relevantAssetIds);
   }
 
   const records = options.includeCompletedScanHistory
