@@ -5,6 +5,7 @@ import {ShareAim4priceButton,BusinessSubscriptionButton, type BusinessSubscripti
 import { useAccountDirectoryListing } from "../../components/AccountDirectoryListing";
 import QuickActionIcon, { type QuickActionIconName } from "./QuickActionIcon";
 import AccountModalScroller from "./account-modal-scroller";
+import AssetFlowProgress from "../../components/asset-register/AssetFlowProgress";
 
 import Link from "next/link";
 import {
@@ -429,32 +430,24 @@ function getResetPasswordUrl(): string {
   return new URL("/reset-password", window.location.origin).toString();
 }
 
-function ModalStepProgress({
+function AccountFlowProgress({
+  label,
   currentStep,
+  reviewedCount,
   labels,
 }: {
+  label: string;
   currentStep: number;
+  reviewedCount: number;
   labels: readonly string[];
 }) {
   return (
-    <ol className={styles.modalStepProgress} aria-label="Setup progress">
-      {labels.map((label, index) => {
-        const step = index + 1;
-        const isCurrent = currentStep === step;
-        const isComplete = currentStep > step;
-
-        return (
-          <li
-            key={label}
-            className={`${styles.modalStep} ${isCurrent ? styles.modalStepCurrent : ""} ${isComplete ? styles.modalStepComplete : ""}`}
-            aria-current={isCurrent ? "step" : undefined}
-          >
-            <span>{isComplete ? "✓" : step}</span>
-            <strong>{label}</strong>
-          </li>
-        );
-      })}
-    </ol>
+    <AssetFlowProgress
+      label={label}
+      steps={labels.map(label => ({ id: label, label }))}
+      current={currentStep - 1}
+      reviewed={labels.slice(0, reviewedCount)}
+    />
   );
 }
 
@@ -548,6 +541,7 @@ export default function AccountClient({
     useState<BusinessDetailsStep>(1);
   const [partnerDirectoryStep, setPartnerDirectoryStep] =
     useState<PartnerDirectoryStep>(1);
+  const [reviewedAccountSteps, setReviewedAccountSteps] = useState(0);
   const activeDialogRef = useRef<HTMLElement | null>(null);
   const deleteDialogRef = useRef<HTMLElement | null>(null);
   const activeDialogTriggerRef = useRef<HTMLElement | null>(null);
@@ -969,6 +963,7 @@ export default function AccountClient({
   function handleBusinessDetailsSubmit(event: FormEvent<HTMLFormElement>) {
     if (businessDetailsStep < 3) {
       event.preventDefault();
+      setReviewedAccountSteps(count => Math.max(count, businessDetailsStep));
       setBusinessDetailsStep(
         (businessDetailsStep + 1) as BusinessDetailsStep,
       );
@@ -987,6 +982,7 @@ export default function AccountClient({
         return;
       }
       setActionModalNotice(null);
+      setReviewedAccountSteps(count => Math.max(count, partnerDirectoryStep));
       goToPartnerDirectoryStep(
         (partnerDirectoryStep + 1) as PartnerDirectoryStep,
       );
@@ -1170,6 +1166,7 @@ export default function AccountClient({
 
   function openActionModal(modal: AccountActionModal) {
     setActionModalNotice(null);
+    setReviewedAccountSteps(0);
 
     activeDialogTriggerRef.current =
       document.activeElement instanceof HTMLElement
@@ -1215,8 +1212,10 @@ export default function AccountClient({
     openActionModal('business');
     if (sharedAccount) return;
     const saved = profile ? buildProfileDraft(profile) : profileDraft;
-    if (progress && [saved.displayName, saved.businessName, saved.phone, saved.marketplaceEmail].every(value => value.trim()) && [saved.province, saved.townCity, saved.addressLine1].some(value => !value.trim())) setBusinessDetailsStep(2);
-    else setBusinessDetailsStep(1);
+    if (progress && [saved.displayName, saved.businessName, saved.phone, saved.marketplaceEmail].every(value => value.trim()) && [saved.province, saved.townCity, saved.addressLine1].some(value => !value.trim())) {
+      setReviewedAccountSteps(1);
+      setBusinessDetailsStep(2);
+    }
   }
 
   function openOverviewAccess() {
@@ -2132,18 +2131,19 @@ export default function AccountClient({
             onClick={(event) => event.stopPropagation()}
           >
             <AccountModalScroller>
-              <div className={styles.modalHeader}>
+              <div className={`${styles.modalHeader} ${styles.progressHeader}`}>
                 <h2 id="business-details-modal-title">Business details</h2>
                 <p>Your changes are saved together on the final step.</p>
                 <button type="button" className={styles.modalCloseButton} onClick={closeActionModal} aria-label="Close business details" data-modal-close="true">×</button>
+                <AccountFlowProgress
+                  label="Business details progress"
+                  currentStep={businessDetailsStep}
+                  reviewedCount={reviewedAccountSteps}
+                  labels={["Contact info", "Business address", "Business logo"]}
+                />
               </div>
 
               <ModalInlineNotice notice={actionModalNotice} />
-
-              <ModalStepProgress
-                currentStep={businessDetailsStep}
-                labels={["Contact info", "Business address", "Business logo"]}
-              />
 
               {isLoading ? (
                 <p className={styles.loading}>Loading account details...</p>
@@ -2711,22 +2711,23 @@ export default function AccountClient({
             onClick={(event) => event.stopPropagation()}
           >
             <AccountModalScroller>
-              <div className={styles.modalHeader}>
+              <div className={`${styles.modalHeader} ${styles.progressHeader}`}>
                 <h2 id="partner-directory-modal-title">Partner directory</h2>
                 <p>
                   Manage your public business listing.
                 </p>
                 <button type="button" className={styles.modalCloseButton} onClick={closeActionModal} aria-label="Close partner directory editor" data-modal-close="true">×</button>
+                <AccountFlowProgress
+                  label="Partner directory progress"
+                  currentStep={partnerDirectoryStep}
+                  reviewedCount={reviewedAccountSteps}
+                  labels={["Visibility", "Address", "Details & services", "Preview"]}
+                />
               </div>
 
               {sharedAccount && !directoryEmailVerified && <p>Verify your email to manage your directory listing.</p>}
               {sharedAccount && directory.error && <p role="alert">{directory.error} <button type="button" onClick={() => { closeActionModal(); directory.retry(); }}>Try again</button></p>}
               <ModalInlineNotice notice={actionModalNotice} />
-
-              <ModalStepProgress
-                currentStep={partnerDirectoryStep}
-                labels={["Visibility", "Address", "Details & services", "Preview"]}
-              />
 
               <form
                 id="partner-directory-form"

@@ -44,6 +44,8 @@ test("business modal uses a short contact, address and logo workflow", async () 
   const source = await read("app/account/account-client.tsx");
 
   assert.match(source, /businessDetailsModalCard/);
+  assert.match(source, /<AssetFlowProgress\s/);
+  assert.match(source, /<AccountFlowProgress\s+label="Business details progress"/);
   assert.match(source, /labels=\{\["Contact info", "Business address", "Business logo"\]\}/);
   assert.match(source, /businessDetailsStep === 1/);
   assert.match(source, /businessDetailsStep === 2/);
@@ -56,6 +58,7 @@ test("partner directory separates visibility, address, services and preview", as
   const source = await read("app/account/account-client.tsx");
 
   assert.match(source, /labels=\{\["Visibility", "Address", "Details & services", "Preview"\]\}/);
+  assert.match(source, /<AccountFlowProgress\s+label="Partner directory progress"/);
   assert.match(source, /partnerDirectoryStep === 1/);
   assert.match(source, /partnerDirectoryStep === 2/);
   assert.match(source, /partnerDirectoryStep === 3/);
@@ -75,7 +78,7 @@ test("modal CSS defines focused widths, spacing and sticky actions", async () =>
   assert.match(styles, /\.modalSectionHeading/);
   assert.match(styles, /\.businessDetailsModalCard \.businessLogoPreview/);
   assert.match(styles, /\.accountScrollableModalCard \.modalActions[\s\S]*?bottom:/);
-  assert.match(styles, /\.modalStepProgress/);
+  assert.match(styles, /\.progressHeader/);
   assert.match(styles, /\.wizardStepPanel/);
   assert.match(styles, /\.accountScrollableModalCard \.accountModalScrollThumb/);
 });
