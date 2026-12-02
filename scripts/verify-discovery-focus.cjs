@@ -57,10 +57,21 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
  try{
   const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   let approved=false,fail=false,requested=false,denied=false,failedPhoto=false;
+  let accountType = 'dealer', enabled = true, eligibleAssetCount = 20, failSave = false;
+  const saves = [];
+  const access = () => ({accountType, participationEnabled: enabled, eligibleAssetCount,
+    canBrowse: accountType !== 'owner' || enabled, canContact: true, reason: enabled ? 'allowed' : 'participation_disabled'});
   const state = () => approved ? 'approved' : denied ? 'temporarily_denied' : requested ? 'pending' : null;
   await page.setRequestInterception(true);
   page.on('request',request=>{
    const url=request.url(),respond=body=>request.respond({contentType:'application/json',body:JSON.stringify(body)});
+   if (url.endsWith('/api/asset-discovery/participation') && request.method() === 'PATCH') {
+    const payload = JSON.parse(request.postData());
+    saves.push(payload);
+    if (failSave) return request.respond({status:503, contentType:'application/json', body:'{"ok":false,"error":"Please try again."}'});
+    enabled = payload.enabled;
+    return respond({ok:true,access:access()});
+   }
    if(url.includes('/recently-advertised'))return respond({ok:true,canContactAdvertisers:true,adverts:[{...asset,id:'advert-1',title:'Toyota Hilux',area:'George, Western Cape',advertiserName:'Test advertiser',advertiserType:'business',status:'available',statusLabel:'Available',publishedAtIso:'2026-10-18T00:00:00Z',priceExVat:275000,imageUrl:'',imageUrls:[],marketplaceHref:null,contactEligible:false,description:'Saved advert details'}]});
    if(url.endsWith('/api/asset-discovery') && request.method()==='POST'){
     requested=true;return respond({ok:true,enquiry:{id:'enquiry-1',status:'pending'}});
@@ -68,7 +79,7 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    if(url.includes('/enquiries/') && request.method()==='DELETE'){
     requested=false;return respond({ok:true});
    }
-   if(url.includes('/api/asset-discovery')&&!url.includes('/assets/'))return respond({ok:true,access:{accountType:'dealer',canBrowse:true,canContact:true,participationEnabled:true},assets:[{...asset,approvedAtIso:approved?'2026-12-01T12:00:00Z':null,enquiryId:state()?'enquiry-1':null,enquiryStatus:state(),requestAgainAtIso:denied?'2099-01-01T12:00:00Z':null}],pagination:{page:1,pageSize:10,totalItems:1,totalPages:1,rangeStart:1,rangeEnd:1},summary:{totalAssets:1,typeCount:1,provinceCount:1}});
+   if(url.includes('/api/asset-discovery')&&!url.includes('/assets/'))return respond({ok:true,access:access(),assets:[{...asset,approvedAtIso:approved?'2026-12-01T12:00:00Z':null,enquiryId:state()?'enquiry-1':null,enquiryStatus:state(),requestAgainAtIso:denied?'2099-01-01T12:00:00Z':null}],pagination:{page:1,pageSize:10,totalItems:1,totalPages:1,rangeStart:1,rangeEnd:1},summary:{totalAssets:1,typeCount:1,provinceCount:1}});
    if(url.includes('/assets/'))return fail?request.respond({status:500,contentType:'application/json',body:'{"ok":false,"error":"Fixture details unavailable"}'}):respond({ok:true,details:{asset,enquiryStatus:state(),enquiryId:state()?'enquiry-1':null,photosUnlocked:approved,contactUnlocked:approved,photoUrls:approved?[...(failedPhoto?['https://discovery.test/unavailable.jpg']:[]),'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="green"/></svg>']:[],ownerContact:approved?{businessName:'Test equipment owner',phone:'0123456789',email:'owner@example.test',location:'George, Western Cape'}:null,accessSource:approved?'approved_enquiry':null}});
    if(url.startsWith('data:'))return request.continue();
    if(url==='https://discovery.test/')return request.respond({contentType:'text/html',body:'<html><body></body></html>'});
@@ -83,6 +94,69 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});await page.addScriptTag({content:appCode});
    await page.waitForSelector('[data-discovery-card] button[aria-expanded]');
   }
+  const settingsButton = 'button[aria-controls="discovery-settings"]';
+  const settingsDialog = '[role="dialog"][aria-labelledby="discovery-settings-title"]';
+  const switchButton = settingsDialog + ' [role="switch"]';
+  async function pressSettingsAction(label) {
+    await page.$$eval(settingsDialog + ' button', (buttons, label) => {
+      const button = buttons.find(item => item.textContent.trim() === label && !item.disabled);
+      if (!button) throw new Error('Missing enabled action ' + label);
+      button.click();
+    }, label);
+  }
+  for (const [role, width, count] of [['owner',1920,20], ['dealer',390,1], ['dealer',320,0]]) {
+    accountType = role;
+    enabled = true;
+    eligibleAssetCount = count;
+    saves.length = 0;
+    await open(width, false, width === 1920 ? 1.325 : 1);
+    await page.click(settingsButton);
+    await page.waitForSelector(switchButton);
+    const countText = await page.$eval('#discovery-eligible-count', el => el.textContent);
+    assert.match(countText, count === 20 ? /20 eligible assets/ : count ? /1 eligible asset in/ : /No eligible assets/);
+    assert.equal(await page.$(settingsDialog + ' [role="status"]'), null);
+    await page.screenshot({path:path.join(evidence,'participation-'+width+'.png')});
+    await pressSettingsAction('Done');
+    await page.waitForSelector(settingsDialog, {hidden:true});
+    await page.click(settingsButton);
+    await page.click(switchButton);
+    const consequence = await page.$eval(settingsDialog + ' [role="status"]', el => el.textContent);
+    assert.match(consequence, role === 'owner' ? /pauses browsing/ : /still browse/);
+    assert.match(consequence, /assets stay in your register/);
+    assert(await page.$eval(settingsDialog, el => {
+      const r = el.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth && r.bottom <= innerHeight + 1;
+    }), 'Settings and actions fit at ' + width);
+    await pressSettingsAction('Cancel');
+    await page.waitForSelector(settingsDialog, {hidden:true});
+    assert.equal(await page.$eval(settingsButton, el => el === document.activeElement), true);
+    await page.click(settingsButton);
+    assert.equal(await page.$eval(switchButton, el => el.getAttribute('aria-checked')), 'true');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(settingsDialog, {hidden:true});
+    assert.deepEqual(saves, []);
+    await page.click(settingsButton);
+    await page.click(switchButton);
+    failSave = true;
+    await pressSettingsAction('Save changes');
+    await page.waitForSelector(settingsDialog + ' [role="alert"]');
+    failSave = false;
+    await pressSettingsAction('Save changes');
+    await page.waitForSelector(settingsDialog, {hidden:true});
+    if (role === 'owner') {
+      await page.waitForSelector('[aria-label="Discovery participation required"]');
+    } else {
+      await page.waitForFunction(selector => !document.querySelector(selector)?.disabled, {}, settingsButton);
+      await page.click(settingsButton);
+      assert.equal(await page.$eval(switchButton, el => el.getAttribute('aria-checked')), 'false');
+      await page.click(switchButton);
+      await pressSettingsAction('Save changes');
+      await page.waitForSelector(settingsDialog, {hidden:true});
+    }
+    assert.deepEqual(saves, role === 'owner' ? [{enabled:false},{enabled:false}] : [{enabled:false},{enabled:false},{enabled:true}]);
+    console.log('PASS Discovery settings, cancel, retry and save at ' + width);
+  }
+  accountType = 'dealer'; enabled = true; eligibleAssetCount = 20;
   async function accessMessageLines() {
    await page.evaluate(() => document.fonts.ready.then(() => true));
    return page.$eval('[role="dialog"] [aria-label="Owner access"] p', paragraph => {

@@ -22,7 +22,8 @@ import assetStyles from "../asset-register/page.module.css";
 import leadStyles from "../leads/page.module.css";
 import native_mobileStyles from "../../components/manager/mobile.module.css";
 import styles from "./page.module.css";
-import accountStyles from "../account/page.module.css";
+import DiscoverySettingsDialog from "./discovery-settings-dialog";
+import { createPortal } from "../../components/WebsitePortal";
 import native_dealerStyles from "../dealer/dealer.module.css";
 import RecentlyAdvertisedClient from "./recently-advertised-client";
 
@@ -275,24 +276,6 @@ function CloseIcon({ className }: IconProps) {
   );
 }
 
-function StatusCheckIcon({ className }: IconProps) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.25"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="m8 12 2.6 2.6L16.5 9" />
-    </svg>
-  );
-}
-
 function ChevronDownIcon({ className }: IconProps) {
   return (
     <svg
@@ -507,7 +490,6 @@ export default function AssetDiscoveryClient({
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [openFilter, setOpenFilter] = useState<"type" | "province" | "pageSize" | null>(null);
-  const settingsDialogRef = useRef<HTMLElement | null>(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [showParticipationExclusions, setShowParticipationExclusions] =
     useState(false);
@@ -574,37 +556,6 @@ export default function AssetDiscoveryClient({
 
     return () => window.clearTimeout(timer);
   }, [searchInput]);
-
-  useEffect(() => {
-    if (!isSettingsModalOpen) return undefined;
-    const previousFocus = document.activeElement as HTMLElement | null;
-    settingsDialogRef.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isUpdatingParticipation) {
-        setOpenFilter(null);
-
-        setIsSettingsModalOpen(false);
-      }
-      if (event.key === "Tab") {
-        const controls = settingsDialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]');
-        const first = controls?.[0];
-        const last = controls?.[controls.length - 1];
-        if (!first || !last) { event.preventDefault(); return; }
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === settingsDialogRef.current)) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-
-    return () => {
-      previousFocus?.focus();
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [isSettingsModalOpen, isUpdatingParticipation]);
 
   useEffect(() => {
     if (!openFilter) return undefined;
@@ -759,7 +710,7 @@ export default function AssetDiscoveryClient({
     setRefreshVersion((current) => current + 1);
   }
 
-  async function updateOwnerDiscoveryParticipation(enabled: boolean) {
+  async function updateDiscoveryParticipation(enabled: boolean) {
     if (isUpdatingParticipation) return;
     setIsUpdatingParticipation(true);
     setNotice(null);
@@ -792,7 +743,7 @@ export default function AssetDiscoveryClient({
         tone: "success",
         message: enabled
           ? "Discovery participation enabled."
-          : "Discovery disabled. Your assets were removed from Discovery, but remain safely saved in your Asset Register.",
+          : "Your assets are now hidden from Discovery.",
       });
       setRefreshVersion((current) => current + 1);
     } catch (cause) {
@@ -1372,7 +1323,7 @@ export default function AssetDiscoveryClient({
                   type="button"
                   className={`${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${styles.discoveryParticipationButton}`}
                   onClick={() =>
-                    void updateOwnerDiscoveryParticipation(true)
+                    void updateDiscoveryParticipation(true)
                   }
                   disabled={isUpdatingParticipation}
                 >
@@ -1443,6 +1394,7 @@ export default function AssetDiscoveryClient({
     );
   }
 
+  const canManageParticipation = access?.accountType === "owner" || access?.accountType === "dealer";
   const selectedAsset = assets.find(asset => asset.id === expandedAssetId);
   return (
     <section className={`${workspaceStyles.shell} ${styles.shell} ${compactAppMode ? `${dealerStyles.dealerDiscoverySurface} ${styles.compactAppSurface}` : ""}`}>
@@ -1604,30 +1556,28 @@ export default function AssetDiscoveryClient({
                 <span>Refresh</span>
               </button>
 
-              {access?.accountType === "owner" ? (
+              {canManageParticipation ? (
                 <button
                   type="button"
                   className={`${assetStyles.primaryButton} ${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${styles.discoverySettingsButton}`}
-                  onClick={() => setIsSettingsModalOpen(true)}
+                  onClick={() => {
+                    setNotice(null);
+                    setIsSettingsModalOpen(true);
+                  }}
+                  aria-haspopup="dialog"
+                  aria-controls="discovery-settings"
                   disabled={loading || isUpdatingParticipation}
                 >
-                  <span className={styles.discoverySettingsIcon}>
-                    <SettingsIcon />
-                  </span>
-                  <span>Settings</span>
-                </button>
-              ) : access?.accountType === "dealer" ? (
-                <a href="/account#discovery-settings" className={`${assetStyles.primaryButton} ${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${styles.discoverySettingsButton}`}>
                   <span className={styles.discoverySettingsIcon}><SettingsIcon /></span>
                   <span>Settings</span>
-                </a>
+                </button>
               ) : null}
             </div>
           </div>
         )}
       </section>
 
-      {notice ? (
+      {notice && !isSettingsModalOpen ? (
         <div
           className={`${styles.notice} ${notice.tone === "success" ? styles.noticeSuccess : styles.noticeError}`}
         >
@@ -1767,67 +1717,21 @@ export default function AssetDiscoveryClient({
         />
       ) : null}
 
-      {!compactAppMode && access?.accountType === "owner" && isSettingsModalOpen ? (
-        <div className={accountStyles.modalBackdrop} data-website-overlay onClick={() => { if (!isUpdatingParticipation) setIsSettingsModalOpen(false); }}>
-          <section
-            ref={settingsDialogRef}
-            className={`${accountStyles.modalCard} ${accountStyles.accountActionModalCardNarrow} ${accountStyles.accountScrollableModalCard} ${accountStyles.passwordModalCard} ${accountStyles.modalTheme}`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="discovery-settings-title"
-            aria-describedby="discovery-settings-description"
-            tabIndex={-1}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className={accountStyles.accountModalScrollShell}>
-              <div className={accountStyles.accountModalScrollViewport}>
-                <div className={accountStyles.accountModalScrollContent}>
-                  <div className={accountStyles.modalHeader}>
-                    <h2 id="discovery-settings-title">Discovery settings</h2>
-                    <p id="discovery-settings-description">Manage how your assets appear in Discovery.</p>
-                    <button type="button" className={accountStyles.modalCloseButton} onClick={() => setIsSettingsModalOpen(false)} aria-label="Close Discovery settings" disabled={isUpdatingParticipation} data-modal-close="true">×</button>
-                  </div>
-
-                  {notice?.tone === "error" ? (
-                    <div className={`${accountStyles.modalInlineNotice} ${accountStyles.modalInlineNoticeError}`} role="alert">{notice.message}</div>
-                  ) : null}
-
-                  <div className={accountStyles.passwordModalIntro}>
-                    <span className={styles.discoverySettingsStatusIcon} aria-hidden="true"><StatusCheckIcon className={styles.discoverySettingsDialogIcon} /></span>
-                    <div>
-                      <strong>Discovery participation is enabled</strong>
-                      <p>{access.eligibleAssetCount} eligible {access.eligibleAssetCount === 1 ? "asset is" : "assets are"} currently participating.</p>
-                    </div>
-                  </div>
-
-                  <div className={accountStyles.passwordModalForm}>
-                    <div className={accountStyles.confirmBox}>
-                      <strong>Disable Discovery and remove my assets</strong>
-                      <p>These changes take effect immediately:</p>
-                      <ul className={styles.discoverySettingsImpactList}>
-                        <li>Your eligible assets will be removed from Discovery.</li>
-                        <li>Active requests and approved access will be revoked.</li>
-                        <li>Browsing other owners&apos; assets will pause until you enable participation again.</li>
-                      </ul>
-                    </div>
-                    <div className={accountStyles.passwordModalIntro}>
-                      <span className={styles.discoverySettingsStatusIcon} aria-hidden="true"><StatusCheckIcon className={styles.discoverySettingsDialogIcon} /></span>
-                      <div><strong>Your Asset Register stays intact</strong><p>Nothing is deleted from your Asset Register.</p></div>
-                    </div>
-                    <div className={accountStyles.modalActions}>
-                      <button type="button" className={accountStyles.ghostButton} onClick={() => setIsSettingsModalOpen(false)} disabled={isUpdatingParticipation}>Cancel</button>
-                      <button type="button" className={accountStyles.dangerButton} onClick={() => void updateOwnerDiscoveryParticipation(false)} disabled={isUpdatingParticipation}>
-                        {isUpdatingParticipation ? "Disabling…" : "Disable & remove assets"}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        </div>
-      ) : null}
-
+      {canManageParticipation && !compactAppMode && isSettingsModalOpen && createPortal(
+        <DiscoverySettingsDialog
+          enabled={access.participationEnabled}
+          eligibleAssetCount={access.eligibleAssetCount}
+          owner={access.accountType === "owner"}
+          busy={isUpdatingParticipation}
+          error={notice?.tone === "error" ? notice.message : null}
+          onClose={() => {
+            setNotice(null);
+            setIsSettingsModalOpen(false);
+          }}
+          onSave={updateDiscoveryParticipation}
+        />,
+        document.body,
+      )}
 
     </section>
   );
