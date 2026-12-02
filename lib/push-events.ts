@@ -61,7 +61,7 @@ export async function listPushEvents(who: PushIdentity, access: NonNullable<Awai
         // Middleman currently exposes Discovery and Marketplace, but has no Leads module.
         if (item.category === 'lead' && (!access.canLead || who.app === 'middleman')) continue;
         if (item.category === 'marketplace_sourcing' && !access.canSource) continue;
-        if (item.category === 'asset_discovery' && !access.canDiscover) continue;
+        if (item.category === 'asset_discovery' && (!access.canDiscover || (item.actionRequired && !access.admin))) continue;
         events.push({ ...item, category: 'enquiries', sourceCategory: item.category, href: item.category === 'asset_discovery' && item.assetDiscoveryEnquiryId
           ? `${root}/notifications/enquiry/${encodeURIComponent(item.assetDiscoveryEnquiryId)}`
           : item.category === 'marketplace_sourcing' && item.marketplaceSourcingRequestId

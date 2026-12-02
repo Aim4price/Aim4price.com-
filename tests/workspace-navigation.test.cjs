@@ -25,6 +25,7 @@ test('each personal workspace has four ordered header links and role-specific ca
     const cards = nav.workspaceCards(role,false,'/leads');
     if (role !== 'business') assert.equal(cards.at(-1).key,'account');
     assert.equal(cards.find(card=>card.key==='marketplace').href,'/marketplace/browse');
+    assert.ok(cards.some(card => card.href === '/asset-discovery' && !card.locked));
     assert.equal(new Set(cards.map(card=>card.href)).size,cards.length);
   }
   const owner = nav.workspaceCards('owner',false,'/leads');

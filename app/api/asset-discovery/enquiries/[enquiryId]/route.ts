@@ -44,7 +44,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
 }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
-  const session = await getServerSession({allowBusinessWorkspace:true,  allowDealerApp: true, allowOwnerApp: true });
+  const session = await getServerSession({allowBusinessWorkspace:true,  allowOwnerApp: true });
   if (!session?.user?.id) return unauthorized();
 
   let body: PatchBody;
@@ -56,7 +56,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
   try {
     const profile = await getAccountProfile(session.user,{businessToolsFor:session});
-    if (profile.accountType !== 'owner') {
+    if (profile.accountStatus !== 'active' || !['owner', 'dealer'].includes(profile.accountType)) {
       return NextResponse.json({ ok: false, error: 'Only the asset owner can update this enquiry.' }, { status: 403 });
     }
     const enquiry = await updateAssetDiscoveryOwnerDecision({

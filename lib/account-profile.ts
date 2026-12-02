@@ -937,7 +937,6 @@ function mapAccountProfileRow(
     marketplaceEmail: asText(row?.marketplace_email),
     marketplaceLocation: asText(row?.marketplace_location),
     discoveryParticipationEnabled:
-      accountType === "owner" &&
       Boolean(row?.discovery_participation_enabled),
     partnerDirectoryEnabled: Boolean(row?.partner_directory_enabled),
     partnerDirectoryStatus: normalizeDirectoryStatus(
@@ -1263,7 +1262,6 @@ export async function upsertAccountProfile(
         marketplace_phone = excluded.marketplace_phone,
         marketplace_email = excluded.marketplace_email,
         marketplace_location = excluded.marketplace_location,
-        discovery_participation_enabled = excluded.discovery_participation_enabled,
         partner_directory_enabled = excluded.partner_directory_enabled,
         partner_directory_status = excluded.partner_directory_status,
         partner_description = excluded.partner_description,

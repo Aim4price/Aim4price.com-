@@ -54,7 +54,7 @@ export type CardKey = keyof typeof cards;
 const inventories: Record<WorkspaceRole, CardKey[]> = {
   owner: ['registers','value','map','maintenance','fuel','storage','costs','budgets','documents','marketplace','discovery','account'],
   business: ['shared','value','marketplace','discovery','register','registers','parts','tracking','businessCosts','documents','showroom','template','advert'],
-  middleman: ['marketplace','showroom','value','template','advert','account'],
+  middleman: ['marketplace','discovery','showroom','value','template','advert','account'],
 };
 const freeCards = new Set<CardKey>(['shared','value','marketplace','discovery','account']);
 

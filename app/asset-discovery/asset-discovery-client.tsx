@@ -1616,6 +1616,11 @@ export default function AssetDiscoveryClient({
                   </span>
                   <span>Settings</span>
                 </button>
+              ) : access?.accountType === "dealer" ? (
+                <a href="/account#discovery-settings" className={`${assetStyles.primaryButton} ${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${styles.discoverySettingsButton}`}>
+                  <span className={styles.discoverySettingsIcon}><SettingsIcon /></span>
+                  <span>Settings</span>
+                </a>
               ) : null}
             </div>
           </div>

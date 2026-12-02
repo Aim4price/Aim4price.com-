@@ -28,7 +28,8 @@ export default async function AppNotificationDetail({app,kind,id}:{app:PushApp;k
     const { getAssetDiscoveryEnquiryForUser } = await import('../lib/asset-discovery');
     const enquiry=await getAssetDiscoveryEnquiryForUser({enquiryId:id,userId:who.accountId,accountType:app==='owner'?'owner':'dealer'}).catch(()=>null);
     if(!enquiry)notFound();
-    const owned=app==='owner'&&access.admin?(await getDb().query('select id from asset_discovery_enquiries where id=$1::uuid and owner_user_id=$2',[id,who.accountId])).rows.length>0:false;
+    const owned=(await getDb().query('select id from asset_discovery_enquiries where id=$1::uuid and owner_user_id=$2',[id,who.accountId])).rows.length>0;
+    if (owned && !access.admin) notFound();
     const contact=owned?enquiry.requesterContact:enquiry.ownerContact;
     content=<><h2>{[enquiry.asset.brand,enquiry.asset.model].filter(Boolean).join(' ')}</h2><p>{enquiry.status==='approved'?'Enquiry approved':enquiry.status==='temporarily_denied'?'The owner is not interested at the moment.':enquiry.status==='pending'?'Enquiry awaiting a decision.':'This enquiry is no longer active.'}</p>{enquiry.requesterMessage?<p>{enquiry.requesterMessage}</p>:null}{contact?<Contact name={contact.businessName||contact.name} phone={contact.phone} email={contact.email}/>:null}{owned&&enquiry.status==='pending'?<AppEnquiryDecision id={id} licensing={enquiry.requesterAccountType==='licensing'}/>:null}</>;
   }

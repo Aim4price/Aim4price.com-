@@ -932,6 +932,7 @@ export async function listComputedHeaderNotifications(input: ListHeaderNotificat
               createdAtIso: item.createdAtIso,
             })))
           : Promise.resolve([]),
+        accountType === 'dealer' ? listOwnerAssetDiscoveryNotifications(input.userId) : Promise.resolve([]),
         accountType === 'dealer'
           ? listRequesterAssetDiscoveryNotifications(input.userId)
           : Promise.resolve([]),
