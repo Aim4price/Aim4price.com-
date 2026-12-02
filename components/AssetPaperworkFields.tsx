@@ -246,10 +246,14 @@ function PaperworkEditor({
       return <RegisterPaperworkField disabled={section==='finance' && Boolean(field.options) && (isSavingAssetStatus || (ownerPaperwork.assetSavePending && !isSecurityField(key)))} insurance={section==='insurance' ? record : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
         onChange={value => {
           record.change(key,value);
-          if (section==='finance' && field.options) void navigate(()=>{
+          if (section !== 'finance' || !field.options) return;
+          // Keep a partially typed settlement date on screen while recording the pledge.
+          const openSecurity = key === 'pledged' && value === 'Yes' &&
+            heading.current?.parentElement?.querySelector<HTMLInputElement>('input:invalid')?.reportValidity() !== false;
+          void navigate(()=>{
             if (key==='pledged') {
               setReleaseOpen(false);
-              if (value==='Yes') setPageTitle('Security details');
+              if (openSecurity) setPageTitle('Security details');
             }
           },{[key]:value});
         }} />;
@@ -296,7 +300,7 @@ function PaperworkEditor({
       questions('Secured facility','securityPurposeOther','facility');
       questions('Secured amount','securityAmountBasis','securityAmount');
       if (releaseOpen) questions('Confirm release','released');
-      else pages.push({title:'Security release',fields:<>
+      else pages.push({title:'Security release',security:true,fields:<>
         <FinanceOption title="Record release" caption="Security released by lender" checked={false} onChange={()=>{setReleaseOpen(true);setPageTitle('Confirm release');}} />
       </>});
     } else if (securityApplies && hasRelease) questions('Security release','released');

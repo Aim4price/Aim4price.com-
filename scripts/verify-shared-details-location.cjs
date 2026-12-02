@@ -29,10 +29,15 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  page.on('pageerror',e=>errors.push(e.message));await page.setRequestInterception(true);
  const draft=Object.fromEntries(['financeType','financeCurrentOutstandingExVat','financierName','financeNote','financeBoughtWhen','financeBoughtForExVat','financeOriginalAmountExVat','financeMonthlyPaymentExVat','financeInterestRatePercent','financeTermMonths','financeBalloonPaymentExVat','financeSettlementDate','financeReferenceNumber','insuredValueExVat','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','insuranceNote','licenseRegistrationNumber','licenseRenewalDate','licenseNote'].map(k=>[k,'']));Object.assign(draft,{financeStatus:'unknown',insuranceStatus:'unknown',licenseStatus:'unknown'});
  const pledgeWrites=[],ownerAnswers={financeStatus:'Paid off'};
+ let failPledgeOnce=true;
  page.on('request',r=>{const u=new URL(r.url());if(!u.pathname.startsWith('/api/'))return r.continue();
  if(u.pathname==='/api/asset-register/owner-paid/paperwork'){
    if(r.method()==='PUT'){
      const patch=JSON.parse(r.postData()).answers;
+     if(failPledgeOnce){
+       failPledgeOnce=false;
+       return r.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Retry pledge save'})});
+     }
      pledgeWrites.push(patch);
      Object.assign(ownerAnswers,patch);
    }
@@ -205,12 +210,19 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await page.waitForSelector(pledge,{visible:true});
  assert.equal(await page.$eval(date,input=>input.value),'');
  await choose('Pledged as security?','Yes','Save choice');
+ await page.waitForFunction(()=>document.querySelector('[data-asset-paperwork] [role=alert]')?.textContent==='Retry pledge save');
+ assert.deepEqual(pledgeWrites,[]);
+ await choose('Pledged as security?','Yes','Save choice');
  await fill('Security holder','Example bank');
  await click('Back');
  await page.waitForSelector(date,{visible:true});
  assert.deepEqual(pledgeWrites,[{pledged:'Yes'},{securityHolder:'Example bank'}]);
  // A pledge choice must leave an outstanding settlement edit in the form.
- await page.type(date,'01/12/2026');
+ await page.type(date,'01/12');
+ await choose('Pledged as security?','Yes','Save choice');
+ await page.waitForSelector(pledge+':enabled',{visible:true});
+ assert.equal(await page.$eval(date,input=>input.value),'01/12');
+ await page.type(date,'/2026');
  await choose('Pledged as security?','No','Save choice');
  await page.waitForFunction(()=>document.querySelector('button[aria-label="Pledged as security? — No"]:enabled'));
  assert.equal(await page.$eval(date,input=>input.value),'01/12/2026');
