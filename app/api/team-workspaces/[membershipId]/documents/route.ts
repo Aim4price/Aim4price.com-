@@ -1,3 +1,4 @@
+import { getAccountDocumentType } from '../../../../../lib/account-document-taxonomy';
 import { NextRequest, NextResponse } from 'next/server';
 import { loadTeamScope, requireTeamAsset, lockTeamScope, teamDocuments } from '../../../../../lib/team-access';
 import { teamJson, teamError, TEAM_HEADERS } from '../../../../../lib/team-access-http';
@@ -18,8 +19,14 @@ export async function GET(request: NextRequest, { params }: Context) {
         const scope = await loadTeamScope(params.membershipId);
         const docs = await teamDocuments(scope);
         const id = request.nextUrl.searchParams.get('id');
-        if (!id)
-            return teamJson({ documents: docs.map(d => ({ id: d.id, title: d.title, fileName: d.fileName, expiryDate: d.expiryDate, assetIds: d.assetLinks.map(a => a.id) })) });
+        if (!id) {
+            const assetId = request.nextUrl.searchParams.get('assetId');
+            const documents = docs.filter(doc => !assetId || doc.assetLinks.some(asset => asset.id === assetId));
+            return teamJson({ ok: true, documents: documents.map(d => ({
+                id: d.id, title: d.title, fileName: d.fileName, expiryDate: d.expiryDate, category: d.category,
+                documentType: d.documentType, contentType: d.contentType, byteSize: d.byteSize, assetIds: d.assetLinks.map(a => a.id),
+            })) });
+        }
         if (!docs.some(d => d.id === id))
             throw new TeamAccessError('Document unavailable.', 404);
         const ref = await getAccountDocumentUploadReference(scope.grant.ownerId, id);
@@ -28,7 +35,7 @@ export async function GET(request: NextRequest, { params }: Context) {
         const resolved = await resolveAssetRegisterUploadBytes(ref.uploadId);
         if (resolved.status !== 'ready')
             throw new TeamAccessError('Document temporarily unavailable.', 503);
-        return new NextResponse(resolved.upload.data, { headers: { ...TEAM_HEADERS, 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${encodeURIComponent(ref.fileName.replace(/[\r\n"\\/]/g, '-'))}"` } });
+        return new NextResponse(resolved.upload.data, { headers: { ...TEAM_HEADERS, 'Content-Type': resolved.upload.mimeType || 'application/octet-stream', 'Content-Disposition': `attachment; filename="${encodeURIComponent(ref.fileName.replace(/[\r\n"\\/]/g, '-'))}"` } });
     }
     catch (error) {
         return teamError(error);
@@ -52,10 +59,16 @@ export async function POST(request: NextRequest, { params }: Context) {
         await requireTeamAsset(scope, assetId);
         if (!(file instanceof File) || file.size === 0 || file.size > MAX_DOCUMENT_VAULT_UPLOAD_BYTES || !isAllowedAssetRegisterDocument(file))
             throw new TeamAccessError('Choose a supported document up to 25 MB.', 400);
-        const upload = await createAssetRegisterUpload({ userId: ownerId, file, category: 'document' });
+        const documentType = getAccountDocumentType(form.get('documentType'));
+        if (!documentType || documentType.scope === 'general')
+            throw new TeamAccessError('Choose an asset document type.', 400);
+        const notes = String(form.get('notes') || '').trim();
+        if (documentType.value === 'other' && !notes)
+            throw new TeamAccessError('Describe the document in Notes.', 400);
+        const upload = await createAssetRegisterUpload({ userId: ownerId, file, category: 'account-document' });
         uploadId = upload.id;
         let reused = false;
-        await createAccountDocument(ownerId, { title: String(form.get('title') || file.name).slice(0, 180), category: 'other', documentType: 'other', assetIds: [assetId], uploadId: upload.id, fileName: upload.fileName, contentType: upload.contentType, byteSize: upload.byteSize }, {
+        await createAccountDocument(ownerId, { title: String(form.get('title') || file.name).slice(0, 180), category: documentType.category, documentType: documentType.value, notes, expiryDate: form.get('expiryDate'), assetIds: [assetId], uploadId: upload.id, fileName: upload.fileName, contentType: upload.contentType, byteSize: upload.byteSize }, {
             before: async (client) => {
                 await lockTeamScope(client, scope, assetId, 'uploadDocuments');
                 await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [key]);

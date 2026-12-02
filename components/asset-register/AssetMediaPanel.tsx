@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import PendingDocumentPreviewButton from '../documents/PendingDocumentPreviewButton';
+import SavedDocumentPreviewButton from '../documents/SavedDocumentPreviewButton';
 import AssetActionIcon from './AssetActionIcon';
 import css from './AssetMediaPanel.module.css';
 
 type Upload = { label: string; count: number; limit?: number; disabled?: boolean; open: () => void };
-type DocumentItem = { key: string; name: string; detail?: string; href?: string; open?: () => void; remove?: () => void };
+type DocumentItem = { key: string; name: string; detail?: string; fileName?: string; file?: File; href?: string; open?: () => void; remove?: () => void };
 type Photo = { key: string; src: string; label: string; main: boolean; pending?: boolean; makeMain?: () => void; remove?: () => void };
 type Kind = 'documents' | 'photos';
 const PHOTOS_PER_PAGE = 6;
@@ -127,8 +129,9 @@ export default function AssetMediaPanel({ documents, photos, documentUpload, pho
               <li key={doc.key} className={css.document}>
                 <span className={css.icon}><AssetActionIcon action="documents" /></span>
                 <div className={css.documentInfo}><strong>{doc.name}</strong>{doc.detail && <small>{doc.detail}</small>}</div>
-                {doc.href ? <a className={css.open} href={doc.href} target="_blank" rel="noreferrer" aria-label={`Open ${doc.name}`}>Open</a> :
-                  doc.open && <button type="button" className={css.open} onClick={doc.open} aria-label={`Open ${doc.name}`}>Open</button>}
+                {doc.file ? <PendingDocumentPreviewButton className={css.open} file={doc.file}/> :
+                  doc.href ? <SavedDocumentPreviewButton className={css.open} href={doc.href} name={doc.fileName || doc.name}/> :
+                  doc.open && <button type="button" className={css.open} onClick={doc.open} aria-label={`Preview ${doc.name}`}>Preview</button>}
                 {doc.remove && <RemoveButton label={`Remove ${doc.name}`} onClick={doc.remove} />}
               </li>
             ))}

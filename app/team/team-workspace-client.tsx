@@ -4,6 +4,9 @@ import { DesktopWorkspaceProvider } from '../../components/DesktopWorkspace';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import DocumentFilePicker from '../../components/documents/DocumentFilePicker';
+import SavedDocumentPreviewButton from '../../components/documents/SavedDocumentPreviewButton';
+const DocumentUpload = dynamic(() => import('../documents/documents-client').then(module => module.AssetDocumentUploadFlow), {ssr:false});
 import PageLoadingState from '../../components/PageLoadingState';
 const AssetRegisterClient = dynamic(() => import('../asset-register/asset-register-client'), { loading: () => <PageLoadingState label="Loading Asset Register" detail="Getting your assets ready." /> });
 import AppHeader from '../../components/AppHeader';
@@ -60,6 +63,7 @@ export default function TeamWorkspaceClient({ email, managed = false, management
     const [completion, setCompletion] = useState<Maintenance | null>(null), [workNotes, setWorkNotes] = useState('');
     const [company,setCompany]=useState(''),[mechanic,setMechanic]=useState('');
     const [file, setFile] = useState<File | null>(null);
+    const [documentBatch,setDocumentBatch] = useState<{assetId:string;files:File[]} | null>(null);
     const uploadKey = useRef('');
     const generation = useRef(0);
     const currentVersion = useRef<number | null>(null);
@@ -79,6 +83,7 @@ export default function TeamWorkspaceClient({ email, managed = false, management
                 return;
             if (currentVersion.current !== null && response.version !== currentVersion.current) {
                 setSelectedId('');
+                setDocumentBatch(null);
                 setDocuments([]);
                 setMaintenance([]);
 
@@ -106,6 +111,7 @@ export default function TeamWorkspaceClient({ email, managed = false, management
     useEffect(() => {
         setData(null);
         setSelectedId('');
+        setDocumentBatch(null);
         setDocuments([]);
         setMaintenance([]);
         currentVersion.current = null;
@@ -162,8 +168,8 @@ export default function TeamWorkspaceClient({ email, managed = false, management
         throw Error(r.error);
     } const url = URL.createObjectURL(await response.blob()); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
     function openAsset(asset: TeamAsset) { setError(''); setNotice(''); setSection('details'); setSelectedId(asset.id);   }
-    async function upload() { if (!file || !selected)
-        return; const form = new FormData(); form.set('file', file); form.set('assetId', selected.id); form.set('requestId', uploadKey.current); await api(base + '/' + section, { method: 'POST', body: form }); setFile(null); await refresh(); setNotice(section === 'documents' ? 'Document uploaded for owner review.' : 'Photo uploaded.'); }
+    async function uploadPhoto() { if (!file || !selected)
+        return; const form = new FormData(); form.set('file', file); form.set('assetId', selected.id); form.set('requestId', uploadKey.current); await api(base + '/photos', { method: 'POST', body: form }); setFile(null); await refresh(); setNotice('Photo uploaded.'); }
     return <DesktopWorkspaceProvider workspace={data ? {native:embedded,membershipId:membership,managedLogin:managed,name:data.name,accountType:data.accountType || "owner",accountSubtype:data.accountSubtype,logoUrl:data.logoUrl,permissions:data.permissions,displayName:email} : null}>
     {!embedded && (managed || data) && <AppHeader active="asset-register" brandAlignment="working-column" desktopContext={{membershipId:membership || undefined, permissions:data?.permissions, name:data?.name || "Aim4price", logoUrl:data?.logoUrl, accountType:data?.accountType, accountSubtype:data?.accountSubtype, onSignOut:() => void act(async () => { await api(managed ? '/api/team-login' : '/api/auth/sign-out', { method: managed ? 'DELETE' : 'POST' }); window.location.assign('/auth#login'); })}}/>}
     {!data && <main className={styles.page}>
@@ -181,7 +187,17 @@ export default function TeamWorkspaceClient({ email, managed = false, management
       {data.permissions.viewClientWork && data.accountType !== 'business' && <nav className={styles.actions} aria-label="Workspace pages" style={{padding:'1rem 6%'}}><button type="button" className={workspacePage === 'assets' ? styles.primary : styles.button} aria-current={workspacePage === 'assets' ? 'page' : undefined} onClick={() => setWorkspacePage('assets')}>Business assets</button><button type="button" className={workspacePage === 'clients' ? styles.primary : styles.button} aria-current={workspacePage === 'clients' ? 'page' : undefined} onClick={() => {setSelectedId('');setWorkspacePage('clients');}}>Client work</button></nav>}
       {data.accountType === 'business' && !data.permissions.viewClientWork ? <p className={styles.notice}>No client work access is enabled. Ask your account holder to review your permissions.</p> : (workspacePage === 'clients' || data.accountType === 'business') && data.permissions.viewClientWork ? <ClientWork membership={membership} version={data.version}/> : <AssetRegisterClient showAppHeader={false} desktopAccess={{data, membership, onRefresh: () => void refresh(),
         onManage: (id, target = "details") => {const asset = data.assets.find(item => item.id === id);if(asset) {openAsset(asset);setSection(target);}},
-        onUpload: async (id, kind, files) => {for(const file of files) {const form = new FormData();form.set('file',file);form.set('assetId',id);form.set('requestId',crypto.randomUUID());await api(base+'/'+kind,{method:'POST',body:form});} await refresh();},
+        onUpload: async (id, kind, files) => {
+          if (kind === 'documents') {
+            setSelectedId(id);setSection('documents');setDocumentBatch({assetId:id,files});
+            return;
+          }
+          for (const photo of files) {
+            const form=new FormData();form.set('file',photo);form.set('assetId',id);form.set('requestId',crypto.randomUUID());
+            await api(base+'/photos',{method:'POST',body:form});
+          }
+          await refresh();
+        },
         onSave: async (id, patch) => {await api(base, {method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({assetId:id,patch})}); await refresh();}}}/>}
     </>}
     {selected && data && <AssetAccessSettingsDialog title={section === 'maintenance' ? 'Maintenance' : section === 'photos' ? 'Photos' : 'Documents'} assetTitle={selected.title} documentsLayout onClose={() => {if(!busy)setSelectedId('');}} footer={<button className={registerStyles.primaryButton} onClick={() => setSelectedId('')} disabled={busy}>Done</button>}>
@@ -191,10 +207,25 @@ export default function TeamWorkspaceClient({ email, managed = false, management
         {section === 'maintenance' && <div className={styles.list}>{maintenance.map(r => <article className={styles.card} key={r.id}><h3>{r.title}</h3><span className={styles.pill}>{r.statusLabel}</span><p className={styles.muted}>{r.dueDate ? `Due ${r.dueDate}` : r.dueUsage != null ? `Due at ${r.dueUsage} ${r.usageMetric}` : ''}</p><p>{r.notes}</p>{r.status === 'done' ? <p>{r.completedNotes} · {r.completedBy}</p> : data.permissions.completeMaintenance && r.status !== 'cancelled' && <button className={styles.button} onClick={() => { setCompletion(r); setWorkNotes(''); setCompany(''); setMechanic(''); }}>Mark completed</button>}
           {completion?.id === r.id && <form onSubmit={e => { e.preventDefault(); void act(async () => { await api(base + '/maintenance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assetId: selected.id, recordId: r.id, notes: workNotes, company, mechanic }) }); setCompletion(null); const result = await api(base + '/maintenance?assetId=' + selected.id); setMaintenance(result.records); setNotice('Maintenance completion recorded under your name.'); }); }}><label className={styles.field}>Work completed<textarea className={styles.textarea} required maxLength={3000} value={workNotes} onChange={e => setWorkNotes(e.target.value)}/></label><div className={styles.fields}>{r.type==='service'&&<><label className={styles.field}>Service company<input className={styles.input} required maxLength={150} value={company} onChange={e=>setCompany(e.target.value)}/></label><label className={styles.field}>Mechanic<input className={styles.input} required maxLength={150} value={mechanic} onChange={e=>setMechanic(e.target.value)}/></label></>}</div><p className={styles.muted}>Any existing repeat schedule continues. The owner manages future repeats.</p><div className={styles.actions}><button type="button" className={styles.button} onClick={() => setCompletion(null)}>Cancel</button><button className={styles.primary} disabled={busy}>Confirm completed</button></div></form>}
         </article>)}{!maintenance.length && <p>No maintenance records for this asset.</p>}</div>}
-        {section === 'documents' && <><p className={styles.muted}>Documents allowed by your account holder appear here. Downloads contain the original file, which may include prices.</p>{!documents.some(d => d.assetIds.includes(selected.id)) && <p>No approved documents for this asset.</p>}<div className={styles.list}>{documents.filter(d => d.assetIds.includes(selected.id)).map(d => <article className={styles.card} key={d.id}><h3>{d.title}</h3><button className={styles.button} disabled={busy} onClick={() => void act(() => download(base + '/documents?id=' + encodeURIComponent(d.id), d.fileName))}>Download document</button></article>)}</div></>}
+        {section === 'documents' && <><p className={styles.muted}>Documents allowed by your account holder appear here. Downloads contain the original file, which may include prices.</p>{!documents.some(d => d.assetIds.includes(selected.id)) && <p>No approved documents for this asset.</p>}<div className={styles.list}>{documents.filter(d => d.assetIds.includes(selected.id)).map(d => <article className={styles.card} key={d.id}><h3>{d.title}</h3><SavedDocumentPreviewButton href={base+'/documents?id='+encodeURIComponent(d.id)} name={d.fileName}/><button className={styles.button} disabled={busy} onClick={() => void act(() => download(base + '/documents?id=' + encodeURIComponent(d.id), d.fileName))}>Download document</button></article>)}</div></>}
         {section === 'photos' && <div className={styles.photos}>{Array.from({ length: selected.photoCount }, (_, i) => <img key={i} src={base + '/photos?assetId=' + selected.id + '&index=' + i} alt={`Asset photo ${i + 1}`} onError={e => { e.currentTarget.style.display = 'none'; }}/>)}</div>}
-        {(section === 'photos' && data.permissions.uploadPhotos || section === 'documents' && data.permissions.uploadDocuments) && <form onSubmit={e => { e.preventDefault(); void act(upload); }} style={{ marginTop: '1.4rem' }}><label className={styles.field}>{section === 'photos' ? 'Add a photo (up to 5 MB)' : 'Upload a document for owner review (up to 25 MB)'}<input className={styles.input} key={section} type="file" accept={section === 'photos' ? 'image/jpeg,image/png,image/webp' : '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt'} onChange={e => { setFile(e.target.files?.[0] || null); uploadKey.current = crypto.randomUUID(); }}/></label><button className={styles.primary} style={{ marginTop: '.8rem' }} disabled={busy || !file}>{busy ? 'Uploading…' : 'Upload'}</button></form>}
+        {section === 'photos' && data.permissions.uploadPhotos && <form onSubmit={e => {e.preventDefault();void act(uploadPhoto);}} style={{marginTop:'1.4rem'}}>
+          <label className={styles.field}>Add a photo (up to 5 MB)<input className={styles.input} type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{setFile(e.target.files?.[0] || null);uploadKey.current=crypto.randomUUID();}}/></label>
+          <button className={styles.primary} style={{marginTop:'.8rem'}} disabled={busy || !file}>{busy?'Uploading…':'Upload'}</button>
+        </form>}
+        {section === 'documents' && data.permissions.uploadDocuments && <DocumentFilePicker
+          label="Add documents for owner review" disabled={busy}
+          onFiles={files=>setDocumentBatch({assetId:selected.id,files})}/>}
+
       </div>
     </AssetAccessSettingsDialog>}
+    {selected && data?.permissions.uploadDocuments && section === 'documents' && documentBatch?.assetId === selected.id &&
+      <DocumentUpload assetId={selected.id} assetTitle={selected.title} endpoint={base+'/documents'} initialFiles={documentBatch.files}
+        onClose={()=>setDocumentBatch(null)} onUploaded={async (_,result)=>{
+          if(result.complete)setDocumentBatch(null);
+          const response=await api(base+'/documents?assetId='+encodeURIComponent(selected.id));
+          setDocuments(response.documents);
+          setNotice('Documents uploaded for owner review.');
+        }}/>}
   </DesktopWorkspaceProvider>;
 }

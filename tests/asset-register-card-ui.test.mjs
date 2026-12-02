@@ -80,14 +80,14 @@ test('percentage usage is rendered without the word worked', () => {
 });
 
 test('a failed Vault load waits for the visible Retry action instead of looping', () => {
-  const errorGuard = client.indexOf('if (vaultDocumentsErrorByAssetId[expandedAssetId]) return;');
+  const errorGuard = client.indexOf('if (vaultDocumentsErrorByAssetId[assetId]) return;');
   const loadEffect = client.slice(
     client.lastIndexOf('useEffect(() => {', errorGuard),
     client.indexOf('useEffect(() => {', errorGuard),
   );
 
   assert.ok(errorGuard >= 0, 'expected a failed-load guard');
-  assert.match(loadEffect, /if \(vaultDocumentsErrorByAssetId\[expandedAssetId\]\) return;/);
+  assert.match(loadEffect, /if \(vaultDocumentsErrorByAssetId\[assetId\]\) return;/);
   assert.match(client, /<button type="button" onClick=\{\(\) => \{ void loadVaultDocuments\(asset\.id\); \}\}>Retry<\/button>/);
 });
 

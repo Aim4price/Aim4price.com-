@@ -3166,7 +3166,7 @@
   min-width: 0;
   min-height: 3.45rem;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   gap: 0.7rem;
   align-items: center;
   padding: 0.55rem 0.62rem;
@@ -3211,7 +3211,7 @@
   font-weight: 650;
 }
 
-.fileQueueList article > button {
+.fileQueueList article > .removeQueuedFile {
   width: 2rem;
   height: 2rem;
   display: grid;
@@ -3224,7 +3224,7 @@
   cursor: pointer;
 }
 
-.fileQueueList article > button svg {
+.fileQueueList article > .removeQueuedFile svg {
   width: 0.9rem;
   height: 0.9rem;
 }
@@ -4417,4 +4417,28 @@
 .documentCard[data-expiry-attention] {
   background: #fff0ee;
   border-color: #d5948d;
+}
+
+.reviewFile {
+  display:flex;
+  gap:.6rem;
+  align-items:center;
+  min-width:0;
+  padding:.55rem .8rem;
+  border:1px solid var(--app-line,#d5e2db);
+  border-radius:.85rem;
+  color:var(--app-text,#17362c);
+  background:var(--app-surface,white);
+}
+.reviewFile > span { flex:1; min-width:0; }
+.reviewFile strong, .reviewFile small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.reviewFile small { color:var(--app-muted,#536d62); font-size:.8rem; }
+.reviewPager { display:flex; align-items:center; gap:.3rem; font-size:.8rem; }
+.reviewPager button { padding:.3rem .55rem; background:var(--app-surface); color:inherit; border:1px solid var(--app-line); border-radius:.5rem; cursor:pointer; }
+.reviewPager button:disabled { opacity:.45; }
+:where(.page,.uploadHost) :is(.modalFooter,.assetSelectionFooter,[data-download-footer]) button[data-document-back] {
+  box-sizing:border-box;
+  width:min(8.75rem,100%) !important;
+  flex:0 1 8.75rem !important;
+  max-width:100% !important;
 }

@@ -56,6 +56,10 @@ import { DocumentIcon, MoneyBagIcon, renderQuoteOptionIcon, type AssetLeadType }
 import RegisterAudienceReport, {AudiencePicker} from '../../components/RegisterAudienceReport';
 import type { Audience, FinanceAudience, PaperworkSection } from '../../lib/register-paperwork';
 import AssetFlowProgress from '../../components/asset-register/AssetFlowProgress';
+import { paperworkDocumentTypes, paperworkDocumentMatches } from '../../lib/paperwork-document-types';
+import { stagedDocumentFormData, type StagedAssetDocument } from '../../lib/staged-asset-document';
+import SavedDocumentPreviewButton from '../../components/documents/SavedDocumentPreviewButton';
+import { documentFileAccept } from '../../components/documents/DocumentFilePicker';
 import PaperworkDocumentPicker from '../../components/documents/PaperworkDocumentPicker';
 import AssetPaperworkFields, {type AssetStatusDraft} from '../../components/AssetPaperworkFields';
 import AssetActionIcon, { DownloadIcon } from '../../components/asset-register/AssetActionIcon';
@@ -3729,111 +3733,6 @@ function displayDocumentName(value: string, index: number): string {
   return looksGenerated ? `Document ${index + 1}${extension}` : shortDocumentName(text);
 }
 
-const DOCUMENT_OBJECT_URL_TTL_MS = 5 * 60 * 1000;
-
-type CachedDocumentObjectUrl = {
-  objectUrl: string;
-  timeoutId: number | null;
-};
-
-function isDataDocumentUrl(value: string): boolean {
-  return /^data:/i.test(String(value ?? '').trim());
-}
-
-function parseDataUrlToBlob(dataUrl: string): Blob {
-  const match = /^data:([^;,]*)(;base64)?,([\s\S]*)$/i.exec(dataUrl);
-
-  if (!match) {
-    throw new Error('Invalid document data.');
-  }
-
-  const mimeType = match[1] || 'application/octet-stream';
-  const isBase64 = Boolean(match[2]);
-  const payload = match[3] || '';
-
-  if (!isBase64) {
-    return new Blob([decodeURIComponent(payload)], { type: mimeType });
-  }
-
-  const binaryString = window.atob(payload.replace(/\s/g, ''));
-  const slices: Uint8Array[] = [];
-  const sliceSize = 8192;
-
-  for (let offset = 0; offset < binaryString.length; offset += sliceSize) {
-    const slice = binaryString.slice(offset, offset + sliceSize);
-    const bytes = new Uint8Array(slice.length);
-
-    for (let index = 0; index < slice.length; index += 1) {
-      bytes[index] = slice.charCodeAt(index);
-    }
-
-    slices.push(bytes);
-  }
-
-  return new Blob(slices, { type: mimeType });
-}
-
-async function createDataDocumentObjectUrl(dataUrl: string): Promise<string> {
-  try {
-    const response = await fetch(dataUrl);
-
-    if (response.ok) {
-      const blob = await response.blob();
-
-      if (blob.size > 0) {
-        return URL.createObjectURL(blob);
-      }
-    }
-  } catch {
-    // Fall back to manual decoding below. Some browsers are unreliable with large data URLs.
-  }
-
-  return URL.createObjectURL(parseDataUrlToBlob(dataUrl));
-}
-
-function writeDocumentOpeningPage(targetWindow: Window, fileName: string): void {
-  try {
-    targetWindow.document.title = fileName ? `Opening ${fileName}` : 'Opening document';
-    targetWindow.document.body.replaceChildren();
-    targetWindow.document.body.style.margin = '0';
-    targetWindow.document.body.style.fontFamily = 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    targetWindow.document.body.style.background = '#f5f7f8';
-    targetWindow.document.body.style.color = '#0b332a';
-
-    const wrapper = targetWindow.document.createElement('div');
-    wrapper.style.minHeight = '100vh';
-    wrapper.style.display = 'grid';
-    wrapper.style.placeItems = 'center';
-    wrapper.style.padding = '2rem';
-
-    const card = targetWindow.document.createElement('div');
-    card.style.maxWidth = '28rem';
-    card.style.width = '100%';
-    card.style.padding = '1.4rem';
-    card.style.borderRadius = '1.2rem';
-    card.style.background = '#ffffff';
-    card.style.boxShadow = '0 18px 44px rgba(15, 45, 37, 0.14)';
-    card.style.border = '1px solid rgba(184, 204, 196, 0.72)';
-
-    const title = targetWindow.document.createElement('strong');
-    title.textContent = 'Opening document';
-    title.style.display = 'block';
-    title.style.fontSize = '1rem';
-
-    const description = targetWindow.document.createElement('p');
-    description.textContent = fileName || 'Preparing saved file...';
-    description.style.margin = '0.45rem 0 0';
-    description.style.color = '#60736e';
-    description.style.fontSize = '0.92rem';
-
-    card.append(title, description);
-    wrapper.append(card);
-    targetWindow.document.body.append(wrapper);
-  } catch {
-    // The browser may block writing to the tab. The document still opens once the blob URL is ready.
-  }
-}
-
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -6272,12 +6171,14 @@ export default function AssetRegisterClient({
   const [pendingPhotoFiles, setPendingPhotoFiles] = useState<PendingPhotoFile[]>([]);
   const [mainPhotoSelection, setMainPhotoSelection] = useState<MainPhotoSelection | null>(null);
   const pendingPhotoFilesRef = useRef<PendingPhotoFile[]>([]);
-  const [pendingDocumentFiles, setPendingDocumentFiles] = useState<File[]>([]);
-  const pendingDocumentCategoriesRef = useRef<WeakMap<File, AssetDocumentCategory>>(new WeakMap());
+  const [stagedDocuments, setStagedDocuments] = useState<StagedAssetDocument[]>([]);
+  const [editorDocumentFlow, setEditorDocumentFlow] = useState<{ files: File[]; section?: PaperworkSection; assetId: string; title: string } | null>(null);
+  const [documentRetry, setDocumentRetry] = useState<{ asset: RegisterAsset; documents: StagedAssetDocument[]; message: string } | null>(null);
   const [assetDocumentListId, setAssetDocumentListId] = useState<string | null>(null);
   const [documentUploadAsset, setDocumentUploadAsset] = useState<RegisterAsset | null>(null);
   const [vaultDocumentsByAssetId, setVaultDocumentsByAssetId] = useState<Record<string, UploadedVaultDocument[]>>({});
   const [vaultDocumentsLoadingByAssetId, setVaultDocumentsLoadingByAssetId] = useState<Record<string, boolean>>({});
+  const vaultLoadSequence = useRef<Record<string,number>>({});
   const [vaultDocumentsErrorByAssetId, setVaultDocumentsErrorByAssetId] = useState<Record<string, string>>({});
   const [expandedAssetId, setExpandedAssetId] = useState<string | null>(null);
   const [detailPhotoIndexByAsset, setDetailPhotoIndexByAsset] = useState<Record<string, number>>({});
@@ -6432,7 +6333,6 @@ export default function AssetRegisterClient({
   const [isLoadingProjection, setIsLoadingProjection] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const documentInputRef = useRef<HTMLInputElement | null>(null);
-  const documentObjectUrlsRef = useRef<Map<string, CachedDocumentObjectUrl>>(new Map());
   const assetMapActionHandledRef = useRef(false);
   const assetFocusActionHandledRef = useRef(false);
   const assetAutosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -6443,19 +6343,6 @@ export default function AssetRegisterClient({
   const documentUploadReturnAssetIdRef = useRef<string | null>(null);
   const assetDragPointerYRef = useRef<number | null>(null);
   const assetDragAutoScrollFrameRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      documentObjectUrlsRef.current.forEach((entry) => {
-        URL.revokeObjectURL(entry.objectUrl);
-
-        if (entry.timeoutId !== null) {
-          window.clearTimeout(entry.timeoutId);
-        }
-      });
-      documentObjectUrlsRef.current.clear();
-    };
-  }, []);
 
   useEffect(() => {
 
@@ -7165,80 +7052,6 @@ export default function AssetRegisterClient({
     }
   }
 
-  function rememberDocumentObjectUrl(cacheKey: string, objectUrl: string): string {
-    const existingEntry = documentObjectUrlsRef.current.get(cacheKey);
-
-    if (existingEntry) {
-      URL.revokeObjectURL(existingEntry.objectUrl);
-
-      if (existingEntry.timeoutId !== null) {
-        window.clearTimeout(existingEntry.timeoutId);
-      }
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      const currentEntry = documentObjectUrlsRef.current.get(cacheKey);
-
-      if (currentEntry?.objectUrl === objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-        documentObjectUrlsRef.current.delete(cacheKey);
-      }
-    }, DOCUMENT_OBJECT_URL_TTL_MS);
-
-    documentObjectUrlsRef.current.set(cacheKey, { objectUrl, timeoutId });
-    return objectUrl;
-  }
-
-  async function openAssetDocument(document: AssetDocument): Promise<void> {
-    const documentUrl = String(document.url ?? '').trim();
-
-    if (!documentUrl) {
-      setNotice({ tone: 'error', message: 'This document does not have a saved file link.' });
-      return;
-    }
-
-    if (!isDataDocumentUrl(documentUrl)) {
-      window.open(documentUrl, '_blank', 'noopener,noreferrer');
-      return;
-    }
-
-    const cacheKey = document.id || `${document.fileName}-${document.byteSize}-${documentUrl.length}`;
-    const cachedEntry = documentObjectUrlsRef.current.get(cacheKey);
-
-    if (cachedEntry?.objectUrl) {
-      window.open(cachedEntry.objectUrl, '_blank', 'noopener,noreferrer');
-      return;
-    }
-
-    const targetWindow = window.open('about:blank', '_blank');
-
-    if (!targetWindow) {
-      setNotice({ tone: 'error', message: 'Your browser blocked the document tab. Allow pop-ups and try opening it again.' });
-      return;
-    }
-
-    try {
-      targetWindow.opener = null;
-    } catch {
-      // Ignore browsers that prevent changing opener.
-    }
-
-    writeDocumentOpeningPage(targetWindow, document.fileName);
-
-    try {
-      const objectUrl = rememberDocumentObjectUrl(cacheKey, await createDataDocumentObjectUrl(documentUrl));
-      targetWindow.location.href = objectUrl;
-    } catch (error) {
-      try {
-        targetWindow.close();
-      } catch {
-        // Ignore close failures.
-      }
-
-      console.error('asset document open failed', error);
-      setNotice({ tone: 'error', message: 'The saved document could not be opened. Please remove and upload it again.' });
-    }
-  }
   const reportAsset = sharedReportAsset ?? activeAsset;
   const isAttachingExternalReport = externalShareReportScope !== null;
   const projectionRequestRef = useRef(0);
@@ -8356,7 +8169,7 @@ export default function AssetRegisterClient({
     Boolean(replacementPriceRevaluePrompt) ||
     Boolean(activeAsset) ||
     Boolean(ownerAssetCommandPanel) ||
-    Boolean(documentUploadAsset) ||
+    Boolean(documentUploadAsset || editorDocumentFlow || documentRetry) ||
     Boolean(assetDocumentListId) ||
     isQuoteModalOpen ||
     isQuoteTrackingSettingsOpen ||
@@ -8499,7 +8312,7 @@ export default function AssetRegisterClient({
 
       // AssetDocumentUploadModal owns its Escape handling. Leaving this layer in
       // place keeps the parent Manage command centre available when it closes.
-      if (documentUploadAsset || assetDocumentListId || partsOpen) return;
+      if (documentUploadAsset || editorDocumentFlow || documentRetry || assetDocumentListId || partsOpen) return;
 
       if (ownerAssetCommandPanel) {
         setOwnerAssetCommandPanel(null);
@@ -8653,7 +8466,7 @@ export default function AssetRegisterClient({
     return () => {
       document.removeEventListener('keydown', handleEscape);
     };
-  }, [partsOpen, assetShareDestination, financeChoice, selectedQuoteOption, isExporting, isSendingQuoteLead, assetUpdateMenuEnabled, showAssetUpdateMenu, manualAssetStep, assetAutosaveState, activeAsset, anyModalOpen, assetRegisterMoveAsset, isCreatingUmbrellaFromMove, isCreatingRegisterFromMove, deleteCandidateAsset, disposalCandidateAsset, acquisitionDetailsAsset, isSavingAcquisitionDetails, isAcquisitionChoiceOpen, isAddAssetDestinationModalOpen, isAddChoiceModalOpen, isAssetGroupModalOpen, isAssetFilterOpen, isChangeRegisterModalOpen, isAssetModalOpen, isSavingAssetStatus, isAssetReportModalOpen, isExportModalOpen, isPricingModalOpen, saleabilityAsset, pricingPreview, isQrModalOpen, isRegisterShareModalOpen, isSummaryModalOpen, marketplaceAsset, ownerAssetCommandPanel, documentUploadAsset, assetDocumentListId, projectionAsset, isQuoteModalOpen, isQuoteTrackingSettingsOpen, quoteLeadStep, isAssetSettingsModalOpen, pendingUsageOverride, isManualConversionConfirmOpen, isSavingAssetSettings, replacementPriceRevaluePrompt, photoViewer]);
+  }, [partsOpen, assetShareDestination, financeChoice, selectedQuoteOption, isExporting, isSendingQuoteLead, assetUpdateMenuEnabled, showAssetUpdateMenu, manualAssetStep, assetAutosaveState, activeAsset, anyModalOpen, assetRegisterMoveAsset, isCreatingUmbrellaFromMove, isCreatingRegisterFromMove, deleteCandidateAsset, disposalCandidateAsset, acquisitionDetailsAsset, isSavingAcquisitionDetails, isAcquisitionChoiceOpen, isAddAssetDestinationModalOpen, isAddChoiceModalOpen, isAssetGroupModalOpen, isAssetFilterOpen, isChangeRegisterModalOpen, isAssetModalOpen, isSavingAssetStatus, isAssetReportModalOpen, isExportModalOpen, isPricingModalOpen, saleabilityAsset, pricingPreview, isQrModalOpen, isRegisterShareModalOpen, isSummaryModalOpen, marketplaceAsset, ownerAssetCommandPanel, documentUploadAsset, editorDocumentFlow, documentRetry, assetDocumentListId, projectionAsset, isQuoteModalOpen, isQuoteTrackingSettingsOpen, quoteLeadStep, isAssetSettingsModalOpen, pendingUsageOverride, isManualConversionConfirmOpen, isSavingAssetSettings, replacementPriceRevaluePrompt, photoViewer]);
 
   useEffect(() => {
     if (!isAssetSettingsModalOpen || assetSettingsView !== 'locationMap' || !assetSettingsMapElementRef.current) {
@@ -8958,8 +8771,8 @@ export default function AssetRegisterClient({
   const financePageIndex = Math.min(bulkFinancePage, bulkFinancePages - 1);
 
   const currentAssetAutosaveSignature = useMemo(
-    () => buildAssetAutosaveSignature(assetDraft, assetStatusDraft, pendingPhotoFiles, pendingDocumentFiles, mainPhotoSelection),
-    [assetDraft, assetStatusDraft, mainPhotoSelection, pendingDocumentFiles, pendingPhotoFiles],
+    () => buildAssetAutosaveSignature(assetDraft, assetStatusDraft, pendingPhotoFiles, [], mainPhotoSelection),
+    [assetDraft, assetStatusDraft, mainPhotoSelection, pendingPhotoFiles],
   );
   assetAutosaveLatestSignatureRef.current = currentAssetAutosaveSignature;
 
@@ -9484,14 +9297,14 @@ export default function AssetRegisterClient({
   }, [expandedAssetId, visibleAssets]);
 
   useEffect(() => {
-    if (!expandedAssetId) return;
+    const assetId = isAssetModalOpen && editingAssetId ? editingAssetId : expandedAssetId;
+    if (!assetId || (desktopAccess && !isAssetModalOpen)) return;
+    if (vaultDocumentsLoadingByAssetId[assetId]) return;
+    if (vaultDocumentsErrorByAssetId[assetId]) return;
+    if (Object.prototype.hasOwnProperty.call(vaultDocumentsByAssetId, assetId)) return;
 
-    if (vaultDocumentsLoadingByAssetId[expandedAssetId]) return;
-    if (vaultDocumentsErrorByAssetId[expandedAssetId]) return;
-    if (Object.prototype.hasOwnProperty.call(vaultDocumentsByAssetId, expandedAssetId)) return;
-
-    void loadVaultDocuments(expandedAssetId);
-  }, [expandedAssetId, vaultDocumentsByAssetId, vaultDocumentsErrorByAssetId, vaultDocumentsLoadingByAssetId]);
+    void loadVaultDocuments(assetId);
+  }, [desktopAccess, isAssetModalOpen, editingAssetId, expandedAssetId, vaultDocumentsByAssetId, vaultDocumentsErrorByAssetId, vaultDocumentsLoadingByAssetId]);
 
   useEffect(() => {
     if (assetFocusActionHandledRef.current || typeof window === 'undefined' || !assets.length) return;
@@ -9594,7 +9407,8 @@ export default function AssetRegisterClient({
     setPendingUsageOverride(null);
     setMainPhotoSelection(null);
     setPendingPhotoFiles([]);
-    setPendingDocumentFiles([]);
+    setStagedDocuments([]);
+    setEditorDocumentFlow(null);
 
     if (photoInputRef.current) {
       photoInputRef.current.value = '';
@@ -9787,7 +9601,8 @@ export default function AssetRegisterClient({
     const nextStatusDraft = buildAssetStatusDraftFromAsset(asset);
 
     setPendingPhotoFiles([]);
-    setPendingDocumentFiles([]);
+    setStagedDocuments([]);
+    setEditorDocumentFlow(null);
     setMainPhotoSelection(null);
     setEditingAssetId(asset.id);
     setAssetDraft(nextDraft);
@@ -11829,31 +11644,24 @@ export default function AssetRegisterClient({
   function handleDocumentFilesSelected(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
-    queueDocumentFiles(files, 'other');
+    startEditorDocumentFlow(files);
   }
 
-  function queueDocumentFiles(selectedFiles: File[], category: AssetDocumentCategory) {
-    if (desktopAccess) {void uploadDesktopFiles("documents", selectedFiles); return;}
-
-    if (!selectedFiles.length) {
+  function startEditorDocumentFlow(files: File[], section?: PaperworkSection) {
+    if (!files.length || (desktopAccess && !desktopAccess.data.permissions.uploadDocuments)) return;
+    if (files.length > MAX_DOCUMENTS - manualDraftDocumentCount) {
+      setNotice({ tone: 'error', message: `This asset has room for ${Math.max(0, MAX_DOCUMENTS - manualDraftDocumentCount)} more documents.` });
       return;
     }
-
-    const remainingSlots = MAX_DOCUMENTS - assetDraft.documents.length - pendingDocumentFiles.length;
-
-    if (remainingSlots <= 0) {
-      setNotice({ tone: 'error', message: `You can upload a maximum of ${MAX_DOCUMENTS} documents per asset.` });
+    if (files.some(file => !file.size || file.size > 25 * 1024 * 1024 || !documentFileAccept.split(',').some(ext => file.name.toLowerCase().endsWith(ext)))) {
+      setNotice({tone:'error',message:'Choose a supported, non-empty document up to 25 MB.'});
       return;
     }
-
-    const filesToQueue = selectedFiles.slice(0, remainingSlots);
-    filesToQueue.forEach((file) => pendingDocumentCategoriesRef.current.set(file, category));
-
-    setPendingDocumentFiles((current) => [...current, ...filesToQueue]);
-    setNotice({
-      tone: 'success',
-      message: `${filesToQueue.length} document${filesToQueue.length === 1 ? '' : 's'} ready.${editingAsset ? ' Uploading and saving automatically.' : ' Click Add asset to upload.'}`,
-    });
+    if (files.reduce((bytes,file) => bytes + file.size,0) > 250 * 1024 * 1024) {
+      setNotice({tone:'error',message:'Choose up to 250 MB per batch.'});
+      return;
+    }
+    setEditorDocumentFlow({files, section, assetId:editingAsset?.id ?? '', title:assetDraft.title || editingAsset?.title || 'New asset'});
   }
 
   function removeDraftDocument(documentId: string) {
@@ -11861,10 +11669,6 @@ export default function AssetRegisterClient({
       ...current,
       documents: current.documents.filter((document) => document.id !== documentId),
     }));
-  }
-
-  function removePendingDocumentFile(fileIndex: number) {
-    setPendingDocumentFiles((current) => current.filter((_, index) => index !== fileIndex));
   }
 
   async function uploadAssetMediaFiles(files: File[], uploadType: DetailMediaUploadType): Promise<UploadedAssetFile[]> {
@@ -11914,36 +11718,24 @@ export default function AssetRegisterClient({
     }
   }
 
-  function uploadedFilesToDocuments(
-    uploads: UploadedAssetFile[],
-    sourceFiles: File[] = [],
-    categoryOverride?: AssetDocumentCategory,
-  ): AssetDocument[] {
-    return uploads.map((entry, index) => {
-      const category = normalizeAssetDocumentCategory(
-        categoryOverride ?? pendingDocumentCategoriesRef.current.get(sourceFiles[index]) ?? 'other',
-      );
-      return {
-      id: entry.uploadId || entry.url,
-      url: entry.url,
-      fileName: entry.fileName,
-      contentType: entry.contentType,
-      byteSize: entry.byteSize,
-      category,
-      documentType: normalizeAssetDocumentType(`${category}_document`),
-      uploadedAtIso: new Date().toISOString(),
-      };
-    });
-  }
-
-  async function uploadQueuedDocumentFiles(files: File[]): Promise<AssetDocument[]> {
-    if (!files.length) return [];
-
+  async function saveStagedDocuments(asset: RegisterAsset, documents: StagedAssetDocument[]) {
+    const remaining: StagedAssetDocument[] = [];
+    let message = '';
     setIsUploadingDocuments(true);
-
     try {
-      const uploads = await uploadAssetMediaFiles(files, 'document');
-      return uploadedFilesToDocuments(uploads, files);
+      for (const document of documents) {
+        try {
+          const response = await ownerFetch('/api/documents', { method: 'POST', body: stagedDocumentFormData(document, asset.id) });
+          const data = await response.json();
+          if (!response.ok || !data.ok) throw Error(data.error || 'The document could not be saved.');
+        } catch (error) {
+          remaining.push(document);
+          if (!message) message = error instanceof Error ? error.message : 'The document could not be saved.';
+        }
+      }
+      setDocumentRetry(remaining.length ? {asset, documents:remaining, message} : null);
+      if (remaining.length < documents.length) await loadVaultDocuments(asset.id, {quiet:true});
+      if (!remaining.length) setNotice({tone:'success',message:`Documents saved and linked to ${asset.title}.`});
     } finally {
       setIsUploadingDocuments(false);
     }
@@ -12024,38 +11816,44 @@ export default function AssetRegisterClient({
 
   function assetVaultDocumentsUrl(assetId: string): string {
 
+    if (desktopAccess) return `/api/team-workspaces/${encodeURIComponent(desktopAccess.membership)}/documents?assetId=${encodeURIComponent(assetId)}`;
     return `/api/documents?assetId=${encodeURIComponent(assetId)}`;
   }
 
   function assetVaultDocumentDownloadUrl(assetId: string, documentId: string): string {
 
+    if (desktopAccess) return `/api/team-workspaces/${encodeURIComponent(desktopAccess.membership)}/documents?id=${encodeURIComponent(documentId)}`;
     return `/api/documents/${encodeURIComponent(documentId)}/download`;
   }
 
   async function loadVaultDocuments(assetId: string, options: { quiet?: boolean } = {}): Promise<boolean> {
     if (!assetId) return false;
+    const sequence = (vaultLoadSequence.current[assetId] ?? 0) + 1;
+    vaultLoadSequence.current[assetId] = sequence;
     if (!options.quiet) {
       setVaultDocumentsLoadingByAssetId((current) => ({ ...current, [assetId]: true }));
     }
     setVaultDocumentsErrorByAssetId((current) => ({ ...current, [assetId]: '' }));
 
     try {
-      const response = await ownerFetch(assetVaultDocumentsUrl(assetId), { cache: 'no-store' });
+      const response = await (desktopAccess ? globalThis.fetch : ownerFetch)(assetVaultDocumentsUrl(assetId), { cache: 'no-store' });
       const data = await response.json() as VaultDocumentsResponse;
       if (!response.ok || !data.ok) {
         throw new Error(data.error || 'The linked documents could not be loaded.');
       }
 
+      if (sequence !== vaultLoadSequence.current[assetId]) return false;
       setVaultDocumentsByAssetId((current) => ({ ...current, [assetId]: data.documents ?? [] }));
       return true;
     } catch (error) {
+      if (sequence !== vaultLoadSequence.current[assetId]) return false;
       setVaultDocumentsErrorByAssetId((current) => ({
         ...current,
         [assetId]: error instanceof Error ? error.message : 'The linked documents could not be loaded.',
       }));
       return false;
     } finally {
-      setVaultDocumentsLoadingByAssetId((current) => ({ ...current, [assetId]: false }));
+      if (sequence === vaultLoadSequence.current[assetId]) setVaultDocumentsLoadingByAssetId((current) => ({ ...current, [assetId]: false }));
     }
   }
 
@@ -12455,13 +12253,12 @@ export default function AssetRegisterClient({
     setIsSavingAsset(true);
 
     const pendingPhotosForSave = pendingPhotoFiles;
-    const pendingDocumentsForSave = pendingDocumentFiles;
+    const documentsToLink = stagedDocuments;
     let restoredPreviousAction = false;
 
     try {
       const orderedDraftPhotos = buildDraftPhotoItems(assetDraft.photos, pendingPhotosForSave, mainPhotoSelection);
       const uploadedPhotoUrlsById = await uploadQueuedPhotoFiles(pendingPhotosForSave);
-      const uploadedDocuments = await uploadQueuedDocumentFiles(pendingDocumentsForSave);
       const photoUrlsByKey = new Map<string, string>();
 
       assetDraft.photos.forEach((photo) => {
@@ -12479,7 +12276,7 @@ export default function AssetRegisterClient({
           .filter(Boolean),
         Boolean(selectedMainPhotoKey),
       );
-      const documents = normalizeDocuments([...assetDraft.documents, ...uploadedDocuments]);
+      const documents = normalizeDocuments(assetDraft.documents);
 
       const payload = {
         registerId: destinationRegisterId || null,
@@ -12605,6 +12402,10 @@ export default function AssetRegisterClient({
           void handleRefreshAssetRegister(true);
         }
         if (showFeedback) setNotice({ tone: 'success', message: `Asset added to ${addAssetTargetRegisterName}.` });
+        if (documentsToLink.length) {
+          await saveStagedDocuments(savedAsset, documentsToLink);
+          setStagedDocuments([]);
+        }
       }
 
       if (options.keepOpen && savedAssetForEditor) {
@@ -12614,7 +12415,6 @@ export default function AssetRegisterClient({
           Boolean(options.autosaveSignature) &&
           assetAutosaveLatestSignatureRef.current === options.autosaveSignature;
         const savedPhotoIds = new Set(pendingPhotosForSave.map((entry) => entry.id));
-        const savedDocumentFiles = new Set(pendingDocumentsForSave);
 
         setPendingPhotoFiles((current) => {
           const next = current.filter((entry) => !savedPhotoIds.has(entry.id));
@@ -12624,7 +12424,6 @@ export default function AssetRegisterClient({
           pendingPhotoFilesRef.current = next;
           return next;
         });
-        setPendingDocumentFiles((current) => current.filter((file) => !savedDocumentFiles.has(file)));
         setMainPhotoSelection(null);
 
         if (requestIsStillLatest) {
@@ -15754,7 +15553,18 @@ export default function AssetRegisterClient({
       ? 'Current / market value *'
       : 'Current Value *';
   const replacementValueFieldLabel = (assetFormKind === 'property' ? 'Rebuilding / replacement value' : 'Replacement Price') + (editingAsset ? '' : ' *');
-  const manualDraftDocumentCount = assetDraft.documents.length + pendingDocumentFiles.length;
+  const editorVaultDocuments = editingAssetId ? vaultDocumentsByAssetId[editingAssetId] ?? [] : [];
+  const editorVaultRows = editorVaultDocuments.map(doc => ({
+    id: doc.id, key: 'vault-'+doc.id, name: doc.title || doc.fileName, fileName: doc.fileName,
+    detail: [getAccountDocumentTypeLabel(doc.documentType) ?? ACCOUNT_DOCUMENT_CATEGORY_LABELS[doc.category], formatByteSize(doc.byteSize)].join(' · '),
+    href: assetVaultDocumentDownloadUrl(editingAssetId!, doc.id),
+  }));
+  const editorStagedRows = stagedDocuments.map(doc => ({
+    id:doc.requestId, key:doc.requestId, name:doc.title, file:doc.file,
+    detail:`Ready to link · ${formatByteSize(doc.file.size)}`,
+    remove: () => setStagedDocuments(current => current.filter(item=>item.requestId !== doc.requestId)),
+  }));
+  const manualDraftDocumentCount = assetDraft.documents.length + editorVaultRows.length + stagedDocuments.length;
   const manualDraftRawPhotoCount = assetDraft.photos.length + pendingPhotoFiles.length;
   const manualDraftPhotoCount = Math.min(MAX_PHOTOS, manualDraftRawPhotoCount);
   const draftPhotoItems = useMemo(
@@ -17293,29 +17103,26 @@ export default function AssetRegisterClient({
                                     {vaultDocuments.length || detailDocuments.length ? (
                                       <div className={cardLayout.documentList}>
                                         {vaultDocuments.map((document) => (
-                                          <a
+                                          <SavedDocumentPreviewButton
                                             className={cardLayout.documentLink}
                                             key={`vault-${document.id}`}
                                             href={assetVaultDocumentDownloadUrl(asset.id, document.id)}
-                                            target="_blank"
-                                            rel="noreferrer"
-                                            title={`Open ${document.fileName}`}
+                                            name={document.fileName}
                                           >
                                             <DocumentIcon className={styles.buttonIcon} />
                                             <span><strong>{document.title}</strong><small>{getAccountDocumentTypeLabel(document.documentType) ?? ACCOUNT_DOCUMENT_CATEGORY_LABELS[document.category]} · {document.fileName}</small></span>
-                                          </a>
+                                          </SavedDocumentPreviewButton>
                                         ))}
                                         {detailDocuments.map((document, documentIndex) => (
-                                          <button
-                                            type="button"
+                                          <SavedDocumentPreviewButton
                                             className={cardLayout.documentLink}
                                             key={`legacy-${document.id}`}
-                                            onClick={() => { void openAssetDocument(document); }}
-                                            title={`Open ${document.fileName}`}
+                                            href={document.url}
+                                            name={document.fileName}
                                           >
                                             <DocumentIcon className={styles.buttonIcon} />
                                             <span><strong>{displayDocumentName(document.fileName, documentIndex)}</strong><small>Saved asset file</small></span>
-                                          </button>
+                                          </SavedDocumentPreviewButton>
                                         ))}
 
                                       </div>
@@ -18780,11 +18587,13 @@ export default function AssetRegisterClient({
                       Object.fromEntries((['finance', 'insurance', 'license', 'accounting'] as const).map(section => {
                         const category = normalizeAssetDocumentCategory(section);
                         const label = section === 'license' ? 'licence' : section;
+                        const linked = editorVaultRows.filter((_,i) => paperworkDocumentMatches(section, editorVaultDocuments[i]));
+                        const legacy = assetDraft.documents.filter(doc => doc.category === category).map(doc => ({id:doc.id, name:doc.fileName, href:doc.url}));
+                        const queued = editorStagedRows.filter((_,i) => paperworkDocumentMatches(section, stagedDocuments[i]));
                         return [section, <PaperworkDocumentPicker key={section} label={`Add ${label} documents`}
                           disabled={documentUploadDisabled} registerSlots={Math.max(0, MAX_DOCUMENTS - manualDraftDocumentCount)}
-                          saved={assetDraft.documents.filter(document => document.category === category).length}
-                          queued={pendingDocumentFiles.filter(file => pendingDocumentCategoriesRef.current.get(file) === category).length}
-                          onFiles={files => queueDocumentFiles(files, category)} />];
+                          saved={legacy.length + linked.length} queued={queued.length} documents={[...linked,...legacy,...queued]}
+                          onFiles={files => startEditorDocumentFlow(files, section)} />];
                       }))}
                     facilityReady={Boolean(facility && bulkFinanceAssetIds.length >= 2)}
                     bulkFinanceControl={facilityAssetId && editingAsset ? (
@@ -18834,15 +18643,11 @@ export default function AssetRegisterClient({
                           key: document.id,
                           name: displayDocumentName(document.fileName, index),
                           detail: `${assetDocumentCategoryLabel(document.category)} · ${formatByteSize(document.byteSize)}`,
-                          open: () => void openAssetDocument(document),
+                          href: document.url,
                           remove: desktopAccess ? undefined : () => removeDraftDocument(document.id),
                         })),
-                        ...pendingDocumentFiles.map((file, index) => ({
-                          key: `queued-${file.name}-${file.size}-${index}`,
-                          name: shortDocumentName(file.name),
-                          detail: `Ready to upload · ${formatByteSize(file.size)}`,
-                          remove: () => removePendingDocumentFile(index),
-                        })),
+                        ...editorVaultRows,
+                        ...editorStagedRows,
                       ]}
                       photos={draftPhotoItems.map((photo) => ({
                         key: photo.key,
@@ -21758,6 +21563,34 @@ export default function AssetRegisterClient({
           </div>
         </div>
       ) : null}
+
+      {editorDocumentFlow && (
+        <AssetDocumentUploadModal assetId={editorDocumentFlow.assetId} assetTitle={editorDocumentFlow.title}
+          endpoint={desktopAccess ? `/api/team-workspaces/${encodeURIComponent(desktopAccess.membership)}/documents` : undefined}
+          initialFiles={editorDocumentFlow.files}
+          allowedTypes={editorDocumentFlow.section ? paperworkDocumentTypes(editorDocumentFlow.section) : undefined}
+          onStage={editorDocumentFlow.assetId ? undefined : documents => {setStagedDocuments(current=>[...current,...documents]);setEditorDocumentFlow(null);}}
+          onClose={()=>setEditorDocumentFlow(null)}
+          onUploaded={async (documents,outcome)=>{
+            const { assetId, title } = editorDocumentFlow;
+            if (!assetId) return;
+            if (documents.length) setVaultDocumentsByAssetId(current=>({
+              ...current,[assetId]:[...documents,...(current[assetId]??[]).filter(doc=>!documents.some(newDoc=>newDoc.id===doc.id))],
+            }));
+            await loadVaultDocuments(assetId,{quiet:true});
+            if (!outcome.complete) return;
+            setEditorDocumentFlow(null);
+            setNotice({tone:'success',message:desktopAccess ? 'Documents submitted for owner review.' : `Documents saved and linked to ${title}.`});
+          }}
+        />
+      )}
+      {documentRetry && <LeadActionDialog title="Finish saving documents" assetTitle={documentRetry.asset.title}
+        busy={isUploadingDocuments} onClose={()=>setDocumentRetry(null)}
+        footer={<button type="button" className={styles.primaryButton} disabled={isUploadingDocuments}
+          onClick={()=>void saveStagedDocuments(documentRetry.asset,documentRetry.documents)}>{isUploadingDocuments ? 'Saving…' : 'Retry documents'}</button>}>
+        <p role="alert">The asset was saved. {documentRetry.documents.length === 1 ? 'One document still needs' : `${documentRetry.documents.length} documents still need`} to be linked. {documentRetry.message}</p>
+        <p>{documentRetry.documents.map(doc=>doc.file.name).join(', ')}</p>
+      </LeadActionDialog>}
 
       {documentUploadAsset ? (
         <AssetDocumentUploadModal

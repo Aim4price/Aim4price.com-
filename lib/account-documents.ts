@@ -1,6 +1,6 @@
 import { registerAssetDetailLine } from './asset-display-details';
 import {installAssetHistoryTriggers} from './asset-history-schema';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { PoolClient, QueryResult, QueryResultRow } from 'pg';
 import {
   ACCOUNT_DOCUMENT_CATEGORIES,
@@ -71,6 +71,7 @@ export type AccountDocumentInput = {
 };
 
 export type CreateAccountDocumentInput = AccountDocumentInput & {
+  requestKey?: string;
   uploadId: string;
   fileName: string;
   contentType: string;
@@ -635,6 +636,16 @@ export async function getAccountDocumentSummary(userId: string): Promise<Account
   };
 }
 
+// A scoped UUID lets retries reuse one vault row, including when the first
+// response was lost after commit. Different accounts, actors and assets are independent.
+function requestedDocumentId(userId: string, assetIds: string[], key: string): string {
+  const bytes = createHash('sha256').update(JSON.stringify(['vault-document', userId, [...assetIds].sort(), key])).digest();
+  bytes[6] = (bytes[6] & 0x0f) | 0x80;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.subarray(0, 16).toString('hex');
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+}
+
 export async function createAccountDocument(
   userId: string,
   input: CreateAccountDocumentInput,
@@ -642,12 +653,13 @@ export async function createAccountDocument(
 ): Promise<AccountDocument> {
   await ensureAccountDocumentTables();
 
-  let documentId: string = randomUUID();
   const fileName = cleanText(input.fileName, 240) || 'document';
   const title = cleanText(input.title, 180) || fileName.replace(/\.[^.]+$/, '') || 'Untitled document';
   const notes = cleanNotes(input.notes);
   const expiryDate = normalizeExpiryDate(input.expiryDate);
   const assetIds = normalizeAssetIds(input.assetIds);
+  let documentId = input.requestKey ? requestedDocumentId(userId, assetIds, input.requestKey) : randomUUID();
+  let duplicateUpload = false;
   const documentType = normalizeDocumentType(input.documentType, { required: assetIds.length > 0 });
   const category = getAccountDocumentTypeCategory(documentType) ?? normalizeCategory(input.category);
   if (documentType === 'other' && !notes) throw new Error('DOCUMENT_DESCRIPTION_REQUIRED');
@@ -660,7 +672,16 @@ export async function createAccountDocument(
   const client = await getDb().connect();
   try {
     await client.query('begin');
-    const existingId = await hooks?.before?.(client);
+    let existingId = await hooks?.before?.(client);
+    if (!existingId && input.requestKey) {
+      await client.query('select pg_advisory_xact_lock(hashtext($1))', [documentId]);
+      const prior = await client.query('select id, deleted_at from public.account_documents where id = $1::uuid and user_id = $2', [documentId, userId]);
+      if (prior.rows.length) {
+        if (prior.rows[0].deleted_at) throw new Error('DOCUMENT_PREVIOUSLY_REMOVED');
+        existingId = documentId;
+        duplicateUpload = true;
+      }
+    }
     if(existingId) documentId=existingId;
     else {
     await assertOwnedAssetIds(client, userId, assetIds);
@@ -694,6 +715,7 @@ export async function createAccountDocument(
     client.release();
   }
 
+  if (duplicateUpload) await removeUnusedAccountDocumentUpload(userId, uploadId);
   const created = await getAccountDocument(userId, documentId);
   if (!created) throw new Error('DOCUMENT_CREATE_FAILED');
   return created;

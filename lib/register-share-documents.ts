@@ -13,7 +13,7 @@ export async function embeddedShareDocuments(owner:string,ids:string[],audience:
     const uploadId=match[1];
     const hash=createHash('sha256').update(JSON.stringify([owner,asset.id,doc.id,uploadId])).digest('hex');
     const id=[hash.slice(0,8),hash.slice(8,12),hash.slice(12,16),hash.slice(16,20),hash.slice(20,32)].join('-');
-    return [{id,uploadId,fileName:doc.fileName,title:doc.fileName,documentType:doc.documentType,assetId:asset.id}];
+    return [{id,uploadId,category,fileName:doc.fileName,contentType:doc.contentType,byteSize:doc.byteSize,title:doc.fileName,documentType:doc.documentType,assetId:asset.id}];
   }));
   if(!candidates.length)return [];
   const db=getDb();

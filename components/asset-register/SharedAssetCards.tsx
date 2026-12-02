@@ -270,7 +270,7 @@ export default function SharedAssetCards({
             >
               {roleAccess && shareToken && item.assetId && (roleAccess.showFiles || roleAccess.actions.includes('upload')) && <SharedAssetDocuments key={shareToken+item.assetId}
                 assetId={item.assetId} title={item.title} endpoint={`/api/asset-share-links/${shareToken}/assets/${item.assetId}/documents`}
-                audience={roleAccess.audience} canView canAdd={roleAccess.actions.includes('upload') && !roleAccess.readOnly}
+                audience={roleAccess.audience} canDownload={roleAccess.canDownload} canView canAdd={roleAccess.actions.includes('upload') && !roleAccess.readOnly}
                 guestReturnTo={guestReturnTo}/>}
               {enquiry && (enquiry.reply || enquiry.access==='owner' || guestReturnTo) && item.assetId && <SharedAssetSend creditTarget={creditToken?{token:creditToken,assetKey:item.assetId}:undefined} enquiry={enquiry} assetId={item.assetId} assetTitle={`${item.title}${senderName ? ` · ${senderName}` : ""}`}/>}
             </LeadAssetDetails>}
@@ -336,7 +336,7 @@ export default function SharedAssetCards({
       {asset &&
         createPortal(
           <LeadManageDialog suspended={manageSuspended} title={asset.title} description={managedDetails} onClose={() => { closeVisit(); setManaged(null); trigger.current?.focus(); }}>
-              {audienceCards && roleAccess && shareToken && asset.assetId && <RoleAssetActions token={shareToken} id={asset.assetId} title={asset.title} {...roleAccess} actions={audienceCards[managed!]?.canRenew === false ? roleAccess.actions.filter(action=>action!=='renew') : audienceCards[managed!]?.actions ?? roleAccess.actions} guestReturnTo={guestReturnTo}/>}
+              {audienceCards && roleAccess && shareToken && asset.assetId && <RoleAssetActions token={shareToken} id={asset.assetId} title={asset.title} {...roleAccess} canUploadDocuments={roleAccess.actions.includes('upload') && !roleAccess.readOnly} actions={audienceCards[managed!]?.canRenew === false ? roleAccess.actions.filter(action=>action!=='renew') : audienceCards[managed!]?.actions ?? roleAccess.actions} guestReturnTo={guestReturnTo}/>}
               {enquiry ? <ExternalLeadActions key={asset.assetId||managed} {...enquiry} onDialogChange={setManageSuspended} assetSubtitle={managedDetails} assetTitle={asset.title} assetIndex={managed!} assetId={asset.assetId} serialNumber={asset.serialNumber||''} replacementPrice={asset.replacementPriceExVat}/> : actions ? (
                 <section aria-label="Enquiry actions">
                   <p className={styles.note}>

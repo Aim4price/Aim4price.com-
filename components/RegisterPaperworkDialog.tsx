@@ -2,6 +2,7 @@
 import {financeQuestionApplies} from '../lib/asset-finance-status';
 import { useEffect, useState, useRef } from 'react';
 import { createPortal } from './WebsitePortal';
+import SharedPaperworkDocuments from './documents/SharedPaperworkDocuments';
 import AssetFlowProgress from './asset-register/AssetFlowProgress';
 import SettlementConfirmation from './SettlementConfirmation';
 import LeadActionDialog from './leads/LeadActionDialog';
@@ -33,8 +34,8 @@ const financePages = [
   ['financeCurrentOutstandingExVat', 'balanceDate'], ['quote', 'quoteExpiry'], ['settled'], ['released'],
 ];
 
-export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,share}: {
-  asset:{id:string;title:string}; section:PaperworkSection; onClose:()=>void; onSaved:(asset?:RegisterAsset)=>void; share:{token:string;action:string};
+export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,share,canUploadDocuments=false,canDownload=false}: {
+  asset:{id:string;title:string}; section:PaperworkSection; canUploadDocuments?:boolean; canDownload?:boolean; onClose:()=>void; onSaved:(asset?:RegisterAsset)=>void; share:{token:string;action:string};
 }) {
   const [record,setRecord] = useState<{answers:Answers;version:string} | null>(null);
   const initial=useRef<Answers>({});
@@ -92,6 +93,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     ? topics.map(keys => ({id: keys[0], fields: keys.flatMap(key => applicable.filter(field => field.key === key))}))
     : [{id: 'license', fields: applicable}]
   ).filter(topic => topic.fields.length > 0);
+  if (canUploadDocuments && pages.length && share.action !== 'settle') pages.push({id:'documents',fields:[]});
   const page = Math.max(0,Math.min(pageIndex,pages.length-1));
   const chooseEvent = section==='finance' && share.action==='settle' && applicable.length>1;
   const visibleFields = chooseEvent ? applicable.filter(field=>field.key===settleField) : pages[page]?.fields ?? [];
@@ -114,7 +116,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     section === 'accounting' && share.action === 'books' ? 'Book figures' : titles[section];
   return createPortal(<LeadActionDialog className={section !== 'license' ? ui.partnerFinance : undefined} title={title} assetTitle={asset.title} onClose={onClose} busy={busy}
     progress={!chooseEvent && <AssetFlowProgress label="Paperwork progress" current={page} reviewed={reviewedPages}
-      steps={pages.map(topic => ({id: topic.id, label: topic.fields[0].label}))} />}
+      steps={pages.map(topic => ({id: topic.id, label: topic.id==='documents' ? 'Documents' : topic.fields[0].label}))} />}
     footer={<>
       <button type="button" className={styles.secondaryButton} disabled={busy} onClick={chooseEvent && settleField ? ()=>{setSettleField('');setRecord(current=>current && {...current,answers:{...initial.current}});} : page > 0 ? () => {setError(''); setPageIndex(page-1);} : onClose}>Back</button>
       {record && (!applicable.length || (section==='license' && share.action==='renew' && !canRenew)) &&
@@ -138,6 +140,10 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
           <button type="button" className={styles.secondaryButton} onClick={()=>setSettleField('settled')}>Record settlement</button>
           <button type="button" className={styles.secondaryButton} onClick={()=>setSettleField('released')}>Record security release</button>
         </>}
+        {pages[page]?.id==='documents' && <div className={ui.wide}>
+          <SharedPaperworkDocuments section={section} assetId={asset.id} assetTitle={asset.title} specialist canView
+            allowDownload={canDownload} endpoint={`/api/asset-share-links/${share.token}/assets/${asset.id}/documents`}/>
+        </div>}
         {visibleFields.map(field =>
           <RegisterPaperworkField disabled={field.key==='pledged' && initial.current.pledged==='Yes'} insurance={section==='insurance' ? {answers:record.answers,change} : undefined} accounting={section==='accounting' ? {answers:record.answers,change} : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
         )}

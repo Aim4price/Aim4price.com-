@@ -28,9 +28,14 @@ export async function sharedAssetDocuments(request:NextRequest,target:Contributi
    const documents=(await listAccountDocuments(scope.ownerId,{assetId:scope.assetId})).filter(d=>role ? permitted.has(d.id) && documentForAudience(role,d.category,d.documentType) : d.documentType!=='invoice-proof-of-purchase');
    const embedded=role ? (await (await import('./register-share-documents')).embeddedShareDocuments(scope.ownerId,[scope.assetId],role)).filter(d=>permitted.has(d.id)) : [];
    const id=request.nextUrl.searchParams.get('id');
-   if(!id)return businessJson({documents:[...embedded.map(({id,title,documentType})=>({id,title,documentType})),...documents.map(d=>role ? {id:d.id,title:d.title,documentType:d.documentType} : {...d,assetLinks:d.assetLinks.filter(a=>a.id===scope.assetId)})]});
+   if(!id)return businessJson({documents:[
+     ...embedded.map(({id,title,category,documentType})=>({id,title,category,documentType})),
+     ...documents.map(d=>role ? {id:d.id,title:d.title,category:d.category,documentType:d.documentType}
+       : {...d,assetLinks:d.assetLinks.filter(a=>a.id===scope.assetId)}),
+   ]});
    const old=embedded.find(d=>d.id===id);
-   if(!old && !documents.some(d=>d.id===id))throw new ExternalLeadAccessError('Document unavailable.',404);
+   const selected=old || documents.find(d=>d.id===id);
+   if(!selected)throw new ExternalLeadAccessError('Document unavailable.',404);
    const reference=old || await getAccountDocumentUploadReference(scope.ownerId,id);
    if(!reference)throw new ExternalLeadAccessError('Document unavailable.',404);
    const resolved=await resolveAssetRegisterUploadBytes(reference.uploadId);
@@ -39,7 +44,11 @@ export async function sharedAssetDocuments(request:NextRequest,target:Contributi
      const current=await registerShareAccess(target.token,target.assetId,'files');
      if(!own.includes(id) && !current.lead.details?.documentIds?.includes(id))throw new ExternalLeadAccessError('Document unavailable.',404);
    }
-   return new NextResponse(resolved.upload.data,{headers:{'Content-Type':resolved.upload.mimeType||'application/octet-stream','Content-Disposition':`attachment; filename="${encodeURIComponent(reference.fileName.replace(/[\r\n"\\/]/g,'-'))}"`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+   // A role share exposes the selected title. The vault's original filename is private metadata.
+   const extension = /\.(pdf|docx?|xlsx?|txt|csv|jpe?g|png|webp)$/i.exec(reference.fileName)?.[0] || '';
+   const title = selected.title || 'Document';
+   const downloadName = role ? title + (title.toLowerCase().endsWith(extension.toLowerCase()) ? '' : extension) : reference.fileName;
+   return new NextResponse(resolved.upload.data,{headers:{'Content-Type':resolved.upload.mimeType||'application/octet-stream','Content-Disposition':`attachment; filename="${encodeURIComponent(downloadName.replace(/[\r\n"\\/]/g,'-'))}"`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }
   await limitBusinessAction(`shared-documents:${scope.user.id}`,30);
   if(Number(request.headers.get('content-length')||0)>MAX_DOCUMENT_VAULT_UPLOAD_BYTES+1024*1024)throw new Error('Document is too large.');

@@ -8,6 +8,10 @@ import CategoryIcon from '../my-invoices/RecurringFieldIcon';
 import AssetChooseIcon from '../../components/AssetChooseIcon';
 import AssetPickerDetail from '../../components/AssetPickerDetail';
 
+import PendingDocumentPreviewButton from '../../components/documents/PendingDocumentPreviewButton';
+import SavedDocumentPreviewButton from '../../components/documents/SavedDocumentPreviewButton';
+import {stagedDocumentFormData, type StagedAssetDocument} from '../../lib/staged-asset-document';
+export type {StagedAssetDocument} from '../../lib/staged-asset-document';
 import DocumentFilePicker from '../../components/documents/DocumentFilePicker';
 import DateInput from '../../components/DateInput';
 
@@ -362,18 +366,20 @@ type AssetUploadContext = {
   endpoint?: string;
   asset: AssetLink;
   onClose: () => void;
-  onUploaded: (documents: VaultDocument[], outcome: { complete: boolean; totalUploaded: number }) => void | Promise<void>;
+  onStage?: (documents: StagedAssetDocument[]) => void | Promise<void>;
+  onUploaded?: (documents: VaultDocument[], outcome: { complete: boolean; totalUploaded: number }) => void | Promise<void>;
 };
 
 /** The vault wizard, opened in place from an asset card with its link fixed. */
-export function AssetDocumentUploadFlow({ assetId, assetTitle, endpoint, allowedTypes, initialFiles, onClose, onUploaded }: {
+export function AssetDocumentUploadFlow({ assetId, assetTitle, endpoint, allowedTypes, initialFiles, onClose, onUploaded, onStage }: {
   assetId: string;
   assetTitle: string;
   endpoint?: string;
   allowedTypes?: AssetUploadContext['allowedTypes'];
   initialFiles?: File[];
   onClose: AssetUploadContext['onClose'];
-  onUploaded: AssetUploadContext['onUploaded'];
+  onUploaded?: AssetUploadContext['onUploaded'];
+  onStage?: AssetUploadContext['onStage'];
 }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -382,7 +388,7 @@ export function AssetDocumentUploadFlow({ assetId, assetTitle, endpoint, allowed
     return () => trigger?.focus({ preventScroll: true });
   }, []);
   if (!mounted) return null;
-  return <DocumentsClient initialAssetId={assetId} uploadContext={{ asset: { id: assetId, title: assetTitle, meta: '' }, endpoint, allowedTypes, initialFiles, onClose, onUploaded }} />;
+  return <DocumentsClient initialAssetId={assetId} uploadContext={{ asset: { id: assetId, title: assetTitle, meta: '' }, endpoint, allowedTypes, initialFiles, onClose, onUploaded, onStage }} />;
 }
 
 type DocumentsClientProps = {
@@ -415,7 +421,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
   const [uploadStep, setUploadStep] = useState<DocumentSlide>('assets');
   const [editingDocument, setEditingDocument] = useState<VaultDocument | null>(null);
   const [documentPendingDelete, setDocumentPendingDelete] = useState<VaultDocument | null>(null);
-  const [draft, setDraft] = useState<DocumentDraft>(() => ({ ...createEmptyDraft(), title: uploadContext?.initialFiles?.length === 1 ? titleFromFileName(uploadContext.initialFiles[0].name) : '', assetIds: uploadContext ? [uploadContext.asset.id] : [] }));
+  const [draft, setDraft] = useState<DocumentDraft>(() => ({ ...createEmptyDraft(), title: uploadContext?.initialFiles?.length === 1 ? titleFromFileName(uploadContext.initialFiles[0].name) : '', assetIds: uploadContext?.asset.id ? [uploadContext.asset.id] : [] }));
   const [documentExpires, setDocumentExpires] = useState(false);
   const [filePage, setFilePage] = useState(0);
   const [selectedFiles, setSelectedFiles] = useState<File[]>(uploadContext?.initialFiles ?? []);
@@ -424,7 +430,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
   const [documentTypeSearch, setDocumentTypeSearch] = useState('');
   const [showDocumentTypeOptions, setShowDocumentTypeOptions] = useState(Boolean(uploadContext?.initialFiles?.length));
   const choosingClient = modalMode === 'upload' && uploadStep === 'clients';
-  const showAssetPicker = choosingClient && !showDocumentTypeOptions || Boolean(modalMode && !showDocumentTypeOptions && uploadStep === 'assets' && !(modalMode === 'upload' && initialAssetId));
+  const showAssetPicker = choosingClient && !showDocumentTypeOptions || Boolean(modalMode && !showDocumentTypeOptions && uploadStep === 'assets' && !(modalMode === 'upload' && (initialAssetId || uploadContext)));
   useEffect(() => {
     if (!choosingClient) return;
     const controller = new AbortController();
@@ -647,9 +653,9 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
     && filteredAssets.every((asset) => draft.assetIds.includes(asset.id));
 
   const [typeGroup, setTypeGroup] = useState<DocumentCategory | null>(null);
-  const typeScope = draft.assetIds.length ? 'asset' : 'general';
+  const typeScope = uploadContext || draft.assetIds.length ? 'asset' : 'general';
   const firstAssetId = draft.assetIds[0];
-  const contextAsset = clientAsset ?? (selectedAsset?.id === firstAssetId ? selectedAsset
+  const contextAsset = uploadContext?.asset ?? clientAsset ?? (selectedAsset?.id === firstAssetId ? selectedAsset
     : assets.find(asset => asset.id === firstAssetId) ?? editingDocument?.assetLinks.find(asset => asset.id === firstAssetId));
   const assetSubheader = contextAsset && (
     <p className={styles.assetSubheader}>
@@ -695,10 +701,24 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
   const finalSlide = uploadStep === 'details';
   const currentFilePage = Math.min(filePage, Math.max(0, selectedFiles.length - 1));
 
+  const reviewFile = modalMode === 'upload' && selectedFiles[currentFilePage] && <div className={styles.reviewFile}>
+    <span><strong>{selectedFiles[currentFilePage].name}</strong><small>
+      {formatBytes(selectedFiles[currentFilePage].size)}{draft.documentType && ` · ${getAccountDocumentTypeLabel(draft.documentType)}`}
+      {selectedFiles.length > 1 && ` · Applies to all ${selectedFiles.length} files`}
+    </small></span>
+    {selectedFiles.length > 1 && <nav aria-label="Review files" className={styles.reviewPager}>
+      <button type="button" aria-label="Previous file" disabled={currentFilePage===0} onClick={()=>setFilePage(currentFilePage-1)}>‹</button>
+      <span>{currentFilePage+1} / {selectedFiles.length}</span>
+      <button type="button" aria-label="Next file" disabled={currentFilePage+1===selectedFiles.length} onClick={()=>setFilePage(currentFilePage+1)}>›</button>
+    </nav>}
+    <PendingDocumentPreviewButton file={selectedFiles[currentFilePage]}/>
+  </div>;
+
   function documentActionLabel() {
     if (uploadProgress) return `Uploading ${uploadProgress.current} of ${uploadProgress.total}…`;
     if (busy) return 'Saving…';
     if (!finalSlide) return 'Next';
+    if (uploadContext?.onStage) return selectedFiles.length > 1 ? 'Add documents' : 'Add document';
     if (modalMode === 'edit') return 'Save changes';
     return selectedFiles.length > 1 ? `Upload ${selectedFiles.length} documents` : 'Upload document';
   }
@@ -808,6 +828,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
   }
 
   function closeDocumentTypePicker() {
+    if (uploadContext?.initialFiles?.length && uploadStep === 'assets') { closeModal(); return; }
     showDocumentTypeOptionsRef.current = false;
     setShowDocumentTypeOptions(false);
   }
@@ -947,7 +968,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
         setShowDocumentTypeOptions(true);
       } else setUploadStep('details');
     } else if (uploadStep === 'assets') {
-      if (!draft.assetIds.length) {
+      if (!uploadContext && !draft.assetIds.length) {
         setModalNotice({ tone: 'error', message: 'Choose at least one asset.' });
         return;
       }
@@ -965,7 +986,12 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
 
   function returnToPreviousUploadStep() {
     setModalNotice(null);
-    if (uploadStep === 'details') setUploadStep(modalMode === 'edit' ? 'scope' : 'files');
+    if (uploadStep === 'details' && uploadContext?.initialFiles?.length) {
+      setDocumentTypeSearch('');
+      setTypeGroup(null);
+      setUploadStep('assets');
+      setShowDocumentTypeOptions(true);
+    } else if (uploadStep === 'details') setUploadStep(modalMode === 'edit' ? 'scope' : 'files');
     else if (uploadStep === 'files') {
       setUploadStep(clientAsset ? 'clients' : draft.assetIds.length ? 'assets' : 'scope');
       setShowDocumentTypeOptions(true);
@@ -1004,6 +1030,28 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
     try {
       if (modalMode === 'upload') {
         const filesToUpload = [...selectedFiles];
+        const typeOption = getAccountDocumentType(draft.documentType);
+        if (!typeOption) throw Error('Choose a document type.');
+        const {category, value:documentType} = typeOption;
+        if (filesToUpload.length > MAX_DOCUMENT_FILES_PER_BATCH || selectedFilesBytes > MAX_DOCUMENT_BATCH_BYTES
+          || filesToUpload.some(file => !file.size || file.size > MAX_DOCUMENT_FILE_BYTES || !ALLOWED_DOCUMENT_EXTENSIONS.has(fileExtension(file.name)))) {
+          throw Error('Choose a supported file within the upload limits.');
+        }
+        function describeFile(file: File): StagedAssetDocument {
+          if (!uploadKeys.current.has(file)) uploadKeys.current.set(file, crypto.randomUUID());
+          return {
+            file, requestId:uploadKeys.current.get(file)!, category, documentType,
+            title:(filesToUpload.length === 1 && draft.title.trim()) || titleFromFileName(file.name) || file.name,
+            notes:draft.notes.trim(), expiryDate:draft.expiryDate,
+          };
+        }
+        if (uploadContext?.onStage) {
+          await uploadContext.onStage(filesToUpload.map(describeFile));
+          setOperationBusy(false);
+          setModalMode(null);
+          return;
+        }
+        if (uploadContext && !uploadContext.asset.id) throw Error('Save the asset before uploading documents.');
         const failures: Array<{ file: File; message: string }> = [];
         let uploadedCount = 0;
         const uploadedDocuments: VaultDocument[] = [];
@@ -1013,22 +1061,11 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
           setUploadProgress({ current: index + 1, total: filesToUpload.length });
 
           try {
-            const formData = new FormData();
-            formData.set('file', file);
-            if (!uploadKeys.current.has(file)) uploadKeys.current.set(file, crypto.randomUUID());
-            formData.set('requestId', uploadKeys.current.get(file)!);
-            formData.set(
-              'title',
-              filesToUpload.length === 1
-                ? draft.title.trim() || titleFromFileName(file.name) || file.name
-                : titleFromFileName(file.name) || file.name,
-            );
-            formData.set('category', draft.category);
-            formData.set('documentType', draft.documentType);
-            formData.set('notes', draft.notes.trim());
-            formData.set('expiryDate', draft.expiryDate);
-            formData.set('assetIds', JSON.stringify(uploadContext ? [uploadContext.asset.id] : draft.assetIds));
-            const response = await desktop.request(clientEndpoint ?? '/api/documents', { method: 'POST', body: formData });
+            const formData = stagedDocumentFormData(describeFile(file),uploadContext?.asset.id ?? draft.assetIds);
+            const request: RequestInit = {method:'POST',body:formData};
+            const response = clientEndpoint
+              ? await fetch(clientEndpoint, request)
+              : await desktop.request('/api/documents', request);
             const data = await readVaultResponse(response, `${file.name} could not be saved.`);
             if (!response.ok || !data.ok) throw new Error(data.error || `${file.name} could not be saved.`);
             uploadedCount += 1;
@@ -1049,7 +1086,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
           : true;
         if (uploadContext && uploadedCount) {
           try {
-            await uploadContext.onUploaded(uploadedDocuments, {
+            await uploadContext.onUploaded?.(uploadedDocuments, {
               complete: failures.length === 0,
               totalUploaded: totalUploadedRef.current,
             });
@@ -1248,9 +1285,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
           </div>
 
           <div className={styles.documentActions} data-recycle-actions={isDeleted ? 'true' : undefined}>
-            <DocumentFileLink href={downloadUrl} target="_blank" rel="noreferrer" className={`${styles.actionButton} ${styles.previewButton}`}>
-              <Icon name="eye" /> Preview
-            </DocumentFileLink>
+            <SavedDocumentPreviewButton href={downloadUrl} name={document.fileName} className={`${styles.actionButton} ${styles.previewButton}`}><Icon name="eye" /> Preview</SavedDocumentPreviewButton>
             <DocumentFileLink href={`${downloadUrl}${downloadUrl.includes("?") ? "&" : "?"}download=1`} className={`${styles.actionButton} ${styles.downloadButton}`} download>
               <Icon name="download" /> Download
             </DocumentFileLink>
@@ -1566,7 +1601,8 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
                           <article key={fileIdentity(file)}>
                             <span className={styles.fileQueueIcon}><Icon name="document" /></span>
                             <span><strong title={file.name}>{file.name}</strong><small>{formatBytes(file.size)}</small></span>
-                            <button type="button" onClick={() => removeSelectedFile(file)} disabled={busy} aria-label={`Remove ${file.name}`}><Icon name="close" /></button>
+                            <PendingDocumentPreviewButton file={file}/>
+                            <button type="button" className={styles.removeQueuedFile} onClick={() => removeSelectedFile(file)} disabled={busy} aria-label={`Remove ${file.name}`}><Icon name="close" /></button>
                           </article>
                         ))}
                       </div>
@@ -1599,6 +1635,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
                     <span className={styles.changeTypeLabel}><Icon name="edit" /> Change</span>
                   </button>
                 )}
+                {uploadStep === 'details' && reviewFile}
                 {uploadStep === 'details' ? <div className={styles.formGrid}>
                   {modalMode === 'edit' || selectedFiles.length <= 1 ? <label className={styles.field}>
                     <span>
@@ -1646,7 +1683,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
                   </label>
                 </div> : null}
 
-                {modalMode === 'upload' && uploadStep === 'assets' && initialAssetId ? (
+                {modalMode === 'upload' && uploadStep === 'assets' && (initialAssetId || uploadContext) ? (
                   <section className={styles.lockedAssetLink} aria-labelledby="linked-asset-heading">
                     <span className={styles.lockedAssetIcon}><Icon name="link" /></span>
                     <div>
@@ -1670,7 +1707,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
                 </footer>
               )}
               {businessVault && modalMode === 'upload' && uploadStep === 'scope' && <footer className={styles.modalFooter}>
-                <button type="button" className={styles.cancelButton} onClick={returnToPreviousUploadStep}>Back</button>
+                <button type="button" data-document-back className={styles.cancelButton} onClick={returnToPreviousUploadStep}>Back</button>
               </footer>}
               {uploadStep !== 'destination' && (uploadStep !== 'scope' || modalMode === 'edit') && <footer className={`${styles.modalFooter} ${wizardStyles.footer}`}>
                 <span className={styles.srOnly} role="status" aria-live="polite">
@@ -1678,6 +1715,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
                 </span>
                 <button
                   type="button"
+                  data-document-back
                   className={`${styles.cancelButton} ${wizardStyles.secondaryAction}`}
                   disabled={busy}
                   onClick={uploadStep !== 'assets' && uploadStep !== 'scope' ? returnToPreviousUploadStep : closeModal}
@@ -1706,6 +1744,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
               </div>
               <button type="button" onClick={closeModal} aria-label="Close document type chooser" data-modal-close="true">×</button>
             </header>
+            {uploadContext?.initialFiles?.length ? reviewFile : null}
             <input className={styles.documentTypeSearch} type="search" value={documentTypeSearch} onChange={(event) => setDocumentTypeSearch(event.target.value)} placeholder="Search types" aria-label="Search document types" data-modal-initial-focus="true" />
             <div className={categoryStyles.cards} data-document-types>
               {visibleGroups.map(group => (
@@ -1728,7 +1767,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
             </div>
             {!filteredDocumentTypes.length && <p role="status">No matches.</p>}
             <footer data-download-footer="true">
-              <button className={styles.typeBack} type="button" onClick={() => {
+              <button data-document-back className={styles.typeBack} type="button" onClick={() => {
                 if (!typeGroup) return closeDocumentTypePicker();
                 setTypeGroup(null);
                 setDocumentTypeSearch('');
@@ -1842,7 +1881,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
                   ? `${draft.assetIds.length} ${draft.assetIds.length === 1 ? 'asset selected' : 'assets selected'}`
                   : 'Select one or more assets'}
               </span>
-              <button type="button" className={styles.cancelButton} disabled={busy} onClick={returnToPreviousUploadStep}>
+              <button type="button" data-document-back className={styles.cancelButton} disabled={busy} onClick={returnToPreviousUploadStep}>
                 {modalMode === 'upload' && desktop.workspace ? 'Cancel' : <><Icon name="chevron-left" /> Back</>}
               </button>
               {!choosingClient && <button type="submit" className={styles.uploadButton} data-asset-choice-action="primary" disabled={busy || !draft.assetIds.length}>

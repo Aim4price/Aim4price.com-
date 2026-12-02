@@ -35,3 +35,39 @@ test('shared document uploads enforce access, exclude invoices, keep owner scope
  assert.deepEqual(read.data.documents,[{id:'doc',documentType:'insurance-policy',assetLinks:[{id:'asset'}]}]);
  const hidden=await api.sharedAssetDocuments({method:'GET',nextUrl:new URL('https://test/documents?id=invoice')},{token:'link',assetId:'asset'});assert.equal(hidden.status,404);
 });
+
+test('an asset upload retry reuses the classified vault record and charges once', async t => {
+ const {PGlite} = require('@electric-sql/pglite');
+ const db = new PGlite();
+ t.after(()=>db.close());
+ const query = async (sql,args) => {
+  if (sql.includes('create table if not exists public.account_documents')) {
+   await db.exec(sql);
+   return {rows:[]};
+  }
+  return db.query(sql,args);
+ };
+ const client = {query,release(){}};
+ const store = require('./helpers/load-ts.cjs')('lib/account-documents.ts',{
+  './db':{getDb:()=>({query,connect:async()=>client})}, './asset-register-db':{},
+  './asset-history-schema':{installAssetHistoryTriggers:async()=>{}},
+ });
+ await db.exec(`CREATE TABLE asset_register_items (id text,user_id text,title text,kind text,brand_name text,model_name text,year_model int);
+   INSERT INTO asset_register_items (id,user_id,title) VALUES ('asset-1','owner','Tractor');
+   CREATE TABLE asset_register_uploads (id text,user_id text);
+   INSERT INTO asset_register_uploads VALUES ('file-a','owner'),('file-b','owner');`);
+ const input = {title:'Annual accounts',fileName:'schedule.pdf',byteSize:10,contentType:'application/pdf',
+  documentType:'accounting-record',notes:'Owned machinery',expiryDate:'2034-09-01',assetIds:['asset-1'],requestKey:randomUUID()};
+ let charged = 0;
+ const hooks = {after:async()=>{charged++;}};
+ const first = await store.createAccountDocument('owner',{...input,uploadId:'file-a'},hooks);
+ const retried = await store.createAccountDocument('owner',{...input,uploadId:'file-b'},hooks);
+ assert.equal(retried.id,first.id);
+ assert.equal(charged,1);
+ assert.equal(retried.category,'tax-accounting');
+ assert.equal(retried.documentType,'accounting-record');
+ assert.equal(retried.notes,input.notes);
+ assert.equal(retried.expiryDate,input.expiryDate);
+ assert.deepEqual(retried.assetLinks.map(asset=>asset.id),input.assetIds);
+ assert.deepEqual((await db.query('SELECT id FROM asset_register_uploads')).rows,[{id:'file-a'}]);
+});
