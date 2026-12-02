@@ -5,6 +5,7 @@ import { getSiteOrigin } from './email';
 import { buildAccessEmail } from './access-email';
 import { signupTerms,queueSignupInvoice, type SignupBilling } from "./billing";
 import { betterAuth } from "better-auth";
+import { accountPasswordReset } from "./account-password-reset";
 import { APIError } from "better-auth/api";
 import { isAim4priceAdminEmail } from "./account-constants";
 import {
@@ -119,6 +120,15 @@ function createAuth() {
   baseURL: authBaseUrl,
   secret: process.env.BETTER_AUTH_SECRET,
   trustedOrigins: readTrustedOrigins(authBaseUrl),
+  plugins: [accountPasswordReset(async (email, code) => {
+    const instructions = "Enter this code in Aim4price within 10 minutes to confirm your new password.";
+    await sendAim4priceEmail({
+      to: email,
+      subject: "Confirm your Aim4price password reset",
+      text: instructions + "\n\n" + code,
+      html: `<p>${instructions}</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">${code}</p>`,
+    });
+  })],
   emailAndPassword: {
     enabled: true,
     revokeSessionsOnPasswordReset: true,

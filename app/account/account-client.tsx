@@ -531,7 +531,8 @@ export default function AccountClient({
   const [deleteModalError, setDeleteModalError] = useState<string | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState("");
+  const [resetCode, setResetCode] = useState("");
+  const [awaitingResetCode, setAwaitingResetCode] = useState(false);
   const [newAccountEmail, setNewAccountEmail] = useState("");
   const [emailConfirmation, setEmailConfirmation] = useState("");
   const [emailChangeSent, setEmailChangeSent] = useState(false);
@@ -840,8 +841,10 @@ export default function AccountClient({
   const passwordsMatch =
     !confirmNewPassword || newPassword === confirmNewPassword;
   const canSubmitPasswordChange = Boolean(
-    currentPassword &&
+    profile?.email &&
       newPassword.length >= 8 &&
+      newPassword.length <= 128 &&
+      (!awaitingResetCode || /^\d{6}$/.test(resetCode)) &&
       confirmNewPassword &&
       passwordsMatch &&
       !isChangingPassword,
@@ -1210,7 +1213,8 @@ export default function AccountClient({
 
     setScanPinDraft("");
     setScanPinConfirmDraft("");
-    setCurrentPassword("");
+    setAwaitingResetCode(false);
+    setResetCode("");
     setNewPassword("");
     setConfirmNewPassword("");
     setPasswordModalNotice(null);
@@ -1243,7 +1247,8 @@ export default function AccountClient({
     }
 
     if (modal === "password") {
-      setCurrentPassword("");
+      setAwaitingResetCode(false);
+      setResetCode("");
       setNewPassword("");
       setConfirmNewPassword("");
       setPasswordModalNotice(null);
@@ -1400,70 +1405,50 @@ export default function AccountClient({
     } finally { setIsChangingEmail(false); }
   }
 
+  async function sendPasswordResetCode() {
+    if (!profile?.email || isChangingPassword) return;
+    setPasswordModalNotice(null);
+    setIsChangingPassword(true);
+    try {
+      const response = await fetch("/api/auth/email-otp/request-password-reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: profile.email }),
+      });
+      if (!response.ok) throw new Error(extractErrorMessage(await readResponsePayload(response), "Could not send the reset code."));
+      setResetCode("");
+      if (awaitingResetCode) setPasswordModalNotice({ tone: "success", message: "A new code was sent. Use the latest email." });
+      setAwaitingResetCode(true);
+    } catch (error) {
+      setPasswordModalNotice({ tone: "error", message: error instanceof Error ? error.message : "Could not send the reset code." });
+    } finally {
+      setIsChangingPassword(false);
+    }
+  }
+
   async function handlePasswordChangeSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canSubmitPasswordChange || !profile?.email) return;
+    if (!awaitingResetCode) {
+      await sendPasswordResetCode();
+      return;
+    }
+
     setPasswordModalNotice(null);
-
-    if (!currentPassword.trim()) {
-      setPasswordModalNotice({
-        tone: "error",
-        message: "Enter your current password.",
-      });
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      setPasswordModalNotice({
-        tone: "error",
-        message: "New password must be at least 8 characters.",
-      });
-      return;
-    }
-
-    if (newPassword !== confirmNewPassword) {
-      setPasswordModalNotice({
-        tone: "error",
-        message: "New passwords do not match.",
-      });
-      return;
-    }
-
     setIsChangingPassword(true);
-
     try {
-      const response = await fetch("/api/auth/change-password", {
+      const response = await fetch("/api/auth/email-otp/reset-password", {
         method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          currentPassword,
-          newPassword,
-          revokeOtherSessions: true,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: profile.email, otp: resetCode, password: newPassword }),
       });
-
-      const payload = await readResponsePayload(response);
-
-      if (!response.ok) {
-        throw new Error(
-          extractErrorMessage(payload, "Failed to change password."),
-        );
-      }
-
-      setCurrentPassword("");
+      if (!response.ok) throw new Error(extractErrorMessage(await readResponsePayload(response), "Could not reset your password."));
+      setResetCode("");
       setNewPassword("");
       setConfirmNewPassword("");
-      setPasswordModalNotice(null);
-      setActiveAccountModal(null);
-      setNotice({ tone: "success", message: "Password changed successfully." });
+      window.location.replace("/auth?passwordReset=complete#login");
     } catch (error) {
-      setPasswordModalNotice({
-        tone: "error",
-        message:
-          error instanceof Error ? error.message : "Failed to change password.",
-      });
+      setPasswordModalNotice({ tone: "error", message: error instanceof Error ? error.message : "Could not reset your password." });
     } finally {
       setIsChangingPassword(false);
     }
@@ -1921,11 +1906,11 @@ export default function AccountClient({
               <button
                 type="button"
                 className={styles.securityActionCard}
-                onClick={openPasswordEditor} data-tooltip="Change the password you use to sign in." data-tooltip-style="description"
+                onClick={openPasswordEditor} disabled={!canEditSignInSettings || !profile?.email} data-tooltip="Set a new password for your account." data-tooltip-style="description"
               >
                 <QuickActionIcon name="security" />
                 <span className={styles.securityActionCopy}>
-                  <strong>Change password</strong>
+                  <strong>Reset password</strong>
                 </span>
               </button>
 
@@ -2030,9 +2015,11 @@ export default function AccountClient({
           >
             <AccountModalScroller>
               <div className={styles.modalHeader}>
-                <h2 id="change-password-modal-title">Change password</h2>
+                <h2 id="change-password-modal-title">{awaitingResetCode ? "Confirm password reset" : "Reset password"}</h2>
                 <p id="change-password-modal-description">
-                  Use your current password to protect your Aim4price account.
+                  {awaitingResetCode
+                    ? `Enter the code sent to ${profile?.email}. It expires in 10 minutes.`
+                    : "Choose a new password. We’ll email you a code to confirm the change."}
                 </p>
                 <button
                   type="button"
@@ -2044,14 +2031,6 @@ export default function AccountClient({
                 >
                   ×
                 </button>
-              </div>
-
-              <div className={styles.passwordModalIntro}>
-                <QuickActionIcon name="security" />
-                <div>
-                  <strong>Secure every signed-in device</strong>
-                  <p>Updating your password signs out your other active sessions.</p>
-                </div>
               </div>
 
               {passwordModalNotice ? (
@@ -2070,68 +2049,79 @@ export default function AccountClient({
                 onSubmit={handlePasswordChangeSubmit}
                 noValidate
               >
-                <label className={styles.modalField}>
-                  <span>Current password</span>
-                  <input
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    autoFocus
-                    value={currentPassword}
-                    onChange={(event) => {
-                      setCurrentPassword(event.target.value);
-                      setPasswordModalNotice(null);
-                    }}
-                    placeholder="Enter current password"
-                  />
-                </label>
+                {awaitingResetCode ? (
+                  <>
+                    <label className={styles.modalField}>
+                      <span>Email code</span>
+                      <input
+                        autoFocus
+                        autoComplete="one-time-code"
+                        inputMode="numeric"
+                        maxLength={6}
+                        disabled={isChangingPassword}
+                        value={resetCode}
+                        onChange={event => { setResetCode(event.target.value); setPasswordModalNotice(null); }}
+                      />
+                    </label>
+                    <button type="button" className={styles.ghostButton} onClick={sendPasswordResetCode} disabled={isChangingPassword}>
+                      Send a new code
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <label className={styles.modalField}>
+                      <span>New password</span>
+                      <input
+                        type="password"
+                        autoComplete="new-password"
+                        minLength={8}
+                        maxLength={128}
+                        required
+                        autoFocus
+                        disabled={isChangingPassword}
+                        value={newPassword}
+                        onChange={(event) => {
+                          setNewPassword(event.target.value);
+                          setPasswordModalNotice(null);
+                        }}
+                        placeholder="Enter new password"
+                        aria-describedby="password-requirements"
+                      />
+                      <small id="password-requirements" className={styles.securityFieldHint}>
+                        Use at least 8 characters.
+                      </small>
+                    </label>
 
-                <label className={styles.modalField}>
-                  <span>New password</span>
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                    value={newPassword}
-                    onChange={(event) => {
-                      setNewPassword(event.target.value);
-                      setPasswordModalNotice(null);
-                    }}
-                    placeholder="Minimum 8 characters"
-                    aria-describedby="password-requirements"
-                  />
-                  <small id="password-requirements" className={styles.securityFieldHint}>
-                    Use at least 8 characters and avoid reusing an old password.
-                  </small>
-                </label>
-
-                <label className={styles.modalField}>
-                  <span>Confirm new password</span>
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                    value={confirmNewPassword}
-                    onChange={(event) => {
-                      setConfirmNewPassword(event.target.value);
-                      setPasswordModalNotice(null);
-                    }}
-                    placeholder="Repeat new password"
-                    aria-invalid={!passwordsMatch}
-                    aria-describedby={!passwordsMatch ? "password-match-error" : undefined}
-                  />
-                  {!passwordsMatch ? (
-                    <small
-                      id="password-match-error"
-                      className={styles.securityFieldError}
-                      role="alert"
-                    >
-                      The new passwords do not match.
-                    </small>
-                  ) : null}
-                </label>
+                    <label className={styles.modalField}>
+                      <span>Confirm new password</span>
+                      <input
+                        type="password"
+                        autoComplete="new-password"
+                        minLength={8}
+                        maxLength={128}
+                        required
+                        disabled={isChangingPassword}
+                        value={confirmNewPassword}
+                        onChange={(event) => {
+                          setConfirmNewPassword(event.target.value);
+                          setPasswordModalNotice(null);
+                        }}
+                        placeholder="Repeat new password"
+                        aria-invalid={!passwordsMatch}
+                        aria-describedby={!passwordsMatch ? "password-match-error" : undefined}
+                      />
+                      {!passwordsMatch ? (
+                        <small
+                          id="password-match-error"
+                          className={styles.securityFieldError}
+                          role="alert"
+                        >
+                          The new passwords do not match.
+                        </small>
+                      ) : null}
+                    </label>
+                  </>
+                )}
 
                 <div className={styles.modalActions}>
                   <button
@@ -2147,7 +2137,9 @@ export default function AccountClient({
                     className={styles.primaryButton}
                     disabled={!canSubmitPasswordChange}
                   >
-                    {isChangingPassword ? "Updating password..." : "Update password"}
+                    {awaitingResetCode
+                      ? (isChangingPassword ? "Resetting password…" : "Reset password")
+                      : (isChangingPassword ? "Sending code…" : "Send confirmation code")}
                   </button>
                 </div>
               </form>
