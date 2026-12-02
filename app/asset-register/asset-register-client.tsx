@@ -6198,6 +6198,7 @@ export default function AssetRegisterClient({
   const [licenceReviewAssetIds, setLicenceReviewAssetIds] = useState<string[] | null>(null);
   const [assetUpdateMenuEnabled, setAssetUpdateMenuEnabled] = useState(false);
   const [showAssetUpdateMenu, setShowAssetUpdateMenu] = useState(false);
+  const [updateMenuFocus, setUpdateMenuFocus] = useState<ManualAssetStep | 'advanced'>(2);
   const [hasManualAssetKindSelection, setHasManualAssetKindSelection] = useState(false);
   const [activeAsset, setActiveAsset] = useState<RegisterAsset | null>(null);
   const [partsOpen, setPartsOpen] = useState(false);
@@ -9757,9 +9758,7 @@ export default function AssetRegisterClient({
   function returnToAssetUpdateMenu() {
     setShowAssetUpdateMenu(true);
     setAssetStatusEditView('hub');
-    window.requestAnimationFrame(() => {
-      document.querySelector<HTMLButtonElement>(`[data-asset-update-section="${manualAssetStep}"]`)?.focus({ preventScroll: true });
-    });
+    setUpdateMenuFocus(manualAssetStep);
   }
 
   function navigateBackFromAssetForm() {
@@ -9781,6 +9780,7 @@ export default function AssetRegisterClient({
     setUsageTypeChangeConfirmed(false);
     setAssetUpdateMenuEnabled(!target);
     setShowAssetUpdateMenu(!target);
+    setUpdateMenuFocus(2);
     pendingPhotoFilesRef.current.forEach((entry) => revokePhotoPreviewUrl(entry.previewUrl));
     pendingPhotoFilesRef.current = [];
 
@@ -10003,7 +10003,8 @@ export default function AssetRegisterClient({
   }
 
   function openAssetSettingsModal() {
-    if (!editingAsset || isSavingAsset) return;
+    if (!editingAsset || desktopAccess || isAssetAutosaveBusy) return;
+    setUpdateMenuFocus('advanced');
     setAssetSettingsError('');
     setAssetSettingsView('menu');
     setIsAssetSettingsModalOpen(true);
@@ -18071,7 +18072,7 @@ export default function AssetRegisterClient({
           }}
           onSelect={(kind, trigger) => assetFlow.start(trigger, kind === 'livestock' ? LIVESTOCK_ENTRY.label : kindLabel(kind), () => kind === 'other' ? setChoosingCustomType(true) : selectManualAssetKind(kind, true))}
         />
-      ) : isAssetModalOpen ? (
+      ) : isAssetModalOpen && !(showAssetUpdateMenu && isAssetSettingsModalOpen) ? (
         <div className={styles.modalOverlay} data-website-overlay data-account-asset-modal>
           <div className={styles.modalBackdrop} data-website-overlay onClick={() => { if (!isAssetAutosaveBusy) navigateBackFromAssetForm(); }} />
 
@@ -18127,7 +18128,7 @@ export default function AssetRegisterClient({
                       data-manage-action={section.step === 2 ? 'details' : section.step === 3 ? 'documents' : 'addPhotos'}
                       data-access-restricted={desktopAccess && (section.step === 3 || (section.step === 2 && !(desktopAccess.data.permissions.editDetails || desktopAccess.data.permissions.updateUsage))) ? "true" : undefined}
                       data-asset-update-section={section.step} onClick={() => openAssetFormSection(section.step)}
-                      autoFocus={section.step === 2}>
+                      autoFocus={section.step === updateMenuFocus}>
                       <AssetUpdateSectionIcon section={section.step === 2 ? 'details' : section.step === 3 ? 'paperwork' : 'documents'} className={styles.buttonIcon} />
                       <span>
                         <strong>{section.step === 2 ? 'Asset details' : section.step === 4 ? 'Documents & photos' : section.label}</strong>
@@ -18135,6 +18136,13 @@ export default function AssetRegisterClient({
                       </span>
                     </RegisterActionButton>
                   ))}
+                  <RegisterActionButton type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
+                    data-manage-action="settings" data-asset-update-section="advanced"
+                    data-access-restricted={desktopAccess ? 'true' : undefined} aria-disabled={desktopAccess ? true : undefined}
+                    onClick={openAssetSettingsModal} disabled={isAssetAutosaveBusy} autoFocus={updateMenuFocus === 'advanced'}>
+                    <AssetUpdateSectionIcon section="settings" className={styles.buttonIcon} />
+                    <span><strong>Advanced settings</strong><small>Type, usage &amp; tracking</small></span>
+                  </RegisterActionButton>
                 </div>
               </div>
             ) : (
@@ -18215,22 +18223,6 @@ export default function AssetRegisterClient({
                             <div><dt>Family</dt><dd>{editingAsset.equipmentFamilyLabel}</dd></div>
                           ) : null}
                         </dl>
-                      <button
-                        type="button"
-                        className={updateStyles.advancedSettingsButton}
-                        onClick={openAssetSettingsModal}
-                        disabled={isAssetAutosaveBusy}
-                        data-access-restricted={desktopAccess ? 'true' : undefined} aria-label="Advanced asset settings"
-                        title="Advanced asset settings"
-                      >
-                          <span className={updateStyles.settingsIcon} aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M5 3v8m0 4v6M12 3v3m0 4v11M19 3v12m0 4v2" />
-                              <circle cx="5" cy="13" r="2" /><circle cx="12" cy="8" r="2" /><circle cx="19" cy="17" r="2" />
-                            </svg>
-                          </span>
-                        <span>Advanced settings</span>
-                      </button>
                     </div>}
 
                     {hasLowerUsageDraft && isSavedAim4priceAsset(editingAsset) ? (
@@ -19048,7 +19040,7 @@ export default function AssetRegisterClient({
                   <button
                     type="button"
                     className={styles.assetSettingsOptionButton}
-                    data-settings-action="location" onClick={openAssetSettingsLocationView}
+                    data-settings-action="location" onClick={openAssetSettingsLocationView} autoFocus
                     disabled={isAssetSettingsBusy}
                   >
                     <MapPinIcon className={styles.assetSettingsOptionIcon} />

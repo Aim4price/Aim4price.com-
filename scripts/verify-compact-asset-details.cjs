@@ -47,7 +47,7 @@ async function readActionLayout(page, dialog, choices) {
   return rows;
 }
 
-async function checkUpdateMenuText(page, width, choices = '[data-asset-update-section]', expectedColumns = 3) {
+async function checkUpdateMenuText(page, width, choices = '[data-asset-update-section]', expectedColumns = 2) {
   const layout = await page.$eval('[role="dialog"][aria-label="Update asset"]', (dialog, choices) => {
     const buttons = [...dialog.querySelectorAll(choices)];
     const labels = buttons.flatMap(button => [...button.querySelectorAll('strong, small')]);
@@ -269,6 +269,8 @@ async function click(page, text) {
       else await page.$eval('[data-manage-action="details"]',e=>e.click());
       await page.waitForSelector('[data-asset-update-section="2"]');
       await checkUpdateMenuText(page, width);
+      assert.deepEqual(await page.$$eval('[data-asset-update-section] strong', labels => labels.map(el => el.textContent)),
+        ['Asset details', 'Paperwork', 'Documents & photos', 'Advanced settings']);
       await page.$eval('[data-asset-update-section="2"]',e=>e.click());
       // The browser-zoom case targets the tracking dialog; Details retains its existing viewport matrix.
       if(width!==1536) {
@@ -315,7 +317,15 @@ async function click(page, text) {
       for(const section of sections.slice(0,-1).reverse()){await click(page,'Back');await page.waitForSelector(`[data-details-page="${section}"]`);}
       }
       assert.equal(await page.$eval('[data-details-section="identity"] input',e=>e.value),'Vehicle 01');
-      await page.click('[aria-label="Advanced asset settings"]');
+      assert.equal(await page.$('[data-details-page] [data-asset-update-section="advanced"], [aria-label="Advanced asset settings"]'), null);
+      await page.click('[aria-label="Back to update asset menu"]');
+      const advanced = '[data-asset-update-section="advanced"]';
+      await page.click(advanced);
+      await page.waitForSelector('#asset-settings-title');
+      assert.equal(await page.$('[role="dialog"][aria-label="Update asset"]'), null);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(selector => document.activeElement?.matches(selector), {}, advanced);
+      await page.keyboard.press('Enter');
       await page.waitForSelector('[data-settings-action="location"]');
       const settings = await readActionLayout(page, '[aria-labelledby="asset-settings-title"]', '[data-settings-action]');
       for (const card of settings) {

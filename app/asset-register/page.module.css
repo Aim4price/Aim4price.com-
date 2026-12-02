@@ -41215,11 +41215,19 @@ button.documentOpenLink {
   min-height: 0 !important;
 }
 
-.assetUpdateMenuModal .assetUpdateMenuBody .ownerCommandGrid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)) !important;
+.assetUpdateMenuBody {
+  container: update-menu / inline-size;
+  padding: 1.5rem 2rem !important;
 }
-.assetUpdateMenuBody { padding: 1.5rem 2rem !important; }
-/* Read-only classification sits beside Settings with clear label/value hierarchy. */
+.assetUpdateMenuModal .assetUpdateMenuBody .ownerCommandGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+@container update-menu (max-width: 42rem) {
+  .assetUpdateMenuModal .assetUpdateMenuBody .ownerCommandGrid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+/* Read-only asset classification. */
 .assetClassificationSummary { display: flex; flex-wrap: wrap; align-items: center; gap: .85rem 1.5rem; min-width: 0; margin: 0; padding: .65rem 0; }
 .assetClassificationSummary > div { display: grid; gap: .25rem; min-width: 0; }
 .assetClassificationSummary > div + div { padding-left: 1.5rem; border-left: 1px solid var(--app-line, #d8e4de); }

@@ -25,6 +25,10 @@ const symbols = {
     <rect x="8" y="2" width="8" height="4" rx="1.5" />
     <path d="m8 13 2.5 2.5L16 10" />
   </>,
+  settings: <>
+    <path d="M5 3v8m0 4v6M12 3v3m0 4v11M19 3v12m0 4v2" />
+    <circle cx="5" cy="13" r="2" /><circle cx="12" cy="8" r="2" /><circle cx="19" cy="17" r="2" />
+  </>,
   documents: <>
     <path d="M3 7V5a2 2 0 0 1 2-2h4l2.5 3H19a2 2 0 0 1 2 2v1" />
     <rect x="2" y="8" width="20" height="13" rx="2" />
