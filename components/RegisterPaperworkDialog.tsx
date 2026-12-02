@@ -117,12 +117,14 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
       steps={pages.map(topic => ({id: topic.id, label: topic.fields[0].label}))} />}
     footer={<>
       <button type="button" className={styles.secondaryButton} disabled={busy} onClick={chooseEvent && settleField ? ()=>{setSettleField('');setRecord(current=>current && {...current,answers:{...initial.current}});} : page > 0 ? () => {setError(''); setPageIndex(page-1);} : onClose}>Back</button>
+      {record && (!applicable.length || (section==='license' && share.action==='renew' && !canRenew)) &&
+        <button type="button" className={styles.primaryButton} onClick={onClose}>Done</button>}
       {!chooseEvent && page + 1 < pages.length && <button type="button" className={styles.primaryButton} disabled={busy} onClick={next}>Next</button>}
-      {(chooseEvent ? Boolean(settleField) : page + 1 >= pages.length) && record && applicable.length > 0 && !(section==='license' && share.action==='renew' && !canRenew) && <button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void save()}>{busy ? 'Saving…' : 'Save details'}</button>}
+      {(chooseEvent ? Boolean(settleField) : page + 1 >= pages.length) && record && applicable.length > 0 && !(section==='license' && share.action==='renew' && !canRenew) && <button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void save()}>{busy && <span aria-hidden="true" className={ui.spinner} />}{busy ? 'Saving…' : 'Done'}</button>}
     </>}>
     {confirmSettlement && <SettlementConfirmation busy={busy} error={error} onClose={()=>setConfirmSettlement(false)} onConfirm={()=>void save(true)} />}
     {error && <p role="alert">{error}</p>}
-    {!record ? error ? <button type="button" onClick={() => setAttempt(attempt+1)}>Retry</button> : <p role="status">Loading paperwork…</p> :
+    {!record ? error ? <button type="button" onClick={() => setAttempt(attempt+1)}>Retry</button> : <p role="status"><span aria-hidden="true" className={ui.spinner} />Loading paperwork…</p> :
       <div data-finance-slide={section !== 'license' || undefined} className={ui.editor}><fieldset className={ui.fields} disabled={busy}>
         {section === 'accounting' && !applicable.length && <p>Book figures do not apply to this accounting treatment.</p>}
         {section === 'finance' && !permitted.length && <p>This action does not apply to the current finance status.</p>}

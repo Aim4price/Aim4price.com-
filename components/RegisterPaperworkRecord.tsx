@@ -18,21 +18,18 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   const [record, setRecord] = useState<RecordVersion | null>(null);
   const [edits, setEdits] = useState<Answers>({});
   const [error, setError] = useState('');
-  const [accessDenied, setAccessDenied] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!endpoint) return;
     const controller = new AbortController();
     setRecord(null);
-    setAccessDenied(false);
     setEdits({});
     setError('');
     async function load(url: string) {
       try {
         const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
         if (response.status === 403 && !controller.signal.aborted) {
-          setAccessDenied(true);
           throw Error('You do not have access to these paperwork details.');
         }
         if (!response.ok) throw Error('Could not load the saved details.');
@@ -85,7 +82,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   }
 
   const dirtyKeys = Object.keys(changes);
-  return { loaded: Boolean(record), accessDenied, answers, dirtyKeys, dirty: dirtyKeys.length > 0, error, setError, change, save, retry: () => setAttempt(n => n + 1) };
+  return { loaded: Boolean(record), answers, dirtyKeys, dirty: dirtyKeys.length > 0, error, setError, change, save, retry: () => setAttempt(n => n + 1) };
 }
 
 export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, insurance, disabled, pagedChoices = false }: {
