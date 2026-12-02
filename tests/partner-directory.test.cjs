@@ -66,7 +66,7 @@ test('internal business categories use registered account identities, approved l
   const start=listing.indexOf('export async function listPartnerDirectory('),end=listing.indexOf('\nasync function getPartnerProfile',start);
   const compiled=ts.transpileModule(listing.slice(start,end).replace('export async','async'),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
   const context={ensurePartnerAccessTables:async()=>{},ensureBusinessNetwork:async()=>{},getDb:()=>db,asText:v=>String(v||''),
-   mapPartnerRow:row=>({userId:row.user_id,displayName:row.display_name,businessName:row.business_name}),
+   mapPartnerRow:row=>({userId:row.user_id,displayName:row.display_name,businessName:row.business_name,brandFocus:row.partner_brand_focus}),
    distanceKm:()=>0,listExternalBusinesses:()=>{throw Error('Internal sharing queried external businesses');},
    accountAudience:policy.accountAudience,businessAudienceBySubtype:policy.businessAudienceBySubtype,internalDirectoryProfiles:recipients.internalDirectoryProfiles};
   const list=new Function(...Object.keys(context),compiled+';return listPartnerDirectory;')(...Object.values(context));
@@ -76,7 +76,7 @@ test('internal business categories use registered account identities, approved l
     website_url text,extra_photo_urls text[],partner_description text,partner_latitude numeric,partner_longitude numeric,partner_service_radius_km int,partner_brand_focus text,partner_services text);
    CREATE TABLE account_directory_listings(user_id text,business_id int,logo_data text);
    CREATE TABLE business_network(id int,name text,details jsonb,status text,accepted_at timestamptz);
-   INSERT INTO business_network VALUES(1,'Published books','{}','active',now()),(2,'Hidden','{}','paused',now()),(3,'External only','{}','active',now());
+   INSERT INTO business_network VALUES(1,'Published books','{"brandFocus":"Small businesses"}','active',now()),(2,'Hidden','{}','paused',now()),(3,'External only','{}','active',now());
    INSERT INTO account_directory_listings VALUES('books',1,''),('hidden',2,'');`);
   for(const [id,type,subtype,enabled,status] of [
    ['books','business','accounting-services',false,'active'],['bank','finance','bank',true,'active'],
@@ -88,6 +88,7 @@ test('internal business categories use registered account identities, approved l
     await db.query('INSERT INTO "user" VALUES($1,$2)',[id,id+'@example.test']);
     await db.query("INSERT INTO account_profiles(user_id,account_type,account_subtype,partner_directory_enabled,account_status,partner_directory_status,display_name) VALUES($1,$2,$3,$4,$5,'approved',$1)",[id,type,subtype,enabled,status]);
   }
+  await db.exec("UPDATE account_profiles SET partner_brand_focus='Fleet' WHERE user_id IN ('books','lender')");
   for(const [type,wanted] of Object.entries({finance:['Accountant','Accountant','Financier','Financier'],dealer:['Dealer'],insurance:['Insurer'],licensing:['Licence renewal partner']})){
    const rows=await list({currentUserId:'sender',partnerType:type,internalShare:true});
    assert.deepEqual(rows.map(p=>p.shareAudience).sort(),wanted.sort());
@@ -99,7 +100,28 @@ test('internal business categories use registered account identities, approved l
     assert.ok(rows.every(row=>row.shareAudience===audience));
   }
   const books=await list({currentUserId:'sender',partnerType:'finance',search:'Published books',internalShare:true});
-  assert.deepEqual(books.map(p=>p.userId),['books']);
+  assert.deepEqual(books.map(p=>[p.userId,p.brandFocus]),[['books','Small businesses']]);
+  const lenders=await list({currentUserId:'sender',partnerType:'finance',financeAudience:'Financier',internalShare:true});
+  assert.equal(lenders.find(row=>row.userId==='lender').brandFocus,'Fleet');
   for(const blocked of ['hidden','inactive','sender','outsider'])assert.equal(await recipients.registerShareRecipient(blocked,'sender'),null);
  } finally {await db.close();}
+});
+
+test('directory editor and owner preview describe each registered work type', () => {
+  const load = require('./helpers/load-ts.cjs');
+  const {accountAudience} = load('lib/register-paperwork.ts');
+  const {partnerDirectoryCopy} = load('lib/partner-directory-copy.ts');
+  for (const [type,subtype,title,focus] of [
+    ['business','finance-services','Finance','Finance focus'],
+    ['finance','accountant','Accounting','Client focus'],
+    ['business','accounting-services','Accounting','Client focus'],
+    ['dealer','machinery-dealer','Dealer or Supplier','Brands supplied or serviced'],
+    ['business','insurance-services','Insurance','Cover specialities'],
+    ['business','licensing-services','Licensing','Vehicle types'],
+    ['business','contributor','Business services','Specialities'],
+  ]) {
+    const copy=partnerDirectoryCopy(accountAudience(type,subtype),subtype);
+    assert.deepEqual([copy.title,copy.focus],[title,focus]);
+    assert.ok(copy.servicesExample && copy.focusExample);
+  }
 });

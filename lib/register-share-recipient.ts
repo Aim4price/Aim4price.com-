@@ -13,7 +13,8 @@ export const internalDirectoryProfiles = `
     CASE WHEN l.logo_data <> '' THEN '/api/directory-logo/' || b.id::text ELSE p.logo_url END AS logo_url,
     coalesce(b.details->>'website', p.website_url) AS website_url, p.extra_photo_urls,
     coalesce(b.details->>'description', p.partner_description) AS partner_description,
-    p.partner_latitude, p.partner_longitude, p.partner_service_radius_km, p.partner_brand_focus,
+    p.partner_latitude, p.partner_longitude, p.partner_service_radius_km,
+    coalesce(b.details->>'brandFocus', p.partner_brand_focus) AS partner_brand_focus,
     coalesce((SELECT string_agg(service, ', ') FROM jsonb_array_elements_text(b.details->'services') service), p.partner_services) AS partner_services,
     u.email AS account_email
   FROM account_profiles p JOIN "user" u ON u.id = p.user_id

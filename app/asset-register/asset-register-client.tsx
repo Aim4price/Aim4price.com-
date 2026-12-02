@@ -1,4 +1,5 @@
 'use client';
+import { partnerDirectoryCopy } from '../../lib/partner-directory-copy';
 import { audienceDisplayLabel, dealerOrSupplier } from '../../lib/asset-partner-labels';
 import { assetFinanceStatus, financeLabels, financeCardLabel, withoutActiveFinance } from '../../lib/asset-finance-status';
 import RegisterGroupCard from '../../components/asset-register/RegisterGroupCard';
@@ -19580,6 +19581,7 @@ export default function AssetRegisterClient({
                                   <dl>
                                     <div><dt>Address</dt><dd>{quotePartnerAddress(partner) || 'Not provided'}</dd></div>
                                     <div><dt>Services</dt><dd>{quotePartnerServicesDisplay(partner) || 'Not provided'}</dd></div>
+                                    {partner.brandFocus && <div><dt>{partnerDirectoryCopy(partner.shareAudience, partner.accountSubtype).focus}</dt><dd>{partner.brandFocus}</dd></div>}
                                     <div><dt>Phone</dt><dd>{partner.phone || 'Not provided'}</dd></div>
                                     <div><dt>Email</dt><dd>{partner.email || 'Not provided'}</dd></div>
                                     {normalizeWebsiteHref(partner.websiteUrl) ? <div><dt>Website</dt><dd><a href={normalizeWebsiteHref(partner.websiteUrl)} target="_blank" rel="noreferrer">{quotePartnerWebsiteDisplay(partner)}</a></dd></div> : null}
