@@ -1,7 +1,7 @@
 'use client';
 import type {SharedRegisterGroups} from '../lib/shared-register-groups';
 import { parseLicenceStatus, licenceCanRenew } from '../lib/licence-share-readiness';
-import {financeDisplayValue} from '../lib/finance-summary';
+import {financeDisplayValue,pledgeCaption} from '../lib/finance-summary';
 import {financeQuestionApplies} from '../lib/asset-finance-status';
 import {actionFields} from '../lib/register-paperwork';
 import {useState} from 'react';
@@ -17,7 +17,7 @@ import styles from '../app/asset-register/page.module.css';
 export function SharedReportDownload({ids,audience,token,canDownload=true}:{ids:string[];audience:Audience;token:string;canDownload?:boolean}) {
   const [mode,setMode]=useState<'summary'|'download'|null>(null);
   return <div className={styles.formActions}>
-    {audience==='Financier' && <button type="button" className={styles.secondaryButton} onClick={()=>setMode('summary')}>Finance summary</button>}
+    {['Financier','Accountant','Insurer','Licence renewal partner'].includes(audience) && <button type="button" className={styles.secondaryButton} onClick={()=>setMode('summary')}>View summary</button>}
     {canDownload && <button type="button" className={styles.primaryButton} onClick={()=>setMode('download')}>Download</button>}
     {mode && createPortal(<RegisterAudienceReport {...{ids,audience,token,mode,canDownload}} onClose={()=>setMode(null)}/>, document.body)}
   </div>;
@@ -45,7 +45,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
     const pledged = row['Pledged as security?']==='Yes';
     const released = savedDetail(row['Security release date']);
     if (paid && savedDetail(row['Confirmed settlement date'])) summary.push('Settled '+row['Confirmed settlement date']);
-    if (audience==='Financier' && pledged) summary.push(paid && !released ? 'Awaiting release' : 'Pledged');
+    if (audience==='Financier' && pledged) summary.push(pledgeCaption(row));
     if (audience==='Financier' && row['Finance type']==='Shared facility' && savedDetail(row.Agreement)) summary.push(String(row.Agreement));
     if (audience==='Insurer' && savedDetail(row.Renewal)) summary.push('Renews ' + row.Renewal);
     if (audience==='Accountant' && row['Fully depreciated?']==='Yes' && row['Still in use?']==='Yes') summary.push('Fully depreciated · Still in use');
@@ -68,5 +68,5 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
   return <SharedAssetCards groups={groups} workspaceMessages={messages} share={{assets,createdAt:report.date,senderName:businessName,umbrellaName}} audienceCards={audienceCards}
     shareToken={token} guestReturnTo={guestReturnTo} backHref={backHref}
     roleAccess={{audience,actions,showFiles,contact,canDownload,readOnly}}
-    reportDownload={(canDownload || audience==='Financier') && <SharedReportDownload {...{ids,audience,token,canDownload}}/>}/>;
+    reportDownload={<SharedReportDownload {...{ids,audience,token,canDownload}}/>}/>;
 }

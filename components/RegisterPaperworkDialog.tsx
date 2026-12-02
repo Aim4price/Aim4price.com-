@@ -23,10 +23,10 @@ const sectionPages = {
     ['inUse','depreciates'],['available','start'],['method','life'],['residual','fullyDepreciated'],['bookDate','carrying'],['accumulated'],
     ['disposition'],['disposalDate','proceeds'],['disposalReference','note']],
   insurance: [['insuranceStatus','listing'],['insuranceInsurerName','insurancePolicyNumber'],['insuranceRenewalDate','section'],
-    ['cover'],['group','assetGroupAmount'],['scheduledAmount'],['basis','excess'],['liabilityLimit'],['insuranceNote']],
+    ['cover'],['usualLocation'],['group','assetGroupAmount'],['scheduledAmount'],['basis','excess'],['liabilityLimit'],['insuranceNote']],
 };
 const financePages = [
-  ['financierName', 'financeReferenceNumber'], ['acquired'], ['pledged'], ['securityHolder','securityPurpose'],
+  ['financierName', 'financeReferenceNumber'], ['acquired'], ['pledged'], ['securityHolder','securityPurpose'],['securityAgreement'],
   ['securityPurposeOther','facility'], ['securityAmountBasis','securityAmount'], ['paymentFrequency','paymentFrequencyOther'], ['agreementStart','nextPayment'],
   ['financeOriginalAmountExVat','financeMonthlyPaymentExVat','scheduledInstalment'],
   ['financeInterestRatePercent','financeTermMonths'], ['financeBalloonPaymentExVat','agreementEnd'], ['financeNote'],

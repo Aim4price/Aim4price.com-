@@ -1,8 +1,9 @@
+import {pledgeFollowUp} from './finance-summary';
 import {insuranceSchedule, scheduledAmountExVat} from './insurance-schedule';
 import {bookVatLabel, purchaseInclVat, treatmentLabel} from './accounting-paperwork';
 import {insuranceStatusLabel,insuranceCoverProfile,liabilityOnly} from './asset-insurance-cover';
 import {assetFinanceStatus,financeLabels,financeQuestionApplies,isGroupFinance} from './asset-finance-status';
-import { assetLicenceStatus, licenceLabels } from './licence-share-readiness';
+import { reportedLicenceStatus, licenceLabels } from './licence-share-readiness';
 import { licenceReportRow } from './licence-report';
 import {readContextAnswers} from './asset-context';
 import {formatResolvedAssetUsage,resolveAssetUsage} from './asset-usage';
@@ -16,7 +17,7 @@ export const specialistSection: Partial<Record<Audience,PaperworkSection>> = {
 type Cell = string | number;
 export type ReportRow = Record<string,Cell>;
 type Row = ReportRow;
-export type AudienceReport = {businessName?:string; audience:Audience; date:string; rows:Row[]; summary:Row[]; topics?:ReportTopic[]};
+export type AudienceReport = {businessName?:string; audience:Audience; date:string; rows:Row[]; summary:Row[]; topics?:ReportTopic[]; documents?:Array<{assetId:string;assetIndex:number;id:string;title:string}>};
 export type ReportTopic = {name:'Finance'|'Accounting'|'Insurance'|'Licensing'; rows:Row[]};
 const missing = 'Not recorded';
 function display(value: unknown): Cell {
@@ -26,8 +27,8 @@ function spec(asset:AssetRegisterItem,key:string) {
   const snake = key.replace(/[A-Z]/g, x => '_'+x.toLowerCase());
   return asset.specsJson[key] ?? asset.specsJson[snake];
 }
-export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:Answers): Row {
-  if (audience === 'Licence renewal partner') return licenceReportRow(asset,answers);
+export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:Answers,date?:string): Row {
+  if (audience === 'Licence renewal partner') return licenceReportRow(asset,answers,date);
   const row:Row = {Asset:asset.title,'Serial / VIN':display(asset.serialNumber)};
   const section = specialistSection[audience];
   const financeStatus = financeLabels[assetFinanceStatus(asset)];
@@ -52,7 +53,7 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
   const context=readContextAnswers(asset.specsJson.contextAnswers);
   const valuationDate=display(spec(asset,'valuationLastUpdatedAt'));
   if (audience === 'Insurer') {
-    Object.assign(row,{Status:answers.insuranceStatus, Location:display(asset.lastKnownLocationText),Use:display(context.machineryUse || context.use),
+    Object.assign(row,{Status:answers.insuranceStatus, 'Last known location':display(asset.lastKnownLocationText),Use:display(context.machineryUse || context.use),
       Mobility:display(spec(asset,'insuranceMobility') || context.leavesPremises),'Replacement value excl. VAT':display(asset.replacementPriceExVat)});
     const liability = liabilityOnly(answers);
     if (liability) delete row['Replacement value excl. VAT'];
@@ -97,7 +98,7 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
   if(audience==='Owner')Object.assign(row,{
     'Insurance status':insuranceStatusLabel(asset),
     'Finance status':financeStatus,
-    'Licence status':licenceLabels[assetLicenceStatus(asset)],
+    'Licence status':licenceLabels[reportedLicenceStatus(asset,date)],
     'Valuation method':asset.selectedMethod,'Asset type':asset.kind,
     Mapped:Number.isFinite(asset.lastKnownLat)&&Number.isFinite(asset.lastKnownLng)?'Yes':'No',
     'Current value incl. VAT':Math.round(asset.value*1.15)
@@ -114,7 +115,7 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
   const end=new Date(date+'T00:00:00Z');end.setUTCMonth(end.getUTCMonth()+1);
   const horizon=end.toISOString().slice(0,10);
   const near=(value:Cell)=>typeof value==='string' && value>=date && value<=horizon;
-  const scopeYear=date.slice(0,4);
+  const yearStart=date.slice(0,4)+'-01-01';
   const followups:Row[]=[];
   const follow=(row:Row,reason:string,when:Cell)=>followups.push({Metric:String(row.Asset)+' · '+reason,Count:when,...(audience==='Insurer' || audience==='Accountant' ? {Asset:row.Asset,Action:reason,Date:when} : {})});
   for (const row of rows) {
@@ -143,8 +144,8 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
       }
     } else if (audience === 'Financier') {
       if (row.Status === 'Unknown') follow(row,'Confirm finance status','Outstanding');
-      if (row.Status === 'Paid off' && row['Pledged as security?']==='Yes' && (!row['Security release date'] || row['Security release date']===missing))
-        follow(row,'Awaiting security release','Outstanding');
+      const securityAction=pledgeFollowUp(row);
+      if(securityAction) follow(row,securityAction,'Outstanding');
       if (row.Status === 'Financed') amount('Recorded asset-specific balances excl. VAT',row['Outstanding balance excl. VAT']);
       if(near(row['Agreement end date']))count('Upcoming agreement ends');
       if(near(row['Settlement quote expiry']))count('Expiring settlement quotes');
@@ -156,8 +157,9 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
       amount(assetClass+' · Acquisition cost excl. VAT',row['Acquisition cost excl. VAT']);
       amount(assetClass+' · Carrying amount · '+bookVatLabel(row['Carrying amount VAT basis']),row['Carrying amount']);
       amount(assetClass+' · Accumulated depreciation · '+bookVatLabel(row['Depreciation VAT basis']),row['Accumulated depreciation']);
-      if(String(row['Acquisition date']).startsWith(scopeYear) && String(row['Acquisition date'])<=date)count('Additions year to date');
-      if(String(row['Disposal date']).startsWith(scopeYear) && String(row['Disposal date'])<=date)count('Disposals year to date');
+      const periodStart = String(row['Financial period start'] || yearStart);
+      if(String(row['Acquisition date'])>=periodStart && String(row['Acquisition date'])<=date)count('Additions year to date');
+      if(String(row['Disposal date'])>=periodStart && String(row['Disposal date'])<=date)count('Disposals year to date');
       if (row['Accounting treatment'] === missing || row['Accounting treatment'] === 'Needs review') follow(row,'Review accounting treatment','Outstanding');
       if (row['Accounting treatment'] === 'Other') follow(row,'Name the accounting treatment','Outstanding');
       if (row['Carrying amount'] === missing) {

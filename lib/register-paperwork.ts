@@ -64,6 +64,7 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
     {key:'released',label:'Security release date',type:'date'},
     {key:'acquired', label:'Acquisition method', options:['Bought outright','Bought on finance','Leased','Other','Unknown']},
     {key:'pledged', label:'Pledged as security?', options:['Yes','No','Unknown']},
+    {key:'securityAgreement', label:'Which agreement does it secure?', options:['This agreement','Another facility','Unknown']},
     {key:'securityHolder', label:'Security holder'},
     {key:'securityPurpose', label:'What does it secure?', options:['Asset finance agreement','Overdraft','Other loan','Other','Unknown']},
     {key:'securityPurposeOther', label:'Describe the facility', when:['securityPurpose','Other']},
@@ -97,6 +98,7 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
     {insurance:'active',key:'vatBasis', label:'Scheduled amount VAT basis', options:['Excluding VAT','Including VAT','No VAT','Unknown']},
     {insurance:'active',key:'liabilityLimit',label:'Liability limit',type:'money'},
     {insurance:'active',key:'excess', label:'Asset-specific excess'},
+    {insurance:'active',key:'usualLocation',label:'Usual location'},
     {insurance:'active',key:'insuranceNote',label:'Insurance note'},
   ]],
   license: [[

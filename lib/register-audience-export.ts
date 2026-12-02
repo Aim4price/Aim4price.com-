@@ -62,7 +62,7 @@ async function partnerSummaryHtml(report:AudienceReport, presentation:NonNullabl
     ${sections}<footer class="assetReportFooter">Powered by Aim4price.com</footer></body></html>`;
 }
 
-export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',summary:boolean, reportName = '') {
+export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',summary:boolean, reportName = '', documentBase?:string) {
   const rows = summary ? report.summary : report.rows;
   const presentation = summary ? partnerSummary(report.audience,rows) : null;
   const roleTitle = presentation ? presentation.title : audienceDisplayLabel(report.audience)+' '+(summary ? 'summary' : 'asset register');
@@ -85,7 +85,16 @@ export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',s
     const content=rows.map((row,index)=>{
       if(summary) return '<p>'+(row.Section?escape(row.Section)+' · ':'')+escape(row.Metric)+' · '+escape(row.Count)+'</p>';
       const entries=Object.entries(row).filter(([key])=>key!=='Asset');
-      let details=table(report.audience==='Financier' ? entries.map(([field,value])=>[field,financeDisplayValue(field,value)]) : entries);
+      const links=documentBase ? report.documents?.filter(d=>d.assetIndex===index) : undefined;
+      const visibleEntries=links?.length ? entries.filter(([key])=>key!=='Documents') : entries;
+      let details=table(report.audience==='Financier' ? visibleEntries.map(([field,value])=>[field,financeDisplayValue(field,value)]) : visibleEntries);
+      if(links?.length) {
+        details+='<h3>Shared documents</h3>'+links.map(doc=>{
+          const url=new URL(encodeURIComponent(doc.assetId)+'/documents',documentBase);
+          url.searchParams.set('id',doc.id);
+          return '<p><a href="'+escape(url.href)+'">'+escape(doc.title)+'</a></p>';
+        }).join('');
+      }
       for (const topic of topics ?? []) {
         const facts=Object.entries(topic.rows[index]).filter(([key,value])=>
           key!=='Asset' && key!=='Serial / VIN' && value!=='Not recorded' && value!=='');
@@ -96,7 +105,7 @@ export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',s
     buffer=await renderReportHtmlToPdf(`<!doctype html><html><head><title>${escape(title)}</title><style>${REPORT_THEME_CSS}
       body{font:12px Arial;color:#173c32}section{break-inside:${topics?'auto':'avoid'}}h2,h3{break-after:avoid}
       table{width:100%;border-collapse:collapse}tr{break-inside:avoid}th,td{text-align:left;padding:4px 8px;border-bottom:1px solid #d6e4dd;overflow-wrap:anywhere}
-      </style></head><body><h1>${escape(title)}</h1><p>${escape(report.date)}</p>${content}</body></html>`);
+      </style></head><body><h1>${escape(title)}</h1><p>${report.businessName?escape(report.businessName)+' · ':''}${escape(report.date)}</p>${content}</body></html>`);
   }
   return new Response(new Uint8Array(buffer),{headers:{'Content-Type':format==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/pdf',
     'Content-Disposition':`attachment; filename="Aim4price-${roleTitle.replaceAll(' ','-')}.${format}"`,'Cache-Control':'private, no-store'}});

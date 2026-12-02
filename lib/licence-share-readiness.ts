@@ -55,10 +55,18 @@ export function licenceShareMissingDetails(asset: LicenceAsset): string[] {
   return missing;
 }
 
-export function licenceStatusCounts(assets: readonly LicenceAsset[]) {
+export function reportedLicenceStatus(asset:LicenceAsset, date = new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'})):LicenceStatus {
+  const recorded=assetLicenceStatus(asset);
+  const expiry=licenceShareRenewalDate(asset);
+  const parsed=new Date(expiry+'T00:00:00Z');
+  return recorded==='yes' && Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10)===expiry &&
+    expiry<date ? 'expired' : recorded;
+}
+
+export function licenceStatusCounts(assets: readonly LicenceAsset[], date?:string) {
   const counts = new Map<LicenceStatus,number>();
   for (const asset of assets) {
-    const status = assetLicenceStatus(asset);
+    const status = reportedLicenceStatus(asset,date);
     counts.set(status,(counts.get(status) ?? 0) + 1);
   }
   return Object.entries(licenceLabels).flatMap(([status,label]) => {

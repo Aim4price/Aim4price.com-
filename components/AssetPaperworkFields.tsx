@@ -297,6 +297,7 @@ function PaperworkEditor({
     if (!roomy && (active || paid)) questions('Security','pledged');
     if (securityApplies && pledged) {
       questions('Security details','securityHolder','securityPurpose');
+      questions('Secured agreement','securityAgreement');
       questions('Secured facility','securityPurposeOther','facility');
       questions('Secured amount','securityAmountBasis','securityAmount');
       if (releaseOpen) questions('Confirm release','released');
@@ -369,6 +370,7 @@ function PaperworkEditor({
       </>}
     </>});
     if (ownerPaperwork) {
+      questions('Usual location','usualLocation');
       questions('Policy details','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate');
       questions('Schedule','section','cover');
       questions('Group cover','group','assetGroupAmount');

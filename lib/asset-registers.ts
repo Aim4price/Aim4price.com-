@@ -11,6 +11,7 @@ export type AssetRegisterSummary = {
   addressLine1: string;
   logoUrls: string[];
   showLogosOnRegister: boolean;
+  financialYearEnd?: string;
   includeInCombinedTotals?: boolean;
   isPrimary: boolean;
   isSelected: boolean;
@@ -30,6 +31,7 @@ export type AssetRegisterInput = {
   address?: string | null;
   logoUrls?: string[] | null;
   showLogosOnRegister?: boolean | null;
+  financialYearEnd?: string;
   includeInCombinedTotals?: boolean;
 };
 
@@ -48,6 +50,7 @@ type AssetRegisterRow = {
   address_line_1: string | null;
   logo_urls: unknown;
   show_logos_on_register: boolean | null;
+  financial_year_end?: string;
   include_in_combined_totals?: boolean;
   is_primary: boolean | null;
   is_selected: boolean | null;
@@ -209,6 +212,7 @@ function mapAssetRegisterRow(row: AssetRegisterRow): AssetRegisterSummary {
     addressLine1: cleanText(row.address_line_1),
     logoUrls: normalizeLogoUrls(row.logo_urls),
     showLogosOnRegister: normalizeLogoVisibility(row.show_logos_on_register, true),
+    financialYearEnd: row.financial_year_end ?? '12-end',
     includeInCombinedTotals: row.include_in_combined_totals !== false,
     isPrimary: Boolean(row.is_primary),
     isSelected: Boolean(row.is_selected),
@@ -523,7 +527,7 @@ async function ensureAssetRegisterTablesOnce(): Promise<void> {
   const schemaReady = await isDatabaseSchemaReady(() => db.query(`
     with register_schema as (
       select id, user_id, business_name, email, phone, address_line_1,
-             logo_urls, show_logos_on_register, include_in_combined_totals, is_primary, is_selected,
+             logo_urls, show_logos_on_register, financial_year_end, include_in_combined_totals, is_primary, is_selected,
              created_at, updated_at
       from public.asset_registers
       where false
@@ -592,6 +596,7 @@ async function ensureAssetRegisterTablesOnce(): Promise<void> {
       add column if not exists address_line_1 text,
       add column if not exists logo_urls jsonb not null default '[]'::jsonb,
       add column if not exists show_logos_on_register boolean not null default true,
+      add column if not exists financial_year_end text not null default '12-end',
       add column if not exists include_in_combined_totals boolean not null default true,
       add column if not exists is_primary boolean not null default false,
       add column if not exists is_selected boolean not null default false,
@@ -1010,13 +1015,14 @@ async function insertAssetRegister(
         address_line_1,
         logo_urls,
         show_logos_on_register,
+        financial_year_end,
         include_in_combined_totals,
         is_primary,
         is_selected,
         created_at,
         updated_at
       )
-      values ($1, $2, $3, $4, $5, $6::jsonb, $7, $10, $8, $9, now(), now())
+      values ($1, $2, $3, $4, $5, $6::jsonb, $7, $11, $10, $8, $9, now(), now())
       returning
         id,
         user_id,
@@ -1026,6 +1032,7 @@ async function insertAssetRegister(
         address_line_1,
         logo_urls,
         show_logos_on_register,
+        financial_year_end,
         include_in_combined_totals,
         is_primary,
         is_selected,
@@ -1046,6 +1053,7 @@ async function insertAssetRegister(
       isPrimary,
       isSelected,
       input.includeInCombinedTotals !== false,
+      input.financialYearEnd ?? '12-end',
     ],
   );
 
@@ -1069,6 +1077,7 @@ export async function getOrCreatePrimaryAssetRegister(userId: string): Promise<A
         address_line_1,
         logo_urls,
         show_logos_on_register,
+        financial_year_end,
         include_in_combined_totals,
         is_primary,
         is_selected,
@@ -1099,6 +1108,7 @@ export async function getOrCreatePrimaryAssetRegister(userId: string): Promise<A
           address_line_1,
           logo_urls,
           show_logos_on_register,
+          financial_year_end,
           include_in_combined_totals,
           is_primary,
           is_selected,
@@ -1169,6 +1179,7 @@ export async function getAssetRegisterForUser(userId: string, registerId: string
         ar.address_line_1,
         ar.logo_urls,
         ar.show_logos_on_register,
+        ar.financial_year_end,
         ar.include_in_combined_totals,
         ar.is_primary,
         ar.is_selected,
@@ -1208,6 +1219,7 @@ export async function getSelectedAssetRegister(userId: string): Promise<AssetReg
         ar.address_line_1,
         ar.logo_urls,
         ar.show_logos_on_register,
+        ar.financial_year_end,
         ar.include_in_combined_totals,
         ar.is_primary,
         ar.is_selected,
@@ -1253,6 +1265,7 @@ export async function listAssetRegisters(userId: string): Promise<AssetRegisterS
         ar.address_line_1,
         ar.logo_urls,
         ar.show_logos_on_register,
+        ar.financial_year_end,
         ar.include_in_combined_totals,
         ar.is_primary,
         ar.is_selected,
@@ -1310,6 +1323,7 @@ export async function updateAssetRegister(userId: string, registerId: string, in
         address_line_1 = $6,
         logo_urls = case when $7 then $8::jsonb else logo_urls end,
         show_logos_on_register = case when $9 then $10 else show_logos_on_register end,
+        financial_year_end = coalesce($12, financial_year_end),
         include_in_combined_totals = coalesce($11::boolean, include_in_combined_totals),
         updated_at = now()
       where user_id = $1 and id::text = $2
@@ -1322,6 +1336,7 @@ export async function updateAssetRegister(userId: string, registerId: string, in
         address_line_1,
         logo_urls,
         show_logos_on_register,
+        financial_year_end,
         include_in_combined_totals,
         is_primary,
         is_selected,
@@ -1343,6 +1358,7 @@ export async function updateAssetRegister(userId: string, registerId: string, in
       hasLogoVisibility,
       normalizeLogoVisibility(input.showLogosOnRegister, true),
       input.includeInCombinedTotals ?? null,
+      input.financialYearEnd ?? null,
     ],
   ), saved => saved.rows.length ? 'register-edit:' + crypto.randomUUID() : null);
 
@@ -1386,6 +1402,7 @@ export async function updateAssetRegisterLogo(input: {
         address_line_1,
         logo_urls,
         show_logos_on_register,
+        financial_year_end,
         include_in_combined_totals,
         is_primary,
         is_selected,
@@ -1546,6 +1563,7 @@ export async function deleteAssetRegister(input: {
         address_line_1,
         logo_urls,
         show_logos_on_register,
+        financial_year_end,
         include_in_combined_totals,
         is_primary,
         is_selected,

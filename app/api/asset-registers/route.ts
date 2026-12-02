@@ -1,3 +1,4 @@
+import {validYearEnd} from '../../../lib/register-financial-period';
 import { NextRequest, NextResponse } from 'next/server';
 import { recordAdminUsageEventSafely } from '../../../lib/admin-usage-events';
 import { getServerSession, isAdminSupportSession } from '../../../lib/auth-session';
@@ -25,6 +26,7 @@ type AssetRegisterBody = {
   addressLine1?: unknown;
   logoUrls?: unknown;
   showLogosOnRegister?: unknown;
+  financialYearEnd?: unknown;
   includeInCombinedTotals?: unknown;
 };
 
@@ -54,6 +56,7 @@ function readRegisterInput(body: AssetRegisterBody) {
     addressLine1: string;
     logoUrls?: string[] | null;
     showLogosOnRegister?: boolean | null;
+    financialYearEnd?: string;
     includeInCombinedTotals?: boolean;
   } = {
     businessName: String(body.businessName ?? '').trim(),
@@ -75,6 +78,7 @@ function readRegisterInput(body: AssetRegisterBody) {
       : !['false', '0', 'no', 'off', 'hide', 'hidden'].includes(normalizedVisibility);
   }
 
+  if (validYearEnd(body.financialYearEnd)) input.financialYearEnd=body.financialYearEnd;
   if (typeof body.includeInCombinedTotals === 'boolean') input.includeInCombinedTotals = body.includeInCombinedTotals;
   return input;
 }
@@ -152,6 +156,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = (await request.json()) as AssetRegisterBody;
+    if ('financialYearEnd' in body && !validYearEnd(body.financialYearEnd)) return NextResponse.json({ok:false,error:'Choose a valid financial year-end.'},{status:400});
     if ('includeInCombinedTotals' in body && typeof body.includeInCombinedTotals !== 'boolean') {
       return NextResponse.json({ ok: false, error: 'Choose whether to include this register in combined totals.' }, { status: 400 });
     }
@@ -183,6 +188,7 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body = (await request.json()) as AssetRegisterBody;
+    if ('financialYearEnd' in body && !validYearEnd(body.financialYearEnd)) return NextResponse.json({ok:false,error:'Choose a valid financial year-end.'},{status:400});
     if ('includeInCombinedTotals' in body && typeof body.includeInCombinedTotals !== 'boolean') {
       return NextResponse.json({ ok: false, error: 'Choose whether to include this register in combined totals.' }, { status: 400 });
     }

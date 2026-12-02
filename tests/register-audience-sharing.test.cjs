@@ -10,6 +10,7 @@ const item = {id,title:'Landini',serialNumber:'L-1',kind:'tractor',yearModel:202
 
 test('internal accounts resolve to the same six audiences as external links', () => {
   assert.deepEqual([['owner','farmer'],['business','machinery-dealer'],['business','insurance-services'],['finance','bank'],['finance','accountant'],['business','licensing-services']].map(args=>policy.accountAudience(...args)),policy.audiences);
+  for (const subtype of ['maintenance-services','machinery-dealer','equipment-middleman']) assert.equal(policy.accountAudience('business',subtype),'Dealer');
   assert.equal(policy.accountAudience('business','unknown'),null);
 });
 
@@ -116,7 +117,7 @@ test('shared report endpoint fixes the audience and enforces membership, downloa
     [root+'register-audience-export']:{audienceExport:async()=>{if(revokeDuringExport)lead=null;return new Response('export')}}
   });
   async function call(body={}) {
-    const req=new Request('https://example.test',{method:'POST',body:JSON.stringify({date:'2026-11-30',audience:'Owner',ids:[id],...body})});
+    const req=new Request('https://example.test',{method:'POST',headers:{origin:'https://example.test'},body:JSON.stringify({date:'2026-11-30',audience:'Owner',ids:[id],...body})});
     req.nextUrl=new URL(req.url);return handler.POST(req,{params:{token:'test'}});
   }
   for(const audience of policy.audiences) {
@@ -212,13 +213,18 @@ test('archived accounting disposals stay within the owner, selected register and
  try{
    const register='10000000-0000-4000-8000-000000000099';
    await pg.exec('CREATE TABLE asset_register_items(id uuid,user_id text,lifecycle_state text);CREATE TABLE asset_lifecycle_events(asset_register_item_id uuid,owner_user_id text,register_id uuid,event_type text,effective_date date)');
+   await pg.exec("CREATE TABLE asset_registers(id uuid,user_id text,financial_year_end text)");
+   await pg.query("INSERT INTO asset_registers VALUES($1,'owner','12-end')",[register]);
    await pg.query("INSERT INTO asset_register_items VALUES($1,'owner','disposed')",[id]);
    await pg.query("INSERT INTO asset_lifecycle_events VALUES($1,'owner',$2,'disposed','2026-07-01')",[id,register]);
-   const store=load('lib/register-audience-data.ts',{'./db':{getDb:()=>pg},'./asset-register-db':{getAssetRegisterItemsByRefs:async refs=>refs.map(ref=>ref.assetId)},'./asset-maintenance':{},'./asset-issue-notes':{},'./register-share-documents':{},'./accounting-collaboration':{}});
+   const store=load('lib/register-audience-data.ts',{'./asset-registers':{ensureAssetRegisterTables:async()=>{}},'./db':{getDb:()=>pg},'./asset-register-db':{getAssetRegisterItemsByRefs:async refs=>refs.map(ref=>ref.assetId)},'./asset-maintenance':{},'./asset-issue-notes':{},'./register-share-documents':{},'./accounting-collaboration':{}});
    assert.deepEqual(await store.accountingDisposals('owner',[register],'2026-07-01'),[id]);
    for(const args of [['owner',[register],'2026-06-30'],['owner',[register],'2027-02-01'],['other',[register],'2026-12-31'],['owner',[id],'2026-12-31']]){
      assert.deepEqual(await store.accountingDisposals(...args),[]);
    }
+   await pg.query("UPDATE asset_registers SET financial_year_end='02-end' WHERE id=$1",[register]);
+   assert.deepEqual(await store.accountingDisposals('owner',[register],'2027-02-28'),[id]);
+   assert.deepEqual(await store.accountingDisposals('owner',[register],'2027-03-01'),[]);
  }finally{await pg.close();}
 });
 
@@ -333,13 +339,13 @@ test('licence questions, summaries, partner eligibility and download rows agree 
   const registration='CAW 35092';
   const assets=Object.keys(licenceLabels).map(licenseStatus=>({...item,isLicensed:licenseStatus==='yes',licenseRegistrationNumber:registration,
     specsJson:{licenseStatus,licenseRenewalDate:'2026-10-01'}}));
-  const rows=assets.map(asset=>audienceRow(asset,'Licence renewal partner',answers));
+  const rows=assets.map(asset=>audienceRow(asset,'Licence renewal partner',answers,'2026-11-01'));
   for (const [index,asset] of assets.entries()) {
     const status=asset.specsJson.licenseStatus;
     const renewable=['yes','expired'].includes(status);
     const showRegistration=!['unknown','not_applicable'].includes(status);
     const row=rows[index];
-    assert.equal(row.Status,licenceLabels[status]);
+    assert.equal(row.Status,licenceLabels[status==='yes' ? 'expired' : status]);
     assert.equal(row.Registration,showRegistration ? registration : undefined);
     assert.equal('Expiry' in row,renewable);
     assert.equal('Submission date' in row,renewable);
@@ -351,7 +357,9 @@ test('licence questions, summaries, partner eligibility and download rows agree 
     assert.equal(visible.some(field=>field.key==='licenseRenewalDate'),renewable);
     if(!showRegistration) assert.deepEqual(visible.map(field=>field.key),['licenseStatus']);
   }
-  assert.equal(licenceStatusCounts(assets).length,7);
+  const counts=licenceStatusCounts(assets,'2026-11-01');
+  assert.equal(counts.find(row=>row.label==='Expired').count,2);
+  assert.ok(!counts.some(row=>row.label==='Licensed'));
   const summary=audienceSummary('Licence renewal partner',rows,'2026-11-01');
   assert.equal(summary.find(r=>r.Metric==='Expiry date passed').Count,2);
   assert.ok(!summary.some(r=>r.Metric==='Expiry unknown'));
@@ -641,5 +649,44 @@ test('named recipient downloads keep the report name and the selected audience i
     assert.equal(sheet.getCell('A1').value, name+' · '+label+' asset register');
     assert.deepEqual(sheet.getRow(3).values.slice(1), Object.keys(row));
     assert.equal(sheet.getCell('A4').value, item.title);
+  }
+});
+
+test('a settled agreement and a separate live pledge are reported independently',()=>{
+  const {financeSummaryRows,pledgeCaption}=load('lib/finance-summary.ts');
+  const asset={...item,specsJson:{financeStatus:'paid'}};
+  for(const [link,action] of [['This agreement','Awaiting security release'],['Another facility',''],['Unknown','Confirm which facility is secured'],['','Confirm which facility is secured']]){
+    const row=audienceRow(asset,'Financier',{pledged:'Yes',securityHolder:'Farm Bank',securityPurpose:'Overdraft',securityAgreement:link});
+    const actions=financeSummaryRows([row],'2026-12-02').filter(r=>r.Section==='Follow-ups').map(r=>r.Action);
+    assert.deepEqual(actions,action?[action]:[]);
+    assert.match(pledgeCaption(row),/Pledged to Farm Bank · Overdraft/);
+  }
+});
+
+test('usual location is a confirmed snapshot independent of movement and insurance status',()=>{
+  const asset={...item,lastKnownLocationText:'Field B',specsJson:{insuranceStatus:'yes'}};
+  const row=audienceRow(asset,'Insurer',{usualLocation:'Shed A'});
+  assert.equal(row['Usual location'],'Shed A');
+  assert.equal(row['Last known location'],'Field B');
+  assert.equal(audienceRow(asset,'Insurer',{usualLocation:'No fixed location'})['Usual location'],'No fixed location');
+  assert.equal(audienceRow({...asset,specsJson:{insuranceStatus:'no'}},'Insurer',{usualLocation:'Shed A'})['Usual location'],undefined);
+});
+
+test('financial periods include their closing day and handle month-end in leap years',()=>{
+  const {financialPeriod,validYearEnd}=load('lib/register-financial-period.ts');
+  assert.deepEqual(financialPeriod('2024-02-29','02-end'),{start:'2023-03-01',end:'2024-02-29'});
+  assert.deepEqual(financialPeriod('2025-03-01','02-end'),{start:'2025-03-01',end:'2026-02-28'});
+  assert.deepEqual(financialPeriod('2024-02-29','02-28'),{start:'2024-02-29',end:'2025-02-28'});
+  assert.equal(validYearEnd('02-30'),false);
+});
+
+test('dealer extras distinguish confirmed replacement inclusion, base price and edited values',()=>{
+  const {dealerValuationExtras}=load('lib/dealer-asset-details.ts');
+  const asset={...item,specsJson:{basic_asset_replacement_price_ex_vat:100000,basic_extras:[{name:'Loader',replacementPriceExVat:20000}]}};
+  for(const [price,description] of [[120000,'Loader'],[100000,'None of the listed extras'],[130000,'Confirm inclusion']]){
+    const facts=dealerValuationExtras({...asset,replacementPriceExVat:price},undefined,false,true);
+    assert.equal(facts['Valuation extras'],'Loader');
+    assert.equal(facts['Included in replacement value'],description);
+    assert.ok(!Object.hasOwn(facts,'Included in current value'));
   }
 });
