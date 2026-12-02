@@ -35,7 +35,7 @@ export function partnerSummary(audience:Audience,rows:ReportRow[]) {
   if (audience === 'Financier') {
     const followups=rows.filter(r=>r.Section==='Follow-ups');
     return {
-      title:'Finance summary', subtitle:'Finance status, agreements and balances',
+      title:'Finance summary', subtitle:'Agreements and security',
       empty:'No finance follow-ups for this selection.',
       highlights:[{label:'Financed',count:Number(rows.find(r=>r.Metric==='Financed')?.Result ?? 0)},
         {label:'Follow-ups',count:followups.length}],

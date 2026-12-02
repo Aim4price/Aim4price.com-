@@ -56,9 +56,9 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   async function save(overrides: Answers = {}): Promise<RegisterAsset | undefined> {
     if (!endpoint || !record) throw Error('Wait for the saved details to load.');
     Object.assign(changes, overrides);
-    if (section !== 'finance') {
-      const next = {...answers, ...overrides};
-      for (const field of [...paperworkFields[section].flat(), ...(section === 'accounting' ? bookFields : [])]) if (!visibleQuestion(field,next)) delete changes[field.key];
+    const next = {...answers,...overrides};
+    for (const field of [...paperworkFields[section].flat(), ...(section==='accounting' ? bookFields : [])]) {
+      if (!visibleQuestion(field,next) || section==='finance' && field.key.startsWith('security') && next.pledged!=='Yes') delete changes[field.key];
     }
     if (!Object.keys(changes).length) return;
     if (section === 'accounting' && bookFields.some(({ key }) => key in changes)) {
