@@ -173,7 +173,7 @@ async function main(){
         })));
       assert.deepEqual(summary.map(item => item.title), ['New', 'Viewed', 'All shared']);
       assert.deepEqual(summary.map(item => item.count), [0, 2, 2]);
-      assert.ok(await page.evaluate(() => document.body.textContent.includes('2 shares · 1 individual asset · 1 asset group')));
+      assert.equal(await page.$('[class*="leadResultSummary"]'), null, 'Shared Assets should list cards directly below the toolbar');
       assert.equal(await page.evaluate(() => [...document.querySelectorAll('button')].some(button => button.textContent.trim() === 'Mark handled')), false);
       await page.$eval('[aria-label="Shared asset summary"] button:nth-child(2)', button => button.click());
       await page.waitForFunction(() => document.querySelector('[aria-label="Shared asset summary"] button:nth-child(2)')?.getAttribute('aria-pressed') === 'true');

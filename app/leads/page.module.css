@@ -676,10 +676,6 @@
 }
 
 /* === Licence renewal lead cards === */
-.licensingLeadsPage .leadResultSummaryDealer {
-  margin: 0.15rem 0 0.85rem;
-}
-
 .licensingLeadsPage .leadStack {
   gap: 1rem;
 }
@@ -1694,11 +1690,6 @@
   color: var(--app-text, var(--owner-ink));
   font-size: 0.92rem;
   font-weight: 800;
-}
-
-.leadResultSummaryDealer {
-  justify-content: flex-end;
-  text-align: right;
 }
 
 .leadStack {

@@ -1955,9 +1955,6 @@ export default function LeadsClient({
       new Date('share' in row ? row.share.created_at : row.members[0].createdAtIso).getTime();
     return [...leadRows, ...linkRows].sort((a,b) => receivedAt(b) - receivedAt(a));
   }, [leadRows, matchingShares, statusFilter]);
-  const registerCount = rows.filter(row => 'share' in row ? row.share.register : !row.name && isFullRegisterLead(row.members[0])).length;
-  const umbrellaCount = rows.filter(row => 'share' in row ? !row.share.register && (row.share.umbrella || row.share.assetCount > 1) : row.name !== null).length;
-  const individualCount = rows.length - umbrellaCount - registerCount;
   const totalLeadPages = Math.max(1, Math.ceil(rows.length / LEADS_PER_PAGE));
   const visibleLeadPage = Math.min(Math.max(currentPage, 1), totalLeadPages);
   const pageRows = useMemo(() => {
@@ -3912,13 +3909,11 @@ export default function LeadsClient({
             </div>
           </div>
 
-          {!isLoading && (!isDealerLeadsMode || shareCountsReady) ? (
-            <div className={`${styles.leadResultSummary} ${useDealerWorkspaceStyles ? styles.leadResultSummaryDealer : ''}`}>
-              {isDealerLeadsMode ? (
-                <strong>{rows.length} {rows.length === 1 ? 'share' : 'shares'} · {individualCount} individual {individualCount === 1 ? 'asset' : 'assets'} · {umbrellaCount} {umbrellaCount === 1 ? 'asset group' : 'asset groups'}{registerCount > 0 && ` · ${registerCount} ${registerCount === 1 ? 'register' : 'registers'}`}</strong>
-              ) : <><span>Showing</span>
+          {!isLoading && !isDealerLeadsMode ? (
+            <div className={styles.leadResultSummary}>
+              <span>Showing</span>
               <strong>{rows.length}</strong>
-              <span>of {periodLeads.length} leads for the selected period</span></>}
+              <span>of {periodLeads.length} leads for the selected period</span>
             </div>
           ) : null}
 
