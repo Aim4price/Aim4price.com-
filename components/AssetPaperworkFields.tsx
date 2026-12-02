@@ -14,6 +14,7 @@ import DateInput from './DateInput';
 import { RegisterPaperworkField, usePaperworkRecord } from './RegisterPaperworkRecord';
 import { bookFields, paperworkFields, visibleQuestion, type PaperworkSection } from '../lib/register-paperwork';
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
+import AssetNetAmountField from './asset-register/AssetNetAmountField';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
 import { useDialogPageSize } from './asset-register/useDialogPageSize';
 import styles from '../app/asset-register/page.module.css';
@@ -92,7 +93,6 @@ type Props = {
   setAssetInsuranceStatus: (value: AssetStatusChoice) => void;
   setAssetLicenseStatus: (value: AssetStatusChoice) => void;
   handleInsuredValueChange: (value: string) => void;
-  formatRegisterValueInput: (value: unknown) => string;
   finishAssetStatusSection: (section: Section) => void | Promise<void>;
   isSavingAssetStatus: boolean;
   assetStatusError: string;
@@ -178,7 +178,7 @@ function FinanceOption({title, caption, checked, onChange}: {
 
 function PaperworkEditor({
   section, assetStatusDraft: draft, updateAssetStatusDraftField: update, setAssetFinanceStatus,
-  setAssetFinanceType, setAssetInsuranceStatus, setAssetLicenseStatus, formatRegisterValueInput,
+  setAssetFinanceType, setAssetInsuranceStatus, setAssetLicenseStatus,
   handleInsuredValueChange, documentControls, bulkFinanceControl, facilityBalanceControl, facilityDateControl, facilityReady, isSavingAssetStatus, footerHost, progressHost,
   finishAssetStatusSection, onReturn, exitRef, ownerPaperwork: ownerContext,
 }: Props & { section: PaperworkSection }) {
@@ -204,11 +204,13 @@ function PaperworkEditor({
   useEffect(() => { heading.current?.focus(); }, [pageTitle]);
 
   function field(key: TextFieldKey, label: string, { kind, placeholder = 'Optional' }: FieldOptions = {}) {
+    if (kind === 'amount') {
+      return <AssetNetAmountField wholeRand key={key} label={label.replace(/ (excl\.|excluding) VAT$/i,'')} value={draft[key]} className={ui.field}
+        onChange={value=>key === 'insuredValueExVat' ? handleInsuredValueChange(value) : update(key,value)}/>;
+    }
     const numeric = kind === 'percent' || kind === 'months';
     function change(value: string) {
-      if (key === 'insuredValueExVat') handleInsuredValueChange(value);
-      else if (kind === 'amount') update(key, formatRegisterValueInput(value));
-      else if (kind === 'registration') update(key, value.toUpperCase());
+      if (kind === 'registration') update(key, value.toUpperCase());
       else update(key, value);
     }
     return (
@@ -216,7 +218,7 @@ function PaperworkEditor({
         <span>{label} {section !== 'finance' && <small>(optional)</small>}</span>
         <input value={draft[key]} onChange={event => change(event.target.value)} placeholder={placeholder}
           type={numeric ? 'number' : 'text'} min={numeric ? 0 : undefined}
-          step={numeric ? (kind === 'months' ? 1 : 0.01) : undefined} inputMode={kind === 'amount' ? 'numeric' : undefined} />
+          step={numeric ? (kind === 'months' ? 1 : 0.01) : undefined} />
       </label>
     );
   }

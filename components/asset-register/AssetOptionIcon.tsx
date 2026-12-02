@@ -44,6 +44,7 @@ const groups: Record<string, keyof typeof paths> = {
   business: 'briefcase', mixed: 'briefcase', premises: 'place', portable: 'briefcase', moves_between_locations: 'car',
   fixed: 'home', owned_occupied: 'home', owned_let: 'key', leased_occupied: 'key', one_location: 'place',
   multiple_locations: 'place', regular_transit: 'car', seasonal_locations: 'replace', unknown: 'question',
+  'Including VAT': 'receipt', 'Excluding VAT': 'receipt',
   paid: 'receipt', outright: 'tag', included: 'receipt', excluded: 'receipt',
 };
 

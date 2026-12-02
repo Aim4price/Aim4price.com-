@@ -1,8 +1,9 @@
 'use client';
 import {useEffect,useState,useCallback,useRef} from 'react';
 import {useRouter} from 'next/navigation';
-import ModalSelect from '../AssetModalSelect';
-import PricingVatToggle from '../PricingVatToggle';
+import AssetVatPicker, {shortVatBasis, type AssetVatBasis} from './AssetVatPicker';
+import GroupedCurrencyInput from '../GroupedCurrencyInput';
+import layout from '../../app/asset-register/asset-update-refinements.module.css';
 import {pricingVatAmount,pricingInputExVat} from '../../lib/pricing-vat';
 import LeadActionDialog from '../leads/LeadActionDialog';
 import styles from './AssetValueDialog.module.css';
@@ -15,7 +16,7 @@ function ValueIcon({kind}: {kind: 'value'|'replacement'|'history'|'refresh'}) {
  return <span className={styles.valueIcon} data-kind={kind} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[kind]}/></svg></span>;
 }
 function ChoiceArrow(){return <span className={styles.chevron} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>;}
-export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,suggest=false,initialReplacement,legacyCorrectionId,initialView,replacementSuggestion,initialRequestId,returnToDetails=false}: {returnToDetails?:boolean;initialRequestId?:string;endpoint:string;assetTitle:string;onClose:()=>void;onSaved?:(item?:any)=>void;suggest?:boolean;initialReplacement?:number;legacyCorrectionId?:string;initialView?:'override'|'replacement';replacementSuggestion?:{readEndpoint:string;endpoint:string;sourceId:string;assetId?:string;current:number|null}}) {
+export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,suggest=false,initialReplacement,legacyCorrectionId,initialView,initialVatBasis='Excluding VAT',replacementSuggestion,initialRequestId,returnToDetails=false}: {initialVatBasis?:AssetVatBasis;returnToDetails?:boolean;initialRequestId?:string;endpoint:string;assetTitle:string;onClose:()=>void;onSaved?:(item?:any)=>void;suggest?:boolean;initialReplacement?:number;legacyCorrectionId?:string;initialView?:'override'|'replacement';replacementSuggestion?:{readEndpoint:string;endpoint:string;sourceId:string;assetId?:string;current:number|null}}) {
  const router=useRouter();const [review,setReview]=useState<Review|null>(null),[current,setCurrent]=useState<number|null>(null),[amount,setAmount]=useState(''),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [view,setView]=useState<'menu'|'override'|'replacement'|'review'|'history'|'reset'|'restore'|'complete'>(initialView||(initialReplacement?'replacement':'menu')),[selected,setSelected]=useState<RequestItem|null>(null),[replacement,setReplacementExVat]=useState(String(initialReplacement??'')),[preview,setPreview]=useState<{revision:string;currentValue:number;recalculatedValue:number|null;replacementPrice?:number;previousReplacementPrice?:number|null}|null>(null);
  const [historyPage,setHistoryPage]=useState(0);
@@ -26,22 +27,22 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
  const replacementReview=view==='replacement'&&!!preview;
  const [correctionId,setCorrectionId]=useState(legacyCorrectionId);
  const [manual,setManual]=useState(false),[sharedRevision,setSharedRevision]=useState(''),[restoreEntry,setRestoreEntry]=useState<Review['history'][number]|null>(null);
- const [valueVat,setValueVat]=useState(false);
+ const [valueBasis,setValueBasis]=useState<AssetVatBasis>(initialVatBasis);
+ const valueVat=valueBasis==='Including VAT';
  const [amountDraft,setAmountDraft]=useState<string|null>(null);
  const [replacementDraft,setReplacementDraft]=useState<string|null>(null);
  // Keep the canonical amount separate so toggling cannot compound VAT rounding.
  function setReplacement(value:string){setReplacementExVat(value);setReplacementDraft(null);}
  const displayedReplacement=replacementDraft??(replacement===''?'':String(pricingVatAmount(Number(replacement),valueVat)));
  const displayedAmount=amountDraft??(amount===''?'':String(pricingVatAmount(Number(amount),valueVat)));
- function changeValueVat(included:boolean){setValueVat(included);setAmountDraft(null);setReplacementDraft(null);}
- const vatLabel=valueVat?'Incl. VAT':'Excl. VAT';
+ function changeValueVat(basis:AssetVatBasis){setValueBasis(basis);setAmountDraft(null);setReplacementDraft(null);}
+ const vatLabel=shortVatBasis(valueBasis);
  const summaryVat=['override','replacement','complete'].includes(view)&&valueVat;
  const summaryMoney=(value:unknown)=>value==null?'Not saved':money(pricingVatAmount(Number(value),summaryVat));
  const ownerMoney=(value:unknown)=>value==null?'Not saved':money(pricingVatAmount(Number(value),valueVat));
  const bodyRef=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(bodyRef.current?.parentElement)bodyRef.current.parentElement.scrollTop=0;},[view,replacementReview]);
- const [suggestionVat,setSuggestionVat]=useState(false);
- const suggestedAmount=pricingInputExVat(Number(amount),suggestionVat);
+ const suggestedAmount=Number(amount);
  const [requestId,setRequestId]=useState(()=>crypto.randomUUID());
  const refresh=useCallback(async()=>{if(replacementSuggestion){const r=await fetch(replacementSuggestion.readEndpoint,{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Could not reload this asset.');setCurrent(d.asset.replacementPriceExVat);setManual(d.asset.manual===true);setSharedRevision(d.asset.revision||'');return;}const r=await fetch(initialRequestId?`${endpoint}?valueRequest=${encodeURIComponent(initialRequestId)}`:endpoint,{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error);if(suggest){setCurrent(d.value);setManual(d.manual===true);setSharedRevision(d.revision||'');}else {setReview(d);if(initialView==='replacement'&&!replacementLoaded.current){setReplacement(String(d.asset.replacementPrice??''));replacementLoaded.current=true;}}},[endpoint,suggest,replacementSuggestion,initialRequestId]);
  useEffect(()=>{void refresh().catch(e=>setError(e.message));const update=()=>void refresh().catch(e=>setError(e.message));window.addEventListener('focus',update);return()=>window.removeEventListener('focus',update);},[refresh]);
@@ -56,7 +57,7 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
    if(!Number.isFinite(Number(amount))||Number(amount)<=0)throw Error('Enter a replacement price greater than zero.');
    const link=!!replacementSuggestion.assetId;
    const r=await fetch(replacementSuggestion.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sourceType:link?'external':'lead',sourceId:replacementSuggestion.sourceId,assetId:replacementSuggestion.assetId,field:'replacementPriceExVat',value:suggestedAmount,reason,confirmed:true,revision:sharedRevision})});const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to send suggestion.');
-   setNotice(d.correction?.status==='accepted'?'Manual replacement price saved. Current value is unchanged.':'Sent to the owner for approval.');await refresh();setAmount('');setReason('');router.refresh();onSaved?.();return;
+   setNotice(d.correction?.status==='accepted'?'Manual replacement price saved. Current value is unchanged.':'Sent to the owner for approval.');await refresh();setAmount('');setAmountDraft(null);setReason('');router.refresh();onSaved?.();return;
   }
   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,amount:suggest?suggestedAmount:Number(amount),reason,requestId,legacyCorrectionId:['replacement','declineReplacement'].includes(action)?correctionId:undefined,revision:preview?.revision||review?.asset.revision||sharedRevision,confirmed:true,expectedValue:preview?.recalculatedValue,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error);
   if(action==='previewReplacement'||action==='previewReset'){setPreview(action==='previewReplacement'?{...d,replacementPrice:Number(extra.replacementPrice),previousReplacementPrice:review?.asset.replacementPrice}:d);return;}
@@ -98,12 +99,12 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
  <div data-page-scroll-lock ref={bodyRef} className={styles.body} data-value-view={view}>
  {error&&<p role="alert" className={styles.error}>{error}</p>}{notice&&<p role="status">{notice}</p>}
  {!suggest&&!replacementReview&&view!=='menu'&&view!=='history'&&<div className={styles.summary}>
-  <div><span>Current value · {summaryVat?'Incl. VAT':'Excl. VAT'}</span><strong>{summaryMoney(review?.asset.value)}</strong></div>
-  <div><span>Replacement price · {summaryVat?'Incl. VAT':'Excl. VAT'}</span><strong>{summaryMoney(review?.asset.replacementPrice)}</strong></div>
+  <div><span>Current value · {['override','replacement','complete'].includes(view)?vatLabel:'Excl. VAT'}</span><strong>{summaryMoney(review?.asset.value)}</strong></div>
+  <div><span>Replacement price · {['override','replacement','complete'].includes(view)?vatLabel:'Excl. VAT'}</span><strong>{summaryMoney(review?.asset.replacementPrice)}</strong></div>
  </div>}
  {!suggest&&!review&&!error&&<p>Loading values…</p>}
  {!suggest&&review&&view==='menu'&&<>
-  <div className={styles.chooserHeading}><h3>What would you like to update?</h3><fieldset className={styles.vatControl} disabled={busy}><legend className={styles.srOnly}>Saved values VAT display</legend><PricingVatToggle included={valueVat} onChange={changeValueVat}/></fieldset></div>
+  <div className={styles.chooserHeading}><h3>What would you like to update?</h3><AssetVatPicker label="Saved values VAT display" value={valueBasis} disabled={busy} onChange={changeValueVat}/></div>
   <div className={styles.menuActions}>
    <button type="button" className={styles.valueChoice} onClick={()=>open('override')}>
     <span className={styles.choiceHeading}><ValueIcon kind="value"/><strong>Change current value</strong><ChoiceArrow/></span>
@@ -125,7 +126,15 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
  {suggest&&<>
   <div className={styles.suggestionValues}>
    <div className={styles.currentValue}><span>{replacementSuggestion?'Replacement price':'Current value'} · excl. VAT</span><strong>{money(current).replace(/[,\s]/g,' ')}</strong></div>
-   <label className={styles.proposedValue}><span>{manual?'New':'Suggested'} {replacementSuggestion?'replacement price':'value'}</span><div className={styles.suggestionInputRow}><ModalSelect label="Suggested value VAT" buttonLabel="Suggested value VAT" className={styles.vatSelect} value={suggestionVat?'included':'excluded'} options={[{value:'excluded',label:'Excl. VAT'},{value:'included',label:'Incl. VAT'}]} onChange={mode=>{const next=mode==='included';if(amount)setAmount(String(pricingVatAmount(suggestedAmount,next)));setSuggestionVat(next);}}/><div className={styles.currencyInput}><span aria-hidden="true">R</span><input aria-label="Suggested value" type="number" min="0" max="1000000000000" value={amount} disabled={busy} placeholder="Enter amount" onChange={e=>{setAmount(e.target.value);changed()}}/></div></div></label>
+   <div className={styles.proposedValue}><label htmlFor="suggested-value-input">{manual?'New':'Suggested'} {replacementSuggestion?'replacement price':'value'}</label><div className={layout.vatValueField} data-value-input-surface>
+     <div className={layout.vatValueRow}>
+      <AssetVatPicker label="Suggested value VAT" value={valueBasis} disabled={busy} onChange={changeValueVat}/>
+      <div className={layout.currencyControl}><span aria-hidden="true">R</span>
+       <GroupedCurrencyInput id="suggested-value-input" aria-label={"Suggested value"} placeholder="Enter amount" value={displayedAmount} disabled={busy}
+        onValueChange={text=>{setAmountDraft(text);setAmount(text===''?'':String(pricingInputExVat(Number(text),valueVat)));changed();}}/>
+      </div>
+     </div>
+    </div></div>
   </div>
   <label className={`${styles.field} ${styles.suggestionReason}`}><span>Reason for this value</span><textarea ref={reasonRef} aria-invalid={reasonInvalid} aria-describedby={reasonInvalid?'value-reason-error':undefined} onBlur={()=>setReasonTouched(true)} maxLength={1500} rows={3} value={reason} disabled={busy} placeholder="For example: recent inspection, condition or comparable equipment." onChange={e=>{setReason(e.target.value);changed()}}/>{reasonInvalid&&<small id="value-reason-error" className={styles.reasonError}>Add a short reason.</small>}</label>
   <p className={`${styles.note} ${styles.approvalNote}`}>{manual?(replacementSuggestion?'This manual asset’s replacement price will update immediately. Current value stays unchanged.':'You have permission to update this manual value. Confirming saves it immediately and records the change in history.'):(replacementSuggestion?'The owner must approve this price and choose its effect on current value.':'The owner must approve your suggestion before the current value changes.')}</p>
@@ -133,9 +142,14 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
  {!suggest&&view==='override'&&<>
   <div className={styles.fields}>
    <div className={styles.field}><label htmlFor="current-value-input">New current value</label>
-    <div className={styles.amountControl} data-value-input-surface>
-     <span aria-hidden="true">R</span><input id="current-value-input" aria-label={`New current value ${valueVat?'including':'excluding'} VAT`} type="number" min="0" max={pricingVatAmount(1000000000000,valueVat)} step="any" placeholder="Enter amount" value={displayedAmount} disabled={busy} onChange={e=>{const value=e.target.value;setAmountDraft(value);setAmount(value===''?'':String(pricingInputExVat(Number(value),valueVat)));changed()}}/>
-     <fieldset className={styles.vatControl} disabled={busy}><legend className={styles.srOnly}>Current value VAT</legend><PricingVatToggle included={valueVat} onChange={changeValueVat}/></fieldset>
+    <div className={layout.vatValueField} data-value-input-surface>
+     <div className={layout.vatValueRow}>
+      <AssetVatPicker label="Current value VAT" value={valueBasis} disabled={busy} onChange={changeValueVat}/>
+      <div className={layout.currencyControl}><span aria-hidden="true">R</span>
+       <GroupedCurrencyInput id="current-value-input" aria-label={`New current value ${valueBasis.toLowerCase().replace("vat","VAT")}`} placeholder="Enter amount" value={displayedAmount} disabled={busy}
+        onValueChange={text=>{setAmountDraft(text);setAmount(text===''?'':String(pricingInputExVat(Number(text),valueVat)));changed();}}/>
+      </div>
+     </div>
     </div>
    </div>
    <label className={styles.field}>Reason<textarea ref={reasonRef} aria-invalid={reasonInvalid} aria-describedby={reasonInvalid?'value-reason-error':undefined} onBlur={()=>setReasonTouched(true)} rows={2} placeholder="Why are you changing this value?" maxLength={1500} value={reason} disabled={busy} onChange={e=>{setReason(e.target.value);changed()}}/>{reasonInvalid&&<small id="value-reason-error" className={styles.reasonError}>Add a short reason.</small>}</label>
@@ -143,9 +157,17 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
   <p className={styles.note}>{review?.asset.manual?'This is a manual value. Automatic depreciation needs a supported Aim4price valuation first.':'Automatic depreciation continues from this new value, starting today.'}</p>
  </>}
  {!suggest&&view==='review'&&selected&&<><div className={styles.request}><strong>{selected.actor_name} suggested {money(selected.amount)}</strong><p>{selected.reason}</p><small>Value when submitted: {money(selected.submitted_value)}. The current value above is the latest saved value.</small></div><label className={styles.field}>Decision reason<textarea ref={reasonRef} aria-invalid={reasonInvalid} aria-describedby={reasonInvalid?'value-reason-error':undefined} onBlur={()=>setReasonTouched(true)} value={reason} maxLength={1500} disabled={busy} onChange={e=>{setReason(e.target.value);changed()}}/>{reasonInvalid&&<small id="value-reason-error" className={styles.reasonError}>Add a short reason.</small>}</label><p className={styles.note}>{review?.asset.manual?'Approval updates the manual value.':'Approval sets a new starting value. Automatic depreciation continues from it.'}</p></>}
- {!suggest&&view==='replacement'&&!preview&&<>{replacementRequest&&<div className={styles.request}><strong>{replacementRequest.actorName||replacementRequest.dealerName} suggested {money(replacementRequest.proposedReplacementPriceExVat)}</strong><p>{replacementRequest.reason||'No reason supplied.'}</p><button className={assetStyles.secondaryButton} disabled={busy} onClick={()=>void send('declineReplacement')}>Decline suggestion</button></div>}<div className={styles.fields}><div className={styles.field}><label htmlFor="replacement-price-input">New replacement price</label><div className={styles.amountControl} data-value-input-surface><span aria-hidden="true">R</span><input id="replacement-price-input" aria-label={`New replacement price ${valueVat?'including':'excluding'} VAT`} type="number" min="1" step="any" value={displayedReplacement} disabled={busy} onChange={e=>{const value=e.target.value;setReplacementDraft(value);setReplacementExVat(value===''?'':String(pricingInputExVat(Number(value),valueVat)));setPreview(null);changed()}}/><fieldset className={styles.vatControl} disabled={busy}><legend className={styles.srOnly}>Replacement price VAT</legend><PricingVatToggle included={valueVat} onChange={changeValueVat}/></fieldset></div></div><label className={styles.field}>Reason<textarea ref={reasonRef} aria-invalid={reasonInvalid} aria-describedby={reasonInvalid?'value-reason-error':undefined} onBlur={()=>setReasonTouched(true)} rows={2} placeholder="Why are you changing this value?" maxLength={1500} value={reason} disabled={busy} onChange={e=>{setReason(e.target.value);changed()}}/>{reasonInvalid&&<small id="value-reason-error" className={styles.reasonError}>Add a short reason.</small>}</label></div><p className={styles.note}>Review the new price, then choose whether to keep or recalculate the current value.</p></>}
+ {!suggest&&view==='replacement'&&!preview&&<>{replacementRequest&&<div className={styles.request}><strong>{replacementRequest.actorName||replacementRequest.dealerName} suggested {money(replacementRequest.proposedReplacementPriceExVat)}</strong><p>{replacementRequest.reason||'No reason supplied.'}</p><button className={assetStyles.secondaryButton} disabled={busy} onClick={()=>void send('declineReplacement')}>Decline suggestion</button></div>}<div className={styles.fields}><div className={styles.field}><label htmlFor="replacement-price-input">New replacement price</label><div className={layout.vatValueField} data-value-input-surface>
+     <div className={layout.vatValueRow}>
+      <AssetVatPicker label="Replacement price VAT" value={valueBasis} disabled={busy} onChange={changeValueVat}/>
+      <div className={layout.currencyControl}><span aria-hidden="true">R</span>
+       <GroupedCurrencyInput id="replacement-price-input" aria-label={`New replacement price ${valueBasis.toLowerCase().replace("vat","VAT")}`} placeholder="Enter amount" value={displayedReplacement} disabled={busy}
+        onValueChange={text=>{setReplacementDraft(text);setReplacementExVat(text===''?'':String(pricingInputExVat(Number(text),valueVat)));changed();}}/>
+      </div>
+     </div>
+    </div></div><label className={styles.field}>Reason<textarea ref={reasonRef} aria-invalid={reasonInvalid} aria-describedby={reasonInvalid?'value-reason-error':undefined} onBlur={()=>setReasonTouched(true)} rows={2} placeholder="Why are you changing this value?" maxLength={1500} value={reason} disabled={busy} onChange={e=>{setReason(e.target.value);changed()}}/>{reasonInvalid&&<small id="value-reason-error" className={styles.reasonError}>Add a short reason.</small>}</label></div><p className={styles.note}>Review the new price, then choose whether to keep or recalculate the current value.</p></>}
  {replacementReview&&preview&&<div className={styles.replacementReview}>
-  <div className={styles.chooserHeading}><h3>Choose how to apply this price</h3><fieldset className={styles.vatControl} disabled={busy}><legend className={styles.srOnly}>Preview VAT display</legend><PricingVatToggle included={valueVat} onChange={changeValueVat}/></fieldset></div>
+  <div className={styles.chooserHeading}><h3>Choose how to apply this price</h3><AssetVatPicker label="Preview VAT display" value={valueBasis} disabled={busy} onChange={changeValueVat}/></div>
   <div className={styles.replacementChange}><ValueIcon kind="replacement"/><div><span>Replacement price · {vatLabel}</span><strong>{ownerMoney(preview.previousReplacementPrice)} <span aria-label="changes to">→</span> {ownerMoney(preview.replacementPrice)}</strong></div></div>
   <div className={styles.summary}>
    <div><span><ValueIcon kind="value"/>Keep current value</span><strong>{ownerMoney(preview.currentValue)}</strong><small>Replacement price updates only.</small></div>
