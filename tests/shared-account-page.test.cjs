@@ -66,6 +66,23 @@ test('malformed asset share tokens stop before password or database checks',asyn
  assert.equal(leadReads,0);
 });
 
+test('an Owner opening the shared inbox goes to Workspace before any inbox data loads', async () => {
+  let accountType = 'owner';
+  const page = load('app/shared-enquiries/page.tsx', {
+    'next/navigation': {redirect(path) { throw Error(path); }},
+    '../../lib/auth-session': {getServerSession: async () => ({user: {id: 'current'}})},
+    '../../lib/account-profile': {getAccountProfile: async () => ({accountType, accountStatus: 'active'})},
+    '../../lib/sharing-foundation': {sharingPlan: () => assert.fail('unexpected plan lookup')},
+    '../../lib/guest-leads': {listReceivedSharedEnquiries: () => assert.fail('unexpected inbox read')},
+    '../../components/AppHeader': {}, '../../components/SharedAccountHero': {},
+    '../../components/leads/ReceivedShareMenu': {}, '../../components/asset-register/ReceivedShareCard': {},
+    '../leads/shared-assets.module.css': {},
+  });
+  await assert.rejects(page.default(), {message: '/workspace'});
+  accountType = 'business';
+  await assert.rejects(page.default(), {message: '/business'});
+});
+
 test('signed-in free Dealers return to their enquiry or hub instead of the unpaid-account screen',async()=>{
  let status='pending_payment';
  const page=load('app/auth/page.tsx',{

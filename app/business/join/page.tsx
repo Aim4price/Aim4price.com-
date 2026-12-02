@@ -14,6 +14,7 @@ export default async function JoinPage({searchParams}:{searchParams?:{returnTo?:
  const session=await getAnyServerSession();
  if(session?.user){
   const profile=await getAccountProfile(session.user);
+  if(profile.accountType==='owner')redirect(returnTo||'/workspace');
   if(!session.user.emailVerified && await sharingPlan(session.user.id,profile.accountType)==='free')return <SharedEnquiryAccess access="verify-email" returnTo={returnTo||'/shared-enquiries'}/>;
   redirect(returnTo||'/business');
  }

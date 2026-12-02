@@ -3,8 +3,8 @@ import { isMiddlemanAccountSubtype } from './middleman-account';
 export type WorkspaceRole = 'owner' | 'business' | 'middleman';
 
 export function workspaceRole(accountType?: string | null, subtype?: string | null, plan?: string | null): WorkspaceRole | null {
-  if (plan === 'free' || accountType === 'business') return 'business';
   if (accountType === 'owner') return 'owner';
+  if (plan === 'free' || accountType === 'business') return 'business';
   if (accountType === 'dealer') return isMiddlemanAccountSubtype(subtype) ? 'middleman' : 'business';
   return null;
 }

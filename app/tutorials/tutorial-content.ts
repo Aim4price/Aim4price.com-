@@ -719,27 +719,6 @@ export const tutorials: Tutorial[] = [
     "videoOutcome": "Choose what a recipient can view or contribute."
   },
   {
-    "category": "sharing",
-    "id": "received",
-    "title": "Received assets",
-    "description": "Open an asset another owner has shared with you and use the access they have allowed.",
-    "where": "Received link or shared enquiry",
-    "steps": [
-      "Open the shared asset and sign in or follow the free-account instructions.",
-      "Review the available actions and asset identity.",
-      "Add the permitted information, then check the saved result."
-    ],
-    "example": "Open a shared machine and check its identity before adding a permitted update so your contribution reaches the right record.",
-    "note": "The shared link gives access only to the records and actions its owner selected.",
-    "audience": "Owner",
-    "href": "/shared-enquiries",
-    "action": "Open Shared Assets",
-    "keywords": " Work with an asset shared with you",
-    "question": "How do I work with an asset someone shared with me?",
-    "guideTitle": "Open an asset shared with you",
-    "videoOutcome": "Use the access the sharing owner has allowed."
-  },
-  {
     "category": "reports",
     "id": "valuation-report",
     "title": "Valuation reports",
