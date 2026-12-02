@@ -76,6 +76,25 @@ async function checkUpdateMenuText(page, width, choices = '[data-asset-update-se
   }
 }
 
+const detailsProgress = '[role="progressbar"][aria-label="Asset details progress"]';
+
+async function checkDetailsProgress(page, current, reviewed, count = 5) {
+  const state = await page.$eval(detailsProgress, element => {
+    const lines = [...element.children];
+    const widths = lines.map(line => line.getBoundingClientRect().width);
+    return {
+      position: Number(element.getAttribute('aria-valuenow')),
+      count: lines.length,
+      current: lines.flatMap((line, index) => line.hasAttribute('data-current') ? [index] : []),
+      reviewed: lines.flatMap((line, index) => line.hasAttribute('data-reviewed') ? [index] : []),
+      fits: Math.min(...widths) > 0 && Math.max(...widths) - Math.min(...widths) < 1
+        && element.scrollWidth <= element.clientWidth + 1,
+      text: element.textContent.trim(),
+    };
+  });
+  assert.deepEqual(state, {position: current + 1, count, current: [current], reviewed, fits: true, text: ''});
+}
+
 async function checkRegisterActionDialogs(page, width) {
   const manage = '[aria-labelledby="asset-manage-title"]';
   const rows = await readActionLayout(page, manage, '[data-manage-actions] > :is(button,a)');
@@ -233,6 +252,10 @@ async function click(page, text) {
         const card = '#asset-card-1';
         const photoStage = card + ' [aria-label="Open photo viewer"]';
         await page.click(card + ' [aria-label="Open Asset"]');
+        await page.$eval('[data-asset-return-action="detail-year"]', button => button.click());
+        await page.waitForSelector('[data-details-page="condition"]');
+        await checkDetailsProgress(page, 2, []);
+        await page.click('[aria-label="Close asset form"]');
         await page.click(photoStage);
         await page.click('[role="dialog"] [aria-label="Show previous photo"]');
         await click(page, 'Edit photos');
@@ -270,6 +293,7 @@ async function click(page, text) {
       else await page.$eval('[data-manage-action="details"]',e=>e.click());
       await page.waitForSelector('[data-asset-update-section="2"]');
       await checkUpdateMenuText(page, width);
+      assert.equal(await page.$(detailsProgress), null);
       assert.deepEqual(await page.$$eval('[data-asset-update-section] strong', labels => labels.map(el => el.textContent)),
         ['Asset details', 'Paperwork', 'Documents & photos', 'Advanced settings']);
       await page.$eval('[data-asset-update-section="2"]',e=>e.click());
@@ -290,6 +314,8 @@ async function click(page, text) {
       if(width!==1536) {
       for(const section of sections) {
         await page.waitForSelector(`[data-details-page="${section}"]`);
+        const index = sections.indexOf(section);
+        await checkDetailsProgress(page, index, sections.slice(0, index).map((_, i) => i));
         assert.equal(Boolean(await page.$(classification)), section === 'identity', 'Classification on ' + section);
         if (section === 'classification' && width === 1920) {
           await page.click('[data-details-section="classification"] button[aria-label^="How is it used?"]');
@@ -329,7 +355,11 @@ async function click(page, text) {
         assert.equal(await page.$eval('html',e=>getComputedStyle(e).overflowY),'hidden','No page scrollbar behind the modal');
         if(section!=='notes')await click(page,'Next');
       }
-      for(const section of sections.slice(0,-1).reverse()){await click(page,'Back');await page.waitForSelector(`[data-details-page="${section}"]`);}
+      for (const section of sections.slice(0, -1).reverse()) {
+        await click(page, 'Back');
+        await page.waitForSelector(`[data-details-page="${section}"]`);
+        await checkDetailsProgress(page, sections.indexOf(section), [0, 1, 2, 3]);
+      }
       }
       assert.equal(await page.$eval('[data-details-section="identity"] input',e=>e.value),'Vehicle 01');
       assert.equal(await page.$('[data-details-page] [data-asset-update-section="advanced"], [aria-label="Advanced asset settings"]'), null);

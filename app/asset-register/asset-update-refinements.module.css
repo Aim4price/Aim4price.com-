@@ -246,6 +246,31 @@
 .classificationSummary > div + div { border-left: 1px solid var(--app-line, #d6e5df); padding-left: 1.5rem; }
 .classificationSummary dt { color: var(--app-text, #173d32); font-size: .75rem; font-weight: 600; line-height: 1.4; }
 .classificationSummary dd { margin: 0; color: var(--app-text, #173d32); font-size: 1rem; font-weight: 750; line-height: 1.4; overflow-wrap: anywhere; }
+.detailsProgress {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: .5rem;
+  color: var(--app-accent, #185e47);
+}
+.detailsProgress > span {
+  box-sizing: border-box;
+  height: .375rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--app-muted, #64746a) 35%, var(--app-surface, white));
+}
+.detailsProgress > [data-reviewed] { background: currentColor; }
+.detailsProgress > [data-current] { border: 2px solid currentColor; background: transparent; }
+
+@media (forced-colors: active) {
+  .detailsProgress { forced-color-adjust: none; color: Highlight; }
+  .detailsProgress > span { background: GrayText; }
+  .detailsProgress > [data-reviewed] { background: Highlight; }
+  .detailsProgress > [data-current] { background: Canvas; }
+}
+
 /* Short, persistent Details pages replace the long scrolling editor. */
 .pagedDialog.pagedDialog { width:min(var(--website-dialog-reference-width, 100%), 68rem) !important; }
 .pagedDialog .pagedBody.pagedBody { scrollbar-gutter:auto !important; padding: .65rem clamp(1rem, calc(var(--website-design-vw) * 2.75), 2rem) .8rem !important; box-sizing:border-box; margin:0 !important; }
