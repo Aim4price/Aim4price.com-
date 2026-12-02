@@ -1,6 +1,7 @@
 'use client';
 import { assetFinanceStatus, financeLabels, financeCardLabel, withoutActiveFinance, type AssetFinanceStatus } from '../../lib/asset-finance-status';
 import { assetLicenceStatus, licenceShowsRegistration, type LicenceStatus } from '../../lib/licence-share-readiness';
+import {useReceivedMember} from '../../components/asset-register/ReceivedRegisterMember';
 import SharedRegisterWorkspace, {type WorkspaceAsset} from '../../components/asset-register/SharedRegisterWorkspace';
 import type {SharedRegisterGroups} from '../../lib/shared-register-groups';
 import type {SharedRegisterMessage} from '../../lib/shared-register-messages';
@@ -1802,6 +1803,7 @@ export default function LeadsClient({
   initialLeadsHaveMore = false,
   initialSessionUserId = '',
 }: LeadsClientProps = {}) {
+  const embeddedMember = useReceivedMember();
   const dealerStyles = useWebsiteStyles(native_dealerStyles, website_dealerStyles);
 
   const useDealerWorkspaceStyles = (dealerWorkspaceMode ?? dealerAppMode);
@@ -1817,7 +1819,7 @@ export default function LeadsClient({
   const [leads, setLeads] = useState<AssetLead[]>(initialLeads);
   const router = useRouter();
   useEffect(() => {
-    if (!standalone) return;
+    if (!standalone || embeddedMember) return;
     setLeads(initialLeads);
     const refresh = () => { if (document.visibilityState === 'visible') router.refresh(); };
     const timer = window.setInterval(refresh, 30000);
@@ -1828,7 +1830,7 @@ export default function LeadsClient({
       window.removeEventListener('focus',refresh);
       window.removeEventListener('aim4price:problems-updated',refresh);
     };
-  }, [standalone, initialLeads, router]);
+  }, [standalone, embeddedMember, initialLeads, router]);
   const [statusFilter, setStatusFilter] = useState<LeadStatusFilter>('all');
   const [monthFilter, setMonthFilter] = useState('all');
   const [yearFilter, setYearFilter] = useState('all');
@@ -2300,12 +2302,12 @@ export default function LeadsClient({
   const openedAsset = useRef('');
   useEffect(() => {
     const member = initialLeads[0];
-    if (standalone && member && openedAsset.current !== member.id) {
+    if (standalone && !embeddedMember && member && openedAsset.current !== member.id) {
       openedAsset.current = member.id;
       if (standalone === 'group') void markGroupOpened(member);
       else void markLeadViewed(member);
     }
-  }, [initialLeads, standalone]);
+  }, [initialLeads, standalone, embeddedMember]);
 
   const openAttempt = useRef(0);
   async function openLead(leadToOpen: AssetLead) {
@@ -3748,7 +3750,6 @@ export default function LeadsClient({
     const rows: WorkspaceAsset[] = [];
     for (const member of members) {
       const title = assetTitle(member);
-      const download = {id:member.id,label:title,open:() => openLeadReportModal(member)};
       const snapshots = isFullRegisterLead(member) ? registerLeadAssets(member) : [];
       // Snapshot-wide messages apply to the whole saved register.
       const assetId = snapshots.length ? undefined : member.id;
@@ -3763,6 +3764,7 @@ export default function LeadsClient({
       }
       if (snapshots.length) {
         snapshots.forEach((asset,index) => {
+          if (embeddedMember && asText(asset.id)!==embeddedMember) return;
           const id = member.id+':'+index;
           const name = snapshotTitle(asset);
           const expanded = expandedLeadDetailsId === id;
@@ -3775,7 +3777,7 @@ export default function LeadsClient({
           rows.push({id,title:name,year:asText(String(asset.yearModel ?? '')),condition:asText(asset.condition),
             search:searchableAssetSnapshotText(asset),value:snapshotAssetValue(asset),group,
             manage:() => void openManage(member.id, () => setManagedLead(member)),
-            download,card:<article className={assetStyles.assetCardRow+' '+sharedStyles.registerRow}>
+            card:<article className={assetStyles.assetCardRow+' '+sharedStyles.registerRow}>
               <LeadAssetCard registerLayout expanded={expanded} identity={<h2>{name}</h2>} aside={<div className={assetStyles.assetHeaderActions}>
                 <button type="button" className={assetStyles.cardViewDetailsButton+' '+assetStyles.expandButton} aria-expanded={expanded} onClick={() => setExpandedLeadDetailsId(expanded ? null : id)}>{expanded ? 'Hide details' : 'View details'}</button>
                 <LeadManageButton label="Manage shared register" onClick={() => void openManage(member.id, () => setManagedLead(member))}/>
@@ -3792,8 +3794,9 @@ export default function LeadsClient({
         year:String(snapshot.yearModel ?? ''),condition:asText(snapshot.condition),value:asNumber(snapshot.value ?? snapshot.selectedValueExVat ?? snapshot.aim4priceValueExVat),
         group:umbrella ? {...umbrella,...matchingGroup,key:umbrella.key} : undefined,
         shareControl:renderLeadShare(member),manage:() => void openManage(member.id, () => setManagedLead(member)),
-        card:renderLead(member),download});
+        card:renderLead(member)});
     }
+    if (embeddedMember) return rows[0]?.card ?? null;
     const first = members[0];
     return <SharedRegisterWorkspace businessName={first ? first.ownerBusinessName || ownerDisplayName(first) : ''} assets={rows} messages={[...messages.values()]}/>;
   }
@@ -3810,7 +3813,8 @@ export default function LeadsClient({
   const hasMultipleSentPhotos = Boolean(sentPhotoModal && sentPhotoModal.urls.length > 1);
 
   return (
-    <main className={`${assetStyles.page} ${useDealerWorkspaceStyles ? workspaceStyles.page : ''} ${styles.leadsPage} ${useDealerWorkspaceStyles ? styles.dealerOwnerParity : ''} ${''} ${dealerAppMode ? `${styles.dealerAppLeads} ${dealerStyles.dealerLeadsSurface}` : ''} ${dealerWorkspaceMode ? styles.dealerDesktopLeads : ''}`}>
+    <>
+    {embeddedMember ? <>{notice && <p role="status">{notice.message}</p>}{renderStandaloneRegister()}</> : <main className={`${assetStyles.page} ${useDealerWorkspaceStyles ? workspaceStyles.page : ''} ${styles.leadsPage} ${useDealerWorkspaceStyles ? styles.dealerOwnerParity : ''} ${''} ${dealerAppMode ? `${styles.dealerAppLeads} ${dealerStyles.dealerLeadsSurface}` : ''} ${dealerWorkspaceMode ? styles.dealerDesktopLeads : ''}`}>
       {!dealerAppMode ? <AppHeader active="leads" /> : null}
 
       <section className={`${assetStyles.shell} ${useDealerWorkspaceStyles ? workspaceStyles.shell : ''}`}>
@@ -3973,6 +3977,7 @@ export default function LeadsClient({
         </section></>}
       </section>
 
+      </main>}
       {maintenanceReportAccessId ? (
         <DealerMaintenanceReportModal
           accessId={maintenanceReportAccessId}
@@ -4057,7 +4062,7 @@ export default function LeadsClient({
                           <span><strong>Send note</strong><small>Send a note to the owner.</small></span>
                         </button>
                       )}
-                      <button data-manage-action="whatsapp" type="button" className={`${assetStyles.optionActionButton} ${assetStyles.ownerCommandAction} ${assetStyles.optionFeaturedButton} ${styles.whatsAppActionButton}`} onClick={() => openWhatsApp(managedLead)}>
+                      {!embeddedMember && <><button data-manage-action="whatsapp" type="button" className={`${assetStyles.optionActionButton} ${assetStyles.ownerCommandAction} ${assetStyles.optionFeaturedButton} ${styles.whatsAppActionButton}`} onClick={() => openWhatsApp(managedLead)}>
                         <WhatsAppIcon className={`${assetStyles.buttonIcon} ${styles.whatsAppIcon}`} />
                         <span>
                           <strong>WhatsApp client</strong>
@@ -4077,7 +4082,7 @@ export default function LeadsClient({
                           <strong>Email client</strong>
                           <small>{leadEmailRecipient(managedLead) ? 'Email the owner.' : 'No email saved.'}</small>
                         </span>
-                      </button>
+                      </button></>}
 
                       {(
                         <button data-manage-action="reports" type="button" className={`${assetStyles.optionActionButton} ${assetStyles.ownerCommandAction}`} onClick={() => openLeadReportModal(managedLead)}>
@@ -4605,6 +4610,6 @@ export default function LeadsClient({
         : null}
 
       {noteLead ? <LeadNoteDialog lockScroll={false} assetTitle={`${assetTitle(noteLead)} · ${ownerDisplayName(noteLead)}`} noteDraft={noteDraft} setNoteDraft={setNoteDraft} noteAttachmentFile={noteAttachmentFile} setNoteAttachmentFile={setNoteAttachmentFile} isSavingNote={isSavingNote} isNoteAttachmentDragging={isNoteAttachmentDragging} setIsNoteAttachmentDragging={setIsNoteAttachmentDragging} handleLeadNoteAttachmentDrop={handleLeadNoteAttachmentDrop} handleLeadNoteAttachmentChange={handleLeadNoteAttachmentChange} closeNoteModal={closeNoteModal} onSend={()=>void submitLeadNote()}/> : null}
-    </main>
+    </>
   );
 }

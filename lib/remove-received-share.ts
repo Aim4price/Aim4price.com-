@@ -36,6 +36,24 @@ async function removeLead(db: Writer, id: string, account: string) {
 }
 
 export async function removeReceivedShare(id: string, user: {id:string; email:string}) {
+  if(id.startsWith('sender:')){
+    const owner=id.slice(7);
+    if(!owner || owner===user.id || owner.length>250)return false;
+    await Promise.all([ensureGuestLeadSchema(),ensurePartnerAccessTables(),ensureSharingFoundation()]);
+    await saveBusinessResult(user.id,'Remove received register',async db=>{
+      const links=await db.query(`UPDATE asset_share_links s SET removed_recipient_ids=array_append(removed_recipient_ids,$2)
+        WHERE user_id=$1 AND revoked_at IS NULL AND NOT ($2=ANY(removed_recipient_ids))
+        AND (coalesce(lead_details->>'recipientUserId','')='' OR lead_details->>'recipientUserId'=$2)
+        AND (lower(lead_details->>'recipientEmail')=lower($3) OR (coalesce(lead_details->>'recipientEmail','')='' AND EXISTS(
+          SELECT 1 FROM sharing_usage_events e WHERE e.token=s.token AND e.account_id=$2 AND e.metric='enquiry_opened')))
+        RETURNING token`,[owner,user.id,user.email]);
+      const leads=await db.query(`UPDATE asset_leads SET included_sections_json=coalesce(included_sections_json,'{}'::jsonb) ||
+        jsonb_build_object('recipientRemovedAt',now()) WHERE owner_user_id=$1 AND partner_user_id=$2
+        AND included_sections_json->>'recipientRemovedAt' IS NULL RETURNING id`,[owner,user.id]);
+      return [...links.rows.map(r=>r.token),...leads.rows.map(r=>r.id)].sort();
+    },changed=>changed.length ? 'remove-register:'+createHash('sha256').update(JSON.stringify(changed)).digest('hex') : null,{transactional:true});
+    return true;
+  }
   const link = shareToken.test(id);
   if (!link && !leadId.test(id)) return false;
   if (!link) {

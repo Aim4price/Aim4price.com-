@@ -1,0 +1,132 @@
+import {createHash} from 'node:crypto';
+import {externalLeadAccess} from './external-lead-access';
+import type {LeadDetails} from './guest-leads';
+import {getDb} from './db';
+import {assetSharePasswordIsUnlocked} from './asset-share-links';
+import {receivedGrants,latestGrants,type Grant,type ShareViewer} from './received-grants';
+import {sharedRegisterActivity,type SharedRegisterMessage} from './shared-register-messages';
+import {ensureDealerMaintenanceTrackerTables} from './dealer-maintenance-tracker';
+import {ensureAssetMaintenanceTables} from './asset-maintenance';
+import {ensureAssetHistorySchema} from './asset-history-schema';
+
+export type RegisterAsset = {id:string;title:string;source:string;lead:boolean;serial:string};
+export type ReceivedRegister = {owner:string;sender:string;date:string;assets:RegisterAsset[];viewed:boolean;unread:number;messages:SharedRegisterMessage[]};
+
+export async function receivedRegisters(viewer:ShareViewer,owner?:string,presented?:string,ids?:string[]):Promise<ReceivedRegister[]> {
+  const history=await receivedGrants(viewer,owner,presented,ids);
+  if (!history.length) return [];
+  const locked=new Set<string>();
+  const protectedSources=new Map(history.filter(g=>g.password_hash).map(g=>[g.source,g]));
+  await Promise.all([...protectedSources.values()].map(async g=>{
+    if (!await assetSharePasswordIsUnlocked(g.source,g.owner_id,g.password_hash)) locked.add(g.source);
+  }));
+  const sourceAccess=new Map<string,Grant>();
+  for(const g of history)if(!g.lead)sourceAccess.set(g.source,g);
+  // Recipient verification, free-account eligibility and invitation identity also apply to inbox previews.
+  const checks=new Map<string,Promise<boolean>>();
+  await Promise.all([...sourceAccess.values()].map(async g=>{
+    const details=g.settings as LeadDetails|null;
+    const key=JSON.stringify([g.owner_id,!!details,details?.recipientEmail,details?.recipientUserId,details?.accessMode,!!details?.recipientWhatsApp]);
+    let allowed=checks.get(key);
+    if(!allowed){allowed=externalLeadAccess({ownerId:g.owner_id,details}).then(({user,access})=>user?.id===viewer.id && ['active','read-only'].includes(access));checks.set(key,allowed);}
+    if(!await allowed)locked.add(g.source);
+  }));
+  const current=[...latestGrants(history).values()].filter(g=>g.enabled && !locked.has(g.source));
+  if (!current.length) return [];
+  const visibleIds=current.map(g=>g.asset_id);
+  const db=getDb();
+  await Promise.all([ensureDealerMaintenanceTrackerTables(),ensureAssetMaintenanceTables(),ensureAssetHistorySchema()]);
+  const [tracking,notes,reads,opens]=await Promise.all([
+    db.query('SELECT * FROM dealer_maintenance_access WHERE dealer_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND is_active',[viewer.id,visibleIds]),
+    db.query(`SELECT n.id,n.note_text,n.asset_register_item_id,n.owner_user_id,n.created_at,p.display_name,
+      e.token FROM asset_partner_notes n LEFT JOIN account_profiles p ON p.user_id=n.partner_user_id
+      LEFT JOIN sharing_usage_events e ON e.account_id=n.partner_user_id AND e.metric='contribution' AND e.event_key='shared-note:'||n.id::text
+      WHERE n.partner_user_id=$1 AND n.asset_register_item_id=ANY($2::uuid[])`,[viewer.id,visibleIds]),
+    db.query('SELECT owner_id,event_id FROM received_update_reads WHERE account_id=$1 AND owner_id=ANY($2::text[])',[viewer.id,[...new Set(current.map(g=>g.owner_id))]]),
+    db.query('SELECT owner_id FROM received_register_views WHERE account_id=$1',[viewer.id]),
+  ]);
+  const seen=new Set(reads.rows.map(r=>JSON.stringify([r.owner_id,r.event_id])));
+  const opened=new Set(opens.rows.map(r=>r.owner_id));
+  const byAsset=new Map(current.map(g=>[g.asset_id,g]));
+  const enabledNoteSources = new Set(history.filter(g => g.enabled && !locked.has(g.source)).map(g => JSON.stringify([g.source,g.asset_id])));
+  const registers=new Map<string,ReceivedRegister>();
+  const permissions=current.map(g=>{
+    const t=tracking.rows.find(t=>t.asset_register_item_id===g.asset_id && t.owner_user_id===g.owner_id);
+    const settings=g.settings as {permissions?:Record<string,boolean>;audience?:string;maintenanceTrackingEnabled?:boolean}|null;
+    const p=settings?.permissions;
+    const regular=!settings?.audience || ['Dealer','Owner'].includes(settings.audience);
+    const tracked=g.lead && settings?.maintenanceTrackingEnabled!==false;
+    return {id:g.asset_id,title:g.title,problems:tracked ? !!t?.can_view_logged_problems : regular && !!p?.loggedProblems,
+      maintenance:tracked ? !!t?.can_view_maintenance_reports : regular && !!p?.maintenanceReports,
+      schedules:tracked ? !!t?.can_create_maintenance_schedules : regular && !!p?.maintenanceSchedules,
+      history:tracked ? !!t?.can_view_history : regular && !!p?.history};
+  });
+  for(const g of current){
+    let register=registers.get(g.owner_id);
+    if(!register){register={owner:g.owner_id,sender:g.sender,date:new Date(g.sent_at).toISOString(),assets:[],viewed:opened.has(g.owner_id),unread:0,messages:[]};registers.set(g.owner_id,register);}
+    register.assets.push({id:g.asset_id,title:g.title || 'Shared asset',source:g.source,lead:g.lead,serial:g.serial || ''});
+  }
+  const deliveries=new Map<string,Grant[]>();
+  for(const g of history){
+    if(!byAsset.has(g.asset_id) || !g.enabled || locked.has(g.source))continue;
+    const register=registers.get(g.owner_id)!;
+    register.viewed ||= g.viewed;
+    const key=JSON.stringify([g.owner_id,g.batch || g.source,g.message]);
+    const members=deliveries.get(key);
+    if(members)members.push(g);else deliveries.set(key,[g]);
+  }
+  for(const members of deliveries.values()){
+    const g=members[0], register=registers.get(g.owner_id)!;
+    const message=g.message?.trim(),hasMessage=message && !/^please open the shared assets[.!]?$/i.test(message);
+    register.messages.push({id:'share:'+createHash('sha256').update(g.batch || g.source).digest('hex'),assetId:members.length===1?g.asset_id:undefined,assetTitle:members.length===1?g.title:'',
+      title:hasMessage?'Sender message':'Assets shared',text:hasMessage?message:members.map(m=>m.title).join(', '),author:g.sender,date:new Date(g.sent_at).toISOString()});
+  }
+  const [activity,schedules,changes]=await Promise.all([
+    sharedRegisterActivity(permissions),
+    db.query(`SELECT id,user_id,asset_register_item_id,title,status,due_date::text AS due,due_usage,usage_metric,source_scan_event_id,
+        CASE WHEN status='done' THEN coalesce(completed_at,updated_at) ELSE created_at END AS event_date
+      FROM asset_maintenance_records WHERE (status='upcoming' AND asset_register_item_id=ANY($1::uuid[]))
+        OR (status='done' AND asset_register_item_id=ANY($2::uuid[]))`,[permissions.filter(a=>a.schedules).map(a=>a.id),permissions.filter(a=>a.maintenance).map(a=>a.id)]),
+    db.query(`SELECT id,owner_id,asset_id,actor_name,created_at FROM asset_history_events h
+      WHERE category='details' AND operation='UPDATE' AND record_table='asset_register_items' AND asset_id=ANY($1::uuid[])
+      AND EXISTS(SELECT 1 FROM unnest(ARRAY['title','brand_name','model_name','year_model','hours','condition','serial_number']) field
+        WHERE h.before_data->field IS DISTINCT FROM h.after_data->field)`,[permissions.filter(a=>a.history).map(a=>a.id)]),
+  ]);
+  const linkedCompletions=new Set(schedules.rows.filter(r=>r.status==='done' && r.source_scan_event_id).map(r=>'maintenance:'+r.source_scan_event_id));
+  const events:SharedRegisterMessage[]=activity.filter(event=>!linkedCompletions.has(event.id));
+  for(const row of schedules.rows){
+    if(byAsset.get(row.asset_register_item_id)?.owner_id!==row.user_id)continue;
+    const planned=row.status==='upcoming';
+    const due=planned && (row.due || (row.due_usage!=null ? [row.due_usage,row.usage_metric].filter(Boolean).join(' ') : ''));
+    events.push({id:(planned?'schedule:':'service:')+row.id,assetId:row.asset_register_item_id,assetTitle:'',
+      title:planned?'Maintenance scheduled':'Maintenance completed',text:[row.title || 'Maintenance',due].filter(Boolean).join(' · '),
+      author:'',date:new Date(row.event_date).toISOString()});
+  }
+  for(const row of changes.rows){
+    if(byAsset.get(row.asset_id)?.owner_id===row.owner_id)events.push({id:'activity:'+row.id,assetId:row.asset_id,assetTitle:'',
+      title:'Asset update',text:'Asset details updated',author:row.actor_name || '',date:new Date(row.created_at).toISOString()});
+  }
+  for(const n of notes.rows){
+    const g=byAsset.get(n.asset_register_item_id);
+    if(!g || n.owner_user_id!==g.owner_id || (!g.lead && g.settings?.allowReply!==true))continue;
+    if(n.token && !enabledNoteSources.has(JSON.stringify([n.token,g.asset_id])))continue;
+    events.push({id:'note:'+n.id,assetId:g.asset_id,assetTitle:g.title,title:'Shared note',text:n.note_text,author:n.display_name || '',date:new Date(n.created_at).toISOString()});
+  }
+  for(const event of events){
+    const g=byAsset.get(event.assetId || '');
+    if(g)registers.get(g.owner_id)!.messages.push({...event,assetTitle:g.title});
+  }
+  for(const r of registers.values()){
+    r.messages=[...new Map(r.messages.map(m=>[m.id,m])).values()].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
+    const since=new Map<string,string>();
+    for(const g of history)if(g.owner_id===r.owner && g.enabled && !locked.has(g.source))since.set(g.asset_id,new Date(g.sent_at).toISOString());
+    r.unread=r.messages.filter(m=>(!m.assetId || m.date>=(since.get(m.assetId) || '')) && !seen.has(JSON.stringify([r.owner,m.id]))).length;
+  }
+  return [...registers.values()];
+}
+
+export async function registerInbox(viewer:ShareViewer){
+  return (await receivedRegisters(viewer)).map(({owner,sender,date,viewed,unread,assets})=>({
+    owner,sender,date,viewed,unread,assets:assets.map(({id,title,serial})=>({id,title,serial})),
+  }));
+}

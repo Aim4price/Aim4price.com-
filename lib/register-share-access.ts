@@ -11,6 +11,8 @@ export async function registerShareAccess(token:string,id:string,action:string) 
   if(!user || !['active','owner','read-only'].includes(access) || (access==='read-only' && !['history','files'].includes(action)))throw new ExternalLeadAccessError('Sign in to use this action.',403);
   if(action!=='files' && !lead.details?.roleActions?.includes(action))throw new ExternalLeadAccessError('Permission required.',403);
   const lock=async(db:PoolClient)=>{
+    await db.query('SELECT id FROM asset_register_items WHERE id=$1::uuid AND user_id=$2 FOR SHARE',[id,lead.ownerId]);
+    if (user.id!==lead.ownerId && !(await (await import('./received-grants')).currentSourceAssets(user,lead.ownerId,token,[id],db)).length) throw new ExternalLeadAccessError('Share permissions changed.',403);
     const result=await db.query(`SELECT token,umbrella_id FROM asset_share_links WHERE token=$1 AND user_id=$2 AND revoked_at IS NULL
       AND NOT ($6=ANY(removed_recipient_ids)) AND lead_details->>'audience'=$3 AND ($4='files' OR lead_details->'roleActions' ? $4)
       AND (umbrella_id IS NOT NULL OR $5::uuid=ANY(asset_ids)) FOR SHARE`,[token,lead.ownerId,audience,action,id,user.id]);

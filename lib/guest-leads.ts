@@ -1,6 +1,7 @@
+import {currentSourceAssets} from './received-grants';
 import { specialistActions, audiences, type Audience } from './register-paperwork';
 import { EMPTY_EXTERNAL_PERMISSIONS } from './external-share-permissions';
-import { ensureSharingFoundation, recordDeliveredAssets } from './sharing-foundation';
+import { ensureSharingFoundation, recordDeliveredAssets, recordSharingUsage } from './sharing-foundation';
 import { assetLinkPermissions, normalizeExternalPermissions, type ExternalSharePermissions } from './external-share-permissions';
 import { canBusinessRead } from './business-accounts';
 import { randomBytes,randomUUID } from 'node:crypto';
@@ -57,8 +58,16 @@ export async function createGuestLead(ownerId:string,idsInput:unknown,includePho
  if(assets.length!==ids.length)throw new Error('This account does not own all the selected assets.');
  await ensureGuestLeadSchema();await ensureSharingFoundation();const passwordHash=password===undefined?null:await hashAssetSharePassword(password);const db=await getDb().connect(),token=randomBytes(32).toString('base64url');
  try{await db.query('BEGIN');
- await db.query(`INSERT INTO asset_share_links(token,user_id,selection_key,asset_ids,snapshot,lead_details,umbrella_name,umbrella_id,include_photos,display_options,password_hash) VALUES($1,$2,$3,$4::uuid[],$5::jsonb,$6::jsonb,$7,$8::uuid,$9,$10::jsonb,$11)`,[token,ownerId,`lead:${randomUUID()}`,ids,JSON.stringify(safe.audience ? [] : ids.map(id=>assetShareSnapshot(assets.find(a=>a.id===id)!,includePhotos))),JSON.stringify(safe),umbrella?.name||null,umbrella?.id||null,includePhotos,displayOptions?JSON.stringify(displayOptions):null,passwordHash]);
+ await db.query('SELECT id FROM asset_register_items WHERE user_id=$1 AND id=ANY($2::uuid[]) ORDER BY id FOR UPDATE',[ownerId,ids]);
+ await db.query(`INSERT INTO asset_share_links(token,user_id,selection_key,asset_ids,snapshot,lead_details,umbrella_name,umbrella_id,include_photos,display_options,password_hash,created_at) VALUES($1,$2,$3,$4::uuid[],$5::jsonb,$6::jsonb,$7,$8::uuid,$9,$10::jsonb,$11,clock_timestamp())`,[token,ownerId,`lead:${randomUUID()}`,ids,JSON.stringify(safe.audience ? [] : ids.map(id=>assetShareSnapshot(assets.find(a=>a.id===id)!,includePhotos))),JSON.stringify(safe),umbrella?.name||null,umbrella?.id||null,includePhotos,displayOptions?JSON.stringify(displayOptions):null,passwordHash]);
  for(const report of reports)await db.query('INSERT INTO asset_share_reports(id,token,label,file_name,pdf,content_type) VALUES($1,$2,$3,$4,$5,$6)',[randomUUID(),token,report.label,report.fileName,report.data,sharedReportContentType(report)]);
+ if(safe.recipientEmail && (await db.query("SELECT to_regclass('public.dealer_maintenance_access') IS NOT NULL AND to_regclass('public.asset_leads') IS NOT NULL AS tracker")).rows[0].tracker){
+   await db.query(`UPDATE dealer_maintenance_access a SET is_active=false,revoked_at=now(),updated_at=now()
+     FROM "user" u WHERE u.id=a.dealer_user_id AND lower(u.email)=lower($2) AND ($4::text IS NULL OR u.id=$4)
+       AND a.owner_user_id=$1 AND a.asset_register_item_id=ANY($3::uuid[]) AND a.is_active
+       AND EXISTS(SELECT 1 FROM asset_leads l WHERE l.owner_user_id=$1 AND l.partner_user_id=u.id AND (l.asset_register_item_id=a.asset_register_item_id OR l.included_sections_json #> '{registerSnapshot,assets}' @> jsonb_build_array(jsonb_build_object('id',a.asset_register_item_id))))`,
+     [ownerId,safe.recipientEmail,ids,recipientId || null]);
+ }
  if(safe.recipientEmail)await recordDeliveredAssets(safe.recipientEmail,token,ids,db);
  await db.query('COMMIT');return{token,created_at:new Date().toISOString()};
  }catch(error){await db.query('ROLLBACK');throw error;}finally{db.release();}
@@ -79,16 +88,18 @@ export async function readProtectedShareSenderName(token: string): Promise<strin
 }
 
 export async function readLeadPage(token:string){
- await ensureGuestLeadSchema();const row=(await getDb().query('SELECT user_id,lead_details,password_hash,removed_recipient_ids FROM asset_share_links WHERE token=$1 AND revoked_at IS NULL',[token])).rows[0];
+ await ensureGuestLeadSchema();const row=(await getDb().query('SELECT user_id,lead_details,password_hash,removed_recipient_ids,asset_ids FROM asset_share_links WHERE token=$1 AND revoked_at IS NULL',[token])).rows[0];
  if(!row||row.password_hash&&!await assetSharePasswordIsUnlocked(token,row.user_id,row.password_hash))return null;
- if(row.removed_recipient_ids?.length){
-   const viewer=await getServerSession({requireActive:false,allowDealerApp:true,allowOwnerApp:true});
-   if(viewer?.user && row.removed_recipient_ids.includes(viewer.user.id))return null;
- }
- const share=await readPublicAssetShare(token);if(!share)return null;
- if(!row?.lead_details)return{token,share,details:null,reports:[] as LeadReport[],ownerId:row?.user_id||''};
- const reports=(await getDb().query<LeadReport>(`SELECT r.id,r.label FROM asset_share_reports r JOIN asset_share_links s ON s.token=r.token WHERE r.token=$1 AND ${originalReportAssetsLiveSql()} ORDER BY r.label,r.id`,[token])).rows;
- return{token,share,details:row.lead_details as LeadDetails,reports,ownerId:row.user_id as string};
+ const viewer=await getServerSession({requireActive:false,allowDealerApp:true,allowOwnerApp:true});
+ if(viewer?.user && row.removed_recipient_ids?.includes(viewer.user.id))return null;
+ const original=await readPublicAssetShare(token);if(!original)return null;
+ const originalIds=original.assets.flatMap(a=>a.assetId?[a.assetId]:[]);
+ const ids=viewer?.user && viewer.user.id!==row.user_id
+   ? await currentSourceAssets(viewer.user,row.user_id,token,originalIds) : originalIds;
+ const superseded=ids.length!==originalIds.length;
+ const share=superseded ? {...original,assets:original.assets.filter(a=>ids.includes(a.assetId || ''))} : original;
+ const reports=row.lead_details && !superseded ? (await getDb().query<LeadReport>(`SELECT r.id,r.label FROM asset_share_reports r JOIN asset_share_links s ON s.token=r.token WHERE r.token=$1 AND ${originalReportAssetsLiveSql()} ORDER BY r.label,r.id`,[token])).rows : [];
+ return {token,share,details:row.lead_details as LeadDetails|null,reports,ownerId:row.user_id as string,originalIds,indexAssetIds:row.asset_ids as string[],superseded};
 }
 export async function resolveLeadAccess(ownerId:string,recipientEmail:string):Promise<LeadAccess>{
  const session=await getServerSession({requireActive:true,allowOwnerApp:true,allowDealerApp:true});
@@ -103,11 +114,41 @@ export async function loadProtectedLeadReport(token:string,reportId:string){
  if(!/^[0-9a-f-]{36}$/i.test(reportId))return{status:404 as const};
  const lead=await readLeadPage(token);if(!lead?.details)return{status:404 as const};
  const { externalLeadAccess, leadAllows } = await import('./external-lead-access');
- if(!leadAllows(lead,'reports'))return{status:403 as const};
+ if(lead.superseded || !leadAllows(lead,'reports'))return{status:403 as const};
  const { access }=await externalLeadAccess(lead);
  if(access!=='active'&&access!=='owner'&&access!=='read-only')return{status:403 as const};
  const report=(await getDb().query(`SELECT r.pdf,r.file_name,r.content_type FROM asset_share_reports r JOIN asset_share_links s ON s.token=r.token WHERE r.id=$1 AND r.token=$2 AND s.revoked_at IS NULL AND ${liveShareOwnershipSql()} AND ${originalReportAssetsLiveSql()}`,[reportId,token])).rows[0];
  return report?{status:200 as const,report}:{status:404 as const};
+}
+
+/** Register an authorised open and retire earlier tracking access atomically. */
+export async function recordReceivedLinkOpen(
+  viewer: {id: string; email: string}, sessionId: string, token: string, owner: string, ids: string[],
+) {
+  const client = await getDb().connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT id FROM asset_register_items WHERE user_id=$1 AND id=ANY($2::uuid[]) ORDER BY id FOR UPDATE', [owner,ids]);
+    const current = await currentSourceAssets(viewer,owner,token,ids,client);
+    const actor = {accountId:viewer.id, actorId:viewer.id, sessionId, token};
+    await recordSharingUsage({...actor,metric:'enquiry_opened',eventKey:token+':'+sessionId},client);
+    if (current.length && (await client.query("SELECT to_regclass('public.dealer_maintenance_access') IS NOT NULL AND to_regclass('public.asset_leads') IS NOT NULL AS tracker")).rows[0].tracker) {
+      await client.query(`UPDATE dealer_maintenance_access a SET is_active=false,revoked_at=now(),updated_at=now()
+        FROM asset_share_links s WHERE s.token=$1 AND a.owner_user_id=s.user_id AND a.dealer_user_id=$2
+          AND a.asset_register_item_id=ANY($3::uuid[]) AND a.is_active AND a.updated_at<=s.created_at
+          AND EXISTS (SELECT 1 FROM asset_leads l WHERE l.owner_user_id=a.owner_user_id AND l.partner_user_id=a.dealer_user_id
+            AND l.created_at<=s.created_at AND (l.asset_register_item_id=a.asset_register_item_id OR l.included_sections_json #> '{registerSnapshot,assets}' @> jsonb_build_array(jsonb_build_object('id',a.asset_register_item_id))))`, [token,viewer.id,current]);
+    }
+    for (const assetId of current) {
+      await recordSharingUsage({...actor,assetId,metric:'asset_received',eventKey:assetId},client);
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 // The shared page and this inbox reference the same enquiry, not a copied lead.
@@ -135,7 +176,7 @@ export async function listReceivedSharedEnquiries(options: { documentUploadsOnly
  const result = [];
  for(const candidate of candidates){
   const lead=await readLeadPage(candidate.token);
-  if(!lead)continue;
+  if(!lead || !lead.share.assets.length)continue;
   const {access}=await externalLeadAccess(lead);
   if(options.documentUploadsOnly){
     if(access!=='active'||lead.details?.permissions?.addDocuments!==true)continue;

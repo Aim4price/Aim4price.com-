@@ -129,7 +129,7 @@ test('link appears in email and WhatsApp copy only when selected', () => {
 
 test('a legacy register lead keeps its surviving members when its original anchor is removed', async () => {
   const pg = new PGlite();
-  const mocks = new Proxy({'./db':{getDb:()=>pg}}, {has:()=>true, get:(obj,key)=>obj[key] ?? {}});
+  const mocks = new Proxy({'./db':{getDb:()=>pg},'./received-grants':{leadScope:async user=>user==='dealer'?{[leadId]:[B]}:{}}}, {has:()=>true, get:(obj,key)=>obj[key] ?? {}});
   const leads = load('lib/partner-access.ts', mocks);
   const leadId='40000000-0000-4000-8000-000000000004';
   try {

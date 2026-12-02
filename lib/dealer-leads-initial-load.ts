@@ -1,6 +1,7 @@
+import {leadScope} from './received-grants';
 import { getDb } from './db';
 import {
-  liveLeadSourceSql, liveLeadSnapshotSql, liveLeadSectionsSql,
+  scopedLeadSource, liveLeadSnapshotSql, liveLeadSectionsSql,
   ensurePartnerAccessTables,
   normalizeLeadStatus,
   normalizeLeadType,
@@ -147,14 +148,14 @@ export async function listInitialDealerReceivedLeads(
         l.closed_at::text,
         l.updated_at::text
       from public.asset_leads l
-      ${liveLeadSourceSql}
+      ${scopedLeadSource('$1','$3')}
       left join public.account_profiles owner on owner.user_id = l.owner_user_id
       left join public.account_profiles partner on partner.user_id = l.partner_user_id
       where l.partner_user_id = $1 and l.included_sections_json->>'recipientRemovedAt' is null
       order by l.created_at desc, l.id desc
       limit $2
     `,
-    [dealerUserId, safeLimit],
+    [dealerUserId, safeLimit,JSON.stringify(await leadScope(dealerUserId))],
   );
 
   return result.rows.map(mapInitialLead);

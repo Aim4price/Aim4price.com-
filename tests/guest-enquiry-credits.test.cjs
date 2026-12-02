@@ -33,7 +33,7 @@ test('guest credits require the recipient, count once per enquiry, and enforce l
  }finally{if(old===undefined)delete process.env.AIM4PRICE_GUEST_ENQUIRY_CREDITS;else process.env.AIM4PRICE_GUEST_ENQUIRY_CREDITS=old;await pg.close();}
 });
 test('legacy guest sessions no longer authorise enquiry access or contributions',async()=>{
- const lead={token:'test',details:{recipientEmail:'guest@example.test',permissions:{reports:true,documents:true,serialNumber:true}},reports:[]};
+ const lead={token:'test',share:{assets:[{assetId:'asset'}]},details:{recipientEmail:'guest@example.test',permissions:{reports:true,documents:true,serialNumber:true}},reports:[]};
  const permissions=load('lib/external-share-permissions.ts',{});
  const mod=load('lib/external-lead-access.ts',{'./sharing-foundation':{},'./asset-share-links':{},'./db':{},'./auth-session':{getServerSession:async()=>null},'./account-profile':{},'./business-accounts':{},'./asset-register-account-access':{},'./guest-leads':{readLeadPage:async()=>lead},'./external-share-permissions':permissions,'./guest-enquiry-credits':{guestEnquiryAccess:async()=>({access:'guest'})}});
  assert.equal((await mod.externalLeadAccess(lead)).access,'sign-in');

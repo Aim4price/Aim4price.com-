@@ -103,10 +103,11 @@ export async function saveBusinessResult<T>(
   userId:string, label:string,
   save:(writer:Pick<PoolClient,'query'>)=>Promise<T>,
   resultKey:(saved:T)=>string|null,
+  options:{transactional?:boolean} = {},
 ):Promise<T> {
   const db = getDb();
   const account = await db.query('SELECT account_type FROM account_profiles WHERE user_id=$1',[userId]);
-  if (account.rows[0]?.account_type !== 'business') return save(db);
+  if (account.rows[0]?.account_type !== 'business') return options.transactional ? creditTransaction(save) : save(db);
   return creditTransaction(async client => {
     const saved = await save(client);
     const key = resultKey(saved);

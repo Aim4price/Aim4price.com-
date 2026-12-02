@@ -36,7 +36,7 @@ test('Client work needs its own scope and values; owned all-assets scope grants 
  for(const status of ['closed','sent','delete','accepted_at=now()'])assert.throws(()=>clients.clientEnquiryStatus(status));
 });
 async function fixture(){
- const db=new PGlite();const asset=randomUUID(),lead=randomUUID();const token='private-token';let type='dealer',readable=true,shareAvailable=true;
+ const db=new PGlite();const asset=randomUUID(),linkAsset=randomUUID(),lead=randomUUID();const token='private-token';let type='dealer',readable=true,shareAvailable=true;
  await db.exec(`CREATE TABLE "user"(id text,email text,"emailVerified" boolean); INSERT INTO "user" VALUES('dealer','office@example.com',true);
  CREATE TABLE account_profiles(user_id text,account_status text,business_name text,display_name text);INSERT INTO account_profiles VALUES('owner','active','Client A','Owner');
  CREATE TABLE asset_register_items(id uuid,user_id text,lifecycle_state text);
@@ -45,7 +45,17 @@ async function fixture(){
  await db.query('INSERT INTO asset_register_items VALUES($1,\'owner\',\'active\')',[asset]);
  await db.query(`INSERT INTO asset_leads VALUES($1,$2,'owner','dealer','sent',$3,$4,'Contact','SECRET_EMAIL','SECRET_PHONE',now())`,[lead,asset,JSON.stringify({title:'Tractor',serialNumber:'S',selectedValueExVat:987654,note:'PRIVATE'}),JSON.stringify({assetDetails:true,valuationSummary:false})]);
  await db.query(`INSERT INTO asset_share_links VALUES($1,'owner',$2,NULL,NULL,now())`,[token,JSON.stringify({recipientEmail:'office@example.com',replyName:'Contact',replyEmail:'SECRET_EMAIL'})]);
- const module=load('lib/team-client-work.ts',{'node:crypto':require('node:crypto'),'./db':{getDb:()=>({query:(...args)=>db.query(...args)})},'./partner-access':{ensurePartnerAccessTables:async()=>{}},'./guest-lead-schema':{ensureGuestLeadSchema:async()=>{}},'./asset-share-links':{readPublicAssetShare:async()=>shareAvailable?{senderName:'Client A',assets:[{title:'Shared tractor',serialNumber:'S',yearModel:2024,condition:'good',usage:'123 h',valueExVat:null,replacementPriceExVat:null,photoUrls:['SECRET_URL'],publicUrl:token}]}:null},'./business-accounts':{canBusinessRead:async()=>readable},'./account-profile':{getAccountProfile:async()=>({accountType:type,accountStatus:'active'})},'./team-account-policy':account,'./team-client-policy':clients,'./team-access-policy':policy});
+ await db.exec(`ALTER TABLE asset_leads ADD COLUMN viewed_at timestamptz, ADD COLUMN owner_message text;
+ ALTER TABLE asset_share_links ADD COLUMN asset_ids uuid[], ADD COLUMN umbrella_id uuid, ADD COLUMN password_hash text;
+ CREATE TABLE asset_group_members(group_id uuid,asset_id uuid);
+ CREATE TABLE sharing_usage_events(account_id text,token text,metric text);
+ CREATE TABLE shared_asset_views(account_id text,token text,asset_id uuid,dismissed boolean);`);
+ await db.query("INSERT INTO asset_register_items VALUES($1,'owner','active')",[linkAsset]);
+ await db.query('UPDATE asset_share_links SET asset_ids=ARRAY[$1::uuid]',[linkAsset]);
+ const noop=async()=>{};
+ const grants=load('lib/received-grants.ts',{'./db':{getDb:()=>db},'./guest-lead-schema':{ensureGuestLeadSchema:noop},
+   './partner-access':{ensurePartnerAccessTables:noop},'./asset-registers':{ensureAssetRegisterTables:noop},'./sharing-foundation':{ensureSharingFoundation:noop}});
+ const module=load('lib/team-client-work.ts',{'./received-grants':grants,'node:crypto':require('node:crypto'),'./db':{getDb:()=>({query:(...args)=>db.query(...args)})},'./partner-access':{ensurePartnerAccessTables:async()=>{}},'./guest-lead-schema':{ensureGuestLeadSchema:async()=>{}},'./asset-share-links':{readPublicAssetShare:async()=>shareAvailable?{senderName:'Client A',assets:[{assetId:linkAsset,title:'Shared tractor',serialNumber:'S',yearModel:2024,condition:'good',usage:'123 h',valueExVat:null,replacementPriceExVat:null,photoUrls:['SECRET_URL'],publicUrl:token}]}:null},'./business-accounts':{canBusinessRead:async()=>readable},'./account-profile':{getAccountProfile:async()=>({accountType:type,accountStatus:'active'})},'./team-account-policy':account,'./team-client-policy':clients,'./team-access-policy':policy});
  const shareId='share:'+createHash('sha256').update(token).digest('hex');
  const grant={ownerId:'dealer',clientWorkIds:['lead:'+lead,shareId],permissions:{...policy.EMPTY_TEAM_PERMISSIONS,viewClientWork:true}};
  return {db,asset,lead,token,shareId,grant,list:()=>module.listTeamClientWork('dealer',grant),directory:()=>module.listTeamClientWork('dealer'),setType:t=>type=t,setReadable:v=>readable=v,setShareAvailable:v=>shareAvailable=v};
@@ -74,7 +84,7 @@ test('Actual client route locks current grants, rejects forged targets, and audi
  const f=await fixture();try{
  const membership=randomUUID(),actor={id:'staff',email:'staff@example.com',emailVerified:true};
  const grant={...f.grant,id:membership,status:'active',memberUserId:'staff',email:actor.email,version:1,expiresAt:null};grant.permissions.manageClientEnquiries=true;
- await f.db.exec('CREATE TABLE team_access(id uuid,status text,version integer,client_work_ids jsonb,permissions jsonb); ALTER TABLE asset_leads ADD COLUMN viewed_at timestamptz; ALTER TABLE asset_leads ADD COLUMN accepted_at timestamptz; ALTER TABLE asset_leads ADD COLUMN quoted_at timestamptz; ALTER TABLE asset_leads ADD COLUMN declined_at timestamptz; ALTER TABLE asset_leads ADD COLUMN updated_at timestamptz;');
+ await f.db.exec('CREATE TABLE team_access(id uuid,status text,version integer,client_work_ids jsonb,permissions jsonb); ALTER TABLE asset_leads ADD COLUMN accepted_at timestamptz; ALTER TABLE asset_leads ADD COLUMN quoted_at timestamptz; ALTER TABLE asset_leads ADD COLUMN declined_at timestamptz; ALTER TABLE asset_leads ADD COLUMN updated_at timestamptz;');
  await f.db.query('INSERT INTO team_access VALUES($1,\'active\',1,$2,$3)',[membership,JSON.stringify(grant.clientWorkIds),JSON.stringify(grant.permissions)]);
  const client={query:(...args)=>f.db.query(...args),release(){}};let audits=[],origin=true,issuer=true;
  const route=load('app/api/team-workspaces/[membershipId]/client-work/route.ts',{

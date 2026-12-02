@@ -158,3 +158,5 @@
 @container (max-width: 38rem) {
   .inboxRow .icon { align-self: center; }
 }
+
+.unread { display: inline-flex; align-items: center; padding: .3rem .7rem; border-radius: 999px; background: #d8f3e6; color: #10553c; font-size: .88rem; font-weight: 700; white-space: nowrap; }

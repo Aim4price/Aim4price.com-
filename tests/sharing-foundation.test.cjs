@@ -36,7 +36,7 @@ test('usage endpoint ignores supplied identity, rejects unauthorised reads and n
   'next/server':require('next/server'),
   '../../../../../lib/business-accounts':{canBusinessRead:()=>assert.fail('Viewing should not remove an asset')},
   '../../../../../lib/business-credits':{saveBusinessResult:()=>assert.fail('Viewing should not spend a credit')},
-  '../../../../../lib/guest-leads':{readLeadPage:async()=>available?{share:{assets:[{assetId}]}}:null},
+  '../../../../../lib/guest-leads':{readLeadPage:async()=>available?{ownerId:'owner',share:{assets:[{assetId}]}}:null,recordReceivedLinkOpen:async(user,sessionId,token,owner,ids)=>events.push({user,sessionId,token,owner,ids})},
   '../../../../../lib/external-lead-access':{externalLeadAccess:async()=>({access,user:access==='sign-in'?null:{id:'real-user'}})},
   '../../../../../lib/auth-session':{getServerSession:async()=>({user:{id:'real-user'},session:{id:'real-session'}})},
   '../../../../../lib/sharing-foundation':{recordSharingUsage:async event=>events.push(event)},
@@ -45,9 +45,9 @@ test('usage endpoint ignores supplied identity, rejects unauthorised reads and n
  const request=(origin='https://aim4price.test')=>new NextRequest('https://aim4price.test/api/asset-share-links/'+token+'/activity',{method:'POST',headers:{origin},body:JSON.stringify({accountId:'forged',sessionId:'forged'})});
  const call=origin=>route.POST(request(origin),{params:{token}});
  assert.equal((await call()).status,403);access='active';assert.equal((await call('https://evil.test')).status,403);assert.equal(events.length,0);
- assert.equal((await call()).status,200);assert.equal(events.length,2);assert.ok(events.every(e=>e.accountId==='real-user'&&e.sessionId==='real-session'));assert.equal(events[1].eventKey,assetId);
- access='owner';await call();assert.equal(events.length,2);
- available=false;assert.equal((await call()).status,404);assert.equal(events.length,2);
+ assert.equal((await call()).status,200);assert.deepEqual(events,[{user:{id:'real-user'},sessionId:'real-session',token,owner:'owner',ids:[assetId]}]);
+ access='owner';await call();assert.equal(events.length,1);
+ available=false;assert.equal((await call()).status,404);assert.equal(events.length,1);
 });
 
 test('allowances and activation are admin-only and require same-origin explicit subscription confirmation',async()=>{

@@ -22,7 +22,7 @@ export async function POST(request: NextRequest, { params }: {
         // New clients send a stable ID. Numeric indexes remain only for older links.
         const asset = typeof body.assetId === 'string'
             ? lead.share.assets.find(asset => asset.assetId === body.assetId)
-            : Number.isInteger(index) ? lead.share.assets[Number(index)] : undefined;
+            : Number.isInteger(index) ? lead.share.assets.find(asset=>asset.assetId===lead.indexAssetIds[Number(index)]) : undefined;
         if (!asset?.assetId) return businessJson({ error: 'Choose a currently shared asset.' }, 400);
         await limitBusinessAction(`external-correction:${user.id}`, 30);
         const profile = await getAccountProfile(user);

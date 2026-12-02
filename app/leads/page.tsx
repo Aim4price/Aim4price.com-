@@ -1,19 +1,19 @@
 import AppHeader from '../../components/AppHeader';
 import AssetShareView from '../asset-share/[token]/AssetShareView';
-import { listReceivedSharedEnquiries } from '../../lib/guest-leads';
+import {receivedGrants} from '../../lib/received-grants';
+import {registerInbox} from '../../lib/received-register';
+import ReceivedRegisterView from './ReceivedRegisterView';
+import BusinessSharedAssets from '../business/BusinessSharedAssets';
 import { notFound, redirect } from "next/navigation";
 import { getAccountProfile } from "../../lib/account-profile";
 import { requireActivePageAccess } from "../../lib/account-access";
 import { isMiddlemanAccountSubtype } from "../../lib/middleman-account";
-import { listAssetLeadsForUser } from "../../lib/partner-access";
-import LeadsClient from "./leads-client";
 
 export const runtime = "nodejs";
 
 const PARTNER_ACCOUNT_TYPES = new Set(["dealer", "business"]);
-const INITIAL_LEAD_BATCH_SIZE = 10;
 
-export default async function LeadsPage({ searchParams }: { searchParams?: { asset?: string; group?: string; share?: string; welcome?: string } }) {
+export default async function LeadsPage({ searchParams }: { searchParams?: { sender?:string; asset?: string; group?: string; share?: string; welcome?: string } }) {
   const { session } = await requireActivePageAccess({ allowBusiness: true });
 
   const profile = await getAccountProfile({
@@ -28,43 +28,21 @@ export default async function LeadsPage({ searchParams }: { searchParams?: { ass
     redirect("/account");
   }
 
-  const asset = searchParams?.asset;
-  const group = searchParams?.group;
-  if (searchParams?.share) {
-    const token = searchParams.share;
-    if (asset || group || !/^[A-Za-z0-9_-]{43}$/.test(token)) notFound();
-    const [share] = await listReceivedSharedEnquiries({token});
-    if (!share) notFound();
-    return <><AppHeader active="leads"/><AssetShareView inline backHref="/leads"
-      params={{token}} visibleIds={share.assets.map(member => member.id)}/></>;
+  const {asset,group,share,sender}=searchParams ?? {};
+  if([asset,group,share,sender].filter(Boolean).length>1)notFound();
+  if(sender)return <><AppHeader active="leads"/><ReceivedRegisterView viewer={session.user} owner={sender}/></>;
+  if(share){
+    if(!/^[A-Za-z0-9_-]{43}$/.test(share))notFound();
+    const grants=(await receivedGrants(session.user)).filter(g=>g.source===share && g.enabled);
+    if(!grants.length)notFound();
+    return <><AppHeader active="leads"/><AssetShareView inline params={{token:share}} visibleIds={grants.map(g=>g.asset_id)}/></>;
   }
-  if (asset || group) {
-    const id = asset || group || '';
-    if ((asset && group) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
-    const members = await listAssetLeadsForUser(session.user.id, asset ? {receivedAsset:id} : {receivedGroup:id});
-    if (!members.length) notFound();
-    const {receivedRegisterMessages} = await import('../../lib/shared-register-messages');
-    const {sharedRegisterGroups} = await import('../../lib/shared-register-groups');
-    const ownerId = members[0].ownerUserId;
-    const assetIds = members.filter(m => m.ownerUserId === ownerId && m.partnerUserId === session.user.id).map(m => m.assetRegisterItemId);
-    const [messages, groupMemberships] = await Promise.all([
-      receivedRegisterMessages(members,session.user.id), sharedRegisterGroups(ownerId,assetIds),
-    ]);
-    return <LeadsClient groupMemberships={groupMemberships} workspaceMessages={messages} key={id + (asset ? 'asset' : 'group')} standalone={asset ? 'asset' : 'group'}
-      meterBusinessCredits={profile.accountType === "business"} dealerWorkspaceMode
-      allowDealerCosts={profile.accountType !== "business"} initialLeads={members} initialSessionUserId={session.user.id}/>;
+  if(asset || group){
+    const history=await receivedGrants(session.user);
+    const origin=history.find(g=>g.lead && g.source===(asset || group) && g.enabled);
+    if(!origin)notFound();
+    const ids=history.filter(g=>g.enabled && g.owner_id===origin.owner_id && (g.source===origin.source || (group && origin.batch && g.batch===origin.batch))).map(g=>g.asset_id);
+    return <><AppHeader active="leads"/><ReceivedRegisterView viewer={session.user} owner={origin.owner_id} ids={ids}/></>;
   }
-
-  const initialLeads = await listAssetLeadsForUser(session.user.id, { limit: INITIAL_LEAD_BATCH_SIZE + 1 });
-
-  return (
-    <LeadsClient includeReceivedShares
-      meterBusinessCredits={profile.accountType === "business"}
-      dealerWorkspaceMode={profile.accountType === "dealer" || profile.accountType === "business"}
-      allowDealerCosts={profile.accountType !== "business"}
-      initialLeads={initialLeads.slice(0, INITIAL_LEAD_BATCH_SIZE)}
-      initialLeadsHaveMore={initialLeads.length > INITIAL_LEAD_BATCH_SIZE}
-      initialSessionUserId={session.user.id}
-    />
-  );
+  return <><AppHeader active="leads"/><BusinessSharedAssets shares={await registerInbox(session.user)} notice="" base="/leads"/></>;
 }

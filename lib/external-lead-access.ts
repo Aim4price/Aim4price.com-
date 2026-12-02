@@ -12,7 +12,7 @@ export class ExternalLeadAccessError extends Error {
     constructor(message: string, readonly status: number) { super(message); }
 }
 type Lead = NonNullable<Awaited<ReturnType<typeof readLeadPage>>>;
-export async function externalLeadAccess(lead: Lead) {
+export async function externalLeadAccess(lead: Pick<Lead,'ownerId'|'details'>) {
     const session = await getServerSession({ requireActive: false, allowDealerApp: true, allowOwnerApp: true });
     const user = session?.user;
     const result = (access: ExternalLeadAccess, business = false) => ({ access, user: user || null, business });
@@ -55,7 +55,7 @@ export async function requireExternalLeadAction(token: string, permission: Exter
     if (!lead)
         throw new ExternalLeadAccessError('This action was not shared or the enquiry is no longer available.', lead ? 403 : 404);
     const { access, user, business } = await externalLeadAccess(lead);
-    if (access !== 'owner' && !leadAllows(lead, permission))
+    if (access !== 'owner' && (!lead.share.assets.length || (permission==='documents' && lead.superseded) || !leadAllows(lead, permission)))
         throw new ExternalLeadAccessError('This action was not shared.', 403);
     if (!user || (access !== 'owner' && access !== 'active'))
         throw new ExternalLeadAccessError('This action requires the recipient’s signed-in, approved account.', user ? 403 : 401);
@@ -73,9 +73,8 @@ export async function resolveExternalCorrectionAccess(input: {
     if (!match || !permission) return null;
     const { lead, user } = await requireExternalLeadAction(match[1], permission);
     if (user.id !== input.dealerUserId) return null;
-    const asset = /^\d+$/.test(match[2])
-      ? lead.share.assets[Number(match[2])]
-      : lead.share.assets.find(asset => asset.assetId === match[2]);
+    const id=/^\d+$/.test(match[2]) ? lead.indexAssetIds[Number(match[2])] : match[2];
+    const asset=lead.share.assets.find(asset=>asset.assetId===id);
     return asset?.assetId ? { owner_user_id: lead.ownerId, asset_register_item_id: asset.assetId } : null;
 }
 
