@@ -69,6 +69,9 @@ const root=path.resolve(__dirname,'..'),fixture=path.join(root,'app/desktop-vali
  assert.equal(await page.$('[data-asset-classification] button'), null);
  await page.$$eval('[role="dialog"] button',buttons=>buttons.find(b=>b.textContent.trim()==='Next').click());
  await page.waitForSelector('[data-details-page="condition"]');
+ const progress = '[role="progressbar"][aria-label="Asset details progress"]';
+ assert.equal(await page.$$eval(progress + ' > span', lines => lines.length), 4);
+ assert.equal(await page.$eval(progress, bar => bar.getAttribute('aria-valuenow')), '2');
  await page.waitForSelector('[data-asset-detail-edit-target="year"] input',{visible:true});
  assert.equal(await page.$eval('[data-asset-detail-edit-target="year"]',e=>e.inert),false);
  assert(await page.$('[role="dialog"] label[inert][data-access-restricted="true"]')); assert(await page.$$eval('[role="dialog"] [data-access-restricted="true"][inert]',els=>els.some(e=>e.textContent.includes('Insured Value'))));

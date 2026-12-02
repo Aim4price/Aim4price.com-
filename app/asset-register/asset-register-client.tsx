@@ -6158,6 +6158,7 @@ export default function AssetRegisterClient({
   const [editingAssetId, setEditingAssetId] = useState<string | null>(null);
   const [isAssetModalOpen, setIsAssetModalOpen] = useState(false);
   const [assetDetailsPage, setAssetDetailsPage] = useState('identity');
+  const [reviewedDetailPages, setReviewedDetailPages] = useState<string[]>([]);
   const changeTypeButtonRef = useRef<HTMLButtonElement>(null);
   const [isAssetSettingsModalOpen, setIsAssetSettingsModalOpen] = useState(false);
   const [assetSettingsTypeDraft, setAssetSettingsTypeDraft] = useState<AssetKind | 'livestock'>('equipment');
@@ -9012,6 +9013,7 @@ export default function AssetRegisterClient({
   ];
   const assetDetailsPageIndex = Math.max(0, assetDetailsPages.findIndex(page => page.id === assetDetailsPage));
   const isPagedAssetDetails = manualAssetStep === 2 && !showAssetUpdateMenu;
+  const finishingAssetDetails = Boolean(editingAsset) && assetDetailsPageIndex === assetDetailsPages.length - 1;
   const changingTypeFromDetails = isAssetModalOpen && isPagedAssetDetails && isAssetSettingsModalOpen
     && (assetSettingsView === 'valueMethod' || assetSettingsView === 'type' || assetSettingsView === 'manualValue');
   const draftUsage = showPercentUsageField && assetDraft.lifeWorkedPercent.trim()
@@ -9775,10 +9777,12 @@ export default function AssetRegisterClient({
   }
 
   function openUpdater(asset: RegisterAsset, target: AssetDetailEditTarget | { photoUrl: string } | null = null) {
+    const returningToValues = valueEditorReturn.current?.id === asset.id;
+    if (!returningToValues) setReviewedDetailPages([]);
     const focusTarget = typeof target === 'string' ? target : null;
     const photoUrl = typeof target === 'object' ? target?.photoUrl ?? null : null;
     setEditorPhotoUrl(photoUrl);
-    setAssetDetailsPage(focusTarget === 'notes' ? 'notes' : focusTarget === 'replacement' ? 'values' : ['year', 'usage', 'condition'].includes(focusTarget ?? '') ? 'condition' : 'identity');
+    setAssetDetailsPage(focusTarget === 'notes' ? 'notes' : (returningToValues || focusTarget === 'replacement') ? 'values' : ['year', 'usage', 'condition'].includes(focusTarget ?? '') ? 'condition' : 'identity');
     setUsageTypeDialogOpen(false);
     setUsageTypeChangeConfirmed(false);
     setAssetUpdateMenuEnabled(!target);
@@ -10924,7 +10928,18 @@ export default function AssetRegisterClient({
     if (!editingAsset && direction === 1 && !validateAssetDetailsDraft(true, current.id)) return;
     const target = assetDetailsPages[assetDetailsPageIndex + direction];
     if (editingAsset) {
+      const saved = !hasLowerUsageDraft && assetAutosaveState !== 'error'
+        && currentAssetAutosaveSignature === assetAutosaveBaselineRef.current;
+      if (!saved) {
+        setReviewedDetailPages(pages => pages.filter(id => id !== current.id));
+      } else if (direction === 1) {
+        setReviewedDetailPages(pages => pages.includes(current.id) ? pages : [...pages, current.id]);
+      }
       if (target) setAssetDetailsPage(target.id);
+      else if (direction === 1) {
+        if (assetUpdateMenuEnabled) returnToAssetUpdateMenu();
+        else closeAssetModal();
+      }
       return;
     }
     assetFlow.start(button, target?.label ?? (direction === 1 ? 'Paperwork' : 'Choose asset type'), () => {
@@ -18124,6 +18139,16 @@ export default function AssetRegisterClient({
               >
                 <span aria-hidden="true">×</span>
               </button>
+              {editingAsset && isPagedAssetDetails && (
+                <div className={updateStyles.detailsProgress} role="progressbar" aria-label="Asset details progress"
+                  aria-valuemin={1} aria-valuemax={assetDetailsPages.length} aria-valuenow={assetDetailsPageIndex + 1}
+                  aria-valuetext={`${assetDetailsPages[assetDetailsPageIndex].label}, section ${assetDetailsPageIndex + 1} of ${assetDetailsPages.length}`}>
+                  {assetDetailsPages.map((page, index) => (
+                    <span key={page.id} aria-hidden="true" data-current={index === assetDetailsPageIndex || undefined}
+                      data-reviewed={reviewedDetailPages.includes(page.id) || undefined} />
+                  ))}
+                </div>
+              )}
             </div>
 
             {showAssetUpdateMenu ? (
@@ -18941,9 +18966,10 @@ export default function AssetRegisterClient({
 
                   {isPagedAssetDetails ? <>
                     {(assetDetailsPageIndex > 0 || !editingAsset) && <button type="button" className={styles.secondaryButton} onClick={event => navigateDetailsPage(event.currentTarget, -1)}>Back</button>}
-                    {editingAsset && assetDetailsPageIndex === assetDetailsPages.length - 1
-                      ? <button type="button" className={styles.primaryButton} onClick={assetUpdateMenuEnabled ? returnToAssetUpdateMenu : closeAssetModal} disabled={isAssetAutosaveBusy || assetAutosaveState === 'error'}>Done</button>
-                      : <button type="button" className={styles.primaryButton} onClick={event => navigateDetailsPage(event.currentTarget, 1)}>Next</button>}
+                    <button type="button" className={styles.primaryButton} onClick={event => navigateDetailsPage(event.currentTarget, 1)}
+                      disabled={isAssetAutosaveBusy || (finishingAssetDetails && assetAutosaveState === 'error')}>
+                      {finishingAssetDetails ? 'Done' : 'Next'}
+                    </button>
                   </> : assetUpdateMenuEnabled ? (
                     <button type="button" className={styles.primaryButton} onClick={returnToAssetUpdateMenu} disabled={isAssetAutosaveBusy || assetAutosaveState === 'error'}>Done</button>
                   ) : manualAssetStep < 4 ? (
