@@ -30,7 +30,7 @@ type AccountNotice = {
   tone: NoticeTone;
   message: string;
 };
-type BusinessDetailsStep = 1 | 2 | 3;
+type BusinessDetailsStep = 1 | 2 | 3 | 4;
 type PartnerDirectoryStep = 1 | 2 | 3 | 4;
 type AccountActionModal =
   | "subscription"
@@ -961,7 +961,7 @@ export default function AccountClient({
   }
 
   function handleBusinessDetailsSubmit(event: FormEvent<HTMLFormElement>) {
-    if (businessDetailsStep < 3) {
+    if (businessDetailsStep < 4) {
       event.preventDefault();
       setReviewedAccountSteps(count => Math.max(count, businessDetailsStep));
       setBusinessDetailsStep(
@@ -1286,6 +1286,7 @@ export default function AccountClient({
     if (!canEditSignInSettings || activeAccountModal !== "business") return;
     let mounted = true;
     setBillingEmails(null);
+    setBillingEmailNotice(null);
     fetch("/api/account-profile/billing-preferences", { cache: "no-store" })
       .then(async response => {
         const data = await response.json();
@@ -2119,7 +2120,7 @@ export default function AccountClient({
       ) : null}
 
       {activeAccountModal === "business" ? (
-        <div className={styles.modalBackdrop} data-website-overlay onClick={closeActionModal}>
+        <div className={styles.modalBackdrop} data-website-overlay data-page-scroll-lock onClick={closeActionModal}>
           <section
             ref={activeDialogRef}
             className={`${styles.modalCard} ${styles.accountActionModalCard} ${styles.accountScrollableModalCard} ${styles.businessDetailsModalCard} ${styles.polishedSettingsModal}`}
@@ -2130,16 +2131,18 @@ export default function AccountClient({
             tabIndex={-1}
             onClick={(event) => event.stopPropagation()}
           >
-            <AccountModalScroller>
+            <div className={styles.businessDetailsBody}>
               <div className={`${styles.modalHeader} ${styles.progressHeader}`}>
                 <h2 id="business-details-modal-title">Business details</h2>
-                <p>Your changes are saved together on the final step.</p>
+                <p>{businessDetailsStep === 4
+                  ? (canEditSignInSettings ? "Check your sign-in and billing email addresses before saving." : "Check your sign-in email before saving.")
+                  : "Your business details are saved together on the final step."}</p>
                 <button type="button" className={styles.modalCloseButton} onClick={closeActionModal} aria-label="Close business details" data-modal-close="true">×</button>
                 <AccountFlowProgress
                   label="Business details progress"
                   currentStep={businessDetailsStep}
                   reviewedCount={reviewedAccountSteps}
-                  labels={["Contact info", "Business address", "Business logo"]}
+                  labels={["Contact info", "Business address", "Business logo", canEditSignInSettings ? "Account and billing" : "Account email"]}
                 />
               </div>
 
@@ -2200,28 +2203,6 @@ export default function AccountClient({
                           </label>
                         ) : null}
                       </div>
-                        <div className={styles.accountEmailRow}>
-                        <div className={styles.field}>
-                          <span>Account email</span>
-                          <span className={styles.settingsInput}>
-                            <SettingsDetailIcon name="lock" />
-                            <input value={profile?.email ?? ""} disabled />
-                          </span>
-                          <small className={styles.fieldHint}>Used to sign in.</small>
-                        </div>
-                          {canEditSignInSettings ? <button type="button" className={styles.accountEmailChangeButton} onClick={() => {
-                            setNewAccountEmail(""); setEmailConfirmation(""); setEmailChangeSent(false); setActionModalNotice(null); setActiveAccountModal("email");
-                          }}><SettingsDetailIcon name="lock" />Change account details</button> : null}
-                        </div>
-                      {canEditSignInSettings ? <>
-                        <div className={styles.billingEmailRow}>
-                          <span className={styles.billingEmailIcon}><SettingsDetailIcon name="email" /></span>
-                          <div><strong>Use business email for billing</strong><p>{billingEmails === null ? "Loading billing email…" : `Billing goes to: ${billingDestination}`}</p><p>{billingEmails ? "On · Business email" : "Off · Account email"} · Saves immediately.</p>{profileDraft.marketplaceEmail.trim() !== savedBillingBusinessEmail ? <p>Save business details to update the business email.</p> : null}</div>
-                          <button type="button" role="switch" aria-label="Use business email for billing" aria-checked={billingEmails === true} className={styles.billingEmailSwitch} disabled={billingEmails === null || isSavingBillingEmails} onClick={() => void toggleBillingEmails()}><span /></button>
-                        </div>
-                        <ModalInlineNotice notice={billingEmailNotice} />
-                      </> : null}
-
                     </section>
                   ) : null}
 
@@ -2287,7 +2268,7 @@ export default function AccountClient({
                                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleLogoFileChange} disabled={isReadingLogo || isSavingProfile} />
                                   {isReadingLogo ? "Reading logo..." : logoUrl ? "Replace logo" : "Upload logo"}
                                 </label>
-                                {logoUrl ? <button type="button" className={styles.ghostButton} onClick={handleRemoveLogo} disabled={isSavingProfile || isReadingLogo}>Remove logo</button> : null}
+                                {logoUrl ? <button type="button" className={styles.ghostButton} onClick={handleRemoveLogo} disabled={isSavingProfile || isReadingLogo || isSavingBillingEmails}>Remove logo</button> : null}
                               </div>
                             </div>
                           </section>
@@ -2296,24 +2277,70 @@ export default function AccountClient({
                     </section>
                   ) : null}
 
+                  {businessDetailsStep === 4 ? (
+                    <section className={`${styles.wizardStepPanel} ${styles.fullWidth}`}>
+                      <div className={styles.accountEmailRow}>
+                        <label className={styles.field}>
+                          <span>Account email</span>
+                          <span className={styles.settingsInput}>
+                            <SettingsDetailIcon name="lock" />
+                            <input value={profile?.email ?? ""} readOnly />
+                          </span>
+                          <small className={styles.fieldHint}>Used to sign in.</small>
+                        </label>
+                        {canEditSignInSettings ? (
+                          <button type="button" className={styles.accountEmailChangeButton} disabled={isSavingProfile || isSavingBillingEmails} onClick={() => {
+                            setNewAccountEmail("");
+                            setEmailConfirmation("");
+                            setEmailChangeSent(false);
+                            setActionModalNotice(null);
+                            setActiveAccountModal("email");
+                          }}>
+                            <SettingsDetailIcon name="lock" />Change account details
+                          </button>
+                        ) : null}
+                      </div>
+                      {canEditSignInSettings ? (
+                        <>
+                          <div className={styles.billingEmailRow}>
+                            <span className={styles.billingEmailIcon}><SettingsDetailIcon name="email" /></span>
+                            <div>
+                              <strong>Use business email for billing</strong>
+                              {billingEmails !== null ? (
+                                <>
+                                  <p>Billing goes to {billingDestination}</p>
+                                  <p>Changing this switch saves your billing preference immediately.</p>
+                                  {billingEmails && profileDraft.marketplaceEmail.trim() !== savedBillingBusinessEmail ? (
+                                    <p>After saving, billing will go to {profileDraft.marketplaceEmail.trim() || profile?.email}.</p>
+                                  ) : null}
+                                </>
+                              ) : !billingEmailNotice ? <p>Loading billing email…</p> : null}
+                            </div>
+                            <button type="button" role="switch" aria-label="Use business email for billing" aria-checked={billingEmails === true} className={styles.billingEmailSwitch} disabled={billingEmails === null || isSavingBillingEmails || isSavingProfile} onClick={() => void toggleBillingEmails()}><span /></button>
+                          </div>
+                          <ModalInlineNotice notice={billingEmailNotice} />
+                        </>
+                      ) : null}
+                    </section>
+                  ) : null}
                 </form>
               )}
-            </AccountModalScroller>
+            </div>
               {!isLoading ? (
                   <div className={`${styles.actionsRow} ${styles.wizardActions}`}>
                     <button
                       type="button"
                       className={styles.ghostButton}
                       onClick={closeActionModal}
-                      disabled={isSavingProfile || isReadingLogo}
+                      disabled={isSavingProfile || isReadingLogo || isSavingBillingEmails}
                     >
                       Cancel
                     </button>
                     {businessDetailsStep > 1 ? (
-                      <button type="button" className={styles.secondaryButton} onClick={() => setBusinessDetailsStep((businessDetailsStep - 1) as BusinessDetailsStep)} disabled={isSavingProfile || isReadingLogo}>Back</button>
+                      <button type="button" className={styles.secondaryButton} onClick={() => setBusinessDetailsStep((businessDetailsStep - 1) as BusinessDetailsStep)} disabled={isSavingProfile || isReadingLogo || isSavingBillingEmails}>Back</button>
                     ) : null}
-                    <button type="submit" form="business-details-form" className={styles.primaryButton} disabled={isSavingProfile || isReadingLogo}>
-                      {businessDetailsStep === 3 ? (isSavingProfile ? "Saving..." : "Save business details") : "Next"}
+                    <button type="submit" form="business-details-form" className={styles.primaryButton} disabled={isSavingProfile || isReadingLogo || isSavingBillingEmails}>
+                      {businessDetailsStep === 4 ? (isSavingProfile ? "Saving..." : "Save business details") : "Next"}
                     </button>
                   </div>
               ) : null}
