@@ -313,6 +313,16 @@ export default function Page({searchParams}:{searchParams?:{readOnly?:string}}){
    await page.waitForSelector('[data-upload-slide="details"]');
    const previewButton='button[aria-label="Preview document-picker-fixture.txt"]';
    await page.waitForSelector(previewButton);
+   const reviewGap = await page.$eval(previewButton, button => {
+    const file = button.parentElement;
+    const title = file.nextElementSibling.querySelector('label');
+    const scale = file.getBoundingClientRect().width / file.offsetWidth;
+    return (title.getBoundingClientRect().top - file.getBoundingClientRect().bottom) / scale;
+   });
+   assert.ok(reviewGap >= 12, 'Leave space between the file preview and its details');
+   await page.click('[data-upload-slide="details"] input[type="checkbox"]');
+   await page.waitForSelector('#document-expiry-date');
+   await fits('[role="dialog"][aria-labelledby="document-modal-title"]');
    await page.click(previewButton);
    await page.waitForFunction(()=>document.querySelector('dialog[open] pre')?.textContent==='Local test document');
    await fits('dialog[open]');
