@@ -41,7 +41,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
       if (!await teamIssuerAvailable(grant.ownerId, await getAccountProfile({id:grant.ownerId}))) throw new TeamAccessError('Workspace unavailable.');
       const lead = (await client.query(`SELECT l.id,l.asset_register_item_id FROM asset_leads l
         JOIN asset_register_items a ON a.id=l.asset_register_item_id AND a.user_id=l.owner_user_id
-        WHERE l.id::text=$1 AND l.partner_user_id=$2 AND l.status NOT IN ('closed','declined')
+        WHERE l.id::text=$1 AND l.partner_user_id=$2 AND l.included_sections_json->>'recipientRemovedAt' IS NULL AND l.status NOT IN ('closed','declined')
         AND coalesce(to_jsonb(a)->>'lifecycle_state','active')='active' FOR UPDATE OF l,a`, [id.slice(5), grant.ownerId])).rows[0];
       if (!lead) throw new TeamAccessError('Enquiry unavailable.', 404);
       // Timestamp identifier comes only from the explicit status allow-list above.

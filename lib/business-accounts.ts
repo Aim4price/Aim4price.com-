@@ -156,5 +156,5 @@ export async function listBusinessEnquiries(user: {
         sender: string;
         created_at: string;
     }>(`SELECT token,lead_details->>'request' AS request,lead_details->>'replyName' AS sender,created_at FROM asset_share_links s
-    WHERE lower(lead_details->>'recipientEmail')=$1 AND (coalesce(lead_details->>'recipientUserId','')='' OR lead_details->>'recipientUserId'=$2) AND revoked_at IS NULL AND ${liveShareOwnershipSql()} ORDER BY created_at DESC LIMIT 50`, [user.email.toLowerCase(),user.id])).rows;
+    WHERE NOT ($2 = ANY(s.removed_recipient_ids)) AND lower(lead_details->>'recipientEmail')=$1 AND (coalesce(lead_details->>'recipientUserId','')='' OR lead_details->>'recipientUserId'=$2) AND revoked_at IS NULL AND ${liveShareOwnershipSql()} ORDER BY created_at DESC LIMIT 50`, [user.email.toLowerCase(),user.id])).rows;
 }

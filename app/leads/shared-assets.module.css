@@ -158,3 +158,5 @@
 @container (max-width: 38rem) {
   .inboxRow .icon { align-self: center; }
 }
+
+.frame:has(.actions [aria-expanded="true"]) { position: relative; z-index: 3; }

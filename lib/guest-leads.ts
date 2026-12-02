@@ -79,8 +79,12 @@ export async function readProtectedShareSenderName(token: string): Promise<strin
 }
 
 export async function readLeadPage(token:string){
- await ensureGuestLeadSchema();const row=(await getDb().query('SELECT user_id,lead_details,password_hash FROM asset_share_links WHERE token=$1 AND revoked_at IS NULL',[token])).rows[0];
+ await ensureGuestLeadSchema();const row=(await getDb().query('SELECT user_id,lead_details,password_hash,removed_recipient_ids FROM asset_share_links WHERE token=$1 AND revoked_at IS NULL',[token])).rows[0];
  if(!row||row.password_hash&&!await assetSharePasswordIsUnlocked(token,row.user_id,row.password_hash))return null;
+ if(row.removed_recipient_ids?.length){
+   const viewer=await getServerSession({requireActive:false,allowDealerApp:true,allowOwnerApp:true});
+   if(viewer?.user && row.removed_recipient_ids.includes(viewer.user.id))return null;
+ }
  const share=await readPublicAssetShare(token);if(!share)return null;
  if(!row?.lead_details)return{token,share,details:null,reports:[] as LeadReport[],ownerId:row?.user_id||''};
  const reports=(await getDb().query<LeadReport>(`SELECT r.id,r.label FROM asset_share_reports r JOIN asset_share_links s ON s.token=r.token WHERE r.token=$1 AND ${originalReportAssetsLiveSql()} ORDER BY r.label,r.id`,[token])).rows;
@@ -125,7 +129,7 @@ export async function listReceivedSharedEnquiries(options: { documentUploadsOnly
      SELECT 1 FROM sharing_usage_events e WHERE e.token=s.token AND e.account_id=$2 AND e.metric='enquiry_opened'
    ) AS opened) receipt
    WHERE (lower(s.lead_details->>'recipientEmail')=$1 OR receipt.opened)
-     AND ($3::text IS NULL OR s.token=$3) AND s.revoked_at IS NULL AND ${liveShareOwnershipSql()}
+     AND NOT ($2=ANY(s.removed_recipient_ids)) AND ($3::text IS NULL OR s.token=$3) AND s.revoked_at IS NULL AND ${liveShareOwnershipSql()}
    ORDER BY s.created_at DESC, s.token`, [session.user.email.toLowerCase(), session.user.id, options.token ?? null])).rows;
  const {externalLeadAccess}=await import('./external-lead-access');
  const result = [];

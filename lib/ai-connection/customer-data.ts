@@ -46,6 +46,7 @@ async function rowsPage(db: Reader, from: string, fields: string, order: string,
 // Conservative subset of externalLeadAccess: only explicitly addressed, non-umbrella
 // shares. Never discover unbound links or return bearer share tokens / stored snapshots.
 const shares = `public.asset_share_links s WHERE s.revoked_at IS NULL AND s.umbrella_id IS NULL
+  AND NOT ($2 = ANY(s.removed_recipient_ids))
   AND lower(s.lead_details->>'recipientEmail')=lower($1)
   AND (s.lead_details->>'recipientUserId'=$2 OR (coalesce(s.lead_details->>'recipientUserId','')=''
     AND EXISTS (SELECT 1 FROM public."user" recipient WHERE recipient.id=$2

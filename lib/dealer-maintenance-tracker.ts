@@ -1134,7 +1134,7 @@ export async function createDealerMaintenanceSchedule(input: {
         from public.asset_leads
         where id = $1::uuid
           and owner_user_id = $2
-          and partner_user_id = $3
+          and partner_user_id = $3 and included_sections_json->>'recipientRemovedAt' is null
           and asset_register_item_id = $4::uuid
         limit 1
       `,

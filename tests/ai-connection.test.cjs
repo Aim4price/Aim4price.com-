@@ -1066,7 +1066,7 @@ test('Dealer and Business pilot enforces tool, asset, section and live membershi
       INSERT INTO business_workspaces VALUES('${assetB}','business');
       INSERT INTO business_workspace_members VALUES('${assetB}','business','owner','active');
       INSERT INTO business_verified_identities VALUES('business@example.com','${assetB}','business');
-      CREATE TABLE asset_share_links(token text,user_id text,asset_ids uuid[],umbrella_id uuid,lead_details jsonb,display_options jsonb,created_at timestamptz DEFAULT now(),revoked_at timestamptz);
+      CREATE TABLE asset_share_links(token text,user_id text,asset_ids uuid[],umbrella_id uuid,lead_details jsonb,display_options jsonb,created_at timestamptz DEFAULT now(),revoked_at timestamptz, removed_recipient_ids text[] DEFAULT ARRAY[]::text[]);
       INSERT INTO asset_share_links(token,user_id,asset_ids,lead_details,display_options) VALUES
         ('targeted','owner-a',ARRAY['${assetA}']::uuid[],'{"recipientEmail":"business@example.com","recipientUserId":"business","request":"Review maintenance","permissions":{"maintenanceReports":true}}','{"valuation":false}'),
         ('wrong-user','owner-a',ARRAY['${assetA}']::uuid[],'{"recipientEmail":"business@example.com","recipientUserId":"someone-else"}','{}'),

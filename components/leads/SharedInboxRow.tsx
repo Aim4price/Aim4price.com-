@@ -1,7 +1,9 @@
 import styles from '../../app/leads/shared-assets.module.css';
+import ReceivedShareMenu, {type RemovalProps} from './ReceivedShareMenu';
 import SharedAssetOpenLink from './SharedAssetOpenLink';
 
 type Props = {
+  removal?: RemovalProps;
   title: string;
   sender: string;
   date: string;
@@ -11,7 +13,7 @@ type Props = {
   fullRegister?: boolean;
 };
 
-export default function SharedInboxRow({ title, sender, date, href, shareType, assetCount, fullRegister }: Props) {
+export default function SharedInboxRow({ title, sender, date, href, shareType, assetCount, fullRegister, removal }: Props) {
   return (
     <section className={`${styles.card} ${styles.inboxRow}`}>
       <span className={styles.icon} aria-hidden="true">
@@ -34,7 +36,11 @@ export default function SharedInboxRow({ title, sender, date, href, shareType, a
         </div>
         <p className={styles.inboxMetadata}>{[sender, shareType, 'Received ' + date].filter(Boolean).join(' · ')}</p>
       </div>
-      <div className={styles.actions}><SharedAssetOpenLink href={href} title={title} /></div>
+      <div className={styles.actions}>
+        <SharedAssetOpenLink href={href} title={title} />
+        {removal && <ReceivedShareMenu {...removal} title={title} sender={sender}
+          kind={fullRegister ? 'register' : assetCount === undefined ? 'asset' : 'group'} count={assetCount ?? 1}/>}
+      </div>
     </section>
   );
 }

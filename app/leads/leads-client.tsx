@@ -54,6 +54,7 @@ import { creditAction, useMeteredManage } from '../../components/BusinessCreditC
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { createPortal } from '../../components/WebsitePortal';
 import dynamic from 'next/dynamic';
+import ReceivedShareMenu from '../../components/leads/ReceivedShareMenu';
 import SharedInboxRow from '../../components/leads/SharedInboxRow';
 import SharedUmbrellaSummary from '../../components/leads/SharedUmbrellaSummary';
 import SharedAssetStatus from '../../components/leads/SharedAssetStatus';
@@ -2172,6 +2173,11 @@ export default function LeadsClient({
     useDealerWorkspaceStyles,
   ]);
 
+  function removeInboxLeads(ids:string[]) {
+    setLeads(current => current.filter(lead => !ids.includes(lead.id)));
+    setNotice({tone:'success',message:'Share removed from Shared Assets.'});
+  }
+
   async function deleteLead(leadToDelete: AssetLead): Promise<boolean> {
     try {
 
@@ -3542,6 +3548,8 @@ export default function LeadsClient({
     const isMarkingThisLeadDone = markingLeadDoneId === lead.id;
     const assetIdentifier = leadAssetIdentifier(lead);
     const collapsedAsset = isDealerLeadsMode && !isLeadOpen;
+    const removal = !insideUmbrella && lead.partnerUserId === sessionUserId && lead.ownerUserId !== sessionUserId
+      ? {id:lead.id,onRemoved:()=>removeInboxLeads([lead.id])} : undefined;
 
     return (
       <article key={lead.id} ref={isLeadOpen ? openedCardRef : null}
@@ -3559,6 +3567,7 @@ export default function LeadsClient({
         {collapsedAsset && dealerWorkspaceMode ? (
           <SharedInboxRow title={assetTitle(lead)} sender={lead.ownerBusinessName || ownerDisplayName(lead)}
             date={formatDate(lead.createdAtIso)} fullRegister={fullRegister} assetCount={fullRegister ? registerLeadCount(lead) : undefined}
+            removal={removal}
             shareType={isTrackingRequest ? 'Applicable for maintenance tracking' : formatLeadDisplayType(lead)} href={pageHref} />
         ) : collapsedAsset ? (
           <div className={sharedStyles.card}>
@@ -3584,6 +3593,8 @@ export default function LeadsClient({
                 <button type="button" className={`${sharedStyles.toggle} ${sharedStyles.secondary}`} onClick={() => openTracking(lead)}>Tracking</button>
               )}
               <button type="button" className={sharedStyles.toggle} onClick={() => void openLead(lead)}>Open</button>
+              {removal && <ReceivedShareMenu {...removal} title={assetTitle(lead)} sender={lead.ownerBusinessName || ownerDisplayName(lead)}
+                kind={fullRegister ? 'register' : 'asset'} count={fullRegister ? registerLeadCount(lead) : 1}/>}
             </div>
           </div>
         ) : standalone ? null : (<LeadCardSummary headerClassName={''} identityClassName={`${''} ${isTrackingRequest ? styles.trackingLeadIdentity : ''}`} identity={isLeadOpen ? null : <>
@@ -3923,7 +3934,10 @@ export default function LeadsClient({
                   return <article className={sharedStyles.frame} key={share.token}>
                     <SharedInboxRow title={share.title} sender={share.sender} date={formatDate(share.created_at)}
                       fullRegister={share.register} assetCount={share.register || share.umbrella || share.assetCount > 1 ? share.assetCount : undefined}
-                      href={'/leads?' + new URLSearchParams({share:share.token})}/>
+                      removal={{id:share.token,onRemoved:()=>{
+                        setReceivedShares(current=>current.filter(item=>item.token!==share.token));
+                        setNotice({tone:'success',message:'Share removed from Shared Assets.'});
+                      }}} href={'/leads?' + new URLSearchParams({share:share.token})}/>
                   </article>;
                 }
                 if (!row.name) return renderLead(row.members[0]);
@@ -3942,7 +3956,7 @@ export default function LeadsClient({
                 return (
                   <div key={row.key} className={assetStyles.assetList}>
                     <div className={`${assetStyles.assetGroupHeaderRow} ${sharedStyles.frame}`}>
-                      <SharedUmbrellaSummary title={row.name} titles={row.members.map(assetTitle)} sender={first.ownerBusinessName || ownerDisplayName(first)} date={formatDate(first.createdAtIso)} href={dealerWorkspaceMode ? '/leads?' + new URLSearchParams({group:first.id}) : undefined} expanded={expanded} toggle={toggle} panelId={panelId}/>
+                      <SharedUmbrellaSummary removal={{id:first.id,onRemoved:()=>removeInboxLeads(row.members.map(member=>member.id))}} title={row.name} titles={row.members.map(assetTitle)} sender={first.ownerBusinessName || ownerDisplayName(first)} date={formatDate(first.createdAtIso)} href={dealerWorkspaceMode ? '/leads?' + new URLSearchParams({group:first.id}) : undefined} expanded={expanded} toggle={toggle} panelId={panelId}/>
                     </div>
                     <div id={panelId} hidden={!expanded} className={expanded ? assetStyles.assetList : undefined}>
                       {expanded && row.members.map((member, index) => (

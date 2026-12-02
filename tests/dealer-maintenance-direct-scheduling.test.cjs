@@ -10,7 +10,7 @@ async function setup(){
  await pg.exec(`CREATE TABLE asset_register_items(id uuid PRIMARY KEY,user_id text,title text);
  CREATE TABLE account_profiles(user_id text,display_name text,business_name text,phone text,logo_url text);
  CREATE TABLE "user"(id text,email text);
- CREATE TABLE asset_leads(id uuid PRIMARY KEY,owner_user_id text,partner_user_id text,asset_register_item_id uuid);
+ CREATE TABLE asset_leads(id uuid PRIMARY KEY,owner_user_id text,partner_user_id text,asset_register_item_id uuid,included_sections_json jsonb);
  CREATE TABLE asset_maintenance_records(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id text,asset_register_item_id uuid,maintenance_type text,trigger_type text,status text,title text,notes text,assigned_field_manager_id uuid,assigned_name text,due_date date,due_usage numeric,usage_metric text,alert_before_value numeric,alert_before_unit text,recurring_enabled boolean,recurring_interval_value numeric,recurring_interval_unit text,created_at timestamptz,updated_at timestamptz);
  INSERT INTO asset_register_items VALUES('${A}','owner','Tractor');`);
  let beforeWrite=null, linkActive=true;const usage=[];

@@ -500,7 +500,7 @@ async function resolveDealerAccess(input: {
         select owner_user_id, asset_register_item_id::text
         from public.asset_leads
         where id = $1::uuid
-          and partner_user_id = $2
+          and partner_user_id = $2 and included_sections_json->>'recipientRemovedAt' is null
           and ($3 <> 'licenseRenewalDate' or lead_type = 'license_renewal')
         limit 1
       `,
@@ -591,6 +591,13 @@ export async function createOrUpdateDealerAssetCorrection(input: {
     await client.query('begin');
     let directUpdates = false;
     if(sharedScope) await lockLiveSharedAsset(client,sharedScope);
+    if (input.sourceType === 'lead') {
+      const grant = await client.query(`SELECT id FROM public.asset_leads
+        WHERE id=$1::uuid AND partner_user_id=$2 AND owner_user_id=$3 AND asset_register_item_id=$4::uuid
+          AND included_sections_json->>'recipientRemovedAt' IS NULL FOR SHARE`,
+        [sourceId, input.dealerUserId, access.owner_user_id, asset.id]);
+      if (!grant.rows.length) throw new Error('CORRECTION_FORBIDDEN');
+    }
     if (input.sourceType === 'external') {
       const [token] = sourceId.split(':');
       const permission = input.field === 'serialNumber' ? 'serialNumber' : 'replacementPrice';
@@ -1204,7 +1211,7 @@ async function syncDealerLeadSnapshotsWithAsset(
       `
         update public.asset_leads
         set asset_snapshot_json = $2::jsonb,
-            included_sections_json = $3::jsonb,
+            included_sections_json = $3::jsonb || jsonb_strip_nulls(jsonb_build_object('recipientRemovedAt', included_sections_json->'recipientRemovedAt')),
             updated_at = now()
         where id = $1::uuid
       `,
