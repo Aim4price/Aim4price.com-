@@ -372,12 +372,7 @@ function PaperworkEditor({
       questions('Group limit','groupLimit');
       questions('Scheduled value','scheduledAmount');
       questions('Policy terms','basis','excess','liabilityLimit');
-      if (insured && roomy && documentControls?.insurance) {
-        pages.push({title:'Notes and documents',fields:<div className={ui.financeFiles}>{questionFields('insuranceNote')}{documentControls.insurance}</div>});
-      } else {
-        if (insured) questions('Insurance notes','insuranceNote');
-        if (insured && documentControls?.insurance) pages.push({title:'Insurance documents',fields:documentControls.insurance});
-      }
+      if (insured) questions('Insurance notes','insuranceNote');
     } else if (insured) pages.push({title:'Policy details',fields:<>
       {field('insurancePolicyNumber','Policy number')}{date('insuranceRenewalDate','Renewal / expiry date')}
     </>});
@@ -422,49 +417,32 @@ function PaperworkEditor({
     }
     questions('Disposal status','disposition');
     questions('Disposal details','disposalDate','proceeds','disposalReference');
-    if (roomy && documentControls?.accounting) {
-      pages.push({title:'Notes and documents',fields:<div className={ui.financeFiles}>{questionFields('note')}{documentControls.accounting}</div>});
-    } else {
-      questions('Accounting notes','note');
-      if (documentControls?.accounting) pages.push({title:'Accounting documents',fields:documentControls.accounting});
-    }
+    questions('Accounting notes','note');
   }
 
   if (section === 'finance') {
     const note = showNotes && <label className={`${styles.field} ${ui.field}`}>
       <span>Finance note</span><textarea rows={2} value={draft.financeNote} onChange={e=>update('financeNote',e.target.value)} placeholder="Optional" />
     </label>;
-    const files = (showNotes || (['no','outright'].includes(draft.financeStatus) && pledged)) && documentControls?.finance;
-    if (note && files && roomy) {
-      pages.push({title:'Notes and documents', fields:<div className={ui.financeFiles}>{note}{files}</div>});
-    } else {
-      if (note) pages.push({title:'Notes',fields:note});
-      if (files) pages.push({title:'Documents',fields:files});
-    }
-  } else if (section !== 'accounting' && !(section==='insurance' && ownerPaperwork) && (showNotes || section==='license' && documentControls?.license)) {
-    const noteKey = `${section}Note` as const;
+    if (note) pages.push({title:'Notes',fields:note});
+  } else if (section === 'license' && ownerPaperwork) {
+    questions('Licence notes','licenseNote');
+  } else if ((section === 'license' || (section === 'insurance' && !ownerPaperwork)) && showNotes) {
     const label = PAPERWORK_LABELS[section];
-    const licenceNote = section === 'license' && ownerPaperwork ? questionFields('licenseNote') : null;
-    pages.push({
-      title: !showNotes && !licenceNote ? `${label} documents` : documentControls?.[section] ? `${label} notes and documents` : `${label} notes`,
-      fields: <>
-        {licenceNote}
-        {showNotes && !licenceNote && <label className={`${styles.field} ${ui.field} ${ui.wide}`}>
-          <span>{label} note <small>(optional)</small></span>
-          <textarea rows={3} value={draft[noteKey]} onChange={event => update(noteKey, event.target.value)} placeholder="Optional" />
-        </label>}
-        {documentControls?.[section]}
-      </>,
-    });
+    const key = `${section}Note` as const;
+    pages.push({title:`${label} notes`,fields:<label className={`${styles.field} ${ui.field} ${ui.wide}`}>
+      <span>{label} note <small>(optional)</small></span>
+      <textarea rows={3} value={draft[key]} onChange={event => update(key, event.target.value)} placeholder="Optional" />
+    </label>});
+  }
+
+  if (documentControls?.[section]) {
+    pages.push({title:'Choose files', fields:<div className={ui.wide}>{documentControls[section]}</div>});
   }
 
   // Keep the same topic when a resize combines fields into a larger slide.
   const groupedPage: Record<string,string> = {
     Balance:'Agreement', 'Rate and term':'Payments', Security:'Finance', 'Licence details':'Licence',
-    Notes:'Notes and documents', Documents:'Notes and documents',
-    'Accounting notes':'Notes and documents', 'Accounting documents':'Notes and documents',
-    'Insurance notes':'Notes and documents', 'Insurance documents':'Notes and documents',
-    'Notes and documents':section==='finance' ? 'Notes' : section==='accounting' ? 'Accounting notes' : 'Insurance notes',
   };
   const title = pages.some(p=>p.title===pageTitle) ? pageTitle : groupedPage[pageTitle] ?? pageTitle.replace(/ \(continued\)$/, '');
   const current = Math.max(0, pages.findIndex(p=>p.title===title));

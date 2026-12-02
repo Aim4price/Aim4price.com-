@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
+const filePicker = await readFile(new URL('../components/documents/DocumentFilePicker.tsx', import.meta.url), 'utf8');
+
 const [
   page,
   client,
@@ -171,12 +173,12 @@ test('Document Vault accepts larger files and uploads a validated batch sequenti
   assert.match(client, /MAX_DOCUMENT_FILES_PER_BATCH = 20/);
   assert.match(client, /MAX_DOCUMENT_FILE_BYTES = 25 \* 1024 \* 1024/);
   assert.match(client, /MAX_DOCUMENT_BATCH_BYTES = 250 \* 1024 \* 1024/);
-  assert.match(client, /type="file"[\s\S]*?multiple/);
+  assert.match(filePicker, /type="file"[\s\S]*?multiple/);
   assert.match(client, /for \(let index = 0; index < filesToUpload\.length; index \+= 1\)/);
   assert.match(client, /Uploading \$\{uploadProgress\.current\} of \$\{uploadProgress\.total\}/);
   assert.match(client, /setSelectedFiles\(failedFiles\)/);
   assert.match(client, /titleFromFileName\(file\.name\) \|\| file\.name/);
-  assert.match(client, /Drop documents here or browse/);
+  assert.match(filePicker, /Drop documents here or browse/);
 });
 
 test('empty-vault onboarding removes zero-value controls and foregrounds core categories', () => {

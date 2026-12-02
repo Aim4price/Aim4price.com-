@@ -110,7 +110,7 @@
 .partnerFinance.partnerFinance > div { overflow: visible !important; scrollbar-gutter: auto !important; }
 .partnerFinance.partnerFinance header p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.financeOptions, .financeFiles {
+.financeOptions {
   grid-column: 1 / -1;
   display: grid;
   gap: .7rem;
@@ -160,13 +160,6 @@
   .financeOption > input[type=checkbox] { appearance: auto; }
   .financeOption > input:checked::after { content: none; }
 }
-.financeFiles { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
-.financeFiles > * { grid-column: auto !important; min-width: 0; }
-.financeFiles > .field {
-  display: grid; align-content: start; gap: .45rem; padding: .75rem 1rem;
-  border: 1px solid var(--app-info-line, #d6e1e9); border-radius: 1rem; background: var(--app-surface, white);
-}
-
 .financeOption small { white-space: nowrap; }
 .field > button > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

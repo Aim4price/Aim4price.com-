@@ -11,6 +11,7 @@ import AssetDetailsFields from '../AssetDetailsFields';
 import AssetUpdateSectionIcon from '../asset-register/AssetUpdateSectionIcon';
 import SharedAssetValueDialog from './SharedAssetValueDialog';
 import SharedAssetVatField from './SharedAssetVatField';
+import { ACCOUNT_DOCUMENT_TYPES } from '../../lib/account-document-taxonomy';
 import SharedAssetPaperwork from './SharedAssetPaperwork';
 import dynamic from 'next/dynamic';
 const DocumentUpload = dynamic(() => import('../../app/documents/documents-client').then(module => module.AssetDocumentUploadFlow));
@@ -35,7 +36,7 @@ export default function SharedAssetUpdateDialog({endpoint,assetTitle,onClose,onS
  const [paperFocus,setPaperFocus]=useState<'finance'|'insurance'|'license'|'hub'>(initialField==='finance'||initialField==='insurance'||initialField==='license'?initialField:'hub');
  const [section,setSection]=useState<'menu'|'details'|'paperwork'|'documents'>(initialField?['finance','insurance','license'].includes(initialField)?'paperwork':initialField==='documents'?'documents':'details':'menu');
  const [asset,setAsset]=useState<Asset|null>(null),[draft,setDraft]=useState<Draft|null>(null),[permissions,setPermissions]=useState<Record<string,boolean>>({});
- const [error,setError]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[upload,setUpload]=useState(false),[documents,setDocuments]=useState<Document[]>([]);
+ const [error,setError]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[upload,setUpload]=useState<{files?:File[]; allowedTypes?:string[]}|null>(null),[documents,setDocuments]=useState<Document[]>([]);
  const [serial,setSerial]=useState(''),[replacement,setReplacement]=useState(''),[correctionNotice,setCorrectionNotice]=useState('');
  const baseline=useRef<Draft|null>(null),requestId=useRef(crypto.randomUUID()),saving=useRef(false),photoInput=useRef<HTMLInputElement>(null);
  const close=()=>{if(!saving.current&&!changed&&!paperDirty){if(section==='menu')onClose();else {setPaperFocus('hub');setSection('menu');}}};
@@ -95,12 +96,15 @@ export default function SharedAssetUpdateDialog({endpoint,assetTitle,onClose,onS
    <div className={`${styles.modalScrollBody} ${section==='menu'?styles.assetUpdateMenuBody:styles.manualStepScrollBody} ${local.body} ${useCompactDialog ? refinements.pagedBody : ''}`}>
     {error&&<p role="alert" className={local.error}>{error}</p>}
     {section==='details' && asset?.usageEstimated && <p role="note">Estimated usage: {asset.usageReading} {asset.usageMetric}. Last confirmed: {asset.lastConfirmedUsage ?? 'Not recorded'} {asset.usageMetric}. Enter the actual meter reading to replace the estimate; it may be lower than the estimate.</p>}
-    {!asset||!draft?<p>Loading asset…</p>:section==='menu'?<div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${colours.grid} ${local.menu} ${registerActions.menu}`} data-manage-actions>{cards.filter(c=>c.allowed).map(c=><button key={c.key} type="button" data-manage-action={c.icon} className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={()=>setSection(c.key)}><AssetUpdateSectionIcon section={c.key} className={styles.buttonIcon} /><span><strong>{c.label}</strong><small>{c.copy}</small></span></button>)}</div>:section==='paperwork'?<SharedAssetPaperwork key={endpoint} progressHost={paperworkProgressHost} endpoint={endpoint} view={paperFocus} setView={setPaperFocus} footerHost={paperworkFooter} onDirtyChange={setPaperDirty} onUpload={permissions.addDocuments?()=>setUpload(true):undefined} onSaved={saved}/>:section==='documents'?<>
+    {!asset||!draft?<p>Loading asset…</p>:section==='menu'?<div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${colours.grid} ${local.menu} ${registerActions.menu}`} data-manage-actions>{cards.filter(c=>c.allowed).map(c=><button key={c.key} type="button" data-manage-action={c.icon} className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={()=>setSection(c.key)}><AssetUpdateSectionIcon section={c.key} className={styles.buttonIcon} /><span><strong>{c.label}</strong><small>{c.copy}</small></span></button>)}</div>:section==='paperwork'?<SharedAssetPaperwork key={endpoint} progressHost={paperworkProgressHost} endpoint={endpoint} view={paperFocus} setView={setPaperFocus} footerHost={paperworkFooter} onDirtyChange={setPaperDirty} onUpload={permissions.addDocuments ? (files,section) => {
+      const category = section === 'license' ? 'licence' : section;
+      setUpload({files, allowedTypes:ACCOUNT_DOCUMENT_TYPES.filter(type => type.category === category).map(type => type.value)});
+    } : undefined} onSaved={saved}/>:section==='documents'?<>
      <p className={local.notice}><strong>Asset documents only — no invoices.</strong> Use Add cost for invoices and expenses.</p>
      {permissions.addPhotos && <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={busy} onChange={e=>void addPhotos(e.target.files)}/>}
      <AssetMediaPanel
        documentUpload={permissions.addDocuments ? {
-         label: 'Add documents', count: documents.length, disabled: busy, open: () => setUpload(true),
+         label: 'Add documents', count: documents.length, disabled: busy, open: () => setUpload({}),
        } : undefined}
        photoUpload={permissions.addPhotos ? {
          label: 'Add photos', count: asset.photos?.length ?? 0, limit: 12, disabled: busy, open: () => photoInput.current?.click(),
@@ -138,6 +142,6 @@ export default function SharedAssetUpdateDialog({endpoint,assetTitle,onClose,onS
    </div>
    <footer className={`${styles.assetUpdateFooter} ${local.footer}`}><span className={styles.assetUpdateSaveText} role="status">{section==='paperwork'?'Click Done to save paperwork changes.':section==='details'&&correctionNotice?correctionNotice:section==='details'&&asset&&Number(replacement)!==Number(asset.replacementPriceExVat??0)?'Replacement price not sent':section==='details'&&asset&&serial!==(asset.serialNumber||'')?'Serial number not saved':status}</span>{error&&changed&&draft&&<button className={styles.secondaryButton} disabled={busy} onClick={()=>void saveDetails(draft)}>Retry save</button>}{isPaperworkEditor ? <div ref={setPaperworkFooter} /> : <button type="button" className={section==='menu'?styles.secondaryButton:styles.primaryButton} disabled={busy||changed||paperDirty} onClick={close}>{section==='menu'?'Exit':'Done'}</button>}</footer>
   </section>
-  {upload&&asset&&<DocumentUpload assetId={asset.id} assetTitle={title} endpoint={endpoint+'/documents'} onClose={()=>setUpload(false)} onUploaded={async(_,outcome)=>{if(permissions.updateDetails)await loadDocuments();saved();if(outcome.complete)setUpload(false);}}/>}
+  {upload&&asset&&<DocumentUpload initialFiles={upload.files} allowedTypes={upload.allowedTypes} assetId={asset.id} assetTitle={title} endpoint={endpoint+'/documents'} onClose={()=>setUpload(null)} onUploaded={async(_,outcome)=>{if(permissions.updateDetails)await loadDocuments();saved();if(outcome.complete)setUpload(null);}}/>}
  </div>;
 }

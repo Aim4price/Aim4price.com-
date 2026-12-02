@@ -8,6 +8,7 @@ import CategoryIcon from '../my-invoices/RecurringFieldIcon';
 import AssetChooseIcon from '../../components/AssetChooseIcon';
 import AssetPickerDetail from '../../components/AssetPickerDetail';
 
+import DocumentFilePicker from '../../components/documents/DocumentFilePicker';
 import DateInput from '../../components/DateInput';
 
 
@@ -19,8 +20,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ChangeEvent,
-  type DragEvent,
   type FormEvent,
   type SVGProps,
 } from 'react';
@@ -358,6 +357,7 @@ async function readVaultResponse(response: Response, fallback: string): Promise<
 type ClientAsset = { id: string; title: string; client: string; endpoint: string };
 
 type AssetUploadContext = {
+  initialFiles?: File[];
   allowedTypes?: readonly string[];
   endpoint?: string;
   asset: AssetLink;
@@ -366,11 +366,12 @@ type AssetUploadContext = {
 };
 
 /** The vault wizard, opened in place from an asset card with its link fixed. */
-export function AssetDocumentUploadFlow({ assetId, assetTitle, endpoint, allowedTypes, onClose, onUploaded }: {
+export function AssetDocumentUploadFlow({ assetId, assetTitle, endpoint, allowedTypes, initialFiles, onClose, onUploaded }: {
   assetId: string;
   assetTitle: string;
   endpoint?: string;
   allowedTypes?: AssetUploadContext['allowedTypes'];
+  initialFiles?: File[];
   onClose: AssetUploadContext['onClose'];
   onUploaded: AssetUploadContext['onUploaded'];
 }) {
@@ -381,7 +382,7 @@ export function AssetDocumentUploadFlow({ assetId, assetTitle, endpoint, allowed
     return () => trigger?.focus({ preventScroll: true });
   }, []);
   if (!mounted) return null;
-  return <DocumentsClient initialAssetId={assetId} uploadContext={{ asset: { id: assetId, title: assetTitle, meta: '' }, endpoint, allowedTypes, onClose, onUploaded }} />;
+  return <DocumentsClient initialAssetId={assetId} uploadContext={{ asset: { id: assetId, title: assetTitle, meta: '' }, endpoint, allowedTypes, initialFiles, onClose, onUploaded }} />;
 }
 
 type DocumentsClientProps = {
@@ -414,15 +415,14 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
   const [uploadStep, setUploadStep] = useState<DocumentSlide>('assets');
   const [editingDocument, setEditingDocument] = useState<VaultDocument | null>(null);
   const [documentPendingDelete, setDocumentPendingDelete] = useState<VaultDocument | null>(null);
-  const [draft, setDraft] = useState<DocumentDraft>(() => ({ ...createEmptyDraft(), assetIds: uploadContext ? [uploadContext.asset.id] : [] }));
+  const [draft, setDraft] = useState<DocumentDraft>(() => ({ ...createEmptyDraft(), title: uploadContext?.initialFiles?.length === 1 ? titleFromFileName(uploadContext.initialFiles[0].name) : '', assetIds: uploadContext ? [uploadContext.asset.id] : [] }));
   const [documentExpires, setDocumentExpires] = useState(false);
   const [filePage, setFilePage] = useState(0);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>(uploadContext?.initialFiles ?? []);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
-  const [filePickerDragging, setFilePickerDragging] = useState(false);
   const [assetSearch, setAssetSearch] = useState('');
   const [documentTypeSearch, setDocumentTypeSearch] = useState('');
-  const [showDocumentTypeOptions, setShowDocumentTypeOptions] = useState(false);
+  const [showDocumentTypeOptions, setShowDocumentTypeOptions] = useState(Boolean(uploadContext?.initialFiles?.length));
   const choosingClient = modalMode === 'upload' && uploadStep === 'clients';
   const showAssetPicker = choosingClient && !showDocumentTypeOptions || Boolean(modalMode && !showDocumentTypeOptions && uploadStep === 'assets' && !(modalMode === 'upload' && initialAssetId));
   useEffect(() => {
@@ -458,7 +458,6 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
   const documentTypeModalRef = useRef<HTMLElement | null>(null);
   const pageContentRef = useRef<HTMLDivElement | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const busyRef = useRef(false);
   const showDocumentTypeOptionsRef = useRef(false);
 
@@ -727,7 +726,6 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
     setSelectedFiles([]);
     setFilePage(0);
     setUploadProgress(null);
-    setFilePickerDragging(false);
     setAssetSearch('');
     setDocumentTypeSearch('');
     setShowDocumentTypeOptions(false);
@@ -755,7 +753,6 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
     setSelectedFiles([]);
     setFilePage(0);
     setUploadProgress(null);
-    setFilePickerDragging(false);
     setAssetSearch('');
     setDocumentTypeSearch('');
     setTypeGroup(null);
@@ -807,7 +804,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
       category: option.category,
     }));
     setShowDocumentTypeOptions(false);
-    setUploadStep(modalMode === 'edit' ? 'details' : 'files');
+    setUploadStep(modalMode === 'edit' || (uploadContext?.initialFiles?.length && selectedFiles.length) ? 'details' : 'files');
   }
 
   function closeDocumentTypePicker() {
@@ -861,7 +858,6 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
 
     const nextFiles = [...selectedFiles, ...accepted];
     setSelectedFiles(nextFiles);
-    setFilePickerDragging(false);
     if (nextFiles.length === 1 && !draft.title.trim()) {
       updateDraft('title', titleFromFileName(nextFiles[0].name));
     }
@@ -874,18 +870,6 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
     if (countOverflow) issues.push(`only ${MAX_DOCUMENT_FILES_PER_BATCH} files can be added per batch`);
     if (batchOverflow) issues.push(`the batch may not exceed ${formatBytes(MAX_DOCUMENT_BATCH_BYTES)}`);
     setModalNotice(issues.length ? { tone: 'error', message: `${issues.join('. ')}.` } : null);
-  }
-
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
-    if (busy) return;
-    addSelectedFiles(Array.from(event.target.files ?? []));
-    event.target.value = '';
-  }
-
-  function handleFileDrop(event: DragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    if (busy) return;
-    addSelectedFiles(Array.from(event.dataTransfer.files ?? []));
   }
 
   function removeSelectedFile(file: File) {
@@ -1566,30 +1550,7 @@ export default function DocumentsClient({ businessVault = false, initialAssetId 
                 </div>}
                 {modalMode === 'upload' && uploadStep === 'files' ? (
                   <>
-                  <div
-                    className={`${styles.filePicker} ${selectedFiles.length ? styles.filePickerSelected : ''} ${filePickerDragging ? styles.filePickerDragging : ''}`}
-                    onDragEnter={(event) => { event.preventDefault(); if (!busy) setFilePickerDragging(true); }}
-                    onDragOver={(event) => { event.preventDefault(); if (!busy) setFilePickerDragging(true); }}
-                    onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFilePickerDragging(false); }}
-                    onDrop={handleFileDrop}
-                  >
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      aria-label="Choose documents to upload"
-                      accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"
-                      onChange={handleFileChange}
-                      multiple
-                    />
-                    <span className={styles.filePickerIcon}><Icon name={selectedFiles.length ? 'document' : 'upload'} /></span>
-                    <span>
-                      <strong>{selectedFiles.length ? `${selectedFiles.length} ${selectedFiles.length === 1 ? 'document' : 'documents'} ready` : 'Drop documents here or browse'}</strong>
-                      <small>PDF, Word, Excel, CSV, TXT or images · 25 MB each · 20 files / 250 MB per batch</small>
-                    </span>
-                    <button type="button" onClick={() => fileInputRef.current?.click()} disabled={busy}>
-                      {selectedFiles.length ? 'Add more' : 'Browse files'}
-                    </button>
-                  </div>
+                  <DocumentFilePicker count={selectedFiles.length} disabled={busy} onFiles={addSelectedFiles} />
 
                   {selectedFiles.length ? (
                     <section className={styles.fileQueue} aria-label="Documents ready to upload">

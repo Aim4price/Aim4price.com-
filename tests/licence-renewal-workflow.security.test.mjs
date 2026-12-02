@@ -70,15 +70,12 @@ test('document categories enforce the requested role visibility matrix', () => {
 });
 
 test('status paperwork uploads are categorized before saving', () => {
-  assert.match(registerClient, /handleDocumentFilesSelected\(event, 'finance'\)/);
-  assert.match(registerClient, /handleDocumentFilesSelected\(event, 'insurance'\)/);
-  assert.match(registerClient, /handleDocumentFilesSelected\(event, 'licensing'\)/);
-  assert.match(registerClient, /current or older licensing papers/i);
+  assert.match(registerClient, /\['finance', 'insurance', 'license', 'accounting'\] as const/);
+  assert.match(registerClient, /const category = normalizeAssetDocumentCategory\(section\)/);
+  assert.match(registerClient, /queueDocumentFiles\(files, category\)/);
+  assert.match(registerClient, /pendingDocumentCategoriesRef\.current\.set\(file, category\)/);
+  assert.match(registerClient, /pendingDocumentCategoriesRef\.current\.get\(sourceFiles\[index\]\)/);
   assert.match(registerClient, /documentType: normalizeAssetDocumentType/);
-  assert.match(registerClient, /Add finance documents/);
-  assert.match(registerClient, /Add insurance documents/);
-  assert.match(registerClient, /Add licence documents/);
-  assert.match(registerClient, /assetStatusDocumentPicker/);
 });
 
 test('the Owner App includes the licence renewal sharing flow', () => {

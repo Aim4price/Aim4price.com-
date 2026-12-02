@@ -152,14 +152,17 @@ async function checkRegisterActionDialogs(page, width) {
       await click(page, 'Back');
       await checkProgress(page, 0, section === 'insurance' ? [0, 1] : [0], count, paperworkProgress);
     }
-    if (section === 'finance') {
-      for (let step = 1; step < count; step++) await click(page, 'Next');
-      await click(page, 'Done');
-    } else if (section === 'insurance') {
-      await page.click('[aria-label="Back to paperwork"]');
-    } else {
-      await click(page, 'Exit');
+    for (let step = 1; step < count; step++) {
+      assert.equal(await page.$('[data-asset-paperwork] input[type=file]'), null, section + ' keeps uploads on a separate slide');
+      await click(page, 'Next');
     }
+    const uploadSlide = '[data-asset-paperwork] fieldset[aria-label="Choose files"]';
+    await page.waitForSelector(uploadSlide, {visible:true});
+    assert.deepEqual(await page.$$eval(uploadSlide + ' :is(input,textarea,select)', fields => fields.map(field => field.type)), ['file']);
+    assert.equal(await page.$eval(uploadSlide + ' button', button => button.textContent), 'Browse files');
+    if (section === 'finance' || section === 'accounting') await click(page, 'Done');
+    else if (section === 'insurance') await page.click('[aria-label="Back to paperwork"]');
+    else await click(page, 'Exit');
     await page.waitForSelector(paperworkChoices, {visible:true});
   }
   await page.click('[aria-label="Back to update asset menu"]');
