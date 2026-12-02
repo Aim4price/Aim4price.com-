@@ -56,6 +56,7 @@ import { DocumentIcon, MoneyBagIcon, renderQuoteOptionIcon, type AssetLeadType }
 import RegisterAudienceReport, {AudiencePicker} from '../../components/RegisterAudienceReport';
 import type { Audience, FinanceAudience, PaperworkSection } from '../../lib/register-paperwork';
 import AssetFlowProgress from '../../components/asset-register/AssetFlowProgress';
+import PaperworkDocumentPicker from '../../components/documents/PaperworkDocumentPicker';
 import AssetPaperworkFields, {type AssetStatusDraft} from '../../components/AssetPaperworkFields';
 import AssetActionIcon, { DownloadIcon } from '../../components/asset-register/AssetActionIcon';
 import LeadActionDialog from '../../components/leads/LeadActionDialog';
@@ -11827,12 +11828,13 @@ export default function AssetRegisterClient({
     setMainPhotoSelection((current) => (current?.source === 'pending' && current.id === photoId ? null : current));
   }
 
-  function handleDocumentFilesSelected(
-    event: ChangeEvent<HTMLInputElement>,
-    category: AssetDocumentCategory = 'other',
-  ) {
-    const selectedFiles = Array.from(event.target.files ?? []);
+  function handleDocumentFilesSelected(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
     event.target.value = '';
+    queueDocumentFiles(files, 'other');
+  }
+
+  function queueDocumentFiles(selectedFiles: File[], category: AssetDocumentCategory) {
     if (desktopAccess) {void uploadDesktopFiles("documents", selectedFiles); return;}
 
     if (!selectedFiles.length) {
@@ -18777,68 +18779,16 @@ export default function AssetRegisterClient({
                     isSavingAssetStatus={isSavingAssetStatus}
                     assetStatusError={assetStatusError}
                     summaries={{finance:financeStatusSummary(assetStatusDraft),insurance:insuranceStatusSummary(assetStatusDraft),license:licenseStatusSummary(assetStatusDraft)}}
-                    documentControls={{accounting: <label className={`${styles.secondaryButton} ${styles.filePickerButton} ${styles.assetStatusDocumentPicker}`}>
-                      <DocumentIcon className={styles.buttonIcon} />Add accounting documents
-                      <input type="file" multiple className={styles.fileInput} onChange={event => handleDocumentFilesSelected(event, 'accounting')}
-                        disabled={isUploadingDocuments || manualDraftDocumentCount >= MAX_DOCUMENTS} />
-                    </label>, finance: (<div className={`${styles.assetStatusDocumentUpload} ${styles.assetStatusWideField}`}>
-                                <div className={styles.assetStatusDocumentUploadCopy}>
-                                  <strong>Finance documents</strong>
-                                  <small>Agreements and letters</small>
-                                </div>
-                                <label className={`${styles.secondaryButton} ${styles.filePickerButton} ${styles.assetStatusDocumentPicker} ${isUploadingDocuments || manualDraftDocumentCount >= MAX_DOCUMENTS ? styles.filePickerButtonDisabled : ''}`}>
-                                  <DocumentIcon className={styles.buttonIcon} />
-                                  <span>{isUploadingDocuments ? 'Adding documents...' : 'Add finance documents'}</span>
-                                  <input
-                                    type="file"
-                                    multiple
-                                    className={styles.fileInput}
-                                    aria-label="Add finance documents"
-                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"
-                                    onChange={(event) => handleDocumentFilesSelected(event, 'finance')}
-                                    disabled={isUploadingDocuments || manualDraftDocumentCount >= MAX_DOCUMENTS}
-                                  />
-                                </label>
-                                <small className={styles.assetStatusDocumentCount}>{manualDraftDocumentCount} / {MAX_DOCUMENTS} documents</small>
-                              </div>),insurance: (<div className={`${styles.assetStatusDocumentUpload} ${styles.assetStatusWideField}`}>
-                                <div className={styles.assetStatusDocumentUploadCopy}>
-                                  <strong>Insurance documents</strong>
-                                  <small>Policy schedules, certificates or claims paperwork</small>
-                                </div>
-                                <label className={`${styles.secondaryButton} ${styles.filePickerButton} ${styles.assetStatusDocumentPicker} ${isUploadingDocuments || manualDraftDocumentCount >= MAX_DOCUMENTS ? styles.filePickerButtonDisabled : ''}`}>
-                                  <DocumentIcon className={styles.buttonIcon} />
-                                  <span>{isUploadingDocuments ? 'Adding documents...' : 'Add insurance documents'}</span>
-                                  <input
-                                    type="file"
-                                    multiple
-                                    className={styles.fileInput}
-                                    aria-label="Add insurance documents"
-                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.webp"
-                                    onChange={(event) => handleDocumentFilesSelected(event, 'insurance')}
-                                    disabled={isUploadingDocuments || manualDraftDocumentCount >= MAX_DOCUMENTS}
-                                  />
-                                </label>
-                                <small className={styles.assetStatusDocumentCount}>{manualDraftDocumentCount} / {MAX_DOCUMENTS} documents</small>
-                              </div>),license: (<div className={`${styles.assetStatusDocumentUpload} ${styles.assetStatusWideField}`}>
-                                <div className={styles.assetStatusDocumentUploadCopy}>
-                                  <strong>Licence documents</strong>
-                                  <small>Current or older licensing papers</small>
-                                </div>
-                                <label className={`${styles.secondaryButton} ${styles.filePickerButton} ${styles.assetStatusDocumentPicker} ${isUploadingDocuments || manualDraftDocumentCount >= MAX_DOCUMENTS ? styles.filePickerButtonDisabled : ''}`}>
-                                  <DocumentIcon className={styles.buttonIcon} />
-                                  <span>{isUploadingDocuments ? 'Adding documents...' : 'Add licence documents'}</span>
-                                  <input
-                                    type="file"
-                                    multiple
-                                    className={styles.fileInput}
-                                    aria-label="Add licence documents"
-                                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
-                                    onChange={(event) => handleDocumentFilesSelected(event, 'licensing')}
-                                    disabled={isUploadingDocuments || manualDraftDocumentCount >= MAX_DOCUMENTS}
-                                  />
-                                </label>
-                                <small className={styles.assetStatusDocumentCount}>{manualDraftDocumentCount} / {MAX_DOCUMENTS} documents</small>
-                              </div>)}}
+                    documentControls={desktopAccess && !desktopAccess.data.permissions.uploadDocuments ? undefined :
+                      Object.fromEntries((['finance', 'insurance', 'license', 'accounting'] as const).map(section => {
+                        const category = normalizeAssetDocumentCategory(section);
+                        const label = section === 'license' ? 'licence' : section;
+                        return [section, <PaperworkDocumentPicker key={section} label={`Add ${label} documents`}
+                          disabled={documentUploadDisabled} registerSlots={Math.max(0, MAX_DOCUMENTS - manualDraftDocumentCount)}
+                          saved={assetDraft.documents.filter(document => document.category === category).length}
+                          queued={pendingDocumentFiles.filter(file => pendingDocumentCategoriesRef.current.get(file) === category).length}
+                          onFiles={files => queueDocumentFiles(files, category)} />];
+                      }))}
                     facilityReady={Boolean(facility && bulkFinanceAssetIds.length >= 2)}
                     bulkFinanceControl={facilityAssetId && editingAsset ? (
                       <div className={styles.bulkFinanceLinkCard}>

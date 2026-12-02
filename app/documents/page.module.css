@@ -3963,9 +3963,9 @@
 .accountDocumentModal .field textarea,
 .accountDocumentModal .field select { border-color: #e5ebf1; border-radius: 0.92rem; font-size: 1rem; font-weight: 400; color: #17362c; }
 .accountDocumentModal .documentTypeCombobox { border-color: #e5ebf1; border-radius: 0.92rem; }
-.accountDocumentModal .filePicker { min-height: 8rem; padding: 1.1rem; border-radius: 1rem; }
-.accountDocumentModal .filePicker strong { font-size: 0.95rem; font-weight: 800; }
-.accountDocumentModal .filePicker small { line-height: 1.5; }
+.filePicker { border-radius: 1rem; }
+.filePicker strong { font-size: 0.95rem; font-weight: 800; }
+.filePicker small { line-height: 1.5; }
 .accountDocumentModal.accountDocumentModal .modalFooter {
   padding: 1rem var(--document-dialog-padding) 1.6rem !important;
   gap: 0.65rem !important;
@@ -4265,7 +4265,7 @@
 
 .modalForm[data-upload-slide] .modalScroll { scrollbar-gutter: auto; }
 .modalForm[data-upload-slide] .uploadWizardPanel { padding: 0; border: 0; box-shadow: none; }
-.modalForm[data-upload-slide] .filePicker { min-height: 5rem; padding: .85rem 1rem; }
+.filePicker { min-height: 5rem; padding: .85rem 1rem; }
 .modalForm[data-upload-slide] .fileQueueList { max-height: none; overflow: visible; }
 .modalForm[data-upload-slide] .formGrid { gap: .75rem 1.1rem; }
 .modalForm[data-upload-slide] .notesField textarea { min-height: 3.2rem; height: 3.2rem; }

@@ -239,6 +239,7 @@
   background: var(--app-surface-soft, #83c8ae);
 }
 
+.filePickerPanel,
 .dialog .panel {
   min-width: 0;
   display: grid;
@@ -428,6 +429,7 @@
 :global(:where([data-website-canvas])) .progressItem > strong {
     font-size: 13px !important;
   }
+:global(:where([data-website-canvas])) .filePickerPanel,
 :global(:where([data-website-canvas])) .dialog .panel {
     gap: 16px !important;
     margin-top: 18px;
@@ -500,6 +502,7 @@
     font-size: 13px !important;
   }
 
+  :global(:where(html:not(:has([data-website-canvas])))) .filePickerPanel,
   :global(:where(html:not(:has([data-website-canvas])))) .dialog .panel {
     gap: 16px !important;
     margin-top: 18px;
@@ -582,6 +585,7 @@
     white-space: normal;
   }
 
+  :global(:where(html:not(:has([data-website-canvas])))) .filePickerPanel,
   :global(:where(html:not(:has([data-website-canvas])))) .dialog .panel {
     padding: 18px !important;
     border-radius: 18px !important;
@@ -625,12 +629,14 @@
     font-size: 17px !important;
   }
 
+  :global(:where(html:not(:has([data-website-canvas])))) .filePickerPanel,
   :global(:where(html:not(:has([data-website-canvas])))) .dialog .panel {
     padding: 16px !important;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .filePickerPanel,
   .dialog .panel {
     animation: none;
   }
@@ -644,3 +650,5 @@
 .panelHeading:not(:has(.panelNumber)) > :is(h3, p) {
   grid-column: 1;
 }
+
+.filePickerPanel.filePickerPanel { margin: 0; }
