@@ -14,7 +14,6 @@ const profile = { userId:user.id,name:user.name,displayName:user.name,email:user
 const delay = ms => new Promise(resolve=>setTimeout(resolve,ms));
 async function check(browser, url) {
   const page=await browser.newPage(); const errors=[]; const requests=[];
-  const documentId = '10000000-0000-4000-8000-000000000003';
   const roleActions = {
     Dealer: ['upload'], Accountant: ['classify','books','dispose','upload','history'],
     Financier: ['agreement','balance','settle','upload','history'], Insurer: ['cover','upload','history'],
@@ -30,11 +29,6 @@ async function check(browser, url) {
     const target=new URL(request.url());
     if(target.pathname.startsWith('/api/')) {
       requests.push(target.pathname);
-      if (target.pathname === '/api/asset-share-links/document-options') {
-        assert.equal(JSON.parse(request.postData()).audience, expectedAudience);
-        const documents = [{id:documentId,title:'Asset record.pdf'}];
-        return request.respond({status:200, contentType:'application/json', body:JSON.stringify({documents})});
-      }
       if (target.pathname === '/api/partners') {
         assert.equal(target.searchParams.get('scope'), 'internal');
         const roles = {finance: ['Accountant', 'Financier'], insurance: ['Insurer'], dealer: ['Dealer'], licensing: ['Licence renewal partner']};
@@ -53,7 +47,7 @@ async function check(browser, url) {
         assert.ok(bytes.includes('"audience":"'+expectedAudience+'"'));
         const details = JSON.parse(bytes.match(/name="details"\r\n\r\n([^\r]+)\r\n/)[1]);
         assert.deepEqual(details.roleActions.sort(), [...roleActions[expectedAudience]].sort());
-        assert.deepEqual(details.documentIds, [documentId]);
+        assert.equal(Object.hasOwn(details, 'documentIds'), false);
         assert.equal(details.downloadReports, true);
         assert.equal(details.permissions.serialNumber, expectedAudience === 'Dealer');
         assert.equal(details.includeGroupFigures, expectedAudience === 'Financier' || expectedAudience === 'Insurer');
@@ -277,12 +271,10 @@ async function check(browser, url) {
             });
           }
           await clickText('Continue');
-          await page.waitForSelector('dialog[open] fieldset fieldset input');
+          await page.waitForSelector(consent, {visible:true});
           await assertDesktopShareHeader(consent);
-          assert.equal(await page.$eval('dialog[open] fieldset fieldset input', checkbox => checkbox.checked), false);
-          await page.click(consent);
-          await clickText('Select all '+(role === 'Dealer' ? 'Dealer or Supplier' : role)+' documents');
-          assert.equal(await page.$eval(consent, checkbox => checkbox.checked), false);
+          assert.equal(await page.$$eval('dialog[open] input[type="checkbox"]', inputs=>inputs.length), 1);
+          assert.equal(await page.$eval('dialog[open] button[type="submit"]', button=>button.disabled), true);
           await page.click(consent);
           await clickText('Share assets');
           await page.waitForFunction(()=>document.body.innerText.includes('Assets shared'));
@@ -381,6 +373,7 @@ async function check(browser, url) {
       await page.waitForSelector('[role="dialog"] button[data-tone="link"]');
     }
   }
+  assert.ok(!requests.includes('/api/asset-share-links/document-options'));
   assert.deepEqual(errors,[]);
   console.log('PASS matching internal and link recipient cards, all five roles, permissions and Back across asset, group and register sharing at 1440px and 390px');
   await page.close();

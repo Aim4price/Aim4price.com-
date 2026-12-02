@@ -105,6 +105,7 @@ test('enquiries allow confirmed WhatsApp-only recipients but restrict reports to
  const{pg,db,schema,base,assetDb}=await setup();
  const mod=load('lib/guest-leads.ts',{'./db':{getDb:()=>db},'./guest-lead-schema':schema,'./business-network-shared':shared,'./asset-register-db':assetDb,'./asset-share-snapshot':snapshot,'./asset-share-links':base,'./guest-business-access':{getGuestViewer:async()=>null},'./auth-session':{getServerSession:async()=>null},'./asset-register-account-access':{getAssetRegisterAccountAccess:async()=>null}});
  try{
+  assert.equal(Object.hasOwn(mod.validateLeadDetails({...details,audience:'Dealer',documentIds:[A]}), 'documentIds'), false);
   assert.throws(()=>mod.validateLeadDetails({...details,recipientEmail:''}),/email or confirmed WhatsApp/);
   assert.throws(()=>mod.validateLeadDetails({...details,recipientEmail:'',recipientWhatsApp:'0821234567'}),/country code/);
   const whatsapp={...details,recipientEmail:'',recipientWhatsApp:'+27 82 123 4567',allowSubmissions:false};
