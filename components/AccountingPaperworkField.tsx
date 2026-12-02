@@ -43,7 +43,7 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
     change(field.key, stored);
   }
   return <div className={ui.field}>
-    <label className={ui.moneyLabel} htmlFor={id}>{label}</label>
+    <label htmlFor={id}>{label}</label>
     <div className={ui.moneyInput}><span aria-hidden="true">R</span>
       <GroupedCurrencyInput id={id} maxLength={19} placeholder="Optional"
         value={draft?.amount === amount && draft.basis === basis ? draft.text : display}
@@ -94,7 +94,7 @@ export function AccountingTreatmentField({answers, change}: Omit<Props,'field'>)
       footer={<><button type="button" className={choice.back} onClick={()=>setStage('other')}>Back</button>
         <button type="submit" form={id} className={choice.confirmButton} disabled={!name.trim()}>Save treatment</button></>}>
       <form id={id} onSubmit={event=>{event.preventDefault();if(name.trim())save('Other',name.trim());}}>
-        <label className={choice.typeName}>Treatment name<input autoFocus required maxLength={80} value={name} onChange={event=>setName(event.target.value)}/></label>
+        <label className={choice.typeName + ' ' + ui.manualField}><span>Treatment name</span><input autoFocus required maxLength={80} value={name} onChange={event=>setName(event.target.value)}/></label>
       </form>
     </LeadActionDialog>,document.body)}
   </div>;

@@ -117,6 +117,20 @@ async function checkRegisterActionDialogs(page, width) {
   assert.equal(await page.$eval(paperworkChoices + '[data-manage-action="license"] small', node => node.textContent), 'Licensed · CAW 35092');
   await checkUpdateMenuText(page, width, paperworkChoices, 2);
   rows.push(...paperwork);
+  let referenceType;
+  async function checkPaperworkLabels() {
+    const labels = await page.$$eval('[data-asset-paperwork] fieldset > :is(label, div) > :is(span, label):first-child', elements =>
+      elements.filter(el => el.getBoundingClientRect().width).map(el => {
+        const css = getComputedStyle(el);
+        return {text: el.textContent.trim(), type: [css.fontFamily, css.fontSize, css.fontStyle, css.fontWeight,
+          css.lineHeight, css.letterSpacing, css.textTransform, css.color]};
+      }));
+    for (const label of labels) {
+      referenceType ??= label.type;
+      assert.deepEqual(label.type, referenceType, width + 'px paperwork label: ' + label.text);
+    }
+    return labels.map(label => label.text);
+  }
   for (const section of ['finance', 'insurance', 'license', 'accounting']) {
     assert.equal(await page.$(paperworkProgress), null, 'Paperwork menu has no progress stripes');
     await page.click(`[data-asset-paperwork] [data-manage-action="${section}"]`);
@@ -124,11 +138,19 @@ async function checkRegisterActionDialogs(page, width) {
     const count = await page.$eval(paperworkProgress, element => Number(element.getAttribute('aria-valuemax')));
     assert.ok(count >= (section === 'finance' ? 1 : 2), section + ' has the applicable steps');
     await checkProgress(page, 0, [], count, paperworkProgress);
+    await checkPaperworkLabels();
     if (count > 1) {
       await click(page, 'Next');
       await checkProgress(page, 1, [0], count, paperworkProgress);
+      const labels = await checkPaperworkLabels();
+      if (section === 'insurance') {
+        assert.ok(labels.includes('Where is it usually kept?'));
+        await click(page, 'Next');
+        assert.ok((await checkPaperworkLabels()).includes('Insurer name'));
+        await click(page, 'Back');
+      }
       await click(page, 'Back');
-      await checkProgress(page, 0, [0], count, paperworkProgress);
+      await checkProgress(page, 0, section === 'insurance' ? [0, 1] : [0], count, paperworkProgress);
     }
     if (section === 'finance') {
       for (let step = 1; step < count; step++) await click(page, 'Next');

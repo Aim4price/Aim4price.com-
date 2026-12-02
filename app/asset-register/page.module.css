@@ -40443,18 +40443,28 @@ button.documentOpenLink {
   outline-offset: 3px;
 }
 .managementAccountModal .field > span,
-.managementAccountModal .assetSettingsField > span {
+.managementAccountModal .assetSettingsField > span,
+.paperworkField > :is(span, label):first-child {
   color: var(--app-text, #405c50) !important;
   font-size: 0.7rem !important;
   font-weight: 850 !important;
   letter-spacing: 0.045em !important;
   text-transform: uppercase;
 }
+.paperworkField > :is(span, label):first-child {
+  font-family: var(--font-body, 'Montserrat'), sans-serif;
+  font-style: normal;
+  line-height: 1.2 !important;
+}
 /* Only text-entry controls: preserve checkbox, upload and map control sizing. */
 .managementAccountModal input:is([type="text"], [type="number"], [type="date"], [type="email"], [type="tel"], [type="url"], :not([type])),
 .managementAccountModal textarea {
   min-height: 3.2rem !important;
   border-radius: 0.92rem !important;
+}
+.managementAccountModal input:is([type="text"], [type="number"], [type="date"], [type="email"], [type="tel"], [type="url"], :not([type])),
+.managementAccountModal textarea,
+.paperworkField :is(input:not([type]), input[type="text"], input[type="number"], textarea) {
   font-family: inherit !important;
   font-size: 1rem !important;
   font-weight: 400 !important;
