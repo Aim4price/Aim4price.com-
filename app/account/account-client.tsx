@@ -35,7 +35,7 @@ type AccountNotice = {
 type BusinessDetailsStep = 1 | 2 | 3 | 4;
 const directorySteps = ["Visibility", "Address", "Contact", "Services", "About", "Review"] as const;
 const directoryHints = {
-  Visibility: "Choose whether owners can find your business.",
+  Visibility: "You can change this anytime.",
   Address: "Street details are optional and publicly visible.",
   Contact: "Choose how owners can contact your business.",
   Services: "List the services owners can request.",
@@ -2760,8 +2760,10 @@ export default function AccountClient({
           >
             <div className={styles.accountWizardBody}>
               <div className={`${styles.modalHeader} ${styles.progressHeader}`}>
-                <h2 id="partner-directory-modal-title">Partner directory</h2>
-                <p>{directoryHints[directorySteps[partnerDirectoryStep - 1]]}</p>
+                <h2 id="partner-directory-modal-title">
+                  {partnerDirectoryStep === 1 ? "Join the partner directory?" : "Partner directory"}
+                </h2>
+                <p id="partner-directory-step-hint">{directoryHints[directorySteps[partnerDirectoryStep - 1]]}</p>
                 <button type="button" className={styles.modalCloseButton} onClick={closeActionModal} aria-label="Close partner directory editor" data-modal-close="true">×</button>
                 <AccountFlowProgress
                   label="Partner directory progress"
@@ -2782,11 +2784,12 @@ export default function AccountClient({
               >
                 {partnerDirectoryStep === 1 ? (
                   <section className={`${styles.wizardStepPanel} ${styles.fullWidth}`}>
-                    <div className={styles.directoryQuestion}>
-                      <h3 id="directory-visibility-question">Join the partner directory?</h3>
-                      <p id="directory-visibility-hint">You can change this anytime.</p>
-                    </div>
-                    <div className={styles.directoryChoices} role="group" aria-labelledby="directory-visibility-question" aria-describedby="directory-visibility-hint">
+                    <div
+                      className={styles.directoryChoices}
+                      role="group"
+                      aria-labelledby="partner-directory-modal-title"
+                      aria-describedby="partner-directory-step-hint"
+                    >
                       {[{ enabled: true, icon: "discovery", title: "Yes, show my business", description: "Let owners find and contact you." }, { enabled: false, icon: "lock", title: "No, keep it private", description: "Keep your details saved but hidden." }].map((choice) => (
                         <button key={String(choice.enabled)} type="button" className={styles.directoryChoice} aria-pressed={profileDraft.partnerDirectoryEnabled === choice.enabled} onClick={() => setProfileDraft(current => ({ ...current, partnerDirectoryEnabled: choice.enabled }))}>
                           <span className={styles.directoryChoiceIcon} data-tone={choice.enabled ? "blue" : "amber"}><SettingsDetailIcon name={choice.icon as "discovery" | "lock"} /></span>
