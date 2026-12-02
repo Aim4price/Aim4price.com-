@@ -415,7 +415,8 @@ export default function RecentlyAdvertisedClient({
   }
 
   function renderExpanded(advert: RecentAdvert) {
-    const isLiveAdvert = advert.status === "available" && Boolean(advert.marketplaceHref);
+    const archived = advert.status !== "available";
+    const isLiveAdvert = !archived && Boolean(advert.marketplaceHref);
     const canContactAdvert = advert.contactEligible && contactAccess === "allowed";
     const contactNoteId = `recent-advert-contact-note-${advert.id}`;
     const location = advertiserIdentityVisible
@@ -425,31 +426,40 @@ export default function RecentlyAdvertisedClient({
       : clean(advert.province) || "Location hidden";
     const title = advertTitle(advert);
     const review = advertReviewNote(title, advert.description);
-    const hasPhotos = Boolean(advert.imageUrls?.length || advert.imageUrl);
+    const hasPhotos = !archived && Boolean(advert.imageUrls?.length || advert.imageUrl);
     const price = formatPrice(advert.priceExVat);
     const sent = sentRequests[advert.id];
-    const contactNote = [
-      !isLiveAdvert && "This is a record of an earlier advert.",
-      advert.contactEligible && !canContactAdvert
-        ? contactAccess === "sign_in_required" ? "Contact details remain private until you sign in." : "Contact details are private for this account."
-        : advert.contactEligible && !isLiveAdvert && !sent
-          ? `Your saved Marketplace phone or email is shared with ${advertiserLabel(advert)} only after you send a request.`
-          : "",
-    ].filter(Boolean).join(" ");
+    const contactNote = advert.contactEligible && !canContactAdvert
+      ? contactAccess === "sign_in_required" ? "Contact details remain private until you sign in." : "Contact details are private for this account."
+      : advert.contactEligible && !isLiveAdvert && !sent
+        ? `Your saved Marketplace phone or email is shared with ${advertiserLabel(advert)} only after you send a request.`
+        : "";
     return (
       <DiscoveryAppDetails id={`recent-advert-${advert.id}`} title={title}
         subtitle={[knownDetail(advert.type), location].filter(Boolean).join(" · ")}
         onClose={() => setExpandedAdvertId(null)}>
-        <div className={`${detailStyles.assetBody} ${detailStyles.advertBody}`} data-has-photos={hasPhotos}>
+        <div className={`${detailStyles.assetBody} ${detailStyles.advertBody}`} data-has-photos={hasPhotos} data-archived={archived || undefined}>
           <section className={detailStyles.advertOffer} aria-label="Advert information">
             <div className={detailStyles.offerHeading}>
-              {price && <strong className={detailStyles.price}>{price} <small>excl. VAT</small></strong>}
+              {price && <div>
+                {archived && <span className={detailStyles.archiveLabel}>Advertised price</span>}
+                <strong className={detailStyles.price}>{price} <small>excl. VAT</small></strong>
+              </div>}
               {renderStatus(advert)}
             </div>
-            <div className={detailStyles.advertByline}>
+            {archived ? <dl className={detailStyles.archiveByline}>
+              {advert.publishedAtIso && <div>
+                <dt>Advertised on</dt>
+                <dd><time dateTime={advert.publishedAtIso}>{fullDateLabel(advert.publishedAtIso)}</time></dd>
+              </div>}
+              {advertiserIdentityVisible && <div>
+                <dt>Advertiser</dt>
+                <dd>{advertiserLabel(advert)}</dd>
+              </div>}
+            </dl> : <div className={detailStyles.advertByline}>
               {advertiserIdentityVisible && <strong>{advertiserLabel(advert)}</strong>}
               <span>{dateLabel(advert.publishedAtIso)}</span>
-            </div>
+            </div>}
             {contactNote && <p className={detailStyles.contactNote} id={contactNoteId}>{contactNote}</p>}
             <div className={detailStyles.actions}>
               {isLiveAdvert && !canContactAdvert && advert.marketplaceHref &&
@@ -464,10 +474,10 @@ export default function RecentlyAdvertisedClient({
             </div>}
             {sourcingError?.advertId === advert.id && <p role="alert">{sourcingError.message}</p>}
           </section>
-          <div className={detailStyles.advertMedia}>
+          {!archived && <div className={detailStyles.advertMedia}>
             {hasPhotos ? <RecentAdvertGallery assetDetails compact={compactAppMode} id={advert.id} title={title}
               urls={advert.imageUrls?.length ? advert.imageUrls : advert.imageUrl ? [advert.imageUrl] : []} /> : <PhotoNotice />}
-          </div>
+          </div>}
           <div className={detailStyles.advertDetails}>
             <DiscoveryFacts facts={[["Year", knownDetail(advert.year)], ["Usage", knownDetail(advert.usage)], ["Condition", conditionLabel(knownDetail(advert.condition))]]} />
             {advert.description && <section className={detailStyles.section}>

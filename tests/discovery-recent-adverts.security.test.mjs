@@ -298,7 +298,8 @@ test("recent adverts reuse the normal Discovery card and detail structure", () =
     assert.ok(discoveryClient.includes(component));
   }
   assert.match(recentExpanded, /advertReviewNote\(title, advert\.description\)/);
-  assert.match(recentExpanded, /earlier advert/);
+  assert.match(recentExpanded, /Advertised price/);
+  assert.match(recentExpanded, /!archived && <div className=\{detailStyles\.advertMedia\}/);
   assert.match(recentExpanded, /dateLabel\(advert\.publishedAtIso\)/);
 });
 

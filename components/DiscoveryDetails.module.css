@@ -197,6 +197,19 @@
 .advertByline span { color: var(--app-muted, #425e51); font-size: .92rem; font-weight: 650; }
 .contactNote { font-size: 1rem; line-height: 1.5; margin: 0; text-wrap: pretty; }
 .advertOffer .actions:empty, .advertDetails:empty { display: none; }
+.advertBody[data-archived] { display: flex; flex-direction: column; }
+.archiveLabel, .archiveByline dt { color: var(--app-muted, #425e51); font-size: .92rem; font-weight: 650; }
+.archiveLabel { display: block; margin-bottom: .2rem; }
+.archiveByline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: .85rem 1rem;
+  margin: .25rem 0 0;
+  padding-top: .85rem;
+  border-top: 1px solid var(--app-line, #d7e4dd);
+}
+.archiveByline:empty { display: none; }
+.archiveByline dd { margin: .2rem 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .advertMedia { grid-area: media; min-width: 0; }
 .advertDetails { grid-area: details; display: grid; gap: 1rem; min-width: 0; }
 .advertDetails .facts > div { padding-inline: .75rem; }

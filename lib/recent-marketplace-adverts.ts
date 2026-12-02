@@ -375,7 +375,7 @@ function money(value: unknown): number | null {
 function iso(value: unknown): string {
   const parsed = value instanceof Date ? value : new Date(String(value ?? ''));
   return Number.isNaN(parsed.getTime())
-    ? new Date().toISOString()
+    ? ''
     : parsed.toISOString();
 }
 
