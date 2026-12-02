@@ -655,10 +655,15 @@ export default function AssetDiscoveryClient({
       }
     }
 
-    void loadAssets();
+    function refreshRestoredPage(event: PageTransitionEvent) {
+      if (event.persisted) setRefreshVersion(current => current + 1);
+    }
 
+    void loadAssets();
+    window.addEventListener("pageshow", refreshRestoredPage);
     return () => {
       mounted = false;
+      window.removeEventListener("pageshow", refreshRestoredPage);
     };
   }, [
     currentPage,
@@ -1507,7 +1512,7 @@ export default function AssetDiscoveryClient({
 
               {canManageParticipation ? (
                 <a
-                  href="/account#discovery-settings"
+                  href="/account#discovery-settings-from-discovery"
                   className={`${assetStyles.primaryButton} ${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${styles.discoverySettingsButton}`}
                 >
                   <span className={styles.discoverySettingsIcon}><SettingsIcon /></span>

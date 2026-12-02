@@ -19,10 +19,11 @@ test("desktop Discovery has no filter button, modal or hidden filter handlers", 
   assert.match(client, /if \(compactAppMode && type !== "all"\)/);
 });
 
-test("Discovery Settings links directly to the Account participation editor", () => {
+test("Discovery Settings marks its entry point and Account still accepts the direct editor link", () => {
   const account = read("app/account/account-client.tsx");
-  assert.match(client, /href="\/account#discovery-settings"/);
-  assert.match(account, /window\.location\.hash !== "#discovery-settings"[\s\S]*?openDiscoveryEditor\(\)/);
+  assert.match(client, /href="\/account#discovery-settings-from-discovery"/);
+  assert.match(account, /const discoveryReturnHash = "#discovery-settings-from-discovery"/);
+  assert.match(account, /window\.location\.hash === "#discovery-settings"[\s\S]*?openDiscoveryEditor\(\)/);
 });
 
 test("Recently advertised has search and refresh without a filter modal", () => {
