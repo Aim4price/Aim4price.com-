@@ -2091,7 +2091,7 @@ async function resolveDiscoveryAssetAccess(input: {
             from public.asset_leads lead
             where lead.asset_register_item_id = $1::uuid
               and lead.owner_user_id = $2
-              and lead.partner_user_id = $3
+              and lead.partner_user_id = $3 and lead.included_sections_json->>'recipientRemovedAt' is null
               and lead.status in ('sent', 'viewed', 'accepted', 'quoted')
           )
           or exists (

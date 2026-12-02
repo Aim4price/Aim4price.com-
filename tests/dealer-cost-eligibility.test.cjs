@@ -3,7 +3,7 @@ const {PGlite}=require('@electric-sql/pglite');
 test('cost picker eligibility follows exact active write grants without removing read-only history assets',async()=>{
  const db=new PGlite();
  try {
- await db.exec(`CREATE TABLE asset_leads(owner_user_id text, partner_user_id text, asset_register_item_id uuid);
+ await db.exec(`CREATE TABLE asset_leads(owner_user_id text, partner_user_id text, asset_register_item_id uuid, included_sections_json jsonb);
  CREATE TABLE dealer_maintenance_access(id text, owner_user_id text, dealer_user_id text, asset_register_item_id uuid, is_active boolean, can_add_costs boolean);
  CREATE TABLE asset_register_items(id uuid,user_id text);
  CREATE TABLE account_profiles(user_id text,business_name text,display_name text);

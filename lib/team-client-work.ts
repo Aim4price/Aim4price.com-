@@ -26,7 +26,7 @@ export async function listTeamClientWork(ownerId: string, grant?: TeamGrant): Pr
     l.owner_contact_name,l.owner_contact_email,l.owner_contact_phone,p.business_name,p.display_name
     FROM asset_leads l JOIN asset_register_items a ON a.id=l.asset_register_item_id AND a.user_id=l.owner_user_id
     JOIN account_profiles p ON p.user_id=l.owner_user_id AND p.account_status='active'
-    WHERE l.partner_user_id=$1 AND l.status NOT IN ('closed','declined')
+    WHERE l.partner_user_id=$1 AND l.included_sections_json->>'recipientRemovedAt' IS NULL AND l.status NOT IN ('closed','declined')
     AND coalesce(to_jsonb(a)->>'lifecycle_state','active')='active' ORDER BY l.created_at DESC`, [ownerId])).rows;
   const result: TeamClientWork[] = enquiries.filter(row => selected('lead:' + row.id)).map(row => {
     const snapshot = row.asset_snapshot_json || {}, sections = row.included_sections_json || {};
@@ -41,7 +41,7 @@ export async function listTeamClientWork(ownerId: string, grant?: TeamGrant): Pr
   // Only explicitly addressed shares are delegated. Public links and bearer-token possession do not count.
   const shares = (await getDb().query(`SELECT s.token,s.lead_details FROM asset_share_links s
     JOIN account_profiles p ON p.user_id=s.user_id AND p.account_status='active'
-    WHERE s.revoked_at IS NULL AND s.history_deleted_at IS NULL AND
+    WHERE NOT ($1=ANY(s.removed_recipient_ids)) AND s.revoked_at IS NULL AND s.history_deleted_at IS NULL AND
     lower(s.lead_details->>'recipientEmail')=lower($2) AND (coalesce(s.lead_details->>'recipientUserId','')='' OR s.lead_details->>'recipientUserId'=$1)
     ORDER BY s.created_at DESC`, [ownerId, user.email])).rows;
   for (const row of shares) {
@@ -50,7 +50,7 @@ export async function listTeamClientWork(ownerId: string, grant?: TeamGrant): Pr
     const share = await readPublicAssetShare(row.token);
     if (!share) continue;
     const stillAddressed = (await getDb().query(`SELECT s.token FROM asset_share_links s JOIN account_profiles p ON p.user_id=s.user_id AND p.account_status='active'
-      WHERE s.token=$1 AND s.revoked_at IS NULL AND s.history_deleted_at IS NULL AND lower(s.lead_details->>'recipientEmail')=lower($3)
+      WHERE s.token=$1 AND NOT ($2=ANY(s.removed_recipient_ids)) AND s.revoked_at IS NULL AND s.history_deleted_at IS NULL AND lower(s.lead_details->>'recipientEmail')=lower($3)
       AND (coalesce(s.lead_details->>'recipientUserId','')='' OR s.lead_details->>'recipientUserId'=$2)`, [row.token, ownerId, user.email])).rows.length;
     if (!stillAddressed) continue;
     result.push({ id, kind: 'shared-assets', title: share.umbrellaName || 'Shared assets', client: share.senderName || 'Client', status: 'Shared',

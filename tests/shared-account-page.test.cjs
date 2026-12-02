@@ -355,7 +355,7 @@ test('individual and grouped Shared Assets pages load only their recipient-scope
 test('registers in the shared enquiries inbox use the standard book card and open their share',()=>{
  const card=load('components/asset-register/ReceivedShareCard.tsx',{
   'next/link':{default:'Link'},'../leads/SharedInboxRow':{default:'InboxRow'},
-  '../leads/RecipientAssetSummary':{default:'Summary'},'../../app/leads/shared-assets.module.css':{default:{}}
+  '../leads/ReceivedShareMenu':{default:'Menu'},'../leads/RecipientAssetSummary':{default:'Summary'},'../../app/leads/shared-assets.module.css':{default:{}}
  }).default;
  const share={register:true,token,title:'Fleet Register',assetCount:2,sender:'Test Farm',created_at:'2026-12-02'};
  const row=card({share}).props.children;
@@ -363,5 +363,6 @@ test('registers in the shared enquiries inbox use the standard book card and ope
  assert.equal(row.props.fullRegister,true);
  assert.equal(row.props.href,'/asset-share/'+token);
  assert.equal(row.props.assetCount,2);
+ assert.deepEqual(row.props.removal,{id:token});
  assert.equal(card({share:{...share,register:false}}).props.children.type,'Summary');
 });

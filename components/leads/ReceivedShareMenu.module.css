@@ -1,0 +1,19 @@
+.menu { position: relative; align-self: center; }
+.more, .choices button {
+  background: var(--app-surface, #fff); color: var(--app-text, #173e32);
+  border: 1px solid var(--app-line, #cadbd2); border-radius: .85rem;
+  font: inherit; font-weight: 700; cursor: pointer;
+}
+.more { display: grid; place-items: center; width: 3rem; height: 3rem; }
+.more svg { width: 1.25rem; height: 1.25rem; }
+.choices { position: absolute; right: 0; top: calc(100% + .3rem); z-index: 3; white-space: nowrap; }
+.choices button { min-height: 2.75rem; padding: .65rem 1.1rem; box-shadow: 0 6px 18px #102d2926; }
+.more:hover, .choices button:hover { background: var(--app-surface-soft, #edf5f0); }
+.menu button:focus-visible { outline: 2px solid var(--app-accent, #176b4d); outline-offset: 2px; }
+.dialog.dialog { width: min(42rem, calc(100% - 2rem)); }
+.warning { margin: 0; font-weight: 550; line-height: 1.6; }
+.error { margin: 0; color: var(--app-danger, #a93435); font-weight: 650; }
+.dialog .remove.remove { background: var(--app-danger, #ab3031); border-color: transparent; color: #fff; }
+.dialog .warning { margin: 1.15rem 0; }
+.footer { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:.65rem; padding-top:1rem; border-top:1px solid var(--app-line,#cadbd2); }
+.footer > button { min-width:8rem; }

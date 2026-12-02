@@ -28,7 +28,7 @@ export async function GET() {
         AND grant_row.owner_user_id = lead.owner_user_id AND grant_row.dealer_user_id = lead.partner_user_id
       JOIN asset_register_items asset ON asset.id = lead.asset_register_item_id AND asset.user_id = lead.owner_user_id
       LEFT JOIN account_profiles profile ON profile.user_id = lead.owner_user_id
-      WHERE lead.partner_user_id = $1 AND grant_row.is_active AND grant_row.can_add_documents
+      WHERE lead.partner_user_id = $1 AND lead.included_sections_json->>'recipientRemovedAt' IS NULL AND grant_row.is_active AND grant_row.can_add_documents
         AND coalesce(to_jsonb(asset)->>'lifecycle_state','active') = 'active'
       ORDER BY asset.id, lead.created_at DESC, lead.id
     `,[session.user.id]),

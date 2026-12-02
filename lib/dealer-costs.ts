@@ -93,7 +93,7 @@ async function listDealerCostAssetRefs(
       with shared_assets as (
         select lead.owner_user_id, lead.asset_register_item_id
         from public.asset_leads lead
-        where lead.partner_user_id = $1
+        where lead.partner_user_id = $1 and lead.included_sections_json->>'recipientRemovedAt' is null
 
         union
 

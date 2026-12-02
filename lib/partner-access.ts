@@ -1691,15 +1691,15 @@ export async function listAssetLeadsForUser(
   const requestedLimit = Number.isFinite(options.limit) ? Math.trunc(options.limit as number) : 0;
   const limit = requestedLimit > 0 ? Math.min(requestedLimit, 100) : 0;
   const queryParams: unknown[] = [userId];
-  let where = 'where l.owner_user_id = $1 or l.partner_user_id = $1';
+  let where = "where l.owner_user_id = $1 or (l.partner_user_id = $1 and l.included_sections_json->>'recipientRemovedAt' is null)";
   if (options.receivedAsset) {
     queryParams.push(options.receivedAsset);
-    where = 'where l.partner_user_id = $1 and l.id = $2::uuid';
+    where = "where l.partner_user_id = $1 and l.id = $2::uuid and l.included_sections_json->>'recipientRemovedAt' is null";
   } else if (options.receivedGroup) {
     queryParams.push(options.receivedGroup);
-    where = `where l.partner_user_id = $1 and exists (
+    where = `where l.partner_user_id = $1 and l.included_sections_json->>'recipientRemovedAt' is null and exists (
       select 1 from asset_leads origin
-      where origin.id = $2::uuid and origin.partner_user_id = $1 and origin.owner_user_id = l.owner_user_id
+      where origin.id = $2::uuid and origin.included_sections_json->>'recipientRemovedAt' is null and origin.partner_user_id = $1 and origin.owner_user_id = l.owner_user_id
         and origin.included_sections_json #>> '{assetGroupShare,batchId}' = l.included_sections_json #>> '{assetGroupShare,batchId}'
     )`;
   }
@@ -1753,7 +1753,7 @@ export async function getAssetLeadSummaryCountsForPartner(
         count(*) filter (where status in ('quoted', 'closed'))::int as completed_count,
         count(*)::int as total_count
       from public.asset_leads
-      where partner_user_id = $1
+      where partner_user_id = $1 and included_sections_json->>'recipientRemovedAt' is null
         ${leadTypeSql}
     `,
     params,
@@ -1774,7 +1774,7 @@ export async function getAssetLeadForPartner(input: {
 }): Promise<AssetLead | null> {
   await ensurePartnerAccessTables();
   const result = await getDb().query<LeadRow>(
-    `${leadSelectSql('where l.id = $1::uuid and l.partner_user_id = $2')} limit 1`,
+    `${leadSelectSql("where l.id = $1::uuid and l.partner_user_id = $2 and l.included_sections_json->>'recipientRemovedAt' is null")} limit 1`,
     [input.leadId, input.dealerUserId],
   );
 
@@ -1801,7 +1801,7 @@ export async function updateAssetLeadPhotosForPartner(input: {
         ),
         updated_at = now()
       where id = $1::uuid
-        and partner_user_id = $2
+        and partner_user_id = $2 and included_sections_json->>'recipientRemovedAt' is null
         and exists (select 1 from asset_register_items a where a.id=asset_leads.asset_register_item_id and a.user_id=asset_leads.owner_user_id and coalesce(to_jsonb(a)->>'lifecycle_state','active')='active')
       returning id::text
     `,
@@ -1824,7 +1824,7 @@ export async function getAssetLeadLogoForUser(input: {
       from asset_leads l
       join asset_register_items a on a.id=l.asset_register_item_id and a.user_id=l.owner_user_id and coalesce(to_jsonb(a)->>'lifecycle_state','active')='active'
       where l.id = $1::uuid
-        and (l.owner_user_id = $2 or l.partner_user_id = $2)
+        and (l.owner_user_id = $2 or (l.partner_user_id = $2 and l.included_sections_json->>'recipientRemovedAt' is null))
       limit 1
     `,
     [input.leadId, input.currentUserId],
@@ -1848,7 +1848,7 @@ export async function markReceivedGroupOpened(currentUserId: string, leadId: str
     WITH origin AS (
       SELECT l.owner_user_id, l.partner_user_id, l.included_sections_json #>> '{assetGroupShare,batchId}' AS batch
       FROM public.asset_leads l ${liveLeadSourceSql}
-      WHERE l.id = $2::uuid AND l.partner_user_id = $1
+      WHERE l.id = $2::uuid AND l.partner_user_id = $1 AND l.included_sections_json->>'recipientRemovedAt' IS NULL
         AND nullif(trim(l.included_sections_json #>> '{assetGroupShare,batchId}'), '') IS NOT NULL
     ), receipt AS (
       UPDATE public.asset_leads target
@@ -1879,7 +1879,7 @@ export async function updateAssetLeadStatus(input: {
   }
 
   const isOwner = lead.ownerUserId === input.currentUserId;
-  const isPartner = lead.partnerUserId === input.currentUserId;
+  const isPartner = lead.partnerUserId === input.currentUserId && !lead.includedSections.recipientRemovedAt;
 
   if (!isOwner && !isPartner) {
     throw new Error('LEAD_FORBIDDEN');
@@ -1903,12 +1903,13 @@ export async function updateAssetLeadStatus(input: {
       set status = $1,
           updated_at = now()
           ${timestampUpdate}
-      where id = $2::uuid
+      where id = $2::uuid and (owner_user_id=$3 or included_sections_json->>'recipientRemovedAt' is null)
     `,
-    [input.status, input.leadId],
+    [input.status, input.leadId, input.currentUserId],
   );
 
-  const updated = await db.query<LeadRow>(`${leadSelectSql('where l.id = $1::uuid')} limit 1`, [input.leadId]);
+  const updated = await db.query<LeadRow>(`${leadSelectSql("where l.id = $1::uuid and (l.owner_user_id=$2 or l.included_sections_json->>'recipientRemovedAt' is null)")} limit 1`, [input.leadId,input.currentUserId]);
+  if (!updated.rows[0]) throw new Error('LEAD_NOT_FOUND');
   const withAttachments = await hydrateLeadAttachmentSummaries([mapLeadRow(updated.rows[0])], input.currentUserId);
   const withCorrections = await hydrateDealerAssetCorrections(withAttachments, input.currentUserId);
   const [updatedLead] = await hydrateDealerMaintenanceAccess(withCorrections, input.currentUserId);
@@ -1947,7 +1948,7 @@ export async function createAssetLeadNote(input: {
     throw new Error('LEAD_NOT_FOUND');
   }
 
-  if (lead.partnerUserId !== input.currentUserId) {
+  if (lead.partnerUserId !== input.currentUserId || lead.includedSections.recipientRemovedAt) {
     throw new Error('LEAD_FORBIDDEN');
   }
 
@@ -1972,7 +1973,10 @@ export async function createAssetLeadNote(input: {
         created_at,
         updated_at
       )
-      values ($1, $2, $3::uuid, $4, 'open', $5, $6, $7, $8, now(), now())
+      select $1, $2, $3::uuid, $4, 'open', $5, $6, $7, $8, now(), now()
+      from asset_leads
+      where id=$9::uuid and partner_user_id=$2 and included_sections_json->>'recipientRemovedAt' is null
+      for share
       returning
         id::text,
         owner_user_id,
@@ -1999,6 +2003,7 @@ export async function createAssetLeadNote(input: {
       attachment?.contentType ?? null,
       attachment?.byteSize ?? null,
       attachment?.data ?? null,
+      input.leadId,
     ],
   ), result => result.rows[0] ? 'lead-note:' + result.rows[0].id : null);
 
@@ -2090,7 +2095,7 @@ export async function deleteDeclinedAssetLead(input: {
     throw new Error('LEAD_NOT_FOUND');
   }
 
-  if (lead.partnerUserId !== input.currentUserId) {
+  if (lead.partnerUserId !== input.currentUserId || lead.includedSections.recipientRemovedAt) {
     throw new Error('LEAD_FORBIDDEN');
   }
 
@@ -2113,7 +2118,7 @@ export async function canViewLiveAssetLead(userId: string, leadId: string, membe
   if (![leadId, ...(memberId === null ? [] : [memberId])].every(id => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))) return false;
   const result = await getDb().query(`SELECT 1 FROM asset_leads l
     ${liveLeadSourceSql}
-    WHERE l.id=$1::uuid AND (l.partner_user_id=$2 OR l.owner_user_id=$2)
+    WHERE l.id=$1::uuid AND ((l.partner_user_id=$2 AND l.included_sections_json->>'recipientRemovedAt' IS NULL) OR l.owner_user_id=$2)
       AND ($3::uuid IS NULL OR members.assets @> jsonb_build_array(jsonb_build_object('id',$3::text)))`,
     [leadId, userId, memberId]);
   return result.rows.length > 0;

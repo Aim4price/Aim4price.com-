@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS guest_access_actions (
  access_until timestamptz, note text NOT NULL DEFAULT '', created_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE asset_share_links ADD COLUMN IF NOT EXISTS lead_details jsonb;
+ALTER TABLE asset_share_links ADD COLUMN IF NOT EXISTS removed_recipient_ids text[] NOT NULL DEFAULT '{}';
 CREATE TABLE IF NOT EXISTS asset_share_reports (
  id uuid PRIMARY KEY, token text NOT NULL REFERENCES asset_share_links(token) ON DELETE CASCADE,
  label text NOT NULL, file_name text NOT NULL, pdf bytea NOT NULL

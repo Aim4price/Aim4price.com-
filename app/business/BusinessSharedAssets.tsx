@@ -27,6 +27,8 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
   const [refreshing,startTransition] = useTransition();
   const [applied,setApplied] = useState(defaults);
   const [draft,setDraft] = useState<typeof defaults | null>(null);
+  const [removed,setRemoved] = useState<string[]>([]);
+  const removal = (id:string) => ({id,onRemoved:()=>{setRemoved(current=>[...current,id]);router.refresh();}});
   const {status, kind} = applied;
   const [query,setQuery] = useState('');
   useEffect(()=>{
@@ -38,6 +40,7 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
   },[router]);
   const years = new Set<string>();
   const periodShares = shares.filter(share => {
+    if (removed.includes(share.token)) return false;
     const [month, year] = periodFormat.format(new Date(share.created_at)).split('/');
     years.add(year);
     return (!applied.year || applied.year === year) && (!applied.month || applied.month === month);
@@ -59,7 +62,7 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
   function memberCard(share:Share,item:Share['assets'][number],date:string) {
     const query = new URLSearchParams({share:share.token,asset:item.id || ''});
     const href = item.id ? '/business?' + query : '/asset-share/' + share.token;
-    return <article key={item.id || item.title} className={card.frame}><SharedInboxRow title={item.title} sender={share.sender} date={date} href={href}/></article>;
+    return <article key={item.id || item.title} className={card.frame}><SharedInboxRow removal={removal(share.token)} title={item.title} sender={share.sender} date={date} href={href}/></article>;
   }
   return <main className={`${asset.page} ${workspaceStyles.page} ${lead.leadsPage} ${lead.dealerOwnerParity} ${lead.dealerDesktopLeads}`}>
     <section className={`${asset.shell} ${workspaceStyles.shell}`}><section id="received-enquiries" className={`${asset.registerPanel} ${lead.leadsRegisterPanel}`}>
@@ -78,12 +81,12 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
         <div className={lead.leadStack}>{rows.map(({share,assets,group})=>{
           const date=receivedDate.format(new Date(share.created_at));
           if (share.register) return <article key={share.token} className={card.frame}>
-            <SharedInboxRow fullRegister title={share.title} assetCount={share.assetCount} sender={share.sender} date={date}
+            <SharedInboxRow removal={removal(share.token)} fullRegister title={share.title} assetCount={share.assetCount} sender={share.sender} date={date}
               href={'/business?' + new URLSearchParams({group:share.token})}/>
           </article>;
           if (!group) return <div key={share.token}>{memberCard(share,assets[0],date)}</div>;
           return <div key={share.token} className={`${asset.assetGroupHeaderRow} ${card.frame}`}>
-            <SharedUmbrellaSummary title={share.title} titles={assets.map(member=>member.title)} sender={share.sender} date={date}
+            <SharedUmbrellaSummary removal={removal(share.token)} title={share.title} titles={assets.map(member=>member.title)} sender={share.sender} date={date}
               href={'/business?' + new URLSearchParams({group:share.token})}/>
           </div>;
         })}</div>

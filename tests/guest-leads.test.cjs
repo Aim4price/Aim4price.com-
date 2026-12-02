@@ -216,3 +216,96 @@ test('received registers keep their book identity and only open for the intended
   assert.deepEqual(await read(named.token),[]);
  }finally{await pg.close();}
 });
+
+test('removing a received register drops only that account’s grant and permits a fresh share', async () => {
+ const {pg, db, schema, base, assetDb} = await setup();
+ const recipient = {id:'receiver', email:details.recipientEmail, emailVerified:true};
+ let viewer = recipient;
+ const mocks = {'./db':{getDb:()=>db}, './guest-lead-schema':schema, './business-network-shared':shared,
+   './asset-register-db':assetDb, './asset-share-snapshot':snapshot, './asset-share-links':base,
+   './guest-business-access':{getGuestViewer:async()=>null}, './auth-session':{getServerSession:async()=>({user:viewer})},
+   './asset-register-account-access':{getAssetRegisterAccountAccess:async()=>({})}};
+ const {readLeadPage, listReceivedSharedEnquiries, createGuestLead} = load('lib/guest-leads.ts',mocks);
+ const debits = [];
+ const {removeReceivedShare} = load('lib/remove-received-share.ts',{...mocks,'./partner-access':{ensurePartnerAccessTables:async()=>{}},
+   './business-credits':{saveBusinessResult:async (_id,_kind,save,resultKey)=>{
+     const result = await save(db), key = resultKey({rowCount:result.affectedRows});
+     if(key) debits.push(key);
+   }}});
+ try {
+   await pg.query("UPDATE asset_register_items SET user_id='owner' WHERE id=$1",[B]);
+   const invite = {...details, audience:'Dealer', registerName:'Fleet register'};
+   const register = await createGuestLead('owner',[A,B],false,invite,[]);
+   const separate = await createGuestLead('owner',[A],false,details,[]);
+   const outsider = {id:'other',email:'other@example.com'};
+   await removeReceivedShare(register.token,outsider);
+   assert.equal((await listReceivedSharedEnquiries()).length,2);
+   await removeReceivedShare(register.token,recipient);
+   await removeReceivedShare(register.token,recipient);
+   assert.equal(debits.length,1);
+   assert.equal(await readLeadPage(register.token),null);
+   assert.deepEqual((await listReceivedSharedEnquiries()).map(s=>s.token),[separate.token]);
+   assert.ok(await readLeadPage(separate.token));
+   viewer = {id:'owner',email:'owner@example.com',emailVerified:true};
+   assert.equal((await readLeadPage(register.token)).share.assets.length,2);
+   const fresh = await createGuestLead('owner',[A,B],false,invite,[]);
+   viewer = recipient;
+   assert.ok(await readLeadPage(fresh.token));
+   assert.deepEqual((await pg.query('SELECT id FROM asset_register_items ORDER BY id')).rows.map(r=>r.id),[A,B]);
+   // A shared link opened by two accounts can be removed independently.
+   await pg.query("UPDATE asset_share_links SET lead_details=lead_details - 'recipientEmail' WHERE token=$1",[fresh.token]);
+   await pg.query("INSERT INTO sharing_usage_events VALUES($1,$2,'enquiry_opened'),($1,$3,'enquiry_opened')",[fresh.token,recipient.id,outsider.id]);
+   await removeReceivedShare(fresh.token,recipient);
+   viewer = {...outsider,emailVerified:true};
+   assert.ok(await readLeadPage(fresh.token));
+   assert.equal(await removeReceivedShare('invalid-id',recipient),false);
+ } finally { await pg.close(); }
+});
+
+test('legacy group removal respects the sender, recipient and invitation batch', async () => {
+ const {pg,db,schema} = await setup();
+ const {randomUUID} = require('node:crypto');
+ const ids = Array.from({length:6},()=>randomUUID());
+ const {removeReceivedShare} = load('lib/remove-received-share.ts',{'./db':{getDb:()=>db},'./guest-lead-schema':schema,
+   './partner-access':{ensurePartnerAccessTables:async()=>{}},'./business-credits':{}});
+ try {
+   await pg.exec('CREATE TABLE asset_leads(id uuid PRIMARY KEY, owner_user_id text, partner_user_id text, included_sections_json jsonb);');
+   const grants = [['owner','receiver','batch'],['owner','receiver','batch'],['owner','receiver','second'],
+     ['another-owner','receiver','batch'],['owner','other','batch'],['owner','receiver',null]];
+   for (const [i,[sender,to,batch]] of grants.entries()) {
+     await pg.query('INSERT INTO asset_leads VALUES($1,$2,$3,$4)',[ids[i],sender,to,JSON.stringify(batch?{assetGroupShare:{batchId:batch}}:{})]);
+   }
+   const removed = async()=> (await pg.query("SELECT id FROM asset_leads WHERE included_sections_json->>'recipientRemovedAt' IS NOT NULL")).rows.map(x=>x.id).sort();
+   const user = {id:'receiver',email:details.recipientEmail};
+   await removeReceivedShare(ids[0],{id:'other',email:'x@example.com'});
+   assert.deepEqual(await removed(),[]);
+   await removeReceivedShare(ids[0],user);
+   await removeReceivedShare(ids[1],user);
+   assert.deepEqual(await removed(),ids.slice(0,2).sort());
+   await removeReceivedShare(ids[5],user);
+   assert.deepEqual(await removed(),[ids[0],ids[1],ids[5]].sort());
+ } finally {await pg.close();}
+});
+
+test('removal requires a trusted origin and derives the recipient from the session', async () => {
+ const {NextRequest} = require('next/server');
+ const user = {id:'recipient',email:details.recipientEmail};
+ let session = null;
+ const removals = [];
+ const {DELETE} = load('app/api/received-shares/[id]/route.ts',{
+   '../../../../lib/trusted-request-origin':load('lib/trusted-request-origin.ts'),
+   '../../../../lib/auth-session':{getServerSession:async()=>session},
+   '../../../../lib/business-credits':{CreditLimitError:class extends Error{}},
+   '../../../../lib/remove-received-share':{removeReceivedShare:async(id,actor)=>{removals.push([id,actor]);return true;}}
+ });
+ function request(origin) {
+   return new NextRequest('https://www.aim4price.com/api/received-shares/sample?userId=owner',{method:'DELETE',headers:{origin}});
+ }
+ const context = {params:{id:'sample'}};
+ assert.equal((await DELETE(request('https://www.aim4price.com'),context)).status,401);
+ session = {user};
+ assert.equal((await DELETE(request('https://example.test'),context)).status,403);
+ assert.deepEqual(removals,[]);
+ assert.equal((await DELETE(request('https://www.aim4price.com'),context)).status,204);
+ assert.deepEqual(removals,[['sample',user]]);
+});

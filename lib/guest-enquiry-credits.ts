@@ -22,7 +22,9 @@ export async function guestEnquiryAccess(token: string, recipientEmail: string, 
     // Guest sessions must not bypass a suspension on a registered account.
     const blocked = await db.query(`SELECT 1 FROM account_profiles p JOIN "user" u ON u.id=p.user_id WHERE lower(u.email)=$1 AND p.account_status='suspended'`, [guest.email]);
     if (blocked.rows.length) { await db.query('ROLLBACK'); return {access:'suspended' as const}; }
-    const valid = await db.query(`SELECT token FROM asset_share_links s WHERE token=$1 AND revoked_at IS NULL AND lower(lead_details->>'recipientEmail')=$2 AND coalesce(lead_details->>'recipientUserId','')='' AND NOT EXISTS(SELECT 1 FROM unnest(s.asset_ids) a(id) WHERE NOT EXISTS(SELECT 1 FROM asset_register_items i WHERE i.id=a.id AND i.user_id=s.user_id))`, [token,guest.email]);
+    const valid = await db.query(`SELECT token FROM asset_share_links s WHERE token=$1 AND revoked_at IS NULL AND lower(lead_details->>'recipientEmail')=$2 AND coalesce(lead_details->>'recipientUserId','')=''
+      AND NOT EXISTS (SELECT 1 FROM "user" u WHERE lower(u.email)=$2 AND u.id=ANY(s.removed_recipient_ids))
+      AND NOT EXISTS(SELECT 1 FROM unnest(s.asset_ids) a(id) WHERE NOT EXISTS(SELECT 1 FROM asset_register_items i WHERE i.id=a.id AND i.user_id=s.user_id))`, [token,guest.email]);
     if (!valid.rows.length) { await db.query('ROLLBACK'); return {access:'wrong-recipient' as const}; }
     const used = Number((await db.query('SELECT count(*) AS count FROM guest_enquiry_usage WHERE email=$1',[guest.email])).rows[0].count);
     const seen = (await db.query('SELECT 1 FROM guest_enquiry_usage WHERE email=$1 AND token=$2',[guest.email,token])).rows.length > 0;

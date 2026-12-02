@@ -7,7 +7,7 @@ test('guest credits require the recipient, count once per enquiry, and enforce l
  const pg=new PGlite(),old=process.env.AIM4PRICE_GUEST_ENQUIRY_CREDITS;let guest={email:'guest@example.test',suspended:false};
  const query=(s,p)=>pg.query(s,p),db={query,connect:async()=>({query,release(){}})};
  try{
-  await pg.exec(`CREATE TABLE guest_businesses(email text PRIMARY KEY,suspended boolean);CREATE TABLE "user"(id text,email text);CREATE TABLE account_profiles(user_id text,account_status text);CREATE TABLE asset_register_items(id uuid,user_id text);CREATE TABLE asset_share_links(token text,revoked_at timestamptz,user_id text,asset_ids uuid[],lead_details jsonb);`);
+  await pg.exec(`CREATE TABLE guest_businesses(email text PRIMARY KEY,suspended boolean);CREATE TABLE "user"(id text,email text);CREATE TABLE account_profiles(user_id text,account_status text);CREATE TABLE asset_register_items(id uuid,user_id text);CREATE TABLE asset_share_links(token text,revoked_at timestamptz,user_id text,asset_ids uuid[],lead_details jsonb,removed_recipient_ids text[] DEFAULT ARRAY[]::text[]);`);
   await pg.exec(fs.readFileSync('database/migrations/118-guest-enquiry-credits.sql','utf8'));
   await pg.exec(`INSERT INTO guest_businesses VALUES('guest@example.test',false);INSERT INTO asset_register_items VALUES('10000000-0000-4000-8000-000000000001','owner');`);
   for(const token of ['one','two','three'])await query(`INSERT INTO asset_share_links VALUES($1,NULL,'owner',ARRAY['10000000-0000-4000-8000-000000000001']::uuid[],'{"recipientEmail":"guest@example.test"}')`,[token]);
