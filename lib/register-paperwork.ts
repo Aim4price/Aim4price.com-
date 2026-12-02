@@ -12,7 +12,7 @@ export type PaperworkField = {
   options?: readonly string[];
   when?: [string, string];
   licenceStatuses?: LicenceStatus[];
-  insurance?: 'active' | 'individual' | 'request';
+  insurance?: 'active' | 'individual';
 };
 
 export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
@@ -70,7 +70,6 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
     {insurance:'active',key:'groupLimit',label:'Group insurance limit',type:'money',when:['listing','Under a group']},
     {insurance:'active',key:'section', label:'Policy section or schedule item'},
     {insurance:'active',key:'cover', label:'Confirmed cover type'},
-    {insurance:'request',key:'requested', label:'Requested cover'},
     {insurance:'active',key:'basis', label:'Valuation basis'},
     {insurance:'active',key:'vatBasis', label:'Scheduled amount VAT basis', options:['Excluding VAT','Including VAT','No VAT','Unknown']},
     {insurance:'active',key:'liabilityLimit',label:'Liability limit',type:'money'},
@@ -112,8 +111,7 @@ export function currentLicenceAnswers(saved: Answers, live: Answers): Answers {
 }
 
 export function visibleQuestion(field: PaperworkField, answers: Answers) {
-  if (field.insurance && answers.insuranceStatus !== 'Insured' &&
-      !(field.insurance === 'request' && answers.insuranceStatus === 'Not insured')) return false;
+  if (field.insurance && answers.insuranceStatus !== 'Insured') return false;
   if (field.insurance && ['insuredValueExVat','assetGroupAmount','basis','vatBasis'].includes(field.key) && liabilityOnly(answers)) return false;
   if (field.key === 'groupLimit' && !answers.group?.trim()) return false;
   if (field.key === 'liabilityLimit' && !(liabilityOnly(answers) || /liability/i.test(answers.cover || ''))) return false;

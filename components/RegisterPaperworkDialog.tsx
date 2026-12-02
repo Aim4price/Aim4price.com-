@@ -21,7 +21,7 @@ const sectionPages = {
     ['inUse','depreciates'],['available','start'],['method','life'],['residual','fullyDepreciated'],['bookDate','carrying'],['accumulated'],
     ['disposition'],['disposalDate','proceeds'],['disposalReference','note']],
   insurance: [['insuranceStatus','listing'],['insuranceInsurerName','insurancePolicyNumber'],['insuranceRenewalDate','section'],
-    ['cover'],['group','assetGroupAmount'],['insuredValueExVat','vatBasis'],['basis','excess'],['liabilityLimit'],['requested'],['insuranceNote']],
+    ['cover'],['group','assetGroupAmount'],['insuredValueExVat','vatBasis'],['basis','excess'],['liabilityLimit'],['insuranceNote']],
 };
 const financePages = [
   ['financierName', 'financeReferenceNumber'], ['acquired'], ['agreementEnd'], ['pledged'], ['facility'],

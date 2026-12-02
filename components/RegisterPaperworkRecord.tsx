@@ -84,7 +84,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
 export function RegisterPaperworkField({ field, value, onChange, coverProfile, pagedChoices = false }: {
   field: PaperworkField; value: string; onChange: (value: string) => void; pagedChoices?: boolean; coverProfile?: string;
 }) {
-  if (field.key === 'cover' || field.key === 'requested') return <InsuranceCoverField label={field.label} value={value} profile={coverProfile} onChange={onChange} />;
+  if (field.key === 'cover') return <InsuranceCoverField label={field.label} value={value} profile={coverProfile} onChange={onChange} />;
   if (field.options) return <AssetChoiceCards singleLine={pagedChoices} className={ui.field} label={field.label} value={value}
     options={field.options.map(value => ({ value, label: value }))} confirmLabel="Save choice" onChange={onChange} />;
   const note = field.key === 'note' || field.key === 'renewalNote' || field.key === 'licenseNote' || field.key === 'insuranceNote';

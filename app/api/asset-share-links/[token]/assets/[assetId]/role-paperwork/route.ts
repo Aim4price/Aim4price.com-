@@ -22,6 +22,7 @@ async function handle(request:NextRequest,{params}:Context) {
       const history=rows.rows.map(row=>{
         const {previous,answers,...event}=row;
         const changes=Object.fromEntries(Object.entries(answers).filter(([key,value])=>{
+          if(section==='insurance' && key==='requested')return false;
           if(['groupLimit','sharedFacility'].includes(key))return false;
           if(key==='financeCurrentOutstandingExVat' && answers.sharedFacility==='Yes')return false;
           if(key==='insuredValueExVat' && answers.listing==='Under a group')return false;

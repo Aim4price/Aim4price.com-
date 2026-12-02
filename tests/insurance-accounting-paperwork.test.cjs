@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const load=require('./helpers/load-ts.cjs');
 const {insuranceCoverOptions,insuranceCoverProfile,toggleCover}=load('lib/asset-insurance-cover.ts');
-const {visibleQuestion,paperworkFields,bookFields}=load('lib/register-paperwork.ts');
+const {visibleQuestion,paperworkFields,bookFields,validateAnswers,actionFields}=load('lib/register-paperwork.ts');
 const {audienceRow,audienceSummary}=load('lib/register-audience-report.ts');
 const {recordSummaryRows,partnerSummary}=load('lib/partner-summary.ts');
 const {audienceSheet}=load('lib/register-audience-export.ts',{'./report-pdf':{}});
@@ -30,20 +30,24 @@ test('cover follows the actual type and subtype, including legacy catalogue keys
   assert.deepEqual(toggleCover(['Livestock theft'],'Livestock mortality'),['Livestock theft','Livestock mortality']);
 });
 
-test('status gates policy questions, reported values, requests and follow-ups',()=>{
+test('insurance status gates confirmed policy facts and omits retired cover requests',()=>{
   const old={listing:'Under a group',group:'Fleet',cover:'Fire',requested:'Machinery damage',excess:'1500',vatBasis:'Excluding VAT'};
   for(const [status,label] of [['no','Not insured'],['unknown','Unknown'],['not_applicable','Not applicable']]) {
     const row=audienceRow({...tractor,specsJson:{...tractor.specsJson,insurance_status:status}},'Insurer',old);
     assert.equal(row.Status,label);
     for(const key of ['Policy','Group reference','Renewal','Confirmed cover type','Individual sum insured excl. VAT']) assert.ok(!(key in row),key);
-    assert.equal(row['Requested cover'],status==='no'?old.requested:undefined);
+    assert.ok(!Object.hasOwn(row,'Requested cover'));
     const summary=recordSummaryRows('Insurer',audienceSummary('Insurer',[row],'2026-12-02'),[row]);
-    assert.equal(summary.some(r=>r.Action==='Review requested cover'),status==='no');
+    assert.ok(!JSON.stringify(summary).includes('requested cover'));
     const preview=partnerSummary('Insurer',summary);
+    assert.ok(!preview.sections.at(-1).columns.includes('Requested cover'));
     assert.equal(preview.sections.at(-1).groups[0].rows[0]['Confirmed cover'],'—');
     assert.ok(!JSON.stringify(audienceSheet('Assets','Insurance','2026-12-02',[row])).includes('OLD-123'));
   }
+  assert.throws(()=>validateAnswers('insurance',{requested:'Fire'}),/Invalid paperwork field/);
+  assert.ok(!actionFields('insurance','cover').includes('requested'));
   const active=audienceRow({...tractor,specsJson:{insuranceStatus:'yes'}},'Insurer',{listing:'Individually',cover:'Third party only',liabilityLimit:'1000000'});
+  assert.equal(active['Confirmed cover type'],'Third party only');
   assert.equal(active['Liability limit'],'1000000');
   assert.ok(!Object.hasOwn(active,'Individual sum insured excl. VAT'));
   const groupField=paperworkFields.insurance.flat().find(f=>f.key==='groupLimit');
@@ -85,7 +89,10 @@ test('changing insurance status preserves history and keeps group limits attache
         applyLivePaperwork:async(db,owner,id,section,previous,next)=>{live=Object.fromEntries(Object.keys(live).map(key=>[key,next[key]]));},
       }});
     const save=(answers,version)=>store.savePaperwork('owner',id,'owner','insurance',answers,version);
-    let version=await save({insuranceStatus:'Not insured',requested:'Theft'},'');
+    let version=await save({insuranceStatus:'Not insured'},'');
+    await db.query("UPDATE asset_paperwork_revisions SET answers=answers || $1::jsonb WHERE id=$2",[JSON.stringify({requested:'Theft'}),version]);
+    const legacy=await store.readPaperwork('owner',id,'insurance');
+    assert.ok(!Object.hasOwn(legacy.answers,'requested'));
     assert.equal(live.insurancePolicyNumber,'');
     assert.equal(live.insuredValueExVat,'');
     await assert.rejects(save({cover:'Fire'},version),/does not apply/);
@@ -102,6 +109,7 @@ test('changing insurance status preserves history and keeps group limits attache
     const history=await db.query('SELECT answers FROM asset_paperwork_revisions ORDER BY id');
     assert.equal(history.rows[0].answers.insurancePolicyNumber,'First policy');
     assert.equal(history.rows[1].answers.requested,'Theft');
+    assert.ok(history.rows.slice(2).every(r=>!Object.hasOwn(r.answers,'requested')));
     assert.ok(history.rows.every(r=>!Object.hasOwn(r.answers,'coverProfile')));
   } finally {await db.close();}
 });
