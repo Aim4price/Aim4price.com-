@@ -25,6 +25,7 @@ function cssModule(file){
   rule.selector=selector;
  });
  sheets.push(sheet.toString());modules[file]='module.exports='+JSON.stringify(map);
+ return map;
 }
 function add(file){
  if(Object.hasOwn(modules,file))return;
@@ -41,6 +42,7 @@ function add(file){
  });
 }
 const entry='app/asset-discovery/asset-discovery-client';add(entry);
+const canvasStyles=cssModule('components/SiteWorkspaceZoom.module.css');
 const fontCSS="@font-face{font-family:DiscoveryFixture;src:url(data:font/woff;base64,"+fs.readFileSync(path.join(root,'public/fonts/montserrat-latin.woff')).toString('base64')+") format('woff');font-weight:100 900;} :root{--font-body:DiscoveryFixture;--font-heading:DiscoveryFixture} body{font-family:DiscoveryFixture,Arial,sans-serif!important}";
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
@@ -72,9 +74,11 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    if(url==='https://discovery.test/')return request.respond({contentType:'text/html',body:'<html><body></body></html>'});
    return request.abort();
   });
-  async function open(width,compact=false){
+  async function open(width,compact=false,zoom=1){
    await page.setViewport({width,height:900});await page.goto('https://discovery.test/');
-   await page.setContent('<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#eef5f0}#app{padding:24px}button{font:inherit}'+fontCSS+fs.readFileSync(path.join(root,'app/modal-scrollbars.css'),'utf8')+sheets.join('\n')+'</style><div id="app"></div><div id="aim4price-website-overlays"></div>');
+   const host = '<div id="app"></div><div id="aim4price-website-overlays"></div>';
+   const layout = compact ? host : `<div data-website-canvas class="${canvasStyles.canvas}" style="zoom:${zoom}">${host}</div>`;
+   await page.setContent('<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#eef5f0}#app{padding:24px}button{font:inherit}'+fontCSS+fs.readFileSync(path.join(root,'app/modal-scrollbars.css'),'utf8')+sheets.join('\n')+'</style>'+layout);
    await page.evaluate(value=>{window.compact=value;},compact);
    await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});await page.addScriptTag({content:appCode});
    await page.waitForSelector('[data-discovery-card] button[aria-expanded]');
@@ -85,7 +89,7 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    const trigger='button[aria-label="Open Toyota Hilux details"]';
    await page.click('[data-discovery-card] h2, [data-discovery-card] h3');
    const dialog = '#discovery-details-fixture-1';
-   await page.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('Private photos'), {}, dialog);
+   await page.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('Request the owner’s approval to view photos and contact details.'), {}, dialog);
    assert.equal(await page.$$eval('[role="dialog"]', nodes => nodes.length), 1);
    assert.equal(await page.$eval(dialog, e => e.closest('[data-discovery-card]')), null);
    assert(await page.$eval('#app', e => e.inert));
@@ -117,9 +121,29 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
   await clickAction('Retract request');
   await page.waitForFunction(() => document.querySelector('[data-discovery-card]').textContent.includes('Approval required'));
   await page.keyboard.press('Escape');
-  denied=true;await open(1440);await page.click(openHilux);
-  await page.waitForFunction(selector=>document.querySelector(selector)?.textContent.includes('2099'),{},details);
-  assert.equal(await page.$eval(details, e=>[...e.querySelectorAll('button')].some(button=>button.textContent==='Request access')), false);
+  denied = true;
+  for (const [width, compact, zoom] of [[1920, false, 1.325], [1440, false, 1], [320, true, 1]]) {
+   await open(width, compact, zoom);
+   await page.click(openHilux);
+   await page.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('2099'), {}, details);
+   const layout = await page.$eval(details, dialog => {
+    const facts = [...dialog.querySelectorAll('dt')].map(node => node.getBoundingClientRect().top);
+    const bounds = dialog.getBoundingClientRect();
+    return {
+     width: dialog.clientWidth,
+     horizontalFacts: facts.length === 3 && facts.every(top => Math.abs(top - facts[0]) < 2),
+     fits: bounds.left >= 0 && bounds.right <= innerWidth + 1 && dialog.scrollWidth <= dialog.clientWidth,
+     heading: dialog.querySelector('[aria-label="Owner access"] h3')?.textContent,
+     privateData: Boolean(dialog.querySelector('img, a[href^="tel:"], a[href^="mailto:"]')),
+     canRequest: [...dialog.querySelectorAll('button')].some(button => button.textContent === 'Request access'),
+    };
+   });
+   assert.ok(layout.fits && !layout.privateData && !layout.canRequest);
+   assert.equal(layout.heading, 'Access declined');
+   if (!compact) assert.ok(layout.width >= 700 && layout.horizontalFacts, 'Declined asset uses the desktop layout on the website canvas');
+   await page.screenshot({path:path.join(evidence,'declined-discovery-'+width+'.png')});
+   await page.keyboard.press('Escape');
+  }
   denied=false;
   approved=true;await open(390,true);await page.click('button[aria-label="Open Toyota Hilux details"]');await page.waitForSelector('button[aria-label="Open Toyota Hilux photo 1"]');await page.click('button[aria-label="Open Toyota Hilux photo 1"]');await page.waitForSelector('button[aria-label="Close asset photos"]');await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('button[aria-label="Close asset photos"]'));assert.ok(await page.$('#discovery-details-fixture-1'));await page.click('button[aria-label="Close asset details"]');
   approved=true;await open(1440);await page.click('button[aria-label="Open Toyota Hilux details"]');

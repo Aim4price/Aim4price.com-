@@ -75,13 +75,11 @@ export function DiscoveryFacts({ facts }: { facts: Array<[string, string]> }) {
   </dl>;
 }
 
-export function PhotoNotice({ locked = false }: { locked?: boolean }) {
+export function PhotoNotice() {
   return <div className={styles.mediaNote}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
-      {locked ? <><rect x="5" y="10" width="14" height="11" rx="3" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></>
-        : <><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 17 5-5 4 4 4-6 5 7"/><circle cx="8" cy="8" r="1.5"/></>}
+      <rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 17 5-5 4 4 4-6 5 7"/><circle cx="8" cy="8" r="1.5"/>
     </svg>
-    <div><strong>{locked ? 'Private photos' : 'No photos available'}</strong>
-      {locked && <p>Available after the owner approves access.</p>}</div>
+    <strong>No photos available</strong>
   </div>;
 }
