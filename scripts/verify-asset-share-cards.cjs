@@ -40,7 +40,7 @@ function add(file){
 add('components/leads/SharedAssetExport');
 add('components/asset-register/SharedAssetCards');
 add('components/SharedAudienceRegister');
-add('components/leads/SharedInboxRow');
+add('app/business/BusinessSharedAssets');
 sheets.push(fs.readFileSync(path.join(root,'app/asset-register-view-tuning.css'),'utf8'));
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
@@ -235,6 +235,50 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    if(unread)assert.ok(label.includes(unread===1?'1 new update':'2 new updates'));else assert.doesNotMatch(label,/new update/);
    assert.equal(await page.$eval('a',a=>a.getAttribute('href')),'/leads?sender=farm');
  }
+ // The New tile counts each register once, including an already-opened one with new activity.
+ await page.evaluate(() => {
+   const shares = [1,2,9,10,23].map((size,index) => ({
+     owner:String(index), sender:'Farm '+index, date:'2026-12-02', viewed:index !== 0, unread:0,
+     assets:Array.from({length:size},(_,n) => ({id:String(n),title:'Tractor '+n,serial:''})),
+   }));
+   const unreadCounts = new Promise(resolve => { window.resolveInboxCounts = resolve; });
+   ReactDOM.flushSync(() => window.fixtureRoot.render(React.createElement(require('app/business/BusinessSharedAssets').default,
+     {shares,unreadCounts,notice:''})));
+ });
+ const tiles = '[aria-label="Shared asset summary"] button';
+ const counts = () => page.$$eval(tiles, buttons => buttons.map(b => b.querySelector('strong').textContent));
+ const rows = '#received-enquiries article';
+ assert.deepEqual(await counts(),['…','…','5']);
+ assert.deepEqual(await page.$$eval(rows, cards => cards.map(card => {
+   const svg = card.querySelector('svg');
+   if (svg.querySelectorAll('rect').length === 4) return 'group';
+   return svg.querySelector('path').getAttribute('d').startsWith('M5 5') ? 'book' : 'cube';
+ })),['cube','group','group','book','book']);
+ await page.evaluate(() => window.resolveInboxCounts({0:2,1:1,2:0,3:0,4:0}));
+ await page.waitForFunction(selector => document.querySelector(selector+' strong')?.textContent === '2',{},tiles);
+ assert.deepEqual(await counts(),['2','3','5']);
+ await page.click(tiles+':nth-child(1)');
+ assert.deepEqual(await page.$$eval(rows+' a',links => links.map(a=>a.getAttribute('href'))),['/business?sender=0','/business?sender=1']);
+ await page.click(tiles+':nth-child(2)');
+ assert.deepEqual(await page.$$eval(rows+' a',links => links.map(a=>a.getAttribute('href'))),['/business?sender=2','/business?sender=3','/business?sender=4']);
+ await page.click(tiles+':nth-child(3)');
+ for(const width of [1440,390]) {
+   await page.setViewport({width,height:900});
+   const fits = await page.$eval(rows, card => {
+     const open=card.querySelector('a').getBoundingClientRect();
+     const remove=card.querySelector('[data-action="delete"]').getBoundingClientRect();
+     const badge=card.querySelector('h3 + span').getBoundingClientRect();
+     const box=card.getBoundingClientRect();
+     return [open,remove,badge].every(r=>r.left>=box.left && r.right<=box.right+1) &&
+       Math.abs(open.height-remove.height)<1 && remove.width>=44 && badge.height<open.height;
+   });
+   assert.ok(fits,'Badge and trash button fit the card at '+width+'px');
+ }
+ await page.click(rows+' [data-action="delete"]');
+ await page.waitForSelector('dialog[open]');
+ await click('Keep register');
+ assert.equal(await page.$$eval(rows,cards => cards.length),5);
+ await page.setViewport({width:1440,height:1100});
  // Report permissions do not add a generic download control to the shared register.
  await page.evaluate(() => {
    ReactDOM.flushSync(() => window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedRegisterWorkspace').default, {

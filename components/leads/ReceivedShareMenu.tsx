@@ -7,7 +7,6 @@ import DisposalIcon from '../asset-register/DisposalIcon';
 import ShareModalCloseButton from '../asset-register/ShareModalCloseButton';
 import account from '../../app/account/page.module.css';
 import asset from '../../app/asset-register/page.module.css';
-import actions from '../ItemActionButton.module.css';
 import modal from '../asset-register/ShareDisclosureDialog.module.css';
 import flow from '../asset-register/ShareFlowLayout.module.css';
 import disclosure from '../asset-register/ShareDisclaimer.module.css';
@@ -69,8 +68,8 @@ export default function ReceivedShareMenu({ id, title, sender, kind, count, onRe
   const affected = kind === 'asset' ? 'this asset' : count === 1 ? 'the asset' : `all ${count} assets`;
   return <>
     <span className={styles.trigger}>
-      <button ref={trigger} type="button" className={actions.iconAction} data-action="delete"
-        aria-label={`Remove share for ${title}`} title="Remove share" aria-haspopup="dialog"
+      <button ref={trigger} type="button" className={styles.removeTrigger} data-action="delete"
+        aria-label={`Remove ${title} shared by ${sender}`} title="Remove share" aria-haspopup="dialog"
         onClick={() => { setError(''); setConfirm(true); }}>
         <DisposalIcon name="scrapped" />
       </button>

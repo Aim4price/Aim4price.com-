@@ -350,7 +350,7 @@ test('individual and grouped Shared Assets pages load only their recipient-scope
  await assert.rejects(page.default({searchParams:{asset:id}}),/account/);
 });
 
-test('registers in the shared enquiries inbox use the standard book card and open their share',()=>{
+test('registers in the shared enquiries inbox pass their asset count to the shared card and open their share',()=>{
  const card=load('components/asset-register/ReceivedShareCard.tsx',{
   'next/link':{default:'Link'},'../leads/SharedInboxRow':{default:'InboxRow'},
   '../leads/ReceivedShareMenu':{default:'Menu'},'../leads/RecipientAssetSummary':{default:'Summary'},'../../app/leads/shared-assets.module.css':{default:{}}
@@ -362,5 +362,7 @@ test('registers in the shared enquiries inbox use the standard book card and ope
  assert.equal(row.props.href,'/asset-share/'+token);
  assert.equal(row.props.assetCount,2);
  assert.deepEqual(row.props.removal,{id:token});
- assert.equal(card({share:{...share,register:false}}).props.children.type,'Summary');
+ const group=card({share:{...share,register:false}}).props.children;
+ assert.equal(group.type,'Summary');
+ assert.equal(group.props.assetCount,2);
 });

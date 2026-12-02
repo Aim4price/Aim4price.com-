@@ -1,17 +1,26 @@
 import assetStyles from '../../app/asset-register/page.module.css';
 import styles from '../../app/leads/page.module.css';
 export type SharedStatus = 'new' | 'viewed' | 'all';
-export default function SharedAssetStatus({statusFilter,chooseLeadStatusFilter,newCount,total}:{statusFilter:string;chooseLeadStatusFilter:(status:SharedStatus)=>void;newCount:number;total:number | null}) {
+type Props = {
+  statusFilter: string;
+  chooseLeadStatusFilter: (status: SharedStatus) => void;
+  newCount: number | null;
+  total: number | null;
+  includesUpdates?: boolean;
+};
+
+export default function SharedAssetStatus({statusFilter, chooseLeadStatusFilter, newCount, total, includesUpdates = false}: Props) {
+  const countsReady = total !== null && newCount !== null;
   return (<section className={`${assetStyles.summaryRow} ${assetStyles.heroSummaryRow} ${styles.leadSummaryRow}`} aria-label="Shared asset summary">
   <button type="button" className={`${assetStyles.summaryTile} ${assetStyles.metricSummaryTile} ${assetStyles.heroSummaryTile} ${styles.leadOwnerSummaryCard} ${styles.leadOwnerSummaryCardNew} ${styles.leadSummaryFilterButton} ${statusFilter === 'new' ? styles.leadSummaryFilterButtonActive : ''}`} onClick={() => chooseLeadStatusFilter('new')} aria-pressed={statusFilter === 'new'}>
     <span className={assetStyles.heroSummaryHead}>
       <span className={`${assetStyles.heroSummaryTitle} ${styles.leadOwnerSummaryText}`}>New</span>
     </span>
     <span className={assetStyles.heroSummaryValueRow}>
-      <strong className={`${assetStyles.heroSummaryValue} ${styles.leadOwnerSummaryText}`}>{total === null ? '…' : newCount}</strong>
+      <strong className={`${assetStyles.heroSummaryValue} ${styles.leadOwnerSummaryText}`}>{countsReady ? newCount : '…'}</strong>
     </span>
     <span className={`${assetStyles.heroSummaryFooter} ${assetStyles.heroTotalFooter} ${styles.leadOwnerSummaryFooter}`}>
-      <small className={styles.leadOwnerSummaryText}>Shares you haven’t opened.</small>
+      <small className={styles.leadOwnerSummaryText}>{includesUpdates ? 'New shared assets or messages.' : 'Shares you haven’t opened.'}</small>
     </span>
   </button>
 
@@ -20,10 +29,10 @@ export default function SharedAssetStatus({statusFilter,chooseLeadStatusFilter,n
       <span className={`${assetStyles.heroSummaryTitle} ${styles.leadOwnerSummaryText}`}>Viewed</span>
     </span>
     <span className={assetStyles.heroSummaryValueRow}>
-      <strong className={`${assetStyles.heroSummaryValue} ${styles.leadOwnerSummaryText}`}>{total === null ? '…' : total - newCount}</strong>
+      <strong className={`${assetStyles.heroSummaryValue} ${styles.leadOwnerSummaryText}`}>{countsReady ? total - newCount : '…'}</strong>
     </span>
     <span className={`${assetStyles.heroSummaryFooter} ${assetStyles.heroTotalFooter} ${styles.leadOwnerSummaryFooter}`}>
-      <small className={styles.leadOwnerSummaryText}>Shares you’ve opened.</small>
+      <small className={styles.leadOwnerSummaryText}>{includesUpdates ? 'Shares you’re up to date with.' : 'Shares you’ve opened.'}</small>
     </span>
   </button>
 

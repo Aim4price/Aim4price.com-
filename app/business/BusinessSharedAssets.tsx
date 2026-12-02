@@ -47,7 +47,11 @@ export default function BusinessSharedAssets({shares:initial,remaining,unreadCou
     return () => { active = false; };
   }, [remaining]);
   const extra = loaded && loaded.batch === remaining ? loaded.rows : undefined;
-  const shares = extra ? initial.concat(extra).sort((a,b) => b.date.localeCompare(a.date)) : initial;
+  const firstShares = initial.map(share => ({
+    ...share,
+    unread: unreadCounts ? counts?.[share.owner] : share.unread,
+  }));
+  const shares = extra ? firstShares.concat(extra).sort((a,b) => b.date.localeCompare(a.date)) : firstShares;
   const router = useRouter();
   const [refreshing,startTransition] = useTransition();
   const [applied,setApplied] = useState(defaults);
@@ -74,13 +78,15 @@ export default function BusinessSharedAssets({shares:initial,remaining,unreadCou
   const needle = query.trim().toLowerCase();
   const matchingShares=periodShares.filter(share=>share.assets.some(item=>
     [share.sender,'Shared asset register',item.title,item.serial].some(value=>value.toLowerCase().includes(needle))));
-  const newCount=matchingShares.filter(share=>!share.viewed).length;
-  const rows=matchingShares.filter(share=>status==='all' || share.viewed===(status==='viewed'));
+  const newShares = matchingShares.filter(share => !share.viewed || (share.unread ?? 0) > 0);
+  const viewedShares = matchingShares.filter(share => share.viewed && share.unread === 0);
+  const statusReady = newShares.length + viewedShares.length === matchingShares.length;
+  const rows = status === 'new' ? newShares : status === 'viewed' ? viewedShares : matchingShares;
   return <main className={`${asset.page} ${workspaceStyles.page} ${lead.leadsPage} ${lead.dealerOwnerParity} ${lead.dealerDesktopLeads}`}>
     <section className={`${asset.shell} ${workspaceStyles.shell}`}>{base==='/leads' && <PartsInbox/>}<section id="received-enquiries" className={`${asset.registerPanel} ${lead.leadsRegisterPanel}`}>
       <WorkspaceTitlePanel title="Shared Assets" helpTopic="sharedEnquiries"/>
       {notice ? <p role="status" className={asset.notice}>{notice}</p> : <>
-        <SharedAssetStatus statusFilter={status} chooseLeadStatusFilter={status=>setApplied(previous=>({...previous,status}))} newCount={newCount} total={matchingShares.length}/>
+        <SharedAssetStatus statusFilter={status} chooseLeadStatusFilter={status=>setApplied(previous=>({...previous,status}))} includesUpdates newCount={statusReady ? newShares.length : null} total={remaining && !extra ? null : matchingShares.length}/>
         <div className={`${asset.toolbar} ${workspaceStyles.controlsRow} ${lead.leadSearchToolbar}`}>
           <label className={`${asset.searchWrap} ${workspaceStyles.searchField}`}><input className={asset.searchInput} type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search shared assets" placeholder="Search sender, asset group, asset or serial"/></label>
           <div className={lead.leadToolbarActions}><button type="button" className={`${card.toggle} ${card.secondary}`} disabled={refreshing} onClick={()=>startTransition(()=>router.refresh())}>{refreshing?'Refreshing…':'Refresh'}</button>
@@ -91,12 +97,12 @@ export default function BusinessSharedAssets({shares:initial,remaining,unreadCou
         </div>
         <div className={lead.leadStack}>{rows.map(share=><article key={share.owner} className={card.frame}>
           <SharedInboxRow removal={removal('sender:'+share.owner)} fullRegister title="Shared asset register" assetCount={share.assets.length}
-            sender={share.sender} unread={counts?.[share.owner] ?? share.unread} date={receivedDate.format(new Date(share.date))}
+            sender={share.sender} unread={share.unread} date={receivedDate.format(new Date(share.date))}
             href={base+'?'+new URLSearchParams({sender:share.owner})}/>
         </article>)}</div>
         {(counts === null || (remaining && extra === null)) && <p role="status">Some shared assets could not load. Use Refresh to try again.</p>}
         {remaining && extra === undefined && <p role="status">Loading more shared assets…</p>}
-        {!rows.length && (!remaining || extra) && <p className={asset.emptyState}>{shares.length?'No shares match your search or filters.':'Assets shared with your business will appear here.'}</p>}
+        {!rows.length && (status === 'all' || statusReady) && (!remaining || extra) && <p className={asset.emptyState}>{shares.length?'No shares match your search or filters.':'Assets shared with your business will appear here.'}</p>}
       </>}
     </section></section>
     {draft && <FilterFlow overview title="Filter shared assets" onClose={()=>setDraft(null)}
