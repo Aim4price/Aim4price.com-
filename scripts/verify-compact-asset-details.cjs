@@ -130,7 +130,15 @@ async function checkRegisterActionDialogs(page, width) {
       await click(page, 'Back');
       await checkProgress(page, 0, [0], count, paperworkProgress);
     }
-    await click(page, 'Back to paperwork');
+    if (section === 'finance') {
+      for (let step = 1; step < count; step++) await click(page, 'Next');
+      await click(page, 'Done');
+    } else if (section === 'insurance') {
+      await page.click('[aria-label="Back to paperwork"]');
+    } else {
+      await click(page, 'Exit');
+    }
+    await page.waitForSelector(paperworkChoices, {visible:true});
   }
   await page.click('[aria-label="Back to update asset menu"]');
   await page.waitForSelector('[data-asset-update-section="2"]');
