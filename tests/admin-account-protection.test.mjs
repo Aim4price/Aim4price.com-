@@ -16,6 +16,7 @@ const constants = load('lib/account-constants.ts');
 function authOptions(onDelete, getDb = () => ({})) {
   return load('lib/auth.ts', {
     'better-auth': { betterAuth: options => ({ ...options, handler: async () => Response.json({ ok: true }) }) },
+    './account-password-reset': { accountPasswordReset: () => ({}) },
     './account-constants': constants,
     './account-deletion': { deleteUserWorkspaceData: onDelete },
     './db': { getDb },

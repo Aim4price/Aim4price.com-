@@ -10,6 +10,9 @@ on:
       - 'app/dealer/dealer-session-keeper.tsx'
       - 'lib/app-*.ts'
       - 'lib/auth-session.ts'
+      - 'lib/auth.ts'
+      - 'lib/account-password-reset.ts'
+      - 'tests/account-password-reset.test.mjs'
       - 'lib/*session*.ts'
       - 'app/api/dealer/**'
       - 'app/api/middleman/**'
@@ -39,3 +42,5 @@ jobs:
       - run: npm run typecheck
       - name: Verify app sessions and account isolation
         run: node --test tests/app-account-isolation.test.mjs tests/separate-app-sessions.test.mjs tests/persistent-app-sessions.test.mjs tests/dealer-app-session-hardening.test.mjs
+      - name: Verify the account password reset
+        run: node --experimental-strip-types --test tests/account-password-reset.test.mjs tests/account-page-refinement.test.mjs tests/account-modal-refinement.test.mjs

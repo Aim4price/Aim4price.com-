@@ -57,14 +57,17 @@ test("password controls are compact on the dashboard and edit inside a modal", a
     source,
     /activeAccountModal === "password"[\s\S]*?role="dialog"[\s\S]*?aria-modal="true"[\s\S]*?onSubmit=\{handlePasswordChangeSubmit\}/,
   );
-  assert.match(source, /autoComplete="current-password"[\s\S]*?autoFocus/);
+  const passwordDialog = source.slice(source.indexOf('{activeAccountModal === "password" ?'), source.indexOf('{activeAccountModal === "email" &&'));
+  assert.equal((passwordDialog.match(/autoComplete="new-password"/g) ?? []).length, 2);
+  assert.doesNotMatch(passwordDialog, /current-password|Secure every signed-in device/i);
+  assert.match(passwordDialog, /autoComplete="one-time-code"/);
   assert.match(source, /className=\{`\$\{styles\.modalInlineNotice\}/);
   assert.equal(
     (source.match(/<ModalInlineNotice notice=\{actionModalNotice\} \/>/g) ?? [])
       .length,
     6,
   );
-  assert.match(source, /setActiveAccountModal\(null\)[\s\S]*?Password changed successfully/);
+  assert.match(source, /window\.location\.replace\("\/auth\?passwordReset=complete#login"\)/);
   const securityStart = source.indexOf("styles.securityCard");
   const dangerStart = source.indexOf("styles.accountDeleteCard", securityStart);
   const securityMarkup = source.slice(securityStart, dangerStart);

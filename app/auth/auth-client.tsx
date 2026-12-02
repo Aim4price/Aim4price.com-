@@ -646,6 +646,12 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
     };
 
     syncModeFromHash();
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("passwordReset") === "complete" && getModeFromHash(url.hash) === "login") {
+      setNotice({ tone: "success", title: "Password reset", text: "Sign in with your new password." });
+      url.searchParams.delete("passwordReset");
+      window.history.replaceState(window.history.state, "", url);
+    }
     window.addEventListener("hashchange", syncModeFromHash);
 
     return () => window.removeEventListener("hashchange", syncModeFromHash);
