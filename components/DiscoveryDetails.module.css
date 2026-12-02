@@ -179,6 +179,35 @@
 .accessSummary:not(:has(.actions > *)) .accessCopy { grid-column: 2 / -1; }
 .assetBody .columns .accessSummary { grid-template-columns: auto minmax(0, 1fr); }
 .assetBody .columns .accessSummary .actions { grid-column: 2; }
+.advertBody {
+  grid-template-areas: "offer" "details" "media";
+}
+.advertBody[data-has-photos="true"] {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "media offer" "media details";
+  align-items: start;
+}
+.panel:has(.advertBody[data-has-photos="false"]) { width: min(48rem, 100%); }
+.advertOffer { grid-area: offer; display: grid; gap: .65rem; min-width: 0; }
+.offerHeading { display: flex; flex-wrap: wrap; gap: .45rem .8rem; align-items: center; justify-content: space-between; }
+.offerHeading .price { margin: 0; font-size: 1.85rem; line-height: 1.2; }
+.advertByline { display: flex; flex-wrap: wrap; gap: .25rem .85rem; align-items: baseline; }
+.advertByline strong { font-size: 1rem; overflow-wrap: anywhere; }
+.advertByline span { color: var(--app-muted, #425e51); font-size: .92rem; font-weight: 650; }
+.contactNote { font-size: 1rem; line-height: 1.5; margin: 0; text-wrap: pretty; }
+.advertOffer .actions:empty, .advertDetails:empty { display: none; }
+.advertMedia { grid-area: media; min-width: 0; }
+.advertDetails { grid-area: details; display: grid; gap: 1rem; min-width: 0; }
+.advertDetails .facts > div { padding-inline: .75rem; }
+
+@container (max-width: 42rem) {
+  .advertBody[data-has-photos="true"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: "offer" "media" "details";
+  }
+}
 @container (max-width: 51rem) {
   .accessSummary { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
   .accessSummary .actions { grid-column: 2; }

@@ -373,12 +373,11 @@ export default function RecentlyAdvertisedClient({
       : "Marketplace advertiser";
   }
 
-  function renderAdvertContactAction(advert: RecentAdvert) {
+  function renderAdvertContactAction(advert: RecentAdvert, contactNoteId?: string) {
     if (!advert.contactEligible) return null;
 
     const requestSent = Boolean(sentRequests[advert.id]);
     const isLiveAdvert = advert.status === "available" && Boolean(advert.marketplaceHref);
-    const contactNoteId = `recent-advert-contact-note-${advert.id}`;
     const primaryClassName = detailStyles.primary;
 
     if (contactAccess === "sign_in_required") {
@@ -429,49 +428,53 @@ export default function RecentlyAdvertisedClient({
     const hasPhotos = Boolean(advert.imageUrls?.length || advert.imageUrl);
     const price = formatPrice(advert.priceExVat);
     const sent = sentRequests[advert.id];
+    const contactNote = [
+      !isLiveAdvert && "This is a record of an earlier advert.",
+      advert.contactEligible && !canContactAdvert
+        ? contactAccess === "sign_in_required" ? "Contact details remain private until you sign in." : "Contact details are private for this account."
+        : advert.contactEligible && !isLiveAdvert && !sent
+          ? `Your saved Marketplace phone or email is shared with ${advertiserLabel(advert)} only after you send a request.`
+          : "",
+    ].filter(Boolean).join(" ");
     return (
       <DiscoveryAppDetails id={`recent-advert-${advert.id}`} title={title}
         subtitle={[knownDetail(advert.type), location].filter(Boolean).join(" · ")}
         onClose={() => setExpandedAdvertId(null)}>
-        <div className={hasPhotos ? detailStyles.columns : detailStyles.single}>
-          {hasPhotos && <RecentAdvertGallery compact={compactAppMode} id={advert.id} title={title}
-            urls={advert.imageUrls?.length ? advert.imageUrls : advert.imageUrl ? [advert.imageUrl] : []} />}
-          <div className={detailStyles.information}>
-            <section className={detailStyles.section}>
-              <span className={detailStyles.caption}>{dateLabel(advert.publishedAtIso)}</span>
+        <div className={`${detailStyles.assetBody} ${detailStyles.advertBody}`} data-has-photos={hasPhotos}>
+          <section className={detailStyles.advertOffer} aria-label="Advert information">
+            <div className={detailStyles.offerHeading}>
               {price && <strong className={detailStyles.price}>{price} <small>excl. VAT</small></strong>}
               {renderStatus(advert)}
-            </section>
+            </div>
+            <div className={detailStyles.advertByline}>
+              {advertiserIdentityVisible && <strong>{advertiserLabel(advert)}</strong>}
+              <span>{dateLabel(advert.publishedAtIso)}</span>
+            </div>
+            {contactNote && <p className={detailStyles.contactNote} id={contactNoteId}>{contactNote}</p>}
+            <div className={detailStyles.actions}>
+              {isLiveAdvert && !canContactAdvert && advert.marketplaceHref &&
+                <a href={advert.marketplaceHref} className={detailStyles.primary}>View Marketplace listing</a>}
+              {renderAdvertContactAction(advert, contactNote ? contactNoteId : undefined)}
+            </div>
+            {sent && <div className={detailStyles.section} role="status">
+              <strong>{sent.alreadyRequested ? "Your request is open" : "Contact request sent"}</strong>
+              <p>{sent.advertiserName} can reply using your shared contact details. Their private contact details remain hidden.</p>
+              {sent.alreadyRequested && <span className={detailStyles.caption}>Originally sent {fullDateLabel(sent.createdAtIso)}</span>}
+              <a href="/account">Review contact details</a>
+            </div>}
+            {sourcingError?.advertId === advert.id && <p role="alert">{sourcingError.message}</p>}
+          </section>
+          <div className={detailStyles.advertMedia}>
+            {hasPhotos ? <RecentAdvertGallery assetDetails compact={compactAppMode} id={advert.id} title={title}
+              urls={advert.imageUrls?.length ? advert.imageUrls : advert.imageUrl ? [advert.imageUrl] : []} /> : <PhotoNotice />}
+          </div>
+          <div className={detailStyles.advertDetails}>
             <DiscoveryFacts facts={[["Year", knownDetail(advert.year)], ["Usage", knownDetail(advert.usage)], ["Condition", conditionLabel(knownDetail(advert.condition))]]} />
-            {!hasPhotos && <PhotoNotice />}
             {advert.description && <section className={detailStyles.section}>
               <h3>Advert description</h3>
               <p className={detailStyles.description}>{advert.description}</p>
               {review && <p className={detailStyles.recordNote}>{review}</p>}
             </section>}
-            <section className={detailStyles.section}>
-              <h3>{advertiserIdentityVisible ? advertiserLabel(advert) : "Marketplace advert"}</h3>
-              <p id={contactNoteId}>
-                {!isLiveAdvert && "This is a record of an earlier advert. "}
-                {advert.contactEligible && !canContactAdvert
-                  ? contactAccess === "sign_in_required" ? "Contact details remain private until you sign in." : "Contact details are private for this account."
-                  : advert.contactEligible && !isLiveAdvert && !sent
-                    ? `Your saved Marketplace phone or email is shared with ${advertiserLabel(advert)} only after you send a request.`
-                    : null}
-              </p>
-              <div className={detailStyles.actions}>
-                {renderAdvertContactAction(advert)}
-                {isLiveAdvert && !canContactAdvert && advert.marketplaceHref &&
-                  <a href={advert.marketplaceHref} className={detailStyles.secondary}>View Marketplace listing</a>}
-              </div>
-              {sent && <div className={detailStyles.section} role="status">
-                <strong>{sent.alreadyRequested ? "Your request is open" : "Contact request sent"}</strong>
-                <p>{sent.advertiserName} can reply using your shared contact details. Their private contact details remain hidden.</p>
-                {sent.alreadyRequested && <span className={detailStyles.caption}>Originally sent {fullDateLabel(sent.createdAtIso)}</span>}
-                <a href="/account">Review contact details</a>
-              </div>}
-              {sourcingError?.advertId === advert.id && <p role="alert">{sourcingError.message}</p>}
-            </section>
           </div>
         </div>
       </DiscoveryAppDetails>
