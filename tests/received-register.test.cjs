@@ -18,10 +18,11 @@ test('recipient register retains messages while grants, activity and read receip
   const grants=load('lib/received-grants.ts',mocks);
   const viewer={id:'dealer',email:'recipient@example.test'};
   let unlocked=false;
+  let activityReady;
   const service=load('lib/received-register.ts',{...mocks,'./received-grants':grants,
     './asset-share-links':{assetSharePasswordIsUnlocked:async()=>unlocked},
     './external-lead-access':{externalLeadAccess:async()=>({user:viewer,access:'active'})},
-    './shared-register-messages':{sharedRegisterActivity:async()=>[]},
+    './shared-register-messages':{sharedRegisterActivity:async()=>{await activityReady;return [];}},
     './dealer-maintenance-tracker':{ensureDealerMaintenanceTrackerTables:noop},
     './asset-maintenance':{ensureAssetMaintenanceTables:noop},'./asset-history-schema':{ensureAssetHistorySchema:noop},
   });
@@ -70,6 +71,13 @@ test('recipient register retains messages while grants, activity and read receip
     assert.equal((await read()).status,204);assert.equal((await read()).status,204);
     assert.equal((await list())[0].unread,1);
     assert.equal((await query('SELECT count(*)::int AS n FROM received_update_reads WHERE account_id=$1',['other'])).rows[0].n,0);
+    let releaseActivity;
+    activityReady = new Promise(resolve => {releaseActivity=resolve;});
+    const early = await service.registerInbox(viewer);
+    assert.equal(early.shares[0].viewed,true);
+    assert.deepEqual(early.shares[0].assets.map(a=>a.id),r.assets.map(a=>a.id));
+    releaseActivity();
+    assert.deepEqual(await early.unreadCounts,{owner:1});
     await query('UPDATE asset_share_links SET password_hash=$1 WHERE token=$2',['protected','tractor']);
     assert.ok(!(await list())[0].assets.some(a=>a.id===tractor));
     assert.deepEqual(await grants.currentSourceAssets(viewer,'owner','first',[tractor]),[]);
@@ -101,8 +109,14 @@ test('recipient register retains messages while grants, activity and read receip
       await query('INSERT INTO asset_register_items VALUES($1,$2,$2,$2)',[assetId,owner]);
       await query('INSERT INTO asset_share_links(token,user_id,asset_ids,created_at,lead_details) VALUES($1,$1,ARRAY[$2::uuid],$3,$4)',[owner,assetId,'2026-05-01',{recipientEmail:viewer.email}]);
     }
+    const legacy=randomUUID();
+    await query('INSERT INTO asset_leads VALUES($1,$2,$3,$4,$5,null,$6,$2,$7,$8,$8)',[legacy,'owner',viewer.id,tractor,'2025-01-01','sent','Earlier register',
+      {registerSnapshot:{assets:[{id:tractor},{id:tractor},{id:bakkie},{id:'invalid'},{id:trailer},{}]}}]);
+    const legacyMembers=(await grants.receivedGrants(viewer)).filter(g=>g.source===legacy);
+    assert.deepEqual(legacyMembers.map(g=>g.asset_id).sort(),[tractor,bakkie].sort());
     const inbox=await service.registerInbox(viewer);
     assert.equal(inbox.shares.length,10);
+    assert.equal(Object.keys(await inbox.unreadCounts).length,10);
     const rest=await inbox.remaining;
     assert.deepEqual(rest.map(register=>register.owner),['owner']);
     assert.deepEqual(rest[0].assets.map(asset=>asset.id).sort(),[tractor,bakkie].sort());

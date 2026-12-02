@@ -3,8 +3,8 @@ import PageLoadingState from '../../components/PageLoadingState';
 export default function LeadsLoading() {
   return (
     <PageLoadingState
-      label="Loading My Leads"
-      detail="Getting your latest client requests ready."
+      label="Loading Shared Assets"
+      detail="Opening the assets shared with you."
     />
   );
 }

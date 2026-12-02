@@ -33,15 +33,18 @@ WITH links AS (
     AND (lower(nullif(s.lead_details->>'recipientEmail',''))=lower($2) OR
       (coalesce(s.lead_details->>'recipientEmail','')='' AND (s.opened OR s.token=$4)))
   UNION ALL
-  SELECT l.owner_user_id,l.id::text,a.id,l.created_at,l.included_sections_json->>'recipientRemovedAt' IS NULL,
+  SELECT l.owner_user_id,l.id::text,member.asset_id,l.created_at,l.included_sections_json->>'recipientRemovedAt' IS NULL,
     NULL,l.viewed_at IS NOT NULL OR l.status<>'sent',l.owner_contact_name,l.owner_message,
     jsonb_build_object('maintenanceTrackingEnabled',l.included_sections_json->'maintenanceTrackingEnabled'),true,
     l.included_sections_json #>> '{assetGroupShare,batchId}'
   FROM asset_leads l
   CROSS JOIN LATERAL (SELECT coalesce(l.included_sections_json->'registerSnapshot',l.asset_snapshot_json->'registerSnapshot') AS snapshot) r
-  JOIN asset_register_items a ON a.user_id=l.owner_user_id AND (
-    (jsonb_typeof(r.snapshot->'assets') IS DISTINCT FROM 'array' AND a.id=l.asset_register_item_id)
-    OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.snapshot->'assets')='array' THEN r.snapshot->'assets' ELSE '[]'::jsonb END) m WHERE m->>'id'=a.id::text))
+  CROSS JOIN LATERAL (
+    SELECT l.asset_register_item_id AS asset_id WHERE jsonb_typeof(r.snapshot->'assets') IS DISTINCT FROM 'array'
+    UNION ALL
+    SELECT DISTINCT CASE WHEN m->>'id' ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' THEN (m->>'id')::uuid END
+      FROM jsonb_array_elements(CASE WHEN jsonb_typeof(r.snapshot->'assets')='array' THEN r.snapshot->'assets' ELSE '[]'::jsonb END) m
+  ) member
   WHERE l.partner_user_id=$1 AND l.owner_user_id<>$1 AND ($3::text IS NULL OR l.owner_user_id=$3)
 )
 SELECT d.*,coalesce(nullif(p.business_name,''),nullif(d.sender,''),to_jsonb(p)->>'display_name','Asset owner') AS sender,
