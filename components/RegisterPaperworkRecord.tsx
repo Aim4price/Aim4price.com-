@@ -53,21 +53,23 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     setError('');
   }
 
-  async function save(overrides: Answers = {}): Promise<RegisterAsset | undefined> {
+  async function save(overrides: Answers = {}, includeField?: (key: string) => boolean): Promise<RegisterAsset | undefined> {
     if (!endpoint || !record) throw Error('Wait for the saved details to load.');
-    Object.assign(changes, overrides);
-    const next = {...answers,...overrides};
+    const submitted = { ...edits, ...overrides };
+    const updates = Object.fromEntries(Object.entries({ ...changes, ...overrides })
+      .filter(([key]) => !includeField || includeField(key)));
+    const next = { ...record.answers, ...updates };
     for (const field of [...paperworkFields[section].flat(), ...(section==='accounting' ? bookFields : [])]) {
-      if (!visibleQuestion(field,next) || section==='finance' && field.key.startsWith('security') && next.pledged!=='Yes') delete changes[field.key];
+      if (!visibleQuestion(field,next) || section==='finance' && field.key.startsWith('security') && next.pledged!=='Yes') delete updates[field.key];
     }
-    if (!Object.keys(changes).length) return;
-    if (section === 'accounting' && bookFields.some(({ key }) => key in changes)) {
+    if (!Object.keys(updates).length) return;
+    if (section === 'accounting' && bookFields.some(({ key }) => key in updates)) {
       for (const field of bookFields) {
-        if (visibleQuestion(field,answers)) changes[field.key] = answers[field.key] ?? '';
+        if (visibleQuestion(field,next)) updates[field.key] = next[field.key] ?? '';
       }
     }
     setError('');
-    const patch = validateAnswers(section, changes);
+    const patch = validateAnswers(section, updates);
     const response = await fetch(endpoint, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -75,12 +77,14 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     });
     const result = await response.json();
     if (!response.ok) throw Error(result.error || 'Could not save paperwork. Try again.');
-    setRecord({ version: result.version, answers: result.answers ?? { ...answers, ...patch } });
-    setEdits({});
+    setRecord({ version: result.version, answers: result.answers ?? { ...record.answers, ...patch } });
+    setEdits(current => Object.fromEntries(Object.entries(current).filter(([key, value]) =>
+      (includeField && !includeField(key)) || submitted[key] !== value)));
     return result.item;
   }
 
-  return { loaded: Boolean(record), accessDenied, answers, dirty: Boolean(Object.keys(changes).length), error, setError, change, save, retry: () => setAttempt(n => n + 1) };
+  const dirtyKeys = Object.keys(changes);
+  return { loaded: Boolean(record), accessDenied, answers, dirtyKeys, dirty: dirtyKeys.length > 0, error, setError, change, save, retry: () => setAttempt(n => n + 1) };
 }
 
 export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, insurance, disabled, pagedChoices = false }: {

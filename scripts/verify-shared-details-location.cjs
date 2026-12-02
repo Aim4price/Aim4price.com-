@@ -7,7 +7,18 @@ import {useState} from 'react';
 import Work from '../../../components/leads/SharedAssetWorkDialog';
 import Location from '../../../components/leads/SharedAssetLocationDialog';
 import PartnerFinance from '../../../components/RegisterPaperworkDialog';
+import OwnerPaperwork from '../../../components/AssetPaperworkFields';
+function OwnerFinance(){
+  const [saving,setSaving]=useState(false);
+  return <OwnerPaperwork {...{assetStatusEditView:'finance',isSavingAssetStatus:saving,
+    assetStatusDraft:{financeStatus:'paid',financeType:'asset_specific',financeNote:''},
+    ownerPaperwork:{assetId:'owner-paid',assetSavePending:true,setSaving,
+      onSaved:(_item:unknown,securityOnly:boolean)=>{if(!securityOnly)throw Error('Pledge replaced the asset draft');}}
+  } as React.ComponentProps<typeof OwnerPaperwork>}/>;
+}
 export default function Page(){const [action,setAction]=useState('');return <><button onClick={()=>setAction('balance')}>Partner balance</button>
+  <button onClick={()=>setAction('owner-finance')}>Owner finance</button>
+  {action==='owner-finance' && <OwnerFinance/>}
   {action==='balance' && <PartnerFinance section="finance" asset={{id:'sample',title:'Sample tractor'}} share={{token:'example',action:'balance'}} onSaved={()=>setAction('')} onClose={()=>setAction('')}/>}
   <button onClick={()=>setAction('details')}>Details</button><button onClick={()=>setAction('location')}>Location</button>{action==='details'&&<Work endpoint="/api/fixture-settings" assetTitle="2023 Toyota Hilux" action="details" onClose={()=>setAction('')}/>} {action==='location'&&<Location endpoint="/api/fixture-settings" assetTitle="2023 Toyota Hilux" onClose={()=>setAction('')}/>}</>}`);
  server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-p','3043'],{cwd:root,env:{...process.env,PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'fixture',PGPASSWORD:'fixture-only',PGDATABASE:'fixture',BETTER_AUTH_SECRET:'fixture-only-shared-cost'},stdio:['ignore','pipe','pipe']});
@@ -17,7 +28,21 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  const page=await browser.newPage(),errors=[],writes=[];let canDetails=true;
  page.on('pageerror',e=>errors.push(e.message));await page.setRequestInterception(true);
  const draft=Object.fromEntries(['financeType','financeCurrentOutstandingExVat','financierName','financeNote','financeBoughtWhen','financeBoughtForExVat','financeOriginalAmountExVat','financeMonthlyPaymentExVat','financeInterestRatePercent','financeTermMonths','financeBalloonPaymentExVat','financeSettlementDate','financeReferenceNumber','insuredValueExVat','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','insuranceNote','licenseRegistrationNumber','licenseRenewalDate','licenseNote'].map(k=>[k,'']));Object.assign(draft,{financeStatus:'unknown',insuranceStatus:'unknown',licenseStatus:'unknown'});
+ const pledgeWrites=[],ownerAnswers={financeStatus:'Paid off'};
+ let failPledgeOnce=true;
  page.on('request',r=>{const u=new URL(r.url());if(!u.pathname.startsWith('/api/'))return r.continue();
+ if(u.pathname==='/api/asset-register/owner-paid/paperwork'){
+   if(r.method()==='PUT'){
+     const patch=JSON.parse(r.postData()).answers;
+     if(failPledgeOnce){
+       failPledgeOnce=false;
+       return r.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Retry pledge save'})});
+     }
+     pledgeWrites.push(patch);
+     Object.assign(ownerAnswers,patch);
+   }
+   return r.respond({contentType:'application/json',body:JSON.stringify({answers:ownerAnswers,version:String(pledgeWrites.length),item:{}})});
+ }
  if(u.pathname.endsWith('/role-paperwork')){
    if (r.method()==='PUT') writes.push({body:JSON.parse(r.postData() || '{}')});
    return r.respond({contentType:'application/json',body:JSON.stringify({answers:{financeStatus:'Financed',sharedFacility:'No'},version:'test'})});
@@ -52,12 +77,12 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  async function fill(label,value){
   await page.waitForFunction(label=>[...document.querySelectorAll('label')].some(n=>n.querySelector('span')?.textContent.startsWith(label)&&n.querySelector('input,textarea')),{},label);
   const handle=await page.evaluateHandle(label=>[...document.querySelectorAll('label')].find(n=>n.querySelector('span')?.textContent.startsWith(label))?.querySelector('input,textarea'),label);const input=handle.asElement();assert(input,'Missing input '+label);await input.click({clickCount:3});await input.type(value);}
- async function choose(label,option){
+ async function choose(label,option,confirm){
   await page.click('button[aria-haspopup="dialog"][aria-label^="'+label+' —"]');
   const card='[role="group"][aria-label="'+label+'"] button[title="'+option+'"]';
   await page.waitForSelector(card,{visible:true});await page.click(card);
   assert.equal(await page.$eval(card,e=>e.getAttribute('aria-pressed')),'true');
-  await click(label==='Finance type'?'Save type':'Save status');await page.waitForSelector(card,{hidden:true});
+  await click(confirm || (label==='Finance type'?'Save type':'Save status'));await page.waitForSelector(card,{hidden:true});
  }
  await page.setViewport({width:1440,height:900});await page.goto('http://127.0.0.1:3043/business/shared-settings-validation',{waitUntil:'networkidle0',timeout:120000});
  await click('Details');
@@ -178,6 +203,36 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await click('Save details');
  await page.waitForFunction(()=>!document.querySelector('[data-finance-slide]'));
  assert.deepEqual(writes[6].body.answers,{financeCurrentOutstandingExVat:'12500',quote:'11500'});
+ await page.setViewport({width:1920,height:1080});
+ await click('Owner finance');
+ const pledge='button[aria-label^="Pledged as security? —"]';
+ const date='fieldset input[placeholder="DD/MM/YYYY"]';
+ await page.waitForSelector(pledge,{visible:true});
+ assert.equal(await page.$eval(date,input=>input.value),'');
+ await choose('Pledged as security?','Yes','Save choice');
+ await page.waitForFunction(()=>document.querySelector('[data-asset-paperwork] [role=alert]')?.textContent==='Retry pledge save');
+ assert.deepEqual(pledgeWrites,[]);
+ await choose('Pledged as security?','Yes','Save choice');
+ await fill('Security holder','Example bank');
+ await click('Back');
+ await page.waitForSelector(date,{visible:true});
+ assert.deepEqual(pledgeWrites,[{pledged:'Yes'},{securityHolder:'Example bank'}]);
+ // A pledge choice must leave an outstanding settlement edit in the form.
+ await page.type(date,'01/12');
+ await choose('Pledged as security?','Yes','Save choice');
+ await page.waitForSelector(pledge+':enabled',{visible:true});
+ assert.equal(await page.$eval(date,input=>input.value),'01/12');
+ await page.type(date,'/2026');
+ await choose('Pledged as security?','No','Save choice');
+ await page.waitForFunction(()=>document.querySelector('button[aria-label="Pledged as security? — No"]:enabled'));
+ assert.equal(await page.$eval(date,input=>input.value),'01/12/2026');
+ assert.deepEqual(pledgeWrites.at(-1),{pledged:'No'});
+ await page.reload({waitUntil:'networkidle0'});
+ await click('Owner finance');
+ await page.waitForSelector(pledge,{visible:true});
+ assert.equal(await page.$eval(pledge,button=>button.textContent.trim()),'No');
+ assert.equal(await page.$eval(date,input=>input.value),'');
+ assert.deepEqual(errors,[]);
  console.log('PASS paperwork sections, canonical dropdowns, scoped writes, manual/device/map location and legacy permission boundary');
  }finally{if(browser)await browser.close();if(server&&server.exitCode===null){server.kill('SIGTERM');await new Promise(resolve=>server.once('exit',resolve));}await fs.rm(fixture,{recursive:true,force:true});await fs.rm(path.join(root,'.next/types/app/business/shared-settings-validation'),{recursive:true,force:true});}}
 main().catch(e=>{console.error(e);process.exitCode=1});
