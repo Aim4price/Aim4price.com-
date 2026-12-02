@@ -23,7 +23,7 @@ export default function InsuranceLocationField({value, saved, onChange}: {
         setManual(choice==='manual');
         onChange(choice==='saved' ? saved : choice==='mobile' ? noSite : value===noSite ? '' : value);
       }}/>
-    {mode==='manual' && <label className={styles.field}><span>Usual location</span>
+    {mode==='manual' && <label className={styles.field + ' ' + ui.manualField}><span>Usual location</span>
       <input value={value} maxLength={2000} onChange={e=>onChange(e.target.value)} placeholder="Site or address" /></label>}
     {saved && mode!=='mobile' && <p>Saved location · {saved}</p>}
   </>;

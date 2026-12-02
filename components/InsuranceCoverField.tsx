@@ -71,7 +71,7 @@ export default function InsuranceCoverField({label, profile, value, onChange}: {
       footer={<><button type="button" className={buttons.back} onClick={()=>setMode('other')}>Back</button>
         <button type="submit" form={formId} className={controls.primaryButton} disabled={!wording.trim() || overLimit}>Save wording</button></>}>
       <form id={formId} onSubmit={event=>{event.preventDefault();if (wording.trim() && !overLimit) {setSelected(edited);setMode('choices');}}}>
-        <label className={buttons.typeName}>Policy wording<input autoFocus required maxLength={limit} value={wording}
+        <label className={buttons.typeName + ' ' + ui.manualField}><span>Policy wording</span><input autoFocus required maxLength={limit} value={wording}
           onChange={event=>setWording(event.target.value)} /></label>
         {overLimit && <p role="alert">{limitMessage}</p>}
       </form>
