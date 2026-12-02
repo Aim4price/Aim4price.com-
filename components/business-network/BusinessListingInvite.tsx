@@ -10,7 +10,6 @@ import { useEffect, useId, useRef, useState } from 'react';
 import ShareLinkPasswordStep from '../asset-register/ShareLinkPasswordStep';
 import ShareLinkDelivery from '../asset-register/ShareLinkDelivery';
 import styles from './BusinessListingInvite.module.css';
-import ShareDocumentPicker from '../ShareDocumentPicker';
 import ShareRecipientDialog from '../asset-register/ShareRecipientDialog';
 import {specialistActions,type Audience} from '../../lib/register-paperwork';
 import { EMPTY_EXTERNAL_PERMISSIONS, normalizeExternalPermissions, assetLinkPermissions, readOnlyAssetLinkPermissions, type ExternalSharePermissions } from '../../lib/external-share-permissions';
@@ -88,7 +87,6 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
   const trigger = useRef<HTMLButtonElement>(null);
   const [roleActions,setRoleActions]=useState<string[]>([]);
   const [includeGroupFigures,setIncludeGroupFigures]=useState(false);
-  const [documentIds,setDocumentIds]=useState<string[]>([]);
   const [downloadReports,setDownloadReports] = useState(false);
   const specialist = audience !== 'Owner' && audience !== 'Dealer' ? audience : null;
   const [step, setStep] = useState<'permissions'|'password'|'recipient'>('permissions');
@@ -144,7 +142,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
         form.set('includePhotos', String(selection.includePhotos));
         if (selection.umbrellaId) form.set('umbrellaId', selection.umbrellaId);
         if (internalRecipient) form.set('internalRecipientId',internalRecipient.id);
-        form.set('details', JSON.stringify({ accessMode: 'signed-in', recipientName: '', recipientEmail: '', request: 'Please open the shared assets.', replyPhone: '', allowReply: Boolean(audience), ...(audience ? {audience,downloadReports,roleActions,documentIds,includeGroupFigures} : {}), permissions }));
+        form.set('details', JSON.stringify({ accessMode: 'signed-in', recipientName: '', recipientEmail: '', request: 'Please open the shared assets.', replyPhone: '', allowReply: Boolean(audience), ...(audience ? {audience,downloadReports,roleActions,includeGroupFigures} : {}), permissions }));
         form.set('password', protectLink ? password : '');
         response = await fetch('/api/asset-share-links/leads', { method: 'POST', body: form });
       }
@@ -205,8 +203,6 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
         />}
         {!link && step === 'recipient' && <form className={styles.reviewForm} onSubmit={e=>{e.preventDefault();void prepare();}}>
           <fieldset disabled={busy}>
-            {sendLink && audience && <ShareDocumentPicker ids={selection.assetIds} audience={audience} selected={documentIds}
-              onChange={ids => { setDocumentIds(ids); setAccepted(false); }} />}
             <ShareDisclaimer standalone accepted={accepted} onChange={setAccepted} disabled={busy} disclosure={internalRecipient ? `${internalRecipient.name} can open these assets in their Aim4price account with the permissions you selected.` : `Anyone with ${protectLink ? 'the link and password' : 'the link'} can view the selected asset details and included photos. Recipients can forward the link. They must sign in to use the actions you allow. Report downloads follow the permissions you selected.`} />
             <footer className={styles.confirmActions}>
               <button type="button" className={assetStyles.secondaryButton} onClick={() => {
