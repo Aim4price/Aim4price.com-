@@ -48,7 +48,7 @@ const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/packag
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
 const appCode='const sources='+JSON.stringify(modules)+',cache={};'+
  'function require(name){if(name==="react")return React;if(name==="react-dom")return ReactDOM;if(name==="react/jsx-runtime")return {jsx:(type,props,key)=>React.createElement(type,{...props,key}),jsxs:(type,props,key)=>React.createElement(type,{...props,key}),Fragment:React.Fragment};if(cache[name])return cache[name].exports;const module={exports:{}};cache[name]=module;new Function("require","module","exports",sources[name])(require,module,module.exports);return module.exports;}'+
- 'const Component=require('+JSON.stringify(entry)+').default;ReactDOM.createRoot(document.getElementById("app")).render(React.createElement(Component,{dealerAppMode:window.compact}));';
+ 'const Component=require('+JSON.stringify(entry)+').default;ReactDOM.createRoot(document.getElementById("app")).render(React.createElement(Component,{dealerAppMode:window.compact&&!window.ownerApp,ownerAppMode:window.ownerApp}));';
 const asset={id:'fixture-1',type:'Bakkies / LDVs',brand:'Toyota',model:'Hilux',year:'2023',usage:'140 676 km',condition:'Good',province:'Western Cape',renewalWindow:'',renewalTiming:null,enquiryId:null,enquiryStatus:null,requestAgainAtIso:null,approvedAtIso:null};
 const evidence=path.join(root,'.next/discovery-focus-validation');
 (async()=>{
@@ -56,20 +56,28 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
  const browser=await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH||await chromium.executablePath(),args:chromium.args,headless:true,pipe:true});
  try{
   const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  let accountType='dealer';
+  let accountType='dealer', participationEnabled=true;
+  const access = () => ({
+    accountType, canBrowse: accountType !== 'owner' || participationEnabled, canContact: true,
+    participationEnabled, reason: participationEnabled ? 'allowed' : 'participation_disabled',
+  });
   let approved=false,fail=false,requested=false,denied=false,failedPhoto=false;
   const state = () => approved ? 'approved' : denied ? 'temporarily_denied' : requested ? 'pending' : null;
   await page.setRequestInterception(true);
   page.on('request',request=>{
    const url=request.url(),respond=body=>request.respond({contentType:'application/json',body:JSON.stringify(body)});
    if(url.includes('/recently-advertised'))return respond({ok:true,canContactAdvertisers:true,adverts:[{...asset,id:'advert-1',title:'Toyota Hilux',area:'George, Western Cape',advertiserName:'Test advertiser',advertiserType:'business',status:'available',statusLabel:'Available',publishedAtIso:'2026-10-18T00:00:00Z',priceExVat:275000,imageUrl:'',imageUrls:[],marketplaceHref:null,contactEligible:false,description:'Saved advert details'}]});
+   if(url.endsWith('/api/asset-discovery/participation') && request.method()==='PATCH'){
+    participationEnabled=JSON.parse(request.postData()).enabled;
+    return respond({ok:true,access:access()});
+   }
    if(url.endsWith('/api/asset-discovery') && request.method()==='POST'){
     requested=true;return respond({ok:true,enquiry:{id:'enquiry-1',status:'pending'}});
    }
    if(url.includes('/enquiries/') && request.method()==='DELETE'){
     requested=false;return respond({ok:true});
    }
-   if(url.includes('/api/asset-discovery')&&!url.includes('/assets/'))return respond({ok:true,access:{accountType,canBrowse:true,canContact:true,participationEnabled:true},assets:[{...asset,approvedAtIso:approved?'2026-12-01T12:00:00Z':null,enquiryId:state()?'enquiry-1':null,enquiryStatus:state(),requestAgainAtIso:denied?'2099-01-01T12:00:00Z':null}],pagination:{page:1,pageSize:10,totalItems:1,totalPages:1,rangeStart:1,rangeEnd:1},summary:{totalAssets:1,typeCount:1,provinceCount:1}});
+   if(url.includes('/api/asset-discovery')&&!url.includes('/assets/'))return respond({ok:true,access:access(),assets:[{...asset,approvedAtIso:approved?'2026-12-01T12:00:00Z':null,enquiryId:state()?'enquiry-1':null,enquiryStatus:state(),requestAgainAtIso:denied?'2099-01-01T12:00:00Z':null}],pagination:{page:1,pageSize:10,totalItems:1,totalPages:1,rangeStart:1,rangeEnd:1},summary:{totalAssets:1,typeCount:1,provinceCount:1}});
    if(url.includes('/assets/'))return fail?request.respond({status:500,contentType:'application/json',body:'{"ok":false,"error":"Fixture details unavailable"}'}):respond({ok:true,details:{asset,enquiryStatus:state(),enquiryId:state()?'enquiry-1':null,photosUnlocked:approved,contactUnlocked:approved,photoUrls:approved?[...(failedPhoto?['https://discovery.test/unavailable.jpg']:[]),'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="green"/></svg>']:[],ownerContact:approved?{businessName:'Test equipment owner',phone:'0123456789',email:'owner@example.test',location:'George, Western Cape'}:null,accessSource:approved?'approved_enquiry':null}});
    if(url.startsWith('data:'))return request.continue();
    if(url==='https://discovery.test/')return request.respond({contentType:'text/html',body:'<html><body></body></html>'});
@@ -80,9 +88,35 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    const host = '<div id="app"></div><div id="aim4price-website-overlays"></div>';
    const layout = compact ? host : `<div data-website-canvas class="${canvasStyles.canvas}" style="zoom:${zoom}">${host}</div>`;
    await page.setContent('<style>*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#eef5f0}#app{padding:24px}button{font:inherit}'+fontCSS+fs.readFileSync(path.join(root,'app/modal-scrollbars.css'),'utf8')+sheets.join('\n')+'</style>'+layout);
-   await page.evaluate(value=>{window.compact=value;},compact);
+   await page.evaluate((compact,ownerApp)=>{window.compact=compact;window.ownerApp=ownerApp;},compact,compact&&accountType==='owner');
    await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});await page.addScriptTag({content:appCode});
-   await page.waitForSelector('[data-discovery-card] button[aria-expanded]');
+   await page.waitForSelector(access().canBrowse ? '[data-discovery-card] button[aria-expanded]' : '#discovery-opt-in-title');
+  }
+  for (const [width, compact] of [[1440,false],[390,true]]) {
+    accountType='owner';
+    participationEnabled=false;
+    await open(width,compact);
+    const panel=await page.$('section[aria-labelledby="discovery-opt-in-title"]');
+    assert.match(await panel.$eval('p strong',el=>el.innerText),/Your eligible assets will also be shared/);
+    const box=await panel.boundingBox();
+    assert(box.x>=0 && box.x+box.width<=width+1, 'Opt-in card fits viewport');
+    const toggle=await panel.$('[aria-controls="discovery-participation-exclusions"]');
+    const exclusions='#discovery-participation-exclusions';
+    assert.equal(await page.$eval(exclusions,el=>el.hidden),true);
+    await page.screenshot({path:path.join(evidence,'owner-opt-in-'+width+'.png')});
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector(exclusions,{visible:true});
+    assert.equal(await page.$$eval(exclusions+' li',items=>items.length),4);
+    await toggle.click();
+    assert.equal(await toggle.evaluate(el=>el.getAttribute('aria-expanded')),'false');
+    assert.equal(participationEnabled,false);
+    const enable=await panel.$('button:not([aria-controls])');
+    assert.equal(await enable.evaluate(el=>el.innerText),'Turn on Discovery');
+    await enable.click();
+    await page.waitForSelector('[data-discovery-card] button[aria-expanded]');
+    assert.equal(participationEnabled,true);
+    console.log('PASS owner opt-in, exclusions and browsing at '+width);
   }
   const settingsLink = 'a[href="/account#discovery-settings"]';
   for (const role of ['owner', 'dealer']) {

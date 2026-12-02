@@ -1106,88 +1106,92 @@
   text-decoration: none;
 }
 
-.discoveryAccessActions .discoveryParticipationButton {
-  width: min(100%, 22rem);
-  min-height: 3.65rem;
-  color: #ffffff;
-  border-color: var(--app-line, #075c43);
-  background: linear-gradient(180deg, #1b805d 0%, #0d6045 100%);
-  box-shadow:
-    0 15px 28px var(--app-shadow-colour, rgba(13, 96, 69, 0.24)),
-    inset 0 1px 0 var(--app-shadow-colour, rgba(255, 255, 255, 0.18));
-  font-weight: 850;
-}
-
-.discoveryAccessActions .discoveryParticipationButton:hover:not(:disabled) {
-  border-color: var(--app-line, #064d38);
-  background: linear-gradient(180deg, #197756 0%, #0a513b 100%);
-  box-shadow:
-    0 18px 32px var(--app-shadow-colour, rgba(13, 96, 69, 0.28)),
-    inset 0 1px 0 var(--app-shadow-colour, rgba(255, 255, 255, 0.18));
-}
-
-.discoveryAccessActions .discoveryParticipationButton:focus-visible {
-  outline: 3px solid var(--app-accent, rgba(25, 128, 93, 0.25));
-  outline-offset: 3px;
-}
-
-.discoveryAccessActions .discoveryParticipationButton:disabled {
-  color: rgba(255, 255, 255, 0.92);
-  border-color: var(--app-line, #6a9c89);
-  background: linear-gradient(180deg, var(--app-surface-soft, #77a997) 0%, var(--app-surface-soft, #628f7f) 100%);
-  opacity: 0.78;
-}
-
-.discoveryParticipationButtonIcon {
-  width: 1.15rem;
-  height: 1.15rem;
-  flex: 0 0 auto;
-  transition: transform 160ms ease;
-}
-
-.discoveryParticipationButton:hover:not(:disabled) .discoveryParticipationButtonIcon {
-  transform: translateX(0.18rem);
-}
-
-.discoveryAccessPrivacy {
-  width: min(100%, 50rem);
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.42rem 0.8rem;
+.optInCard {
   box-sizing: border-box;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--app-line, rgba(137, 195, 168, 0.7));
-  border-radius: 0.9rem;
-  color: var(--app-text, #315f50);
-  background: var(--app-surface-soft, rgba(235, 248, 241, 0.88));
-  text-align: left;
+  width: min(100%, 61rem);
+  margin: clamp(1.5rem, calc(var(--website-visible-height, 100dvh) * .09), 5rem) auto 2rem;
+  padding: clamp(1.25rem, calc(var(--website-design-vw, 1vw) * 3.3), 3rem);
+  border: 1px solid var(--app-line, #d0ddd6);
+  border-radius: 1.35rem;
+  background: var(--app-surface, #fff);
+  color: var(--app-text, #14382d);
+  box-shadow: 0 .65rem 1.6rem var(--app-shadow-colour, rgba(18, 56, 45, .08));
+  text-align: start;
 }
 
-.discoveryAccessPrivacy strong {
-  color: var(--app-text, #0c5d43);
-  font-size: 0.82rem;
-  font-weight: 850;
-  white-space: nowrap;
+.optInCard h2 {
+  margin: 0;
+  font-family: var(--font-heading, 'Montserrat'), sans-serif;
+  font-size: clamp(1.6rem, calc(var(--website-design-vw, 1vw) * 2.8), 2.5rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.15;
 }
 
-.discoveryAccessPrivacy span {
-  color: var(--app-accent, #49695f);
-  font-size: 0.82rem;
-  font-weight: 650;
-  line-height: 1.5;
+.optInDescription {
+  margin: 1.15rem 0 0;
+  font-size: 1.2rem;
+  line-height: 1.45;
 }
 
-.discoveryExclusionsButton {
-  min-width: 11rem;
+.optInDescription strong { display: block; font-weight: 750; }
+
+.optInPrivacy {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.6rem 0 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--app-success-line, #b9dcca);
+  border-radius: .85rem;
+  background: var(--app-success-soft, #edf7f0);
+  font-size: 1.1rem;
+  line-height: 1.45;
 }
 
-.discoveryExclusionsChevronOpen {
-  transform: rotate(180deg);
+.optInPrivacy svg { flex: 0 0 1.6rem; width: 1.6rem; height: 1.6rem; color: var(--app-accent, #176343); }
+
+.optInActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  margin-top: 2rem;
+}
+
+.optInButton, .exclusionsToggle {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .55rem;
+  min-height: 3rem;
+  border: 0;
+  border-radius: .7rem;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.optInButton { padding: .65rem 2rem; min-width: min(100%, 15.5rem); background: #12543f; color: #fff; }
+.optInButton:hover:not(:disabled) { background: #0c4432; }
+.optInButton:disabled { cursor: wait; opacity: .75; }
+.exclusionsToggle { padding: .65rem .6rem; background: transparent; color: var(--app-text, #173c30); }
+.exclusionsToggle:hover { background: var(--app-surface-soft, #edf5ef); }
+.exclusionsToggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.optInActions button:focus-visible { outline: 2px solid var(--app-accent, #207452); outline-offset: 3px; }
+
+@media (max-width: 600px) {
+  :global(:where(html:not(:has([data-website-canvas])))) .optInCard { margin-block: 1.5rem; }
+  :global(:where(html:not(:has([data-website-canvas])))) .optInDescription,
+  :global(:where(html:not(:has([data-website-canvas])))) .optInPrivacy { font-size: 1rem; }
+  :global(:where(html:not(:has([data-website-canvas])))) .optInPrivacy { gap: .65rem; padding: .85rem; }
+  :global(:where(html:not(:has([data-website-canvas])))) .optInActions { margin-top: 1.25rem; gap: .4rem; }
+  :global(:where(html:not(:has([data-website-canvas])))) .optInActions button { min-width: 0; padding-inline: .7rem; font-size: .92rem; }
 }
 
 .discoveryExclusions {
-  width: min(100%, 50rem);
+  width: 100%;
+  margin-top: 1rem;
   box-sizing: border-box;
   padding: 1rem 1.1rem;
   border: 1px solid var(--app-line, #d4dfdb);
@@ -1259,20 +1263,8 @@
     line-height: 1.62;
   }
 
-:global(:where([data-website-canvas])) .page .discoveryAccessPrivacy,
-  :global(:where([data-website-canvas])) .page .discoveryAccessActions,
-  :global(:where([data-website-canvas])) .page .discoveryExclusions {
-    width: min(100%, 54rem);
-  }
-
-:global(:where([data-website-canvas])) .page .discoveryAccessPrivacy {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.35rem;
-    padding: 1rem 1.2rem;
-    text-align: center;
-  }
-
 :global(:where([data-website-canvas])) .page .discoveryAccessActions {
+    width: min(100%, 54rem);
     display: grid;
     grid-template-columns: minmax(0, 1.65fr) minmax(12.5rem, 0.85fr);
     gap: 0.85rem;
@@ -1281,14 +1273,6 @@
 :global(:where([data-website-canvas])) .page .discoveryAccessActions > * {
     width: 100%;
     min-height: 3.65rem;
-  }
-
-:global(:where([data-website-canvas])) .page .discoveryAccessActions .discoveryParticipationButton {
-    width: 100%;
-  }
-
-:global(:where([data-website-canvas])) .page .discoveryExclusionsButton {
-    min-width: 0;
   }
 
 :global(:where([data-website-canvas])) .page .discoveryAccessPanel > small {
@@ -1324,20 +1308,8 @@
     line-height: 1.62;
   }
 
-  :global(:where(html:not(:has([data-website-canvas])))) .page .discoveryAccessPrivacy,
-  :global(:where(html:not(:has([data-website-canvas])))) .page .discoveryAccessActions,
-  :global(:where(html:not(:has([data-website-canvas])))) .page .discoveryExclusions {
-    width: min(100%, 54rem);
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .page .discoveryAccessPrivacy {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.35rem;
-    padding: 1rem 1.2rem;
-    text-align: center;
-  }
-
   :global(:where(html:not(:has([data-website-canvas])))) .page .discoveryAccessActions {
+    width: min(100%, 54rem);
     display: grid;
     grid-template-columns: minmax(0, 1.65fr) minmax(12.5rem, 0.85fr);
     gap: 0.85rem;
@@ -1346,14 +1318,6 @@
   :global(:where(html:not(:has([data-website-canvas])))) .page .discoveryAccessActions > * {
     width: 100%;
     min-height: 3.65rem;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .page .discoveryAccessActions .discoveryParticipationButton {
-    width: 100%;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .page .discoveryExclusionsButton {
-    min-width: 0;
   }
 
   :global(:where(html:not(:has([data-website-canvas])))) .page .discoveryAccessPanel > small {
@@ -1437,8 +1401,6 @@
   }
   :global(:where(html:not(:has([data-website-canvas])))) .discoveryPaginationControls { justify-content: space-between; }
   :global(:where(html:not(:has([data-website-canvas])))) .discoveryPaginationPages { overflow-x: auto; }
-  :global(:where(html:not(:has([data-website-canvas])))) .discoveryAccessPrivacy { grid-template-columns: 1fr; text-align: center; }
-  :global(:where(html:not(:has([data-website-canvas])))) .discoveryAccessPrivacy strong { white-space: normal; }
   :global(:where(html:not(:has([data-website-canvas])))) .discoveryExclusions ul { grid-template-columns: 1fr; }
   :global(:where(html:not(:has([data-website-canvas])))) .discoveryLeadAssetCard .discoveryInlineContact { grid-template-columns: 1fr; }
 }
