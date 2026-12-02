@@ -159,4 +159,24 @@
   .inboxRow .icon { align-self: center; }
 }
 
-.unread { display: inline-flex; align-items: center; padding: .3rem .7rem; border-radius: 999px; background: #d8f3e6; color: #10553c; font-size: .88rem; font-weight: 700; white-space: nowrap; }
+.unread {
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+  padding: .25rem .65rem;
+  border: 1px solid var(--app-success-line, #9ec9b4);
+  border-radius: 999px;
+  background: var(--app-success-soft, #e5f3eb);
+  color: var(--app-success, #19563e);
+  font-size: .8rem;
+  font-weight: 750;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.unread::before {
+  content: '';
+  width: .42rem;
+  height: .42rem;
+  border-radius: 50%;
+  background: currentColor;
+}

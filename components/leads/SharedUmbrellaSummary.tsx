@@ -1,3 +1,4 @@
+import SharedAssetCountIcon from './SharedAssetCountIcon';
 import assetStyles from '../../app/asset-register/page.module.css';
 import sharedStyles from '../../app/leads/shared-assets.module.css';
 import ReceivedShareMenu, {type RemovalProps} from './ReceivedShareMenu';
@@ -10,12 +11,7 @@ export default function SharedUmbrellaSummary({title,titles,sender,date,expanded
       if ((event.target as Element).closest('button,a') || window.getSelection()?.toString()) return;
       toggle?.();
     }}>
-    <span className={sharedStyles.icon} aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/>
-        <rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>
-      </svg>
-    </span>
+    <SharedAssetCountIcon count={titles.length}/>
     <div className={sharedStyles.body}>
       <div className={sharedStyles.heading}>
         <h2>{title}</h2>

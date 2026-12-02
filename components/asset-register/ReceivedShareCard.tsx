@@ -17,6 +17,7 @@ export default function ReceivedShareCard({ share }: { share: ReceivedShare }) {
   return (
     <article className={styles.frame}>
       <RecipientAssetSummary
+        assetCount={share.assetCount}
         title={share.title}
         sender={share.sender}
         date={new Date(share.created_at).toLocaleDateString('en-ZA')}

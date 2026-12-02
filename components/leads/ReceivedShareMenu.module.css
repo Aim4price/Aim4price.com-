@@ -4,6 +4,24 @@
   flex: none;
 }
 
+.removeTrigger {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  padding: 0;
+  border: 1.5px solid var(--app-danger-line, #d18e8e);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, var(--app-surface, #fff), var(--app-danger-soft, #f5e6e6));
+  box-shadow: 0 6px 16px var(--app-shadow-colour, rgb(86 39 43 / 7%));
+  color: var(--app-danger, #9e343e);
+  cursor: pointer;
+}
+.removeTrigger svg { width: 1.35rem; height: 1.35rem; }
+.removeTrigger:hover { border-color: currentColor; background: var(--app-danger-soft, #f5e6e6); }
+.removeTrigger:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
 .dialog.dialog {
   width: min(46rem, calc(100% - 2rem));
   font-family: var(--font-heading, 'Montserrat'), sans-serif;
