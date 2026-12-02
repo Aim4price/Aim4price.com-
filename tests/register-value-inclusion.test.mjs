@@ -101,13 +101,18 @@ test('register create/edit persists inclusion and SQL totals match umbrella and 
       CREATE TABLE asset_group_members(asset_id uuid, counts_toward_total boolean);`);
     await db.query('INSERT INTO asset_registers(id,user_id,business_name,is_primary,is_selected) VALUES ($1,\'owner\',\'Original\',true,true)',[registerId]);
     await db.query('INSERT INTO asset_register_items(id,user_id,register_id,value,replacement_price_ex_vat) VALUES ($1,\'owner\',$3,100,500),($2,\'owner\',$3,200,600)',[a,b,registerId]);
+    const yearEndMigration = await readFile(new URL('../database/migrations/173-register-financial-year-end.sql', import.meta.url), 'utf8');
+    await db.exec(yearEndMigration);
+    await db.exec(yearEndMigration);
     const api = await loadModule('../lib/asset-registers.ts', {
       './business-credits':{saveBusinessResult:async (_user,_label,save)=>save(db)},
       './db': { getDb: () => db }, './database-schema-readiness': { isDatabaseSchemaReady: async () => true }, './report-branding': { selectReportLogoUrl: () => '' },
     });
-    const created = await api.createAssetRegister('owner', { businessName:'Excluded register',includeInCombinedTotals:false });
+    const created = await api.createAssetRegister('owner', { businessName:'Excluded register',includeInCombinedTotals:false,financialYearEnd:'02-end' });
     assert.equal(created.includeInCombinedTotals, false);
+    assert.equal(created.financialYearEnd,'02-end');
     let original = await api.getAssetRegisterForUser('owner',registerId);
+    assert.equal(original.financialYearEnd,'12-end');
     assert.equal(original.totalValue,300); assert.equal(original.totalReplacementPrice,1100);
     await db.query('INSERT INTO asset_group_members VALUES ($1,false)',[b]);
     original = await api.getAssetRegisterForUser('owner',registerId);
@@ -116,6 +121,10 @@ test('register create/edit persists inclusion and SQL totals match umbrella and 
     original = await api.getAssetRegisterForUser('owner',registerId);
     assert.equal(original.totalValue,0); assert.equal(original.totalReplacementPrice,0); assert.equal(original.assetCount,2);
     const updated = await api.updateAssetRegister('owner',created.id,{businessName:'Renamed'});
+    assert.equal(updated.financialYearEnd,'02-end');
+    const revised = await api.updateAssetRegister('owner',created.id,{businessName:'Renamed',financialYearEnd:'06-15'});
+    assert.equal(revised.financialYearEnd,'06-15');
+    assert.equal((await api.getAssetRegisterForUser('owner',created.id)).financialYearEnd,'06-15');
     assert.equal(updated.includeInCombinedTotals,false, 'unrelated edits preserve the flag');
     assert.equal((await api.updateAssetRegister('owner',created.id,{businessName:'Renamed',includeInCombinedTotals:true})).includeInCombinedTotals,true);
     assert.equal(await api.getAssetRegisterForUser('other-owner',created.id).catch(()=>null),null);
