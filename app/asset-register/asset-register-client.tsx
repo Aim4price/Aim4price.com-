@@ -18132,7 +18132,7 @@ export default function AssetRegisterClient({
                       <AssetUpdateSectionIcon section={section.step === 2 ? 'details' : section.step === 3 ? 'paperwork' : 'documents'} className={styles.buttonIcon} />
                       <span>
                         <strong>{section.step === 2 ? 'Asset details' : section.step === 4 ? 'Documents & photos' : section.label}</strong>
-                        <small>{section.step === 2 ? new Intl.ListFormat('en-GB').format(updateDetailFields) : section.step === 3 ? 'Finance, insurance & licensing' : 'Upload and view files'}</small>
+                        <small>{section.step === 2 ? new Intl.ListFormat('en-GB').format(updateDetailFields) : section.step === 3 ? 'Finance, insurance, licensing & accounting' : 'Upload and view files'}</small>
                       </span>
                     </RegisterActionButton>
                   ))}
