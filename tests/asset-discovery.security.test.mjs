@@ -251,21 +251,10 @@ test("active 90-day denials remain visible only to a denied requester", () => {
   assert.match(client, /!temporaryDenialExpired\(asset\)/);
 });
 
-test("owner settings can disable participation without deleting Asset Register records", () => {
-  assert.match(client, />Settings</);
-  assert.match(client, /Disable & remove assets/);
-  assert.match(client, /Nothing[\s\S]*is deleted from your Asset Register/);
-  assert.match(client, /updateOwnerDiscoveryParticipation\(false\)/);
-});
-
-test("owner settings modal separates status, consequences and reassurance", () => {
-  assert.match(client, /aria-describedby="discovery-settings-description"/);
-  assert.match(client, /discoverySettingsStatusIcon/);
-  assert.match(client, /These changes take effect immediately/);
-  assert.match(client, /Your Asset Register stays intact/);
-  assert.match(client, /accountStyles\.passwordModalCard/);
-  assert.match(client, /accountStyles\.modalCloseButton/);
-  assert.match(client, /accountStyles\.accountModalScrollViewport/);
+test("the desktop settings control uses the participation endpoint for owners and businesses", () => {
+  assert.match(client, /canManageParticipation = access\?\.accountType === "owner" \|\| access\?\.accountType === "dealer"/);
+  assert.match(client, /onSave=\{updateDiscoveryParticipation\}/);
+  assert.match(client, /fetch\("\/api\/asset-discovery\/participation", \{\s*method: "PATCH"/);
 });
 
 test("participation explains request-based contact privacy and exclusions", () => {

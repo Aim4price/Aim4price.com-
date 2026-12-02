@@ -1233,25 +1233,6 @@
   content: "";
 }
 
-.discoverySettingsStatusIcon {
-  display: inline-grid;
-  place-items: center;
-  width: 2.65rem;
-  height: 2.65rem;
-  border-radius: 0.85rem;
-}
-
-.discoverySettingsStatusIcon {
-  color: var(--app-text, #176d50);
-  border: 1px solid var(--app-line, #b8dece);
-  background: var(--app-surface-soft, #e5f6ee);
-}
-
-.discoverySettingsDialogIcon {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-
 :global(:where([data-website-canvas])) .page .discoveryAccessPanel {
     gap: 1.25rem;
     margin-top: 1.75rem;
@@ -3134,15 +3115,32 @@
   gap: 3px;
 }
 
-.discoverySettingsImpactList {
-  margin: 0;
-  padding-left: 1.15rem;
-  color: var(--app-muted, #607168);
-  font-size: 0.78rem;
-  font-weight: 650;
-  line-height: 1.5;
+.settingsPanel {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 36rem);
+  max-height: 100%;
+  overflow: hidden;
 }
-.discoverySettingsImpactList li + li { margin-top: 0.45rem; }
+.settingsLabel strong { font-size: 1rem; font-weight: 800; line-height: 1.3; }
+.settingsToggle .settingsLabel small,
+.settingsNote {
+  color: var(--app-muted, #52685d);
+  font-size: .88rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.settingsNote { margin: .85rem 0 0; }
+.settingsFooter { display: flex; justify-content: flex-end; flex-wrap: wrap; }
+.settingsFooter button { min-width: 7rem; }
+@container (max-width: 24rem) {
+  .settingsPanel .settingsToggle { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .65rem; }
+  .settingsToggle .settingsLabel { display: contents; }
+  .settingsToggle .settingsLabel small { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+  .settingsToggle > [aria-hidden] { grid-column: 2; grid-row: 1; }
+}
+
 
 
 /* Keep the original inline card; only its surroundings and upper summary blur. */

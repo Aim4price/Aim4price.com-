@@ -19,13 +19,13 @@ test("desktop Discovery has no filter button, modal or hidden filter handlers", 
   assert.match(client, /if \(compactAppMode && type !== "all"\)/);
 });
 
-test("Discovery settings reuse the Change Password dialog design", () => {
-  for (const name of ['modalTheme', 'modalBackdrop', 'modalCard', 'accountScrollableModalCard', 'passwordModalCard', 'accountModalScrollContent', 'modalHeader', 'modalCloseButton', 'passwordModalIntro', 'modalActions', 'ghostButton', 'dangerButton']) {
-    assert.ok(client.includes(`accountStyles.${name}`), `Missing shared account style: ${name}`);
-  }
-  assert.match(client, /<h2 id="discovery-settings-title">/);
-  assert.match(client, /aria-describedby="discovery-settings-description"/);
-  assert.match(client, /settingsDialogRef\.current\?\.focus/);
+test("Discovery settings use the shared account dialog, switch and focus handling", () => {
+  const dialog = read("app/asset-discovery/discovery-settings-dialog.tsx");
+  assert.match(dialog, /AccountDialog\.module\.css/);
+  assert.match(dialog, /notifications\/page\.module\.css/);
+  assert.match(dialog, /useLeadDialog\(onClose, busy\)/);
+  assert.match(dialog, /data-page-scroll-lock/);
+  assert.match(dialog, /role="switch" aria-checked=\{showAssets\}/);
 });
 
 test("Recently advertised has search and refresh without a filter modal", () => {
