@@ -21,16 +21,17 @@
 }
 
 .footer {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 10rem));
+  justify-content: end;
   gap: .75rem;
   padding-top: var(--share-section-gap, 1rem);
   border-top: 1px solid var(--app-line, #dce5e1);
 }
 
 .footer > button {
-  min-width: min(8.75rem, 100%);
+  min-width: 0;
+  white-space: normal;
   min-height: 3rem;
   padding: .65rem 1rem;
   font-family: inherit;
