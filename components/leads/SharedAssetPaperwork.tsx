@@ -26,7 +26,7 @@ export default function SharedAssetPaperwork({endpoint,onSaved,view,setView,foot
    section, <PaperworkDocumentPicker key={section} label={`Add ${section === 'license' ? 'licence' : section} documents`}
      onFiles={files => onUpload(files,section)} />,
  ])) : undefined} assetStatusDraft={draft} assetStatusEditView={view} assetLicenseApplicable={licenceApplies(kind)} openAssetStatusEditView={section=>{setView(section);setError('');setNotice('')}} updateAssetStatusDraftField={update}
- setAssetFinanceStatus={v=>update('financeStatus',v)} setAssetFinanceType={v=>update('financeType',v)} setAssetInsuranceStatus={v=>update('insuranceStatus',v)} setAssetLicenseStatus={v=>update('licenseStatus',v)} handleInsuredValueChange={v=>update('insuredValueExVat',v)} formatRegisterValueInput={v=>String(v??'')}
+ setAssetFinanceStatus={v=>update('financeStatus',v)} setAssetFinanceType={v=>update('financeType',v)} setAssetInsuranceStatus={v=>update('insuranceStatus',v)} setAssetLicenseStatus={v=>update('licenseStatus',v)} handleInsuredValueChange={v=>update('insuredValueExVat',v)}
  finishAssetStatusSection={save} isSavingAssetStatus={busy} assetStatusError={error} summaries={{finance:financeLabels[normalizeFinanceStatusChoice(draft.financeStatus)],insurance:label(draft.insuranceStatus,'Insured','Not insured'),license:licenceLabels[draft.licenseStatus]}} />
  </>;
 }

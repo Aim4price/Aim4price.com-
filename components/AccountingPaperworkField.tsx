@@ -2,7 +2,7 @@
 
 import {scheduledAmountExVat} from '../lib/insurance-schedule';
 import {useId, useState} from 'react';
-import {accountingMoneyBasis, accountingVatOptions, purchaseExVat, purchaseInclVat, treatmentChoices} from '../lib/accounting-paperwork';
+import {accountingMoneyBasis, purchaseExVat, purchaseInclVat, treatmentChoices} from '../lib/accounting-paperwork';
 import type {Answers, PaperworkField} from '../lib/register-paperwork';
 import GroupedCurrencyInput, {formatCurrencyInput} from './GroupedCurrencyInput';
 import {AssetChoiceDialog} from './asset-register/AssetChoiceCards';
@@ -12,8 +12,10 @@ import ui from './AssetPaperworkFields.module.css';
 import choice from './asset-register/AssetChoiceCards.module.css';
 import fieldStyle from './AssetDetailChoiceField.module.css';
 
+import AssetVatPicker from './asset-register/AssetVatPicker';
+import layout from '../app/asset-register/asset-update-refinements.module.css';
 type Props = {field: PaperworkField; answers: Answers; change: (key: string, value: string) => void};
-const vatLabels: Record<string,string> = {'Excluding VAT':'Excl. VAT','Including VAT':'Incl. VAT','No VAT':'No VAT',Unknown:'Unsure'};
+
 const descriptions: Record<string,string> = {
   'Fixed asset':'Used in the business', Inventory:'Held as stock', Expensed:'Cost written off',
   'Biological asset':'Living agricultural asset', 'Investment property':'Rent or capital growth',
@@ -42,17 +44,15 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
     if (insurance) change('vatBasis', basis);
     change(field.key, stored);
   }
-  return <div className={ui.field}>
+  return <div className={`${ui.field} ${layout.vatValueField}`}>
     <label htmlFor={id}>{label}</label>
-    <div className={ui.moneyInput}><span aria-hidden="true">R</span>
-      <GroupedCurrencyInput id={id} maxLength={19} placeholder="Optional"
-        value={draft?.amount === amount && draft.basis === basis ? draft.text : display}
-        onBlur={()=>setDraft(undefined)}
-        onValueChange={enter} />
-    </div>
-    <div className={ui.vatChoices} role="group" aria-label={label+' VAT basis'}>
-      {accountingVatOptions.map(option=><button type="button" key={option} aria-pressed={basis===option}
-        onClick={()=>{setDraft(undefined);change(basisKey,option);}}>{vatLabels[option]}</button>)}
+    <div className={layout.vatValueRow}>
+      <AssetVatPicker label={label+' VAT'} value={basis} onChange={option=>{setDraft(undefined);change(basisKey,option);}}/>
+      <div className={layout.currencyControl}><span aria-hidden="true">R</span>
+        <GroupedCurrencyInput id={id} maxLength={19} placeholder="Optional"
+          value={draft?.amount === amount && draft.basis === basis ? draft.text : display}
+          onBlur={()=>setDraft(undefined)} onValueChange={enter}/>
+      </div>
     </div>
     {gross && amount !== '' && <small className={ui.moneyHint}>R {formatCurrencyInput(amount)} excl. VAT</small>}
     {purchase && basis === 'Unknown' && <small className={ui.moneyHint}>Enter the VAT-exclusive amount</small>}

@@ -148,7 +148,7 @@ async function click(page, text) {
         await click(page,'Back');if(mode==='km')await click(page,'Back');
         await click(page,'Enter different price');await fit('enter-price',width);
         await click(page,'Continue');await page.waitForSelector(dialog+' [role="alert"]');await fit('validation-error',width);
-        await click(page,'Incl. VAT');await fill('690000');await click(page,'Continue');await fit('replacement-choice',width);
+        await page.click('button[aria-label^="Replacement price VAT —"]');await page.click('[role="group"][aria-label="Replacement price VAT"] button[title="Including VAT"]');await fill('690000');await click(page,'Continue');await fit('replacement-choice',width);
         await click(page,'Use for this calculation only');await advancePreview();await fit('custom-preview',width);
         assert.equal(writes.at(-1).replacementPriceExVat,600000,'Incl. VAT input is converted once');
         assert.equal(writes.at(-1).previewOnly,true,'Choosing an option only previews');

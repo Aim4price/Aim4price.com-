@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { bookFields, paperworkFields, visibleQuestion, validateAnswers, type Answers, type PaperworkSection, type PaperworkField } from '../lib/register-paperwork';
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
+import AssetVatPicker from './asset-register/AssetVatPicker';
+import AssetNetAmountField from './asset-register/AssetNetAmountField';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
 import {PaperworkMoneyField, AccountingTreatmentField} from './AccountingPaperworkField';
 import InsuranceCoverField from './InsuranceCoverField';
@@ -96,8 +98,14 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
   const moneyRecord = accounting || (['scheduledAmount','assetGroupAmount'].includes(field.key) ? insurance : undefined);
   if (moneyRecord && field.type === 'money') return <PaperworkMoneyField field={field} {...moneyRecord} />;
   if (field.key === 'cover') return <InsuranceCoverField label={field.label} value={value} profile={coverProfile} onChange={onChange} />;
+  if (field.basisFor || field.key==='vatBasis') return <div className={ui.field}><span>{field.label}</span>
+    <AssetVatPicker label={field.label} value={value} disabled={disabled} onChange={onChange}/></div>;
   if (field.options) return <AssetChoiceCards disabled={disabled} singleLine={pagedChoices} className={ui.field} label={field.label} value={value}
     options={field.options.map(value => ({ value, label: value }))} confirmLabel="Save choice" onChange={onChange} />;
+  if (field.type === 'money' && (field.key.endsWith('ExVat') || field.key === 'scheduledInstalment')) {
+    return <AssetNetAmountField label={field.label.replace(/ (excl\.|excluding) VAT$/i,'')} value={value}
+      className={ui.field} disabled={disabled} onChange={onChange}/>;
+  }
   if (field.type === 'money') return <label className={`${styles.field} ${ui.field}`}>
     <span>{field.label}</span><GroupedCurrencyInput value={value} maxLength={19} placeholder="Optional" onValueChange={onChange}/>
   </label>;

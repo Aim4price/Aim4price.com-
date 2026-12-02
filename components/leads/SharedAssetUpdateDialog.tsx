@@ -1,4 +1,5 @@
 'use client';
+import type {AssetVatBasis} from '../asset-register/AssetVatPicker';
 import registerActions from '../asset-register/RegisterActionButton.module.css';
 import {stockConditionOptions,propertyConditionOptions} from '../../lib/asset-field-rules';
 import AssetChoiceCards from '../asset-register/AssetChoiceCards';
@@ -28,6 +29,7 @@ type Document={id:string;title:string;fileName:string};
 function draftFor(a:Asset):Draft{return {title:a.title,brand:a.brand||'',model:a.model||'',note:a.note||'',year:String(a.yearModel??''),usage:a.usageEstimated?'':String(a.usageReading??''),condition:a.condition||''};}
 export default function SharedAssetUpdateDialog({endpoint,assetTitle,onClose,onSaved,initialField}:{endpoint:string;assetTitle:string;onClose:()=>void;onSaved?:()=>void;initialField?:SharedUpdateField}) {
  const router=useRouter();
+ const [valueBasis,setValueBasis]=useState<AssetVatBasis>();
  const [valueField,setValueField]=useState<'current'|'replacement'|null>(initialField==='current'||initialField==='replacement'?initialField:null);
  const [valueRefresh,setValueRefresh]=useState(0);
  const [paperDirty,setPaperDirty]=useState(false);
@@ -78,7 +80,7 @@ export default function SharedAssetUpdateDialog({endpoint,assetTitle,onClose,onS
   try{const body=new FormData();body.set('requestId',crypto.randomUUID());Array.from(files).forEach(f=>body.append('files',f));const r=await fetch(endpoint+'/photos',{method:'POST',body}),d=await r.json();if(!r.ok)throw Error(d.error||'Could not upload photos.');const fresh=await fetch(endpoint+'/details',{cache:'no-store'}),data=await fresh.json();if(fresh.ok)setAsset(data.asset);setStatus('Photos saved');saved();}
   catch(e){setError(e instanceof Error?e.message:'Could not upload photos.');}finally{saving.current=false;setBusy(false);if(photoInput.current)photoInput.current.value='';}
  }
- if(valueField)return <SharedAssetValueDialog endpoint={endpoint} assetTitle={assetTitle} field={valueField} onClose={()=>{if(initialField===valueField)onClose();else {setValueField(null);setValueRefresh(v=>v+1);}}} onSaved={saved}/>;
+ if(valueField)return <SharedAssetValueDialog endpoint={endpoint} assetTitle={assetTitle} field={valueField} initialVatBasis={valueBasis} onClose={()=>{if(initialField===valueField)onClose();else {setValueField(null);setValueRefresh(v=>v+1);}}} onSaved={saved}/>;
  const title=draft?.title.trim()||assetTitle;
  const isPaperworkEditor = section === 'paperwork' && paperFocus !== 'hub';
  const useCompactDialog = isPaperworkEditor || section === 'documents';
@@ -130,8 +132,8 @@ export default function SharedAssetUpdateDialog({endpoint,assetTitle,onClose,onS
        </div>
        <fieldset disabled={busy} className={local.fieldset}><AssetDetailsFields className={`${styles.assetTripleGrid} ${refinements.compactGrid}`} year={draft.year} usage={draft.usage} condition={draft.condition} canYear={permissions.yearModel} canUsage={permissions.usage&&asset.usageMetric!=='none'} canCondition={permissions.condition && asset.conditionApplicable !== false} conditionControl={asset.kind === 'stock' || asset.kind === 'property' ? <div data-asset-detail-edit-target="condition"><AssetChoiceCards label="Condition" value={draft.condition} options={asset.kind === 'stock' ? stockConditionOptions : [...propertyConditionOptions, ...(draft.condition==='used'?[{value:'used',label:'Used (previous rating)'}]:[])]} onChange={v=>update('condition',v)} /></div> : undefined} usageLabel={`Usage (${asset.usageMetric})`} onYear={v=>update('year',v)} onUsage={v=>update('usage',v)} onCondition={v=>update('condition',v)}/></fieldset>
        <div className={`${styles.assetValueBoxGrid} ${refinements.valueGrid}`}>
-        <SharedAssetVatField label="Current value" value={asset.currentValue==null?'':String(asset.currentValue)} className={styles.manualCurrentValueField} onOpen={permissions.suggestValue||permissions.owner?()=>setValueField('current'):undefined} disabled={busy||changed}/>
-        <SharedAssetVatField label="Replacement price" target="replacement" value={replacement} onOpen={permissions.replacementPrice?()=>setValueField('replacement'):undefined} disabled={busy||changed} className={styles.manualReplacementValueField}/>
+        <SharedAssetVatField label="Current value" value={asset.currentValue==null?'':String(asset.currentValue)} className={styles.manualCurrentValueField} onOpen={permissions.suggestValue||permissions.owner?basis=>{setValueBasis(basis);setValueField('current');}:undefined} disabled={busy||changed}/>
+        <SharedAssetVatField label="Replacement price" target="replacement" value={replacement} onOpen={permissions.replacementPrice?basis=>{setValueBasis(basis);setValueField('replacement');}:undefined} disabled={busy||changed} className={styles.manualReplacementValueField}/>
         <SharedAssetVatField label="Insured value" value={asset.insuredValue==null?'':String(asset.insuredValue)} className={styles.assetInsuredValueField}/>
        </div>
        {correctionNotice&&<p role="status">{correctionNotice}</p>}

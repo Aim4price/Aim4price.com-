@@ -64,6 +64,8 @@ const SharedAssetWorkDialog = dynamic(() => import('../../components/leads/Share
 import AssetDetailsFields from '../../components/AssetDetailsFields';
 import AssetOptionIcon from '../../components/asset-register/AssetOptionIcon';
 import CustomAssetTypeDialog from '../../components/asset-register/CustomAssetTypeDialog';
+import AssetVatPicker, {type AssetVatBasis} from '../../components/asset-register/AssetVatPicker';
+import AssetNetAmountField from '../../components/asset-register/AssetNetAmountField';
 import AssetChoiceCards, { AssetChoiceDialog } from '../../components/asset-register/AssetChoiceCards';
 import AssetDetailChoiceField from '../../components/AssetDetailChoiceField';
 import AssetRegisterGuide from '../../components/asset-register/AssetRegisterGuide';
@@ -100,7 +102,6 @@ import pickerStyles from '../../components/AssetPicker.module.css';
 import {useDialogPageSize} from '../../components/asset-register/useDialogPageSize';
 import financeLayout from '../../components/AssetPaperworkFields.module.css';
 import AssetSerialNumber from '../../components/AssetSerialNumber';
-import PricingVatToggle from '../../components/PricingVatToggle';
 import VatPriceInput from '../../components/VatPriceInput';
 import { formatAssetCardPrice, pricingVatAmount, pricingInputExVat } from '../../lib/pricing-vat';
 import CardVatToggle from '../../components/CardVatToggle';
@@ -2469,7 +2470,7 @@ function AssetVatValueField({ label, value, onChange, initialVatMode, className,
   className: string;
   placeholder: string;
   target?: AssetDetailEditTarget;
-  onOpen?:()=>void;
+  onOpen?:(basis:AssetVatBasis)=>void;
   disabled?:boolean;
 }) {
   const [vatMode, setVatMode] = useState(initialVatMode);
@@ -2485,18 +2486,12 @@ function AssetVatValueField({ label, value, onChange, initialVatMode, className,
     <div className={`${styles.field} ${className} ${updateStyles.vatValueField}`} data-asset-detail-edit-target={target}>
       <span>{label}</span>
       <div className={updateStyles.vatValueRow}>
-        <AssetChoiceCards<AssetPriceVatMode>
-          label={`${label.replace(' *', '')} VAT`}
-          hideLabel
-          compactLabel={vatMode === 'included' ? 'Incl. VAT' : 'Excl. VAT'}
-          className={updateStyles.vatValueSelect}
-          value={vatMode}
-          options={[{ value: 'excluded', label: 'Excluding VAT' }, { value: 'included', label: 'Including VAT' }]}
-          onChange={(mode) => { setVatMode(mode); setEntry(null); }}
-        />
+        <AssetVatPicker label={label.replace(' *', '')+' VAT'}
+          value={vatMode === 'included' ? 'Including VAT' : 'Excluding VAT'}
+          onChange={basis => {setVatMode(basis === 'Including VAT' ? 'included' : 'excluded');setEntry(null);}} />
         {onOpen ? (
           <button type="button" className={updateStyles.priceButton} disabled={disabled}
-            onClick={onOpen} aria-haspopup="dialog" aria-label={`Change ${label.replace(' *', '').toLowerCase()}`}>
+            onClick={()=>onOpen(vatMode==='included'?'Including VAT':'Excluding VAT')} aria-haspopup="dialog" aria-label={`Change ${label.replace(' *', '').toLowerCase()}`}>
             <span aria-hidden="true">R</span><span>{displayedValue || placeholder}</span>
           </button>
         ) : (
@@ -6330,8 +6325,10 @@ export default function AssetRegisterClient({
   const [valueReviewCorrectionId,setValueReviewCorrectionId]=useState<string|undefined>();
   const [valueReviewReplacement,setValueReviewReplacement]=useState<number|undefined>();
   const [valueReviewInitial,setValueReviewInitial]=useState<'override'|'replacement'|undefined>();
+  const [valueReviewBasis,setValueReviewBasis]=useState<AssetVatBasis>();
   const valueEditorReturn=useRef<RegisterAsset|null>(null);
-  function openConfirmedValue(asset:RegisterAsset,field:'override'|'replacement',fromEditor=false){
+  function openConfirmedValue(asset:RegisterAsset,field:'override'|'replacement',fromEditor=false,basis?:AssetVatBasis){
+    setValueReviewBasis(basis);
     if(fromEditor){if(assetAutosaveState==='pending'||assetAutosaveState==='saving'||assetAutosaveState==='error')return;valueEditorReturn.current=asset;setIsAssetModalOpen(false);resetEditor();}
     setValueReviewInitial(field);setValueReviewAsset(asset);
   }
@@ -6347,7 +6344,8 @@ export default function AssetRegisterClient({
   const pricingReturnAssetRef = useRef<RegisterAsset | null>(null);
   const [isLoadingPricingPreview, setIsLoadingPricingPreview] = useState(false);
   const [isSavingPricingPreview, setIsSavingPricingPreview] = useState(false);
-  const [pricingVatIncluded, setPricingVatIncluded] = useState(false);
+  const [pricingBasis,setPricingBasis] = useState<AssetVatBasis>('Excluding VAT');
+  const pricingVatIncluded = pricingBasis==='Including VAT';
   const pricingVatLabel = pricingVatIncluded ? 'Incl. VAT' : 'Excl. VAT';
   const pricingMoney = (value: number | null | undefined) => money(pricingVatAmount(value ?? 0, pricingVatIncluded));
   const [revalueVatEntry, setRevalueVatEntry] = useState<{canonical: string; text: string; included: boolean} | null>(null);
@@ -18650,7 +18648,7 @@ export default function AssetRegisterClient({
                       <div className={`${styles.assetValueBoxGrid} ${updateStyles.valueGrid}`} data-details-section="values" ref={node => {if(node) node.inert = Boolean(desktopAccess);}} data-access-restricted={desktopAccess ? "true" : undefined}>
                         <AssetVatValueField
                           key={`${editingAssetId ?? 'new'}-value`}
-                          onOpen={editingAsset?()=>openConfirmedValue(editingAsset,'override',true):undefined}
+                          onOpen={editingAsset?basis=>openConfirmedValue(editingAsset,'override',true,basis):undefined}
                           disabled={!!editingAsset&&['pending','saving','error'].includes(assetAutosaveState)}
                           label={currentValueFieldLabel}
                           value={assetDraft.value}
@@ -18662,7 +18660,7 @@ export default function AssetRegisterClient({
                         {replacementPriceRequiredForDraft ? (
                           <AssetVatValueField
                             key={`${editingAssetId ?? 'new'}-replacement`}
-                            onOpen={editingAsset?()=>openConfirmedValue(editingAsset,'replacement',true):undefined}
+                            onOpen={editingAsset?basis=>openConfirmedValue(editingAsset,'replacement',true,basis):undefined}
                             disabled={!!editingAsset&&['pending','saving','error'].includes(assetAutosaveState)}
                             label={replacementValueFieldLabel}
                             value={assetDraft.replacementPrice}
@@ -18774,7 +18772,6 @@ export default function AssetRegisterClient({
                     setAssetInsuranceStatus={setAssetInsuranceStatus}
                     setAssetLicenseStatus={setAssetLicenseStatus}
                     handleInsuredValueChange={handleInsuredValueChange}
-                    formatRegisterValueInput={formatRegisterValueInput}
                     finishAssetStatusSection={finishAssetStatusSection}
                     isSavingAssetStatus={isSavingAssetStatus}
                     assetStatusError={assetStatusError}
@@ -18802,8 +18799,8 @@ export default function AssetRegisterClient({
                           : <p role="status">Loading facility…</p>)}
                       </div>
                     ) : null}
-                    facilityBalanceControl={facility && <label className={financeLayout.field}><span>Facility balance excl. VAT</span>
-                      <input inputMode="decimal" placeholder="Optional" value={facility.balance} onChange={e=>setFacility({...facility,balance:e.target.value})}/></label>}
+                    facilityBalanceControl={facility && <AssetNetAmountField className={financeLayout.field} label="Facility balance"
+                      value={facility.balance} onChange={balance=>setFacility({...facility,balance})}/>}
                     facilityDateControl={facility && <label className={financeLayout.field}><span>Statement date</span>
                       <DateInput value={facility.day} onValueChange={day=>setFacility({...facility,day})}/></label>}
                   />
@@ -19880,7 +19877,7 @@ export default function AssetRegisterClient({
         setUsageTypeChangeConfirmed(true);
         setAssetDraft(current => ({...current, usageMetric, hours: usageMetric === 'hours' || usageMetric === 'km' ? reading : '', lifeWorkedPercent: usageMetric === 'percentage' ? reading : ''}));
       }}/>}
-      {valueReviewAsset&&createPortal(<AssetValueDialog endpoint={`/api/asset-register/${valueReviewAsset.id}/value`} assetTitle={valueReviewAsset.title} initialView={valueReviewInitial} returnToDetails={!!valueEditorReturn.current} initialReplacement={valueReviewReplacement} legacyCorrectionId={valueReviewCorrectionId} onClose={()=>{setValueReviewAsset(null);setValueReviewReplacement(undefined);setValueReviewCorrectionId(undefined);setValueReviewInitial(undefined);if(valueEditorReturn.current){openUpdater(valueEditorReturn.current);setAssetUpdateMenuEnabled(true);setShowAssetUpdateMenu(false);valueEditorReturn.current=null;}}} onSaved={item=>{if(item){syncUpdatedAsset(item);if(valueEditorReturn.current)valueEditorReturn.current=item;}void reloadValueRequests();}}/>,document.body)}
+      {valueReviewAsset&&createPortal(<AssetValueDialog endpoint={`/api/asset-register/${valueReviewAsset.id}/value`} assetTitle={valueReviewAsset.title} initialVatBasis={valueReviewBasis} initialView={valueReviewInitial} returnToDetails={!!valueEditorReturn.current} initialReplacement={valueReviewReplacement} legacyCorrectionId={valueReviewCorrectionId} onClose={()=>{setValueReviewBasis(undefined);setValueReviewAsset(null);setValueReviewReplacement(undefined);setValueReviewCorrectionId(undefined);setValueReviewInitial(undefined);if(valueEditorReturn.current){openUpdater(valueEditorReturn.current);setAssetUpdateMenuEnabled(true);setShowAssetUpdateMenu(false);valueEditorReturn.current=null;}}} onSaved={item=>{if(item){syncUpdatedAsset(item);if(valueEditorReturn.current)valueEditorReturn.current=item;}void reloadValueRequests();}}/>,document.body)}
       {replacementPriceRevaluePrompt ? (
         <div className={`${styles.modalOverlay} ${styles.assetSettingsConfirmOverlay}`} data-website-overlay>
           <div className={styles.modalBackdrop} data-website-overlay onClick={closeReplacementPriceRevaluePrompt} />
@@ -20360,7 +20357,7 @@ export default function AssetRegisterClient({
 
             <div ref={revalueQuestionRef} tabIndex={-1} aria-label="Recalculate value" className={revalueStyles.body}>
               <>
-                  <div className={revalueStyles.context}><p>{buildAssetMeta(pricingPreview.asset)}</p><PricingVatToggle included={pricingVatIncluded} onChange={setPricingVatIncluded} /></div>
+                  <div className={revalueStyles.context}><p>{buildAssetMeta(pricingPreview.asset)}</p>{!(pricingPreviewWizardStep!==3 && pricingPreview.method==='aim4price' && revalueQuestion==='price' && pricingPreview.replacementMode==='custom') && <AssetVatPicker label="Value display VAT" value={pricingBasis} onChange={setPricingBasis} />}</div>
                   {pricingPreviewWizardStep !== 3 && pricingPreview.method === 'aim4price' ? (
                     <section key={`${pricingPreview.replacementMode}-${revalueQuestion}`} className={revalueStyles.question}>
                       {revalueQuestion === 'price' && pricingPreview.replacementMode !== 'custom' ? (<>
@@ -20376,17 +20373,20 @@ export default function AssetRegisterClient({
                       </>) : null}
                       {revalueQuestion === 'price' && pricingPreview.replacementMode === 'custom' ? (<>
                         <h4>What is the replacement price?</h4>
-                        <label className={revalueStyles.field}>
-                          <span>Replacement price · {pricingVatLabel}</span>
-                          <input
-                            type="text"
+                        <div className={updateStyles.vatValueField}>
+                          <label htmlFor="revalue-replacement-input">Replacement price</label>
+                          <div className={updateStyles.vatValueRow}>
+                            <AssetVatPicker label="Replacement price VAT" value={pricingBasis} onChange={setPricingBasis}/>
+                            <div className={updateStyles.currencyControl}><span aria-hidden="true">R</span><input
+                            id="revalue-replacement-input" type="text"
                             inputMode="numeric"
                             value={revalueVatEntry?.canonical === revalueReplacementPriceInput && revalueVatEntry.included === pricingVatIncluded ? revalueVatEntry.text : revalueReplacementPriceInput === '' ? '' : formatRegisterValueInput(pricingVatAmount(parseRegisterValueInput(revalueReplacementPriceInput), pricingVatIncluded))}
                             onChange={handleRevalueReplacementPriceChange}
                             placeholder="Example: 650 000"
                             disabled={isLoadingPricingPreview || isSavingPricingPreview}
-                          />
-                        </label>
+                          /></div>
+                          </div>
+                        </div>
 
                       </>) : null}
                       {revalueQuestion === 'save' ? (<>
@@ -21713,7 +21713,7 @@ export default function AssetRegisterClient({
                     <div className={`${styles.projectionValueHero} ${futureStyles.value}`}>
                     <span className={styles.projectionResultLabel}><ProjectionIcon kind="value" />Projected future price</span>
                     <strong>{pricingMoney(projectionResult.projected.retailExVat)}</strong>
-                    <div className={styles.projectionResultBasis}><p>{pricingVatLabel} value for {projectionResult.targetYear}.</p><PricingVatToggle included={pricingVatIncluded} onChange={setPricingVatIncluded} /></div>
+                    <div className={styles.projectionResultBasis}><p>{pricingVatLabel} value for {projectionResult.targetYear}.</p><AssetVatPicker label="Value display VAT" value={pricingBasis} onChange={setPricingBasis} /></div>
 
                     </div>
                     <div className={`${styles.projectionSimpleMeta} ${futureStyles.summary}`}>
