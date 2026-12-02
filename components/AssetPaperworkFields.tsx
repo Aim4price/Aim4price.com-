@@ -104,17 +104,15 @@ type Props = {
   facilityReady?: boolean;
   ownerPaperwork?: {
     assetId: string;
-    exitRef?: {current: ((leave:()=>void)=>void) | null};
     openAccounting: () => void;
     returnToPaperwork: () => void;
-    finishLicence: () => void;
     assetAutosaving?: boolean;
     onSaved: (item: RegisterAsset, securityOnly?: boolean) => void;
     setSaving: (busy: boolean) => void;
     retryAssetSave?: () => void;
     assetSavePending: boolean;
   };
-  showReturnAction?: boolean;
+  exitRef?: {current: (() => void) | null};
   onReturn?: () => void;
   footerHost?: HTMLElement | null;
   progressHost?: HTMLElement | null;
@@ -182,7 +180,7 @@ function PaperworkEditor({
   section, assetStatusDraft: draft, updateAssetStatusDraftField: update, setAssetFinanceStatus,
   setAssetFinanceType, setAssetInsuranceStatus, setAssetLicenseStatus, formatRegisterValueInput,
   handleInsuredValueChange, documentControls, bulkFinanceControl, facilityBalanceControl, facilityDateControl, facilityReady, isSavingAssetStatus, footerHost, progressHost,
-  finishAssetStatusSection, onReturn, showReturnAction, ownerPaperwork: ownerContext,
+  finishAssetStatusSection, onReturn, exitRef, ownerPaperwork: ownerContext,
 }: Props & { section: PaperworkSection }) {
   const endpoint = ownerContext && `/api/asset-register/${encodeURIComponent(ownerContext.assetId)}/paperwork?section=${section}`;
   const record = usePaperworkRecord(endpoint, section);
@@ -476,8 +474,8 @@ function PaperworkEditor({
   const waitingForAsset = Boolean(ownerPaperwork?.assetSavePending && record.dirty && !onlySecurityEdits);
   const busy = isSavingAssetStatus || (waitingForAsset && !page?.security);
   const lastPage = current === pages.length - 1;
-  const finish = () => (section === 'license' || section === 'insurance') && ownerPaperwork ? ownerPaperwork.finishLicence() : section === 'accounting' ? ownerContext?.returnToPaperwork() : finishAssetStatusSection(section);
-  const returnToPaperwork = onReturn ?? ownerPaperwork?.returnToPaperwork ?? finish;
+  const finish = () => section === 'accounting' || (ownerPaperwork && section !== 'finance')
+    ? ownerPaperwork?.returnToPaperwork() : finishAssetStatusSection(section);
 
   async function navigate(destination: () => void | Promise<void>, overrides?: Record<string,string>, pagingSecurity = false) {
     const securityChoice = section === 'finance' && Boolean(overrides && Object.keys(overrides).every(isSecurityField));
@@ -503,11 +501,16 @@ function PaperworkEditor({
     } finally { navigating.current = false; }
   }
 
+  function exitSection() {
+    if (busy || ownerPaperwork?.assetSavePending) return;
+    if (loading) ownerPaperwork?.returnToPaperwork();
+    else void navigate(finish);
+  }
+
   useLayoutEffect(() => {
-    const ref = ownerPaperwork?.exitRef;
-    if (!ref) return;
-    ref.current = leave => { void navigate(leave); };
-    return () => { ref.current = null; };
+    if (!exitRef) return;
+    exitRef.current = exitSection;
+    return () => { exitRef.current = null; };
   });
 
   function advance() {
@@ -519,10 +522,12 @@ function PaperworkEditor({
   const navigation = (
     <div className={styles.assetUpdateFooterActions}>
       {ownerPaperwork?.retryAssetSave && <button type="button" className={styles.secondaryButton} onClick={ownerPaperwork.retryAssetSave}>Retry save</button>}
+      {exitRef && <button type="button" className={styles.secondaryButton} onClick={exitSection}
+        disabled={busy || ownerPaperwork?.assetSavePending}>Exit</button>}
       {current > 0 ? (
         <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => navigate(() => setPageTitle(pages[current - 1].title), undefined, page.security)}>Back</button>
-      ) : (showReturnAction || onReturn) && (
-        <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => navigate(returnToPaperwork)}>Back to paperwork</button>
+      ) : onReturn && (
+        <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => navigate(onReturn)}>Back to paperwork</button>
       )}
       <button type="button" className={styles.primaryButton} disabled={busy || loading || (page?.title === 'Group assets' && facilityReady === false) || (lastPage && ownerPaperwork?.assetSavePending)}
         onClick={() => navigate(advance, undefined, !lastPage && page?.security)}>

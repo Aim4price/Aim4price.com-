@@ -453,7 +453,6 @@ type StockValuationBasis = 'purchase_cost' | 'replacement_cost' | 'selling_price
 type StockMovement = 'one_location' | 'multiple_locations' | 'regular_transit' | 'seasonal_locations' | 'unknown';
 type AssetStatusSection = 'finance' | 'insurance' | 'license';
 type AssetStatusEditView = 'hub' | PaperworkSection;
-type AssetStatusQuickOrigin = 'detail-card' | null;
 type ManualAssetStep = 1 | 2 | 3 | 4;
 type AssetDetailEditTarget = 'serial' | 'year' | 'usage' | 'condition' | 'replacement' | 'notes';
 type OwnerAssetCommandPanel = 'maintenance' | null;
@@ -6147,9 +6146,8 @@ export default function AssetRegisterClient({
   const [assetStatusEditView, setAssetStatusEditView] = useState<AssetStatusEditView>('hub');
   const [reportRequest,setReportRequest] = useState<{mode:'summary'|'download';audience?:Audience} | null>(null);
   const [paperworkProgressHost, setPaperworkProgressHost] = useState<HTMLDivElement | null>(null);
-  const paperworkExitRef = useRef<((leave:()=>void)=>void) | null>(null);
+  const paperworkExitRef = useRef<(() => void) | null>(null);
   const [paperworkFooter, setPaperworkFooter] = useState<HTMLDivElement | null>(null);
-  const [assetStatusQuickOrigin, setAssetStatusQuickOrigin] = useState<AssetStatusQuickOrigin>(null);
   const [assetStatusAdvancedOpen, setAssetStatusAdvancedOpen] = useState(false);
   const [assetStatusError, setAssetStatusError] = useState('');
   const [isSavingAssetStatus, setIsSavingAssetStatus] = useState(false);
@@ -9591,7 +9589,6 @@ export default function AssetRegisterClient({
     setAssetStatusDraft(initialAssetStatusDraft);
     setAssetDetailFocusTarget(null);
     setAssetStatusEditView('hub');
-    setAssetStatusQuickOrigin(null);
     setAssetStatusAdvancedOpen(false);
     setAssetStatusError('');
     setIsSavingAssetStatus(false);
@@ -9781,13 +9778,13 @@ export default function AssetRegisterClient({
 
   function navigateBackFromAssetForm() {
     if (isSavingAssetStatus || assetAutosaveState === 'pending' || assetAutosaveState === 'saving') return;
-    const leave = () => {
-      if (licenceReviewAssetIds) { closeAssetModal(); return; }
-      if (assetUpdateMenuEnabled && !showAssetUpdateMenu) returnToAssetUpdateMenu();
-      else closeAssetModal();
-    };
-    if (paperworkExitRef.current) paperworkExitRef.current(leave);
-    else leave();
+    if (paperworkExitRef.current) {
+      paperworkExitRef.current();
+      return;
+    }
+    if (licenceReviewAssetIds) { closeAssetModal(); return; }
+    if (assetUpdateMenuEnabled && !showAssetUpdateMenu) returnToAssetUpdateMenu();
+    else closeAssetModal();
   }
 
   function openUpdater(asset: RegisterAsset, target: AssetDetailEditTarget | { photoUrl: string } | null = null) {
@@ -9820,7 +9817,6 @@ export default function AssetRegisterClient({
     assetAutosaveAttemptedSignatureRef.current = '';
     setAssetAutosaveState('idle');
     setAssetStatusEditView('hub');
-    setAssetStatusQuickOrigin(null);
     setAssetStatusAdvancedOpen(false);
     setAssetStatusError('');
     setIsSavingAssetStatus(false);
@@ -10626,7 +10622,6 @@ export default function AssetRegisterClient({
     setShowAssetUpdateMenu(false);
     setManualAssetStep(3);
     setAssetStatusEditView(section);
-    setAssetStatusQuickOrigin('detail-card');
   }
 
 
@@ -10795,13 +10790,8 @@ export default function AssetRegisterClient({
         ? 'Finance agreement updated.'
         : 'Asset status updated.' });
 
-      if (assetStatusQuickOrigin === 'detail-card') {
-        const restoredPreviousAction = closeAssetModal();
-        if (!restoredPreviousAction) scrollToAssetCard(data.item.id);
-      } else {
-        setAssetStatusEditView('hub');
-        setAssetStatusAdvancedOpen(false);
-      }
+      setAssetStatusEditView('hub');
+      setAssetStatusAdvancedOpen(false);
     } catch (error) {
       setAssetStatusError(error instanceof Error ? error.message : 'Failed to update asset status.');
     } finally {
@@ -10811,13 +10801,8 @@ export default function AssetRegisterClient({
 
   async function finishAssetStatusSection(section: AssetStatusSection) {
     const savesBulkFinanceImmediately = section === 'finance' && assetStatusDraft.financeStatus === 'yes' && assetStatusDraft.financeType === 'bulk_group';
-    if (editingAsset && !savesBulkFinanceImmediately && (assetStatusQuickOrigin !== 'detail-card' || (!desktopAccess && section === 'finance'))) {
+    if (editingAsset && !savesBulkFinanceImmediately) {
       if (!validateAssetStatusDraft(section)) return;
-      if (assetStatusQuickOrigin === 'detail-card') {
-        // The standalone finance editor has already saved its asset draft and paperwork revision.
-        if (!closeAssetModal()) scrollToAssetCard(editingAsset.id);
-        return;
-      }
       setAssetStatusEditView('hub');
       setAssetStatusAdvancedOpen(false);
       setAssetStatusError('');
@@ -18158,7 +18143,7 @@ export default function AssetRegisterClient({
                 type="button"
                 className={`${accountStyles.modalCloseButton} ${accountStyles.passwordModalCloseButton}`}
                 onClick={navigateBackFromAssetForm}
-                aria-label={assetUpdateMenuEnabled ? showAssetUpdateMenu ? 'Close update asset menu' : 'Back to update asset menu' : 'Close asset form'}
+                aria-label={isAssetStatusFocusedView && !showAssetUpdateMenu ? 'Back to paperwork' : assetUpdateMenuEnabled ? showAssetUpdateMenu ? 'Close update asset menu' : 'Back to update asset menu' : 'Close asset form'}
                 disabled={isAssetAutosaveBusy || isSavingAssetStatus}
                 data-modal-close="true"
               >
@@ -18769,19 +18754,11 @@ export default function AssetRegisterClient({
                   <AssetPaperworkFields
                     ownerPaperwork={editingAsset && !desktopAccess ? {
                       assetId: editingAsset.id,
-                      exitRef: paperworkExitRef,
                       openAccounting: () => openAssetStatusEditView('accounting'),
-                      returnToPaperwork: () => {
-                        if (facilityAssetId) {
-                          setAssetStatusDraft(buildAssetStatusDraftFromAsset(editingAsset));
-                          setAssetDraft(buildDraftFromAsset(editingAsset));
-                        }
-                        setAssetStatusEditView('hub');
-                      },
+                      returnToPaperwork: () => setAssetStatusEditView('hub'),
                       assetAutosaving: paperworkAutosavePending && assetAutosaveState !== 'error' && !hasLowerUsageDraft,
                       retryAssetSave: assetAutosaveState === 'error' && !hasLowerUsageDraft && !facilityAssetId
                         ? () => setAssetAutosaveState('idle') : undefined,
-                      finishLicence: () => { if (assetStatusQuickOrigin === 'detail-card') closeAssetModal(); else setAssetStatusEditView('hub'); },
                       assetSavePending: paperworkAutosavePending || assetAutosaveState === 'error',
                       setSaving: setIsSavingAssetStatus,
                       onSaved: (item, securityOnly) => {
@@ -18802,7 +18779,7 @@ export default function AssetRegisterClient({
                     } : undefined}
                     progressHost={paperworkProgressHost}
                     footerHost={paperworkFooter}
-                    showReturnAction={Boolean(editingAsset) && assetStatusQuickOrigin !== 'detail-card'}
+                    exitRef={paperworkExitRef}
                     assetStatusDraft={assetStatusDraft}
                     assetStatusEditView={assetStatusEditView}
                     assetLicenseApplicable={assetLicenseApplicable}
@@ -18979,6 +18956,10 @@ export default function AssetRegisterClient({
                 </span>
 
                 <div className={styles.assetUpdateFooterActions}>
+                  {editingAsset && manualAssetStep === 3 && assetStatusEditView === 'hub' && (
+                    <button type="button" className={styles.secondaryButton} onClick={closeAssetModal}
+                      disabled={paperworkAutosavePending || assetAutosaveState === 'error'}>Exit</button>
+                  )}
                   {hasLowerUsageDraft && isSavedAim4priceAsset(editingAsset) ? (
                     <button type="button" className={styles.secondaryButton} disabled={isSavingAsset} onClick={() => reviewLowerUsage('usage')}>Review lower reading</button>
                   ) : null}
