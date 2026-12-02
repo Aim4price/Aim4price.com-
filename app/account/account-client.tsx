@@ -963,6 +963,7 @@ export default function AccountClient({
   function handleBusinessDetailsSubmit(event: FormEvent<HTMLFormElement>) {
     if (businessDetailsStep < 4) {
       event.preventDefault();
+      setActionModalNotice(null);
       setReviewedAccountSteps(count => Math.max(count, businessDetailsStep));
       setBusinessDetailsStep(
         (businessDetailsStep + 1) as BusinessDetailsStep,
@@ -1310,7 +1311,6 @@ export default function AccountClient({
       setBillingEmails(data.useBusinessEmail);
       setBillingDestination(data.billingEmail);
       setSavedBillingBusinessEmail(data.businessEmail);
-      setBillingEmailNotice({ tone: "success", message: "Billing email destination saved." });
     } catch (error) {
       setBillingEmailNotice({ tone: "error", message: error instanceof Error ? error.message : "Could not save billing preference." });
     } finally { setIsSavingBillingEmails(false); }
@@ -2308,7 +2308,7 @@ export default function AccountClient({
                               <strong>Use business email for billing</strong>
                               {billingEmails !== null ? (
                                 <>
-                                  <p>Billing goes to {billingDestination}</p>
+                                  <p role="status">Billing goes to {billingDestination}</p>
                                   <p>Changing this switch saves your billing preference immediately.</p>
                                   {billingEmails && profileDraft.marketplaceEmail.trim() !== savedBillingBusinessEmail ? (
                                     <p>After saving, billing will go to {profileDraft.marketplaceEmail.trim() || profile?.email}.</p>
@@ -2337,7 +2337,10 @@ export default function AccountClient({
                       Cancel
                     </button>
                     {businessDetailsStep > 1 ? (
-                      <button type="button" className={styles.secondaryButton} onClick={() => setBusinessDetailsStep((businessDetailsStep - 1) as BusinessDetailsStep)} disabled={isSavingProfile || isReadingLogo || isSavingBillingEmails}>Back</button>
+                      <button type="button" className={styles.secondaryButton} onClick={() => {
+                        setActionModalNotice(null);
+                        setBusinessDetailsStep((businessDetailsStep - 1) as BusinessDetailsStep);
+                      }} disabled={isSavingProfile || isReadingLogo || isSavingBillingEmails}>Back</button>
                     ) : null}
                     <button type="submit" form="business-details-form" className={styles.primaryButton} disabled={isSavingProfile || isReadingLogo || isSavingBillingEmails}>
                       {businessDetailsStep === 4 ? (isSavingProfile ? "Saving..." : "Save business details") : "Next"}
