@@ -53,6 +53,7 @@ import ShareRecipientDialog from '../../components/asset-register/ShareRecipient
 import { DocumentIcon, MoneyBagIcon, renderQuoteOptionIcon, type AssetLeadType } from '../../components/asset-register/ShareRecipientIcons';
 import RegisterAudienceReport, {AudiencePicker} from '../../components/RegisterAudienceReport';
 import type { Audience, FinanceAudience, PaperworkSection } from '../../lib/register-paperwork';
+import AssetFlowProgress from '../../components/asset-register/AssetFlowProgress';
 import AssetPaperworkFields, {type AssetStatusDraft} from '../../components/AssetPaperworkFields';
 import AssetActionIcon, { DownloadIcon } from '../../components/asset-register/AssetActionIcon';
 import LeadActionDialog from '../../components/leads/LeadActionDialog';
@@ -6144,6 +6145,7 @@ export default function AssetRegisterClient({
   const [assetDetailFocusTarget, setAssetDetailFocusTarget] = useState<AssetDetailEditTarget | null>(null);
   const [assetStatusEditView, setAssetStatusEditView] = useState<AssetStatusEditView>('hub');
   const [reportRequest,setReportRequest] = useState<{mode:'summary'|'download';audience?:Audience} | null>(null);
+  const [paperworkProgressHost, setPaperworkProgressHost] = useState<HTMLDivElement | null>(null);
   const [paperworkFooter, setPaperworkFooter] = useState<HTMLDivElement | null>(null);
   const [assetStatusQuickOrigin, setAssetStatusQuickOrigin] = useState<AssetStatusQuickOrigin>(null);
   const [assetStatusAdvancedOpen, setAssetStatusAdvancedOpen] = useState(false);
@@ -18140,14 +18142,11 @@ export default function AssetRegisterClient({
                 <span aria-hidden="true">×</span>
               </button>
               {editingAsset && isPagedAssetDetails && (
-                <div className={updateStyles.detailsProgress} role="progressbar" aria-label="Asset details progress"
-                  aria-valuemin={1} aria-valuemax={assetDetailsPages.length} aria-valuenow={assetDetailsPageIndex + 1}
-                  aria-valuetext={`${assetDetailsPages[assetDetailsPageIndex].label}, section ${assetDetailsPageIndex + 1} of ${assetDetailsPages.length}`}>
-                  {assetDetailsPages.map((page, index) => (
-                    <span key={page.id} aria-hidden="true" data-current={index === assetDetailsPageIndex || undefined}
-                      data-reviewed={reviewedDetailPages.includes(page.id) || undefined} />
-                  ))}
-                </div>
+                <AssetFlowProgress label="Asset details progress" steps={assetDetailsPages}
+                  current={assetDetailsPageIndex} reviewed={reviewedDetailPages} />
+              )}
+              {editingAsset && isAssetStatusFocusedView && (
+                <div ref={setPaperworkProgressHost} className={updateStyles.progressSlot} />
               )}
             </div>
 
@@ -18772,6 +18771,7 @@ export default function AssetRegisterClient({
                         }
                       },
                     } : undefined}
+                    progressHost={paperworkProgressHost}
                     footerHost={paperworkFooter}
                     showReturnAction={Boolean(editingAsset) && assetStatusQuickOrigin !== 'detail-card'}
                     assetStatusDraft={assetStatusDraft}

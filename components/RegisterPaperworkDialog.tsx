@@ -2,6 +2,7 @@
 import {financeQuestionApplies} from '../lib/asset-finance-status';
 import { useEffect, useState, useRef } from 'react';
 import { createPortal } from './WebsitePortal';
+import AssetFlowProgress from './asset-register/AssetFlowProgress';
 import LeadActionDialog from './leads/LeadActionDialog';
 import { RegisterPaperworkField } from './RegisterPaperworkRecord';
 import type {RegisterAsset} from '../app/asset-register/asset-register-client';
@@ -36,12 +37,14 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [attempt,setAttempt] = useState(0);
+  const [reviewedPages,setReviewedPages] = useState<string[]>([]);
   const [pageIndex,setPageIndex] = useState(0);
   const permitted=actionFields(section,share.action).filter(key=>section!=='finance' || (record && financeQuestionApplies(key,record.answers.financeStatus,record.answers.sharedFacility==='Yes',record.answers)));
   const endpoint = '/api/asset-share-links/'+share.token+'/assets/'+asset.id+'/role-paperwork?action='+encodeURIComponent(share.action);
   useEffect(() => {
     const controller = new AbortController();
     setPageIndex(0);
+    setReviewedPages([]);
     setRecord(null);
     setError('');
     fetch(endpoint,{signal:controller.signal,cache:'no-store'}).then(async response => {
@@ -69,9 +72,12 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
   const fields = [...paperworkFields[section].flat(),...(section === 'accounting' ? bookFields : [])];
   const applicable = record ? fields.filter(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)) : [];
   const topics = section === 'finance' ? financePages : section === 'license' ? null : sectionPages[section];
-  const pages = topics ? topics.map(keys=>keys.flatMap(key=>applicable.filter(field=>field.key===key))).filter(page=>page.length) : [applicable];
+  const pages = (topics
+    ? topics.map(keys => ({id: keys[0], fields: keys.flatMap(key => applicable.filter(field => field.key === key))}))
+    : [{id: 'license', fields: applicable}]
+  ).filter(topic => topic.fields.length > 0);
   const page = Math.max(0,Math.min(pageIndex,pages.length-1));
-  const visibleFields = pages[page] ?? [];
+  const visibleFields = pages[page]?.fields ?? [];
   function next() {
     if (!record) return;
     try {
@@ -79,6 +85,8 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
       if ('accumulated' in values && values.accumulated) Object.assign(values,{bookDate:record.answers.bookDate,carrying:record.answers.carrying});
       validateAnswers(section,values);
       setError('');
+      const id = pages[page].id;
+      setReviewedPages(previous => previous.includes(id) ? previous : [...previous, id]);
       setPageIndex(page+1);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Check the details.');
@@ -88,6 +96,8 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
   const title = section === 'accounting' && share.action === 'dispose' ? 'Disposal details' :
     section === 'accounting' && share.action === 'books' ? 'Book figures' : titles[section];
   return createPortal(<LeadActionDialog className={section !== 'license' ? ui.partnerFinance : undefined} title={title} assetTitle={asset.title} onClose={onClose} busy={busy}
+    progress={<AssetFlowProgress label="Paperwork progress" current={page} reviewed={reviewedPages}
+      steps={pages.map(topic => ({id: topic.id, label: topic.fields[0].label}))} />}
     footer={<>
       <button type="button" className={styles.secondaryButton} disabled={busy} onClick={page > 0 ? () => {setError(''); setPageIndex(page-1);} : onClose}>Back</button>
       {page + 1 < pages.length && <button type="button" className={styles.primaryButton} disabled={busy} onClick={next}>Next</button>}
