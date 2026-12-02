@@ -92,14 +92,20 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});await page.addScriptTag({content:appCode});
    await page.waitForSelector(access().canBrowse ? '[data-discovery-card] button[aria-expanded]' : '#discovery-opt-in-title');
   }
-  for (const [width, compact] of [[1440,false],[390,true]]) {
+  for (const [width, compact] of [[1920,false],[1440,false],[390,true]]) {
     accountType='owner';
     participationEnabled=false;
-    await open(width,compact);
+    await open(width,compact,width===1920 ? 1.325 : 1);
     const panel=await page.$('section[aria-labelledby="discovery-opt-in-title"]');
     assert.match(await panel.$eval('p strong',el=>el.innerText),/Your eligible assets will also be shared/);
     const box=await panel.boundingBox();
     assert(box.x>=0 && box.x+box.width<=width+1, 'Opt-in card fits viewport');
+    if (!compact) {
+      const header=await page.$('[aria-label="Discovery participation required"] > section:first-child');
+      const headerBox=await header.boundingBox();
+      assert(Math.abs(box.x-headerBox.x)<1 && Math.abs(box.x+box.width-headerBox.x-headerBox.width)<1,
+        'Opt-in card aligns with both edges of the Discover Assets header at '+width);
+    }
     const toggle=await panel.$('[aria-controls="discovery-participation-exclusions"]');
     const exclusions='#discovery-participation-exclusions';
     assert.equal(await page.$eval(exclusions,el=>el.hidden),true);
