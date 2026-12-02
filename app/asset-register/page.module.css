@@ -35361,7 +35361,8 @@ button.documentOpenLink {
   letter-spacing: -0.052em !important;
 }
 
-.dealerTrackingHeader p {
+.dealerTrackingHeader p,
+.assetLinkSubject {
   margin-top: 0.34rem !important;
   color: var(--app-info, #607286) !important;
   font-family: var(--font-body, 'Inter'), ui-sans-serif, system-ui, sans-serif !important;
