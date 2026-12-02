@@ -7,7 +7,8 @@
   border-color: color-mix(in srgb, #389265 60%, var(--app-surface, white)) !important;
 }
 .dialog .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
-.dialog .grid button { min-height: 4.25rem; }
+.dialog .grid button { min-height: 4.25rem; touch-action: manipulation; }
+.dialog .grid button:active:enabled { box-shadow: inset 0 0 0 2px var(--ink); }
 .dialog .grid button[aria-pressed="true"] { background: color-mix(in srgb, #65bf91 24%, var(--app-surface, white)); color: var(--app-text, #173c32); border-color: #438661; }
 .dialog .grid button[aria-pressed="true"] small { color: var(--app-text, #173c32); }
 .copy.copy strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -113,4 +114,5 @@
 .financeChoices .grid + nav { margin-top: .5rem; }
 
 .check { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border: 2px solid currentColor; border-radius: .3rem; line-height: 1; }
-.check[data-checked=true] { background: #195e47; border-color: #195e47; color: white; }
+[aria-pressed="true"] .check { background: #195e47; border-color: #195e47; color: white; }
+[aria-pressed="true"] .check::after { content: '✓'; }
