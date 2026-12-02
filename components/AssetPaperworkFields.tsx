@@ -109,7 +109,7 @@ type Props = {
     returnToPaperwork: () => void;
     finishLicence: () => void;
     finishFinanceStatus?: (status: FinanceStatusChoice) => Promise<void>;
-    onSaved: (item: RegisterAsset) => void;
+    onSaved: (item: RegisterAsset, securityOnly?: boolean) => void;
     setSaving: (busy: boolean) => void;
     assetSavePending: boolean;
   };
@@ -161,7 +161,11 @@ export default function AssetPaperworkFields(props: Props) {
 
 type TextFieldKey = Exclude<keyof AssetStatusDraft, 'financeStatus' | 'insuranceStatus' | 'licenseStatus' | 'financeType'>;
 type FieldOptions = { kind?: 'amount' | 'percent' | 'months' | 'registration'; placeholder?: string };
-type PaperworkPage = { title: string; fields: ReactNode };
+type PaperworkPage = { title: string; fields: ReactNode; security?: boolean };
+
+function isSecurityField(key: string) {
+  return key === 'pledged' || key === 'facility' || key === 'released' || key.startsWith('security');
+}
 
 function FinanceOption({title, caption, checked, onChange}: {
   title: string; caption: string; checked: boolean; onChange: (checked: boolean) => void;
@@ -239,7 +243,7 @@ function PaperworkEditor({
       const field = definitions.find(field => field.key === key);
       if (section === 'finance' && !financeApplies(key)) return [];
       if (!field || !visibleQuestion(field, record.answers)) return [];
-      return <RegisterPaperworkField disabled={section==='finance' && Boolean(field.options) && (isSavingAssetStatus || ownerPaperwork.assetSavePending)} insurance={section==='insurance' ? record : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
+      return <RegisterPaperworkField disabled={section==='finance' && Boolean(field.options) && (isSavingAssetStatus || (ownerPaperwork.assetSavePending && !isSecurityField(key)))} insurance={section==='insurance' ? record : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
         onChange={value => {
           record.change(key,value);
           if (section==='finance' && field.options) void navigate(()=>{
@@ -256,7 +260,7 @@ function PaperworkEditor({
     const fields = questionFields(...keys);
     const limit = section === 'insurance' || section === 'accounting' ? Math.max(2,Math.min(3,layout.size)) : Math.max(1,fields.length);
     for (let start=0; start<fields.length; start+=limit) {
-      pages.push({title:start ? title+' (continued)' : title,fields:fields.slice(start,start+limit)});
+      pages.push({title:start ? title+' (continued)' : title,fields:fields.slice(start,start+limit),security:section==='finance' && keys.every(isSecurityField)});
     }
   }
 
@@ -461,21 +465,26 @@ function PaperworkEditor({
   const current = Math.max(0, pages.findIndex(p=>p.title===title));
   const page = pages[current];
   const loading = Boolean(ownerPaperwork && !record.loaded);
-  const busy = isSavingAssetStatus || Boolean(ownerPaperwork?.assetSavePending && record.dirty);
+  const onlySecurityEdits = section === 'finance' && record.dirty && record.dirtyKeys.every(isSecurityField);
+  const waitingForAsset = Boolean(ownerPaperwork?.assetSavePending && record.dirty && !onlySecurityEdits);
+  const busy = isSavingAssetStatus || (waitingForAsset && !page?.security);
   const lastPage = current === pages.length - 1;
   const finish = () => (section === 'license' || section === 'insurance') && ownerPaperwork ? ownerPaperwork.finishLicence() : section === 'accounting' ? ownerContext?.returnToPaperwork() : finishAssetStatusSection(section);
   const returnToPaperwork = onReturn ?? ownerPaperwork?.returnToPaperwork ?? finish;
 
-  async function navigate(destination: () => void | Promise<void>, overrides?: Record<string,string>) {
-    if (busy || navigating.current) return;
-    if (heading.current?.parentElement?.querySelector<HTMLInputElement>('input:invalid')?.reportValidity() === false) return;
+  async function navigate(destination: () => void | Promise<void>, overrides?: Record<string,string>, pagingSecurity = false) {
+    const securityChoice = section === 'finance' && Boolean(overrides && Object.keys(overrides).every(isSecurityField));
+    const securityOnly = overrides ? securityChoice : onlySecurityEdits || pagingSecurity;
+    if (navigating.current || isSavingAssetStatus) return;
+    if (!securityOnly && ownerPaperwork?.assetSavePending && (record.dirty || overrides)) return;
+    if (!securityChoice && heading.current?.parentElement?.querySelector<HTMLInputElement>('input:invalid')?.reportValidity() === false) return;
     navigating.current = true;
     try {
       if ((record.dirty || overrides) && ownerPaperwork) {
         ownerPaperwork.setSaving(true);
         try {
-          const item = await record.save(overrides);
-          if (item) ownerPaperwork.onSaved(item);
+          const item = await record.save(overrides, securityOnly ? isSecurityField : undefined);
+          if (item) ownerPaperwork.onSaved(item, securityOnly);
         } catch (error) {
           record.setError(error instanceof Error ? error.message : 'Could not save paperwork. Try again.');
           return;
@@ -503,12 +512,12 @@ function PaperworkEditor({
   const navigation = (
     <div className={styles.assetUpdateFooterActions}>
       {current > 0 ? (
-        <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => navigate(() => setPageTitle(pages[current - 1].title))}>Back</button>
+        <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => navigate(() => setPageTitle(pages[current - 1].title), undefined, page.security)}>Back</button>
       ) : (showReturnAction || onReturn) && (
         <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => navigate(returnToPaperwork)}>Back to paperwork</button>
       )}
       <button type="button" className={styles.primaryButton} disabled={busy || loading || (page?.title === 'Group assets' && facilityReady === false) || (lastPage && ownerPaperwork?.assetSavePending)}
-        onClick={() => navigate(advance)}>
+        onClick={() => navigate(advance, undefined, !lastPage && page?.security)}>
         {isSavingAssetStatus ? 'Saving…' : lastPage ? 'Done' : 'Next'}
       </button>
     </div>
