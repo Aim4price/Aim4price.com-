@@ -1,5 +1,6 @@
 'use client';
 
+import {scheduledAmountExVat} from '../lib/insurance-schedule';
 import {useId, useState} from 'react';
 import {accountingMoneyBasis, accountingVatOptions, purchaseExVat, purchaseInclVat, treatmentChoices} from '../lib/accounting-paperwork';
 import type {Answers, PaperworkField} from '../lib/register-paperwork';
@@ -18,15 +19,16 @@ const descriptions: Record<string,string> = {
   'Biological asset':'Living agricultural asset', 'Investment property':'Rent or capital growth',
   Other:'Enter a treatment', 'Needs review':'Confirm later',
 };
-export function AccountingMoneyField({field, answers, change}: Props) {
+export function PaperworkMoneyField({field, answers, change}: Props) {
   const id = useId();
   const purchase = field.key === 'acquisitionCost';
-  const basisKey = accountingMoneyBasis[field.key];
-  const basis = answers[basisKey] || (purchase ? 'Excluding VAT' : '');
+  const insurance = field.key === 'scheduledAmount' || field.key === 'assetGroupAmount';
+  const basisKey = insurance ? 'vatBasis' : accountingMoneyBasis[field.key];
+  const basis = answers[basisKey] || (purchase || insurance ? 'Excluding VAT' : '');
   const gross = purchase && basis === 'Including VAT';
   const amount = answers[field.key] || '';
   const display = gross ? purchaseInclVat(amount, answers.acquisitionGross) : amount;
-  const label = purchase ? 'Acquisition cost' : field.label;
+  const label = purchase ? 'Acquisition cost' : field.key === 'assetGroupAmount' ? 'Asset share' : field.label;
   // Retain the decimal point and trailing zeroes until the user finishes typing.
   const [draft, setDraft] = useState<{basis:string; amount:string; text:string}>();
   function enter(text: string) {
@@ -37,6 +39,7 @@ export function AccountingMoneyField({field, answers, change}: Props) {
       change('acquisitionGross', gross ? entered : '');
       change('vatBasis', basis);
     }
+    if (insurance) change('vatBasis', basis);
     change(field.key, stored);
   }
   return <div className={ui.field}>
@@ -53,7 +56,9 @@ export function AccountingMoneyField({field, answers, change}: Props) {
     </div>
     {gross && amount !== '' && <small className={ui.moneyHint}>R {formatCurrencyInput(amount)} excl. VAT</small>}
     {purchase && basis === 'Unknown' && <small className={ui.moneyHint}>Enter the VAT-exclusive amount</small>}
-    {!purchase && <small className={ui.moneyHint}>Amount as recorded</small>}
+    {insurance && basis === 'Including VAT' && amount && <small className={ui.moneyHint}>R {formatCurrencyInput(scheduledAmountExVat(amount,basis))} excl. VAT at 15%</small>}
+    {insurance && basis === 'Unknown' && <small className={ui.moneyHint}>Excluded from VAT-exclusive totals</small>}
+    {!purchase && !insurance && <small className={ui.moneyHint}>Amount as recorded</small>}
   </div>;
 }
 

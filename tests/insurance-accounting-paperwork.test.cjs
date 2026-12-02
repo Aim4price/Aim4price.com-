@@ -118,7 +118,27 @@ test('changing insurance status preserves history and keeps group limits attache
     version=await save({groupLimit:'0'},version);
     current=await store.readPaperwork('owner',id,'insurance');
     assert.equal(Number(current.answers.groupLimit),0);
-    await save({groupLimit:''},version);
+    version=await save({groupLimit:''},version);
+    version=await save({listing:'Individually',scheduledAmount:'11500',vatBasis:'Including VAT'},version);
+    assert.equal(live.insuredValueExVat,'10000');
+    assert.equal((await store.readPaperwork('owner',id,'insurance')).answers.scheduledAmount,'11500');
+    await assert.rejects(save({scheduledAmount:'1'},''), /Another user/);
+    version=await save({vatBasis:'Unknown'},version);
+    assert.equal(live.insuredValueExVat,'');
+    const unknown=(await store.readPaperwork('owner',id,'insurance')).answers;
+    assert.equal(unknown.scheduledAmount,'11500');
+    assert.equal(unknown.vatBasis,'Unknown');
+    version=await save({scheduledAmount:'0',vatBasis:'No VAT'},version);
+    assert.equal(live.insuredValueExVat,'0');
+    assert.equal((await store.readPaperwork('owner',id,'insurance')).answers.scheduledAmount,'0');
+    live.insuredValueExVat='42';
+    const editedElsewhere=(await store.readPaperwork('owner',id,'insurance')).answers;
+    assert.equal(editedElsewhere.scheduledAmount,'42');
+    assert.equal(editedElsewhere.vatBasis,'Excluding VAT');
+    version=await save({insuredValueExVat:'115',vatBasis:'Including VAT'},version);
+    assert.equal(live.insuredValueExVat,'100');
+    await save({insuranceStatus:'Not insured'},version);
+    assert.equal((await store.readPaperwork('owner',id,'insurance')).answers.scheduledAmount,'');
     const limits=await db.query('SELECT reference,amount FROM asset_insurance_group_limits');
     assert.deepEqual(limits.rows.map(r=>r.reference),['Fleet A']);
     const history=await db.query('SELECT answers FROM asset_paperwork_revisions ORDER BY id');
@@ -127,4 +147,42 @@ test('changing insurance status preserves history and keeps group limits attache
     assert.ok(history.rows.slice(2).every(r=>!Object.hasOwn(r.answers,'requested')));
     assert.ok(history.rows.every(r=>!Object.hasOwn(r.answers,'coverProfile')));
   } finally {await db.close();}
+});
+
+test('individual insurance schedules preserve their basis and contribute only a known exclusive amount',()=>{
+  const asset={...tractor,insuredValueExVat:11500,specsJson:{insuranceStatus:'yes'}};
+  const legacy={listing:'Individually',vatBasis:'Including VAT',insuredValueExVat:'11500'};
+  const row=audienceRow(asset,'Insurer',legacy);
+  assert.equal(row['Sum insured as recorded'],'11500');
+  assert.equal(row['Individual sum insured excl. VAT'],10000);
+  const normalized=audienceRow({...asset,insuredValueExVat:10000},'Insurer',{...legacy,scheduledAmount:'11500',insuredValueExVat:'10000'});
+  assert.deepEqual(normalized,row);
+  const unknown=audienceRow({...asset,insuredValueExVat:null},'Insurer',{...legacy,vatBasis:'Unknown',scheduledAmount:'775',insuredValueExVat:''});
+  assert.equal(unknown['Sum insured as recorded'],'775');
+  assert.equal(unknown['Individual sum insured excl. VAT'],'Not recorded');
+  const metrics=audienceSummary('Insurer',[row,unknown],'2026-12-02');
+  assert.equal(metrics.find(r=>r.Metric==='Individual sums insured excl. VAT').Count.replace(/\s/g,''),'R10000');
+  assert.ok(!metrics.some(r=>r.Metric==='Insured amount missing'));
+});
+
+test('accountant and owner totals keep separately recorded VAT bases and zeroes',()=>{
+  const rows=[['11500','Including VAT'],['10000','Excluding VAT'],['0','No VAT'],['300','']].map(([carrying,carryingVat])=>
+    audienceRow(tractor,'Accountant',{assetClass:'Tractors',treatment:'Fixed asset',depreciates:'Yes',carrying,carryingVat,accumulated:carrying,accumulatedVat:carryingVat}));
+  const {ownerOverview}=load('lib/register-owner-report.ts');
+  const owner=ownerOverview(rows,[{name:'Accounting',rows}],'2026-12-02');
+  const accountant=audienceSummary('Accountant',rows,'2026-12-02');
+  for (const [basis,amount] of [['Including VAT','R11500'],['Excluding VAT','R10000'],['No VAT','R0'],['VAT basis unknown','R300']]) {
+    for(const [metrics,key] of [[owner,'Recorded carrying amounts'],[accountant,'Tractors · Carrying amount'],[accountant,'Tractors · Accumulated depreciation']]) {
+      assert.equal(metrics.find(r=>r.Metric===key+' · '+basis).Count.replace(/\s/g,''),amount);
+    }
+  }
+});
+
+test('renewal notes and submission dates follow the submission choice',()=>{
+  const fields=paperworkFields.license.flat();
+  for(const submitted of ['Yes','No','Unknown','']) {
+    for(const key of ['renewalNote','submissionDate']) {
+      assert.equal(visibleQuestion(fields.find(f=>f.key===key),{licenseStatus:'Licensed',submitted}),submitted==='Yes');
+    }
+  }
 });

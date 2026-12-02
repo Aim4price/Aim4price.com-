@@ -1,4 +1,5 @@
-import {purchaseInclVat, treatmentLabel} from './accounting-paperwork';
+import {insuranceSchedule, scheduledAmountExVat} from './insurance-schedule';
+import {bookVatLabel, purchaseInclVat, treatmentLabel} from './accounting-paperwork';
 import {insuranceStatusLabel,insuranceCoverProfile,liabilityOnly} from './asset-insurance-cover';
 import {assetFinanceStatus,financeLabels,financeQuestionApplies,isGroupFinance} from './asset-finance-status';
 import { assetLicenceStatus, licenceLabels } from './licence-share-readiness';
@@ -31,9 +32,9 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
   const section = specialistSection[audience];
   const financeStatus = financeLabels[assetFinanceStatus(asset)];
   const shared = isGroupFinance(spec(asset,'financeType'));
-  if (section === 'insurance') answers={...answers,insuranceStatus:insuranceStatusLabel(asset),coverProfile:insuranceCoverProfile(asset)};
+  if (section === 'insurance') answers={...answers,...insuranceSchedule(answers,asset.insuredValueExVat),insuranceStatus:insuranceStatusLabel(asset),coverProfile:insuranceCoverProfile(asset)};
   if (section) for (const field of paperworkFields[section].flat()) {
-    if (['groupLimit','financeCurrentOutstandingExVat','insuredValueExVat','licenseStatus','insuranceStatus','licenseRenewalDate','licenseRegistrationNumber','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','financierName','financeReferenceNumber','acquisitionCost','acquisitionDate'].includes(field.key)) continue;
+    if (['groupLimit','scheduledAmount','financeCurrentOutstandingExVat','insuredValueExVat','licenseStatus','insuranceStatus','licenseRenewalDate','licenseRegistrationNumber','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','financierName','financeReferenceNumber','acquisitionCost','acquisitionDate'].includes(field.key)) continue;
     if (field.key === 'insuranceNote') continue;
     if (section === 'finance' && !financeQuestionApplies(field.key,financeStatus,shared,answers)) continue;
     if (visibleQuestion(field,answers)) row[field.label] = display(field.key === 'cover' ? answers[field.key]?.split('\n').join(' · ') : answers[field.key]);
@@ -53,10 +54,14 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
     const liability = liabilityOnly(answers);
     if (liability) delete row['Replacement value excl. VAT'];
     if (answers.insuranceStatus !== 'Insured') return row;
+    const group = answers.listing === 'Under a group';
+    const exclusive = scheduledAmountExVat(answers.scheduledAmount,answers.vatBasis);
+    const exclusiveValue = exclusive === '' ? missing : Number(exclusive);
     return {...row,
     Insurer:display(spec(asset,'insuranceInsurerName')),Policy:display(spec(asset,'insurancePolicyNumber')),
-    ...(!liability ? {'Individual sum insured excl. VAT':answers.listing === 'Under a group' ? 'Group cover' : answers.listing === 'Individually' ? display(asset.insuredValueExVat) : missing,
-    'Recorded scheduled amount excl. VAT':answers.listing === 'Under a group' ? 'Group cover' : display(asset.insuredValueExVat)} : {}),
+    ...(!liability ? {'Sum insured as recorded':group ? 'Group cover' : display(answers.scheduledAmount),
+    'Individual sum insured excl. VAT':group ? 'Group cover' : answers.listing === 'Individually' ? exclusiveValue : missing,
+    'Recorded scheduled amount excl. VAT':group ? 'Group cover' : exclusiveValue} : {}),
     Renewal:display(spec(asset,'insuranceRenewalDate')),'Insurance note':display(spec(asset,'insuranceNote'))};
   }
   const balance=spec(asset,'financeCurrentOutstandingExVat');
@@ -115,14 +120,14 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
       if (row.Status !== 'Insured') continue;
       count('Listing · '+row['How is it listed?']);
       amount('Individual sums insured excl. VAT',row['Individual sum insured excl. VAT']);
-      if (row['How is it listed?']==='Individually' && row['Scheduled amount VAT basis']==='Excluding VAT' &&
+      if (row['How is it listed?']==='Individually' && ['Excluding VAT','Including VAT','No VAT'].includes(String(row['Scheduled amount VAT basis'])) &&
         /^(replacement|replacement (cost|value))$/i.test(String(row['Valuation basis'])) &&
         row['Individual sum insured excl. VAT']!==missing && row['Replacement value excl. VAT']!==missing &&
         Number(row['Individual sum insured excl. VAT'])!==Number(row['Replacement value excl. VAT'])) {
         count('Scheduled amount differs from replacement value');follow(row,'Review scheduled amount',row.Renewal);
       }
       if (near(row.Renewal)) {count('Upcoming renewals');follow(row,'Policy renewal',row.Renewal);}
-      if (row.Status === 'Insured' && row['Recorded scheduled amount excl. VAT'] === missing) count('Insured amount missing');
+      if (row.Status === 'Insured' && row['Sum insured as recorded'] === missing) count('Insured amount missing');
     } else if (audience === 'Licence renewal partner') {
       if (row.Status === 'Unknown') follow(row,'Confirm licence status','Outstanding');
       if (row.Status === 'Deregistration pending') follow(row,'Confirm deregistration','Outstanding');
@@ -145,8 +150,8 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
       const assetClass=String(row['Asset class']);
       count('Class · '+assetClass);
       amount(assetClass+' · Acquisition cost excl. VAT',row['Acquisition cost excl. VAT']);
-      amount(assetClass+' · Carrying amount',row['Carrying amount']);
-      amount(assetClass+' · Accumulated depreciation',row['Accumulated depreciation']);
+      amount(assetClass+' · Carrying amount · '+bookVatLabel(row['Carrying amount VAT basis']),row['Carrying amount']);
+      amount(assetClass+' · Accumulated depreciation · '+bookVatLabel(row['Depreciation VAT basis']),row['Accumulated depreciation']);
       if(String(row['Acquisition date']).startsWith(scopeYear) && String(row['Acquisition date'])<=date)count('Additions year to date');
       if(String(row['Disposal date']).startsWith(scopeYear) && String(row['Disposal date'])<=date)count('Disposals year to date');
       if (row['Accounting treatment'] === missing || row['Accounting treatment'] === 'Needs review') follow(row,'Review accounting treatment','Outstanding');

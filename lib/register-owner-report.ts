@@ -1,3 +1,4 @@
+import {bookVatLabel} from './accounting-paperwork';
 import type {AssetRegisterItem} from './asset-register-db';
 import {registerAssetFacts} from './asset-display-details';
 import {assetFieldRules} from './asset-field-rules';
@@ -46,13 +47,17 @@ export function ownerOverview(assets:ReportRow[], topics:ReportTopic[], date:str
   for(const label of ['Current value excl. VAT','Current value incl. VAT','Replacement value excl. VAT']) total(label,assets,label);
   for(const [i,row] of assets.entries()) gap(i,row,['Serial / VIN','Year','Year installed','Year built','Year completed','Condition']);
   for(const topic of topics) {
-    if(topic.name==='Accounting') total('Recorded carrying amounts',topic.rows,'Carrying amount');
+    if(topic.name==='Accounting') {
+      const bases = new Set(topic.rows.map(row=>bookVatLabel(row['Carrying amount VAT basis'])));
+      for(const basis of bases) total('Recorded carrying amounts · '+basis,
+        topic.rows.filter(row=>bookVatLabel(row['Carrying amount VAT basis'])===basis),'Carrying amount');
+    }
     if(topic.name==='Finance') total('Recorded asset-specific balances excl. VAT',topic.rows,'Outstanding balance excl. VAT');
     if(topic.name==='Insurance') total('Individual sums insured excl. VAT',topic.rows,'Individual sum insured excl. VAT');
     for(const [i,row] of topic.rows.entries()) {
       if(topic.name==='Insurance' && row.Status==='Insured') {
         due(row,'Policy renewal',row.Renewal);
-        gap(i,row,['Insurer','Policy','Renewal','Recorded scheduled amount excl. VAT']);
+        gap(i,row,['Insurer','Policy','Renewal','Sum insured as recorded']);
       } else if(topic.name==='Licensing' && ['Licensed','Expired'].includes(String(row.Status))) {
         due(row,'Licence expiry',row.Expiry);
         gap(i,row,['Registration','Expiry']);

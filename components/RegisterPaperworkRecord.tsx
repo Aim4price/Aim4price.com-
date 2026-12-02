@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { bookFields, paperworkFields, visibleQuestion, validateAnswers, type Answers, type PaperworkSection, type PaperworkField } from '../lib/register-paperwork';
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
-import {AccountingMoneyField, AccountingTreatmentField} from './AccountingPaperworkField';
+import {PaperworkMoneyField, AccountingTreatmentField} from './AccountingPaperworkField';
 import InsuranceCoverField from './InsuranceCoverField';
 import DateInput from './DateInput';
 import styles from '../app/asset-register/page.module.css';
@@ -82,17 +82,19 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   return { loaded: Boolean(record), accessDenied, answers, dirty: Boolean(Object.keys(changes).length), error, setError, change, save, retry: () => setAttempt(n => n + 1) };
 }
 
-export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, pagedChoices = false }: {
+export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, insurance, pagedChoices = false }: {
+  insurance?: {answers: Answers; change: (key: string, value: string) => void};
   accounting?: {answers: Answers; change: (key: string, value: string) => void};
   field: PaperworkField; value: string; onChange: (value: string) => void; pagedChoices?: boolean; coverProfile?: string;
 }) {
   if (accounting && field.key === 'treatment') return <AccountingTreatmentField {...accounting} />;
-  if (accounting && field.type === 'money') return <AccountingMoneyField field={field} {...accounting} />;
+  const moneyRecord = accounting || (['scheduledAmount','assetGroupAmount'].includes(field.key) ? insurance : undefined);
+  if (moneyRecord && field.type === 'money') return <PaperworkMoneyField field={field} {...moneyRecord} />;
   if (field.key === 'cover') return <InsuranceCoverField label={field.label} value={value} profile={coverProfile} onChange={onChange} />;
   if (field.options) return <AssetChoiceCards singleLine={pagedChoices} className={ui.field} label={field.label} value={value}
     options={field.options.map(value => ({ value, label: value }))} confirmLabel="Save choice" onChange={onChange} />;
   const note = field.key === 'note' || field.key === 'renewalNote' || field.key === 'licenseNote' || field.key === 'insuranceNote';
-  const shortLabels: Record<string,string> = {assetGroupAmount:'Asset share excl. VAT',insuredValueExVat:'Sum insured excl. VAT',
+  const shortLabels: Record<string,string> = {
     insuranceRenewalDate:'Renewal date',section:'Schedule item'};
   return <label className={`${styles.field} ${ui.field} ${note ? ui.wide : ''}`}>
     <span>{shortLabels[field.key] || field.label}</span>
