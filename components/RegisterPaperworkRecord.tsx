@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { bookFields, paperworkFields, visibleQuestion, validateAnswers, type Answers, type PaperworkSection, type PaperworkField } from '../lib/register-paperwork';
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
+import {AccountingMoneyField, AccountingTreatmentField} from './AccountingPaperworkField';
 import InsuranceCoverField from './InsuranceCoverField';
 import DateInput from './DateInput';
 import styles from '../app/asset-register/page.module.css';
@@ -56,7 +57,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     Object.assign(changes, overrides);
     if (section !== 'finance') {
       const next = {...answers, ...overrides};
-      for (const field of paperworkFields[section].flat()) if (!visibleQuestion(field,next)) delete changes[field.key];
+      for (const field of [...paperworkFields[section].flat(), ...(section === 'accounting' ? bookFields : [])]) if (!visibleQuestion(field,next)) delete changes[field.key];
     }
     if (!Object.keys(changes).length) return;
     if (section === 'accounting' && bookFields.some(({ key }) => key in changes)) {
@@ -81,9 +82,12 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   return { loaded: Boolean(record), accessDenied, answers, dirty: Boolean(Object.keys(changes).length), error, setError, change, save, retry: () => setAttempt(n => n + 1) };
 }
 
-export function RegisterPaperworkField({ field, value, onChange, coverProfile, pagedChoices = false }: {
+export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, pagedChoices = false }: {
+  accounting?: {answers: Answers; change: (key: string, value: string) => void};
   field: PaperworkField; value: string; onChange: (value: string) => void; pagedChoices?: boolean; coverProfile?: string;
 }) {
+  if (accounting && field.key === 'treatment') return <AccountingTreatmentField {...accounting} />;
+  if (accounting && field.type === 'money') return <AccountingMoneyField field={field} {...accounting} />;
   if (field.key === 'cover') return <InsuranceCoverField label={field.label} value={value} profile={coverProfile} onChange={onChange} />;
   if (field.options) return <AssetChoiceCards singleLine={pagedChoices} className={ui.field} label={field.label} value={value}
     options={field.options.map(value => ({ value, label: value }))} confirmLabel="Save choice" onChange={onChange} />;

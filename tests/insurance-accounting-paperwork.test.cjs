@@ -58,7 +58,7 @@ test('insurance status gates confirmed policy facts and omits retired cover requ
 
 test('treatment, depreciation and disposal gate book figures in the form and report',()=>{
   const stale={depreciates:'Yes',method:'Straight line',carrying:'0',accumulated:'45000',bookDate:'2026-12-01',disposalDate:'2026-01-01',disposition:'Held'};
-  for(const [treatment,books,depreciation] of [['Fixed asset',true,true],['Inventory',true,false],['Expensed',false,false],['Needs review',false,false]]) {
+  for(const [treatment,books,depreciation] of [['Fixed asset',true,true],['Inventory',true,false],['Expensed',false,false],['Needs review',false,false],['Biological asset',true,true],['Investment property',true,true],['Other',true,true]]) {
     const answers={...stale,treatment};
     const row=audienceRow(tractor,'Accountant',answers);
     assert.equal(visibleQuestion(bookFields[0],answers),books);
@@ -70,6 +70,21 @@ test('treatment, depreciation and disposal gate book figures in the form and rep
   const old=audienceRow(tractor,'Accountant',{bookDate:'2025-01-01',carrying:'0',disposalDate:'2025-02-01'});
   assert.equal(old['Carrying amount'],'0');
   assert.equal(old['Disposal date'],'2025-02-01');
+});
+
+test('custom treatments and VAT bases reach accountant summaries and exports',()=>{
+  const {specialistTreatment,treatmentChoices} = load('lib/accounting-paperwork.ts');
+  assert.ok(!treatmentChoices(specialistTreatment(tractor),'').includes('Investment property'));
+  assert.ok(treatmentChoices(specialistTreatment({kind:'property',specsJson:{propertyAssetSubtype:'building_structure'}}),'').includes('Investment property'));
+  assert.ok(treatmentChoices(specialistTreatment({kind:'stock',specsJson:{stock_asset_subtype:'livestock'}}),'').includes('Biological asset'));
+  const row=audienceRow(tractor,'Accountant',{treatment:'Other',customTreatment:'Leasehold interest',carrying:'10000',bookDate:'2026-12-02',carryingVat:'Including VAT'});
+  const summary = recordSummaryRows('Accountant',[],[row])[0];
+  assert.equal(summary.Treatment,'Other · Leasehold interest');
+  assert.equal(summary['Carrying amount'],'10000');
+  assert.equal(summary['VAT basis'],'Including VAT');
+  assert.ok(JSON.stringify(audienceSheet('Assets','Accounting','2026-12-02',[row])).includes('Leasehold interest'));
+  assert.ok(!actionFields('accounting','books').includes('customTreatment'));
+  assert.ok(actionFields('accounting','books').includes('carryingVat'));
 });
 
 test('changing insurance status preserves history and keeps group limits attached to the right group',async()=>{

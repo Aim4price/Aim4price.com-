@@ -29,6 +29,8 @@ const paths = {
 } as const;
 
 const groups: Record<string, keyof typeof paths> = {
+  'Fixed asset': 'machine', Inventory: 'box', Expensed: 'receipt', 'Needs review': 'question',
+  'Biological asset': 'livestock', 'Investment property': 'home',
   hours: 'clock', km: 'car', percentage: 'percent', not_applicable: 'question', not_needed: 'no',
   excellent: 'yes', good: 'yes', fair: 'tag', used: 'machine', serious: 'wrench', '': 'question',
   equipment: 'machine', vehicle: 'car', property: 'home', tools: 'wrench', stock: 'box', manual: 'screen',

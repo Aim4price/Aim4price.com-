@@ -17,7 +17,7 @@ const titles = {
 };
 
 const sectionPages = {
-  accounting: [['acquisitionDate','acquisitionCost'],['supplier','vatBasis'],['treatment','assetClass'],['reference'],
+  accounting: [['treatment','assetClass'],['acquisitionDate','acquisitionCost'],['supplier','reference'],
     ['inUse','depreciates'],['available','start'],['method','life'],['residual','fullyDepreciated'],['bookDate','carrying'],['accumulated'],
     ['disposition'],['disposalDate','proceeds'],['disposalReference','note']],
   insurance: [['insuranceStatus','listing'],['insuranceInsurerName','insurancePolicyNumber'],['insuranceRenewalDate','section'],
@@ -59,7 +59,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     setBusy(true);
     try {
       const answers = validateAnswers(section,Object.fromEntries(Object.entries(record.answers).filter(([key])=>key!=='sharedFacility' && permitted.includes(key) && visibleQuestion(fields.find(field=>field.key===key)!,record.answers))));
-      const response = await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...record,answers:Object.fromEntries(Object.entries(answers).filter(([key,value])=>value!==(initial.current[key] ?? '') || (key==='bookDate'||key==='carrying'||key==='accumulated') && bookFields.some(f=>answers[f.key]!==initial.current[f.key])))})});
+      const response = await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...record,answers:Object.fromEntries(Object.entries(answers).filter(([key,value])=>value!==(initial.current[key] ?? '') || bookFields.some(f=>f.key===key) && bookFields.some(f=>answers[f.key]!==initial.current[f.key])))})});
       const result = await response.json();
       if (!response.ok) throw Error(result.error || 'Could not save paperwork.');
       onSaved(result.item);
@@ -76,7 +76,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     if (!record) return;
     try {
       const values=Object.fromEntries(visibleFields.map(field=>[field.key,record.answers[field.key] ?? '']));
-      if (values.accumulated) Object.assign(values,{bookDate:record.answers.bookDate,carrying:record.answers.carrying});
+      if ('accumulated' in values && values.accumulated) Object.assign(values,{bookDate:record.answers.bookDate,carrying:record.answers.carrying});
       validateAnswers(section,values);
       setError('');
       setPageIndex(page+1);
@@ -105,7 +105,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
         {section === 'license' && share.action === 'renew' && !fields.some(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)) &&
           <p>Renewal applies to licensed or expired discs.</p>}
         {visibleFields.map(field =>
-          <RegisterPaperworkField coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
+          <RegisterPaperworkField accounting={section==='accounting' ? {answers:record.answers,change} : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
         )}
       </fieldset></div>}
   </LeadActionDialog>,document.body);

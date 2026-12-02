@@ -1,3 +1,4 @@
+import {accountingTreatments, accountingVatOptions, canDepreciate, hasBookValue} from './accounting-paperwork';
 import {liabilityOnly} from './asset-insurance-cover';
 import { licenceLabels, parseLicenceStatus, type LicenceStatus } from './licence-share-readiness';
 export const audiences = ['Owner', 'Dealer', 'Insurer', 'Financier', 'Accountant', 'Licence renewal partner'] as const;
@@ -11,6 +12,7 @@ export type PaperworkField = {
   type?: 'date' | 'money' | 'number';
   options?: readonly string[];
   when?: [string, string];
+  basisFor?: string;
   licenceStatuses?: LicenceStatus[];
   insurance?: 'active' | 'individual';
 };
@@ -20,11 +22,13 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
     [
       {key:'acquisitionDate', label:'Acquisition date', type:'date'},
       {key:'acquisitionCost', label:'Acquisition cost excl. VAT', type:'money'},
+      {key:'acquisitionGross', label:'Purchase amount incl. VAT', type:'money', when:['vatBasis','Including VAT']},
       {key:'supplier', label:'Supplier'},
       {key:'reference', label:'Accounting reference'},
       {key:'assetClass', label:'Asset class'},
-      {key:'treatment', label:'Accounting treatment', options:['Fixed asset','Inventory','Expensed','Other','Needs review']},
-      {key:'vatBasis', label:'Purchase VAT basis', options:['Excluding VAT','Including VAT','No VAT','Unknown']},
+      {key:'treatment', label:'Accounting treatment', options:accountingTreatments},
+      {key:'customTreatment', label:'Treatment name', when:['treatment','Other']},
+      {key:'vatBasis', label:'Purchase VAT basis', options:accountingVatOptions},
     ],
     [
       {key:'depreciates', label:'Does depreciation apply?', options:['Yes','No','Unknown'], when:['treatment','Fixed asset']},
@@ -33,6 +37,7 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
       {key:'method', label:'Depreciation method', when:['depreciates','Yes']},
       {key:'life', label:'Useful life in years', type:'number', when:['depreciates','Yes']},
       {key:'residual', label:'Residual value', type:'money', when:['depreciates','Yes']},
+      {key:'residualVat', label:'Residual value VAT basis', options:accountingVatOptions, basisFor:'residual'},
       {key:'fullyDepreciated', label:'Fully depreciated?', options:['Yes','No','Unknown'], when:['depreciates','Yes']},
       {key:'inUse', label:'Still in use?', when:['treatment','Fixed asset'], options:['Yes','No','Unknown']},
     ],
@@ -41,6 +46,7 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
       {key:'disposition', label:'Disposal status', options:['Held','Disposed','Unknown']},
       {key:'disposalDate', label:'Disposal date', type:'date'},
       {key:'proceeds', label:'Disposal proceeds', type:'money'},
+      {key:'proceedsVat', label:'Disposal proceeds VAT basis', options:accountingVatOptions, basisFor:'proceeds'},
       {key:'disposalReference', label:'Disposal reference'},
     ],
   ],
@@ -98,6 +104,8 @@ export const bookFields: PaperworkField[] = [
   {key:'bookDate', label:'Reporting date', type:'date'},
   {key:'carrying', label:'Carrying amount', type:'money'},
   {key:'accumulated', label:'Accumulated depreciation', type:'money'},
+  {key:'carryingVat', label:'Carrying amount VAT basis', options:accountingVatOptions, basisFor:'carrying'},
+  {key:'accumulatedVat', label:'Depreciation VAT basis', options:accountingVatOptions, basisFor:'accumulated'},
 ];
 
 export function currentLicenceAnswers(saved: Answers, live: Answers): Answers {
@@ -110,23 +118,28 @@ export function currentLicenceAnswers(saved: Answers, live: Answers): Answers {
   return answers;
 }
 
-export function visibleQuestion(field: PaperworkField, answers: Answers) {
+export function visibleQuestion(field: PaperworkField, answers: Answers): boolean {
+  if (field.basisFor) {
+    const amount = [...bookFields, ...paperworkFields.accounting.flat()].find(item => item.key === field.basisFor)!;
+    return visibleQuestion(amount, answers);
+  }
+  if (field.key === 'depreciates') return canDepreciate(answers.treatment);
   if (field.insurance && answers.insuranceStatus !== 'Insured') return false;
   if (field.insurance && ['insuredValueExVat','assetGroupAmount','basis','vatBasis'].includes(field.key) && liabilityOnly(answers)) return false;
   if (field.key === 'groupLimit' && !answers.group?.trim()) return false;
   if (field.key === 'liabilityLimit' && !(liabilityOnly(answers) || /liability/i.test(answers.cover || ''))) return false;
   if (field.insurance === 'individual' && answers.listing === 'Under a group') return false;
   if (['bookDate','carrying','accumulated'].includes(field.key)) {
-    if (answers.treatment && !['Fixed asset','Inventory'].includes(answers.treatment)) return false;
+    if (answers.treatment && !hasBookValue(answers.treatment)) return false;
     if (field.key === 'accumulated' && answers.treatment &&
-        !(answers.treatment === 'Fixed asset' && (answers.depreciates === 'Yes' || !answers.depreciates && answers.accumulated))) return false;
+        !(canDepreciate(answers.treatment) && (answers.depreciates === 'Yes' || !answers.depreciates && answers.accumulated))) return false;
   }
   if (['disposalDate','disposalReference','proceeds'].includes(field.key) &&
       !(answers.disposition === 'Disposed' || !answers.disposition && (answers.disposalDate || answers.disposalReference || answers.proceeds))) return false;
   if (field.licenceStatuses && !field.licenceStatuses.includes(parseLicenceStatus(answers.licenseStatus) ?? 'unknown')) return false;
   if (!field.when) return true;
   const [key, value] = field.when;
-  return answers[key] === value && (key !== 'depreciates' || answers.treatment === 'Fixed asset');
+  return answers[key] === value && (key !== 'depreciates' || canDepreciate(answers.treatment));
 }
 
 export function validateAnswers(section: PaperworkSection, input: unknown): Answers {
@@ -137,6 +150,7 @@ export function validateAnswers(section: PaperworkSection, input: unknown): Answ
     const field = fields.find(item => item.key === key);
     if (!field || typeof raw !== 'string' || raw.length > 2000) throw Error('Invalid paperwork field.');
     const value = raw.trim();
+    if (field.key === 'customTreatment' && (value.length > 80 || /[\r\n]/.test(value))) throw Error('Use a single treatment name of up to 80 characters.');
     if (value && field.options && !field.options.includes(value)) throw Error('Choose a valid '+field.label+'.');
     if (value && field.type === 'date' && (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
       !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0,10) !== value)) throw Error('Enter a valid '+field.label+'.');
