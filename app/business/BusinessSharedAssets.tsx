@@ -45,16 +45,17 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
   const needle = query.trim().toLowerCase();
   const matchingShares = periodShares.flatMap(share => {
     const assets = share.assets;
-    const group = Boolean(share.umbrella) || assets.length > 1;
-    if ((kind === 'Asset groups' && !group) || (kind === 'Individual assets' && group)) return [];
+    const group = !share.register && (Boolean(share.umbrella) || assets.length > 1);
+    if ((kind === 'Asset groups' && !group) || (kind === 'Individual assets' && (group || share.register)) || (kind === 'Registers' && !share.register)) return [];
     const matches = assets.some(item =>
-      [share.sender, share.umbrella, item.title, item.serial].some(field => field?.toLowerCase().includes(needle)));
+      [share.sender, share.title, item.title, item.serial].some(field => field?.toLowerCase().includes(needle)));
     return matches ? [{ share, assets, group }] : [];
   });
   const newCount = matchingShares.filter(({ share }) => !share.viewed).length;
   const rows = matchingShares.filter(({ share }) => status === 'all' || share.viewed === (status === 'viewed'));
-  const individualCount = rows.filter(row => !row.group).length;
-  const umbrellaCount = rows.length - individualCount;
+  const registerCount = rows.filter(row => row.share.register).length;
+  const umbrellaCount = rows.filter(row => row.group).length;
+  const individualCount = rows.length - umbrellaCount - registerCount;
   function memberCard(share:Share,item:Share['assets'][number],date:string) {
     const query = new URLSearchParams({share:share.token,asset:item.id || ''});
     const href = item.id ? '/business?' + query : '/asset-share/' + share.token;
@@ -73,9 +74,13 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
               Filter shared assets
             </button></div>
         </div>
-        <div className={`${lead.leadResultSummary} ${lead.leadResultSummaryDealer}`}><strong>{rows.length} {rows.length===1?'share':'shares'} · {individualCount} individual {individualCount===1?'asset':'assets'} · {umbrellaCount} {umbrellaCount===1?'asset group':'asset groups'}</strong></div>
+        <div className={`${lead.leadResultSummary} ${lead.leadResultSummaryDealer}`}><strong>{rows.length} {rows.length===1?'share':'shares'} · {individualCount} individual {individualCount===1?'asset':'assets'} · {umbrellaCount} {umbrellaCount===1?'asset group':'asset groups'}{registerCount > 0 && ` · ${registerCount} ${registerCount === 1 ? 'register' : 'registers'}`}</strong></div>
         <div className={lead.leadStack}>{rows.map(({share,assets,group})=>{
           const date=receivedDate.format(new Date(share.created_at));
+          if (share.register) return <article key={share.token} className={card.frame}>
+            <SharedInboxRow fullRegister title={share.title} assetCount={share.assetCount} sender={share.sender} date={date}
+              href={'/business?' + new URLSearchParams({group:share.token})}/>
+          </article>;
           if (!group) return <div key={share.token}>{memberCard(share,assets[0],date)}</div>;
           return <div key={share.token} className={`${asset.assetGroupHeaderRow} ${card.frame}`}>
             <SharedUmbrellaSummary title={share.title} titles={assets.map(member=>member.title)} sender={share.sender} date={date}
@@ -91,7 +96,7 @@ export default function BusinessSharedAssets({shares,notice}:{shares:Share[];not
       <FilterQuestion label="Year" value={draft.year} options={[{value:'',label:'All years'}, ...Array.from(years).sort().reverse().map(year=>({value:year,label:year}))]} onChange={year=>setDraft({...draft,year})}/>
       <FilterQuestion label="Month" value={draft.month} options={[{value:'',label:'All months'}, ...months]} onChange={month=>setDraft({...draft,month})}/>
       <FilterQuestion label="Status" value={draft.status} options={[{value:'all',label:'All shared'},{value:'new',label:'New'},{value:'viewed',label:'Viewed'}]} onChange={status=>setDraft({...draft,status:status as SharedStatus})}/>
-      <FilterQuestion label="Share type" value={draft.kind} options={['All','Individual assets','Asset groups'].map(kind=>({value:kind,label:kind}))} onChange={kind=>setDraft({...draft,kind})}/>
+      <FilterQuestion label="Share type" value={draft.kind} options={['All','Individual assets','Asset groups','Registers'].map(kind=>({value:kind,label:kind}))} onChange={kind=>setDraft({...draft,kind})}/>
     </FilterFlow>}
   </main>;
 }

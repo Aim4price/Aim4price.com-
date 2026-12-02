@@ -60,7 +60,7 @@ function SpecialistPermissionPicker({ audience, actions, onActionsChange, downlo
   }} />;
 }
 
-export type BusinessListingInviteProps = { internalRecipient?: {id:string;name:string;audience:Audience}; onShared?: () => void; sendLink?: boolean; onDismiss?: () => void; senderName?: string; umbrellaId?: string; assetIds: string[]; includePhotos?: boolean; reportAssets?: {id:string;title:string}[]; reportUmbrellaName?: string; onChooseReport?: (assetId:string|null, onComplete:(source:ExternalShareFileSource|null)=>void)=>void };
+export type BusinessListingInviteProps = { internalRecipient?: {id:string;name:string;audience:Audience}; onShared?: () => void; sendLink?: boolean; onDismiss?: () => void; senderName?: string; umbrellaId?: string; assetIds: string[]; includePhotos?: boolean; reportAssets?: {id:string;title:string}[]; reportUmbrellaName?: string; registerName?: string; onChooseReport?: (assetId:string|null, onComplete:(source:ExternalShareFileSource|null)=>void)=>void };
 export default function BusinessListingInvite(props: BusinessListingInviteProps) {
   if (props.sendLink && !props.internalRecipient) return <AssetLinkInvite {...props} />;
   return <BusinessListingInviteForm {...props} audience={props.internalRecipient?.audience ?? null} />;
@@ -81,7 +81,7 @@ function AssetLinkInvite(props: BusinessListingInviteProps) {
   return <BusinessListingInviteForm {...props} {...selection} audience={recipient} onBackToRecipients={() => setRecipient(null)} />;
 }
 
-function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecipient, onShared, sendLink = false, onDismiss, assetIds, umbrellaId, reportAssets = [], reportUmbrellaName, onChooseReport }: BusinessListingInviteProps & { audience: Audience | null; onBackToRecipients?: () => void }) {
+function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecipient, onShared, sendLink = false, onDismiss, assetIds, umbrellaId, reportAssets = [], reportUmbrellaName, registerName, onChooseReport }: BusinessListingInviteProps & { audience: Audience | null; onBackToRecipients?: () => void }) {
   const titleId = useId();
   const descriptionId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -142,7 +142,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
         form.set('includePhotos', String(selection.includePhotos));
         if (selection.umbrellaId) form.set('umbrellaId', selection.umbrellaId);
         if (internalRecipient) form.set('internalRecipientId',internalRecipient.id);
-        form.set('details', JSON.stringify({ accessMode: 'signed-in', recipientName: '', recipientEmail: '', request: 'Please open the shared assets.', replyPhone: '', allowReply: Boolean(audience), ...(audience ? {audience,downloadReports,roleActions,includeGroupFigures} : {}), permissions }));
+        form.set('details', JSON.stringify({ accessMode: 'signed-in', recipientName: '', recipientEmail: '', request: 'Please open the shared assets.', replyPhone: '', allowReply: Boolean(audience), ...(audience ? {audience,registerName,downloadReports,roleActions,includeGroupFigures} : {}), permissions }));
         form.set('password', protectLink ? password : '');
         response = await fetch('/api/asset-share-links/leads', { method: 'POST', body: form });
       }

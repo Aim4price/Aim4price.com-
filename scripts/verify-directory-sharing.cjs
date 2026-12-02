@@ -19,7 +19,7 @@ async function check(browser, url) {
     Financier: ['agreement','balance','settle','upload','history'], Insurer: ['cover','upload','history'],
     'Licence renewal partner': ['licence','renew','upload','history'],
   };
-  let expectedAudience;page.on('pageerror',e=>errors.push(e.message));
+  let expectedAudience, expectedScope;page.on('pageerror',e=>errors.push(e.message));
   const make=(id,title,value,extra={})=>({id,userId:user.id,registerId:'canvas-register',title,kind:'tractor',value,selectedValueExVat:value,aim4priceValueExVat:value,replacementPriceExVat:500000,selectedMethod:'aim4price',specsJson:{},brandName:'New Holland',modelName:'TT4.90',equipmentFamilyKey:'tractor',equipmentFamilyLabel:'Tractors',yearModel:2022,hours:1276,condition:'good',note:'',serialNumber:'',marketplaceStatus:'draft',photos:[],documents:[],createdAtIso:'2026-09-13T00:00:00Z',updatedAtIso:'2026-09-13T00:00:00Z',...extra});
   const assets=[make('member','2018 Massey Ferguson 4708',194438),make('member2','Farm trailer',15000,{specsJson:{assetFlagged:true}}),make('normal','2022 New Holland TT4.90 4WD Openstation',327133),make('live','Year Unknown Zimmatic 6-Tower + Overhang',459000,{marketplaceStatus:'live',isPublishedToMarketplace:true})];
   let groups=[{id:'umbrella',userId:user.id,registerId:'canvas-register',name:'Asset umbrella',valueMode:'separate',isFlagged:false,members:[{assetId:'member',role:'primary',relationship:'primary',countsTowardTotal:true,sortOrder:0},{assetId:'member2',role:'member',relationship:'works_with',countsTowardTotal:true,sortOrder:1}],createdAtIso:'2026-09-13T00:00:00Z',updatedAtIso:'2026-09-13T00:00:00Z'}];
@@ -46,6 +46,8 @@ async function check(browser, url) {
         assert.ok(bytes.includes('name="internalRecipientId"\r\n\r\naccount-'+expectedAudience+'\r\n'));
         assert.ok(bytes.includes('"audience":"'+expectedAudience+'"'));
         const details = JSON.parse(bytes.match(/name="details"\r\n\r\n([^\r]+)\r\n/)[1]);
+        if (expectedScope === 'register') assert.ok(details.registerName?.trim(), 'Register shares carry their display name');
+        else assert.equal(details.registerName, undefined);
         assert.deepEqual(details.roleActions.sort(), [...roleActions[expectedAudience]].sort());
         assert.equal(Object.hasOwn(details, 'documentIds'), false);
         assert.equal(details.downloadReports, true);
@@ -206,6 +208,7 @@ async function check(browser, url) {
   for (const width of [1440, 390]) {
     await page.setViewport({width,height:900,deviceScaleFactor:1});
     for (const scope of ['asset','register','group']) {
+      expectedScope = scope;
       await page.goto(url+'/directory-sharing-validation',{waitUntil:'networkidle2',timeout:120000});
       await page.waitForSelector('[aria-label="Share Asset umbrella"]');
       if (scope === 'group') await page.click('[aria-label="Share Asset umbrella"]');
@@ -251,7 +254,7 @@ async function check(browser, url) {
         const rect=await page.$eval('[role="dialog"]',e=>e.getBoundingClientRect().toJSON());
         assert.ok(rect.left>=-1 && rect.right<=width+1);
         await assertSingleLineOptions(role);
-        if(width===1440 && scope==='asset') {
+        if(width===1440 && (scope==='asset' || (scope==='register' && role==='Dealer'))) {
           const consent = 'dialog[open] [data-share-consent]';
           const selectAll = '[data-permission-toolbar] input';
           await page.keyboard.press('Tab');
@@ -278,7 +281,8 @@ async function check(browser, url) {
           await clickText('Share assets');
           await page.waitForFunction(()=>document.body.innerText.includes('Assets shared'));
           await clickText('Done');
-          await page.$eval('#asset-card-normal',card =>
+          if (scope==='register') await click('Share');
+          else await page.$eval('#asset-card-normal',card =>
             [...card.querySelectorAll('button')].find(b=>b.textContent.trim()==='Share').click());
           await clickText('Inside Aim4price');
         } else {

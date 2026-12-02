@@ -19,6 +19,7 @@ export default async function SharedEnquiries() {
     if (profile.accountStatus === 'suspended')
         redirect('/pending-payment');
     if (await sharingPlan(session.user.id, profile.accountType) !== 'free') {
+        if (profile.accountType === 'dealer' && profile.accountStatus === 'active') redirect('/leads');
         const shares=await listReceivedSharedEnquiries();
         return <><AppHeader active="none"/><main><SharedAccountHero count={shares.reduce((sum,share)=>sum+share.assetCount,0)}/>
           <section className={styles.panel}><h2>Shared Assets</h2>
