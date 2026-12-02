@@ -10743,17 +10743,28 @@ export default function AssetRegisterClient({
     };
   }
 
-  async function saveAssetStatusSection(section: AssetStatusSection, financeOverride?: FinanceStatusChoice) {
-    const grouped = section === 'finance' && !financeOverride && Boolean(facilityAssetId);
+  async function patchAssetStatus(payload: ReturnType<typeof buildAssetStatusPayload> & {facility?: unknown}) {
+    const response = await ownerFetch('/api/asset-register/status', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json().catch(() => null) as AssetRegisterApiResponse | null;
+    if (!response.ok || !data?.ok || !data.item) throw Error(data?.error ?? 'Failed to update asset status.');
+    return {item:data.item, items:data.items};
+  }
+
+  async function saveAssetStatusSection(section: AssetStatusSection) {
+    const grouped = section === 'finance' && Boolean(facilityAssetId);
     if (grouped && (facility?.assetId !== facilityAssetId || bulkFinanceAssetIds.length < 2)) {
       setAssetStatusError('Load the facility and choose at least two assets.');
       return;
     }
-    if (!financeOverride && !validateAssetStatusDraft(section)) return;
+    if (!validateAssetStatusDraft(section)) return;
 
     const normalizedStatusDraft: AssetStatusDraft = {
       ...assetStatusDraft,
-      ...(financeOverride ? {financeStatus:financeOverride} : {}),
       licenseRegistrationNumber: normalizeLicenseRegistrationText(assetStatusDraft.licenseRegistrationNumber),
       licenseStatus: assetKindSupportsLicensing(assetFormKind) ? assetStatusDraft.licenseStatus : 'not_applicable',
     };
@@ -10771,19 +10782,8 @@ export default function AssetRegisterClient({
     setAssetStatusError('');
 
     try {
-      const response = await ownerFetch('/api/asset-register/status', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({...buildAssetStatusPayload(section, normalizedStatusDraft, editingAsset),
-          ...(grouped && facility ? {facility:{members:bulkFinanceAssetIds,version:facility.version,balance:facility.balance,day:facility.day}} : {})}),
-      });
-      const data = (await response.json().catch(() => null)) as AssetRegisterApiResponse | null;
-
-      if (!response.ok || !data?.ok || !data.item) {
-        throw new Error(data?.error ?? 'Failed to update asset status.');
-      }
-
+      const data = await patchAssetStatus({...buildAssetStatusPayload(section, normalizedStatusDraft, editingAsset),
+        ...(grouped && facility ? {facility:{members:bulkFinanceAssetIds,version:facility.version,balance:facility.balance,day:facility.day}} : {})});
       setPaperworkSavedAt(Date.now());
       const linkedBulkAssets = data.items ?? [];
       syncSettingsUpdatedAsset(data.item);
@@ -10811,8 +10811,13 @@ export default function AssetRegisterClient({
 
   async function finishAssetStatusSection(section: AssetStatusSection) {
     const savesBulkFinanceImmediately = section === 'finance' && assetStatusDraft.financeStatus === 'yes' && assetStatusDraft.financeType === 'bulk_group';
-    if (editingAsset && assetStatusQuickOrigin !== 'detail-card' && !savesBulkFinanceImmediately) {
+    if (editingAsset && !savesBulkFinanceImmediately && (assetStatusQuickOrigin !== 'detail-card' || (!desktopAccess && section === 'finance'))) {
       if (!validateAssetStatusDraft(section)) return;
+      if (assetStatusQuickOrigin === 'detail-card') {
+        // The standalone finance editor has already saved its asset draft and paperwork revision.
+        if (!closeAssetModal()) scrollToAssetCard(editingAsset.id);
+        return;
+      }
       setAssetStatusEditView('hub');
       setAssetStatusAdvancedOpen(false);
       setAssetStatusError('');
@@ -12156,6 +12161,35 @@ export default function AssetRegisterClient({
       try { await desktopAccess.onSave(editingAsset.id, patch); assetAutosaveBaselineRef.current = options.autosaveSignature || currentAssetAutosaveSignature; return true; }
       catch (error) {setNotice({tone:'error',message:error instanceof Error ? error.message : 'Could not save asset.'}); return false;}
       finally {setIsSavingAsset(false);}
+    }
+    if (options.autosaveSignature && editingAsset && manualAssetStep === 3 && assetStatusEditView === 'finance' && !facilityAssetId) {
+      const originalDraft = buildDraftFromAsset(editingAsset);
+      const originalStatus = buildAssetStatusDraftFromAsset(editingAsset);
+      const financeEdits = Object.fromEntries(Object.entries(assetStatusDraft).filter(([key]) => key.startsWith('finance') || key === 'financierName'));
+      const financeStatus = {...originalStatus, ...financeEdits};
+      const financeDraft = applyStatusDraftToAssetDraft(originalDraft, financeStatus, assetFormKind);
+      // Use the section endpoint only when this request consists entirely of finance edits.
+      if (buildAssetAutosaveSignature(financeDraft, financeStatus) === options.autosaveSignature) {
+        if (!validateAssetStatusDraft('finance')) return false;
+        setIsSavingAsset(true);
+        setAssetStatusError('');
+        try {
+          const {item} = await patchAssetStatus(buildAssetStatusPayload('finance', financeStatus, editingAsset));
+          syncSettingsUpdatedAsset(item);
+          assetAutosaveBaselineRef.current = options.autosaveSignature;
+          if (assetAutosaveLatestSignatureRef.current === options.autosaveSignature) {
+            const savedDraft = buildDraftFromAsset(item);
+            const savedStatus = buildAssetStatusDraftFromAsset(item);
+            assetAutosaveBaselineRef.current = buildAssetAutosaveSignature(savedDraft, savedStatus);
+            setAssetDraft(savedDraft);
+            setAssetStatusDraft(savedStatus);
+          }
+          return true;
+        } catch (cause) {
+          setAssetStatusError(cause instanceof Error ? cause.message : 'Could not save finance details.');
+          return false;
+        } finally { setIsSavingAsset(false); }
+      }
     }
     const showFeedback = !options.silent;
     const destinationRegisterId = String(
@@ -15777,6 +15811,8 @@ export default function AssetRegisterClient({
           ? 'Check fields'
           : manualAssetStep === 3 ? (paperworkSavedAt ? '✓ Saved' : '') : assetAutosaveState === 'saved' ? 'Saved automatically' : '';
   const isAssetAutosaveBusy = Boolean(editingAsset) && (assetAutosaveState === 'pending' || assetAutosaveState === 'saving');
+  const paperworkAutosavePending = isAssetAutosaveBusy || Boolean(editingAsset && !facilityAssetId &&
+    assetAutosaveBaselineRef.current && assetAutosaveBaselineRef.current !== currentAssetAutosaveSignature);
   const isAssetStatusFocusedView = manualAssetStep === 3 && assetStatusEditView !== 'hub';
   const isPagedAssetForm = isPagedAssetDetails || (!showAssetUpdateMenu && isAssetStatusFocusedView);
   const isMediaStep = !showAssetUpdateMenu && manualAssetStep === 4;
@@ -18742,9 +18778,11 @@ export default function AssetRegisterClient({
                         }
                         setAssetStatusEditView('hub');
                       },
-                      finishFinanceStatus: value => saveAssetStatusSection('finance', value),
+                      assetAutosaving: paperworkAutosavePending && assetAutosaveState !== 'error' && !hasLowerUsageDraft,
+                      retryAssetSave: assetAutosaveState === 'error' && !hasLowerUsageDraft && !facilityAssetId
+                        ? () => setAssetAutosaveState('idle') : undefined,
                       finishLicence: () => { if (assetStatusQuickOrigin === 'detail-card') closeAssetModal(); else setAssetStatusEditView('hub'); },
-                      assetSavePending: isAssetAutosaveBusy || assetAutosaveState === 'error',
+                      assetSavePending: paperworkAutosavePending || assetAutosaveState === 'error',
                       setSaving: setIsSavingAssetStatus,
                       onSaved: (item, securityOnly) => {
                         setPaperworkSavedAt(Date.now());

@@ -168,6 +168,11 @@ export function validateAnswers(section: PaperworkSection, input: unknown): Answ
   const fields = [...paperworkFields[section].flat(), ...(section === 'accounting' ? bookFields : [])];
   const result: Answers = {};
   for (const [key, raw] of Object.entries(input)) {
+    if ((section==='finance' && (key==='showPaymentTerms' || key==='showSettlementQuote')) || (section==='accounting' && key==='showBookFigures')) {
+      if (raw!=='Yes' && raw!=='No') throw Error('Invalid paperwork selection.');
+      result[key]=raw;
+      continue;
+    }
     const field = fields.find(item => item.key === key);
     if (!field || typeof raw !== 'string' || raw.length > 2000) throw Error('Invalid paperwork field.');
     const value = raw.trim();

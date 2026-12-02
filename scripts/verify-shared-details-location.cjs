@@ -202,7 +202,7 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  assert.equal(balance,'12 500','Reopened money fields keep the thousands separator');
  assert.equal(writes.length,6,'Paging through partner details keeps edits local');
  await click('Next');
- await click('Save details');
+ await click('Done');
  await page.waitForFunction(()=>!document.querySelector('[data-finance-slide]'));
  assert.deepEqual(writes[6].body.answers,{financeCurrentOutstandingExVat:'12500',quote:'11500'});
  await page.setViewport({width:1920,height:1080});

@@ -184,6 +184,18 @@ test('saved paperwork reopens with the same zero book figure and retains prior r
     assert.equal((await store.readBookFigures('owner',id,'2026-06-01')).carrying,'150');
     assert.equal((await store.readBookFigures('owner',id,'2026-06-01')).carryingVat,'Including VAT');
     assert.equal((await store.readPaperwork('owner',id,'accounting')).answers.carryingVat,'No VAT');
+    const financeChoices = policy.validateAnswers('finance',{showPaymentTerms:'Yes',showSettlementQuote:'Yes'});
+    const financeVersion = await save('finance',financeChoices,'');
+    await save('finance',{showSettlementQuote:'No'},financeVersion);
+    const finance = await store.readPaperwork('owner',id,'finance');
+    assert.equal(finance.answers.showPaymentTerms,'Yes');
+    assert.equal(finance.answers.showSettlementQuote,'No');
+    const books = await store.readPaperwork('owner',id,'accounting');
+    await save('accounting',policy.validateAnswers('accounting',{showBookFigures:'Yes'}),books.version);
+    assert.equal((await store.readPaperwork('owner',id,'accounting')).answers.showBookFigures,'Yes');
+    assert.throws(()=>policy.validateAnswers('finance',{showPaymentTerms:'maybe'}));
+    assert.throws(()=>policy.validateAnswers('insurance',financeChoices));
+    assert.ok(!policy.actionFields('finance','agreement').includes('showPaymentTerms'));
     const renewal=await save('license',{licenseStatus:'Licensed',licenseRenewalDate:'2026-10-01',submitted:'Yes',submissionDate:'2026-10-05'},'');
     await save('license',{licenseRenewalDate:'2027-10-01'},renewal);
     assert.equal((await store.readPaperwork('owner',id,'license')).answers.submitted,'No');

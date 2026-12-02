@@ -186,3 +186,17 @@
 .vatChoices button[aria-pressed=true] { color: white; border-color: #195e47; background: #195e47; }
 .vatChoices button:focus-visible { outline: 2px solid #357397; outline-offset: 2px; }
 .moneyHint { color: var(--app-text, #23483a); font-size: .8rem; white-space: nowrap; }
+
+.spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: .45em;
+  vertical-align: -.15em;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: paperworkSpin .7s linear infinite;
+}
+@keyframes paperworkSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
