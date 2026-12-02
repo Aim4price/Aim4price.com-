@@ -171,12 +171,18 @@
 .financeOption small { white-space: nowrap; }
 .field > button > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.fields:has(.moneyInput) > .field { align-content: start; grid-template-rows: auto; }
+.field:has(> .moneyInput) { container-type: inline-size; }
 .moneyLabel { font-size: .84rem; font-weight: 800; text-transform: uppercase; }
 .moneyInput { position: relative; align-self: end; min-width: 0; }
 .moneyInput span { position: absolute; top: 50%; left: .8rem; transform: translateY(-50%); color: var(--app-text, #23483a); font-weight: 750; }
-.moneyInput input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 2.75rem; padding-inline: 2.2rem .7rem !important; font: inherit; font-variant-numeric: tabular-nums; }
-.vatChoices { display: flex; gap: .2rem; flex-wrap: wrap; }
-.vatChoices button { border: 1px solid var(--app-line, #b8c9c0); border-radius: .45rem; padding: .35rem .5rem; background: var(--app-surface, white); color: var(--app-text, #183e31); font: inherit; font-size: .8rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.moneyInput input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 2.75rem; padding: .55rem .7rem .55rem 2.2rem; border: 1px solid var(--app-line, #b8c9c0); border-radius: .8rem; background: var(--app-surface-soft, #edf5f0); color: var(--app-text, #23483a); font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; }
+.moneyInput input:focus-visible { outline: 2px solid var(--app-accent, #237454); outline-offset: 1px; }
+.vatChoices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .2rem; }
+@container (max-width: 13rem) {
+  .vatChoices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.vatChoices button { border: 1px solid var(--app-line, #b8c9c0); border-radius: .45rem; padding: .35rem .12rem; background: var(--app-surface, white); color: var(--app-text, #183e31); font: inherit; font-size: .8rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .vatChoices button[aria-pressed=true] { color: white; border-color: #195e47; background: #195e47; }
 .vatChoices button:focus-visible { outline: 2px solid #357397; outline-offset: 2px; }
 .moneyHint { color: var(--app-text, #23483a); font-size: .8rem; white-space: nowrap; }
