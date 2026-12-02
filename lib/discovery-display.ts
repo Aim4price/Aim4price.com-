@@ -10,9 +10,15 @@ export function discoveryTitle(brand: string, model: string, fallback: string): 
   return parts.join(' ') || knownDetail(fallback) || 'Asset';
 }
 
-export function advertTitle(advert: { title: string; brand: string; model: string; type: string }): string {
+export function advertTitle(advert: { title: string; brand: string; model: string; type: string; year: string; usage: string; condition: string }): string {
   const title = knownDetail((advert.title || '').replace(/^year\s+(?:unknown|not saved)\b\s*[-:·]?\s*/i, ''));
-  return title || discoveryTitle(advert.brand, advert.model, advert.type);
+  if (!title) return discoveryTitle(advert.brand, advert.model, advert.type);
+  const [name, ...details] = title.split(/\s*[·•]\s*/);
+  if (!details.length) return title;
+  // Older advert titles copied the fact values into a dot-separated suffix.
+  const comparable = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+  const facts = [advert.year, advert.usage, advert.condition].map(value => comparable(knownDetail(value)));
+  return [name, ...details.filter(detail => !facts.includes(comparable(detail)))].join(' · ');
 }
 
 /** Surface conflicting equipment specifications without guessing which value is correct. */
