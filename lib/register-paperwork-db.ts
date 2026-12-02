@@ -24,6 +24,7 @@ export async function readPaperwork(owner: string, assetId: string, section: Pap
   const saved: Answers = rows[0]?.answers ?? {};
   const live = await livePaperwork(owner,assetId,section,'release' in db ? db as PoolClient : undefined);
   const answers = section === 'license' ? currentLicenceAnswers(saved,live) : {...saved,...live};
+  if (section === 'insurance') delete answers.requested;
   if(section==='insurance' && answers.insuranceStatus==='Insured' && answers.group && answers.listing==='Under a group'){
     const group=await db.query('SELECT amount::text FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=$2',[owner,answers.group]);
     answers.groupLimit=group.rows[0]?.amount || '';

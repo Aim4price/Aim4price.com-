@@ -35,7 +35,7 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
     if (['groupLimit','financeCurrentOutstandingExVat','insuredValueExVat','licenseStatus','insuranceStatus','licenseRenewalDate','licenseRegistrationNumber','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','financierName','financeReferenceNumber','acquisitionCost','acquisitionDate'].includes(field.key)) continue;
     if (field.key === 'insuranceNote') continue;
     if (section === 'finance' && !financeQuestionApplies(field.key,financeStatus,shared,answers)) continue;
-    if (visibleQuestion(field,answers)) row[field.label] = display(['cover','requested'].includes(field.key) ? answers[field.key]?.split('\n').join(' · ') : answers[field.key]);
+    if (visibleQuestion(field,answers)) row[field.label] = display(field.key === 'cover' ? answers[field.key]?.split('\n').join(' · ') : answers[field.key]);
   }
   if (audience === 'Accountant') return {...row,'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),
     'Acquisition cost excl. VAT':display(answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat')),
@@ -106,7 +106,6 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
   for (const row of rows) {
     if (row.Status) count(String(row.Status));
     if (audience === 'Insurer') {
-      if (row['Requested cover'] && row['Requested cover']!==missing) {count('Assets requesting cover');follow(row,'Review requested cover','Outstanding');}
       if (row.Status === 'Unknown') follow(row,'Confirm insurance status','Outstanding');
       if (row.Status !== 'Insured') continue;
       count('Listing · '+row['How is it listed?']);

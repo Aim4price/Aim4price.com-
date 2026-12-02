@@ -173,7 +173,6 @@ function PaperworkEditor({
   const [pageTitle, setPageTitle] = useState('');
   const layout = useDialogPageSize(section !== 'license', 140, 250, 2, 355);
   const roomy = layout.size >= 4;
-  const [requestChoice,setRequestChoice] = useState<boolean>();
   const [booksChoice,setBooksChoice] = useState<boolean>();
   const [termsChoice, setTermsChoice] = useState<boolean>();
   const [quoteChoice, setQuoteChoice] = useState<boolean>();
@@ -309,16 +308,8 @@ function PaperworkEditor({
   } else if (section === 'insurance') {
     const status = ownerPaperwork ? record.answers.insuranceStatus : QUICK_INSURANCE_STATUS_OPTIONS.find(o=>o.value===draft.insuranceStatus)?.label;
     const insured = status === 'Insured';
-    const canRequest = insured || status === 'Not insured';
-    const includeRequest = requestChoice ?? Boolean(record.answers.requested);
     const value = QUICK_INSURANCE_STATUS_OPTIONS.find(o=>o.label===status)?.value ?? 'unknown';
     showNotes = insured;
-    const requestOption = <div className={ui.financeOptions}>
-      <FinanceOption title="Request cover" caption="Cover to discuss" checked={includeRequest} onChange={checked=>{
-        setRequestChoice(checked);
-        if (!checked) record.change('requested','');
-      }} />
-    </div>;
     pages.push({title:'Insurance', fields:<>
       <AssetChoiceCards singleLine confirmLabel="Save status" className={ui.field} label="Insurance status" value={value}
         options={QUICK_INSURANCE_STATUS_OPTIONS} onChange={next=>{
@@ -327,7 +318,6 @@ function PaperworkEditor({
           record.change('insuranceStatus',label);
           if (next==='unknown' || next==='not_applicable') void navigate(ownerPaperwork.finishLicence,{insuranceStatus:label});
         }} />
-      {ownerPaperwork && status==='Not insured' && requestOption}
       {ownerPaperwork ? questionFields('listing') : insured && <>
         {field('insuredValueExVat','Insured amount excluding VAT',{kind:'amount'})}
         {field('insuranceInsurerName','Insurer name')}
@@ -340,13 +330,11 @@ function PaperworkEditor({
       questions('Group limit','groupLimit');
       questions('Scheduled value','insuredValueExVat','vatBasis');
       questions('Policy terms','basis','excess','liabilityLimit');
-      if (insured) pages.push({title:'Cover request',fields:requestOption});
-      if (canRequest && includeRequest) questions('Requested cover','requested');
       if (insured && roomy && documentControls?.insurance) {
         pages.push({title:'Notes and documents',fields:<div className={ui.financeFiles}>{questionFields('insuranceNote')}{documentControls.insurance}</div>});
       } else {
         if (insured) questions('Insurance notes','insuranceNote');
-        if ((insured || canRequest && includeRequest) && documentControls?.insurance) pages.push({title:'Insurance documents',fields:documentControls.insurance});
+        if (insured && documentControls?.insurance) pages.push({title:'Insurance documents',fields:documentControls.insurance});
       }
     } else if (insured) pages.push({title:'Policy details',fields:<>
       {field('insurancePolicyNumber','Policy number')}{date('insuranceRenewalDate','Renewal / expiry date')}
