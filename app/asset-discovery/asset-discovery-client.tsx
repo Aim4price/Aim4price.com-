@@ -22,8 +22,6 @@ import assetStyles from "../asset-register/page.module.css";
 import leadStyles from "../leads/page.module.css";
 import native_mobileStyles from "../../components/manager/mobile.module.css";
 import styles from "./page.module.css";
-import DiscoverySettingsDialog from "./discovery-settings-dialog";
-import { createPortal } from "../../components/WebsitePortal";
 import native_dealerStyles from "../dealer/dealer.module.css";
 import RecentlyAdvertisedClient from "./recently-advertised-client";
 
@@ -490,7 +488,6 @@ export default function AssetDiscoveryClient({
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [openFilter, setOpenFilter] = useState<"type" | "province" | "pageSize" | null>(null);
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [showParticipationExclusions, setShowParticipationExclusions] =
     useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -710,7 +707,7 @@ export default function AssetDiscoveryClient({
     setRefreshVersion((current) => current + 1);
   }
 
-  async function updateDiscoveryParticipation(enabled: boolean) {
+  async function enableDiscoveryParticipation() {
     if (isUpdatingParticipation) return;
     setIsUpdatingParticipation(true);
     setNotice(null);
@@ -720,7 +717,7 @@ export default function AssetDiscoveryClient({
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled }),
+        body: JSON.stringify({ enabled: true }),
       });
       const payload = (await response.json().catch(() => null)) as {
         ok?: boolean;
@@ -738,12 +735,9 @@ export default function AssetDiscoveryClient({
       detailsRequest.current += 1;
       setDetailsByAssetId({});
       setDetailsErrorByAssetId({});
-      setIsSettingsModalOpen(false);
       setNotice({
         tone: "success",
-        message: enabled
-          ? "Discovery participation enabled."
-          : "Your assets are now hidden from Discovery.",
+        message: "Discovery participation enabled.",
       });
       setRefreshVersion((current) => current + 1);
     } catch (cause) {
@@ -1322,9 +1316,7 @@ export default function AssetDiscoveryClient({
                 <button
                   type="button"
                   className={`${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${styles.discoveryParticipationButton}`}
-                  onClick={() =>
-                    void updateDiscoveryParticipation(true)
-                  }
+                  onClick={() => void enableDiscoveryParticipation()}
                   disabled={isUpdatingParticipation}
                 >
                   {isUpdatingParticipation
@@ -1557,27 +1549,20 @@ export default function AssetDiscoveryClient({
               </button>
 
               {canManageParticipation ? (
-                <button
-                  type="button"
+                <a
+                  href="/account#discovery-settings"
                   className={`${assetStyles.primaryButton} ${workspaceStyles.actionButton} ${workspaceStyles.actionGreen} ${styles.discoverySettingsButton}`}
-                  onClick={() => {
-                    setNotice(null);
-                    setIsSettingsModalOpen(true);
-                  }}
-                  aria-haspopup="dialog"
-                  aria-controls="discovery-settings"
-                  disabled={loading || isUpdatingParticipation}
                 >
                   <span className={styles.discoverySettingsIcon}><SettingsIcon /></span>
                   <span>Settings</span>
-                </button>
+                </a>
               ) : null}
             </div>
           </div>
         )}
       </section>
 
-      {notice && !isSettingsModalOpen ? (
+      {notice ? (
         <div
           className={`${styles.notice} ${notice.tone === "success" ? styles.noticeSuccess : styles.noticeError}`}
         >
@@ -1716,23 +1701,6 @@ export default function AssetDiscoveryClient({
           closeButtonClassName={styles.discoveryPhotoCloseButton}
         />
       ) : null}
-
-      {canManageParticipation && !compactAppMode && isSettingsModalOpen && createPortal(
-        <DiscoverySettingsDialog
-          enabled={access.participationEnabled}
-          eligibleAssetCount={access.eligibleAssetCount}
-          owner={access.accountType === "owner"}
-          busy={isUpdatingParticipation}
-          error={notice?.tone === "error" ? notice.message : null}
-          onClose={() => {
-            setNotice(null);
-            setIsSettingsModalOpen(false);
-          }}
-          onSave={updateDiscoveryParticipation}
-        />,
-        document.body,
-      )}
-
     </section>
   );
 }

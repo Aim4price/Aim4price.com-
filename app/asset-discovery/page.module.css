@@ -3115,34 +3115,6 @@
   gap: 3px;
 }
 
-.settingsPanel {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  width: min(100%, 36rem);
-  max-height: 100%;
-  overflow: hidden;
-}
-.settingsLabel strong { font-size: 1rem; font-weight: 800; line-height: 1.3; }
-.settingsToggle .settingsLabel small,
-.settingsNote {
-  color: var(--app-muted, #52685d);
-  font-size: .88rem;
-  font-weight: 650;
-  line-height: 1.45;
-}
-.settingsNote { margin: .85rem 0 0; }
-.settingsFooter { display: flex; justify-content: flex-end; flex-wrap: wrap; }
-.settingsFooter button { min-width: 7rem; }
-@container (max-width: 24rem) {
-  .settingsPanel .settingsToggle { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .65rem; }
-  .settingsToggle .settingsLabel { display: contents; }
-  .settingsToggle .settingsLabel small { grid-column: 1 / -1; grid-row: 2; margin: 0; }
-  .settingsToggle > [aria-hidden] { grid-column: 2; grid-row: 1; }
-}
-
-
-
 /* Keep the original inline card; only its surroundings and upper summary blur. */
 .discoveryBackgroundBlur {
   filter: blur(5px) !important;

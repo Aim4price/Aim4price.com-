@@ -251,9 +251,9 @@ test("active 90-day denials remain visible only to a denied requester", () => {
   assert.match(client, /!temporaryDenialExpired\(asset\)/);
 });
 
-test("the desktop settings control uses the participation endpoint for owners and businesses", () => {
+test("desktop Settings is available to owners and business accounts", () => {
   assert.match(client, /canManageParticipation = access\?\.accountType === "owner" \|\| access\?\.accountType === "dealer"/);
-  assert.match(client, /onSave=\{updateDiscoveryParticipation\}/);
+  assert.match(client, /\{canManageParticipation \? \(\s*<a\s+href="\/account#discovery-settings"/);
   assert.match(client, /fetch\("\/api\/asset-discovery\/participation", \{\s*method: "PATCH"/);
 });
 
