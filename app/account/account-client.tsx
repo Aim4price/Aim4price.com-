@@ -27,6 +27,8 @@ import { isMiddlemanAccountSubtype } from "../../lib/middleman-account";
 import styles from "./page.module.css";
 import notificationStyles from "./notifications/page.module.css";
 
+const discoveryReturnHash = "#discovery-settings-from-discovery";
+
 type NoticeTone = "success" | "error";
 type AccountNotice = {
   tone: NoticeTone;
@@ -988,7 +990,7 @@ export default function AccountClient({
       if (!response.ok || !data.ok) throw new Error(data.error || "Failed to save Discovery settings.");
       setProfile(current => current && { ...current, discoveryParticipationEnabled: enabled });
       setNotice({ tone: "success", message: "Discovery settings saved." });
-      setActiveAccountModal(null);
+      finishActionModal();
     } catch (error) {
       setActionModalNotice({ tone: "error", message: error instanceof Error ? error.message : "Failed to save Discovery settings." });
     } finally {
@@ -1183,6 +1185,19 @@ export default function AccountClient({
     setIsDeleteDialogOpen(true);
   }
 
+  function finishActionModal() {
+    if (activeAccountModal === "discovery" && window.location.hash === discoveryReturnHash) {
+      const previous = document.referrer ? new URL(document.referrer) : null;
+      if (previous?.origin === window.location.origin && previous.pathname === "/asset-discovery" && window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.replace("/asset-discovery");
+      }
+      return;
+    }
+    setActiveAccountModal(null);
+  }
+
   function closeActionModal() {
     if (activeActionModalBusyRef.current) {
       return;
@@ -1202,7 +1217,7 @@ export default function AccountClient({
     setActionModalNotice(null);
     setBusinessDetailsStep(1);
     setPartnerDirectoryStep(1);
-    setActiveAccountModal(null);
+    finishActionModal();
   }
 
   function openActionModal(modal: AccountActionModal) {
@@ -1302,8 +1317,12 @@ export default function AccountClient({
   }, [sharedAccount, directory.loading]);
 
   useEffect(() => {
-    if (!showDiscoverySettings || window.location.hash !== "#discovery-settings") return;
-    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    if (!showDiscoverySettings) return;
+    if (window.location.hash === "#discovery-settings") {
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    } else if (window.location.hash !== discoveryReturnHash) {
+      return;
+    }
     openDiscoveryEditor();
   }, [showDiscoverySettings]);
 

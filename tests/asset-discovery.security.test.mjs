@@ -253,7 +253,7 @@ test("active 90-day denials remain visible only to a denied requester", () => {
 
 test("desktop Settings is available to owners and business accounts", () => {
   assert.match(client, /canManageParticipation = access\?\.accountType === "owner" \|\| access\?\.accountType === "dealer"/);
-  assert.match(client, /\{canManageParticipation \? \(\s*<a\s+href="\/account#discovery-settings"/);
+  assert.match(client, /\{canManageParticipation \? \(\s*<a\s+href="\/account#discovery-settings-from-discovery"/);
   assert.match(client, /fetch\("\/api\/asset-discovery\/participation", \{\s*method: "PATCH"/);
 });
 

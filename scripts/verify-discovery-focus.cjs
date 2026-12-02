@@ -122,9 +122,13 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
     await enable.click();
     await page.waitForSelector('[data-discovery-card] button[aria-expanded]');
     assert.equal(participationEnabled,true);
+    participationEnabled=false;
+    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+    await page.waitForSelector('#discovery-opt-in-title');
     console.log('PASS owner opt-in, exclusions and browsing at '+width);
   }
-  const settingsLink = 'a[href="/account#discovery-settings"]';
+  participationEnabled=true;
+  const settingsLink = 'a[href="/account#discovery-settings-from-discovery"]';
   for (const role of ['owner', 'dealer']) {
    accountType = role;
    await open(1440, false);
