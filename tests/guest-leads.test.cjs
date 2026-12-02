@@ -9,6 +9,7 @@ function load(file,mocks={}){
  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  new Function('require','exports',code)(name=>{
   if(name in mocks)return mocks[name];
+  if(name==='./received-grants')return load('lib/received-grants.ts',{...mocks,'./asset-registers':{ensureAssetRegisterTables:async()=>{}},'./partner-access':{ensurePartnerAccessTables:async()=>{}}});
   if(name==='./register-paperwork')return require('./helpers/load-ts.cjs')('lib/register-paperwork.ts');
   if(name==='./access-email')return load('lib/access-email.ts',{'./email-brand':load('lib/email-brand.ts')});
   if(name==='./guest-enquiry-credits')return {guestEnquiryAccess:async()=>({access:'sign-in'})};
@@ -28,6 +29,7 @@ async function setup(){
  const assetDb={getAssetRegisterItemsByRefs:async refs=>{const rows=(await pg.query('SELECT * FROM asset_register_items')).rows;return rows.filter(row=>refs.some(ref=>ref.assetId===row.id&&ref.userId===row.user_id)).map(row=>({...asset,id:row.id,userId:row.user_id}));}};
  const base=load('lib/asset-share-links.ts',{'./shared-market-assessment':{sharedMarketAssessments:async()=>({})},'./db':{getDb:()=>db},'./asset-register-db':assetDb,'./asset-share-snapshot':snapshot});
  const schema=load('lib/guest-lead-schema.ts',{'./db':{getDb:()=>db},'./asset-share-links':base,'./business-network':{ensureBusinessNetwork:async()=>{await pg.exec("CREATE TABLE IF NOT EXISTS business_network(id uuid PRIMARY KEY,email text UNIQUE,name text,status text)");}}});
+ await pg.exec('CREATE TABLE asset_leads(id uuid,owner_user_id text,partner_user_id text,asset_register_item_id uuid,created_at timestamptz,viewed_at timestamptz,status text,owner_contact_name text,owner_message text,asset_snapshot_json jsonb,included_sections_json jsonb)');
  await schema.ensureGuestLeadSchema();return{pg,db,assetDb,base,schema};
 }
 test('acceptances are durable, do not publish and cannot overwrite an earlier acceptance',async()=>{
@@ -88,7 +90,7 @@ test('each lead and report is owner/recipient scoped; payment never bypasses own
  assert.deepEqual(surviving.share.assets.map(item=>item.assetId),[A]);
  assert.deepEqual(surviving.reports,[]);
  assert.equal((await mod.loadProtectedLeadReport(bundle.token,bundleReport.id)).status,403);
- guest=null;session={user:{id:'other',email:details.recipientEmail,emailVerified:false}};assert.equal((await mod.loadProtectedLeadReport(one.token,reportId)).status,200);session.user.emailVerified=true;assert.equal((await mod.loadProtectedLeadReport(one.token,reportId)).status,200);
+ guest=null;session={user:{id:'other',email:details.recipientEmail,emailVerified:false}};assert.equal((await mod.loadProtectedLeadReport(one.token,reportId)).status,403);session.user.emailVerified=true;assert.equal((await mod.loadProtectedLeadReport(one.token,reportId)).status,403);
  session={user:{id:'owner'}};assert.equal(await mod.resolveLeadAccess('owner',details.recipientEmail),'owner');session=null;
  await base.revokeAssetShareLink('other',one.token);assert.ok(await mod.readLeadPage(one.token));await base.revokeAssetShareLink('owner',one.token);assert.equal(await mod.readLeadPage(one.token),null);assert.equal((await mod.loadProtectedLeadReport(one.token,reportId)).status,404);
  guest={email:'second@example.com',active:true};await pg.query('UPDATE asset_register_items SET user_id=$1 WHERE id=$2',['other',A]);assert.equal((await mod.loadProtectedLeadReport(two.token,other.reports[0].id)).status,404);
@@ -141,16 +143,16 @@ test('incoming documents are opt-in, owner-private, review-only and respect link
   assert.equal((await pg.query('SELECT user_id FROM asset_register_items WHERE id=$1',[A])).rows[0].user_id,'owner');
   session={user:{id:'receiver',email:details.recipientEmail,emailVerified:true}};
   const delivered = await lead.listReceivedSharedEnquiries();
-  assert.equal(delivered.length,2);
+  assert.equal(delivered.length,1);
   assert.ok(delivered.every(share=>!share.viewed && share.assets.every(asset=>!asset.viewed)));
   await pg.query("INSERT INTO sharing_usage_events(token,account_id,metric) VALUES($1,'receiver','enquiry_opened'),($2,'another','enquiry_opened')",[disabled.token,one.token]);
-  assert.deepEqual((await lead.listReceivedSharedEnquiries()).filter(share=>share.viewed).map(share=>share.token),[disabled.token]);
+  assert.deepEqual((await lead.listReceivedSharedEnquiries()).filter(share=>share.viewed).map(share=>share.token),[]);
   await lead.markSharedAssetViewed('receiver',one.token,A);
   await lead.markSharedAssetViewed('receiver',one.token,A);
   const refreshed=await lead.listReceivedSharedEnquiries();
-  assert.equal(refreshed.filter(share=>share.viewed).length,2);
+  assert.equal(refreshed.filter(share=>share.viewed).length,1);
   assert.deepEqual(refreshed.flatMap(share=>share.assets.filter(asset=>asset.viewed).map(asset=>[share.token,asset.id])),[[one.token,A]]);
-  session={user:{id:'receiver',email:details.recipientEmail,emailVerified:false}};assert.equal((await lead.listReceivedSharedEnquiries()).length,2);
+  session={user:{id:'receiver',email:details.recipientEmail,emailVerified:false}};assert.equal((await lead.listReceivedSharedEnquiries()).length,1);
   await base.revokeAssetShareLink('owner',one.token);
   await assert.rejects(docs.submitLeadDocument(one.token,input,file,'receiver'),/no longer available/);
   assert.ok(await docs.downloadLeadSubmission('owner',one.token,submission.id),'owner retains received documents after revocation');
@@ -200,15 +202,17 @@ test('received registers keep their book identity and only open for the intended
  try{
   await pg.query('UPDATE asset_register_items SET user_id=$1 WHERE id=$2',['owner',B]);
   const send=(ids,extra={})=>lead.createGuestLead('owner',ids,false,{...details,audience:'Dealer',...extra},[],undefined,undefined,undefined,'receiver');
-  const old=await send([A,B]), named=await send([A],{registerName:' Fleet Register '}), individual=await send([A]);
+  const old=await send([A,B]), named=await send([A],{registerName:' Fleet Register '});
   const read=token=>lead.listReceivedSharedEnquiries({token});
   const [register]=await read(named.token);
   assert.deepEqual([register.title,register.register,register.assetCount,register.viewed],['Fleet Register',true,1,false]);
+  const individual=await send([A]);
+  assert.deepEqual(await read(named.token),[]);
   assert.equal((await read(individual.token))[0].register,false);
   const [legacy]=await read(old.token);
-  assert.deepEqual([legacy.title,legacy.register,legacy.assetCount],['Shared asset register',true,2]);
+  assert.deepEqual([legacy.title,legacy.register,legacy.assetCount],['Shared asset register',true,1]);
   await pg.query('DELETE FROM asset_register_items WHERE id=$1',[B]);
-  assert.equal((await read(old.token))[0].register,true);
+  assert.deepEqual(await read(old.token),[]);
   session.user.id='other';
   assert.deepEqual(await read(named.token),[]);
   session.user.id='receiver';
@@ -269,7 +273,7 @@ test('legacy group removal respects the sender, recipient and invitation batch',
  const {removeReceivedShare} = load('lib/remove-received-share.ts',{'./db':{getDb:()=>db},'./guest-lead-schema':schema,
    './partner-access':{ensurePartnerAccessTables:async()=>{}},'./business-credits':{}});
  try {
-   await pg.exec('CREATE TABLE asset_leads(id uuid PRIMARY KEY, owner_user_id text, partner_user_id text, included_sections_json jsonb);');
+   await pg.exec('DROP TABLE asset_leads; CREATE TABLE asset_leads(id uuid PRIMARY KEY, owner_user_id text, partner_user_id text, included_sections_json jsonb);');
    const grants = [['owner','receiver','batch'],['owner','receiver','batch'],['owner','receiver','second'],
      ['another-owner','receiver','batch'],['owner','other','batch'],['owner','receiver',null]];
    for (const [i,[sender,to,batch]] of grants.entries()) {

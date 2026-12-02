@@ -751,6 +751,7 @@ export async function grantDealerMaintenanceTracking(input: {
   ownerUserId: string;
   dealerUserId: string;
   assetId: string;
+  sourceLeadId?:string;
   actorType: 'owner' | 'field_manager';
   actorId?: string | null;
   actorName?: string | null;
@@ -772,7 +773,18 @@ export async function grantDealerMaintenanceTracking(input: {
     canUpdateReplacementPrice: true,
   };
 
-  const result = await getDb().query<{ id: string }>(
+  const client=await getDb().connect();
+  try {
+    await client.query('BEGIN');
+    if(input.sourceLeadId){
+      await client.query('SELECT id FROM asset_register_items WHERE user_id=$1 AND id=$2::uuid FOR UPDATE',[input.ownerUserId,input.assetId]);
+      const viewer=(await client.query('SELECT id,email FROM "user" WHERE id=$1',[input.dealerUserId])).rows[0];
+      const {currentSourceAssets}=await import('./received-grants');
+      if(!viewer || !(await currentSourceAssets(viewer,input.ownerUserId,input.sourceLeadId,[input.assetId],client)).length){
+        throw new Error('This share was replaced before tracking was enabled.');
+      }
+    }
+    const result = await client.query<{ id: string }>(
     `
       insert into public.dealer_maintenance_access (
         owner_user_id,
@@ -864,9 +876,14 @@ export async function grantDealerMaintenanceTracking(input: {
 
     ],
   );
-  const id = result.rows[0]?.id;
-  if (!id) throw new Error('TRACKING_ACCESS_NOT_CREATED');
-  return { id };
+    const id = result.rows[0]?.id;
+    if (!id) throw new Error('TRACKING_ACCESS_NOT_CREATED');
+    await client.query('COMMIT');
+    return { id };
+  } catch(error){
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
 }
 
 export async function listOwnerDealerMaintenanceAccess(

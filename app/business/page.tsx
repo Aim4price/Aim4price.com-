@@ -1,5 +1,7 @@
 import AssetShareView from '../asset-share/[token]/AssetShareView';
-import { listReceivedSharedEnquiries } from '../../lib/guest-leads';
+import {receivedGrants} from '../../lib/received-grants';
+import {registerInbox} from '../../lib/received-register';
+import ReceivedRegisterView from '../leads/ReceivedRegisterView';
 import BusinessSharedAssets from './BusinessSharedAssets';
 import { notFound, redirect } from 'next/navigation';
 import AppHeader from '../../components/AppHeader';
@@ -11,7 +13,7 @@ import { businessWorkspaceSummary } from '../../lib/business-workspaces';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const metadata={title:'Shared Assets | Aim4price',robots:{index:false,follow:false},referrer:'no-referrer'};
-export default async function BusinessPage({searchParams}:{searchParams?:{returnTo?:string;details?:string;share?:string;asset?:string;group?:string;welcome?:string}}) {
+export default async function BusinessPage({searchParams}:{searchParams?:{returnTo?:string;details?:string;sender?:string;share?:string;asset?:string;group?:string;welcome?:string}}) {
  const returnTo=sharedEnquiryReturnTo(searchParams?.returnTo);
  const session=await getServerSession({requireActive:false});
  if(!session?.user)redirect('/business/join'+(returnTo?'?returnTo='+encodeURIComponent(returnTo):''));
@@ -22,20 +24,14 @@ export default async function BusinessPage({searchParams}:{searchParams?:{return
  const paused=account.profile.accountStatus!=='active'||!workspace||workspace.suspended;
  if (!paused && returnTo) redirect(returnTo);
  const verified = Boolean(session.user.emailVerified);
- const shares = paused || !verified ? [] : await listReceivedSharedEnquiries();
  const notice = paused ? 'Account access is paused. Contact Aim4price to review your access.' : !verified ? 'Verify your email in Account to view assets shared with you.' : '';
- const selectedShare = searchParams?.share && shares.find(share => share.token === searchParams.share);
- const selectedAsset = selectedShare && selectedShare.assets.find(asset => asset.id && asset.id === searchParams?.asset);
- const selectedGroup = searchParams?.group && shares.find(share => share.token === searchParams.group);
- if (!notice && searchParams?.share) {
-   if (!selectedShare || !selectedAsset) notFound();
-   const back = selectedShare.umbrella || selectedShare.assets.length > 1
-     ? '/business?' + new URLSearchParams({group:selectedShare.token}) : '/business';
-   return <><AppHeader active="leads"/><AssetShareView inline backHref={back} params={{token:selectedShare.token}} searchParams={{asset:selectedAsset.id}}/></>;
+ if(!notice && searchParams?.sender)return <><AppHeader active="leads"/><ReceivedRegisterView viewer={session.user} owner={searchParams.sender}/></>;
+ const token=searchParams?.share || searchParams?.group;
+ if(!notice && token){
+   const grants=(await receivedGrants(session.user)).filter(g=>g.source===token && g.enabled && (!searchParams?.asset || g.asset_id===searchParams.asset));
+   if(!grants.length)notFound();
+   return <><AppHeader active="leads"/><AssetShareView inline params={{token}} visibleIds={grants.map(g=>g.asset_id)} searchParams={{asset:searchParams?.asset}}/></>;
  }
- if (!notice && searchParams?.group) {
-   if (!selectedGroup) notFound();
-   return <><AppHeader active="leads"/><AssetShareView inline backHref="/business" params={{token:selectedGroup.token}} visibleIds={selectedGroup.assets.map(asset => asset.id)}/></>;
- }
- return <><AppHeader active="leads"/><BusinessSharedAssets shares={shares} notice={notice}/></>;
+ const inbox = notice ? {shares:[]} : await registerInbox(session.user);
+ return <><AppHeader active="leads"/><BusinessSharedAssets {...inbox} notice={notice}/></>;
 }

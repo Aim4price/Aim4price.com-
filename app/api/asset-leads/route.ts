@@ -289,7 +289,7 @@ export async function POST(request: NextRequest) {
       ?? registerSnapshot?.title
       ?? 'Asset group',
     ).trim();
-    const leads = [];
+    const leads: Awaited<ReturnType<typeof createAssetLead>>[] = [];
     for (const [selectedAssetIndex, selectedAssetId] of leadAssetIds.entries()) {
       const leadSections = assetGroupShare
         ? buildAssetGroupChildSections({
@@ -325,6 +325,7 @@ export async function POST(request: NextRequest) {
             ownerUserId: session.user.id,
             dealerUserId: effectivePartnerUserId,
             assetId: trackingAssetId,
+            sourceLeadId: leads.find(member=>member.assetRegisterItemId===trackingAssetId)?.id ?? lead.id,
             actorType: 'owner',
             actorId: isOwnerAppSession(session) ? session.ownerApp.ownerAppUserId : session.user.id,
             actorName: isOwnerAppSession(session) ? session.ownerApp.displayName : session.user.name,

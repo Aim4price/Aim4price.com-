@@ -1,0 +1,160 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {randomUUID} = require('node:crypto');
+const {PGlite} = require('@electric-sql/pglite');
+const load = require('./helpers/load-ts.cjs');
+const fs = require('node:fs');
+
+test('recipient register retains messages while grants, activity and read receipts follow individual assets',async()=>{
+  const pg=new PGlite();
+  const query=(sql,params)=>params ? pg.query(sql,params) : pg.exec(sql).then(result=>result.at(-1));
+  const db={query,connect:async()=>({query,release(){}})};
+  const noop=async()=>{};
+  const mocks={
+    './db':{getDb:()=>db},'./guest-lead-schema':{ensureGuestLeadSchema:noop},
+    './partner-access':{ensurePartnerAccessTables:noop},'./asset-registers':{ensureAssetRegisterTables:noop},
+    './sharing-foundation':{ensureSharingFoundation:noop},
+  };
+  const grants=load('lib/received-grants.ts',mocks);
+  const viewer={id:'dealer',email:'recipient@example.test'};
+  let unlocked=false;
+  const service=load('lib/received-register.ts',{...mocks,'./received-grants':grants,
+    './asset-share-links':{assetSharePasswordIsUnlocked:async()=>unlocked},
+    './external-lead-access':{externalLeadAccess:async()=>({user:viewer,access:'active'})},
+    './shared-register-messages':{sharedRegisterActivity:async()=>[]},
+    './dealer-maintenance-tracker':{ensureDealerMaintenanceTrackerTables:noop},
+    './asset-maintenance':{ensureAssetMaintenanceTables:noop},'./asset-history-schema':{ensureAssetHistorySchema:noop},
+  });
+  try{
+    await pg.exec(`
+      CREATE TABLE "user"(id text PRIMARY KEY,email text);
+      CREATE TABLE account_profiles(user_id text,display_name text,business_name text);
+      CREATE TABLE asset_register_items(id uuid PRIMARY KEY,user_id text,title text,serial_number text);
+      CREATE TABLE asset_share_links(token text,user_id text,asset_ids uuid[],umbrella_id uuid,created_at timestamptz,lead_details jsonb,revoked_at timestamptz,removed_recipient_ids text[] DEFAULT '{}',password_hash text);
+      CREATE TABLE asset_group_members(group_id uuid,asset_id uuid);
+      CREATE TABLE shared_asset_views(account_id text,token text,asset_id uuid,dismissed boolean);
+      CREATE TABLE sharing_usage_events(account_id text,token text,asset_id uuid,metric text,event_key text);
+      CREATE TABLE asset_leads(id uuid,owner_user_id text,partner_user_id text,asset_register_item_id uuid,created_at timestamptz,viewed_at timestamptz,status text,owner_contact_name text,owner_message text,asset_snapshot_json jsonb,included_sections_json jsonb);
+      CREATE TABLE asset_partner_notes(id uuid,asset_register_item_id uuid,owner_user_id text,partner_user_id text,note_text text,created_at timestamptz);
+      CREATE TABLE dealer_maintenance_access(dealer_user_id text,owner_user_id text,asset_register_item_id uuid,is_active boolean,updated_at timestamptz,revoked_at timestamptz);
+      CREATE TABLE asset_maintenance_records(id uuid,user_id text,asset_register_item_id uuid,title text,status text,due_date date,due_usage numeric,usage_metric text,source_scan_event_id uuid,completed_at timestamptz,updated_at timestamptz,created_at timestamptz);
+      CREATE TABLE asset_history_events(id uuid,owner_id text,asset_id uuid,actor_name text,created_at timestamptz,category text,operation text,record_table text,before_data jsonb,after_data jsonb);
+      INSERT INTO "user" VALUES ('dealer','recipient@example.test'),('other','other@example.test');
+    `);
+    await pg.exec(fs.readFileSync('database/migrations/174-received-register-updates.sql','utf8'));
+    const tractor=randomUUID(),trailer=randomUUID(),bakkie=randomUUID();
+    for(const [id,title] of [[tractor,'Tractor'],[trailer,'Trailer'],[bakkie,'Bakkie']])await query('INSERT INTO asset_register_items VALUES($1,$2,$3,$4)',[id,'owner',title,title+' serial']);
+    const invite=(token,date,ids,message,settings={})=>query('INSERT INTO asset_share_links(token,user_id,asset_ids,created_at,lead_details) VALUES($1,$2,$3,$4,$5)',[token,'owner',ids,date,{recipientEmail:viewer.email,request:message,...settings}]);
+    await invite('first','2026-01-01',[tractor,trailer],'Inspect the pair',{permissions:{history:true,maintenanceSchedules:true}});
+    await invite('tractor','2026-01-02',[tractor],'Please view only');
+    await invite('bakkie','2026-01-03',[bakkie],'Check the bakkie');
+    await invite('private','2026-01-04',[trailer],'Private customer message',{recipientEmail:'other@example.test'});
+    await query('INSERT INTO asset_maintenance_records(id,user_id,asset_register_item_id,status,title,due_date,created_at) VALUES($1,$2,$3,$4,$5,$6,$7),($8,$2,$9,$4,$10,$6,$7)',
+      [randomUUID(),'owner',trailer,'upcoming','Trailer service','2026-02-01','2026-01-04',randomUUID(),tractor,'Private tractor service']);
+    const list=()=>service.receivedRegisters(viewer);
+    let [r]=await list();
+    assert.deepEqual(r.assets.map(a=>[a.title,a.source]),[['Bakkie','bakkie'],['Tractor','tractor'],['Trailer','first']]);
+    assert.equal(r.messages.length,4);
+    assert.ok(r.messages.some(m=>m.text==='Inspect the pair'));
+    assert.ok(r.messages.some(m=>m.text.includes('Trailer service')));
+    assert.doesNotMatch(JSON.stringify(r),/Private customer message|Private tractor service/);
+    assert.deepEqual(await grants.currentSourceAssets(viewer,'owner','first',[tractor,trailer]),[trailer]);
+    const [original]=await service.receivedRegisters(viewer,'owner','first',[tractor,trailer]);
+    assert.deepEqual(original.assets.map(a=>a.id).sort(),[tractor,trailer].sort());
+    await query('INSERT INTO received_register_views VALUES($1,$2)',[viewer.id,'owner']);
+    [r]=await list();assert.equal(r.viewed,true);assert.equal(r.unread,4);
+    const route=load('app/api/received-register/read/route.ts',{'../../../../lib/db':mocks['./db'],
+      '../../../../lib/received-register':service,'../../../../lib/auth-session':{getServerSession:async()=>({user:viewer})},
+      '../../../../lib/trusted-request-origin':{isTrustedRequestOrigin:()=>true}});
+    const read=()=>route.POST({headers:new Headers(),nextUrl:new URL('https://example.test'),json:async()=>({owner:'owner',ids:original.messages.map(m=>m.id)})});
+    assert.equal((await read()).status,204);assert.equal((await read()).status,204);
+    assert.equal((await list())[0].unread,1);
+    assert.equal((await query('SELECT count(*)::int AS n FROM received_update_reads WHERE account_id=$1',['other'])).rows[0].n,0);
+    await query('UPDATE asset_share_links SET password_hash=$1 WHERE token=$2',['protected','tractor']);
+    assert.ok(!(await list())[0].assets.some(a=>a.id===tractor));
+    assert.deepEqual(await grants.currentSourceAssets(viewer,'owner','first',[tractor]),[]);
+    unlocked=true;assert.ok((await list())[0].assets.some(a=>a.id===tractor));
+    await query('UPDATE asset_share_links SET revoked_at=now() WHERE token=$1',['tractor']);
+    assert.ok(!(await list())[0].assets.some(a=>a.id===tractor));
+    const direct=randomUUID();
+    await query('INSERT INTO asset_leads VALUES($1,$2,$3,$4,$5,null,$6,$2,$7,$8,$8)',[direct,'owner',viewer.id,tractor,'2026-01-05','sent','Shared directly',{}]);
+    assert.equal((await list())[0].assets.find(a=>a.id===tractor).source,direct);
+    await invite('latest','2026-01-06',[tractor],'New link permissions');
+    assert.deepEqual(await grants.leadScope(viewer.id),{});
+    await invite('public','2026-01-07',[tractor],'New public link',{recipientEmail:''});
+    await query('INSERT INTO dealer_maintenance_access VALUES($1,$2,$3,true,$4,null)',[viewer.id,'owner',tractor,'2026-01-05']);
+    const openLink=load('lib/guest-leads.ts',{...mocks,'./received-grants':grants,'./external-share-permissions':{},'./register-paperwork':{},
+      './asset-register-db':{},'./asset-share-snapshot':{},'./asset-share-links':{},'./auth-session':{},'./business-accounts':{},
+      './business-network-shared':{},'./asset-register-account-access':{},
+      './sharing-foundation':{recordSharingUsage:(e,c)=>c.query('INSERT INTO sharing_usage_events(account_id,token,asset_id,metric,event_key) VALUES($1,$2,$3,$4,$5)',[e.accountId,e.token,e.assetId || null,e.metric,e.eventKey])},
+    }).recordReceivedLinkOpen;
+    await openLink(viewer,'session','public','owner',[tractor]);
+    assert.equal((await query('SELECT is_active FROM dealer_maintenance_access',[])).rows[0].is_active,false);
+    assert.equal((await list())[0].assets.find(a=>a.id===tractor).source,'public');
+    await query('UPDATE dealer_maintenance_access SET is_active=true,updated_at=$1',['2026-01-08']);
+    await openLink(viewer,'session','public','owner',[tractor]);
+    assert.equal((await query('SELECT is_active FROM dealer_maintenance_access',[])).rows[0].is_active,true,'a repeat visit preserves a later explicit tracking grant');
+    await query('UPDATE asset_register_items SET user_id=$1 WHERE id=$2',['different-owner',trailer]);
+    assert.ok(!(await list())[0].assets.some(a=>a.id===trailer));
+    for (let sender=0;sender<10;sender++) {
+      const assetId=randomUUID(),owner='sender-'+sender;
+      await query('INSERT INTO asset_register_items VALUES($1,$2,$2,$2)',[assetId,owner]);
+      await query('INSERT INTO asset_share_links(token,user_id,asset_ids,created_at,lead_details) VALUES($1,$1,ARRAY[$2::uuid],$3,$4)',[owner,assetId,'2026-05-01',{recipientEmail:viewer.email}]);
+    }
+    const inbox=await service.registerInbox(viewer);
+    assert.equal(inbox.shares.length,10);
+    const rest=await inbox.remaining;
+    assert.deepEqual(rest.map(register=>register.owner),['owner']);
+    assert.deepEqual(rest[0].assets.map(asset=>asset.id).sort(),[tractor,bakkie].sort());
+    assert.equal(rest[0].unread,(await list()).find(register=>register.owner==='owner').unread);
+  }finally{await pg.close();}
+});
+
+test('replacing a direct register retires tracking for its members atomically', async () => {
+  const pg = new PGlite();
+  const members = [randomUUID(), randomUUID(), randomUUID()];
+  const client = {query:(sql,values)=>pg.query(sql,values),release(){}};
+  const db = {connect:async()=>client,query:async(sql,values)=>{
+    if (sql.includes('from account_profiles')) return {rows:[{account_type:'dealer'}]};
+    if (sql.includes('from public.asset_leads') || sql.includes('from asset_leads l')) {
+      return pg.query('SELECT * FROM asset_leads WHERE id=$1',values);
+    }
+    return {rows:[]};
+  }};
+  let currentSource;
+  const {createAssetLead,updateAssetLeadPhotosForPartner} = load('lib/partner-access.ts',{
+    './received-grants':{currentSourceAssets:async(_viewer,_owner,source,ids)=>source===currentSource ? ids : []},
+    './business-credits':{saveBusinessResult:async(_id,_label,save)=>save(client)},
+    './db':{getDb:()=>db},'./database-schema-readiness':{isDatabaseSchemaReady:async()=>true},
+    './asset-register-db':{getAssetRegisterItemById:async()=>({id:members[0],photos:[],documents:[],specsJson:{}})},
+    './account-profile':{ensureAccountProfileColumns:async()=>{},getAccountProfile:async()=>({name:'Farm'})},
+    './asset-registers':{getAssetRegisterReportLogoUrl:async()=>''},'./dealer-maintenance-tracker':{ensureDealerMaintenanceTrackerTables:async()=>{}},
+    './register-paperwork':{},'./register-share-recipient':{},'./business-network':{},'./dealer-asset-corrections':{},
+  });
+  try {
+    await pg.exec(`CREATE TABLE "user"(id text,email text); INSERT INTO "user" VALUES('dealer','dealer@example.test');
+      CREATE TABLE asset_register_items(id uuid,user_id text);
+      CREATE TABLE dealer_maintenance_access(owner_user_id text,dealer_user_id text,asset_register_item_id uuid,is_active boolean,updated_at timestamptz,revoked_at timestamptz);
+      CREATE TABLE asset_leads(id uuid DEFAULT gen_random_uuid(),owner_user_id text,partner_user_id text,asset_register_item_id uuid,
+        lead_type text,status text,asset_snapshot_json jsonb,included_sections_json jsonb,owner_message text CHECK(owner_message<>'reject'),
+        owner_contact_name text,owner_contact_phone text,owner_contact_email text,created_at timestamptz,updated_at timestamptz);`);
+    for (const id of members) {
+      await pg.query("INSERT INTO asset_register_items VALUES($1,'farm')",[id]);
+      await pg.query("INSERT INTO dealer_maintenance_access VALUES('farm','dealer',$1,true,now(),null)",[id]);
+    }
+    const share = ownerMessage => createAssetLead({ownerUserId:'farm',partnerUserId:'dealer',assetId:members[0],leadType:'replacement_quote',
+      ownerMessage,includedSections:{registerSnapshot:{assets:members.slice(0,2).map(id=>({id}))}}});
+    const active = async () => (await pg.query('SELECT asset_register_item_id AS id FROM dealer_maintenance_access WHERE is_active ORDER BY id')).rows.map(r=>r.id);
+    await assert.rejects(share('reject'),/check constraint/i);
+    assert.deepEqual(await active(),[...members].sort());
+    const latest = await share('Check both assets');
+    assert.deepEqual(await active(),[members[2]]);
+    const changePhotos = () => updateAssetLeadPhotosForPartner({dealerUserId:'dealer',leadId:latest.id,photos:['photo.jpg']});
+    await assert.rejects(changePhotos(),/LEAD_FORBIDDEN/);
+    currentSource = latest.id;
+    await changePhotos();
+    assert.deepEqual((await pg.query('SELECT asset_snapshot_json FROM asset_leads WHERE id=$1',[latest.id])).rows[0].asset_snapshot_json.photos,['photo.jpg']);
+  } finally {
+    await pg.close();
+  }
+});

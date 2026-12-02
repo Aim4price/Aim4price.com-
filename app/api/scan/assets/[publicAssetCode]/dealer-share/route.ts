@@ -256,6 +256,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     const trackingAccess = trackMaintenance
       ? await grantDealerMaintenanceTracking({
+          sourceLeadId: lead.id,
           ownerUserId: access.ownerUserId,
           dealerUserId: partnerUserId,
           assetId: access.asset.id,

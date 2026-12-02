@@ -18,6 +18,7 @@ export async function lockLiveSharedAsset(client: Pick<PoolClient,'query'>, scop
   const live = await client.query(`SELECT id FROM asset_register_items a WHERE id=$1::uuid AND user_id=$2
     AND coalesce(to_jsonb(a)->>'lifecycle_state','active')='active' FOR SHARE`, [scope.assetId, scope.lead.ownerId]);
   if (!live.rows.length) throw new ExternalLeadAccessError('This asset is no longer available.',403);
+  if (scope.user.id!==scope.lead.ownerId && !(await (await import('./received-grants')).currentSourceAssets(scope.user,scope.lead.ownerId,scope.token,[scope.assetId],client)).length) throw new ExternalLeadAccessError('Share permissions changed.',403);
   const result = await client.query(`SELECT token, umbrella_id FROM asset_share_links s WHERE token=$1 AND user_id=$2 AND revoked_at IS NULL
     AND NOT ($3=ANY(removed_recipient_ids))
     AND ($3=$2 OR ($5='reply' AND lead_details->>'allowReply'='true') OR ($5<>'reply' AND lead_details->'permissions'->>$5='true'))

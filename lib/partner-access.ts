@@ -11,6 +11,7 @@ import {
   type DealerAssetCorrectionRequest,
 } from './dealer-asset-corrections';
 import {
+  ensureDealerMaintenanceTrackerTables,
   listActiveDealerMaintenanceLeadAccess,
   type DealerMaintenanceLeadAccess,
 } from './dealer-maintenance-tracker';
@@ -947,9 +948,11 @@ function mapLeadRow(row: LeadRow): AssetLead {
 }
 
 /** Project old register snapshots through the same live membership rules as individual leads. */
-export const liveLeadSourceSql = `
+export function scopedLeadSource(account?:string,scope?:string) {
+  const permitted=(id:string)=>account && scope ? ` AND (l.owner_user_id=${account} OR (${scope}::jsonb->l.id::text) ? ${id}::text)` : '';
+  return `
   LEFT JOIN public.asset_register_items anchor ON anchor.id=l.asset_register_item_id
-    AND anchor.user_id=l.owner_user_id AND coalesce(to_jsonb(anchor)->>'lifecycle_state','active')='active'
+    AND anchor.user_id=l.owner_user_id${permitted('anchor.id')} AND coalesce(to_jsonb(anchor)->>'lifecycle_state','active')='active'
   CROSS JOIN LATERAL (SELECT coalesce(l.included_sections_json->'registerSnapshot',
     l.asset_snapshot_json->'registerSnapshot') AS snapshot) original
   CROSS JOIN LATERAL (SELECT
@@ -959,7 +962,7 @@ export const liveLeadSourceSql = `
       WHEN jsonb_typeof(member.value->'value')='number' THEN (member.value->>'value')::numeric ELSE 0 END) AS total
     FROM jsonb_array_elements(CASE WHEN jsonb_typeof(original.snapshot->'assets')='array'
       THEN original.snapshot->'assets' ELSE '[]'::jsonb END) WITH ORDINALITY member(value,ord)
-    JOIN public.asset_register_items a ON a.id::text=member.value->>'id' AND a.user_id=l.owner_user_id
+    JOIN public.asset_register_items a ON a.id::text=member.value->>'id' AND a.user_id=l.owner_user_id${permitted('a.id')}
       AND coalesce(to_jsonb(a)->>'lifecycle_state','active')='active') members
   JOIN LATERAL (SELECT CASE WHEN original.snapshot IS NULL OR members.count=jsonb_array_length(CASE WHEN jsonb_typeof(original.snapshot->'assets')='array' THEN original.snapshot->'assets' ELSE '[]'::jsonb END)
     THEN original.snapshot ELSE
@@ -970,12 +973,15 @@ export const liveLeadSourceSql = `
        'registerValue',members.total,'totalValueInclVat',members.total*1.15) END AS snapshot) live
     ON (original.snapshot IS NULL AND anchor.id IS NOT NULL) OR members.count>0
 `;
+}
+export const liveLeadSourceSql=scopedLeadSource();
 export const liveLeadSnapshotSql = `CASE WHEN anchor.id IS NULL THEN '{}'::jsonb
   ELSE l.asset_snapshot_json - 'registerSnapshot' - 'logoUrl' END`;
 export const liveLeadSectionsSql = `CASE WHEN live.snapshot IS NULL THEN l.included_sections_json
-  ELSE jsonb_set(coalesce(l.included_sections_json,'{}'::jsonb),'{registerSnapshot}',live.snapshot) END`;
+  ELSE jsonb_set(CASE WHEN live.snapshot IS DISTINCT FROM original.snapshot THEN coalesce(l.included_sections_json,'{}'::jsonb)-'pdfReport'
+    ELSE coalesce(l.included_sections_json,'{}'::jsonb) END,'{registerSnapshot}',live.snapshot) END`;
 
-function leadSelectSql(whereClause: string): string {
+function leadSelectSql(whereClause: string, source=liveLeadSourceSql): string {
   return `
     select
       l.id::text,
@@ -1010,7 +1016,7 @@ function leadSelectSql(whereClause: string): string {
       l.closed_at::text,
       l.updated_at::text
     from asset_leads l
-      ${liveLeadSourceSql}
+      ${source}
     left join account_profiles owner on owner.user_id = l.owner_user_id
     left join account_profiles partner on partner.user_id = l.partner_user_id
     ${whereClause}
@@ -1109,7 +1115,7 @@ async function hydrateDealerMaintenanceAccess(leads: AssetLead[], currentUserId:
   return leads.map((lead) => lead.partnerUserId === currentUserId
     ? {
         ...lead,
-        maintenanceAccess: accessByLeadKey.get(`${lead.ownerUserId}::${lead.assetRegisterItemId}`) ?? null,
+        maintenanceAccess: lead.includedSections.maintenanceTrackingEnabled===false ? null : accessByLeadKey.get(`${lead.ownerUserId}::${lead.assetRegisterItemId}`) ?? null,
       }
     : lead);
 }
@@ -1624,49 +1630,40 @@ export async function createAssetLead(input: {
   const ownerContactEmail = ownerProfile.marketplaceEmail;
 
   const db = getDb();
-  const insertResult = await db.query<{ id: string }>(
-    `
-      insert into asset_leads (
-        owner_user_id,
-        partner_user_id,
-        asset_register_item_id,
-        lead_type,
-        status,
-        asset_snapshot_json,
-        included_sections_json,
-        owner_message,
-        owner_contact_name,
-        owner_contact_phone,
-        owner_contact_email,
-        created_at,
-        updated_at
-      )
-      values ($1, $2, $3::uuid, $4, 'sent', $5::jsonb, $6::jsonb, $7, $8, $9, $10, now(), now())
-      returning id::text
-    `,
-    [
-      input.ownerUserId,
-      input.partnerUserId,
-      asset.id,
-      input.leadType,
-      JSON.stringify({
-        ...buildAssetLeadSnapshot(
-          asset,
-          includedSections,
-          input.leadType,
-          partner.account_subtype,
-        ),
-        logoUrl: registerLogoUrl,
-      }),
-      JSON.stringify(includedSections),
-      asText(input.ownerMessage) || null,
-      ownerContactName,
-      ownerContactPhone || null,
-      ownerContactEmail || null,
-    ],
-  );
-
-  const leadId = insertResult.rows[0]?.id;
+  await ensureDealerMaintenanceTrackerTables();
+  const client = await db.connect();
+  let leadId: string;
+  try {
+    await client.query('BEGIN');
+    const locked = await client.query<{id:string}>(`
+      SELECT a.id FROM asset_register_items a
+      WHERE a.user_id=$1 AND coalesce(to_jsonb(a)->>'lifecycle_state','active')='active'
+        AND (a.id=$2::uuid OR ($3::jsonb #> '{registerSnapshot,assets}') @> jsonb_build_array(jsonb_build_object('id',a.id)))
+      ORDER BY a.id FOR UPDATE`, [input.ownerUserId,asset.id,JSON.stringify(includedSections)]);
+    const assetIds = locked.rows.map(row => row.id);
+    if (!assetIds.includes(asset.id)) throw new Error('ASSET_NOT_FOUND');
+    // After waiting for an in-flight grant, read the tracking rows in a fresh statement.
+    await client.query(`UPDATE dealer_maintenance_access SET is_active=false,revoked_at=now(),updated_at=now()
+      WHERE owner_user_id=$1 AND dealer_user_id=$2 AND asset_register_item_id=ANY($3::uuid[]) AND is_active`,
+      [input.ownerUserId,input.partnerUserId,assetIds]);
+    const inserted = await client.query<{id:string}>(`
+      INSERT INTO asset_leads (
+        owner_user_id,partner_user_id,asset_register_item_id,lead_type,status,asset_snapshot_json,
+        included_sections_json,owner_message,owner_contact_name,owner_contact_phone,owner_contact_email,created_at,updated_at
+      ) VALUES ($1,$2,$3::uuid,$4,'sent',$5::jsonb,$6::jsonb,$7,$8,$9,$10,clock_timestamp(),clock_timestamp())
+      RETURNING id::text`, [
+      input.ownerUserId,input.partnerUserId,asset.id,input.leadType,
+      JSON.stringify({...buildAssetLeadSnapshot(asset,includedSections,input.leadType,partner.account_subtype),logoUrl:registerLogoUrl}),
+      JSON.stringify(includedSections),asText(input.ownerMessage) || null,ownerContactName,ownerContactPhone || null,ownerContactEmail || null,
+    ]);
+    leadId = inserted.rows[0].id;
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
   const loaded = await db.query<LeadRow>(`${leadSelectSql('where l.id = $1::uuid')} limit 1`, [leadId]);
   const lead = mapLeadRow(loaded.rows[0]);
 
@@ -1684,7 +1681,7 @@ export async function createAssetLead(input: {
 
 export async function listAssetLeadsForUser(
   userId: string,
-  options: { limit?: number; receivedAsset?: string; receivedGroup?: string } = {},
+  options: { limit?: number; receivedAsset?: string; receivedGroup?: string; receivedSender?:string; assetIds?:string[] } = {},
 ): Promise<AssetLead[]> {
   await ensurePartnerAccessTables();
   const db = getDb();
@@ -1692,7 +1689,10 @@ export async function listAssetLeadsForUser(
   const limit = requestedLimit > 0 ? Math.min(requestedLimit, 100) : 0;
   const queryParams: unknown[] = [userId];
   let where = "where l.owner_user_id = $1 or (l.partner_user_id = $1 and l.included_sections_json->>'recipientRemovedAt' is null)";
-  if (options.receivedAsset) {
+  if(options.receivedSender){
+    queryParams.push(options.receivedSender);
+    where="where l.partner_user_id=$1 and l.owner_user_id=$2 and l.included_sections_json->>'recipientRemovedAt' is null";
+  } else if (options.receivedAsset) {
     queryParams.push(options.receivedAsset);
     where = "where l.partner_user_id = $1 and l.id = $2::uuid and l.included_sections_json->>'recipientRemovedAt' is null";
   } else if (options.receivedGroup) {
@@ -1703,10 +1703,13 @@ export async function listAssetLeadsForUser(
         and origin.included_sections_json #>> '{assetGroupShare,batchId}' = l.included_sections_json #>> '{assetGroupShare,batchId}'
     )`;
   }
+  const {leadScope}=await import('./received-grants');
+  queryParams.push(JSON.stringify(await leadScope(userId,options.assetIds)));
+  const source=scopedLeadSource('$1','$'+queryParams.length);
   const limitSql = limit ? ` limit $${queryParams.length + 1}` : '';
   if (limit) queryParams.push(limit);
   const result = await db.query<LeadRow>(
-    `${leadSelectSql(where)} order by l.created_at desc${limitSql}`,
+    `${leadSelectSql(where,source)} order by l.created_at desc${limitSql}`,
     queryParams,
   );
   const leads = result.rows.map(mapLeadRow);
@@ -1773,12 +1776,26 @@ export async function getAssetLeadForPartner(input: {
   leadId: string;
 }): Promise<AssetLead | null> {
   await ensurePartnerAccessTables();
+  const {leadScope}=await import('./received-grants');
+  const scope=await leadScope(input.dealerUserId);
+  if(!scope[input.leadId])return null;
   const result = await getDb().query<LeadRow>(
-    `${leadSelectSql("where l.id = $1::uuid and l.partner_user_id = $2 and l.included_sections_json->>'recipientRemovedAt' is null")} limit 1`,
-    [input.leadId, input.dealerUserId],
+    `${leadSelectSql("where l.id = $1::uuid and l.partner_user_id = $2 and l.included_sections_json->>'recipientRemovedAt' is null",scopedLeadSource('$2','$3'))} limit 1`,
+    [input.leadId, input.dealerUserId,JSON.stringify(scope)],
   );
-
   return result.rows[0] ? mapLeadRow(result.rows[0]) : null;
+}
+
+/** Notes and photos belong to the anchor asset even for an older multi-asset lead. */
+async function lockReceivedLeadAnchor(writer: Pick<import('pg').PoolClient,'query'>, recipient: string, leadId: string) {
+  const row = (await writer.query(`SELECT a.id AS asset_id,l.owner_user_id,u.id,u.email
+    FROM asset_leads l JOIN asset_register_items a ON a.id=l.asset_register_item_id AND a.user_id=l.owner_user_id
+    JOIN "user" u ON u.id=l.partner_user_id WHERE l.id=$1::uuid AND u.id=$2
+    AND l.included_sections_json->>'recipientRemovedAt' IS NULL FOR SHARE OF a,l`, [leadId,recipient])).rows[0];
+  const {currentSourceAssets} = await import('./received-grants');
+  if (!row || !(await currentSourceAssets(row,row.owner_user_id,leadId,[row.asset_id],writer)).length) {
+    throw new Error('LEAD_FORBIDDEN');
+  }
 }
 
 export async function updateAssetLeadPhotosForPartner(input: {
@@ -1789,7 +1806,9 @@ export async function updateAssetLeadPhotosForPartner(input: {
   await ensurePartnerAccessTables();
   const photos = Array.from(new Set(input.photos.map(asText).filter(Boolean)));
   const { saveBusinessResult } = await import('./business-credits');
-  const result = await saveBusinessResult(input.dealerUserId,'Updated lead photos',writer => writer.query<{ id: string }>(
+  const result = await saveBusinessResult(input.dealerUserId,'Updated lead photos',async writer => {
+    await lockReceivedLeadAnchor(writer,input.dealerUserId,input.leadId);
+    return writer.query<{ id: string }>(
     `
       update asset_leads
       set
@@ -1806,7 +1825,8 @@ export async function updateAssetLeadPhotosForPartner(input: {
       returning id::text
     `,
     [input.leadId, input.dealerUserId, JSON.stringify(photos)],
-  ), saved => saved.rows.length ? 'lead-photos:' + crypto.randomUUID() : null);
+    );
+  }, saved => saved.rows.length ? 'lead-photos:' + crypto.randomUUID() : null, {transactional:true});
 
   if (!result.rows[0]) {
     throw new Error('LEAD_NOT_FOUND');
@@ -1818,16 +1838,19 @@ export async function getAssetLeadLogoForUser(input: {
   leadId: string;
 }): Promise<string> {
   await ensurePartnerAccessTables();
+  const {leadScope} = await import('./received-grants');
+  const scope = await leadScope(input.currentUserId);
   const result = await getDb().query<{ logo_url: string | null }>(
     `
       select asset_snapshot_json ->> 'logoUrl' as logo_url
       from asset_leads l
       join asset_register_items a on a.id=l.asset_register_item_id and a.user_id=l.owner_user_id and coalesce(to_jsonb(a)->>'lifecycle_state','active')='active'
       where l.id = $1::uuid
-        and (l.owner_user_id = $2 or (l.partner_user_id = $2 and l.included_sections_json->>'recipientRemovedAt' is null))
+        and (l.owner_user_id = $2 or (l.partner_user_id = $2 and l.included_sections_json->>'recipientRemovedAt' is null
+          and ($3::jsonb->l.id::text) ? a.id::text))
       limit 1
     `,
-    [input.leadId, input.currentUserId],
+    [input.leadId, input.currentUserId,JSON.stringify(scope)],
   );
   const logoUrl = asText(result.rows[0]?.logo_url);
 
@@ -1879,7 +1902,8 @@ export async function updateAssetLeadStatus(input: {
   }
 
   const isOwner = lead.ownerUserId === input.currentUserId;
-  const isPartner = lead.partnerUserId === input.currentUserId && !lead.includedSections.recipientRemovedAt;
+  const isPartner = lead.partnerUserId === input.currentUserId && !lead.includedSections.recipientRemovedAt &&
+    Boolean(await getAssetLeadForPartner({dealerUserId:input.currentUserId,leadId:lead.id}));
 
   if (!isOwner && !isPartner) {
     throw new Error('LEAD_FORBIDDEN');
@@ -1910,7 +1934,9 @@ export async function updateAssetLeadStatus(input: {
 
   const updated = await db.query<LeadRow>(`${leadSelectSql("where l.id = $1::uuid and (l.owner_user_id=$2 or l.included_sections_json->>'recipientRemovedAt' is null)")} limit 1`, [input.leadId,input.currentUserId]);
   if (!updated.rows[0]) throw new Error('LEAD_NOT_FOUND');
-  const withAttachments = await hydrateLeadAttachmentSummaries([mapLeadRow(updated.rows[0])], input.currentUserId);
+  const scopedUpdated=isPartner ? await getAssetLeadForPartner({dealerUserId:input.currentUserId,leadId:lead.id}) : mapLeadRow(updated.rows[0]);
+  if(!scopedUpdated)throw new Error('LEAD_FORBIDDEN');
+  const withAttachments = await hydrateLeadAttachmentSummaries([scopedUpdated], input.currentUserId);
   const withCorrections = await hydrateDealerAssetCorrections(withAttachments, input.currentUserId);
   const [updatedLead] = await hydrateDealerMaintenanceAccess(withCorrections, input.currentUserId);
   await writeAuditEvent({
@@ -1948,7 +1974,7 @@ export async function createAssetLeadNote(input: {
     throw new Error('LEAD_NOT_FOUND');
   }
 
-  if (lead.partnerUserId !== input.currentUserId || lead.includedSections.recipientRemovedAt) {
+  if (lead.partnerUserId !== input.currentUserId || lead.includedSections.recipientRemovedAt || !await getAssetLeadForPartner({dealerUserId:input.currentUserId,leadId:lead.id})) {
     throw new Error('LEAD_FORBIDDEN');
   }
 
@@ -1958,7 +1984,9 @@ export async function createAssetLeadNote(input: {
   }
 
   const { saveBusinessResult } = await import('./business-credits');
-  const created = await saveBusinessResult(input.currentUserId, 'Added a note', writer => writer.query<AssetPartnerNoteRow>(
+  const created = await saveBusinessResult(input.currentUserId, 'Added a note', async writer => {
+    await lockReceivedLeadAnchor(writer,input.currentUserId,input.leadId);
+    return writer.query<AssetPartnerNoteRow>(
     `
       insert into asset_partner_notes (
         owner_user_id,
@@ -2005,7 +2033,8 @@ export async function createAssetLeadNote(input: {
       attachment?.data ?? null,
       input.leadId,
     ],
-  ), result => result.rows[0] ? 'lead-note:' + result.rows[0].id : null);
+    );
+  }, result => result.rows[0] ? 'lead-note:' + result.rows[0].id : null, {transactional:true});
 
   const createdRow = created.rows[0];
   if (!createdRow) {
@@ -2095,7 +2124,7 @@ export async function deleteDeclinedAssetLead(input: {
     throw new Error('LEAD_NOT_FOUND');
   }
 
-  if (lead.partnerUserId !== input.currentUserId || lead.includedSections.recipientRemovedAt) {
+  if (lead.partnerUserId !== input.currentUserId || lead.includedSections.recipientRemovedAt || !await getAssetLeadForPartner({dealerUserId:input.currentUserId,leadId:lead.id})) {
     throw new Error('LEAD_FORBIDDEN');
   }
 
@@ -2103,7 +2132,9 @@ export async function deleteDeclinedAssetLead(input: {
     throw new Error('LEAD_DELETE_REQUIRES_DECLINED');
   }
 
-  await db.query('delete from asset_leads where id = $1::uuid', [input.leadId]);
+  await db.query(`UPDATE asset_leads SET included_sections_json=coalesce(included_sections_json,'{}'::jsonb)
+    || jsonb_build_object('recipientRemovedAt',now()) WHERE id=$1::uuid AND partner_user_id=$2 AND status='declined'`,
+    [input.leadId,input.currentUserId]);
 
   await writeAuditEvent({
     ownerUserId: lead.ownerUserId,
@@ -2116,10 +2147,12 @@ export async function deleteDeclinedAssetLead(input: {
 
 export async function canViewLiveAssetLead(userId: string, leadId: string, memberId: string | null) {
   if (![leadId, ...(memberId === null ? [] : [memberId])].every(id => /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))) return false;
+  const {leadScope}=await import('./received-grants');
+  const scope=await leadScope(userId);
   const result = await getDb().query(`SELECT 1 FROM asset_leads l
-    ${liveLeadSourceSql}
+    ${scopedLeadSource('$2','$4')}
     WHERE l.id=$1::uuid AND ((l.partner_user_id=$2 AND l.included_sections_json->>'recipientRemovedAt' IS NULL) OR l.owner_user_id=$2)
       AND ($3::uuid IS NULL OR members.assets @> jsonb_build_array(jsonb_build_object('id',$3::text)))`,
-    [leadId, userId, memberId]);
+    [leadId, userId, memberId,JSON.stringify(scope)]);
   return result.rows.length > 0;
 }

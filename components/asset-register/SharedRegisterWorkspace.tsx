@@ -1,6 +1,7 @@
 'use client';
 
-import { Fragment, useState, type ReactElement, type ReactNode } from 'react';
+import {useRouter} from 'next/navigation';
+import { Fragment, useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import SharedRegisterGroupCard from './SharedRegisterGroupCard';
 import type {SharedRegisterGroup} from '../../lib/shared-register-groups';
 import AssetFilterDialog, { ActiveAssetFilters, replaceFilterGroup, type FilterGroup } from '../AssetFilterDialog';
@@ -27,7 +28,6 @@ export type WorkspaceAsset = {
   card: ReactElement<{className?: string}>;
   shareControl?: ReactNode;
   manage?: () => void;
-  download?: {id:string; label:string; open:() => void};
 };
 
 const sortOptions = [{value:'shared', label:'Share order'}, {value:'az', label:'Asset name A–Z'}, {value:'za', label:'Asset name Z–A'}];
@@ -43,19 +43,29 @@ function Icon({kind}: {kind: 'messages' | 'assets' | 'next' | 'search'}) {
   </svg>;
 }
 
-export default function SharedRegisterWorkspace({businessName, assets, messages = [], report, files = []}: {
+export default function SharedRegisterWorkspace({businessName, assets, messages = [], report, readOwner, presented, live=false}: {
   businessName: string;
   assets: WorkspaceAsset[];
   messages?: SharedRegisterMessage[];
   report?: {audience: Audience; token: string; canDownload: boolean};
-  files?: {id:string; label:string; url:string}[];
+  readOwner?: string;
+  presented?:string;
+  live?:boolean;
 }) {
+  const router=useRouter();
+  useEffect(()=>{
+    if(!live)return;
+    const refresh=()=>{if(document.visibilityState==='visible')router.refresh();};
+    const timer=window.setInterval(refresh,30000);
+    window.addEventListener('focus',refresh);
+    return ()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);};
+  },[live,router]);
   const [view, setView] = useState<'assets' | 'messages'>('assets');
   const [grouped, setGrouped] = useState(() => assets.some(a => a.group));
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [sort, setSort] = useState('shared');
-  const [dialog, setDialog] = useState<'summary' | 'download' | 'filters' | null>(null);
+  const [dialog, setDialog] = useState<'summary' | 'filters' | null>(null);
   const close = () => setDialog(null);
   const groups: FilterGroup<string>[] = [];
   for (const [field, label] of [['year','Year'], ['condition','Condition']] as const) {
@@ -80,16 +90,21 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
   }
   const assetIds = new Set(assets.map(asset => asset.id));
   const updates = messages.filter(m => !m.assetId || assetIds.has(m.assetId)).sort((a,b) => b.date.localeCompare(a.date));
-  const downloads = Array.from(new Map(assets.flatMap(a => a.download ? [[a.download.id,a.download] as const] : [])).values());
-  const canDownload = report ? report.canDownload : files.length > 0 || downloads.length > 0;
-  const directDownload = !report && !files.length && downloads.length === 1;
   const title = businessName.trim() || 'Shared Assets';
   function clearFilters() { setSelected([]); setSort('shared'); }
-  function openDownload() {
-    if (!canDownload) return;
-    if (directDownload) downloads[0].open();
-    else setDialog('download');
-  }
+  const readIds = JSON.stringify(updates.map(m => m.id));
+  useEffect(() => {
+    if (!readOwner) return;
+    const mark = () => {
+      if (document.visibilityState !== 'visible') return;
+      void fetch('/api/received-register/read', {method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({owner:readOwner,presented,ids:view==='messages' ? JSON.parse(readIds) : []})}).catch(()=>{});
+    };
+    mark();
+    window.addEventListener('focus',mark);
+    document.addEventListener('visibilitychange',mark);
+    return () => {window.removeEventListener('focus',mark);document.removeEventListener('visibilitychange',mark);};
+  },[view,readOwner,readIds,presented]);
   return <div className={ui.workspace} data-shared-register-workspace>
     <header className={owner.registerHeader}>
     <div className={owner.registerTitleBlock+' '+owner.businessRegisterTitleBlock}><div className={owner.businessRegisterTitleCard}><h1>{title}</h1></div></div>
@@ -101,10 +116,6 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
           filterCount={selected.length + (sort === 'shared' ? 0 : 1)}
           aria-haspopup="dialog" aria-expanded={dialog === 'filters'} />
       </div>
-      <RegisterHeaderButton action="download" onClick={openDownload} disabled={!canDownload}
-        aria-haspopup={directDownload ? undefined : 'dialog'} aria-expanded={directDownload ? undefined : dialog === 'download'}
-        title={canDownload ? undefined : 'Downloads have not been shared'}
-        tooltip={!canDownload ? 'Downloads have not been shared' : report ? undefined : 'Download the files shared with you.'} />
     </div>
     </header>
     <div className={overview.viewSwitch+' '+ui.switcher} role="group" aria-label="Choose Asset Register view">
@@ -144,11 +155,9 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
           onGroupChange={(choices,value) => setSelected(current => replaceFilterGroup(current,choices,value))}
           onSortChange={value => {setSort(value);setView('assets');}} onClear={clearFilters} onClose={close}/>
       : report ? <RegisterAudienceReport ids={assets.map(a => a.id)} {...report} mode={dialog} onClose={close}/>
-      : <LeadActionDialog title={dialog === 'summary' ? 'Register summary' : 'Download'} assetTitle={title+' · '+plural(assets.length,'asset')} onClose={close}>
-          {dialog === 'summary' ? <ul className={ui.summary}>{assets.map(a => <li key={a.id}><strong>{a.title}</strong>
+      : <LeadActionDialog title="Register summary" assetTitle={title+' · '+plural(assets.length,'asset')} onClose={close}>
+          <ul className={ui.summary}>{assets.map(a => <li key={a.id}><strong>{a.title}</strong>
             {a.value != null && <span>{money.format(a.value)} excl. VAT</span>}</li>)}</ul>
-            : <div className={ui.downloads}>{files.map(f => <a className={owner.secondaryButton} href={f.url} key={f.id} download>{f.label}</a>)}
-                {downloads.map(d => <button className={owner.secondaryButton} type="button" key={d.id} onClick={() => {close();d.open();}}>{d.label}</button>)}</div>}
         </LeadActionDialog>, document.body)}
   </div>;
 }

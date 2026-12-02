@@ -40,6 +40,7 @@ function add(file){
 add('components/leads/SharedAssetExport');
 add('components/asset-register/SharedAssetCards');
 add('components/SharedAudienceRegister');
+add('components/leads/SharedInboxRow');
 sheets.push(fs.readFileSync(path.join(root,'app/asset-register-view-tuning.css'),'utf8'));
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
@@ -55,10 +56,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});
  await page.addScriptTag({content:runtime+'window.fixtureRoot=ReactDOM.createRoot(document.getElementById("app"));'});
  await page.evaluate(()=>{
-  window.sent=[];window.renderedText=[];
+  window.sent=[];window.renderedText=[];window.receipts=[];
   const fillText=CanvasRenderingContext2D.prototype.fillText;
   CanvasRenderingContext2D.prototype.fillText=function(text,...rest){window.renderedText.push(text);return fillText.call(this,text,...rest);};
-  window.fetch=async(url)=>{if(url.endsWith('/documents'))return Response.json({documents:[{id:'f1',title:'Policy schedule.pdf'}]});if(url.includes('/activity?'))return new Response(null,{status:204});if(url.endsWith('.pdf'))return new Response('%PDF-fixture',{headers:{'Content-Type':'application/pdf'}});const c=document.createElement('canvas');c.width=400;c.height=300;const x=c.getContext('2d');x.fillStyle=url.includes('red')?'red':'blue';x.fillRect(0,0,400,300);const b=await new Promise(r=>c.toBlob(r));return new Response(b,{headers:{'Content-Type':'image/png'}});};
+  window.fetch=async(url,options)=>{if(url==='/api/received-register/read'){window.receipts.push(JSON.parse(options.body));return new Response(null,{status:204});}if(url.endsWith('/documents'))return Response.json({documents:[{id:'f1',title:'Policy schedule.pdf'}]});if(url.includes('/activity?'))return new Response(null,{status:204});if(url.endsWith('.pdf'))return new Response('%PDF-fixture',{headers:{'Content-Type':'application/pdf'}});const c=document.createElement('canvas');c.width=400;c.height=300;const x=c.getContext('2d');x.fillStyle=url.includes('red')?'red':'blue';x.fillRect(0,0,400,300);const b=await new Promise(r=>c.toBlob(r));return new Response(b,{headers:{'Content-Type':'image/png'}});};
   Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});
   Object.defineProperty(navigator,'share',{value:async data=>window.sent.push(data),configurable:true});
   window.assets=[{title:'Landini Super 110',serialNumber:'RED-17',yearModel:2024,usage:'439 hours',condition:'Good',valueExVat:404600,replacementPriceExVat:700000,publicUrl:null,photoUrls:['https://photo.test/red.png']},{title:'New Holland T6',serialNumber:'BLUE-19',yearModel:2022,usage:'850 hours',condition:'Good',valueExVat:500000,replacementPriceExVat:800000,publicUrl:null,photoUrls:['https://photo.test/blue.png']}];
@@ -146,7 +147,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    await page.waitForSelector('[role="dialog"]');
    const contents=await page.$eval('[role="dialog"]',e=>e.innerText);
    assert.doesNotMatch(contents,/Please review this tractor|Summary|Documents|Add document/);
-   assert.equal(contents.includes('Remove from Shared Assets'),fromInbox);
+   assert.doesNotMatch(contents,/Remove from Shared Assets|Back to Shared Assets|Email owner|^Download$/m);
    await page.click('[aria-label="Close lead management"]');
  }
  // The same owner-style workspace surrounds direct links and business inbox members.
@@ -156,13 +157,14 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      const assets = window.assets.slice(0,2).map((a,i) => ({...a,assetId:'machine-'+i,title:i ? 'Loader' : '2024 Landini Super',
        serialNumber:i ? 'CAW 35092' : 'SKB 19',brandName:i ? 'Fiat' : 'Landini',modelName:i ? 'Compact' : 'Super',yearModel:i ? 2020 : 2024}));
      ReactDOM.flushSync(() => window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedAssetCards').default,{
-       key:'group-'+innerWidth,shareToken:'group-fixture',share:{senderName:'Example Farm',umbrellaName:'Tractors',createdAt:'2026-10-01',assets},
+       key:'group-'+innerWidth,readOwner:'farm',shareToken:'group-fixture',share:{senderName:'Example Farm',umbrellaName:'Tractors',createdAt:'2026-10-01',assets},
        groups:Object.fromEntries(assets.map((a,i)=>[a.assetId,{key:'group',name:'Tractors',primary:i===0,counted:i===0,combined:true,position:i}])),
        workspaceMessages:[{attention:'issue',id:'1',assetId:'machine-0',assetTitle:assets[0].title,title:'Owner message',text:'Inspect the loader',date:'2026-10-01',author:'Farm'},
          {id:'2',assetId:'unshared',assetTitle:'Unshared',title:'Private',text:'Outside the shared register',date:'2026-10-02',author:'Other'}],
      })));
    });
    const workspace='[data-shared-register-workspace]';
+   await page.waitForFunction(()=>window.receipts.at(-1)?.ids.length===0);
    assert.equal(await page.$eval(workspace+' h1',el=>el.textContent),'Example Farm');
    assert.deepEqual(await page.$$eval(workspace+' h1',nodes=>nodes.length),1);
    const headerActions = await page.$$eval(workspace+' header button', buttons => buttons.map(button => ({
@@ -173,9 +175,8 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    assert.deepEqual(headerActions, [
      {label:'Summary',path:'M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7',iconHidden:'true'},
      {label:'Filters',path:'M4 5h16M7 12h10M10 19h4',iconHidden:'true'},
-     {label:'Download',path:'M12 3v10',iconHidden:'true'},
    ]);
-   assert.equal(await page.$eval('button[title="Downloads have not been shared"]',b=>b.disabled),true);
+   assert.equal(await page.$('button[title="Downloads have not been shared"]'),null);
    const group='[data-shared-register-group]';
    await click('Grouped');
    assert.equal(await page.$('[data-shared-register-card]'),null,'Groups start collapsed');
@@ -211,30 +212,37 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    await page.click('[data-modal-close]');
    await click('Filters');await page.waitForFunction(()=>document.querySelector('[role="dialog"]')?.textContent.includes('Filter assets'));
    await page.keyboard.press('Escape');
-   await click('Messages & Notes');assert.equal(await page.$('[data-shared-register-card]'),null);
+   await click('Messages & Notes');
+   await page.waitForFunction(()=>window.receipts.at(-1)?.ids.includes('1'));
+   assert.deepEqual(await page.evaluate(()=>window.receipts.at(-1).ids),['1']);
+   assert.equal(await page.$('[data-shared-register-card]'),null);
    assert.doesNotMatch(await page.$eval(workspace,e=>e.textContent),/Outside the shared register/);
    await page.click('[aria-label="Open message: Owner message"]');await page.waitForSelector('[role="dialog"]');
    assert.match(await page.$eval('[role="dialog"]',el=>el.innerText),/Inspect the loader/);
    await page.click('[aria-label="Close message"]');await click('Assets');await click('Grouped');await click('Open');
    assert.equal(await page.$$eval('[data-shared-register-card]',n=>n.length),2);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Workspace fits the viewport at '+width+'px');
-   if(width>1000) assert.ok(await page.$eval(workspace+' header',el=>{const controls=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());return controls.length===3 && controls.every(r=>r.width>el.clientWidth*.28 && r.top===controls[0].top);}),'Three full-width desktop actions');
+   if(width>1000) assert.ok(await page.$eval(workspace+' header',el=>{const controls=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());return controls.length===2 && controls.every(r=>r.width>el.clientWidth*.44 && r.top===controls[0].top);}),'Two full-width desktop actions');
    await page.screenshot({path:'/tmp/aim4price-shared-register-'+width+'.png'});
  }
  await page.setViewport({width:1440,height:1100});
- // A share with report permission opens its own recipient download options.
+ // A viewed register can still have unread updates.
+ for (const unread of [2,1,0]) {
+   await page.evaluate(unread=>ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/leads/SharedInboxRow').default,{
+     title:'Shared asset register',sender:'Example Farm',date:'02 Dec 2026',href:'/leads?sender=farm',fullRegister:true,assetCount:2,unread,
+   }))),unread);
+   const label=await page.$eval('#app',node=>node.textContent);
+   if(unread)assert.ok(label.includes(unread===1?'1 new update':'2 new updates'));else assert.doesNotMatch(label,/new update/);
+   assert.equal(await page.$eval('a',a=>a.getAttribute('href')),'/leads?sender=farm');
+ }
+ // Report permissions do not add a generic download control to the shared register.
  await page.evaluate(() => {
    ReactDOM.flushSync(() => window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedRegisterWorkspace').default, {
      key:'allowed-report', businessName:'Example Farm', assets:[],
      report:{audience:'Dealer',token:'allowed-report',canDownload:true},
    })));
  });
- assert.equal(await page.$$eval('[data-shared-register-workspace] header button', buttons=>buttons.at(-1).disabled),false);
- await click('Download');
- await page.waitForSelector('[role="dialog"]');
- assert.match(await page.$eval('[role="dialog"]', dialog=>dialog.textContent),/PDF report/);
- assert.match(await page.$eval('[role="dialog"]', dialog=>dialog.textContent),/Excel workbook/);
- await page.click('[data-modal-close]');
+ assert.deepEqual(await page.$$eval('[data-shared-register-workspace] header button',buttons=>buttons.map(b=>b.innerText.trim())),['Summary','Filters']);
  // Each specialist amount or expiry must retain its visible meaning on the collapsed card.
  for (const [audience,label,value] of [
    ['Insurer','Individual sum insured excl. VAT',0],['Financier','Outstanding balance excl. VAT',400],

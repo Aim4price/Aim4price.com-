@@ -55,6 +55,15 @@ CREATE TABLE IF NOT EXISTS asset_share_access_requests (
  created_at timestamptz NOT NULL DEFAULT now(), reviewed_at timestamptz,
  PRIMARY KEY(token,user_id)
 );
+CREATE TABLE IF NOT EXISTS received_register_views (
+ account_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+ owner_id text NOT NULL, PRIMARY KEY(account_id,owner_id)
+);
+CREATE TABLE IF NOT EXISTS received_update_reads (
+ account_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+ owner_id text NOT NULL, event_id text NOT NULL, PRIMARY KEY(account_id,owner_id,event_id)
+);
+CREATE INDEX IF NOT EXISTS sharing_received_owner_time ON asset_share_links(user_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS shared_asset_views (
  account_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
  token text NOT NULL REFERENCES asset_share_links(token) ON DELETE CASCADE,

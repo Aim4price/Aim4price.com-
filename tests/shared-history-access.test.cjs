@@ -44,10 +44,11 @@ for(const target of [{leadId:'lead'},{token:'token',assetId:'asset'}])test(`hist
 test('history uses signed-in read access and the dedicated dealer permission column',async()=>{
  const state={allow:false,write:null};
  const mocks={
+ './received-grants':{currentSourceAssets:async(_user,_owner,_source,ids)=>ids},
  './asset-field-rules':require('./helpers/load-ts.cjs')('lib/asset-field-rules.ts'),
  './asset-history-schema':{setAssetHistoryActor:async()=>{}},
  './live-shared-asset-access':{requireLiveSharedAsset:async(token,asset,permission,write)=>{state.write=write;assert.equal(permission,'history');return {lead:{ownerId:'owner'},user:{id:'recipient'},assetId:asset};}},
- './db':{getDb:()=>({query:async(sql)=>{assert.match(sql,/a\.can_view_history=true/);assert.match(sql,/a\.is_active=true/);return {rows:state.allow?[{id:'access'}]:[]};}})},
+ './db':{getDb:()=>({query:async(sql)=>{if(sql.startsWith('SELECT id FROM asset_register_items'))return {rows:[{}]};assert.match(sql,/a\.can_view_history=true/);assert.match(sql,/a\.is_active=true/);return {rows:state.allow?[{id:'access'}]:[]};}})},
  './auth-session':{getServerSession:async()=>({user:{id:'recipient'}})},
  './account-profile':{getAccountProfile:async()=>({accountType:'dealer',accountStatus:'active'})},
  './dealer-maintenance-tracker':{ensureDealerMaintenanceTrackerTables:async()=>{}},

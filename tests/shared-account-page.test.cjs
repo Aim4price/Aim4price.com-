@@ -5,6 +5,7 @@ function load(file,mocks){const exports={};mocks={ '../../lib/billing':{getBilli
 const token='a'.repeat(43);
 const lead={share:{senderName:'Private sender',assets:[{title:'Private tractor',serialNumber:'PRIVATE-SERIAL'}]},details:{recipientEmail:'private@example.test',request:'Private request'},reports:[{id:'report',label:'Private report'}]};
 const mocks={
+ '../../../lib/received-register':{receivedRegisters:async()=>[]},
  '../../../components/SharedAudienceRegister':{default:'AudienceRegister',SharedReportDownload:'AudienceReportButtons'},
  '../../../lib/register-audience-data':{},
  '../../../lib/dealer-maintenance-tracker':{listActiveDealerMaintenanceLeadAccess:async()=>[]},
@@ -198,7 +199,9 @@ test('Business opens its inbox directly and only reads shares for active verifie
   '../../components/AppHeader':{default:'Header'},
   './BusinessSharedAssets':{default:'Inbox'},
   '../asset-register/page.module.css':{default:{}},
-  '../../lib/guest-leads':{listReceivedSharedEnquiries:async()=>{reads++;return [shared];}},
+  '../../lib/received-register':{registerInbox:async()=>{reads++;return {shares:[shared]};}},
+  '../leads/ReceivedRegisterView':{default:'Register'},
+  '../../lib/received-grants':{receivedGrants:async()=>shared.assets.map(a=>({source:token,asset_id:a.id,enabled:true}))},
   '../../lib/auth-session':{getServerSession:async()=>({user:{id:'business',emailVerified:verified}})},
   '../../lib/business-accounts':{readBusinessAccount:async()=>({profile:{accountType:'business',accountStatus:'active'}})},
   '../../lib/business-workspaces':{businessWorkspaceSummary:async()=>({suspended:paused})},
@@ -262,9 +265,9 @@ test('opening an inbox member inline keeps the selected asset and applies the sh
   else {
    const card=result.props.children[2];
    assert.equal(card.type,'AssetCards');assert.equal(card.props.initialAssetId,id);
-   assert.equal(card.props.canRemove,true);
+   assert.equal(card.props.canRemove,undefined);
    assert.equal(card.props.trackingAccessId,undefined);
-   assert.equal(card.props.backHref,'/business');assert.equal(card.props.enquiry.access,access);
+   assert.equal(card.props.backHref,undefined);assert.equal(card.props.enquiry.access,access);
   }
  }
 });
@@ -319,52 +322,30 @@ test('active Owners can open accounting from Account using their own desktop log
 
 test('individual and grouped Shared Assets pages load only their recipient-scoped records', async () => {
  const id='bbbbbbbb-bbbb-4bbb-9bbb-bbbbbbbbbbbb';
- let account='business', records=[{id,assetRegisterItemId:id,ownerUserId:'sender',partnerUserId:'recipient',includedSections:{},assetSnapshot:{title:'New Holland'},ownerName:'Sender'}], calls=[];
- let incoming=[{token,assets:[{id}]}];
- const incomingReads=[];
+ let account='business';
+ let grants=[{source:id,asset_id:id,owner_id:'sender',lead:true,enabled:true},{source:token,asset_id:id,owner_id:'sender',enabled:true}];
+ const viewer={id:'recipient'};
  const page=load('app/leads/page.tsx',{
-  '../asset-share/[token]/AssetShareView':{default:'AssetShareView'},
-  '../../lib/guest-leads':{listReceivedSharedEnquiries:async options=>{incomingReads.push(options);return incoming;}},
-  '../../components/SharedEnquiryLanding':{default:'Landing'}, '../../components/AppHeader':{default:'Header'},
-  '../../lib/shared-register-prototype':load('lib/shared-register-prototype.ts',{}),
-  '../../lib/shared-register-messages':{receivedRegisterMessages:async()=>[]},
-  '../../lib/shared-register-groups':{sharedRegisterGroups:async(owner,ids)=>{
-    assert.equal(owner,'sender');assert.deepEqual(ids,[id]);return {};
-  }},
-  './shared-asset-rows':load('app/leads/shared-asset-rows.ts',{}),
-  'next/link':{default:'Link'}, './leads-client':{default:'Leads'},
+  '../asset-share/[token]/AssetShareView':{default:'AssetShareView'},'../../components/AppHeader':{default:'Header'},
+  './ReceivedRegisterView':{default:'Register'},'../business/BusinessSharedAssets':{default:'Inbox'},
+  '../../lib/received-register':{registerInbox:async user=>{assert.deepEqual(user,viewer);return {shares:[]};}},
+  '../../lib/received-grants':{receivedGrants:async user=>{assert.deepEqual(user,viewer);return grants;}},
   'next/navigation':{notFound(){throw Error('404')},redirect(path){throw Error(path)}},
-  '../../lib/business-service-options':{isBusinessService:()=>true},
   '../../lib/account-profile':{getAccountProfile:async()=>({accountType:account})},
-  '../../lib/account-access':{requireActivePageAccess:async()=>({session:{user:{id:'recipient'}}})},
+  '../../lib/account-access':{requireActivePageAccess:async()=>({session:{user:viewer}})},
   '../../lib/middleman-account':{isMiddlemanAccountSubtype:()=>false},
-  '../../lib/partner-access':{listAssetLeadsForUser:async(user,options)=>{calls.push([user,options]);return records}},
  });
- for(const [key,scope] of [['asset','receivedAsset'],['group','receivedGroup']]){
-  const {props}=await page.default({searchParams:{[key]:id}});
-  assert.deepEqual(calls.pop(),['recipient',{[scope]:id}]);
-  const welcome=await page.default({searchParams:{[key]:id,welcome:'1'}});
-  assert.equal(welcome.type,'Leads');
-  assert.deepEqual(welcome.props,props);
-  assert.equal(props.standalone,key);
-  assert.equal(props.initialLeads,records);
-  assert.equal(props.meterBusinessCredits,true);
+ for(const key of ['asset','group']){
+   const view=(await page.default({searchParams:{[key]:id}})).props.children[1];
+   assert.equal(view.type,'Register');assert.deepEqual(view.props,{viewer,owner:'sender',ids:[id]});
  }
- const inbox=await page.default({});
- assert.equal(inbox.props.includeReceivedShares,true);
- assert.ok(!JSON.stringify(inbox).includes('/shared-enquiries'));
- const opened=await page.default({searchParams:{share:token}});
- const view=opened.props.children[1];
- assert.equal(view.type,'AssetShareView');
- assert.deepEqual(view.props,{inline:true,backHref:'/leads',params:{token},visibleIds:[id]});
+ assert.equal((await page.default({})).props.children[1].type,'Inbox');
+ const view=(await page.default({searchParams:{share:token}})).props.children[1];
+ assert.equal(view.type,'AssetShareView');assert.deepEqual(view.props,{inline:true,params:{token},visibleIds:[id]});
  await assert.rejects(page.default({searchParams:{share:token,group:id}}),/404/);
  await assert.rejects(page.default({searchParams:{share:'invalid'}}),/404/);
- assert.deepEqual(incomingReads,[{token}]);
- incoming=[];
- await assert.rejects(page.default({searchParams:{share:token}}),/404/);
- records=[];
- await assert.rejects(page.default({searchParams:{asset:id}}),/404/);
- await assert.rejects(page.default({searchParams:{group:'invalid'}}),/404/);
+ grants=[];
+ for(const selection of [{share:token},{asset:id},{group:id}])await assert.rejects(page.default({searchParams:selection}),/404/);
  account='owner';
  await assert.rejects(page.default({searchParams:{asset:id}}),/account/);
 });
