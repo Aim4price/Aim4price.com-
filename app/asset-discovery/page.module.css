@@ -1108,7 +1108,7 @@
 
 .optInCard {
   box-sizing: border-box;
-  width: min(100%, 61rem);
+  width: 100%;
   margin: clamp(1.5rem, calc(var(--website-visible-height, 100dvh) * .09), 5rem) auto 2rem;
   padding: clamp(1.25rem, calc(var(--website-design-vw, 1vw) * 3.3), 3rem);
   border: 1px solid var(--app-line, #d0ddd6);
