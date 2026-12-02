@@ -54,12 +54,28 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
     {key:'financierName',label:'Financier'},
     {key:'financeReferenceNumber',label:'Agreement reference'},
     {key:'financeCurrentOutstandingExVat',label:'Outstanding balance excl. VAT',type:'money'},
+    {key:'financeOriginalAmountExVat',label:'Original amount excl. VAT',type:'money'},
+    {key:'financeMonthlyPaymentExVat',label:'Monthly instalment excl. VAT',type:'money'},
+    {key:'financeInterestRatePercent',label:'Interest rate %',type:'number'},
+    {key:'financeTermMonths',label:'Term in months',type:'number'},
+    {key:'financeBalloonPaymentExVat',label:'Balloon excl. VAT',type:'money'},
+    {key:'financeNote',label:'Finance note'},
     {key:'settled',label:'Confirmed settlement date',type:'date'},
     {key:'released',label:'Security release date',type:'date'},
     {key:'acquired', label:'Acquisition method', options:['Bought outright','Bought on finance','Leased','Other','Unknown']},
     {key:'pledged', label:'Pledged as security?', options:['Yes','No','Unknown']},
+    {key:'securityHolder', label:'Security holder'},
+    {key:'securityPurpose', label:'What does it secure?', options:['Asset finance agreement','Overdraft','Other loan','Other','Unknown']},
+    {key:'securityPurposeOther', label:'Describe the facility', when:['securityPurpose','Other']},
     {key:'facility', label:'Facility reference'},
+    {key:'securityAmountBasis', label:'Amount secured by this asset', options:['Amount stated','No separate amount stated','Unknown']},
+    {key:'securityAmount', label:'Secured amount as stated (R)', type:'money', when:['securityAmountBasis','Amount stated']},
     {key:'balanceDate', label:'Balance as at', type:'date'},
+    {key:'agreementStart', label:'Agreement start date', type:'date'},
+    {key:'paymentFrequency', label:'Payment frequency', options:['Monthly','Weekly','Quarterly','Twice yearly','Annually','Seasonal','Other']},
+    {key:'paymentFrequencyOther', label:'Payment schedule', when:['paymentFrequency','Other']},
+    {key:'scheduledInstalment', label:'Scheduled instalment excl. VAT', type:'money'},
+    {key:'nextPayment', label:'Next payment due', type:'date'},
     {key:'agreementEnd', label:'Agreement end date', type:'date'},
     {key:'quote', label:'Settlement quote amount', type:'money'},
     {key:'quoteExpiry', label:'Settlement quote expiry', type:'date'},
@@ -120,6 +136,8 @@ export function currentLicenceAnswers(saved: Answers, live: Answers): Answers {
 }
 
 export function visibleQuestion(field: PaperworkField, answers: Answers): boolean {
+  if (field.key==='financeMonthlyPaymentExVat') return !answers.paymentFrequency || answers.paymentFrequency==='Monthly';
+  if (field.key==='scheduledInstalment') return Boolean(answers.paymentFrequency && answers.paymentFrequency!=='Monthly');
   if (field.basisFor) {
     const amount = [...bookFields, ...paperworkFields.accounting.flat()].find(item => item.key === field.basisFor)!;
     return visibleQuestion(amount, answers);
@@ -156,6 +174,7 @@ export function validateAnswers(section: PaperworkSection, input: unknown): Answ
     if (value && field.type === 'date' && (!/^\d{4}-\d{2}-\d{2}$/.test(value) ||
       !Number.isFinite(Date.parse(value)) || new Date(value).toISOString().slice(0,10) !== value)) throw Error('Enter a valid '+field.label+'.');
     if (value && (field.type === 'money' || field.type === 'number') && !/^\d{1,12}(\.\d{1,2})?$/.test(value)) throw Error('Enter a valid '+field.label+'.');
+    if (key === 'financeTermMonths' && value && !/^\d+$/.test(value)) throw Error('Enter the term in whole months.');
     result[key] = value;
   }
   if ((result.carrying || result.accumulated || result.bookDate) && (!result.bookDate || !result.carrying)) throw Error('Enter the reporting date and carrying amount together.');

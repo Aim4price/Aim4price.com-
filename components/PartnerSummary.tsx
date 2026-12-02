@@ -31,7 +31,7 @@ export default function PartnerSummary({summary}:{summary:NonNullable<ReturnType
       {section === 'Overview' && <dl className={styles.highlights}>{summary.highlights.map(metric =>
         <div key={metric.label}><dt>{metric.label}</dt><dd>{metric.count}</dd></div>)}</dl>}
       {tables.map(group => <section className={styles.group} key={group.title}>
-        <header><h3>{group.title}</h3>{section !== 'Overview' && <small>{group.rows.length} {section === 'Follow-ups' ? (group.rows.length === 1 ? 'item' : 'items') : group.rows.length === 1 ? 'asset' : 'assets'}</small>}</header>
+        <header><h3>{group.title}</h3>{section !== 'Overview' && <small>{group.rows.length} {(section === 'Follow-ups' || section === 'Asset details') ? (group.rows.length === 1 ? 'item' : 'items') : group.rows.length === 1 ? 'asset' : 'assets'}</small>}</header>
         {group.rows.length ? <table className={section === 'Overview' ? styles.counts : styles.details} aria-label={group.title}>
           <thead><tr>{columns.map(col => <th scope="col" key={col}>{col}</th>)}</tr></thead>
           <tbody>{group.rows.map((row,i) => <tr key={i}>{columns.map((col,j) => j === 0

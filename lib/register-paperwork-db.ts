@@ -30,6 +30,7 @@ export async function readPaperwork(owner: string, assetId: string, section: Pap
     delete answers.requested;
     Object.assign(answers, insuranceSchedule(saved, live.insuredValueExVat));
   }
+  if(section==='finance' && !answers.paymentFrequency && answers.financeMonthlyPaymentExVat) answers.paymentFrequency='Monthly';
   if(section==='insurance' && answers.insuranceStatus==='Insured' && answers.group && answers.listing==='Under a group'){
     const group=await db.query('SELECT amount::text FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=$2',[owner,answers.group]);
     answers.groupLimit=group.rows[0]?.amount || '';
@@ -38,7 +39,7 @@ export async function readPaperwork(owner: string, assetId: string, section: Pap
   return {answers,version:String(rows[0]?.version ?? '')};
 }
 
-export async function savePaperwork(owner: string, assetId: string, actor: string, section: PaperworkSection, answers: Answers, version: string, lock?: (db:PoolClient)=>Promise<void>, action?: string) {
+export async function savePaperwork(owner: string, assetId: string, actor: string, section: PaperworkSection, answers: Answers, version: string, lock?: (db:PoolClient)=>Promise<void>, action?: string, expected?: Answers) {
   const db = await getDb().connect();
   try {
     await db.query('BEGIN');
@@ -47,9 +48,11 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
     if(lock)await lock(db);
     await setAssetHistoryActor(db,actor,actor,'Paperwork');
     const current = await readPaperwork(owner,assetId,section,db);
-    if (current.version !== version) throw Error('Another user updated these details. Reopen the section to review their changes.');
+    if (current.version !== version || expected && Object.keys(answers).some(key=>(current.answers[key] ?? '')!==expected[key])) throw Error('Another user updated these details. Reopen the section to review their changes.');
     if (section === 'license' && action === 'renew' && !['Licensed','Expired'].includes(current.answers.licenseStatus))
       throw Error('Renewals apply only to licensed or expired discs.');
+    if (section==='finance' && action==='agreement' && current.answers.pledged==='Yes' && Object.hasOwn(answers,'pledged') && answers.pledged!=='Yes')
+      throw Error('Record the security release using the settlement and release action.');
     if (section === 'finance' && action && Object.keys(answers).some(key =>
         !financeQuestionApplies(key,current.answers.financeStatus,current.answers.sharedFacility==='Yes',{...current.answers,...answers})))
       throw Error('The finance status has changed. Reopen the asset to review its available actions.');
@@ -114,7 +117,29 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       }
       answers = next;
     } else if (section === 'finance') {
-      answers={...current.answers,...answers};
+      const next = {...current.answers,...answers};
+      if (answers.paymentFrequency!==undefined) {
+        if (next.paymentFrequency && next.paymentFrequency!=='Monthly') next.financeMonthlyPaymentExVat='';
+        else next.scheduledInstalment='';
+        if (next.paymentFrequency!=='Other') next.paymentFrequencyOther='';
+      }
+      for (const key of ['scheduledInstalment','financeMonthlyPaymentExVat','paymentFrequencyOther']) {
+        const field=paperworkFields.finance.flat().find(field=>field.key===key)!;
+        if (answers[key] && !visibleQuestion(field,next)) throw Error('This field does not apply to the payment schedule.');
+      }
+      if ((answers.agreementStart || answers.agreementEnd) && next.agreementStart && next.agreementEnd && next.agreementEnd<next.agreementStart)
+        throw Error('Agreement end must be on or after the start date.');
+      const renewedPledge = answers.pledged==='Yes' && current.answers.pledged!=='Yes';
+      if (renewedPledge) next.released='';
+      for (const field of paperworkFields.finance.flat()) {
+        if (!field.key.startsWith('security')) continue;
+        if (next.pledged!=='Yes' || !visibleQuestion(field,next)) {
+          if (answers[field.key]) throw Error('This field does not apply to the current pledge.');
+          next[field.key]='';
+        } else if (renewedPledge && !Object.hasOwn(answers,field.key)) next[field.key]='';
+      }
+      if (next.sharedFacility!=='Yes' && (next.pledged!=='Yes' || renewedPledge) && !Object.hasOwn(answers,'facility')) next.facility='';
+      answers=next;
     }
     if(renewed){answers.submitted='No';answers.submissionDate='';answers.renewalNote='';}
     if (section==='insurance' && actor===owner && answers.insuranceStatus==='Insured' && answers.listing==='Under a group' && groupLimitPatch && (groupLimitPatch!==current.answers.groupLimit || answers.group!==current.answers.group)) {

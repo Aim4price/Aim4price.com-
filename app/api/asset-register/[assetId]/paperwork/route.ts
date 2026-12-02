@@ -48,7 +48,7 @@ export async function PUT(request: NextRequest, context: Context) {
     ]);
     return reply({ ...record, item });
   } catch (error) {
-    if (error instanceof Error && (error.message.startsWith('This field does not apply') || error.message.startsWith('Enter the acquisition date') || error.message.startsWith('Enter the group reference') || error.message.startsWith('Enter a treatment name'))) return reply({error:error.message},400);
+    if (error instanceof Error && (error.message.startsWith('Agreement end must') || error.message.startsWith('This field does not apply') || error.message.startsWith('Enter the acquisition date') || error.message.startsWith('Enter the group reference') || error.message.startsWith('Enter a treatment name'))) return reply({error:error.message},400);
     if (error instanceof Error && error.message.startsWith('Another user')) return reply({error:error.message},409);
     return reply({error:'Could not save paperwork. Try again.'},500);
   }

@@ -1,6 +1,7 @@
 'use client';
 import type {SharedRegisterGroups} from '../lib/shared-register-groups';
 import { parseLicenceStatus, licenceCanRenew } from '../lib/licence-share-readiness';
+import {financeDisplayValue} from '../lib/finance-summary';
 import {financeQuestionApplies} from '../lib/asset-finance-status';
 import {actionFields} from '../lib/register-paperwork';
 import {useState} from 'react';
@@ -13,11 +14,12 @@ import SharedAssetCards from './asset-register/SharedAssetCards';
 import {createPortal} from './WebsitePortal';
 import styles from '../app/asset-register/page.module.css';
 
-export function SharedReportDownload({ids,audience,token}:{ids:string[];audience:Audience;token:string}) {
-  const [open,setOpen]=useState(false);
+export function SharedReportDownload({ids,audience,token,canDownload=true}:{ids:string[];audience:Audience;token:string;canDownload?:boolean}) {
+  const [mode,setMode]=useState<'summary'|'download'|null>(null);
   return <div className={styles.formActions}>
-    <button type="button" className={styles.primaryButton} onClick={()=>setOpen(true)}>Download</button>
-    {open && createPortal(<RegisterAudienceReport {...{ids,audience,token}} mode="download" canDownload onClose={()=>setOpen(false)}/>, document.body)}
+    {audience==='Financier' && <button type="button" className={styles.secondaryButton} onClick={()=>setMode('summary')}>Finance summary</button>}
+    {canDownload && <button type="button" className={styles.primaryButton} onClick={()=>setMode('download')}>Download</button>}
+    {mode && createPortal(<RegisterAudienceReport {...{ids,audience,token,mode,canDownload}} onClose={()=>setMode(null)}/>, document.body)}
   </div>;
 }
 /** Construct the specialist view exclusively from the rows approved for this audience. */
@@ -52,18 +54,19 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
       ? new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:2}).format(Number(rawValue))
       : savedDetail(rawValue);
     return {
-      actions:audience==='Financier' ? actions.filter(action=>{
+      actions:readOnly ? actions.filter(action=>action==='history') : audience==='Financier' ? actions.filter(action=>{
         const keys=actionFields('finance',action);
         return !keys.length || keys.some(key=>financeQuestionApplies(key,String(row.Status),row['Finance type']==='Shared facility',{pledged:pledged?'Yes':'No',released:released || ''}));
       }) : audience==='Accountant' && !Object.hasOwn(row,'Carrying amount') ? actions.filter(action=>action!=='books') : undefined,
       canRenew:audience==='Licence renewal partner' ? licenceCanRenew(parseLicenceStatus(row.Status) ?? 'unknown') : undefined,
       summary:summary.filter(Boolean).join(' · '), value, valueLabel,
       date:savedDetail(audience==='Accountant' ? row['Book figure date'] : audience==='Financier' ? row['Balance as at'] : ''),
-      facts:Object.entries(row).filter(([key,cell]) => key!=='Asset' && savedDetail(cell)),
+      facts:Object.entries(row).filter(([key,cell]) => key!=='Asset' && savedDetail(cell))
+        .map(([key,cell]):[string,string|number]=>[key,audience==='Financier' ? financeDisplayValue(key,cell) : cell]),
     };
   });
   return <SharedAssetCards groups={groups} workspaceMessages={messages} share={{assets,createdAt:report.date,senderName:businessName,umbrellaName}} audienceCards={audienceCards}
     shareToken={token} guestReturnTo={guestReturnTo} backHref={backHref}
     roleAccess={{audience,actions,showFiles,contact,canDownload,readOnly}}
-    reportDownload={canDownload && <SharedReportDownload {...{ids,audience,token}}/>}/>;
+    reportDownload={(canDownload || audience==='Financier') && <SharedReportDownload {...{ids,audience,token,canDownload}}/>}/>;
 }

@@ -32,10 +32,13 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
   const section = specialistSection[audience];
   const financeStatus = financeLabels[assetFinanceStatus(asset)];
   const shared = isGroupFinance(spec(asset,'financeType'));
+  if (section==='finance' && !answers.paymentFrequency && spec(asset,'financeMonthlyPaymentExVat')!=null && spec(asset,'financeMonthlyPaymentExVat')!=='')
+    answers={...answers,paymentFrequency:'Monthly'};
   if (section === 'insurance') answers={...answers,...insuranceSchedule(answers,asset.insuredValueExVat),insuranceStatus:insuranceStatusLabel(asset),coverProfile:insuranceCoverProfile(asset)};
   if (section) for (const field of paperworkFields[section].flat()) {
     if (['groupLimit','scheduledAmount','financeCurrentOutstandingExVat','insuredValueExVat','licenseStatus','insuranceStatus','licenseRenewalDate','licenseRegistrationNumber','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','financierName','financeReferenceNumber','acquisitionCost','acquisitionDate'].includes(field.key)) continue;
-    if (field.key === 'insuranceNote') continue;
+    // Live agreement terms and notes are read from the asset below, including older records.
+    if (field.key === 'insuranceNote' || section==='finance' && field.key.startsWith('finance')) continue;
     if (section === 'finance' && !financeQuestionApplies(field.key,financeStatus,shared,answers)) continue;
     if (visibleQuestion(field,answers)) row[field.label] = display(field.key === 'cover' ? answers[field.key]?.split('\n').join(' · ') : answers[field.key]);
   }
@@ -68,19 +71,20 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
   const comparable=!shared && balance!=null && balance!=='' && Number.isFinite(Number(balance)) && asset.value>0 &&
     typeof valuationDate==='string' && answers.balanceDate===valuationDate.slice(0,10);
   if (audience === 'Financier') {
-    Object.assign(row,{Status:financeStatus,'Asset valuation excl. VAT':display(asset.value),'Valuation date':valuationDate});
+    Object.assign(row,{Status:financeStatus,Make:display(asset.brandName),Model:display(asset.modelName),Year:display(asset.yearModel),
+      Registration:display(asset.licenseRegistrationNumber || spec(asset,'licenseRegistrationNumber') || spec(asset,'registrationNumber')),'Asset valuation excl. VAT':display(asset.value),'Valuation date':valuationDate});
     if (financeStatus === financeLabels.outright) row['Acquisition method'] = financeLabels.outright;
     if (financeStatus === financeLabels.outright || financeQuestionApplies('acquired',financeStatus,shared)) Object.assign(row,{
       'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),'Purchase amount excl. VAT':display(answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat')),
     });
     if (financeStatus !== 'Financed' && financeStatus !== 'Paid off') return row;
     Object.assign(row,{
-      Financier:display(spec(asset,'financierName')),Agreement:display(spec(asset,'financeReferenceNumber')),
+      'Finance note':display(asset.financeNote),Financier:display(spec(asset,'financierName')),Agreement:display(spec(asset,'financeReferenceNumber')),
       'Finance type':shared ? 'Shared facility' : display(spec(asset,'financeType')==='asset_specific' ? 'Asset-specific finance' : undefined),
       'Recorded settlement / expiry date':display(spec(asset,'financeSettlementDate')),
     });
     if (!shared) Object.assign(row,{
-      'Original amount excl. VAT':display(spec(asset,'financeOriginalAmountExVat')),'Instalment excl. VAT':display(spec(asset,'financeMonthlyPaymentExVat')),
+      'Original amount excl. VAT':display(spec(asset,'financeOriginalAmountExVat')),...(!answers.paymentFrequency || answers.paymentFrequency==='Monthly' ? {'Monthly instalment excl. VAT':display(spec(asset,'financeMonthlyPaymentExVat'))} : {}),
       'Interest rate %':display(spec(asset,'financeInterestRatePercent')),'Term in months':display(spec(asset,'financeTermMonths')),
       'Balloon excl. VAT':display(spec(asset,'financeBalloonPaymentExVat')),
     });

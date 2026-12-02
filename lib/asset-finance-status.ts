@@ -42,6 +42,13 @@ export function financeQuestionApplies(key:string, status:string, group:boolean,
   switch (key) {
     case 'acquired': return acquisition && status !== financeLabels.outright;
     case 'pledged': return acquisition;
+    case 'securityHolder': case 'securityPurpose': case 'securityPurposeOther': case 'securityAmountBasis': case 'securityAmount':
+      return acquisition && (!security || security.pledged==='Yes');
+    case 'financeNote': case 'agreementStart': return history;
+    case 'paymentFrequency': case 'paymentFrequencyOther': case 'scheduledInstalment': return history && !group;
+    case 'nextPayment': return active && !group;
+    case 'financeOriginalAmountExVat': case 'financeMonthlyPaymentExVat': case 'financeInterestRatePercent':
+    case 'financeTermMonths': case 'financeBalloonPaymentExVat': return active && !group;
     case 'facility': return acquisition && (!security || (group && status !== financeLabels.outright) || security.pledged==='Yes');
     case 'released': return acquisition && (!security || security.pledged==='Yes' || Boolean(security.released));
     case 'financierName': case 'financeReferenceNumber': return history;

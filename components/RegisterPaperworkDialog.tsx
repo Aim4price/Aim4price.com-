@@ -26,7 +26,10 @@ const sectionPages = {
     ['cover'],['group','assetGroupAmount'],['scheduledAmount'],['basis','excess'],['liabilityLimit'],['insuranceNote']],
 };
 const financePages = [
-  ['financierName', 'financeReferenceNumber'], ['acquired'], ['agreementEnd'], ['pledged'], ['facility'],
+  ['financierName', 'financeReferenceNumber'], ['acquired'], ['pledged'], ['securityHolder','securityPurpose'],
+  ['securityPurposeOther','facility'], ['securityAmountBasis','securityAmount'], ['paymentFrequency','paymentFrequencyOther'], ['agreementStart','nextPayment'],
+  ['financeOriginalAmountExVat','financeMonthlyPaymentExVat','scheduledInstalment'],
+  ['financeInterestRatePercent','financeTermMonths'], ['financeBalloonPaymentExVat','agreementEnd'], ['financeNote'],
   ['financeCurrentOutstandingExVat', 'balanceDate'], ['quote', 'quoteExpiry'], ['settled'], ['released'],
 ];
 
@@ -37,6 +40,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
   const initial=useRef<Answers>({});
   const [busy,setBusy] = useState(false);
   const [confirmSettlement,setConfirmSettlement] = useState(false);
+  const [settleField,setSettleField] = useState('');
   const [error,setError] = useState('');
   const [attempt,setAttempt] = useState(0);
   const [reviewedPages,setReviewedPages] = useState<string[]>([]);
@@ -46,6 +50,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
   useEffect(() => {
     const controller = new AbortController();
     setPageIndex(0);
+    setSettleField('');
     setReviewedPages([]);
     setRecord(null);
     setError('');
@@ -68,7 +73,12 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     setBusy(true);
     try {
       const answers = validateAnswers(section,Object.fromEntries(Object.entries(record.answers).filter(([key])=>key!=='sharedFacility' && permitted.includes(key) && visibleQuestion(fields.find(field=>field.key===key)!,record.answers))));
-      const response = await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...record,answers:Object.fromEntries(Object.entries(answers).filter(([key,value])=>value!==(initial.current[key] ?? '') || bookFields.some(f=>f.key===key) && bookFields.some(f=>answers[f.key]!==initial.current[f.key])))})});
+      const changes = Object.fromEntries(Object.entries(answers).filter(([key,value])=>value!==(initial.current[key] ?? '') ||
+        bookFields.some(f=>f.key===key) && bookFields.some(f=>answers[f.key]!==initial.current[f.key])));
+      if (!Object.keys(changes).length) {onClose();return;}
+      const expected = section==='finance' ? Object.fromEntries(Object.keys(changes).map(key=>[key,initial.current[key] ?? ''])) : undefined;
+      const response = await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({version:record.version,answers:changes,expected})});
       const result = await response.json();
       if (!response.ok) throw Error(result.error || 'Could not save paperwork.');
       onSaved(result.item);
@@ -83,7 +93,8 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     : [{id: 'license', fields: applicable}]
   ).filter(topic => topic.fields.length > 0);
   const page = Math.max(0,Math.min(pageIndex,pages.length-1));
-  const visibleFields = pages[page]?.fields ?? [];
+  const chooseEvent = section==='finance' && share.action==='settle' && applicable.length>1;
+  const visibleFields = chooseEvent ? applicable.filter(field=>field.key===settleField) : pages[page]?.fields ?? [];
   function next() {
     if (!record) return;
     try {
@@ -102,12 +113,12 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
   const title = section === 'accounting' && share.action === 'dispose' ? 'Disposal details' :
     section === 'accounting' && share.action === 'books' ? 'Book figures' : titles[section];
   return createPortal(<LeadActionDialog className={section !== 'license' ? ui.partnerFinance : undefined} title={title} assetTitle={asset.title} onClose={onClose} busy={busy}
-    progress={<AssetFlowProgress label="Paperwork progress" current={page} reviewed={reviewedPages}
+    progress={!chooseEvent && <AssetFlowProgress label="Paperwork progress" current={page} reviewed={reviewedPages}
       steps={pages.map(topic => ({id: topic.id, label: topic.fields[0].label}))} />}
     footer={<>
-      <button type="button" className={styles.secondaryButton} disabled={busy} onClick={page > 0 ? () => {setError(''); setPageIndex(page-1);} : onClose}>Back</button>
-      {page + 1 < pages.length && <button type="button" className={styles.primaryButton} disabled={busy} onClick={next}>Next</button>}
-      {page + 1 >= pages.length && record && applicable.length > 0 && !(section==='license' && share.action==='renew' && !canRenew) && <button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void save()}>{busy ? 'Saving…' : 'Save details'}</button>}
+      <button type="button" className={styles.secondaryButton} disabled={busy} onClick={chooseEvent && settleField ? ()=>{setSettleField('');setRecord(current=>current && {...current,answers:{...initial.current}});} : page > 0 ? () => {setError(''); setPageIndex(page-1);} : onClose}>Back</button>
+      {!chooseEvent && page + 1 < pages.length && <button type="button" className={styles.primaryButton} disabled={busy} onClick={next}>Next</button>}
+      {(chooseEvent ? Boolean(settleField) : page + 1 >= pages.length) && record && applicable.length > 0 && !(section==='license' && share.action==='renew' && !canRenew) && <button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void save()}>{busy ? 'Saving…' : 'Save details'}</button>}
     </>}>
     {confirmSettlement && <SettlementConfirmation busy={busy} error={error} onClose={()=>setConfirmSettlement(false)} onConfirm={()=>void save(true)} />}
     {error && <p role="alert">{error}</p>}
@@ -121,8 +132,12 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
         </>}
         {section === 'license' && share.action === 'renew' && !fields.some(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)) &&
           <p>Renewal applies to licensed or expired discs.</p>}
+        {chooseEvent && !settleField && <>
+          <button type="button" className={styles.secondaryButton} onClick={()=>setSettleField('settled')}>Record settlement</button>
+          <button type="button" className={styles.secondaryButton} onClick={()=>setSettleField('released')}>Record security release</button>
+        </>}
         {visibleFields.map(field =>
-          <RegisterPaperworkField insurance={section==='insurance' ? {answers:record.answers,change} : undefined} accounting={section==='accounting' ? {answers:record.answers,change} : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
+          <RegisterPaperworkField disabled={field.key==='pledged' && initial.current.pledged==='Yes'} insurance={section==='insurance' ? {answers:record.answers,change} : undefined} accounting={section==='accounting' ? {answers:record.answers,change} : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
         )}
       </fieldset></div>}
   </LeadActionDialog>,document.body);

@@ -526,8 +526,80 @@ test('finance summary and its exports distinguish recorded, missing and facility
   assert.ok(!summary.some(row=>row.Asset==='F' && row.Section==='Follow-ups'));
   const wb=new (require('exceljs').Workbook)();
   await wb.xlsx.load(await (await audienceExport(report,'xlsx',true)).arrayBuffer());
-  assert.deepEqual(wb.worksheets.map(s=>s.name),['Overview','Follow-ups','Asset list']);
+  assert.deepEqual(wb.worksheets.map(s=>s.name),['Overview','Follow-ups','Asset list','Asset details']);
   assert.ok(wb.getWorksheet('Asset list').getColumn(2).values.includes('Bought outright'));
+});
+
+test('a financier sees the saved security and terms across the share, summary and both reports',async()=>{
+  const {financeSummaryRows}=load('lib/finance-summary.ts');
+  const {partnerSummary}=load('lib/partner-summary.ts');
+  const asset={...item,isFinanced:true,financeNote:'Quarterly review',licenseRegistrationNumber:'CAW 17',
+    specsJson:{financeStatus:'yes',financeType:'asset_specific',financeOriginalAmountExVat:10000,
+      financeMonthlyPaymentExVat:500,financeReferenceNumber:'TRACT-77',financeCurrentOutstandingExVat:0}};
+  const answers={pledged:'Yes',facility:'FAC-42',securityHolder:'Farm Bank',securityPurpose:'Other',
+    securityPurposeOther:'Seasonal credit',securityAmountBasis:'Amount stated',securityAmount:'42000'};
+  const row=audienceRow(asset,'Financier',answers);
+  const date='2026-12-02', summary=financeSummaryRows([row],date);
+  const report={audience:'Financier',date,rows:[row],summary};
+  const details=partnerSummary('Financier',summary).sections.find(section=>section.name==='Asset details').groups[0].rows;
+  assert.equal(row['Outstanding balance excl. VAT'],0);
+  assert.equal(row['Secured amount as stated (R)'],'42000');
+  for(const value of ['CAW 17','Farm Bank','Seasonal credit','FAC-42','Quarterly review','TRACT-77']){
+    assert.ok(Object.values(row).includes(value));assert.ok(details.some(r=>r.Value===value));
+  }
+  const inactive=audienceRow(asset,'Financier',{...answers,pledged:'No'});
+  assert.ok(!JSON.stringify(inactive).includes('Farm Bank'));
+  assert.ok(!JSON.stringify(audienceRow(asset,'Insurer',{})).includes('Quarterly review'));
+  for (const key of ['financeNote','financeMonthlyPaymentExVat','securityAmount']) {
+    assert.ok(policy.actionFields('finance','agreement').includes(key));assert.ok(!policy.actionFields('finance','balance').includes(key));
+  }
+  let html;
+  const {audienceExport}=load('lib/register-audience-export.ts',{
+    './report-logo':{getFallbackReportLogoUrl:async()=>''},'./maintenance-report-style':{MAINTENANCE_REPORT_FONT_CSS:''},
+    './report-pdf':{renderReportHtmlToPdf:async content=>{html=content;return Buffer.from('pdf');}},
+  });
+  for(const isSummary of [true,false]){
+    await audienceExport(report,'pdf',isSummary);
+    for(const value of ['Farm Bank','Seasonal credit','FAC-42','Quarterly review','TRACT-77']) assert.ok(html.includes(value));
+  }
+});
+
+test('pledges survive reopening, release independently, and start fresh when pledged again',async()=>{
+  const db=new PGlite();
+  try {
+    await db.exec('CREATE TABLE asset_register_items(id uuid PRIMARY KEY,user_id text,lifecycle_state text,kind text); CREATE TABLE asset_share_links(token text PRIMARY KEY);');
+    await db.exec(readFileSync('database/migrations/170-register-paperwork.sql','utf8'));
+    await db.query("INSERT INTO asset_register_items VALUES($1,'owner','active','tractor')",[id]);
+    let asset={...item,isFinanced:true,financeNote:'Original note',specsJson:{financeStatus:'yes',financeType:'asset_specific'}};
+    const client={query:async(sql,args)=>{const result=await db.query(sql,args);return {...result,rowCount:result.rows.length}},release(){}};
+    const live=load('lib/register-paperwork-live.ts',{'./asset-register-db':{
+      getAssetRegisterItemById:async()=>asset,updateAssetRegisterItemStatusDetails:async(_owner,patch)=>{
+        asset={...asset,...patch,specsJson:{...asset.specsJson,...patch.specsJson}};
+      }},'./db':{},'./asset-lifecycle':{}});
+    const store=load('lib/register-paperwork-db.ts',{'./db':{getDb:()=>({...client,connect:async()=>client})},
+      './asset-history-schema':{setAssetHistoryActor:async()=>{}},'./register-paperwork-live':live});
+    const save=(patch,version,action,expected)=>store.savePaperwork('owner',id,action?'partner':'owner','finance',patch,version,undefined,action,expected);
+    const read=async()=>(await store.readPaperwork('owner',id,'finance',client)).answers;
+    let version=await save({pledged:'Yes'},'');
+    assert.equal((await read()).pledged,'Yes');
+    version=await save({securityHolder:'Bank A',securityPurpose:'Other',securityPurposeOther:'Seasonal credit',facility:'F42',
+      securityAmountBasis:'Amount stated',securityAmount:'10000',financeNote:'Check in March',financeMonthlyPaymentExVat:'350'},version,'agreement');
+    assert.equal(asset.financeNote,'Check in March');assert.equal(asset.specsJson.financeMonthlyPaymentExVat,350);
+    await assert.rejects(save({financeNote:'Old screen'},version,'agreement',{financeNote:'Original note'}),/Another user/);
+    assert.equal((await read()).paymentFrequency,'Monthly');
+    version=await save({paymentFrequency:'Seasonal',scheduledInstalment:'3500',nextPayment:'2027-02-15',agreementStart:'2026-02-01'},version,'agreement');
+    assert.equal(asset.specsJson.financeMonthlyPaymentExVat,null);
+    assert.equal((await read()).scheduledInstalment,'3500');
+    await assert.rejects(save({agreementEnd:'2025-11-30'},version,'agreement'),/Agreement end/);
+    await assert.rejects(save({pledged:'No'},version,'agreement'),/security release/);
+    version=await save({securityAmountBasis:'No separate amount stated',securityPurpose:'Overdraft'},version,'agreement');
+    let record=await read();assert.equal(record.securityAmount,'');assert.equal(record.securityPurposeOther,'');
+    version=await save({released:'2026-12-02'},version,'settle');
+    record=await read();assert.equal(record.pledged,'No');assert.equal(record.financeStatus,'Financed');assert.equal(record.released,'2026-12-02');
+    await save({pledged:'Yes'},version);
+    record=await read();assert.equal(record.pledged,'Yes');assert.equal(record.released,'');assert.equal(record.securityHolder,'');assert.equal(record.facility,'');
+    assert.ok((await db.query("SELECT id FROM asset_paperwork_revisions WHERE answers->>'securityAmount'='10000' AND actor_id='partner'")).rows.length);
+  } finally {await db.close();}
 });
 
 test('a new confirmed settlement clears the active balance, while release only clears the pledge',async()=>{

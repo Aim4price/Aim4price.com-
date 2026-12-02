@@ -10,6 +10,10 @@ export const financeColumns = {
 };
 const missing = 'Not recorded';
 const currency = new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:2});
+export function financeDisplayValue(field:string,value:string|number) {
+  const monetary = /excl\. VAT$|amount as stated \(R\)$|^Settlement quote amount$|^Facility · /.test(field);
+  return monetary && String(value).trim()!=='' && Number.isFinite(Number(value)) ? currency.format(Number(value)) : value;
+}
 export type FacilityBalance = {name:string; balance:number; date:string | null};
 
 export function financeSummaryRows(rows:ReportRow[], date:string, facilities:FacilityBalance[] = []):ReportRow[] {
@@ -17,6 +21,7 @@ export function financeSummaryRows(rows:ReportRow[], date:string, facilities:Fac
   if (today === null) throw Error('Invalid finance reporting date.');
   const details:ReportRow[] = [];
   const followups:ReportRow[] = [];
+  const facts:ReportRow[] = [];
   const counts = new Map<string,number>();
   let balanceCents = 0;
   let recorded = 0;
@@ -28,6 +33,11 @@ export function financeSummaryRows(rows:ReportRow[], date:string, facilities:Fac
     const raw = row['Outstanding balance excl. VAT'];
     const hasBalance = active && !grouped && raw !== undefined && String(raw).trim() !== '' && Number.isFinite(Number(raw));
     if (hasBalance) {balanceCents += Math.round(Number(raw)*100); recorded++;}
+    for (const [field,value] of Object.entries(row)) {
+      if (field==='Asset' || value===missing || value==='') continue;
+      if (field==='Outstanding balance excl. VAT' && !hasBalance) continue;
+      facts.push({Section:'Asset details',Asset:row.Asset,Detail:field,Value:financeDisplayValue(field,value)});
+    }
     const agreement = active || status === 'Paid off';
     details.push({Section:'Asset list',Asset:row.Asset,'Finance status':status,
       Financier:agreement ? row.Financier ?? missing : '—',Agreement:agreement ? row.Agreement ?? missing : '—',
@@ -38,9 +48,12 @@ export function financeSummaryRows(rows:ReportRow[], date:string, facilities:Fac
     if (status === 'Unknown') follow('Confirm finance status');
     if (status === 'Paid off' && row['Pledged as security?'] === 'Yes' && reportDay(row['Security release date'])===null)
       follow('Awaiting security release');
+    if (row['Pledged as security?']==='Yes' && (!row['Security holder'] || row['Security holder']===missing)) follow('Confirm security holder');
     if (!active) continue;
     if (!grouped && !hasBalance) follow('Record outstanding balance');
     if (hasBalance && reportDay(row['Balance as at'])===null) follow('Record statement date');
+    const payment = reportDay(row['Next payment due']);
+    if (payment!==null && payment<=today+30*86400000) follow(payment<today ? 'Check last payment' : 'Payment due',row['Next payment due']);
     for (const [field,label] of [['Agreement end date','Agreement end'],['Settlement quote expiry','Settlement quote']]) {
       const day=reportDay(row[field]);
       if (day === null || day > today + 90*86400000) continue;
@@ -55,5 +68,5 @@ export function financeSummaryRows(rows:ReportRow[], date:string, facilities:Fac
     overview.push(metric('Facility · '+facility.name+' · '+displayDate(facility.date),currency.format(facility.balance)));
   }
   return [...overview,...followups.sort((a,b)=>String(a.SortDate).localeCompare(String(b.SortDate)) || byName(a,b))
-    .map(({SortDate,...row})=>row),...details.sort(byName)];
+    .map(({SortDate,...row})=>row),...details.sort(byName),...facts.sort(byName)];
 }
