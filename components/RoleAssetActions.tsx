@@ -9,8 +9,8 @@ import {specialistActions,paperworkFields,bookFields,type Audience} from '../lib
 import {specialistSection} from '../lib/register-audience-report';
 import styles from '../app/asset-register/page.module.css';
 
-export default function RoleAssetActions({token,id,title,audience,actions,contact,guestReturnTo}:{
-  token:string;id:string;title:string;audience:Audience;actions:string[];contact?:string;guestReturnTo?:string;
+export default function RoleAssetActions({token,id,title,audience,actions,contact,guestReturnTo,canUploadDocuments=false,canDownload=false}:{
+  token:string;id:string;title:string;audience:Audience;actions:string[];canUploadDocuments?:boolean;canDownload?:boolean;contact?:string;guestReturnTo?:string;
 }) {
   const [view,setView]=useState('');
   const [history,setHistory]=useState<{id:string;recorded_at:string;name:string;answers:Record<string,string>}[]>([]);
@@ -46,7 +46,7 @@ export default function RoleAssetActions({token,id,title,audience,actions,contac
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>}
     {section && actions.includes(view) && !['files','history','upload'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} section={section}
-      share={{token,action:view}} onClose={close} onSaved={()=>{setView('');router.refresh();}}/>}
+      share={{token,action:view}} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onClose={close} onSaved={()=>{setView('');router.refresh();}}/>}
   </>, document.body)}
   </>;
 }

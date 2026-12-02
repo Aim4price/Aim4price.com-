@@ -12,7 +12,6 @@ import AssetDetailsFields from '../AssetDetailsFields';
 import AssetUpdateSectionIcon from '../asset-register/AssetUpdateSectionIcon';
 import SharedAssetValueDialog from './SharedAssetValueDialog';
 import SharedAssetVatField from './SharedAssetVatField';
-import { ACCOUNT_DOCUMENT_TYPES } from '../../lib/account-document-taxonomy';
 import SharedAssetPaperwork from './SharedAssetPaperwork';
 import dynamic from 'next/dynamic';
 const DocumentUpload = dynamic(() => import('../../app/documents/documents-client').then(module => module.AssetDocumentUploadFlow));
@@ -98,10 +97,7 @@ export default function SharedAssetUpdateDialog({endpoint,assetTitle,onClose,onS
    <div className={`${styles.modalScrollBody} ${section==='menu'?styles.assetUpdateMenuBody:styles.manualStepScrollBody} ${local.body} ${useCompactDialog ? refinements.pagedBody : ''}`}>
     {error&&<p role="alert" className={local.error}>{error}</p>}
     {section==='details' && asset?.usageEstimated && <p role="note">Estimated usage: {asset.usageReading} {asset.usageMetric}. Last confirmed: {asset.lastConfirmedUsage ?? 'Not recorded'} {asset.usageMetric}. Enter the actual meter reading to replace the estimate; it may be lower than the estimate.</p>}
-    {!asset||!draft?<p>Loading asset…</p>:section==='menu'?<div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${colours.grid} ${local.menu} ${registerActions.menu}`} data-manage-actions>{cards.filter(c=>c.allowed).map(c=><button key={c.key} type="button" data-manage-action={c.icon} className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={()=>setSection(c.key)}><AssetUpdateSectionIcon section={c.key} className={styles.buttonIcon} /><span><strong>{c.label}</strong><small>{c.copy}</small></span></button>)}</div>:section==='paperwork'?<SharedAssetPaperwork key={endpoint} progressHost={paperworkProgressHost} endpoint={endpoint} view={paperFocus} setView={setPaperFocus} footerHost={paperworkFooter} onDirtyChange={setPaperDirty} onUpload={permissions.addDocuments ? (files,section) => {
-      const category = section === 'license' ? 'licence' : section;
-      setUpload({files, allowedTypes:ACCOUNT_DOCUMENT_TYPES.filter(type => type.category === category).map(type => type.value)});
-    } : undefined} onSaved={saved}/>:section==='documents'?<>
+    {!asset||!draft?<p>Loading asset…</p>:section==='menu'?<div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${colours.grid} ${local.menu} ${registerActions.menu}`} data-manage-actions>{cards.filter(c=>c.allowed).map(c=><button key={c.key} type="button" data-manage-action={c.icon} className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={()=>setSection(c.key)}><AssetUpdateSectionIcon section={c.key} className={styles.buttonIcon} /><span><strong>{c.label}</strong><small>{c.copy}</small></span></button>)}</div>:section==='paperwork'?<SharedAssetPaperwork key={endpoint} progressHost={paperworkProgressHost} endpoint={endpoint} view={paperFocus} setView={setPaperFocus} footerHost={paperworkFooter} onDirtyChange={setPaperDirty} documents={permissions.addDocuments ? {assetId:asset.id,assetTitle:title,canView:permissions.updateDetails} : undefined} onSaved={saved}/>:section==='documents'?<>
      <p className={local.notice}><strong>Asset documents only — no invoices.</strong> Use Add cost for invoices and expenses.</p>
      {permissions.addPhotos && <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={busy} onChange={e=>void addPhotos(e.target.files)}/>}
      <AssetMediaPanel
@@ -114,6 +110,7 @@ export default function SharedAssetUpdateDialog({endpoint,assetTitle,onClose,onS
        documents={documents.map(document => ({
          key: document.id,
          name: document.title || document.fileName,
+         fileName: document.fileName,
          href: endpoint + '/documents?id=' + encodeURIComponent(document.id),
        }))}
        photos={(asset.photos || []).map((src, index) => ({

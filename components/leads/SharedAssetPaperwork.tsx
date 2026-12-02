@@ -3,9 +3,9 @@ import { normalizeFinanceStatusChoice, financeLabels } from '../../lib/asset-fin
 import { licenceApplies, licenceLabels } from '../../lib/licence-share-readiness';
 import {useEffect,useState} from 'react';
 import AssetPaperworkFields,{type AssetStatusDraft} from '../AssetPaperworkFields';
-import PaperworkDocumentPicker from '../documents/PaperworkDocumentPicker';
+import SharedPaperworkDocuments from '../documents/SharedPaperworkDocuments';
 type Section='finance'|'insurance'|'license';
-export default function SharedAssetPaperwork({endpoint,onSaved,view,setView,footerHost,progressHost,onUpload,onDirtyChange}:{endpoint:string;onSaved?:()=>void;view:Section|'hub';setView:(next:Section|'hub')=>void;footerHost:HTMLElement|null;progressHost:HTMLElement|null;onUpload?:(files:File[], section:Section)=>void;onDirtyChange?:(dirty:boolean)=>void}) {
+export default function SharedAssetPaperwork({endpoint,onSaved,view,setView,footerHost,progressHost,documents,onDirtyChange}:{endpoint:string;onSaved?:()=>void;view:Section|'hub';setView:(next:Section|'hub')=>void;footerHost:HTMLElement|null;progressHost:HTMLElement|null;documents?:{assetId:string;assetTitle:string;canView:boolean};onDirtyChange?:(dirty:boolean)=>void}) {
  const [draft,setDraft]=useState<AssetStatusDraft|null>(null),[kind,setKind]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [dirty,setDirty]=useState(false);
  useEffect(()=>{onDirtyChange?.(dirty||busy);return()=>onDirtyChange?.(false);},[dirty,busy,onDirtyChange]);
@@ -22,9 +22,8 @@ export default function SharedAssetPaperwork({endpoint,onSaved,view,setView,foot
  }
  return <>{notice&&<p role="status">{notice}</p>}
  <AssetPaperworkFields progressHost={progressHost} footerHost={footerHost} onReturn={returnToPaperwork}
- documentControls={onUpload ? Object.fromEntries((['finance','insurance','license'] as const).map(section => [
-   section, <PaperworkDocumentPicker key={section} label={`Add ${section === 'license' ? 'licence' : section} documents`}
-     onFiles={files => onUpload(files,section)} />,
+ documentControls={documents ? Object.fromEntries((['finance','insurance','license'] as const).map(section => [
+   section, <SharedPaperworkDocuments key={section} {...documents} section={section} endpoint={endpoint+'/documents'}/>,
  ])) : undefined} assetStatusDraft={draft} assetStatusEditView={view} assetLicenseApplicable={licenceApplies(kind)} openAssetStatusEditView={section=>{setView(section);setError('');setNotice('')}} updateAssetStatusDraftField={update}
  setAssetFinanceStatus={v=>update('financeStatus',v)} setAssetFinanceType={v=>update('financeType',v)} setAssetInsuranceStatus={v=>update('insuranceStatus',v)} setAssetLicenseStatus={v=>update('licenseStatus',v)} handleInsuredValueChange={v=>update('insuredValueExVat',v)}
  finishAssetStatusSection={save} isSavingAssetStatus={busy} assetStatusError={error} summaries={{finance:financeLabels[normalizeFinanceStatusChoice(draft.financeStatus)],insurance:label(draft.insuranceStatus,'Insured','Not insured'),license:licenceLabels[draft.licenseStatus]}} />

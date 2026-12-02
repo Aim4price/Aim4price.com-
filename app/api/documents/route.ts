@@ -73,6 +73,9 @@ function errorResponse(error: unknown, fallback: string) {
   const message = error instanceof Error ? error.message : '';
 
   if (message === 'Your monthly Business credits have been used.') return NextResponse.json({ ok:false,error:message },{ status:402 });
+  if (message === 'DOCUMENT_PREVIOUSLY_REMOVED') {
+    return NextResponse.json({ok:false,error:'This document was already uploaded and removed. Select it again to upload a new copy.'},{status:409});
+  }
   if (message === 'DOCUMENT_ASSET_NOT_FOUND') {
     return NextResponse.json({ ok: false, error: 'One of the selected assets could not be found.' }, { status: 404 });
   }
@@ -144,6 +147,10 @@ export async function POST(request: NextRequest) {
 
   try {
     const formData = await request.formData();
+    const requestId = formData.get('requestId');
+    if (requestId !== null && (typeof requestId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId))) {
+      return NextResponse.json({ok:false,error:'Reopen the document upload and try again.'},{status:400});
+    }
     const fileEntry = formData.get('file');
     if (!isFile(fileEntry)) {
       return NextResponse.json({ ok: false, error: 'Select a document to upload.' }, { status: 400 });
@@ -208,6 +215,7 @@ export async function POST(request: NextRequest) {
     savedUploadId = upload.id;
     const document = await createAccountDocument(owner.userId, {
       ...input,
+      requestKey: requestId ? JSON.stringify([owner.team?.actor.id ?? owner.userId, requestId]) : undefined,
       uploadId: upload.id,
       fileName: upload.fileName,
       contentType: upload.contentType,

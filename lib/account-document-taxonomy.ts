@@ -192,7 +192,7 @@ export const ACCOUNT_DOCUMENT_TYPES = [
   },
   {
     value: 'tax-document',
-    scope: 'general',
+    scope: 'both',
     label: 'Tax document',
     category: 'tax-accounting',
     description: 'SARS and VAT',
@@ -200,7 +200,7 @@ export const ACCOUNT_DOCUMENT_TYPES = [
   },
   {
     value: 'accounting-record',
-    scope: 'general',
+    scope: 'both',
     label: 'Accounting record / report',
     category: 'tax-accounting',
     description: 'Financial records',

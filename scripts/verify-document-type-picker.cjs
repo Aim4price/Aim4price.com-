@@ -15,15 +15,29 @@ async function main() {
   await fs.writeFile(path.join(fixture, 'asset/page.tsx'), `'use client';
 import {useState} from 'react';
 import {AssetDocumentUploadFlow} from '../../documents/documents-client';
-export default function Page(){const [open,setOpen]=useState(true),[saved,setSaved]=useState(0);return <><button onClick={()=>setOpen(true)}>Add document</button><p data-saved>{saved} saved</p>{open&&<AssetDocumentUploadFlow assetId="asset-fixture" assetTitle="2022 New Holland TT4.90" onClose={()=>setOpen(false)} onUploaded={(_,outcome)=>{setSaved(outcome.totalUploaded);if(outcome.complete)setOpen(false);}}/>}</>}`);
+export default function Page(){
+ const [open,setOpen]=useState(true),[saved,setSaved]=useState(0),[files,setFiles]=useState<File[]>([]);
+ const [staging,setStaging]=useState(false),[staged,setStaged]=useState('');
+ return <>
+  <button onClick={()=>{setFiles([]);setOpen(true);}}>Add document</button>
+  {!open&&<input aria-label="Attach policy" type="file" onChange={e=>{setFiles(Array.from(e.currentTarget.files||[]));setOpen(true);}}/>}
+  {!open&&<input type="file" aria-label="Attach to new asset" onChange={e=>{setStaging(true);setFiles(Array.from(e.currentTarget.files||[]));setOpen(true);}}/>}
+  <output data-staged>{staged}</output>
+  <p data-saved>{saved} saved</p>
+  {open&&<AssetDocumentUploadFlow assetId={staging?'':'asset-fixture'} assetTitle="2022 New Holland TT4.90" initialFiles={files.length?files:undefined}
+   onClose={()=>setOpen(false)} onStage={staging ? entries=>{setStaged(JSON.stringify(entries.map(entry=>({name:entry.file.name,title:entry.title,type:entry.documentType}))));setOpen(false);} : undefined}
+   onUploaded={(_,outcome)=>{setSaved(outcome.totalUploaded);if(outcome.complete)setOpen(false);}}/>}
+ </>;
+}`);
   await fs.mkdir(path.join(fixture,'shared'),{recursive:true});
   await fs.writeFile(path.join(fixture,'shared/page.tsx'), `import SharedAssetDocuments from '../../../components/leads/SharedAssetDocuments';
-export default function Page(){return <SharedAssetDocuments title="Shared tractor" assetId="fixture-tractor" endpoint="/api/asset-share-links/fixture/assets/fixture-tractor/documents" audience="Insurer" canAdd canView/>;}`);
+export default function Page({searchParams}:{searchParams?:{readOnly?:string}}){return <SharedAssetDocuments title="Shared tractor" assetId="fixture-tractor" endpoint="/api/asset-share-links/fixture/assets/fixture-tractor/documents" audience="Insurer" canAdd={!searchParams?.readOnly} canView/>;}`);
   server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-p','3049'],{cwd:root,env:{...process.env,PGHOST:'127.0.0.1',PGUSER:'fixture',PGPASSWORD:'fixture',PGDATABASE:'fixture',BETTER_AUTH_SECRET:'document-picker-fixture-only'},stdio:['ignore','pipe','pipe']});
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Startup timeout')),90000);server.stdout.on('data',d=>{if(d.toString().includes('Ready')){clearTimeout(timer);resolve();}});server.stderr.on('data',d=>process.stderr.write(d));});
   browser=await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH||await require('@sparticuz/chromium').executablePath(),args:['--no-sandbox','--disable-gpu'],pipe:true,headless:true});
   const page=await browser.newPage(), errors=[], uploads=[];
   let failNextUpload=false;
+  let sharedPreviews=0;
   const edits=[];
   let legacyDocument=false;
   const assets=Array.from({length:23},(_,i)=>({
@@ -41,13 +55,17 @@ export default function Page(){return <SharedAssetDocuments title="Shared tracto
    const doc={id:'fixture',title:'Saved title',category:'insurance',documentType:legacyDocument ? null : 'insurance-policy',notes:'Keep these notes',expiryDate:'2027-01-30',fileName:'policy.pdf',contentType:'application/pdf',byteSize:100,assetLinks:[assets[0]],createdAtIso:'2026-10-01',updatedAtIso:'2026-10-01',deletedAtIso:null};
    if(u.pathname==='/api/documents/client-assets')return r.respond({contentType:'application/json',body:JSON.stringify({assets:[{id:'client-tractor',client:'Client Farm',title:'Tractor X',endpoint:'/api/asset-leads/fixture/documents'}]})});
    if(u.pathname==='/api/asset-share-links/fixture/assets/fixture-tractor/documents'){
+    if(r.method()==='GET'&&u.searchParams.get('id')==='new'){
+      sharedPreviews++;
+      return r.respond({contentType:'text/plain',headers:{'content-disposition':'inline; filename="policy.txt"'},body:'Confirmed shared policy'});
+    }
     if(r.method()==='POST'){
       const data=await r.fetchPostData();
       assert.match(data,/insurance-policy/);assert.match(data,/fixture-tractor/);
       uploads.push(data);
       return r.respond({contentType:'application/json',body:JSON.stringify({ok:true,document:{id:'new'}})});
     }
-    return r.respond({contentType:'application/json',body:JSON.stringify({documents:uploads.length?[{id:'new',title:'Policy',documentType:'insurance-policy'}]:[]})});
+    return r.respond({contentType:'application/json',body:JSON.stringify({documents:uploads.length?[{id:'new',title:'Policy',fileName:'policy.txt',documentType:'insurance-policy'}]:[]})});
    }
    if(u.pathname==='/api/asset-leads/fixture/documents'){
     assert.equal(r.method(),'POST');
@@ -184,6 +202,14 @@ export default function Page(){return <SharedAssetDocuments title="Shared tracto
     const geometry=await page.$eval(selector,el=>[el.scrollHeight-el.clientHeight,el.scrollWidth-el.clientWidth]);
     assert(geometry.every(delta=>delta<=1),selector+' overflows: '+geometry);
   }
+  async function checkTypeBackSize() {
+   const dimensions=await page.$eval('[data-download-footer] button', back=>{
+    return {width:back.offsetWidth,height:back.offsetHeight,footerWidth:back.parentElement.offsetWidth};
+   });
+   assert(dimensions.width >= 64 && dimensions.width <= 210 && dimensions.width < dimensions.footerWidth * 0.75,
+    'Back has the standard action width: '+JSON.stringify(dimensions));
+   assert(dimensions.height >= 36 && dimensions.height <= 80, 'Back fits one row: '+JSON.stringify(dimensions));
+  }
   async function chooseInsurance() {
    await page.waitForSelector('#document-type-title');
    await page.type('[aria-label="Search document types"]','insurance');
@@ -265,6 +291,54 @@ export default function Page(){return <SharedAssetDocuments title="Shared tracto
    const requestId=body=>body.match(/name="requestId"\r\n\r\n([^\r]+)/)?.[1];
    assert(requestId(uploads[0]));assert.equal(requestId(uploads[0]),requestId(uploads[2]));
    await click('Add document');await page.waitForSelector('#linked-asset-heading');await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
+
+   // A file selected in an asset editor starts at classification. The picker must
+   // preserve the original file and fixed asset without writing until confirmation.
+   const seededFile='/tmp/document-picker-fixture.txt';
+   const openSeeded=async()=>{
+    await (await page.waitForSelector('input[aria-label="Attach policy"]')).uploadFile(seededFile);
+    await page.waitForSelector('#document-type-title');
+    await checkTypeBackSize();
+    assert.equal(uploads.length,3);
+   };
+   await openSeeded();
+   await page.click('[aria-label="Preview document-picker-fixture.txt"]');
+   await page.waitForFunction(()=>document.querySelector('dialog[open] pre')?.textContent==='Local test document');
+   await page.keyboard.press('Escape');
+   await page.waitForSelector('#document-type-title',{visible:true});
+   await click('Back');
+   await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
+   await openSeeded();
+   await click('Insurance');await click('Policy');
+   await page.waitForSelector('[data-upload-slide="details"]');
+   const previewButton='button[aria-label="Preview document-picker-fixture.txt"]';
+   await page.waitForSelector(previewButton);
+   await page.click(previewButton);
+   await page.waitForFunction(()=>document.querySelector('dialog[open] pre')?.textContent==='Local test document');
+   await fits('dialog[open]');
+   await page.keyboard.press('Escape');
+   await page.waitForSelector(previewButton,{visible:true});
+   await fits('[data-upload-slide="details"] [class*="modalScroll"]');
+   await click('Back');await page.waitForSelector('#document-type-title');
+   await page.type('[aria-label="Search document types"]','licence');await click('Licence disc');
+   await page.waitForSelector('[data-upload-slide="details"]');
+   assert.equal(uploads.length,3);
+   await click('Upload document');
+   await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
+   assert.equal(uploads.length,4);
+   assert.match(uploads[3],/name="assetIds"\r\n\r\n\["asset-fixture"\]/);
+   assert.match(uploads[3],/name="documentType"\r\n\r\nlicence-disc/);
+   assert.match(uploads[3],/filename="document-picker-fixture.txt"/);
+   await (await page.waitForSelector('input[aria-label="Attach to new asset"]')).uploadFile(seededFile);
+   await page.waitForSelector('#document-type-title');
+   await click('Insurance');await click('Policy');
+   await page.waitForSelector('[data-upload-slide="details"]');
+   await page.$eval('[data-upload-slide="details"] button[type="submit"]',button=>button.click());
+   await page.waitForFunction(()=>document.querySelector('[data-staged]').textContent.includes('insurance-policy'));
+   const staged=await page.$eval('[data-staged]',el=>JSON.parse(el.textContent));
+   assert.equal(staged[0].name,'document-picker-fixture.txt');
+   assert.equal(staged[0].type,'insurance-policy');
+   assert.equal(uploads.length,4, 'New asset retains its classified file until it has an asset ID');
   }
   for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
    uploads.length=0;
@@ -282,8 +356,16 @@ export default function Page(){return <SharedAssetDocuments title="Shared tracto
    await page.waitForFunction(()=>document.querySelector('[data-tooltip="View documents"]')?.textContent.includes('1'));
    assert.equal(uploads.length,1);
    await page.click('[data-tooltip="View documents"]');
-   await page.waitForSelector('[role="dialog"] a[href$="documents?id=new"]');
+   const readsBeforeOpen=sharedPreviews;
+   const savedPreview=await page.waitForSelector('[aria-label="Preview policy.txt"]');
+   await savedPreview.click();
+   await page.waitForFunction(()=>document.querySelector('dialog[open] pre')?.textContent==='Confirmed shared policy');
+   assert.equal(sharedPreviews,readsBeforeOpen+1);
+   await page.click('[aria-label="Close document preview"]');
+   await page.waitForSelector('[aria-label="Preview policy.txt"]',{visible:true});
   }
+  await page.goto('http://127.0.0.1:3049/document-type-validation/shared?readOnly=1',{waitUntil:'networkidle0'});
+  assert.equal(await page.$('[data-asset-return-action="add-document"]'),null);
   assert.deepEqual(errors,[]);
   await page.goto('http://127.0.0.1:3049/document-type-validation?business=1',{waitUntil:'networkidle0'});
   await click('Upload documents');await click('My business');await page.waitForSelector('[data-upload-slide="scope"]');
@@ -295,6 +377,6 @@ export default function Page(){return <SharedAssetDocuments title="Shared tracto
   await click('Next');await page.waitForSelector('textarea');
   await click('Upload document');await page.waitForFunction(()=>document.body.textContent.includes('Saved to Client Farm · Tractor X.'));
   console.log('PASS scrollable document asset list, search, bulk selection, edit and upload, fixed links, partial retry, and desktop/mobile fit');
- } finally {if(browser)await browser.close();if(server){server.kill('SIGTERM');await new Promise(resolve=>server.once('exit',resolve));}await fs.rm(fixture,{recursive:true,force:true});await fs.rm(path.join(root,'.next/types/app/document-type-validation'),{recursive:true,force:true});}
+ } finally {if(browser)await browser.close();if(server&&server.exitCode===null&&server.signalCode===null){const exited=new Promise(resolve=>server.once('exit',resolve));server.kill('SIGTERM');await exited;}await fs.rm(fixture,{recursive:true,force:true});await fs.rm(path.join(root,'.next/types/app/document-type-validation'),{recursive:true,force:true});}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

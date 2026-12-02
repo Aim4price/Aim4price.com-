@@ -150,7 +150,7 @@ test('asset query links open an owner-scoped filtered vault and preselect upload
   assert.match(client, /searchParams\.set\('assetId', initialAssetId\)/);
   assert.match(client, /className=\{styles\.assetFilterBanner\}/);
   assert.match(client, /assetIds: initialAssetId \? \[initialAssetId\] : \[\]/);
-  assert.match(client, /modalMode === 'upload' && initialAssetId/);
+  assert.match(client, /modalMode === 'upload' && uploadStep === 'assets' && \(initialAssetId \|\| uploadContext\)/);
   assert.match(client, /className=\{styles\.lockedAssetLink\}/);
   assert.match(client, /This link is fixed for the asset-card upload/);
   assert.match(styles, /\.assetFilterBanner\s*\{/);
@@ -325,7 +325,7 @@ test('Document Vault refinements use guided modal flows instead of pills and bro
   assert.match(client, /className=\{styles\.documentFacts\}/);
   assert.match(client, /className=\{styles\.linkedAssetNames\}/);
 
-  assert.match(client, /uploadStep === 'assets' && !\(modalMode === 'upload' && initialAssetId\)/);
+  assert.match(client, /uploadStep === 'assets' && !\(modalMode === 'upload' && \(initialAssetId \|\| uploadContext\)\)/);
   assert.match(client, /className=\{`\$\{styles\.assetSelectionModal\} \$\{pickerStyles\.modal\}`\}/);
   assert.match(client, /className=\{styles\.assetSelectionHeader\}/);
   assert.match(client, /<input\s+className=\{styles\.assetSelectionSearch\}\s+type="search"/);

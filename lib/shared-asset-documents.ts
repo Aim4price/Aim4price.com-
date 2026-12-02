@@ -28,7 +28,7 @@ export async function sharedAssetDocuments(request:NextRequest,target:Contributi
    const documents=(await listAccountDocuments(scope.ownerId,{assetId:scope.assetId})).filter(d=>role ? permitted.has(d.id) && documentForAudience(role,d.category,d.documentType) : d.documentType!=='invoice-proof-of-purchase');
    const embedded=role ? (await (await import('./register-share-documents')).embeddedShareDocuments(scope.ownerId,[scope.assetId],role)).filter(d=>permitted.has(d.id)) : [];
    const id=request.nextUrl.searchParams.get('id');
-   if(!id)return businessJson({documents:[...embedded.map(({id,title,documentType})=>({id,title,documentType})),...documents.map(d=>role ? {id:d.id,title:d.title,documentType:d.documentType} : {...d,assetLinks:d.assetLinks.filter(a=>a.id===scope.assetId)})]});
+   if(!id)return businessJson({documents:[...embedded.map(({id,title,category,fileName,contentType,byteSize,documentType})=>({id,title,category,fileName,contentType,byteSize,documentType})),...documents.map(d=>role ? {id:d.id,title:d.title,category:d.category,fileName:d.fileName,contentType:d.contentType,byteSize:d.byteSize,documentType:d.documentType} : {...d,assetLinks:d.assetLinks.filter(a=>a.id===scope.assetId)})]});
    const old=embedded.find(d=>d.id===id);
    if(!old && !documents.some(d=>d.id===id))throw new ExternalLeadAccessError('Document unavailable.',404);
    const reference=old || await getAccountDocumentUploadReference(scope.ownerId,id);
