@@ -143,6 +143,7 @@ test('recipient register retains messages while grants, activity and read receip
     assert.deepEqual(await grants.currentSourceAssets(viewer,'owner','first',[tractor]),[]);
     const mixedEntry=await service.receivedRegisterEntry(viewer,'owner');
     assert.equal(mixedEntry.protectedShares[0].token,'tractor');
+    assert.equal(mixedEntry.assetCount,mixedEntry.register.assets.length+1);
     assert.ok(!mixedEntry.register.assets.some(a=>a.id===tractor));
     assert.deepEqual((await service.receivedRegisterEntry(viewer,'owner',undefined,[tractor])).single,{token:'tractor',ids:[tractor]});
     unlocked=true;assert.ok((await list())[0].assets.some(a=>a.id===tractor));

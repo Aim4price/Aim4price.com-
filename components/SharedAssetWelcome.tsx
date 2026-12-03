@@ -1,4 +1,5 @@
 import type {ReactNode, Ref} from 'react';
+import SharedAssetCountIcon from './leads/SharedAssetCountIcon';
 import styles from '../app/business-network/accept/page.module.css';
 
 type Props = {
@@ -8,15 +9,19 @@ type Props = {
   buttonRef: Ref<HTMLButtonElement>;
   opening?: boolean;
   opensDialog?: boolean;
-  hint?: string;
+  assetCount: number;
 };
 
-export default function SharedAssetWelcome({senderName,children,onOpen,buttonRef,opening,opensDialog,hint='View the shared asset details'}:Props) {
+export default function SharedAssetWelcome({senderName,assetCount,children,onOpen,buttonRef,opening,opensDialog}:Props) {
   return <main className={`${styles.page} ${styles.welcome}`}>
     <div className={`${styles.layout} ${styles.enquiryLayout}`}>
       <section className={styles.copy}>
         <h1><span>Asset details.</span>{' '}<span>Shared with you.</span></h1>
         <p className={styles.sender}>Shared by <strong>{senderName.trim() || 'an Aim4price business'}</strong></p>
+        {assetCount > 0 && <p className={styles.countBadge}>
+          <SharedAssetCountIcon count={assetCount} className={styles.countIcon} />
+          {assetCount === 1 ? '1 asset shared' : `${assetCount} assets shared`}
+        </p>}
         {children}
       </section>
       {onOpen && <button ref={buttonRef} type="button" className={styles.action}
@@ -26,7 +31,6 @@ export default function SharedAssetWelcome({senderName,children,onOpen,buttonRef
           <path d="m12 21 8-8m-7 0h7v7"/>
         </svg></span>
         <strong>{opening ? 'Opening…' : 'Open'}</strong>
-        <span className={styles.actionHint}>{hint}</span>
       </button>}
     </div>
   </main>;

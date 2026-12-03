@@ -5,12 +5,11 @@ import SharedAssetWelcome from './SharedAssetWelcome';
 import ShareDisclosureDialog from './asset-register/ShareDisclosureDialog';
 import styles from './SharedEnquiryLanding.module.css';
 
-export default function SharedAssetPasswordGate({ token, senderName, onUnlocked }: { token: string; senderName: string; onUnlocked?:()=>void }) {
+export default function SharedAssetPasswordGate({ token, senderName, assetCount, onUnlocked }: { token: string; senderName: string; assetCount: number; onUnlocked?:()=>void }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return <>
-    <SharedAssetWelcome senderName={senderName || ''} buttonRef={trigger} opensDialog onOpen={()=>setOpen(true)}
-      hint="Enter the sender’s password"/>
+    <SharedAssetWelcome senderName={senderName || ''} assetCount={assetCount} buttonRef={trigger} opensDialog onOpen={()=>setOpen(true)}/>
     {open && <PasswordDialog token={token} onUnlocked={onUnlocked} onClose={()=>{setOpen(false);trigger.current?.focus();}}/>}
   </>;
 }

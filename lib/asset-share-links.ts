@@ -102,21 +102,25 @@ export async function assetSharePasswordIsUnlocked(token:string, ownerId?:string
     return (await getDb().query('SELECT 1 FROM asset_share_sessions WHERE token_hash=$1 AND share_token=$2 AND expires_at>now()',[digest(proof),token])).rows.length>0;
   } catch { return false; }
 }
-export async function getAssetSharePasswordState(token:string) {
+export async function getAssetSharePasswordState(token:string, visibleIds?:string[]) {
   if(!/^[A-Za-z0-9_-]{43}$/.test(token))return {exists:false,protected:false,unlocked:false};
   await ensureAssetShareSchema();
   const row=(await getDb().query('SELECT user_id,password_hash,umbrella_id,asset_ids FROM asset_share_links WHERE token=$1 AND revoked_at IS NULL',[token])).rows[0];
   if(!row)return {exists:false,protected:false,unlocked:false};
   const protectedLink=Boolean(row.password_hash);
+  let assetCount: number | undefined;
   if (protectedLink) {
     const ids: string[] = row.umbrella_id
       ? (await getAssetGroupById(row.user_id, row.umbrella_id))?.members.map(member => member.assetId) ?? []
       : row.asset_ids;
-    const live = await getDb().query(`SELECT 1 FROM asset_register_items a WHERE user_id=$1 AND id=ANY($2::uuid[])
-      AND coalesce(to_jsonb(a)->>'lifecycle_state','active')='active' LIMIT 1`, [row.user_id, ids]);
-    if (!live.rows.length) return {exists:false,protected:false,unlocked:false};
+    const scope = visibleIds ? new Set(visibleIds) : undefined;
+    const live = await getDb().query<{count:number}>(`SELECT count(*)::int AS count FROM asset_register_items a
+      WHERE user_id=$1 AND id=ANY($2::uuid[]) AND coalesce(to_jsonb(a)->>'lifecycle_state','active')='active'`,
+      [row.user_id, scope ? ids.filter(id => scope.has(id)) : ids]);
+    assetCount = live.rows[0].count;
+    if (!assetCount) return {exists:false,protected:false,unlocked:false};
   }
-  return {exists:true,protected:protectedLink,unlocked:!protectedLink||await assetSharePasswordIsUnlocked(token,row.user_id,row.password_hash)};
+  return {exists:true,protected:protectedLink,assetCount,unlocked:!protectedLink||await assetSharePasswordIsUnlocked(token,row.user_id,row.password_hash)};
 }
 export async function unlockAssetSharePassword(token:string,password:unknown) {
   await ensureAssetShareSchema();

@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation';
 import SharedAssetWelcome from './SharedAssetWelcome';
-import SharedAssetCountIcon from './leads/SharedAssetCountIcon';
 import SharedAssetPasswordGate from './SharedAssetPasswordGate';
 import { useId, useRef, useState, useTransition, type ReactNode } from 'react';
 import SharedEnquiryAccess from './SharedEnquiryAccess';
@@ -14,7 +13,7 @@ import gateStyles from './SharedEnquiryLanding.module.css';
 export default function SharedEnquiryLanding({ returnTo, access, summary, prompt = false, passwordToken, protectedShares, children }: {
   returnTo: string; access: string; prompt?: boolean;
   children?: ReactNode; passwordToken?: string; protectedShares?: {token:string; date:string}[];
-  summary: { senderName: string; umbrellaName: string; assetTitles: string[]; assetCount: number };
+  summary: { senderName: string; assetCount: number };
 }) {
   const router = useRouter();
   const [entered, setEntered] = useState(false);
@@ -26,25 +25,13 @@ export default function SharedEnquiryLanding({ returnTo, access, summary, prompt
   const titleId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const allowed = ['owner', 'active', 'read-only', 'guest-view'].includes(access);
-  if (passwordToken) return <SharedAssetPasswordGate token={passwordToken} senderName={summary.senderName}
+  if (passwordToken) return <SharedAssetPasswordGate token={passwordToken} senderName={summary.senderName} assetCount={summary.assetCount}
     onUnlocked={enter}/>;
   if (allowed && entered && !opening && children) return <>{children}</>;
-  const name = summary.umbrellaName || (summary.assetCount === 1 ? summary.assetTitles[0] : '');
-  const count = `${summary.assetCount} ${summary.assetCount === 1 ? 'asset' : 'assets'}`;
   const canEnter = !allowed || Boolean(children);
   return <>
-    <SharedAssetWelcome senderName={summary.senderName} buttonRef={trigger} opensDialog={!allowed} opening={opening}
+    <SharedAssetWelcome senderName={summary.senderName} assetCount={summary.assetCount} buttonRef={trigger} opensDialog={!allowed} opening={opening}
       onOpen={canEnter ? (allowed ? enter : ()=>setOpen(true)) : undefined}>
-      {summary.assetCount > 0 && <div className={styles.summary}>
-        <SharedAssetCountIcon count={summary.assetCount} className={styles.assetIcon}/>
-        <div>
-          <h2>{name || count}{name && summary.umbrellaName && <span> · {count}</span>}</h2>
-          {!name && summary.assetTitles.length > 0 && <ul>
-            {summary.assetTitles.slice(0,3).map((title,index)=><li key={index}>{title}</li>)}
-            {summary.assetTitles.length>3 && <li>+{summary.assetTitles.length-3} more</li>}
-          </ul>}
-        </div>
-      </div>}
       {!!protectedShares?.length && <ul className={styles.protectedShares}>
         {protectedShares.map(share=><li key={share.token}>
           <a href={'/asset-share/'+share.token}>
