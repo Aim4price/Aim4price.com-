@@ -44,6 +44,7 @@ add('components/asset-register/AssetDisposal.module.css');
 add('components/DateInput');
 add('components/VatPriceInput');
 add('components/asset-register/DisposalIcon');
+add('components/asset-register/AssetFlowProgress');
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
 const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
@@ -70,6 +71,7 @@ const disposalStyles=require('components/MarketplaceOutcomeModal.module.css'),di
 const DateInput=require('components/DateInput').default;
 const VatPriceInput=require('components/VatPriceInput').default;
 const DisposalIcon=require('components/asset-register/DisposalIcon').default;
+const AssetFlowProgress=require('components/asset-register/AssetFlowProgress').default;
 ${helpers}
 const styles=require('app/asset-register/page.module.css'),accountStyles=require('app/account/page.module.css');
 const lifecycleToday=()=>'2026-10-26';
@@ -102,6 +104,25 @@ const fixture=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,m
  assert.deepEqual(errors,[],'Fixture must initialise without browser errors');
  assert.equal(await page.evaluate(()=>typeof window.renderFixture),'function','Fixture renderer must be installed');
  async function click(text){await page.$$eval('button',(buttons,text)=>{const b=buttons.find(b=>b.textContent.trim()===text||b.querySelector('strong')?.textContent===text);if(!b||b.disabled)throw Error('Unavailable '+text);b.click();},text);}
+ async function checkProgress(step) {
+   const bar = await page.$eval('header [role="progressbar"]', el => {
+     const segments = [...el.children];
+     const first = segments[0].getBoundingClientRect();
+     return {
+       step: Number(el.getAttribute('aria-valuenow')),
+       label: el.getAttribute('aria-valuetext'),
+       current: segments.findIndex(s => s.hasAttribute('data-current')) + 1,
+       reviewed: segments.map(s => s.hasAttribute('data-reviewed')),
+       slimRow: segments.every(s => {
+         const rect = s.getBoundingClientRect();
+         return rect.top === first.top && rect.height > 0 && rect.height <= 8 && Math.abs(rect.width - first.width) < 1;
+       }),
+     };
+   });
+   const labels = ['Outcome', 'Details', 'Aim4price impact', 'Information'];
+   assert.deepEqual(bar, { step, label: labels[step - 1] + ', section ' + step + ' of 4', current: step,
+     reviewed: labels.map((_, i) => i < step - 1), slimRow: true });
+ }
  for(const [width,height,themeName] of [[1440,660,'light'],[390,667,'light'],[1280,720,'dark']]){
    await page.setViewport({width,height});
    await page.evaluate(t=>{document.documentElement.dataset.appTheme=t;window.renderFixture('');},themeName);
@@ -111,6 +132,7 @@ const fixture=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,m
    await click('Choose outcome');
    const reasons='[aria-label="Reason for removing asset"] button';
    await page.waitForSelector(reasons);
+   await checkProgress(1);
    const neutral=themeName==='light'?'rgb(255, 255, 255)':'rgb(32, 56, 47)';
    const initial=await page.$$eval(reasons,bs=>bs.map(b=>[b.getAttribute('aria-pressed'),getComputedStyle(b).backgroundColor,getComputedStyle(b).backgroundImage]));
    assert(initial.every(([pressed,bg,image])=>pressed==='false' && bg===neutral && image==='none'));
@@ -130,6 +152,7 @@ const fixture=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,m
    await checkChoiceColors(reasons);
    assert.equal(await page.$$eval(reasons+'[aria-pressed="true"]',bs=>bs.map(b=>b.textContent).join('')),'Traded in');
    await click('Next');await page.waitForSelector('#asset-disposal-amount');
+   await checkProgress(2);
    const geometry=await page.evaluate(()=>{
      const input=document.querySelector('#asset-disposal-amount'),note=document.querySelector('[data-asset-outcome-dialog] textarea');
      const body=note.closest('section').parentElement, date=body.querySelector('input');
@@ -145,11 +168,18 @@ const fixture=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,m
    assert.equal(await page.$eval('dialog[open]',b=>getComputedStyle(b).scrollbarWidth),'none');
    await page.keyboard.press('Escape');
    await click('Next');
+   await checkProgress(3);
+   await click('Back');
+   await checkProgress(2);
+   await click('Next');
    const answers='[aria-label^="Did Aim4price help"] button';
    assert.equal(await page.$$eval(answers+'[aria-pressed="true"]',bs=>bs.length),0);
    await click('No');
    await checkChoiceColors(answers);
-   await click('Next');await click('Next');
+   await click('Next');
+   await checkProgress(4);
+   await click('Next');
+   await checkProgress(4);
    assert.equal(await page.$$eval('[aria-label^="Choose what happens"] button[aria-pressed="true"]',bs=>bs.length),0);
    assert.equal(await page.$eval('[aria-label^="Choose what happens"] button',b=>getComputedStyle(b).backgroundColor),neutral);
  }
@@ -178,7 +208,7 @@ const fixture=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,m
  for(const reason of ['sold','traded_in']){
  await page.evaluate(reason=>window.renderFixture(reason),reason);await page.waitForSelector('#asset-disposal-information-title');
  assert.equal(await page.$('#asset-register-transfer-title'),null);await click('Next');await page.waitForSelector('#asset-register-transfer-title');
- assert.equal(await page.$('#asset-disposal-information-title'),null);assert.equal(await page.$$eval('ol li',n=>n.length),4);assert.equal(await page.evaluate(()=>window.saved),null);
+ assert.equal(await page.$('#asset-disposal-information-title'),null);await checkProgress(4);assert.equal(await page.evaluate(()=>window.saved),null);
  const save=reason==='sold'?'Save sale':'Save trade-in';assert(await page.$$eval('button',(bs,text)=>bs.find(b=>b.textContent===text).disabled,save));
  const archive=reason==='sold'?'Archive after sale':'Archive after trade-in';await click(archive);
  await click('Back');await page.waitForSelector('#asset-disposal-information-title');await click('Next');await page.waitForSelector('#asset-register-transfer-title');

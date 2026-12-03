@@ -703,21 +703,20 @@ test('asset disposal uses a valid withdrawn marketplace state and reuses the umb
 
   assert.match(client, /import groupModalStyles from '\.\.\/\.\.\/components\/asset-register\/AssetGroupManagerModal\.module\.css';/);
   assert.match(client, /import disposalStyles from '.*MarketplaceOutcomeModal\.module\.css'/);
-  for (const className of ['backdrop', 'dialog', 'header', 'closeButton', 'progress', 'progressCurrent', 'progressComplete', 'body', 'wizardBody', 'step', 'wizardActions', 'cancelButton', 'primaryButton']) {
+  for (const className of ['backdrop', 'dialog', 'header', 'closeButton', 'body', 'wizardBody', 'step', 'wizardActions', 'cancelButton', 'primaryButton']) {
     assert.ok(disposalModal.includes(`disposalStyles.${className}`), `shared marketplace style: ${className}`);
   }
   assert.match(disposalModal, /className=\{disposalLayout\.form\}/);
   assert.match(disposalModal, /<h2 id="disposal-title">Sell or remove this asset<\/h2>/);
-  assert.match(disposalModal, /<DisposalIcon name=\{isComplete \? 'check'/);
-  assert.doesNotMatch(disposalModal, /: item\.step\}<\/span>/);
-  assert.ok(disposalModal.indexOf('disposalStyles.progress') < disposalModal.indexOf('disposalStyles.wizardBody'));
+  assert.match(disposalModal, /<AssetFlowProgress\s+label="Asset outcome progress"/);
+  assert.ok(disposalModal.indexOf('<AssetFlowProgress') < disposalModal.indexOf('disposalStyles.wizardBody'));
   assert.doesNotMatch(disposalModal, /groupModalStyles\.(stepNumber|intro|wizardProgress)/);
 
   assert.match(groupModalStyles, /\.dialog \{[\s\S]*?width: min\(1120px, var\(--website-dialog-reference-width, 100%\)\);[\s\S]*?max-height: min\(880px, calc\((?:calc\(var\(--website-design-vh(?:, 1vh)?\) \* 100\)|calc\(var\(--website-visible-height(?:, 100vh)?\) \* 1\)) - 48px\)\);/);
   assert.match(groupModalStyles, /\.header \{[\s\S]*?padding: 28px 36px 24px;/);
   assert.match(groupModalStyles, /\.header h2 \{[\s\S]*?font-size: clamp\(28px, calc\(var\(--website-design-vw(?:, 1vw)?\) \* 4\), 38px\);[\s\S]*?line-height: 1\.04;/);
   assert.match(groupModalStyles, /\.body \{[\s\S]*?padding: 26px 36px 30px;/);
-  assert.match(groupModalStyles, /\.stepCopy strong \{[\s\S]*?font-size: 19px;[\s\S]*?font-weight: 900;/);
+  assert.match(groupModalStyles, /\.stepCopy strong \{[^}]*font-size: 1\.375rem;[^}]*font-weight: 800;/);
   assert.match(groupModalStyles, /\.footer \{[\s\S]*?padding: 18px 36px max\(24px, env\(safe-area-inset-bottom\)\);/);
   assert.match(styles, /\.assetDisposalProgressFour \{[\s\S]*?grid-template-columns: repeat\(4, minmax\(0, 1fr\)\) !important;/);
   assert.match(styles, /\.assetDisposalFooter > :nth-child\(2\):last-child \{[\s\S]*?grid-column: 1 \/ -1;[\s\S]*?grid-row: 1;/);

@@ -319,10 +319,10 @@ function createDisposalDraft(): DisposalDraft {
 }
 
 const DISPOSAL_WIZARD_STEPS = [
-  { step: 1, label: 'Outcome' },
-  { step: 2, label: 'Details' },
-  { step: 3, label: 'Aim4price impact' },
-  { step: 4, label: 'Information' },
+  { id: 'outcome', label: 'Outcome' },
+  { id: 'details', label: 'Details' },
+  { id: 'impact', label: 'Aim4price impact' },
+  { id: 'information', label: 'Information' },
 ] as const;
 
 function disposalImpactRequired(reason: DisposalDraft['reason']): boolean {
@@ -20765,23 +20765,13 @@ export default function AssetRegisterClient({
                 <button type="button" className={disposalStyles.closeButton} onClick={() => setDisposalCandidateAsset(null)} disabled={busyDeleteId === disposalCandidateAsset.id} aria-label="Close disposal details" data-modal-close="true">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
                 </button>
+                <AssetFlowProgress
+                  label="Asset outcome progress"
+                  steps={DISPOSAL_WIZARD_STEPS}
+                  current={disposalWizardStep - 1}
+                  reviewed={DISPOSAL_WIZARD_STEPS.slice(0, disposalWizardStep - 1).map(({ id }) => id)}
+                />
               </header>
-                <ol className={`${disposalStyles.progress} ${disposalLayout.progress}`} aria-label={`Step ${disposalWizardStep} of 4`}>
-                  {DISPOSAL_WIZARD_STEPS.map((item) => {
-                    const isCurrent = item.step === disposalWizardStep;
-                    const isComplete = item.step < disposalWizardStep;
-                    return (
-                      <li
-                        key={item.step}
-                        className={isCurrent ? disposalStyles.progressCurrent : isComplete ? disposalStyles.progressComplete : ''}
-                        aria-current={isCurrent ? 'step' : undefined}
-                      >
-                        <span><DisposalIcon name={isComplete ? 'check' : item.step === 1 ? 'outcome' : item.step === 2 ? 'details' : item.step === 3 ? 'impact' : 'record'} className={disposalLayout.stageIcon} /></span>
-                        <small>{item.label}</small>
-                      </li>
-                    );
-                  })}
-                </ol>
 
                 <div ref={disposalBodyRef} className={`${disposalStyles.body} ${disposalStyles.wizardBody} ${disposalLayout.body}`}>
 
