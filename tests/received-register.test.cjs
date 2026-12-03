@@ -10,7 +10,9 @@ test('recipient register retains messages while grants, activity and read receip
   const query=(sql,params)=>params ? pg.query(sql,params) : pg.exec(sql).then(result=>result.at(-1));
   const db={query,connect:async()=>({query,release(){}})};
   const noop=async()=>{};
+  let serviceType = 'maintenance-services';
   const mocks={
+    './account-profile':{getAccountProfile:async()=>({accountType:'business',accountSubtype:serviceType})},
     './db':{getDb:()=>db},'./guest-lead-schema':{ensureGuestLeadSchema:noop},
     './partner-access':{ensurePartnerAccessTables:noop},'./asset-registers':{ensureAssetRegisterTables:noop},
     './sharing-foundation':{ensureSharingFoundation:noop},
@@ -35,7 +37,7 @@ test('recipient register retains messages while grants, activity and read receip
       CREATE TABLE asset_group_members(group_id uuid,asset_id uuid);
       CREATE TABLE shared_asset_views(account_id text,token text,asset_id uuid,dismissed boolean);
       CREATE TABLE sharing_usage_events(account_id text,token text,asset_id uuid,metric text,event_key text,created_at timestamptz DEFAULT now());
-      CREATE TABLE asset_leads(id uuid,owner_user_id text,partner_user_id text,asset_register_item_id uuid,created_at timestamptz,viewed_at timestamptz,status text,owner_contact_name text,owner_message text,asset_snapshot_json jsonb,included_sections_json jsonb);
+      CREATE TABLE asset_leads(id uuid,owner_user_id text,partner_user_id text,asset_register_item_id uuid,created_at timestamptz,viewed_at timestamptz,status text,owner_contact_name text,owner_message text,asset_snapshot_json jsonb,included_sections_json jsonb,lead_type text);
       CREATE TABLE asset_partner_notes(id uuid,asset_register_item_id uuid,owner_user_id text,partner_user_id text,note_text text,created_at timestamptz);
       CREATE TABLE dealer_maintenance_access(dealer_user_id text,owner_user_id text,asset_register_item_id uuid,is_active boolean,updated_at timestamptz,revoked_at timestamptz);
       CREATE TABLE asset_maintenance_records(id uuid,user_id text,asset_register_item_id uuid,title text,status text,due_date date,due_usage numeric,usage_metric text,source_scan_event_id uuid,completed_at timestamptz,updated_at timestamptz,created_at timestamptz);
@@ -56,6 +58,34 @@ test('recipient register retains messages while grants, activity and read receip
     assert.equal(listing.messages[0].text,'2 assets shared');
     const [restricted]=await service.receivedRegisters(viewer,'owner','asset-list',[tractor]);
     assert.deepEqual(restricted.messages[0].sharedAssets,['Tractor']);
+    const directDealer = randomUUID();
+    await query('INSERT INTO asset_leads VALUES($1,$2,$3,$4,$5,null,$6,$2,$7,$8,$8)',
+      [directDealer,'owner',viewer.id,bakkie,'2025-12-01','sent','Dealer enquiry',{}]);
+    await invite('licence','2025-12-02',[tractor],'Licence renewal',{audience:'Licence renewal partner'});
+    serviceType = 'licensing-services';
+    const licensing = await service.receivedRegisterEntry(viewer,'owner');
+    assert.deepEqual(licensing.register.assets.map(a=>[a.title,a.unavailable]).sort(),[
+      ['Bakkie','Licence details not shared'],['Tractor',undefined],['Trailer','Licence details not shared']]);
+    assert.equal(licensing.register.assets.find(a=>a.id===bakkie).serial,'');
+    assert.deepEqual((await service.receivedRegisterEntry(viewer,'owner',undefined,[tractor])).single,{token:'licence',ids:[tractor]});
+    assert.equal((await service.receivedRegisterEntry(viewer,'owner','asset-list',[trailer])).register.assets[0].unavailable,'Licence details not shared');
+    for (const [subtype,label] of [['insurance-services','Insurance'],['finance-services','Finance'],['accounting-services','Accounting']]) {
+      serviceType = subtype;
+      const [register] = await service.receivedRegisters(viewer);
+      assert.equal(register.assets.length,3);
+      assert.ok(register.assets.every(a=>a.unavailable===label+' details not shared'));
+    }
+    await query("UPDATE asset_leads SET lead_type='license_renewal' WHERE id=$1",[directDealer]);
+    serviceType = 'licensing-services';
+    const historical = await service.receivedRegisterEntry(viewer,'owner');
+    assert.equal(historical.register.assets.find(a=>a.id===bakkie).unavailable,undefined);
+    await query("UPDATE asset_leads SET lead_type='replacement_quote' WHERE id=$1",[directDealer]);
+    serviceType = 'maintenance-services';
+    const dealer = await service.receivedRegisterEntry(viewer,'owner');
+    assert.equal(dealer.register.assets.find(a=>a.id===bakkie).unavailable,undefined);
+    assert.equal(dealer.register.assets.find(a=>a.id===tractor).unavailable,'Dealer details not shared');
+    await query('DELETE FROM asset_leads WHERE id=$1',[directDealer]);
+    await query("DELETE FROM asset_share_links WHERE token='licence'");
     await query("DELETE FROM asset_share_links WHERE token='asset-list'");
     const sendId=randomUUID();
     await invite('direct','2026-01-01',[tractor],'Quote please',{recipientUserId:'dealer'});

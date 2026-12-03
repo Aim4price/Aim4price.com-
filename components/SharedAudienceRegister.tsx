@@ -23,8 +23,12 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
     serialNumber:'', yearModel:null, usage:'', condition:'', replacementPriceExVat:null, valueExVat:null,
   }));
   const audienceCards = report.rows.map(row => {
-    const summary = [savedDetail(row['Serial / VIN']), savedDetail(row.Status ?? row['Asset class'])];
-    if (audience==='Licence renewal partner') summary.push(savedDetail(row.Registration));
+    const status = savedDetail(row.Status ?? row['Asset class']);
+    const summary = [savedDetail(row['Serial / VIN']), status];
+    if (audience==='Licence renewal partner') {
+      if (!status) summary.push(row.Status === 'Not applicable' ? 'Licence not applicable' : 'Licence status not available');
+      summary.push(savedDetail(row.Registration));
+    }
     const paid = audience==='Financier' && row.Status==='Paid off';
     const pledged = row['Pledged as security?']==='Yes';
     const released = savedDetail(row['Security release date']);

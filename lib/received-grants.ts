@@ -35,7 +35,9 @@ WITH links AS (
   UNION ALL
   SELECT l.owner_user_id,l.id::text,member.asset_id,l.created_at,l.included_sections_json->>'recipientRemovedAt' IS NULL,
     NULL,l.viewed_at IS NOT NULL OR l.status<>'sent',l.owner_contact_name,l.owner_message,
-    jsonb_build_object('maintenanceTrackingEnabled',l.included_sections_json->'maintenanceTrackingEnabled'),true,
+    jsonb_build_object('maintenanceTrackingEnabled',l.included_sections_json->'maintenanceTrackingEnabled',
+      'audience',CASE l.lead_type WHEN 'license_renewal' THEN 'Licence renewal partner' WHEN 'insurance' THEN 'Insurer'
+        WHEN 'finance' THEN 'Financier' ELSE 'Dealer' END),true,
     l.included_sections_json #>> '{assetGroupShare,batchId}'
   FROM asset_leads l
   CROSS JOIN LATERAL (SELECT coalesce(l.included_sections_json->'registerSnapshot',l.asset_snapshot_json->'registerSnapshot') AS snapshot) r

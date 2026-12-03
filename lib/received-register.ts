@@ -1,4 +1,6 @@
 import {createHash} from 'node:crypto';
+import {getAccountProfile} from './account-profile';
+import {unsharedBusinessDetails} from './register-paperwork';
 import {externalLeadAccess} from './external-lead-access';
 import type {LeadDetails} from './guest-leads';
 import {getDb} from './db';
@@ -9,7 +11,7 @@ import {ensureDealerMaintenanceTrackerTables} from './dealer-maintenance-tracker
 import {ensureAssetMaintenanceTables} from './asset-maintenance';
 import {ensureAssetHistorySchema} from './asset-history-schema';
 
-export type RegisterAsset = {id:string;title:string;source:string;lead:boolean;serial:string};
+export type RegisterAsset = {id:string;title:string;source:string;lead:boolean;serial:string;unavailable?:string};
 export type ReceivedRegister = {owner:string;sender:string;date:string;assets:RegisterAsset[];viewed:boolean;unread:number;messages:SharedRegisterMessage[]};
 
 export async function receivedRegisters(viewer:ShareViewer,owner?:string,presented?:string,ids?:string[]):Promise<ReceivedRegister[]> {
@@ -24,7 +26,8 @@ export async function receivedRegisterEntry(viewer:ShareViewer,owner:string,pres
   const grants=[...cards.current,...cards.protectedGrants];
   if (!grants.length) return null;
   const first=grants[0];
-  if (!presented && !first.lead && grants.every(g=>g.source===first.source))
+  if (!presented && !first.lead && grants.every(g=>g.source===first.source) &&
+      !cards.registers.get(owner)?.assets.some(asset => asset.unavailable))
     return {single:{token:first.source,ids:grants.map(g=>g.asset_id)}};
   const [register]=await loadRegisterUpdates(viewer,cards);
   const protectedShares=[...new Map(cards.protectedGrants.map(g=>[g.source,g])).values()].map(g=>({
@@ -60,20 +63,27 @@ async function registerCards(viewer:ShareViewer, history:Grant[]):Promise<Regist
   const byAsset = new Set(current.map(grant => grant.asset_id));
   const permittedHistory = history.filter(grant => byAsset.has(grant.asset_id) && grant.enabled && !locked.has(grant.source) && !denied.has(grant.source));
   const owners = [...new Set(current.map(grant => grant.owner_id))];
-  const opens = await getDb().query('SELECT owner_id FROM received_register_views WHERE account_id=$1 AND owner_id=ANY($2::text[])',[viewer.id,owners]);
+  const [profile, opens] = await Promise.all([getAccountProfile(viewer),
+    getDb().query('SELECT owner_id FROM received_register_views WHERE account_id=$1 AND owner_id=ANY($2::text[])',[viewer.id,owners]),
+  ]);
   const opened = new Set(opens.rows.map(row => row.owner_id));
   for (const grant of permittedHistory) if (grant.viewed) opened.add(grant.owner_id);
   for(const g of current){
     let register=registers.get(g.owner_id);
     if(!register){register={owner:g.owner_id,sender:g.sender,date:new Date(g.sent_at).toISOString(),assets:[],viewed:opened.has(g.owner_id),unread:0,messages:[]};registers.set(g.owner_id,register);}
-    register.assets.push({id:g.asset_id,title:g.title || 'Shared asset',source:g.source,lead:g.lead,serial:g.serial || ''});
+    const unavailable = unsharedBusinessDetails(profile, g.settings?.audience);
+    register.assets.push({id:g.asset_id,title:g.title || 'Shared asset',source:g.source,lead:g.lead,
+      serial:unavailable ? '' : g.serial || '', unavailable});
   }
   return {registers,current,history:permittedHistory,protectedGrants};
 }
 
 async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,history}:RegisterCards):Promise<ReceivedRegister[]> {
   if (!current.length) return [];
-  const visibleIds = current.map(grant => grant.asset_id);
+  // Sender messages belong to the recipient. Asset activity and notes belong to the current business view.
+  const availableIds = new Set([...registers.values()].flatMap(register => register.assets.filter(a=>!a.unavailable).map(a=>a.id)));
+  const available = current.filter(g => availableIds.has(g.asset_id));
+  const visibleIds = available.map(grant => grant.asset_id);
   const db=getDb();
   await Promise.all([ensureDealerMaintenanceTrackerTables(),ensureAssetMaintenanceTables(),ensureAssetHistorySchema()]);
   const linkGrants = new Map(history.filter(grant => !grant.lead).map(grant => [grant.source,grant]));
@@ -97,12 +107,12 @@ async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,histor
   const dismissed=new Set(reads.rows.filter(r=>r.dismissed).map(r=>JSON.stringify([r.owner_id,r.event_id])));
   const byAsset=new Map(current.map(g=>[g.asset_id,g]));
   const enabledNoteSources = new Set(history.map(g => JSON.stringify([g.source,g.asset_id])));
-  const permissions=current.map(g=>{
+  const permissions=available.map(g=>{
     const t=tracking.rows.find(t=>t.asset_register_item_id===g.asset_id && t.owner_user_id===g.owner_id);
     const settings=g.settings as {permissions?:Record<string,boolean>;audience?:string;maintenanceTrackingEnabled?:boolean}|null;
     const p=settings?.permissions;
     const regular=!settings?.audience || ['Dealer','Owner'].includes(settings.audience);
-    const tracked=g.lead && settings?.maintenanceTrackingEnabled!==false;
+    const tracked=regular && g.lead && settings?.maintenanceTrackingEnabled!==false;
     return {id:g.asset_id,title:g.title,problems:tracked ? !!t?.can_view_logged_problems : regular && !!p?.loggedProblems,
       maintenance:tracked ? !!t?.can_view_maintenance_reports : regular && !!p?.maintenanceReports,
       schedules:tracked ? !!t?.can_create_maintenance_schedules : regular && !!p?.maintenanceSchedules,
