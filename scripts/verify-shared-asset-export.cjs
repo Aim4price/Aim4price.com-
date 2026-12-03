@@ -178,11 +178,11 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await click('Email');
  await page.waitForSelector('dialog[open] [data-share-consent]');
  await page.keyboard.press('Escape');
- await page.waitForSelector('dialog[open]',{hidden:true});
+ await page.waitForFunction(()=>!document.querySelector('dialog'));
  await click('WhatsApp');
  await page.waitForSelector('dialog[open] [data-share-consent]');
- await page.keyboard.press('Escape');
- await page.waitForSelector('dialog[open]',{hidden:true});
+ await page.click('[aria-label="Close sharing disclosure"]');
+ await page.waitForFunction(()=>!document.querySelector('dialog'));
  await page.click('[aria-label="Close outside sharing"]');
  await click('Manage');
  await page.waitForSelector('[role="dialog"]');
