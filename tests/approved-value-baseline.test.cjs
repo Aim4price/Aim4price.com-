@@ -96,6 +96,11 @@ test('public revaluation previews and saves use the approved anchor on both engi
   const recategorised = await api.revalueAssetRegisterItem({userId:'owner', assetId:'asset', previewOnly:true});
   assert.equal(recategorised.item.kind, 'tools');
   assert.equal(recategorised.newValueExVat, 760000);
-  const saved=await api.revalueAssetRegisterItem({userId:'owner',assetId:'asset'});assert.equal(saves,1);assert.equal(saved.newValueExVat,760000);assert.equal(writes[0].selectedValueExVat,760000);assert.equal(writes[0].expectedUpdatedAtIso,asset.updatedAtIso);
+  const history=[];
+  const recordHistory=async(tx,before,after)=>{assert.equal(tx,transaction);history.push([before.value,after.value]);};
+  await api.revalueAssetRegisterItem({userId:'owner',assetId:'asset',previewOnly:true,recordHistory});
+  assert.deepEqual(history,[]);
+  const saved=await api.revalueAssetRegisterItem({userId:'owner',assetId:'asset',recordHistory});
+  assert.deepEqual(history,[[asset.value,760000]]);assert.equal(saves,1);assert.equal(saved.newValueExVat,760000);assert.equal(writes[0].selectedValueExVat,760000);assert.equal(writes[0].expectedUpdatedAtIso,asset.updatedAtIso);
  }
 });

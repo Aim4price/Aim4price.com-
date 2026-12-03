@@ -46,7 +46,7 @@ import MoveAssetDestinationPicker from '../../components/asset-register/MoveAsse
 const AssetPartsModal = dynamic(() => import('../../components/AssetPartsModal'));
 import PhotoViewerActions from '../../components/PhotoViewerActions';
 import photoActionsLayout from '../../components/PhotoViewerActions.module.css';
-import AssetValueDialog, { ValueRow, ValueVatSwitch } from '../../components/asset-register/AssetValueDialog';
+import AssetValueDialog, { ValueRow, ValueVatSwitch, type RecalculationPriceDraft } from '../../components/asset-register/AssetValueDialog';
 import {loadLeaflet} from '../../lib/asset-location-map';
 import AssetUsageTypeDialog, { needsNoUsageReading, USAGE_TYPE_OPTIONS, type UsageTypeChoice } from '../../components/AssetUsageTypeDialog';
 import AssetLocationEditor from '../../components/AssetLocationEditor';
@@ -107,7 +107,7 @@ import {useDialogPageSize} from '../../components/asset-register/useDialogPageSi
 import financeLayout from '../../components/AssetPaperworkFields.module.css';
 import AssetSerialNumber from '../../components/AssetSerialNumber';
 import VatPriceInput from '../../components/VatPriceInput';
-import { formatAssetCardPrice, pricingVatAmount, pricingInputExVat } from '../../lib/pricing-vat';
+import { formatAssetCardPrice, pricingVatAmount } from '../../lib/pricing-vat';
 import CardVatToggle from '../../components/CardVatToggle';
 import { attachHeaderNavDrag } from '../../lib/header-nav-drag';
 
@@ -6249,8 +6249,8 @@ export default function AssetRegisterClient({
   const pricingVatIncluded = pricingBasis==='Including VAT';
   const pricingVatLabel = pricingVatIncluded ? 'Incl. VAT' : 'Excl. VAT';
   const pricingMoney = (value: number | null | undefined) => money(pricingVatAmount(value ?? 0, pricingVatIncluded));
-  const [revalueVatEntry, setRevalueVatEntry] = useState<{canonical: string; text: string; included: boolean} | null>(null);
-  const [revalueReplacementPriceInput, setRevalueReplacementPriceInput] = useState('');
+  const [revalueReplacementReason, setRevalueReplacementReason] = useState('');
+  const [revaluePriceExVat, setRevaluePriceExVat] = useState<number | null>(null);
   const [revalueReplacementPriceError, setRevalueReplacementPriceError] = useState<string | null>(null);
   const [revalueLifetimeUsageInput, setRevalueLifetimeUsageInput] = useState('');
   const [revalueAdvancedError, setRevalueAdvancedError] = useState<string | null>(null);
@@ -11453,7 +11453,8 @@ export default function AssetRegisterClient({
   }
 
   function resetRevalueReplacementForm(asset: RegisterAsset | null) {
-    setRevalueReplacementPriceInput('');
+    setRevaluePriceExVat(null);
+    setRevalueReplacementReason('');
     setRevalueReplacementPriceError(null);
     setRevalueLifetimeUsageInput(asset ? formatRegisterValueInput(readAssetMaxLifetimeUsage(asset) ?? '') : '');
     setRevalueAdvancedError(null);
@@ -12797,29 +12798,11 @@ export default function AssetRegisterClient({
     } : current));
   }
 
-  function handleRevalueReplacementPriceChange(event: ChangeEvent<HTMLInputElement>) {
-    const text = formatRegisterValueInput(event.target.value);
-    const canonical = text === '' ? '' : formatRegisterValueInput(pricingInputExVat(parseRegisterValueInput(text), pricingVatIncluded));
-    setRevalueVatEntry({ canonical, text, included: pricingVatIncluded });
-    setRevalueReplacementPriceInput(canonical);
-    if (revalueReplacementPriceError) {
-      setRevalueReplacementPriceError(null);
-    }
-
-    setPricingPreview((current) => {
-      if (!current || current.method !== 'aim4price' || current.replacementMode !== 'custom') {
-        return current;
-      }
-
-      return {
-        ...current,
-        replacementPriceExVat: null,
-        advancedAssumptions: null,
-        result: null,
-        error: null,
-        errorContext: null,
-      };
-    });
+  function rememberRecalculationPrice({priceExVat, reason, basis}: RecalculationPriceDraft) {
+    setRevaluePriceExVat(priceExVat);
+    setRevalueReplacementReason(reason);
+    setPricingBasis(basis);
+    setRevalueReplacementPriceError(null);
   }
 
   function handleRevalueLifetimeUsageChange(event: ChangeEvent<HTMLInputElement>) {
@@ -12828,11 +12811,6 @@ export default function AssetRegisterClient({
       setRevalueAdvancedError(null);
     }
     clearRevaluePreviewResult();
-  }
-
-  function readCustomRevalueReplacementPrice(): number | null {
-    const customReplacementPrice = parseMoneyInput(revalueReplacementPriceInput);
-    return customReplacementPrice !== null && customReplacementPrice > 0 ? Math.round(customReplacementPrice) : null;
   }
 
   function buildRevalueAdvancedAssumptionsRequest(asset: RegisterAsset): RevalueAdvancedAssumptionsRequest | null | undefined {
@@ -12873,7 +12851,8 @@ export default function AssetRegisterClient({
     });
     setIsLoadingPricingPreview(false);
     setIsSavingPricingPreview(false);
-    setRevalueReplacementPriceInput('');
+    setRevaluePriceExVat(null);
+    setRevalueReplacementReason('');
     setRevalueReplacementPriceError(null);
     setRevalueLifetimeUsageInput(shouldShowRevalueLifetimeInput(asset) ? formatRegisterValueInput(readAssetMaxLifetimeUsage(asset) ?? '') : '');
     setRevalueAdvancedError(null);
@@ -12943,7 +12922,8 @@ export default function AssetRegisterClient({
     });
     setIsLoadingPricingPreview(false);
     setIsSavingPricingPreview(false);
-    setRevalueReplacementPriceInput(formatRegisterValueInput(newReplacementPriceExVat));
+    setRevaluePriceExVat(newReplacementPriceExVat);
+    setRevalueReplacementReason('');
     setRevalueReplacementPriceError(null);
     setRevalueLifetimeUsageInput(shouldShowRevalueLifetimeInput(asset) ? formatRegisterValueInput(readAssetMaxLifetimeUsage(asset) ?? '') : '');
     setRevalueAdvancedError(null);
@@ -12962,17 +12942,9 @@ export default function AssetRegisterClient({
   }
 
   function continueRevalueQuestion() {
-    if (!pricingPreview) return;
-    if (revalueQuestion === 'price' && pricingPreview.replacementMode === 'custom') {
-      if (readCustomRevalueReplacementPrice() === null) {
-        setRevalueReplacementPriceError('Enter a valid replacement price excluding VAT.');
-        return;
-      }
-      setRevalueQuestion('save');
-    } else if (revalueQuestion === 'lifetime') {
-      if (pricingPreview.replacementMode === 'custom') openCustomReplacementPreview(pricingPreview.asset);
-      else openSavedReplacementPreview(pricingPreview.asset);
-    }
+    if (!pricingPreview || revalueQuestion !== 'lifetime') return;
+    if (pricingPreview.replacementMode === 'custom') openCustomReplacementPreview(pricingPreview.asset);
+    else openSavedReplacementPreview(pricingPreview.asset);
   }
 
   function handlePreviousRevalueStep() {
@@ -13005,9 +12977,7 @@ export default function AssetRegisterClient({
   }
 
   function openCustomReplacementPreview(asset: RegisterAsset) {
-    const customReplacementPrice = readCustomRevalueReplacementPrice();
-
-    if (customReplacementPrice === null) {
+    if (revaluePriceExVat === null) {
       setRevalueReplacementPriceError('Enter a valid replacement price excluding VAT.');
       return;
     }
@@ -13018,7 +12988,7 @@ export default function AssetRegisterClient({
     setRevalueReplacementPriceError(null);
     void openRevaluePreviewDialog(asset, 'aim4price', {
       replacementMode: 'custom',
-      replacementPriceExVat: customReplacementPrice,
+      replacementPriceExVat: revaluePriceExVat,
       advancedAssumptions,
     });
   }
@@ -13180,13 +13150,9 @@ export default function AssetRegisterClient({
     const shouldUseReplacementOverride = method === 'aim4price' && replacementMode === 'custom' && replacementPriceExVat !== null;
     const shouldPersistReplacementPrice = shouldUseReplacementOverride && saveReplacementPriceWithRevalue;
 
-    if (shouldUseReplacementOverride) {
-      const customReplacementPrice = readCustomRevalueReplacementPrice();
-
-      if (customReplacementPrice !== replacementPriceExVat) {
-        setRevalueReplacementPriceError('Preview this replacement price before saving the new value.');
-        return;
-      }
+    if (shouldUseReplacementOverride && revaluePriceExVat !== replacementPriceExVat) {
+      setRevalueReplacementPriceError('Preview this replacement price before saving the new value.');
+      return;
     }
 
     setIsSavingPricingPreview(true);
@@ -13199,7 +13165,7 @@ export default function AssetRegisterClient({
         body: JSON.stringify({
           assetId: asset.id,
           selectedMethod: method,
-          ...(shouldUseReplacementOverride ? { replacementPriceExVat, saveReplacementPrice: shouldPersistReplacementPrice } : {}),
+          ...(shouldUseReplacementOverride ? { replacementPriceExVat, saveReplacementPrice: shouldPersistReplacementPrice, reason: revalueReplacementReason } : {}),
           ...(advancedAssumptions ? { advancedAssumptions } : {}),
         }),
       });
@@ -15619,10 +15585,6 @@ export default function AssetRegisterClient({
       ? 'Update marketplace listing'
       : 'Send to marketplace'
     : '';
-  const normalizedRevalueReplacementPriceInput = (() => {
-    const parsed = parseMoneyInput(revalueReplacementPriceInput);
-    return parsed !== null && parsed > 0 ? Math.round(parsed) : null;
-  })();
   const pricingPreviewSavedReplacementPriceExVat = pricingPreview ? readAssetReplacementPriceExVat(pricingPreview.asset) : null;
   const pricingPreviewReplacementPriceExVat = pricingPreview
     ? pricingPreview.replacementPriceExVat ?? (pricingPreview.result?.replacementPriceUsedExVat ?? (pricingPreview.result?.item
@@ -15636,7 +15598,7 @@ export default function AssetRegisterClient({
   const pricingPreviewShouldSaveReplacement = pricingPreviewUsesCustomReplacement && saveReplacementPriceWithRevalue;
   const pricingPreviewErrorTitle = pricingPreview?.errorContext === 'save' ? 'Could not save new value' : 'Could not calculate preview';
   const pricingPreviewHasUnpreviewedReplacementInput =
-    Boolean(pricingPreviewUsesCustomReplacement && pricingPreview?.replacementPriceExVat !== normalizedRevalueReplacementPriceInput);
+    Boolean(pricingPreviewUsesCustomReplacement && pricingPreview?.replacementPriceExVat !== revaluePriceExVat);
   const pricingPreviewOldValueExVat = pricingPreview?.result?.oldValueExVat ?? pricingPreview?.asset.value ?? null;
   const pricingPreviewNewValueExVat = pricingPreview?.result?.item
     ? pricingPreview.result.newValueExVat ?? pricingPreview.result.item.value
@@ -20139,7 +20101,28 @@ export default function AssetRegisterClient({
         />
       ) : null}
 
-      {pricingPreview ? (
+      {pricingPreview && pricingPreviewWizardStep === 2 && revalueQuestion === 'price' ? createPortal(
+        <AssetValueDialog
+          endpoint={`/api/asset-register/${pricingPreview.asset.id}/value`}
+          assetTitle={pricingPreview.asset.title}
+          initialView="replacement"
+          initialReplacement={revaluePriceExVat ?? pricingPreviewSavedReplacementPriceExVat ?? undefined}
+          initialVatBasis={pricingBasis}
+          onClose={closePricingPreviewDialog}
+          recalculation={{
+            savedValues: {value: pricingPreview.asset.value, replacementPrice: pricingPreviewSavedReplacementPriceExVat},
+            initialReason: revalueReplacementReason,
+            onBack: draft => {
+              rememberRecalculationPrice(draft);
+              handlePreviousRevalueStep();
+            },
+            onPreview: draft => {
+              rememberRecalculationPrice(draft);
+              setRevalueQuestion('save');
+            },
+          }}
+        />, document.body,
+      ) : pricingPreview ? (
         <div className={`${styles.modalOverlay} ${styles.subModalOverlay} ${styles.pricingPreviewOverlay}`} data-website-overlay data-account-asset-modal>
           <div className={styles.modalBackdrop} data-website-overlay onClick={closePricingPreviewDialog} />
 
@@ -20178,9 +20161,7 @@ export default function AssetRegisterClient({
                   ) : (
                     <div className={revalueStyles.context}>
                       <p>{buildAssetMeta(pricingPreview.asset)}</p>
-                      {!(pricingPreviewWizardStep === 2 && revalueQuestion === 'price') && (
-                        <AssetVatPicker label="Value display VAT" value={pricingBasis} onChange={setPricingBasis}/>
-                      )}
+                      <AssetVatPicker label="Value display VAT" value={pricingBasis} onChange={setPricingBasis}/>
                     </div>
                   )}
                   {pricingPreviewWizardStep !== 3 && pricingPreview.method === 'aim4price' ? (
@@ -20193,27 +20174,9 @@ export default function AssetRegisterClient({
                           onEdit={() => showCustomReplacementStep(pricingPreview.asset)}
                         />
                       )}
-                      {revalueQuestion === 'price' && pricingPreview.replacementMode === 'custom' ? (<>
-                        <h4>What is the replacement price?</h4>
-                        <div className={updateStyles.vatValueField}>
-                          <label htmlFor="revalue-replacement-input">Replacement price</label>
-                          <div className={updateStyles.vatValueRow}>
-                            <AssetVatPicker label="Replacement price VAT" value={pricingBasis} onChange={setPricingBasis}/>
-                            <div className={updateStyles.currencyControl}><span aria-hidden="true">R</span><input
-                            id="revalue-replacement-input" type="text"
-                            inputMode="numeric"
-                            value={revalueVatEntry?.canonical === revalueReplacementPriceInput && revalueVatEntry.included === pricingVatIncluded ? revalueVatEntry.text : revalueReplacementPriceInput === '' ? '' : formatRegisterValueInput(pricingVatAmount(parseRegisterValueInput(revalueReplacementPriceInput), pricingVatIncluded))}
-                            onChange={handleRevalueReplacementPriceChange}
-                            placeholder="Example: 650 000"
-                            disabled={isLoadingPricingPreview || isSavingPricingPreview}
-                          /></div>
-                          </div>
-                        </div>
-
-                      </>) : null}
                       {revalueQuestion === 'save' ? (<>
                         <h4>Save this replacement price to the asset?</h4>
-                        <div className={revalueStyles.price}><span>Replacement price</span><strong>{pricingMoney(normalizedRevalueReplacementPriceInput ?? 0)} <small>{pricingVatLabel}</small></strong></div>
+                        <div className={revalueStyles.price}><span>Replacement price</span><strong>{pricingMoney(revaluePriceExVat ?? 0)} <small>{pricingVatLabel}</small></strong></div>
                         <div className={revalueStyles.choices}>
                           <button type="button" className={revalueStyles.choice} onClick={() => chooseRevaluePersistence(pricingPreview.asset, true)}><ProjectionIcon kind="save" /><span>Save with the new value</span></button>
                           <button type="button" className={revalueStyles.alternative} onClick={() => chooseRevaluePersistence(pricingPreview.asset, false)}><ProjectionIcon kind="usage" /><span>Use for this calculation only</span></button>
@@ -20302,7 +20265,7 @@ export default function AssetRegisterClient({
                       Use this price
                     </button>
                   )}
-                  {revalueQuestion === 'lifetime' || (revalueQuestion === 'price' && pricingPreview.replacementMode === 'custom') ? (
+                  {revalueQuestion === 'lifetime' ? (
                     <button type="button" className={revalueStyles.primary} onClick={continueRevalueQuestion}>Continue</button>
                   ) : null}
                 </>

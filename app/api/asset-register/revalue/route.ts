@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import { assetValueActor } from '../../../../lib/asset-value-api';
+import { ensureSharedAssetActivity, recordSharedAssetActivity } from '../../../../lib/shared-asset-activity';
 import { requireBusinessOrigin } from '../../../../lib/business-network-api';
 import { getOwnerAppAccess, ownerAppCan, ownerAppCanAccessAsset } from '../../../../lib/owner-app-access';
 import { LegacyValuationRecoveryError } from '../../../../lib/asset-register-valuation-recovery';
@@ -220,6 +223,7 @@ export async function POST(request: NextRequest) {
     previewOnly?: unknown;
     replacementPriceExVat?: unknown;
     saveReplacementPrice?: unknown;
+    reason?: unknown;
     advancedAssumptions?: unknown;
     lifeWorkedPercentOverride?: unknown;
     usageAmountOverride?: unknown;
@@ -227,18 +231,7 @@ export async function POST(request: NextRequest) {
     usageOverrideConfirmed?: unknown;
   };
   try {
-    body = (await request.json()) as {
-      assetId?: unknown;
-      selectedMethod?: unknown;
-      previewOnly?: unknown;
-      replacementPriceExVat?: unknown;
-      saveReplacementPrice?: unknown;
-      advancedAssumptions?: unknown;
-      lifeWorkedPercentOverride?: unknown;
-      usageAmountOverride?: unknown;
-      allowUsageDecrease?: unknown;
-      usageOverrideConfirmed?: unknown;
-    };
+    body = await request.json();
   } catch {
     return badRequest('Enter a valid estimate update request.');
   }
@@ -273,6 +266,11 @@ export async function POST(request: NextRequest) {
     return badRequest('Enter a valid replacement price excluding VAT before saving it as the new replacement price.');
   }
 
+  const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+  if (body.reason !== undefined && (replacementPriceExVat === null || reason.length < 3 || reason.length > 1500)) {
+    return badRequest('Enter a short reason for the replacement price.');
+  }
+
   const hasLifeWorkedPercentOverride = Object.prototype.hasOwnProperty.call(body, 'lifeWorkedPercentOverride');
   const lifeWorkedPercentOverride = hasLifeWorkedPercentOverride
     ? normalizeLifeWorkedPercent(body.lifeWorkedPercentOverride)
@@ -294,6 +292,8 @@ export async function POST(request: NextRequest) {
   const allowUsageDecrease = body.allowUsageDecrease === true || body.usageOverrideConfirmed === true;
 
   try {
+    const recordReason = Boolean(reason) && body.previewOnly !== true;
+    if (recordReason) await ensureSharedAssetActivity();
     const result = await revalueAssetRegisterItem({
       userId: session.user.id,
       assetId,
@@ -301,6 +301,15 @@ export async function POST(request: NextRequest) {
       previewOnly: body.previewOnly === true,
       replacementPriceExVat,
       saveReplacementPrice,
+      recordHistory: recordReason ? async (transaction, before, after) => {
+        const actor = assetValueActor(session);
+        await recordSharedAssetActivity(transaction, {
+          id: randomUUID(), ownerId: session.user.id, assetId,
+          actorId: actor.id, actorName: actor.name, action: 'Value recalculated',
+          before: {amount: before.value, replacementPrice: before.replacementPriceExVat},
+          after: {amount: after.value, replacementPrice: after.replacementPriceExVat, replacementPriceUsedExVat: replacementPriceExVat, reason},
+        });
+      } : undefined,
       ...(hasAdvancedAssumptionsOverride ? { advancedAssumptions } : {}),
       ...(hasLifeWorkedPercentOverride ? { lifeWorkedPercentOverride } : {}),
       ...(hasUsageAmountOverride ? { usageAmountOverride } : {}),
