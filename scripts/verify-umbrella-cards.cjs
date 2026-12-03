@@ -67,6 +67,16 @@ async function check(browser, url) {
     await page.waitForSelector('[data-asset-group-id="umbrella"]');
     assert.equal(await page.$('#asset-card-member'), null);
     await page.$eval('[data-asset-group-id="umbrella"]',e=>e.scrollIntoView({block:'start'}));
+    const frame='[data-asset-group-id="umbrella"] [class*="ownerGroupFrame"]';
+    const preview=frame+' [class*="ownerGroupPreview"]';
+    const folded=await page.$eval(preview,strip=>{
+      const border=strip.closest('[class*="ownerGroupFrame"]').getBoundingClientRect(), row=strip.getBoundingClientRect();
+      return {name:strip.querySelector('strong').textContent,more:strip.querySelector('span').textContent,
+        inset:Math.max(row.left-border.left,border.right-row.right)};
+    });
+    assert.equal(folded.name,assets[0].title);
+    assert.equal(folded.more,'+1 more');
+    assert.ok(folded.inset<=2,'Folded preview runs from edge to edge');
     await page.screenshot({path:path.join(output,`umbrella-design-${width}.png`)});
     const geometry=await page.evaluate(()=>[...document.querySelectorAll('[class*="assetGroupHeaderRow"], [class*="assetCardRow"]')].filter(e=>e.querySelector('h2')).map(row=>{
       const title=row.querySelector('h2'),panel=row.querySelector('[aria-label="Asset valuation"]'),price=row.querySelector(panel?'[aria-label="Asset valuation"] strong[aria-live="polite"]':'[class*="assetValueVatAmountRow"] strong'),rail=row.querySelector('[class*="assetSideActions"]');
@@ -172,6 +182,18 @@ async function check(browser, url) {
     await click(umbrellaTitle);
     await page.waitForSelector('#asset-card-member');
     assert.equal(await page.$eval(groupDetails,e=>e.getAttribute('data-tooltip')),'Close group');
+    assert.equal(await page.$(preview),null);
+    const members=await page.$eval(frame,node=>{
+      const border=node.getBoundingClientRect();
+      return [...node.querySelectorAll('[id^="asset-card-"]')].map(card=>{
+        const box=card.getBoundingClientRect();
+        return {left:box.left-border.left,right:border.right-box.right,top:box.top,bottom:box.bottom};
+      });
+    });
+    assert.equal(members.length,2);
+    assert.ok(members.every(row=>row.left>0 && Math.abs(row.left-row.right)<2),'Group members have equal side gutters');
+    assert.ok(members[1].top>members[0].bottom,'Expanded asset cards have space between them');
+
     await click(umbrellaTitle);
     await page.waitForFunction(()=>!document.querySelector('#asset-card-member'));
     await click(umbrellaTitle);
