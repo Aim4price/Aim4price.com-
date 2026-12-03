@@ -15645,11 +15645,13 @@ export default function AssetRegisterClient({
     : null;
   const choosingSavedPrice = pricingPreviewWizardStep === 1 && revalueQuestion === 'price';
   const reviewingValuation = pricingPreviewWizardStep === 3 && !isLoadingPricingPreview && !pricingPreview?.error && Boolean(pricingPreview?.result?.item);
+  const editingLifetime = (pricingPreviewWizardStep === 1 || pricingPreviewWizardStep === 2) && revalueQuestion === 'lifetime';
+  const showAssetDetails = reviewingValuation || editingLifetime;
   const showHeaderVat = choosingSavedPrice || reviewingValuation;
-  const priceFacts = showHeaderVat && pricingPreview
+  const priceFacts = (choosingSavedPrice || showAssetDetails) && pricingPreview
     ? registerAssetFacts(pricingPreview.asset).filter(fact => fact.key !== 'year' || !pricingPreview.asset.title.includes(fact.value))
     : [];
-  const valuationDetailLine = reviewingValuation ? priceFacts.map(({ key, value }) =>
+  const valuationDetailLine = showAssetDetails ? priceFacts.map(({ key, value }) =>
     key === 'condition' && /^(excellent|good|fair|poor)$/i.test(value) ? `${value} condition` : value,
   ).join(' · ') : '';
   const canSavePricingPreview = Boolean(
@@ -15666,30 +15668,6 @@ export default function AssetRegisterClient({
       ? 'Business Asset Register'
       : savedRegisterTitle;
 
-  function renderRevalueLifetimeField(asset: RegisterAsset) {
-    if (!shouldShowRevalueLifetimeInput(asset)) {
-      return null;
-    }
-
-    const usageMetric = getAssetUsageMetric(asset);
-    const lifetimeShortUnit = getLifetimeShortUnit(usageMetric);
-
-    return (
-      <div className={revalueStyles.field}>
-        <label className={revalueStyles.field}>
-          <span>Expected lifetime ({lifetimeShortUnit})</span>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={revalueLifetimeUsageInput}
-            onChange={handleRevalueLifetimeUsageChange}
-            placeholder={usageMetric === 'km' ? 'Example: 350 000' : 'Example: 12 000'}
-            disabled={isLoadingPricingPreview || isSavingPricingPreview}
-          />
-        </label>
-      </div>
-    );
-  }
 
   return (
     <main data-page-scroll-lock={anyModalOpen || undefined} className={`${styles.page} ${desktopAccess ? styles.delegatedRegister : ""}`} onClickCapture={event => { if (desktopAccess && (event.target as HTMLElement).closest('[data-access-restricted="true"]')) {event.preventDefault(); event.stopPropagation(); desktop.unavailable();} }}>
@@ -20120,7 +20098,7 @@ export default function AssetRegisterClient({
         <div className={`${styles.modalOverlay} ${styles.subModalOverlay} ${styles.pricingPreviewOverlay}`} data-website-overlay data-account-asset-modal>
           <div className={styles.modalBackdrop} data-website-overlay onClick={closePricingPreviewDialog} />
 
-          <div className={`${styles.modalCard} ${revalueStyles.dialog} ${showHeaderVat ? revalueStyles.valueLayout : ''} ${reviewingValuation ? revalueStyles.reviewStep : ''} ${accountStyles.modalTheme}`} role="dialog" aria-modal="true" aria-labelledby="pricing-preview-title">
+          <div className={`${styles.modalCard} ${revalueStyles.dialog} ${choosingSavedPrice || showAssetDetails ? revalueStyles.valueLayout : ''} ${showAssetDetails ? revalueStyles.detailStep : ''} ${accountStyles.modalTheme}`} role="dialog" aria-modal="true" aria-labelledby="pricing-preview-title">
             <div className={revalueStyles.header}>
               <div className={revalueStyles.heading}>
                 <h3 id="pricing-preview-title">Recalculate value</h3>
@@ -20153,7 +20131,7 @@ export default function AssetRegisterClient({
                         ))}
                       </dl>
                     )
-                  ) : !reviewingValuation && (
+                  ) : !showAssetDetails && (
                     <div className={revalueStyles.context}>
                       <p>{buildAssetMeta(pricingPreview.asset)}</p>
                       <AssetVatPicker label="Value display VAT" value={pricingBasis} onChange={setPricingBasis}/>
@@ -20178,12 +20156,34 @@ export default function AssetRegisterClient({
                         </div>
                         <p>The asset updates only after you review and save the new value.</p>
                       </>) : null}
-                      {revalueQuestion === 'lifetime' ? (<>
-                        <h4>What is the expected lifetime?</h4>
-                        {renderRevalueLifetimeField(pricingPreview.asset)}
-                      </>) : null}
+                      {editingLifetime && (
+                        <form id="revalue-lifetime-form" className={revalueStyles.lifetimeForm} onSubmit={event => {
+                          event.preventDefault();
+                          continueRevalueQuestion();
+                        }}>
+                          <label htmlFor="revalue-lifetime-input">Expected total lifetime</label>
+                          <p id="revalue-lifetime-help">
+                            {pricingPreviewUsageMetric === 'km' ? 'Include the kilometres already travelled.'
+                              : isTractorAsset(pricingPreview.asset) ? 'Include the hours this tractor has already worked.'
+                              : 'Include the hours this asset has already worked.'}
+                          </p>
+                          <div className={revalueStyles.lifetimeControl}>
+                            <input
+                              id="revalue-lifetime-input"
+                              type="text"
+                              inputMode="numeric"
+                              value={revalueLifetimeUsageInput}
+                              onChange={handleRevalueLifetimeUsageChange}
+                              placeholder={pricingPreviewUsageMetric === 'km' ? '350 000' : '14 000'}
+                              aria-describedby={revalueAdvancedError ? 'revalue-lifetime-help revalue-lifetime-unit revalue-lifetime-error' : 'revalue-lifetime-help revalue-lifetime-unit'}
+                              aria-invalid={Boolean(revalueAdvancedError)}
+                            />
+                            <span id="revalue-lifetime-unit">{pricingPreviewLifetimeShortUnit}</span>
+                          </div>
+                          {revalueAdvancedError && <p id="revalue-lifetime-error" role="alert" className={revalueStyles.error}>{revalueAdvancedError}</p>}
+                        </form>
+                      )}
                       {revalueReplacementPriceError ? <p role="alert" className={revalueStyles.error}>{revalueReplacementPriceError}</p> : null}
-                      {revalueAdvancedError ? <p role="alert" className={revalueStyles.error}>{revalueAdvancedError}</p> : null}
                     </section>
                   ) : null}
 
@@ -20240,9 +20240,9 @@ export default function AssetRegisterClient({
                       Use this price
                     </button>
                   )}
-                  {revalueQuestion === 'lifetime' ? (
-                    <button type="button" className={revalueStyles.primary} onClick={continueRevalueQuestion}>Continue</button>
-                  ) : null}
+                  {editingLifetime && (
+                    <button type="submit" form="revalue-lifetime-form" className={revalueStyles.primary}>Preview valuation</button>
+                  )}
                 </>
               ) : pricingPreview.method === 'aim4price' && pricingPreviewWizardStep === 3 ? (
                 <>

@@ -92,12 +92,28 @@
 .dialog .choices button:hover:not(:disabled) { border-color: var(--choice-colour); box-shadow: 0 4px 16px rgba(20, 60, 45, .09); }
 .dialog button:focus-visible, .dialog input:focus-visible { outline: 3px solid var(--app-accent, #237759); outline-offset: 3px; }
 .dialog button:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
-.dialog .field { display: grid; gap: .55rem; }
-.dialog .field > span { font-size: .95rem; font-weight: 650; color: var(--revalue-copy); }
-.dialog .field input { width: 100%; min-height: 3.3rem; border: 1px solid var(--revalue-border); border-radius: .85rem; padding: .8rem 1rem; background: var(--app-surface, #fff); color: var(--revalue-ink); font: inherit; font-size: 1.1rem; font-weight: 650; }
-.dialog .field input::placeholder { color: var(--revalue-copy); opacity: 1; font-weight: 500; }
-.reviewStep .preview { padding-block: 1.2rem .25rem; gap: .65rem; }
-.reviewStep .heading .detailLine { color: var(--revalue-copy); font-weight: 550; }
+.dialog .lifetimeForm { display: grid; gap: .45rem; padding: 1.55rem 0 1.75rem; }
+.lifetimeForm label { color: var(--revalue-ink); font-size: 1.2rem; font-weight: 750; line-height: 1.35; }
+.lifetimeForm p { margin: 0; color: var(--revalue-copy); font-size: 1rem; line-height: 1.45; }
+.lifetimeControl { position: relative; margin-top: .45rem; }
+.dialog .lifetimeControl input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3.3rem;
+  padding: .75rem 5rem .75rem 1.05rem;
+  border: 1px solid color-mix(in srgb, var(--app-accent, #237759) 65%, var(--revalue-border));
+  border-radius: .8rem;
+  background: var(--app-surface, #fff);
+  color: var(--revalue-ink);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.dialog .lifetimeControl input:focus-visible { outline-offset: 1px; }
+.lifetimeControl span { position: absolute; top: 50%; right: 1.05rem; transform: translateY(-50%); color: var(--revalue-copy); font-weight: 650; pointer-events: none; }
+.detailStep .preview { padding-block: 1.2rem .25rem; gap: .65rem; }
+.detailStep .heading .detailLine { color: var(--revalue-copy); font-weight: 550; }
 .dialog .result {
   display: grid;
   gap: .45rem;
@@ -137,7 +153,7 @@
   :global(:where(html:not(:has([data-website-canvas])))) .actions button { min-width: 0; }
 }
 
-/* Saved price and final review share the Manage values header layout. */
+/* Pricing steps share the Manage values header and footer. */
 .dialog.valueLayout {
   --value-ink: var(--revalue-ink);
   --value-line: var(--revalue-border);
@@ -148,23 +164,24 @@
 }
 .valueLayout .header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   padding-bottom: 1.5rem;
 }
+.valueLayout .header:has(> [role='group']) { grid-template-columns: minmax(0, 1fr) auto auto; }
 /* Size the outer control so its border stays aligned at every canvas zoom. */
 .valueLayout .header > [role='group'] { box-sizing: border-box; height: 2.75rem; }
 .valueLayout .header > [role='group'] button { min-height: 0; }
 .valueLayout .heading { overflow-wrap: anywhere; }
-.dialog.reviewStep .heading p:not(.detailLine) { color: var(--revalue-ink); font-size: 1.05rem; font-weight: 700; }
-.dialog.reviewStep .secondary {
+.dialog.detailStep .heading p:not(.detailLine) { color: var(--revalue-ink); font-size: 1.05rem; font-weight: 700; }
+.dialog.detailStep .secondary {
   --app-info-soft: var(--app-surface, #fff);
   --app-info-line: var(--revalue-border);
   background: var(--app-surface, #fff);
   color: var(--revalue-ink);
   box-shadow: none;
 }
-.dialog.reviewStep .secondary:hover { background: var(--app-surface-soft, #edf6f1); }
+.dialog.detailStep .secondary:hover { background: var(--app-surface-soft, #edf6f1); }
 .valueLayout .body { margin: 0 -.25rem; padding: 0 .25rem; gap: 0; }
 .valueLayout .facts {
   display: flex;
@@ -180,10 +197,10 @@
 .valueLayout .actions { align-items: center; flex-wrap: wrap; }
 .valueLayout .keepCurrent { min-width: 0; background: transparent; border-color: transparent; box-shadow: none; padding-inline: .5rem; }
 @container value-menu (max-width: 36rem) {
-  .valueLayout .header { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; padding-bottom: 1rem; }
-  .valueLayout .heading { grid-column: 1 / -1; }
+  .valueLayout .header, .valueLayout .header:has(> [role='group']) { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; padding-bottom: 1rem; }
+  .valueLayout .header:has(> [role='group']) .heading { grid-column: 1 / -1; }
   .valueLayout .header > [role='group'] { grid-area: 2 / 1; justify-self: end; }
-  .valueLayout .header > button { grid-area: 2 / 2; }
+  .valueLayout .header:has(> [role='group']) > button { grid-area: 2 / 2; }
   .valueLayout .facts { column-gap: 1.25rem; padding-block: 1rem; }
   .valueLayout .actions { gap: .5rem; }
 }

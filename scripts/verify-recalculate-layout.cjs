@@ -129,14 +129,21 @@ async function click(page, text) {
         'VAT toggle and close button share a row and both edges: ' + JSON.stringify(edges));
     }
     async function advancePreview() {
-      if (mode==='km') {await fill('350000');await click(page,'Continue');}
+      if (mode==='km') {await fill('350000');await click(page,'Preview valuation');}
       await page.waitForFunction(()=>document.querySelector('[aria-labelledby="pricing-preview-title"]')?.querySelector('section h4')?.textContent === 'Recalculated value');
     }
     async function open(width,metric) {
       mode=metric;
-      assets[0]={...assets[0],title:metric==='percentage'?'2006 Yamaha Kodiak':'2023 Toyota Hilux',yearModel:metric==='percentage'?2006:2023,condition:metric==='percentage'?'fair':'good',usageMetric:metric,usageReading:metric==='percentage'?50:115739,
-        lifeWorkedPercent:metric==='percentage'?50:null,hours:metric==='percentage'?null:115739,usage:metric==='percentage'?50:115739,
-        specsJson:{basic_recovery:true,usageTypeConfirmed:true,usageMetric:metric,lifeWorkedPercent:metric==='percentage'?50:null,maxLifetimeUsage:350000}};
+      const examples = {
+        hours: {title:'2022 John Deere 6135B',yearModel:2022,kind:'tractor',reading:2800,lifetime:14000},
+        km: {title:'2023 Toyota Hilux',yearModel:2023,kind:'vehicle',reading:115739,lifetime:350000},
+        percentage: {title:'2006 Yamaha Kodiak',yearModel:2006,kind:'vehicle',reading:50,lifetime:350000},
+      };
+      const {title,yearModel,kind,reading,lifetime} = examples[metric];
+      const percent = metric === 'percentage';
+      assets[0]={...assets[0],title,yearModel,kind,condition:percent?'fair':'good',usageMetric:metric,usageReading:reading,
+        lifeWorkedPercent:percent?reading:null,hours:percent?null:reading,usage:reading,
+        specsJson:{basic_recovery:true,usageTypeConfirmed:true,usageMetric:metric,lifeWorkedPercent:percent?reading:null,maxLifetimeUsage:lifetime}};
       await page.setViewport({width,height:width===1536?696:width===1366?768:width===1920?870:900,deviceScaleFactor:width===1536?1.25:1});
       await page.goto('http://localhost:3038/recalculate-validation?registerId=farm',{waitUntil:'networkidle2',timeout:120000});
       await page.waitForSelector('#asset-card-1 [data-tooltip="Manage asset"]');
@@ -149,6 +156,26 @@ async function click(page, text) {
       await page.$eval('#asset-card-1 [data-tooltip="Manage asset"]',e=>e.click());
       await click(page,'Manage pricing');await click(page,'Recalculate value');await page.waitForSelector(dialog);
     }
+    await open(1536,'hours');
+    await click(page,'Use this price');
+    await fit('lifetime',1536);
+    const lifetime = '#revalue-lifetime-input';
+    assert.equal(await page.$eval(lifetime,input=>input.labels[0].textContent),'Expected total lifetime');
+    assert.equal(await page.$eval(lifetime,input=>input.value.replace(/\s/g,' ')),'14 000');
+    assert.equal(await page.$eval('#revalue-lifetime-unit',el=>el.textContent),'hours');
+    assert.equal(await page.$eval('#revalue-lifetime-help',el=>el.textContent),'Include the hours this tractor has already worked.');
+    assert.equal(await page.$(dialog+' [aria-label="Value display VAT"]'),null);
+    const beforeLifetime = writes.length;
+    await fill('');await click(page,'Preview valuation');
+    await page.waitForSelector(lifetime+'[aria-invalid="true"]');
+    assert.equal(writes.length,beforeLifetime,'An empty lifetime cannot preview');
+    await fill('14500');await page.focus(lifetime);await page.keyboard.press('Enter');
+    await page.waitForSelector(dialog+' section dl');
+    assert.equal(writes.at(-1).previewOnly,true);
+    assert.equal(writes.at(-1).advancedAssumptions.maxLifetimeUsage,14500);
+    await click(page,'Back');
+    assert.equal(await page.$eval(lifetime,input=>input.value.replace(/\s/g,' ')),'14 500');
+    await page.click('[aria-label="Close value preview"]');
     for (const width of (process.env.RECALCULATE_WIDTHS || '1920,1536,1366,430').split(',').map(Number)) {
       for (const metric of ['percentage','km']) {
         await open(width,metric);await fit('saved-price',width);
@@ -172,7 +199,11 @@ async function click(page, text) {
         }
         assert.equal(writes.length,requestsBeforeVat,'Switching display VAT is read-only');
         await click(page,'Use this price');
-        if(mode==='km')await fit('lifetime',width);
+        if(mode==='km') {
+          await fit('lifetime',width);
+          assert.equal(await page.$eval('#revalue-lifetime-unit',el=>el.textContent),'km');
+          assert.equal(await page.$eval('#revalue-lifetime-help',el=>el.textContent),'Include the kilometres already travelled.');
+        }
         await advancePreview();await fit('saved-preview',width);
         await checkVatAlignment();
         assert.equal(await page.$eval(dialog+' section h4 + strong',n=>n.textContent.replace(/\s/g,' ')), 'R 300 000');
