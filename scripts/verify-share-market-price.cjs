@@ -51,15 +51,38 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  try {
  const page=await browser.newPage();await page.setViewport({width:1440,height:1000});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setRequestInterception(true);
+ page.on('request',request=>request.respond({status:200,contentType:'text/html',body:'<html></html>'}));
+ await page.goto('https://fixture.example.test/');
  await page.setContent('<style>*{box-sizing:border-box}body{margin:0;font-family:Arial}'+sheets.join('\n')+'</style><div id="app"></div>');
  await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});
- await page.addScriptTag({content:runtime+`;window.fetch=async()=>({ok:true,json:async()=>({shares:[{token:'test',created_at:'2026-10-24T10:00:00Z',recipient_name:'Test recipient',permissions:{}}],hasMore:false})});
+ await page.addScriptTag({content:runtime+`;window.fetch=async(url,options={})=>{
+   let data;
+   if(url.endsWith('/messages') && options.method==='POST') {window.sent=JSON.parse(options.body);data={ok:true};}
+   else if(url.endsWith('/messages')) data={people:[
+     {account_id:'staff-account',person:'Sam',business:'Test Farm',last_opened_at:'2026-10-24T10:00:00Z',can_message:true},
+     {account_id:null,person:'Guest opening',business:'',last_opened_at:'2026-10-24T10:00:00Z',can_message:false}
+   ]};
+   else data={shares:[{token:'test',created_at:'2026-10-24T10:00:00Z',recipient_name:'Test recipient',permissions:{}}],hasMore:false};
+   return {ok:true,json:async()=>data};
+ };
  const root=ReactDOM.createRoot(document.getElementById('app'));
  root.render(React.createElement(require('components/asset-register/AssetAccessSettingsDialog').default,{title:'Sharing history',assetTitle:'Test umbrella',onClose:()=>{}},React.createElement(require('components/asset-register/ShareHistory').default,{assetIds:['test'],subject:'Test umbrella',onBack:()=>{}})));`});
  await page.waitForSelector('[data-share-history] article');
  const gap=await page.$eval('[data-share-history]',panel=>{const header=panel.closest('[role=dialog]').querySelector('h3').parentElement.parentElement;return panel.querySelector('p').getBoundingClientRect().top-header.getBoundingClientRect().bottom;});
  assert(gap>=0&&gap<24,'History header gap: '+gap);
  await page.screenshot({path:'/tmp/share-history-fixed.png'});
+ const action=label=>page.evaluate(text=>Array.from(document.querySelectorAll('button')).find(b=>b.textContent===text).click(),label);
+ await action('Who opened it');
+ await page.waitForFunction(()=>document.body.textContent.includes('Guest opening'));
+ assert.equal(await page.$$eval('[data-share-history] li button',buttons=>buttons.length),1);
+ await action('Send message');
+ await page.type('[data-share-history] textarea','Please confirm the tractor hours.');
+ await action('Send message');
+ await page.waitForFunction(()=>document.body.textContent.includes('Message sent to Test Farm.'));
+ const sent=await page.evaluate(()=>window.sent);
+ assert.equal(sent.recipient,'staff-account');assert.equal(sent.message,'Please confirm the tractor hours.');assert.match(sent.id,/^[0-9a-f-]{36}$/i);
+ await action('Who opened it');
  await page.evaluate(()=>Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Settings').click());
  await page.waitForFunction(()=>document.body.textContent.includes('Choose permissions'));
  await page.evaluate(()=>document.querySelector('[aria-label="Choose permissions"]').click());

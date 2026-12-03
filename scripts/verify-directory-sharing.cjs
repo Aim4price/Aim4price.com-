@@ -274,6 +274,9 @@ async function check(browser, url) {
             });
           }
           await clickText('Continue');
+          await page.waitForSelector('dialog[open] textarea');
+          await page.type('dialog[open] textarea','Please review the selected assets.');
+          await clickText('Continue');
           await page.waitForSelector(consent, {visible:true});
           await assertDesktopShareHeader(consent);
           assert.equal(await page.$$eval('dialog[open] input[type="checkbox"]', inputs=>inputs.length), 1);

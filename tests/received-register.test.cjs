@@ -28,24 +28,60 @@ test('recipient register retains messages while grants, activity and read receip
   });
   try{
     await pg.exec(`
-      CREATE TABLE "user"(id text PRIMARY KEY,email text);
+      CREATE TABLE "user"(id text PRIMARY KEY,email text,name text);
       CREATE TABLE account_profiles(user_id text,display_name text,business_name text);
       CREATE TABLE asset_register_items(id uuid PRIMARY KEY,user_id text,title text,serial_number text);
-      CREATE TABLE asset_share_links(token text,user_id text,asset_ids uuid[],umbrella_id uuid,created_at timestamptz,lead_details jsonb,revoked_at timestamptz,removed_recipient_ids text[] DEFAULT '{}',password_hash text);
+      CREATE TABLE asset_share_links(token text PRIMARY KEY,history_deleted_at timestamptz,user_id text,asset_ids uuid[],umbrella_id uuid,created_at timestamptz,lead_details jsonb,revoked_at timestamptz,removed_recipient_ids text[] DEFAULT '{}',password_hash text);
       CREATE TABLE asset_group_members(group_id uuid,asset_id uuid);
       CREATE TABLE shared_asset_views(account_id text,token text,asset_id uuid,dismissed boolean);
-      CREATE TABLE sharing_usage_events(account_id text,token text,asset_id uuid,metric text,event_key text);
+      CREATE TABLE sharing_usage_events(account_id text,token text,asset_id uuid,metric text,event_key text,created_at timestamptz DEFAULT now());
       CREATE TABLE asset_leads(id uuid,owner_user_id text,partner_user_id text,asset_register_item_id uuid,created_at timestamptz,viewed_at timestamptz,status text,owner_contact_name text,owner_message text,asset_snapshot_json jsonb,included_sections_json jsonb);
       CREATE TABLE asset_partner_notes(id uuid,asset_register_item_id uuid,owner_user_id text,partner_user_id text,note_text text,created_at timestamptz);
       CREATE TABLE dealer_maintenance_access(dealer_user_id text,owner_user_id text,asset_register_item_id uuid,is_active boolean,updated_at timestamptz,revoked_at timestamptz);
       CREATE TABLE asset_maintenance_records(id uuid,user_id text,asset_register_item_id uuid,title text,status text,due_date date,due_usage numeric,usage_metric text,source_scan_event_id uuid,completed_at timestamptz,updated_at timestamptz,created_at timestamptz);
       CREATE TABLE asset_history_events(id uuid,owner_id text,asset_id uuid,actor_name text,created_at timestamptz,category text,operation text,record_table text,before_data jsonb,after_data jsonb);
-      INSERT INTO "user" VALUES ('dealer','recipient@example.test'),('other','other@example.test');
+      INSERT INTO "user"(id,email) VALUES ('dealer','recipient@example.test'),('other','other@example.test');
     `);
     await pg.exec(fs.readFileSync('database/migrations/174-received-register-updates.sql','utf8'));
+    await pg.exec(fs.readFileSync('database/migrations/176-share-messages.sql','utf8'));
     const tractor=randomUUID(),trailer=randomUUID(),bakkie=randomUUID();
     for(const [id,title] of [[tractor,'Tractor'],[trailer,'Trailer'],[bakkie,'Bakkie']])await query('INSERT INTO asset_register_items VALUES($1,$2,$3,$4)',[id,'owner',title,title+' serial']);
     const invite=(token,date,ids,message,settings={})=>query('INSERT INTO asset_share_links(token,user_id,asset_ids,created_at,lead_details) VALUES($1,$2,$3,$4,$5)',[token,'owner',ids,date,{recipientEmail:viewer.email,request:message,...settings}]);
+    const history=load('lib/share-history-messages.ts',{...mocks,'./received-grants':grants});
+    const sendId=randomUUID();
+    await invite('direct','2026-01-01',[tractor],'Quote please',{recipientUserId:'dealer'});
+    assert.equal((await history.shareAudience('owner','direct'))[0].last_opened_at,null);
+    assert.equal(await history.shareAudience('other','direct'),null);
+    await history.sendShareMessage('owner','direct','dealer',sendId,'Private follow-up');
+    await history.sendShareMessage('owner','direct','dealer',sendId,'Private follow-up');
+    let [thread]=await service.receivedRegisters(viewer);
+    assert.equal(thread.messages.filter(m=>m.text==='Private follow-up').length,1);
+    await assert.rejects(()=>history.sendShareMessage('owner','direct','other',randomUUID(),'Wrong account'));
+    await assert.rejects(()=>history.sendShareMessage('other','direct','dealer',randomUUID(),'Wrong sender'));
+    await history.recordShareOpening(['direct'],{user:{id:'dealer',name:'Sam'}});
+    await history.recordShareOpening(['direct'],{user:{id:'owner',name:'Owner'}});
+    assert.deepEqual((await history.shareAudience('owner','direct')).map(p=>p.person),['Sam']);
+    await invite('open','2026-01-02',[tractor],'Public opening',{recipientEmail:''});
+    await history.recordShareOpening(['open'],null);
+    assert.equal((await history.shareAudience('owner','open'))[0].can_message,false);
+    await query("INSERT INTO sharing_usage_events(account_id,token,metric) VALUES ('dealer','open','enquiry_opened'),('other','open','enquiry_opened')");
+    await history.sendShareMessage('owner','open','dealer',randomUUID(),'For Sam only');
+    const afterReshare=(await service.receivedRegisters(viewer))[0];
+    assert.ok(afterReshare.messages.some(m=>m.text==='For Sam only'));
+    assert.ok(afterReshare.messages.some(m=>m.text==='Private follow-up'));
+    await query("UPDATE asset_share_links SET revoked_at=now() WHERE token='direct'");
+    assert.ok(!(await service.receivedRegisters(viewer))[0].messages.some(m=>m.text==='Private follow-up'));
+    await query("UPDATE asset_share_links SET revoked_at=NULL WHERE token='direct'");
+    await assert.rejects(()=>history.sendShareMessage('owner','direct','dealer',randomUUID(),'Superseded'));
+    const other={id:'other',email:'other@example.test'};
+    const otherService=load('lib/received-register.ts',{...mocks,'./received-grants':grants,'./asset-share-links':{},
+      './external-lead-access':{externalLeadAccess:async()=>({user:other,access:'active'})},
+      './shared-register-messages':{sharedRegisterActivity:async()=>[]},'./dealer-maintenance-tracker':{ensureDealerMaintenanceTrackerTables:noop},
+      './asset-maintenance':{ensureAssetMaintenanceTables:noop},'./asset-history-schema':{ensureAssetHistorySchema:noop}});
+    assert.ok(!(await otherService.receivedRegisters(other))[0].messages.some(m=>m.text==='For Sam only'));
+    await query("UPDATE asset_share_links SET revoked_at=now() WHERE token='open'");
+    await assert.rejects(()=>history.sendShareMessage('owner','open','dealer',randomUUID(),'Revoked'));
+    await query('DELETE FROM asset_share_links');await query('DELETE FROM sharing_usage_events');
     await invite('first','2026-01-01',[tractor,trailer],'Inspect the pair',{permissions:{history:true,maintenanceSchedules:true}});
     await invite('tractor','2026-01-02',[tractor],'Please view only');
     await invite('bakkie','2026-01-03',[bakkie],'Check the bakkie');
@@ -146,7 +182,7 @@ test('replacing a direct register retires tracking for its members atomically', 
     './register-paperwork':{},'./register-share-recipient':{},'./business-network':{},'./dealer-asset-corrections':{},
   });
   try {
-    await pg.exec(`CREATE TABLE "user"(id text,email text); INSERT INTO "user" VALUES('dealer','dealer@example.test');
+    await pg.exec(`CREATE TABLE "user"(id text,email text); INSERT INTO "user"(id,email) VALUES('dealer','dealer@example.test');
       CREATE TABLE asset_register_items(id uuid,user_id text);
       CREATE TABLE dealer_maintenance_access(owner_user_id text,dealer_user_id text,asset_register_item_id uuid,is_active boolean,updated_at timestamptz,revoked_at timestamptz);
       CREATE TABLE asset_leads(id uuid DEFAULT gen_random_uuid(),owner_user_id text,partner_user_id text,asset_register_item_id uuid,

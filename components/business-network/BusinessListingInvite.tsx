@@ -90,12 +90,13 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
   const [includeGroupFigures,setIncludeGroupFigures]=useState(false);
   const [downloadReports,setDownloadReports] = useState(false);
   const specialist = audience !== 'Owner' && audience !== 'Dealer' ? audience : null;
-  const [step, setStep] = useState<'permissions'|'password'|'recipient'>('permissions');
+  const [step, setStep] = useState<'permissions'|'password'|'message'|'recipient'>('permissions');
   const [permissions, setPermissions] = useState<ExternalSharePermissions>(sendLink ? EMPTY_EXTERNAL_PERMISSIONS : assetLinkPermissions());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const opening = useRef(false);
   const [selection, setSelection] = useState<{assetIds: string[]; includePhotos: boolean; umbrellaId?: string} | null>(sendLink ? {assetIds: [...assetIds], includePhotos:true, umbrellaId} : null);
+  const [message,setMessage] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [protectLink, setProtectLink] = useState(false);
   const [password, setPassword] = useState('');
@@ -111,20 +112,25 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
   function open() {
     if (!assetIds.length) { setError('Select the assets you want to include in this enquiry.'); return; }
     setSelection({assetIds: [...assetIds], includePhotos:true, ...(umbrellaId ? { umbrellaId } : {})});
-    setStep('permissions'); setPermissions(assetLinkPermissions());
+    setStep('permissions'); setPermissions(assetLinkPermissions()); setMessage('');
     setAccepted(false); setLink(''); setProtectLink(false); setPassword(''); setError('');
   }
 
   function close() {
     if (busy) return;
     if (onBackToRecipients && !link && step === 'permissions') { onBackToRecipients(); return; }
-    if (step === 'recipient' && !link) { setAccepted(false); setStep(internalRecipient?'permissions':'password'); return; }
+    if (!link && (step === 'recipient' || step === 'message')) { backFromReview(); return; }
     requestVersion.current++;
     setSelection(null); setLink(''); setAccepted(false);
     opening.current = false; setBusy(false);
     trigger.current?.focus();
     if (internalRecipient && link) onShared?.();
     else onDismiss?.();
+  }
+
+  function backFromReview() {
+    setAccepted(false);
+    setStep(step === 'recipient' && sendLink ? 'message' : internalRecipient ? 'permissions' : 'password');
   }
 
   async function prepare() {
@@ -143,7 +149,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
         form.set('includePhotos', String(selection.includePhotos));
         if (selection.umbrellaId) form.set('umbrellaId', selection.umbrellaId);
         if (internalRecipient) form.set('internalRecipientId',internalRecipient.id);
-        form.set('details', JSON.stringify({ accessMode: 'signed-in', recipientName: '', recipientEmail: '', request: 'Please open the shared assets.', replyPhone: '', allowReply: Boolean(audience), ...(audience ? {audience,registerName,downloadReports,roleActions,includeGroupFigures} : {}), permissions }));
+        form.set('details', JSON.stringify({ accessMode: 'signed-in', recipientName: '', recipientEmail: '', hasOpeningMessage: Boolean(message.trim()), request: message.trim() || 'Please open the shared assets.', replyPhone: '', allowReply: Boolean(audience), ...(audience ? {audience,registerName,downloadReports,roleActions,includeGroupFigures} : {}), permissions }));
         form.set('password', protectLink ? password : '');
         response = await fetch('/api/asset-share-links/leads', { method: 'POST', body: form });
       }
@@ -159,7 +165,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
 
   function viewOnly() {
     setPermissions(sendLink ? EMPTY_EXTERNAL_PERMISSIONS : readOnlyAssetLinkPermissions(permissions));
-    setRoleActions([]);setDownloadReports(false);setAccepted(false);setStep(internalRecipient?'recipient':'password');
+    setRoleActions([]);setDownloadReports(false);setAccepted(false);setStep(internalRecipient?'message':'password');
   }
   if(internalRecipient && link) return <AssetAccessSettingsDialog shareLayout title="Assets shared" assetTitle={internalRecipient.name} onClose={close}
     footer={<button type="button" className={assetStyles.primaryButton} onClick={close}>Done</button>}>
@@ -167,18 +173,18 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
   const assetTitle = reportUmbrellaName || (selection?.assetIds.length === 1
     ? reportAssets.find(asset => asset.id === selection.assetIds[0])?.title || 'Selected asset'
     : `${selection?.assetIds.length ?? 0} selected assets`);
-  const Dialog = !link && step !== 'recipient' ? AssetAccessSettingsDialog : ShareDisclosureDialog;
+  const Dialog = !link && (step === 'permissions' || step === 'password') ? AssetAccessSettingsDialog : ShareDisclosureDialog;
   return <>
     {!sendLink && <button ref={trigger} type="button" className={styles.trigger} aria-haspopup="dialog" disabled={busy} onClick={() => void open()}>
       <span>{busy ? 'Preparing enquiry…' : 'Business not listed?'}</span><span aria-hidden="true">+</span>
     </button>}
     {error && !selection && <p role="alert">{error}</p>}
-    {selection && <Dialog shareLayout linkSettings onViewOnly={step==='permissions'?viewOnly:undefined} assetTitle={sendLink && internalRecipient && step === 'permissions' ? `${internalRecipient.name} · ${assetTitle}` : assetTitle} guideLayout={!link && step === 'password'} className={styles.inviteDialog} subheader={!link && step === 'recipient' ? <p className={assetStyles.assetLinkSubject}>{assetTitle}</p> : undefined} title={link ? (sendLink ? "Send link" : "Invite a business") : step === 'permissions' ? "Asset link settings" : step === 'password' ? "Protect your asset link" : "Before you share"} titleId={titleId} descriptionId={step === 'permissions' || link ? descriptionId : undefined} closeLabel={sendLink ? "Back to share options" : "Close business invitation"} onClose={close} footer={!link && step === 'permissions' ? (<div data-access-actions className={`${assetStyles.formActions} ${assetStyles.exportActions} ${assetStyles.quoteTrackingSettingsActions}`}>
+    {selection && <Dialog key={link ? 'delivery' : step === 'message' ? 'message' : step === 'recipient' ? 'review' : 'settings'} shareLayout linkSettings onViewOnly={step==='permissions'?viewOnly:undefined} assetTitle={sendLink && internalRecipient && step === 'permissions' ? `${internalRecipient.name} · ${assetTitle}` : assetTitle} guideLayout={!link && step === 'password'} className={styles.inviteDialog} subheader={!link && (step === 'recipient' || step === 'message') ? <p className={assetStyles.assetLinkSubject}>{assetTitle}</p> : undefined} title={link ? (sendLink ? "Send link" : "Invite a business") : step === 'permissions' ? "Asset link settings" : step === 'password' ? "Protect your asset link" : step === 'message' ? "Add a message" : "Before you share"} titleId={titleId} descriptionId={step === 'permissions' || link ? descriptionId : undefined} closeLabel={sendLink ? "Back to share options" : "Close business invitation"} onClose={close} footer={!link && step === 'permissions' ? (<div data-access-actions className={`${assetStyles.formActions} ${assetStyles.exportActions} ${assetStyles.quoteTrackingSettingsActions}`}>
             {!sendLink && <button type="button" className={assetStyles.secondaryButton} onClick={viewOnly}>Continue view only</button>}
-            <button type="button" className={assetStyles.primaryButton} onClick={()=>setStep(internalRecipient?'recipient':'password')}>Continue</button>
+            <button type="button" className={assetStyles.primaryButton} onClick={()=>setStep(internalRecipient?'message':'password')}>Continue</button>
           </div>) : !link && step === 'password' ? (<div data-access-actions className={`${assetStyles.formActions} ${assetStyles.exportActions} ${assetStyles.quoteTrackingSettingsActions}`}>
             <button type="button" className={assetStyles.secondaryButton} onClick={()=>{setStep('permissions');setAccepted(false);}}>Back</button>
-            <button type="button" className={assetStyles.primaryButton} disabled={protectLink && password.length < 8} onClick={()=>setStep('recipient')}>Continue</button>
+            <button type="button" className={assetStyles.primaryButton} disabled={protectLink && password.length < 8} onClick={()=>setStep(sendLink ? 'message' : 'recipient')}>Continue</button>
           </div>) : undefined}>
         {!link && step === 'permissions' && <>
           {!specialist && <DealerMaintenancePermissionPicker
@@ -202,14 +208,23 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
           }}
           onPasswordChange={value => { setPassword(value); setAccepted(false); }}
         />}
+        {!link && step === 'message' && <div className={styles.reviewForm}>
+          <label className={styles.messageField}>Message (optional)
+            <textarea autoFocus rows={4} maxLength={3000} value={message} onChange={e=>{setMessage(e.target.value);setAccepted(false);}}
+              placeholder="Please quote on the assets I’ve shared."/>
+          </label>
+          <p>{internalRecipient ? `Shown to ${internalRecipient.name} in Messages & Notes.` : 'Anyone who can open this link can read this message.'}</p>
+          <div className={styles.confirmActions}>
+            <button type="button" className={assetStyles.secondaryButton} onClick={backFromReview}>Back</button>
+            <button type="button" className={assetStyles.primaryButton} onClick={()=>setStep('recipient')}>Continue</button>
+          </div>
+        </div>}
         {!link && step === 'recipient' && <form className={styles.reviewForm} onSubmit={e=>{e.preventDefault();void prepare();}}>
           <fieldset disabled={busy}>
             <ShareDisclaimer standalone accepted={accepted} onChange={setAccepted} disabled={busy} disclosure={internalRecipient ? `${internalRecipient.name} can open these assets in their Aim4price account with the permissions you selected.` : `Anyone with ${protectLink ? 'the link and password' : 'the link'} can view the selected asset details and included photos. Recipients can forward the link. They must sign in to use the actions you allow. Report downloads follow the permissions you selected.`} />
+            {message.trim() && <p className={styles.messagePreview}><strong>Your message</strong>{message.trim()}</p>}
             <footer className={styles.confirmActions}>
-              <button type="button" className={assetStyles.secondaryButton} onClick={() => {
-                setStep(internalRecipient ? 'permissions' : 'password');
-                setAccepted(false);
-              }}>Back</button>
+              <button type="button" className={assetStyles.secondaryButton} onClick={backFromReview}>Back</button>
               <button type="submit" data-step-action="primary" className={assetStyles.primaryButton} disabled={!accepted || busy}>
                 {busy ? (internalRecipient ? 'Sharing assets…' : 'Creating link…') : internalRecipient ? 'Share assets' : sendLink ? 'Create asset link' : 'Create invitation link'}
               </button>

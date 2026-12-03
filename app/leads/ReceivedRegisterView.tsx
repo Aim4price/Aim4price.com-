@@ -35,6 +35,6 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
     card:<ReceivedRegisterMember id={a.id}>{sources.get(a.source)}</ReceivedRegisterMember>}));
   return <main className={ownerStyles.page+' '+leadStyles.leadsPage+' '+leadStyles.dealerOwnerParity+' '+leadStyles.dealerDesktopLeads}>
     <section className={ownerStyles.shell}><section className={ownerStyles.registerPanel+' '+sharedStyles.openedPanel}>
-      <SharedRegisterWorkspace businessName={register.sender} assets={rows} messages={register.messages} readOwner={owner} presented={presented} live={!presented}/>
+      <SharedRegisterWorkspace businessName={register.sender} assets={rows} messages={register.messages} readOwner={owner} openedLinks={[...linkIds.keys()]} presented={presented} live={!presented}/>
     </section></section></main>;
 }

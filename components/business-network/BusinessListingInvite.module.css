@@ -94,3 +94,11 @@
     white-space: normal !important;
   }
 }
+
+.messageField,.messagePreview { display:grid; gap:.55rem; }
+.messageField { font-weight:750; }
+.messageField textarea {
+  width:100%; box-sizing:border-box; border:1px solid var(--app-line,#afc9bc); border-radius:.8rem;
+  padding:.85rem 1rem; background:var(--app-surface,#fff); color:var(--app-text,#15392f); font:inherit; font-weight:500; resize:vertical;
+}
+.messagePreview { white-space:pre-wrap; overflow-wrap:anywhere; }

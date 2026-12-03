@@ -55,8 +55,12 @@ LEFT JOIN account_profiles p ON p.user_id=d.owner_id
 WHERE ($5::uuid[] IS NULL OR d.asset_id=ANY($5))
 ORDER BY d.sent_at DESC,d.source DESC,d.asset_id`;
 
-export async function receivedGrants(viewer:ShareViewer, owner?:string, presented?:string, ids?:string[], client?:Pick<PoolClient,'query'>) {
+export async function ensureReceivedGrantSchema() {
   await Promise.all([ensureGuestLeadSchema(),ensurePartnerAccessTables(),ensureSharingFoundation(),ensureAssetRegisterTables()]);
+}
+
+export async function receivedGrants(viewer:ShareViewer, owner?:string, presented?:string, ids?:string[], client?:Pick<PoolClient,'query'>) {
+  await ensureReceivedGrantSchema();
   return (await (client || getDb()).query<Grant>(invitationSql,[viewer.id,viewer.email,owner ?? null,presented ?? null,ids ?? null])).rows;
 }
 

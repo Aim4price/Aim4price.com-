@@ -213,6 +213,8 @@ export default function Validation(){
   await page.waitForFunction(()=>document.body.textContent.includes('Who will receive this link?'));
   await click('Finance & accounting');await click('Accountant');await page.click('[aria-label="View only"]');
   await click('Continue');
+  await page.waitForSelector('dialog[open] textarea');
+  await click('Continue');
    await page.waitForSelector('dialog[open] [data-share-consent]',{visible:true});
   assert.equal(await page.$eval('dialog button[type="submit"], dialog button:not([type])',b=>b.disabled),true);
   const consent = 'dialog[open] [data-share-consent]';

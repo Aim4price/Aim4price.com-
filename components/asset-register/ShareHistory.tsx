@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import ShareHistoryPeople from './ShareHistoryPeople';
 import ShareLinkSettings from './ShareLinkSettings';
 import type { ExternalSharePermissions } from '../../lib/external-share-permissions';
 import styles from './ShareHistory.module.css';
@@ -21,6 +22,7 @@ export default function ShareHistory({ assetIds, umbrellaId, subject, onBack }: 
 }) {
     const [rows, setRows] = useState<Entry[]>([]), [offset, setOffset] = useState(0), [more, setMore] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState('');
     const [revision, setRevision] = useState(0);
+    const [audience,setAudience]=useState<string|null>(null);
     const [editing,setEditing]=useState<Entry|null>(null);
     const [notice,setNotice]=useState('');
     const key = assetIds.join(',');
@@ -74,8 +76,9 @@ export default function ShareHistory({ assetIds, umbrellaId, subject, onBack }: 
   {notice && <p role="status">{notice}</p>}
   {error && <p role="alert" className={styles.error}>{error}</p>}
   {!rows.length ? <p className={styles.empty} role="status">{busy ? 'Loading shared links…' : 'No shared links yet.'}</p> : <div className={styles.list} aria-busy={busy}>{rows.map(row => <article className={styles.row} key={row.token}>
-   <svg className={styles.linkIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 0 0 7 7l2-2" /></svg><div className={styles.details}><strong>{row.recipient_name || row.recipient_email || row.umbrella_name || 'Shared link'}</strong><small>{new Date(row.created_at).toLocaleString('en-ZA', {dateStyle: 'medium', timeStyle: 'short'})}{row.protected?' · Password protected':''}</small></div><span className={styles.status} data-revoked={Boolean(row.revoked_at)}>{row.revoked_at ? 'Access revoked' : 'Active'}</span>
+   <svg className={styles.linkIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 0 0 7 7l2-2" /></svg><div className={styles.details}><strong>{row.recipient_name || row.recipient_email || row.umbrella_name || 'Shared link'}</strong><small>{new Date(row.created_at).toLocaleString('en-ZA', {dateStyle: 'medium', timeStyle: 'short'})}{row.protected?' · Password protected':''}</small><button className={styles.viewersButton} type="button" aria-expanded={audience===row.token} onClick={()=>setAudience(value=>value===row.token?null:row.token)}>Who opened it</button></div><span className={styles.status} data-revoked={Boolean(row.revoked_at)}>{row.revoked_at ? 'Access revoked' : 'Active'}</span>
    <div className={styles.actions}>{row.revoked_at ? <button className={styles.revoke} type="button" disabled={busy} title="Remove this revoked link from History" onClick={() => void remove(row.token)}>Delete</button> : <><a href={`/asset-share/${row.token}`} target="_blank" rel="noreferrer">Open<span className={styles.srOnly}> shared link in a new tab</span></a><button type="button" disabled={busy} onClick={()=>{setNotice('');setEditing(row);}}>Settings</button><button className={styles.revoke} type="button" disabled={busy} onClick={() => void revoke(row.token)}>Revoke access</button></>}</div>
+  {audience===row.token && <ShareHistoryPeople token={row.token} revoked={!!row.revoked_at}/>}
   </article>)}</div>}
   <footer><button type="button" className={styles.backButton} onClick={onBack}>Share options</button><span className={styles.page}>Page {offset / 5 + 1}</span>{offset > 0 && <button type="button" disabled={busy} onClick={() => setOffset(offset - 5)}>Previous</button>}{more && <button type="button" disabled={busy} onClick={() => setOffset(offset + 5)}>Next</button>}</footer>
   {editing && <ShareLinkSettings token={editing.token} subject={subject} initialPermissions={editing.permissions} initialProtected={editing.protected} onClose={()=>setEditing(null)} onSaved={(permissions,protectedLink)=>{setRows(current=>current.map(row=>row.token===editing.token?{...row,permissions,protected:protectedLink}:row));setEditing(null);setNotice('Link settings updated.');}}/>}

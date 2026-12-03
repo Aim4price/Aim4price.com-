@@ -209,6 +209,11 @@ test('Send link creates protected read-only enquiries, requires consent and hand
    walk(view,n=>n.type===ShareLinkPasswordStep).props.onPasswordChange('fixture-pass');render();
    assert.equal(button('Continue').props.disabled,false);
    button('Continue').props.onClick();render();
+   walk(view,n=>n.type==='textarea').props.onChange({target:{value:'Please quote on these assets.'}});render();
+   button('Continue').props.onClick();render();
+   button('Back').props.onClick();render();
+   assert.equal(walk(view,n=>n.type==='textarea').props.value,'Please quote on these assets.');
+   button('Continue').props.onClick();render();
    await walk(view,n=>n.type==='form').props.onSubmit({preventDefault(){}});
    assert.equal(sent,undefined);assert.equal(button('Create asset link').props.disabled,true);
    walk(view,n=>n.type===Disclaimer).props.onChange(true);render();
@@ -219,14 +224,14 @@ test('Send link creates protected read-only enquiries, requires consent and hand
    assert.equal(sent.body.get('password'),'fixture-pass');
    assert.deepEqual(JSON.parse(sent.body.get('assetIds')),['asset-a']);
    const details=JSON.parse(sent.body.get('details'));
-   assert.equal(details.audience,'Accountant');
+   assert.equal(details.audience,'Accountant');assert.equal(details.request,'Please quote on these assets.');
    assert.equal(details.accessMode,'signed-in');assert.notEqual(details.permissions.allReports,true);assert.equal(details.downloadReports,false);assert.equal(sent.body.get('includePhotos'),'true');for(const key of ['serialNumber','replacementPrice','maintenanceSchedules','documents'])assert.equal(details.permissions[key],false);
    if(failed){assert.ok(walk(view,n=>n.props?.role==='alert'));assert.ok(!button('Copy link'));}
    else {
     assert.equal(walk(view,n=>n.type==='share-delivery').props.link,`https://aim4price.test/asset-share/${token}`);
    }
    walk(view,n=>n.type==='dialog').props.onClose();
-   if(failed){assert.equal(closed,false);render();assert.ok(button('Continue'));walk(view,n=>n.type==='dialog').props.onClose();}
+   if(failed){assert.equal(closed,false);render();assert.ok(button('Continue'));button('Back').props.onClick();render();walk(view,n=>n.type==='dialog').props.onClose();}
    assert.equal(closed,true);
   }
  } finally {Object.assign(global,previous);}
