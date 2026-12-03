@@ -20,29 +20,29 @@ const mocks={
  '../../../lib/asset-share-links':{getAssetSharePasswordState:async()=>({exists:false,protected:false,unlocked:true})},
  './page.module.css':{},
 };
-test('protected enquiry page opens authorized cards directly and keeps protected data behind access checks',async()=>{
+test('shared links show the sender introduction for authorized users and keep protected data behind access checks',async()=>{
  for(const access of ['sign-in','wrong-recipient','verify-email','request-access','suspended','approval-required']){
   const page=load('app/asset-share/[token]/AssetShareView.tsx',{...mocks,'../../../lib/external-lead-access':{externalLeadAccess:async()=>({access}),leadAllows:()=>true}});
   const output=await page.default({params:{token}});
   assert.equal(output.props.children[1].type,'Landing');
-  assert.deepEqual(output.props.children[1].props,{returnTo:'/asset-share/'+token+'?open=1',access,prompt:false,summary:{senderName:'Private sender',umbrellaName:'',assetCount:1,assetTitles:['Private tractor']}});
+  assert.deepEqual(output.props.children[1].props,{returnTo:'/asset-share/'+token+'?open=1',access,summary:{senderName:'Private sender',umbrellaName:'',assetCount:1,assetTitles:['Private tractor']}});
   const opened=await page.default({params:{token},searchParams:{open:'1'}});
   assert.equal(opened.props.children[1].type,'Landing');
-  assert.equal(opened.props.children[1].props.prompt,true);
+  assert.equal(opened.props.children[1].props.children,undefined);
   for(const secret of ['PRIVATE-SERIAL','private@example.test','Private request','Private report']) assert.ok(!JSON.stringify(opened).includes(secret));
  }
  for(const access of ['read-only','active','owner']){
   const page=load('app/asset-share/[token]/AssetShareView.tsx',{...mocks,'../../../lib/external-lead-access':{externalLeadAccess:async()=>({access}),leadAllows:()=>true}});
   const landing=await page.default({params:{token}});
-  assert.equal(landing.props.children[2].type,'AssetCards');
-  assert.equal(landing.props.children[2].props.share,lead.share);
+  assert.equal(landing.props.children[1].type,'Landing');
+  assert.equal(landing.props.children[1].props.children[1].props.share,lead.share);
   const output=await page.default({params:{token},searchParams:{open:'1'}});
-  assert.equal(output.props.children[2].props.share,lead.share);
-  assert.equal(output.props.children[2].props.request,undefined);
+  assert.equal(output.props.children[1].props.children[1].props.share,lead.share);
+  assert.equal(output.props.children[1].props.children[1].props.request,undefined);
  }
 });
 test('old invitation URLs redirect enquiries before serializing asset names',async()=>{
- const page=load('app/business-network/accept/page.tsx',{...mocks,'next/navigation':{redirect:path=>{throw Error(path);}}});
+ const page=load('app/business-network/accept/page.tsx',{...mocks,'../../../lib/asset-share-links':{getAssetSharePasswordState:async()=>({exists:true})},'next/navigation':{redirect:path=>{throw Error(path);}}});
  await assert.rejects(page.default({searchParams:{share:token}}),{message:'/asset-share/'+token});
 });
 
@@ -177,13 +177,13 @@ test('guests can browse standard links while recipient and approval restrictions
  ]) {
   const page=load('app/asset-share/[token]/AssetShareView.tsx',{...mocks,'../../../lib/guest-leads':{readLeadPage:async()=>({...lead,details})}});
   const landing=await page.default({params:{token}});
-  if(publicView) assert.equal(landing.props.children[2].type,'AssetCards');
+  if(publicView) assert.equal(landing.props.children[1].type,'Landing');
   else assert.equal(landing.props.children[1].props.access,'sign-in');
   const opened=await page.default({params:{token},searchParams:{open:'1'}});
   if(publicView){
-   const cards=opened.props.children[2];
+   const cards=opened.props.children[1].props.children[1];
    assert.equal(cards.props.share,lead.share);
-   assert.equal(opened.props.children[1].props.recordActivity,false);
+   assert.equal(opened.props.children[1].props.children[0].props.recordActivity,false);
    if(details){assert.equal(cards.props.enquiry.access,'sign-in');assert.deepEqual(cards.props.enquiry.reports,[]);}
   }else{assert.equal(opened.props.children[1].type,'Landing');}
  }
@@ -263,7 +263,8 @@ test('opening an inbox member inline keeps the selected asset and applies the sh
   assert.equal(result.props.children[0],null);
   if(access==='wrong-recipient') assert.equal(result.props.children[1].type,'Landing');
   else {
-   const card=result.props.children[2];
+   assert.equal(result.props.children[1].type,'Landing');
+   const card=result.props.children[1].props.children[1];
    assert.equal(card.type,'AssetCards');assert.equal(card.props.initialAssetId,id);
    assert.equal(card.props.canRemove,undefined);
    assert.equal(card.props.trackingAccessId,undefined);

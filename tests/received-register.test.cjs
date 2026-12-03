@@ -44,6 +44,7 @@ test('recipient register retains messages while grants, activity and read receip
     `);
     await pg.exec(fs.readFileSync('database/migrations/174-received-register-updates.sql','utf8'));
     await pg.exec(fs.readFileSync('database/migrations/176-share-messages.sql','utf8'));
+    await pg.exec(fs.readFileSync('database/migrations/177-received-message-dismissals.sql','utf8'));
     const tractor=randomUUID(),trailer=randomUUID(),bakkie=randomUUID();
     for(const [id,title] of [[tractor,'Tractor'],[trailer,'Trailer'],[bakkie,'Bakkie']])await query('INSERT INTO asset_register_items VALUES($1,$2,$3,$4)',[id,'owner',title,title+' serial']);
     const invite=(token,date,ids,message,settings={})=>query('INSERT INTO asset_share_links(token,user_id,asset_ids,created_at,lead_details) VALUES($1,$2,$3,$4,$5)',[token,'owner',ids,date,{recipientEmail:viewer.email,request:message,...settings}]);
@@ -87,6 +88,21 @@ test('recipient register retains messages while grants, activity and read receip
       './shared-register-messages':{sharedRegisterActivity:async()=>[]},'./dealer-maintenance-tracker':{ensureDealerMaintenanceTrackerTables:noop},
       './asset-maintenance':{ensureAssetMaintenanceTables:noop},'./asset-history-schema':{ensureAssetHistorySchema:noop}});
     assert.ok(!(await otherService.receivedRegisters(other))[0].messages.some(m=>m.text==='For Sam only'));
+    const removeRoute=load('app/api/received-register/messages/route.ts',{
+      '../../../../lib/db':mocks['./db'],'../../../../lib/received-register':service,
+      '../../../../lib/auth-session':{getServerSession:async()=>({user:viewer})},
+      '../../../../lib/trusted-request-origin':{isTrustedRequestOrigin:()=>true},
+    });
+    const dismiss=id=>removeRoute.DELETE({headers:new Headers(),nextUrl:new URL('https://example.test'),json:async()=>({owner:'owner',id})});
+    const delivery=afterReshare.messages.find(m=>m.text==='Public opening');
+    assert.equal((await dismiss(delivery.id)).status,204);
+    assert.equal((await dismiss(delivery.id)).status,204);
+    const afterRemoval=(await service.receivedRegisters(viewer))[0];
+    assert.equal(afterRemoval.messages.some(m=>m.id===delivery.id),false);
+    assert.equal(afterRemoval.unread,afterReshare.unread-1);
+    assert.equal((await otherService.receivedRegisters(other))[0].messages.some(m=>m.id===delivery.id),true);
+    assert.equal((await dismiss('share:not-delivered')).status,204);
+    assert.equal((await query("SELECT count(*)::int AS n FROM received_update_reads WHERE dismissed",[])).rows[0].n,1);
     await query("UPDATE asset_share_links SET revoked_at=now() WHERE token='open'");
     await assert.rejects(()=>history.sendShareMessage('owner','open','dealer',randomUUID(),'Revoked'));
     await query('DELETE FROM asset_share_links');await query('DELETE FROM sharing_usage_events');
@@ -125,6 +141,10 @@ test('recipient register retains messages while grants, activity and read receip
     await query('UPDATE asset_share_links SET password_hash=$1 WHERE token=$2',['protected','tractor']);
     assert.ok(!(await list())[0].assets.some(a=>a.id===tractor));
     assert.deepEqual(await grants.currentSourceAssets(viewer,'owner','first',[tractor]),[]);
+    const mixedEntry=await service.receivedRegisterEntry(viewer,'owner');
+    assert.equal(mixedEntry.protectedShares[0].token,'tractor');
+    assert.ok(!mixedEntry.register.assets.some(a=>a.id===tractor));
+    assert.deepEqual((await service.receivedRegisterEntry(viewer,'owner',undefined,[tractor])).single,{token:'tractor',ids:[tractor]});
     unlocked=true;assert.ok((await list())[0].assets.some(a=>a.id===tractor));
     await query('UPDATE asset_share_links SET revoked_at=now() WHERE token=$1',['tractor']);
     assert.ok(!(await list())[0].assets.some(a=>a.id===tractor));

@@ -1,4 +1,5 @@
 'use client';
+import type {ReactNode} from 'react';
 import SharedAssetCountIcon from '../leads/SharedAssetCountIcon';
 import register from '../../app/asset-register/page.module.css';
 import overview from '../../app/asset-register/asset-register-overview.module.css';
@@ -25,8 +26,8 @@ export function RegisterUpdateIcon({category, count, compact = false}: {category
   </span>;
 }
 
-export default function RegisterUpdateCard({category,count,title,preview,openLabel,onOpen}: {
-  category:UpdateCategory; count?:number; title:string; preview:string; openLabel:string; onOpen:()=>void;
+export default function RegisterUpdateCard({category,count,title,preview,openLabel,onOpen,removal}: {
+  category:UpdateCategory; count?:number; title:string; preview:string; openLabel:string; onOpen:()=>void; removal?:ReactNode;
 }) {
   return <div className={shared.frame}>
     <article className={`${shared.card} ${register.cardToggleSurface}`} data-message-banner onClick={event => {
@@ -45,6 +46,7 @@ export default function RegisterUpdateCard({category,count,title,preview,openLab
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           Open
         </button>
+        {removal}
       </div>
     </article>
   </div>;

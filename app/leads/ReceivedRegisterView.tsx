@@ -1,5 +1,7 @@
 import {notFound} from 'next/navigation';
-import {receivedRegisters} from '../../lib/received-register';
+import SharedEnquiryLanding from '../../components/SharedEnquiryLanding';
+import SharedEnquiryLive from '../../components/SharedEnquiryLive';
+import {receivedRegisterEntry} from '../../lib/received-register';
 import type {ShareViewer} from '../../lib/received-grants';
 import {listAssetLeadsForUser} from '../../lib/partner-access';
 import {getAccountProfile} from '../../lib/account-profile';
@@ -13,12 +15,15 @@ import sharedStyles from './shared-assets.module.css';
 import leadStyles from './page.module.css';
 
 export default async function ReceivedRegisterView({viewer,owner,ids,presented}:{viewer:ShareViewer;owner:string;ids?:string[];presented?:string}) {
-  const [register]=await receivedRegisters(viewer,owner,presented,ids);
-  if(!register)notFound();
-  const first=register.assets[0];
-  if(!first.lead && register.assets.every(a=>a.source===first.source) && !presented){
-    return <AssetShareView inline params={{token:first.source}} visibleIds={register.assets.map(a=>a.id)}/>;
-  }
+  const entry=await receivedRegisterEntry(viewer,owner,presented,ids);
+  if (!entry) notFound();
+  if (entry.single) return <AssetShareView inline params={{token:entry.single.token}} visibleIds={entry.single.ids}/>;
+  const {register,sender,protectedShares}=entry;
+  const assets=register?.assets ?? [];
+  const summary={senderName:sender,umbrellaName:'',assetCount:assets.length,assetTitles:assets.map(a=>a.title)};
+  const returnTo=presented ? '/asset-share/'+presented : '/leads?sender='+encodeURIComponent(owner);
+  const landing={returnTo,summary,access:'active',fullRegister:true,protectedShares};
+  if (!register) return <SharedEnquiryLanding {...landing}/>;
   const groups=await sharedRegisterGroups(owner,register.assets.map(a=>a.id));
   const sources=new Map<string,React.ReactNode>();
   const linkIds=new Map<string,string[]>();
@@ -33,8 +38,11 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
   }
   const rows=register.assets.filter(a=>sources.has(a.source)).map(a=>({id:a.id,title:a.title,search:a.serial,group:groups[a.id],
     card:<ReceivedRegisterMember id={a.id}>{sources.get(a.source)}</ReceivedRegisterMember>}));
-  return <main className={ownerStyles.page+' '+leadStyles.leadsPage+' '+leadStyles.dealerOwnerParity+' '+leadStyles.dealerDesktopLeads}>
+  return <SharedEnquiryLanding key={JSON.stringify([viewer.id,owner,presented,ids])} {...landing}>
+    {presented && <SharedEnquiryLive token={presented}/>}
+    <main className={ownerStyles.page+' '+leadStyles.leadsPage+' '+leadStyles.dealerOwnerParity+' '+leadStyles.dealerDesktopLeads}>
     <section className={ownerStyles.shell}><section className={ownerStyles.registerPanel+' '+sharedStyles.openedPanel}>
       <SharedRegisterWorkspace businessName={register.sender} assets={rows} messages={register.messages} readOwner={owner} openedLinks={[...linkIds.keys()]} presented={presented} live={!presented}/>
-    </section></section></main>;
+    </section></section></main>
+  </SharedEnquiryLanding>;
 }

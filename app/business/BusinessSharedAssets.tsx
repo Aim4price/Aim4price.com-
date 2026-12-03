@@ -49,7 +49,7 @@ export default function BusinessSharedAssets({shares:initial,remaining,unreadCou
   const extra = loaded && loaded.batch === remaining ? loaded.rows : undefined;
   const firstShares = initial.map(share => ({
     ...share,
-    unread: unreadCounts ? counts?.[share.owner] : share.unread,
+    unread: unreadCounts && share.assets.length ? counts?.[share.owner] : share.unread,
   }));
   const shares = extra ? firstShares.concat(extra).sort((a,b) => b.date.localeCompare(a.date)) : firstShares;
   const router = useRouter();
@@ -76,8 +76,8 @@ export default function BusinessSharedAssets({shares:initial,remaining,unreadCou
     return (!applied.year || applied.year === year) && (!applied.month || applied.month === month);
   });
   const needle = query.trim().toLowerCase();
-  const matchingShares=periodShares.filter(share=>share.assets.some(item=>
-    [share.sender,'Shared asset register',item.title,item.serial].some(value=>value.toLowerCase().includes(needle))));
+  const matchingShares=periodShares.filter(share=>[share.sender,'Shared asset register'].some(value=>value.toLowerCase().includes(needle)) ||
+    share.assets.some(item=>[item.title,item.serial].some(value=>value.toLowerCase().includes(needle))));
   const newShares = matchingShares.filter(share => !share.viewed || (share.unread ?? 0) > 0);
   const viewedShares = matchingShares.filter(share => share.viewed && share.unread === 0);
   const statusReady = newShares.length + viewedShares.length === matchingShares.length;
@@ -96,7 +96,7 @@ export default function BusinessSharedAssets({shares:initial,remaining,unreadCou
             </button></div>
         </div>
         <div className={lead.leadStack}>{rows.map(share=><article key={share.owner} className={card.frame}>
-          <SharedInboxRow removal={removal('sender:'+share.owner)} fullRegister title="Shared asset register" assetCount={share.assets.length}
+          <SharedInboxRow removal={removal('sender:'+share.owner)} fullRegister title={share.assets.length ? 'Shared asset register' : 'Password-protected share'} assetCount={share.assets.length || undefined}
             sender={share.sender} unread={share.unread} date={receivedDate.format(new Date(share.date))}
             href={base+'?'+new URLSearchParams({sender:share.owner})}/>
         </article>)}</div>

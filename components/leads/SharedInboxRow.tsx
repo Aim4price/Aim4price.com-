@@ -29,7 +29,7 @@ export default function SharedInboxRow({ title, sender, date, href, shareType, a
       <div className={styles.actions}>
         <SharedAssetOpenLink href={href} title={title} />
         {removal && <ReceivedShareMenu {...removal} title={title} sender={sender}
-          kind={fullRegister ? 'register' : assetCount === undefined ? 'asset' : 'group'} count={assetCount ?? 1}/>}
+          kind={fullRegister ? 'register' : assetCount === undefined ? 'asset' : 'group'} count={fullRegister ? assetCount : assetCount ?? 1}/>}
       </div>
     </section>
   );
