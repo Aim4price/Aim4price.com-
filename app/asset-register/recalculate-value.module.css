@@ -168,3 +168,37 @@
   .savedStep .facts { column-gap: 1.25rem; padding-block: 1rem; }
   .savedStep .actions { gap: .5rem; }
 }
+
+.dialog.menu {
+  width: min(60rem, var(--website-dialog-reference-width, 100%));
+  padding: 1.5rem clamp(1.25rem, 3%, 2.25rem);
+  background: var(--app-surface, #fff);
+}
+.menuBody { display: grid; gap: 1rem; min-height: 0; overflow-y: auto; padding: 1.25rem .25rem .25rem; }
+.menuBody > label { margin: 0; }
+.menuBody > p { margin: 0; }
+.menuChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: .75rem;
+}
+.menuChoice {
+  border: 1px solid var(--revalue-border);
+  border-radius: .85rem;
+  background: var(--app-surface, #fff);
+  color: var(--revalue-ink);
+  font-family: var(--font-heading, 'Montserrat'), var(--font-body, 'Inter'), sans-serif;
+  cursor: pointer;
+}
+.menuChoice > svg, .menuChoice small { color: var(--revalue-copy); }
+.menuChoice:hover:not(:disabled), .menuChoice:focus-visible { border-color: var(--app-accent, #237759); background: var(--app-surface-soft, #eff6f2); }
+.dialog:has(.withVat) {
+  --value-ink: var(--revalue-ink);
+  --value-line: var(--revalue-border);
+  container: value-menu / inline-size;
+}
+.dialog .withVat { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+@container value-menu (max-width: 36rem) {
+  .dialog .withVat { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; }
+  .withVat > button { grid-area: 1 / 2; }
+}

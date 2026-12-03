@@ -1029,3 +1029,14 @@
 
 /* The price panel remains pale in either theme; keep its amount readable. */
 .modal.resultModal .resultHero > strong { color: #163e30; }
+
+.registerPricing .questionCount { color: var(--app-muted, #53695c); margin: 0 0 .55rem; font-weight: 600; font-size: .875rem; line-height: 1.4; }
+.registerPricing.modal .singleQuestion { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.registerPricing.modal .singleQuestion .choiceGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .65rem;
+}
+.registerPricing.modal .singleQuestion :is(.choice, .choiceActive) { min-height: 3rem; padding: .75rem 1rem; }
+.registerPricing.modal .choiceText small { font-size: .875rem; }
+.registerPricing.resultModal .sellingSummary > div { grid-template-columns: minmax(0, 1fr); }

@@ -65,3 +65,10 @@
   :global(:where(html:not(:has([data-website-canvas])))) .dialog.dialog .summary [aria-hidden='true'] { display: none; }
   :global(:where(html:not(:has([data-website-canvas])))) .dialog.dialog .summary > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
 }
+
+.dialog.dialog.dialog { padding: 1.5rem clamp(1.25rem, 3%, 2.25rem) !important; }
+.dialog.dialog .questionCount { margin: 0; font-size: .875rem; font-weight: 600; color: var(--app-muted, #4e675b); }
+.dialog.dialog .yearMenu { background: var(--app-surface-soft, #f3f8f5); }
+.dialog.dialog [aria-pressed] { min-height: 2.85rem; justify-content: center; }
+.dialog.dialog .summary strong { font-variant-numeric: tabular-nums; }
+.dialog.dialog section > p { color: var(--app-text, #294a3e); }

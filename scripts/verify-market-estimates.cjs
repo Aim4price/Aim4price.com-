@@ -172,7 +172,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
 
  // Fresh assessments must not preselect a selling area, even for dealers.
  await page.setViewport({width:1280,height:650});
- await page.evaluate(()=>window.root.render(React.createElement(require('components/SaleabilityModal').default,{key:'fresh-spacing',open:true,onClose:()=>{},assetTitle:'2022 New Holland TT4.90 4WD Openstation',valuationExVat:459000})));
+ await page.evaluate(()=>window.root.render(React.createElement(require('components/SaleabilityModal').default,{key:'fresh-spacing',assetId:'register-fixture',open:true,onClose:()=>{},assetTitle:'2022 New Holland TT4.90 4WD Openstation',valuationExVat:459000})));
  const questionFits=async n=>{
    await page.waitForFunction(n=>document.querySelector('[aria-label="Question '+n+' of 5"]'),{},n);
    assert(await page.$eval('[aria-label="Question '+n+' of 5"]',el=>el.scrollHeight<=el.clientHeight+1),'Question '+n+' should fit without scrolling');
