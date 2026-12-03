@@ -1,6 +1,5 @@
 'use client';
 import type {SharedRegisterGroups} from '../lib/shared-register-groups';
-import { parseLicenceStatus, licenceCanRenew } from '../lib/licence-share-readiness';
 import {financeDisplayValue,pledgeCaption} from '../lib/finance-summary';
 import {financeQuestionApplies} from '../lib/asset-finance-status';
 import {actionFields} from '../lib/register-paperwork';
@@ -25,10 +24,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
   }));
   const audienceCards = report.rows.map(row => {
     const summary = [savedDetail(row['Serial / VIN']), savedDetail(row.Status ?? row['Asset class'])];
-    if (audience==='Licence renewal partner') {
-      summary.push(savedDetail(row.Registration));
-      if (row['Renewal submitted?']==='Yes') summary.push('Renewal submitted', savedDetail(row['Submission date']));
-    }
+    if (audience==='Licence renewal partner') summary.push(savedDetail(row.Registration));
     const paid = audience==='Financier' && row.Status==='Paid off';
     const pledged = row['Pledged as security?']==='Yes';
     const released = savedDetail(row['Security release date']);
@@ -46,7 +42,6 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
         const keys=actionFields('finance',action);
         return !keys.length || keys.some(key=>financeQuestionApplies(key,String(row.Status),row['Finance type']==='Shared facility',{pledged:pledged?'Yes':'No',released:released || ''}));
       }) : audience==='Accountant' && !Object.hasOwn(row,'Carrying amount') ? actions.filter(action=>action!=='books') : undefined,
-      canRenew:audience==='Licence renewal partner' ? licenceCanRenew(parseLicenceStatus(row.Status) ?? 'unknown') : undefined,
       summary:summary.filter(Boolean).join(' · '), value, valueLabel,
       date:savedDetail(audience==='Accountant' ? row['Book figure date'] : audience==='Financier' ? row['Balance as at'] : ''),
       facts:Object.entries(row).filter(([key,cell]) => key!=='Asset' && savedDetail(cell))

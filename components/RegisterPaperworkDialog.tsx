@@ -16,11 +16,11 @@ const titles = {
   accounting:'Acquisition and classification',
   insurance:'Listing and cover details',
   finance:'Finance details',
-  license:'Licence type and renewal',
+  license:'Licence details',
 };
 
 const sectionPages = {
-  license:[['licenseStatus','licenseRegistrationNumber','type'],['licenseRenewalDate'],['submitted','submissionDate','renewalReference'],['renewalNote'],
+  license:[['licenseStatus','licenseRegistrationNumber','type'],['licenseRenewalDate'],
     ['firstApplication','applicationDate','applicationReference'],['deregistrationReason','deregistrationSubmitted','deregistrationReference'],['deregistrationDate'],['licenseNote']],
   accounting: [['treatment','assetClass'],['acquisitionDate','acquisitionCost'],['supplier','reference'],
     ['inUse','depreciates'],['available','start'],['method','methodOther'],['life','depreciationRate'],['estimatedUnits','unitName'],['residual','fullyDepreciated'],['bookDate','carrying'],['accumulated'],
@@ -126,8 +126,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     finally {saving.current=false;setBusy(false);}
   }
   const fields = [...paperworkFields[section].flat(),...(section === 'accounting' ? bookFields : [])];
-  const canRenew = ['Licensed','Expired'].includes(record?.answers.licenseStatus ?? '');
-  const applicable = record && !(section==='license' && share.action==='renew' && !canRenew) ? fields.filter(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)) : [];
+  const applicable = record ? fields.filter(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)) : [];
   const topics = section==='finance' ? financePages : sectionPages[section];
   const pages = topics.map(keys=>({id:keys[0],fields:keys.flatMap(key=>applicable.filter(field=>field.key===key))})).filter(topic=>topic.fields.length>0);
   if (canUploadDocuments && pages.length && share.action !== 'settle') pages.push({id:'documents',fields:[]});
@@ -147,10 +146,10 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     footer={<>
       {record && applicable.length>0 && <button type="button" className={styles.secondaryButton} disabled={busy || Boolean(conflicts.length)} onClick={exit}>Save and exit</button>}
       {(page>0 || chooseEvent && settleField) && <button type="button" className={styles.secondaryButton} disabled={busy} onClick={chooseEvent && settleField ? ()=>{setSettleField('');setRecord(current=>current && {...current,answers:{...initial.current}});} : page > 0 ? () => {setError(''); setPageIndex(page-1);} : exit}>Back</button>}
-      {record && (!applicable.length || (section==='license' && share.action==='renew' && !canRenew)) &&
+      {record && !applicable.length &&
         <button type="button" className={styles.primaryButton} onClick={onClose}>Done</button>}
       {!chooseEvent && page + 1 < pages.length && <button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void save(false,true)}>{busy ? <><span aria-hidden="true" className={ui.spinner}/> Saving…</> : 'Next'}</button>}
-      {(chooseEvent ? Boolean(settleField) : page + 1 >= pages.length) && record && applicable.length > 0 && !(section==='license' && share.action==='renew' && !canRenew) && <button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void save()}>{busy && <span aria-hidden="true" className={ui.spinner} />}{busy ? 'Saving…' : 'Done'}</button>}
+      {(chooseEvent ? Boolean(settleField) : page + 1 >= pages.length) && record && applicable.length > 0 && <button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void save()}>{busy && <span aria-hidden="true" className={ui.spinner} />}{busy ? 'Saving…' : 'Done'}</button>}
     </>}>
     {confirmRelease && <LeadActionDialog title="Confirm security release?" assetTitle={asset.title} onClose={()=>setConfirmRelease(false)} busy={busy}
       footer={<><button className={styles.secondaryButton} onClick={()=>setConfirmRelease(false)}>Back</button>
@@ -169,13 +168,6 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
         {section==='finance' && record.answers.sharedFacility==='Yes' && share.action==='balance' && <p>The owner records the balance on the shared finance agreement.</p>}
         {share.action==='confirmStatus' && !permitted.length && <p>Finance status is already recorded. The owner can change it in Paperwork.</p>}
         {section==='finance' && share.action!=='confirmStatus' && !permitted.length && record.answers.financeStatus!=='Unknown' && record.answers.sharedFacility!=='Yes' && <p>This action does not apply to the current finance status.</p>}
-        {section === 'license' && share?.action === 'renew' && canRenew && page===0 && <>
-          <label className={ui.field}><span>Licence status</span><input readOnly value={record.answers.licenseStatus || 'Unknown'}/></label>
-          <p className={ui.wide}>Once the disc is issued, the owner or a partner with Update licence details can confirm the new expiry.</p>
-          <label className={ui.field}><span>Expiry date</span><input readOnly value={record.answers.licenseRenewalDate || 'Expiry unknown'}/></label>
-        </>}
-        {section === 'license' && share.action === 'renew' && !canRenew &&
-          <p>Renewal applies to licensed or expired discs.</p>}
         {chooseEvent && !settleField && <>
           <button type="button" className={styles.secondaryButton} onClick={()=>setSettleField('settled')}>Record settlement</button>
           <button type="button" className={styles.secondaryButton} onClick={()=>setSettleField('released')}>Record security release</button>

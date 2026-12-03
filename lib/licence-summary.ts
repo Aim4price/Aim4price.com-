@@ -6,12 +6,12 @@ export type LicenceSection = typeof licenceSections[number];
 
 export const licenceColumns: Record<LicenceSection, string[]> = {
   Overview: ['Licence status', 'Assets'],
-  Renewals: ['Asset', 'Registration', 'Expiry date', 'Renewal submitted'],
+  Renewals: ['Asset', 'Registration', 'Expiry date'],
   'Asset list': ['Asset', 'Registration', 'Licence type', 'Licence status', 'Expiry date'],
 };
 
 const windows = ['Expired', 'Due in 0–30 days', 'Due in 31–60 days', 'Due in 61–90 days',
-  'Other submitted renewals', 'Expiry date missing'] as const;
+  'Expiry date missing'] as const;
 const missing = 'Not available';
 const dateFormat = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
 
@@ -26,13 +26,13 @@ export function licenceDisplayDate(value: unknown) {
   return day === null ? missing : dateFormat.format(day);
 }
 
-function renewalWindow(expired: boolean, days: number | null, submitted: boolean) {
+function renewalWindow(expired: boolean, days: number | null) {
   if (expired) return windows[0];
-  if (days === null) return windows[5];
+  if (days === null) return windows[4];
   if (days <= 30) return windows[1];
   if (days <= 60) return windows[2];
   if (days <= 90) return windows[3];
-  return submitted ? windows[4] : null;
+  return null;
 }
 
 /** Project only the licence fields needed by both the summary dialog and its export. */
@@ -55,14 +55,10 @@ export function licenceSummaryRows(rows: ReportRow[], date: string): ReportRow[]
     assets.push({Section:'Asset list', ...identity, 'Licence type':row['Licence type'] ?? (renewable ? missing : '—'),
       'Licence status':status, 'Expiry date':expiryLabel});
     if (!renewable) continue;
-    const submitted = row['Renewal submitted?'] === 'Yes';
-    const window = renewalWindow(expired, days, submitted);
+    const window = renewalWindow(expired, days);
     if (window) {
-      const submissionDate = licenceDisplayDate(row['Submission date']);
-      const submission = submitted ? (submissionDate === missing ? 'Yes · date not available' : 'Yes · ' + submissionDate)
-        : row['Renewal submitted?'] || missing;
       renewals.push({Section:'Renewals', Window:window, ...identity, 'Expiry date':expiryLabel,
-        'Renewal submitted':submission, SortDate:expiry === null ? '9999-12-31' : String(row.Expiry)});
+        SortDate:expiry === null ? '9999-12-31' : String(row.Expiry)});
     }
   }
   const byName = (a:ReportRow, b:ReportRow) => String(a.Asset).localeCompare(String(b.Asset), 'en-ZA', {numeric:true});

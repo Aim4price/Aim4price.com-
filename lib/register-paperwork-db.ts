@@ -11,7 +11,7 @@ import type { PoolClient } from 'pg';
 import { getDb } from './db';
 import {applyLivePaperwork,livePaperwork} from './register-paperwork-live';
 import {setAssetHistoryActor} from './asset-history-schema';
-import { currentLicenceAnswers, retiredFollowUpKeys, paperworkFields, visibleQuestion, bookFields, type Answers, type PaperworkSection } from './register-paperwork';
+import { isRetiredPaperworkField, paperworkFields, visibleQuestion, bookFields, type Answers, type PaperworkSection } from './register-paperwork';
 
 export async function readBookFigures(owner: string, assetId: string, asAt?: string, db: Pick<PoolClient,'query'> = getDb()): Promise<Answers> {
   const {rows} = await db.query(`SELECT amount::text, depreciation::text, day::text, carrying_vat_basis, depreciation_vat_basis FROM (
@@ -29,8 +29,10 @@ export async function readPaperwork(owner: string, assetId: string, section: Pap
   const {rows} = await db.query('SELECT r.id::text AS version, r.answers FROM asset_paperwork_revisions r WHERE owner_id=$1 AND asset_id=$2 AND section=$3 ORDER BY r.id DESC LIMIT 1',[owner,assetId,section]);
   const saved: Answers = rows[0]?.answers ?? {};
   const live = await livePaperwork(owner,assetId,section,'release' in db ? db as PoolClient : undefined);
-  const answers = section === 'license' ? currentLicenceAnswers(saved,live) : {...saved,...live};
-  for (const key of retiredFollowUpKeys) delete answers[key];
+  const answers = {...saved,...live};
+  for (const key of Object.keys(answers)) {
+    if (isRetiredPaperworkField(section,key)) delete answers[key];
+  }
   if (section === 'insurance') {
     delete answers.requested;
     Object.assign(answers, insuranceSchedule(saved, live.insuredValueExVat));
@@ -57,8 +59,6 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
     await setAssetHistoryActor(db,actor,actor,'Paperwork');
     const current = await readPaperwork(owner,assetId,section,db);
     if (current.version !== version || expected && Object.keys(answers).some(key=>(current.answers[key] ?? '')!==expected[key])) throw Error('Another user updated these details. Reopen the section to review their changes.');
-    if (section === 'license' && action === 'renew' && !['Licensed','Expired'].includes(current.answers.licenseStatus))
-      throw Error('Renewals apply only to licensed or expired discs.');
     if (section==='finance' && Object.hasOwn(answers,'financeStatus') && (action!=='confirmStatus' || current.answers.financeStatus!=='Unknown' || current.answers.sharedFacility==='Yes'))
       throw Error('The owner must change an existing finance status.');
     if (section==='finance' && action==='agreement' && current.answers.pledged==='Yes' && Object.hasOwn(answers,'pledged') && answers.pledged!=='Yes')
@@ -126,8 +126,6 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       }
       answers = next;
     }
-    const renewed=section==='license' && answers.licenseRenewalDate && current.answers.licenseRenewalDate &&
-      answers.licenseRenewalDate>current.answers.licenseRenewalDate && current.answers.submitted==='Yes' && !Object.hasOwn(answers,'submitted');
     if (section === 'license') {
       const next = {...current.answers, ...answers};
       if (asset.rows[0].kind && !licenceApplies(asset.rows[0].kind) && next.licenseStatus !== 'Not applicable')
@@ -172,7 +170,6 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       if (next.sharedFacility!=='Yes' && (next.pledged!=='Yes' || renewedPledge) && !Object.hasOwn(answers,'facility')) next.facility='';
       answers=next;
     }
-    if(renewed){answers.renewalReference='';answers.submitted='No';answers.submissionDate='';answers.renewalNote='';}
     if (section==='insurance' && groupLimitPatch !== undefined && actor===owner && answers.insuranceStatus==='Insured' && answers.listing==='Under a group') {
       if (groupLimitPatch && !answers.group) throw Error('Enter the group reference before saving a group limit.');
       const scope = insuranceGroupScope(assetId,answers);

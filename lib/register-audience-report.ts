@@ -159,9 +159,8 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
     } else if (audience === 'Licence renewal partner') {
       if (row.Status === 'Deregistration pending') follow(row,'Deregistration pending',missing);
       if (row.Status === 'Licensed' || row.Status === 'Expired') {
-        if (row['Renewal submitted?'] === 'Yes') count('Renewal submitted');
         if (row.Expiry === missing) count('Expiry unknown');
-        else if (String(row.Expiry)<date) {count('Expiry date passed');follow(row,row['Renewal submitted?']==='Yes' ? 'Follow up submitted renewal' : String(row.Registration)+' · Expired',row.Expiry);}
+        else if (String(row.Expiry)<date) {count('Expiry date passed');follow(row,String(row.Registration)+' · Expired',row.Expiry);}
         else if(near(row.Expiry)){count('Upcoming expiries');follow(row,String(row.Registration)+' · Renewal due',row.Expiry);}
       }
     } else if (audience === 'Financier') {

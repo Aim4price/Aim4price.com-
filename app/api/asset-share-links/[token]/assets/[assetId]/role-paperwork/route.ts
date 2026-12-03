@@ -2,7 +2,7 @@ import {coverTerms} from '../../../../../../../lib/insurance-cover-terms';
 import {siteContextKeys} from '../../../../../../../lib/asset-site';
 import {financeQuestionApplies} from '../../../../../../../lib/asset-finance-status';
 import {NextRequest,NextResponse} from 'next/server';
-import {actionFields,retiredFollowUpKeys,validateAnswers,paperworkFields,bookFields,visibleQuestion} from '../../../../../../../lib/register-paperwork';
+import {actionFields,isRetiredPaperworkField,validateAnswers,paperworkFields,bookFields,visibleQuestion} from '../../../../../../../lib/register-paperwork';
 import {readPaperwork,savePaperwork} from '../../../../../../../lib/register-paperwork-db';
 import {registerShareAccess} from '../../../../../../../lib/register-share-access';
 import {ExternalLeadAccessError} from '../../../../../../../lib/external-lead-access';
@@ -24,7 +24,7 @@ async function handle(request:NextRequest,{params}:Context) {
       const history=rows.rows.map(row=>{
         const {previous,answers,...event}=row;
         const changes=Object.fromEntries(Object.entries(answers).filter(([key,value])=>{
-          if(retiredFollowUpKeys.has(key))return false;
+          if(isRetiredPaperworkField(section,key))return false;
           if(section==='insurance' && (key==='requested' || key==='coverTerms'))return false;
           if(['bookDraft','groupLimit','sharedFacility','showBookFigures','showPaymentTerms','showSettlementQuote'].includes(key))return false;
           if(key==='financeCurrentOutstandingExVat' && answers.sharedFacility==='Yes')return false;
@@ -39,7 +39,7 @@ async function handle(request:NextRequest,{params}:Context) {
     if(!keys.length)return new Response(null,{status:403});
     if(request.method==='GET'){
       const value=await readPaperwork(owner,params.assetId,section);
-      const readOnlyKeys = section === 'accounting' && action === 'classify' ? ['specialistTreatment'] : section === 'license' && action === 'renew' ? ['licenseStatus', 'licenseRenewalDate'] : section === 'insurance' ? ['coverProfile','siteProfile','siteAllowsNoBase',...(keys.includes('usualLocation') && value.answers.insuranceStatus === 'Insured' ? siteContextKeys : [])] : section === 'finance' ? ['financeStatus','sharedFacility','pledged'] : [];
+      const readOnlyKeys = section === 'accounting' && action === 'classify' ? ['specialistTreatment'] : section === 'insurance' ? ['coverProfile','siteProfile','siteAllowsNoBase',...(keys.includes('usualLocation') && value.answers.insuranceStatus === 'Insured' ? siteContextKeys : [])] : section === 'finance' ? ['financeStatus','sharedFacility','pledged'] : [];
       const fields=[...paperworkFields[section].flat(),...bookFields];
       const answers=Object.fromEntries(Object.entries(value.answers).filter(([key])=>(keys.includes(key) && (!['accounting','insurance','finance'].includes(section) || visibleQuestion(fields.find(field=>field.key===key)!,value.answers)) && (section!=='finance' || financeQuestionApplies(key,value.answers.financeStatus,value.answers.sharedFacility==='Yes',value.answers)) || readOnlyKeys.includes(key) || (action==='books' && key==='treatment')) && !(value.answers.sharedFacility==='Yes' && key==='financeCurrentOutstandingExVat') && !(value.answers.listing==='Under a group' && key==='insuredValueExVat')));
       if (section==='insurance' && answers.coverTerms) {

@@ -18,13 +18,13 @@ import { EMPTY_EXTERNAL_PERMISSIONS, normalizeExternalPermissions, assetLinkPerm
 type SpecialistAudience = Exclude<Audience, 'Dealer' | 'Owner'>;
 
 const specialistSections: Record<SpecialistAudience, {
-  details: string; secondary: string; secondaryActions: string[]; disclosure?: string;
+  details: string; secondary?: string; secondaryActions: string[]; disclosure?: string;
 }> = {
   Financier: {details: 'Finance agreement', secondary: 'Balances and settlements',
     secondaryActions: ['balance', 'settle'], disclosure: 'Include shared facility balances'},
   Accountant: {details: 'Acquisition and disposal', secondary: 'Book figures', secondaryActions: ['books']},
   Insurer: {details: 'Insurance details', secondary: 'Group insurance', secondaryActions: [], disclosure: 'Include group insurance limits'},
-  'Licence renewal partner': {details: 'Licence details', secondary: 'Renewals', secondaryActions: ['renew']},
+  'Licence renewal partner': {details: 'Licence details', secondaryActions: []},
 };
 
 function SpecialistPermissionPicker({ audience, actions, onActionsChange, downloadReports, onDownloadReportsChange,
@@ -49,8 +49,8 @@ function SpecialistPermissionPicker({ audience, actions, onActionsChange, downlo
   }
   const groups: SharePermissionGroup[] = [
     {title: section.details, choices: detailKeys.map(actionChoice)},
-    {title: section.secondary, choices: section.secondaryActions.map(actionChoice),
-      disclosure: section.disclosure ? {label: section.disclosure, checked: includeGroupFigures, onChange: onGroupFiguresChange} : undefined},
+    ...(section.secondary ? [{title: section.secondary, choices: section.secondaryActions.map(actionChoice),
+      disclosure: section.disclosure ? {label: section.disclosure, checked: includeGroupFigures, onChange: onGroupFiguresChange} : undefined}] : []),
     {title: 'Documents', choices: [actionChoice('upload')]},
     {title: 'History and reports', choices: [actionChoice('history'),
       {label: 'Download reports', checked: downloadReports, onChange: onDownloadReportsChange}]},
