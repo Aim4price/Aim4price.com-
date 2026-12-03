@@ -12,7 +12,6 @@ import AssetTrackingPanel from '../../components/asset-register/AssetTrackingPan
 import cardActions from "./AssetMapCardActions.module.css";
 import downloadStyles from "../../components/ReportDownload.module.css";
 
-import { currentWebsiteScale } from '../../lib/website-canvas';
 
 import DropdownOverlay from "../../components/DropdownOverlay";
 import AssetMapRegisterDialog from "../../components/asset-register/AssetMapRegisterDialog";
@@ -33,6 +32,7 @@ import accountStyles from "../account/page.module.css";
 
 type NoticeTone = "error";
 type BasemapMode = "road" | "satellite";
+type LocationView = "update" | "history" | "tracking" | "more";
 type FetchMode = "initial" | "background" | "manual" | "update";
 type ExportFormat = "pdf" | "xlsx";
 type ExportStep = "format" | "scope";
@@ -627,7 +627,7 @@ function numberMappedAssets(assets: AssetMapItem[]): NumberedAssetMapItem[] {
 export default function AssetMapClient() {
   const desktop = useDesktopControls();
   const [assetPickerOpen, setAssetPickerOpen] = useState(false);
-  const [locationDialog,setLocationDialog]=useState<{asset:AssetMapItem;view:'update'|'history'|'tracking'|'more'}|null>(null);
+  const [locationDialog,setLocationDialog]=useState<{ asset: AssetMapItem; view: LocationView } | null>(null);
   const [photoViewer,setPhotoViewer]=useState<{assetId:string;title:string;urls:string[];index:number}|null>(null);
   const photoTrigger=useRef<HTMLButtonElement|null>(null);
   const closePhotoViewer=useCallback(()=>{setPhotoViewer(null);requestAnimationFrame(()=>photoTrigger.current?.focus());},[]);
@@ -850,6 +850,16 @@ export default function AssetMapClient() {
     return () => window.cancelAnimationFrame(animationFrame);
   }, [isExportScopeMenuOpen]);
 
+  const closeSelectedAsset = useCallback(() => {
+    setSelectedCode(null);
+    window.requestAnimationFrame(() => {
+      const listButton = selectedCode && assetButtonsByCodeRef.current.get(selectedCode);
+      const target = listButton || sidebarExpandTriggerRef.current;
+      target?.focus({ preventScroll: true });
+      if (listButton) listButton.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+  }, [selectedCode]);
+
   useEffect(() => {
     if (
       typeof window === "undefined" ||
@@ -947,7 +957,7 @@ export default function AssetMapClient() {
       }
 
       if (selectedCode) {
-        setSelectedCode(null);
+        closeSelectedAsset();
       }
     };
 
@@ -958,6 +968,7 @@ export default function AssetMapClient() {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [
+    closeSelectedAsset,
     assetPickerOpen,
     photoViewer,
     locationDialog,
@@ -1042,29 +1053,8 @@ export default function AssetMapClient() {
 
   useEffect(() => {
     setSelectedPhotoIndex(0);
+    if (selectedCode) selectedAssetCardRef.current?.focus({ preventScroll: true });
   }, [selectedCode]);
-
-  useEffect(() => {
-    if (
-      !selectedCode ||
-      isSidebarCollapsed ||
-      typeof window === "undefined"
-    ) {
-      return undefined;
-    }
-
-    const animationFrame = window.requestAnimationFrame(() => {
-      const selectedButton = assetButtonsByCodeRef.current.get(selectedCode);
-      selectedButton?.scrollIntoView({
-        block: "nearest",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "auto"
-          : "smooth",
-      });
-    });
-
-    return () => window.cancelAnimationFrame(animationFrame);
-  }, [isSidebarCollapsed, selectedCode]);
 
   const showAllVisibleAssets = useCallback(() => {
     const map = mapRef.current;
@@ -1079,15 +1069,19 @@ export default function AssetMapClient() {
     );
 
     setSelectedCode(null);
-    if (bounds.length === 1) {
-      map.setView(bounds[0], 13);
-    } else {
-      map.fitBounds(bounds, {
-        paddingTopLeft: [58, 82],
-        paddingBottomRight: [58, 82],
-        maxZoom: 13,
-      });
-    }
+    window.requestAnimationFrame(() => {
+      if (mapRef.current !== map) return;
+      map.invalidateSize();
+      if (bounds.length === 1) {
+        map.setView(bounds[0], 13);
+      } else {
+        map.fitBounds(bounds, {
+          paddingTopLeft: [58, 82],
+          paddingBottomRight: [58, 82],
+          maxZoom: 13,
+        });
+      }
+    });
   }, [visibleAssets]);
 
   useEffect(() => {
@@ -1119,7 +1113,7 @@ export default function AssetMapClient() {
         });
 
         L.control.zoom({
-          position: "topleft",
+          position: "bottomleft",
           zoomInText: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>',
           zoomOutText: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg>',
         }).addTo(map);
@@ -1178,10 +1172,6 @@ export default function AssetMapClient() {
         const handleMapClick = () => setSelectedCode(null);
         map.on("click", handleMapClick);
 
-        const invalidate = () => map.invalidateSize();
-        window.setTimeout(invalidate, 120);
-        window.addEventListener("resize", invalidate);
-        (map as any).__aim4priceInvalidate = invalidate;
         setMapRendererStatus("ready");
       } catch {
         if (!cancelled) {
@@ -1269,8 +1259,9 @@ export default function AssetMapClient() {
       });
 
       const tooltipContent = document.createElement("span");
-      tooltipContent.textContent = `${markerNumber}. ${asset.title || asset.plateLabel || "Saved asset"}`;
+      tooltipContent.textContent = asset.title || asset.plateLabel || "Saved asset";
       marker.bindTooltip(tooltipContent, {
+        permanent: isActive,
         direction: "top",
         offset: [0, -34],
         opacity: 0.92,
@@ -1312,26 +1303,11 @@ export default function AssetMapClient() {
       return;
     }
 
-    const latLng = marker.getLatLng();
-    const zoom = map.getZoom();
-    const mapHeight = map.getSize().y;
-    const selectedCardHeight =
-      (selectedAssetCardRef.current?.getBoundingClientRect().height ?? 0) / currentWebsiteScale();
-    const verticalOffset =
-      mapHeight >= 430 && selectedCardHeight > 0
-        ? Math.min(selectedCardHeight * 0.3, 88)
-        : 0;
-    const targetCenter = verticalOffset
-      ? map.unproject(
-          map.project(latLng, zoom).add([0, verticalOffset]),
-          zoom,
-        )
-      : latLng;
-
+    map.invalidateSize();
     const prefersReducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    map.panTo(targetCenter, {
+    map.panTo(marker.getLatLng(), {
       animate: !prefersReducedMotion,
       duration: prefersReducedMotion ? 0 : 0.55,
     });
@@ -1344,27 +1320,18 @@ export default function AssetMapClient() {
 
   useEffect(() => {
     const map = mapRef.current;
+    const canvas = mapElementRef.current;
+    if (!map || !canvas || mapRendererStatus !== "ready") return;
 
-    if (!map || typeof window === "undefined") {
-      return undefined;
-    }
-
-    const timeout = window.setTimeout(() => {
-      map.invalidateSize();
-    }, 180);
-
-    return () => window.clearTimeout(timeout);
-  }, [isSidebarCollapsed]);
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [mapRendererStatus]);
 
   useEffect(() => {
     return () => {
       const map = mapRef.current;
       if (!map) return;
-
-      const invalidate = (map as any).__aim4priceInvalidate;
-      if (invalidate) {
-        window.removeEventListener("resize", invalidate);
-      }
 
       map.remove();
       mapRef.current = null;
@@ -1387,6 +1354,10 @@ export default function AssetMapClient() {
     [selectedCode, visibleAssets],
   );
 
+  const selectedFacts = selectedAsset ? mapAssetFacts(selectedAsset).filter(
+    fact => fact.key !== "year" || !selectedAsset.title?.split(/\W+/).includes(fact.value),
+  ) : [];
+  const listVisible = !isSidebarCollapsed && !selectedAsset;
   const selectedFilterLabel = findRegisterFilterLabel(
     registerFilters,
     selectedRegisterId,
@@ -1417,13 +1388,6 @@ export default function AssetMapClient() {
       ? "Printable Asset Map & Tracking report for the selected scope."
       : "Excel GPS sheet with the latest saved coordinates for the selected scope.";
 
-  const selectedAssetReportHref = selectedAsset
-    ? buildAssetMapReportHref({
-        format: "pdf",
-        assetCode: selectedAsset.publicAssetCode,
-      })
-    : null;
-
   const selectedAssetPhotos = selectedAsset
     ? normalizePhotos(selectedAsset.photos)
     : [];
@@ -1435,6 +1399,17 @@ export default function AssetMapClient() {
   const selectedAssetGoogleMapsHref = selectedAsset
     ? buildGoogleMapsHref(selectedAsset)
     : null;
+  function openLocationView(view: LocationView, trigger: HTMLButtonElement) {
+    if (!selectedAsset) return;
+    if (view === "update" && !desktop.allow("updateLocation")) return;
+    if ((view === "tracking" || view === "history") && desktop.workspace) {
+      desktop.unavailable();
+      return;
+    }
+    locationTrigger.current = trigger;
+    setLocationDialog({ asset: selectedAsset, view });
+  }
+
   const hasMultipleSelectedPhotos = selectedAssetPhotos.length > 1;
 
   const showPreviousSelectedPhoto = useCallback(() => {
@@ -1705,16 +1680,16 @@ export default function AssetMapClient() {
           ) : null}
 
           <section
-            className={`${styles.mapStage} ${isSidebarCollapsed ? styles.mapStageCollapsed : ""}`}
+            className={`${styles.mapStage} ${selectedAsset ? styles.mapStageSelected : isSidebarCollapsed ? styles.mapStageCollapsed : ""}`}
             aria-label="Mapped assets and locations"
           >
             <aside
               id="asset-map-asset-list"
-              className={`${styles.assetSidebar} ${isSidebarCollapsed ? styles.assetSidebarCollapsed : ""}`}
+              className={`${styles.assetSidebar} ${listVisible ? "" : styles.assetSidebarCollapsed}`}
               aria-label="Visible mapped assets"
             >
               <div className={styles.assetSidebarHeader}>
-                {!isSidebarCollapsed ? (
+                {listVisible ? (
                   <span className={styles.assetSidebarTitle}>
                     <strong>{visibleAssets.length}</strong>
                     <span>
@@ -1738,7 +1713,7 @@ export default function AssetMapClient() {
                 </button>
               </div>
 
-              {!isSidebarCollapsed ? (
+              {listVisible ? (
                 <div className={styles.assetList}>
                   {dataStatus === "loading" ? (
                     <p className={styles.emptyState} role="status">
@@ -1832,6 +1807,130 @@ export default function AssetMapClient() {
               ) : null}
             </aside>
 
+            {selectedAsset ? (
+              <article
+                ref={selectedAssetCardRef}
+                className={styles.selectedAssetCard}
+                aria-label={`Selected asset: ${selectedAsset.title || "Saved asset"}`}
+                tabIndex={-1}
+              >
+                <div className={styles.selectedPhotoFrame} data-empty={!selectedAssetPhoto || undefined}>
+                  <button
+                    type="button"
+                    className={styles.selectedCardCloseButton}
+                    onClick={closeSelectedAsset}
+                    aria-label="Close selected asset card"
+                  >
+                    <CloseIcon className={styles.buttonIcon} />
+                  </button>
+                  {selectedAssetPhoto ? (
+                    <button
+                      type="button"
+                      className={styles.selectedPhotoOpen}
+                      aria-label={`Open photos of ${selectedAsset.title}`}
+                      aria-haspopup="dialog"
+                      onClick={event => {
+                        photoTrigger.current = event.currentTarget;
+                        setPhotoViewer({ assetId: selectedAsset.id, title: selectedAsset.title, urls: selectedAssetPhotos, index: selectedAssetSafePhotoIndex });
+                      }}
+                    >
+                      <img src={selectedAssetPhoto} alt={`${selectedAsset.title || "Selected asset"} photo ${selectedAssetSafePhotoIndex + 1}`} className={styles.selectedPhotoImage} />
+                    </button>
+                  ) : (
+                    <div className={styles.selectedPhotoPlaceholder}>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="16" cy="8" r="2" /><path d="m3 17 6-6 12 10" /></svg>
+                      <span>No photo yet</span>
+                    </div>
+                  )}
+                  {hasMultipleSelectedPhotos ? (
+                    <>
+                      <button type="button" className={`${styles.selectedPhotoNavButton} ${styles.selectedPhotoNavButtonPrevious}`} onClick={showPreviousSelectedPhoto} aria-label="Show previous photo">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
+                      </button>
+                      <button type="button" className={`${styles.selectedPhotoNavButton} ${styles.selectedPhotoNavButtonNext}`} onClick={showNextSelectedPhoto} aria-label="Show next photo">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg>
+                      </button>
+                      <div className={styles.photoPosition}>
+                        {selectedAssetPhotos.length <= 7 ? selectedAssetPhotos.map((_, index) => (
+                          <button
+                            type="button"
+                            key={index}
+                            aria-label={`Show photo ${index + 1}`}
+                            aria-pressed={index === selectedAssetSafePhotoIndex}
+                            onClick={() => setSelectedPhotoIndex(index)}
+                          />
+                        )) : <span>{selectedAssetSafePhotoIndex + 1} / {selectedAssetPhotos.length}</span>}
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+                <div className={styles.selectedAssetContent}>
+                  <div className={styles.selectedAssetIdentity}>
+                    {(selectedAsset.registerLabel || selectedAsset.registerName) && (
+                      <p>{selectedAsset.registerLabel || selectedAsset.registerName}</p>
+                    )}
+                    <h2>{selectedAsset.title || "Saved asset"}</h2>
+                  </div>
+                  <div className={cardActions.status} data-warning={['Offline','No recent GPS','Waiting'].includes(selectedAsset.trackingStatus||'')}>
+                    <svg className={cardActions.statusIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                    <div><strong>{selectedAsset.fixedLocation?'Fixed location':selectedAsset.trackingStatus==='No recent GPS'?'GPS signal missing':selectedAsset.trackingStatus==='Offline'?'Phone offline':selectedAsset.trackingStatus==='Waiting'?'Waiting for first location':selectedAsset.trackingStatus==='Deactivated'?'Tracking paused':selectedAsset.trackingStatus==='Stopped'?'Stationary':selectedAsset.trackingStatus||'Saved location'}</strong>
+                    {selectedAsset.trackingStatus ? (
+                      selectedAsset.lastTrackedAtIso && selectedAsset.lastTrackingContactAtIso &&
+                      formatDate(selectedAsset.lastTrackedAtIso) === formatDate(selectedAsset.lastTrackingContactAtIso)
+                        ? <span>Last GPS and phone contact · {formatDate(selectedAsset.lastTrackedAtIso)}</span>
+                        : <><span>Last GPS location: {selectedAsset.lastTrackedAtIso ? formatDate(selectedAsset.lastTrackedAtIso) : 'Not received yet'}</span>
+                          <span>Phone contact: {selectedAsset.lastTrackingContactAtIso ? formatDate(selectedAsset.lastTrackingContactAtIso) : 'Not received yet'}</span></>
+                    ) : <span>{formatDate(selectedAsset.lastScannedAtIso || selectedAsset.updatedAtIso)}</span>}</div>
+                  </div>
+                  {selectedFacts.length > 0 && (
+                    <dl className={cardActions.metadata}>
+                      {selectedFacts.map(fact => (
+                        <div key={fact.key}>
+                          <dt><AssetDetailIcon kind={fact.key} />{fact.label}</dt>
+                          <dd>{fact.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  <div className={cardActions.primaryRow}>
+                    {selectedAsset.fixedLocation ? (
+                      <>
+                        {selectedAssetGoogleMapsHref && (
+                          <a className={`${cardActions.button} ${cardActions.update}`} href={selectedAssetGoogleMapsHref} target="_blank" rel="noreferrer">
+                            <span className={cardActions.icon} aria-hidden="true"><MapIcon /></span>
+                            Open Google Maps
+                          </a>
+                        )}
+                        <button type="button" className={cardActions.button} onClick={event => openLocationView("update", event.currentTarget)}>
+                          <span className={cardActions.icon} aria-hidden="true"><MapIcon /></span>
+                          {hasCoordinates(selectedAsset) ? "Update location" : "Set location"}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" aria-haspopup="dialog" className={`${cardActions.button} ${cardActions.update}`} onClick={event => openLocationView("history", event.currentTarget)}>
+                          <span className={cardActions.icon} aria-hidden="true"><LocationHistoryIcon /></span>
+                          <span>History</span>
+                        </button>
+                        <button type="button" aria-haspopup="dialog" className={cardActions.button} onClick={event => openLocationView("tracking", event.currentTarget)}>
+                          <span className={cardActions.icon} aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M10 18h4" /></svg>
+                          </span>
+                          <span>Tracking</span>
+                        </button>
+                      </>
+                    )}
+                    <button type="button" aria-haspopup="dialog" className={cardActions.button} data-tooltip="More" onClick={event => openLocationView("more", event.currentTarget)}>
+                      <span className={cardActions.icon} aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
+                      </span>
+                      <span className={styles.srOnly}>More</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ) : null}
+
             <div className={styles.assetMapShell}>
               <form className={styles.mapSearch} role="search" aria-label="Search mapped assets" onSubmit={event => { event.preventDefault(); handleSearchSubmit(); }}>
               <label
@@ -1859,7 +1958,7 @@ export default function AssetMapClient() {
               </label>
 
               </form>
-              {isSidebarCollapsed ? (
+              {isSidebarCollapsed && !selectedAsset ? (
                 <button
                   ref={sidebarExpandTriggerRef}
                   type="button"
@@ -1955,132 +2054,6 @@ export default function AssetMapClient() {
                 ref={mapElementRef}
                 aria-label="Asset map canvas"
               />
-
-              {selectedAsset ? (
-                <article
-                  ref={selectedAssetCardRef}
-                  className={styles.selectedAssetCard}
-                  aria-label={`Selected asset: ${selectedAsset.title || "Saved asset"}`}
-                  tabIndex={-1}
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onClick={(event) => event.stopPropagation()}
-                  onDoubleClick={(event) => event.stopPropagation()}
-                  onWheel={(event) => event.stopPropagation()}
-                >
-                  <button
-                    type="button"
-                    className={styles.selectedCardCloseButton}
-                    onClick={() => setSelectedCode(null)}
-                    aria-label="Close selected asset card"
-                  >
-                    <CloseIcon className={styles.buttonIcon} />
-                  </button>
-
-                  <div className={styles.selectedAssetMain}>
-                    <div className={styles.selectedPhotoPanel}>
-                      <div className={styles.selectedPhotoFrame}>
-                        {selectedAssetPhoto ? (
-                          <button type="button" className={styles.selectedPhotoOpen} aria-label={`Open photos of ${selectedAsset.title}`} aria-haspopup="dialog" onClick={event=>{photoTrigger.current=event.currentTarget;setPhotoViewer({assetId:selectedAsset.id,title:selectedAsset.title,urls:selectedAssetPhotos,index:selectedAssetSafePhotoIndex});}}>
-                            <img src={selectedAssetPhoto} alt={`${selectedAsset.title || "Selected asset"} photo ${selectedAssetSafePhotoIndex + 1}`} className={styles.selectedPhotoImage}/>
-                            <span className={styles.selectedPhotoOpenHint}>Open photo</span>
-                          </button>
-                        ) : (
-                          <div className={styles.selectedPhotoPlaceholder}>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="16" cy="8" r="2"/><path d="m3 17 6-6 12 10"/></svg><span>No photo yet</span>
-                          </div>
-                        )}
-
-                        {hasMultipleSelectedPhotos ? (
-                          <>
-                            <button
-                              type="button"
-                              className={`${styles.selectedPhotoNavButton} ${styles.selectedPhotoNavButtonPrevious}`}
-                              onClick={showPreviousSelectedPhoto}
-                              aria-label="Show previous photo"
-                            >
-                              <span aria-hidden="true">&lt;</span>
-                            </button>
-                            <button
-                              type="button"
-                              className={`${styles.selectedPhotoNavButton} ${styles.selectedPhotoNavButtonNext}`}
-                              onClick={showNextSelectedPhoto}
-                              aria-label="Show next photo"
-                            >
-                              <span aria-hidden="true">&gt;</span>
-                            </button>
-                          </>
-                        ) : null}
-                      </div>
-
-                      {selectedAssetPhotos.length > 1 ? (
-                        <div
-                          className={styles.selectedPhotoThumbRow}
-                          aria-label="Selected asset photos"
-                        >
-                          {selectedAssetPhotos.map((photo, index) => (
-                              <button
-                                type="button"
-                                key={`${selectedAsset.publicAssetCode}-photo-${index}`}
-                                className={`${styles.selectedPhotoThumbButton} ${index === selectedAssetSafePhotoIndex ? styles.selectedPhotoThumbButtonActive : ""}`}
-                                onClick={() => setSelectedPhotoIndex(index)}
-                                aria-label={`Show photo ${index + 1}`}
-                              >
-                                <img
-                                  src={photo}
-                                  alt={`${selectedAsset.title || "Selected asset"} thumbnail ${index + 1}`}
-                                />
-                              </button>
-                            ))}
-                        </div>
-                      ) : null}
-                    </div>
-
-                    <div className={styles.selectedAssetContent}>
-                      <div className={styles.selectedAssetHeader}>
-                        <div className={styles.selectedAssetIdentity}>
-                          <div className={styles.selectedAssetTitleGroup}>
-                            <h2>{selectedAsset.title || "Saved asset"}</h2>
-                            {showCardRegisterLabel ? (
-                              <span className={styles.selectedRegisterLabel}>
-                                {selectedAsset.registerLabel ||
-                                  selectedAsset.registerName}
-                              </span>
-                            ) : null}
-                            <div className={cardActions.metadata}>
-                              {mapAssetFacts(selectedAsset).map(fact => <span key={fact.key} aria-label={`${fact.label}: ${fact.value}`}>
-                                <AssetDetailIcon kind={fact.key}/>{fact.value}
-                              </span>)}
-                            </div>
-                          </div>
-                        </div>
-
-                      </div>
-
-                      <div className={cardActions.status} data-warning={['Offline','No recent GPS','Waiting'].includes(selectedAsset.trackingStatus||'')}>
-                        <svg className={cardActions.statusIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
-                        <div><strong>{selectedAsset.fixedLocation?'Fixed location':selectedAsset.trackingStatus==='No recent GPS'?'GPS signal missing':selectedAsset.trackingStatus==='Offline'?'Phone offline':selectedAsset.trackingStatus==='Waiting'?'Waiting for first location':selectedAsset.trackingStatus==='Deactivated'?'Tracking paused':selectedAsset.trackingStatus==='Stopped'?'Stationary':selectedAsset.trackingStatus||'Saved location'}</strong>
-                        {selectedAsset.trackingStatus ? (
-                          selectedAsset.lastTrackedAtIso && selectedAsset.lastTrackingContactAtIso &&
-                          formatDate(selectedAsset.lastTrackedAtIso) === formatDate(selectedAsset.lastTrackingContactAtIso)
-                            ? <span>Last GPS and phone contact · {formatDate(selectedAsset.lastTrackedAtIso)}</span>
-                            : <><span>Last GPS location: {selectedAsset.lastTrackedAtIso ? formatDate(selectedAsset.lastTrackedAtIso) : 'Not received yet'}</span>
-                              <span>Phone contact: {selectedAsset.lastTrackingContactAtIso ? formatDate(selectedAsset.lastTrackingContactAtIso) : 'Not received yet'}</span></>
-                        ) : <span>{formatDate(selectedAsset.lastScannedAtIso || selectedAsset.updatedAtIso)}</span>}</div>
-                      </div>
-                      <div className={cardActions.primaryRow} data-fixed={selectedAsset.fixedLocation || undefined}>
-                        {selectedAsset.fixedLocation ? <>
-                          {hasCoordinates(selectedAsset) && <a className={`${cardActions.button} ${cardActions.update}`} href={buildGoogleMapsHref(selectedAsset)!} target="_blank" rel="noreferrer"><span className={cardActions.icon}><MapIcon/></span>Open Google Maps</a>}
-                          <button type="button" className={cardActions.button} onClick={event=>{if(desktop.allow('updateLocation')){locationTrigger.current=event.currentTarget;setLocationDialog({asset:selectedAsset,view:'update'});}}}><span className={cardActions.icon}><MapIcon/></span>{hasCoordinates(selectedAsset)?'Update location':'Set location'}</button>
-                        </> : <>
-                        <button type="button" aria-haspopup="dialog" className={`${cardActions.button} ${cardActions.update}`} onClick={event=>{if (desktop.workspace) {desktop.unavailable();return;} locationTrigger.current=event.currentTarget;setLocationDialog({asset:selectedAsset,view:'history'});}}><span className={cardActions.icon} aria-hidden="true"><LocationHistoryIcon/></span><span>History</span></button>
-                        <button type="button" aria-haspopup="dialog" className={`${cardActions.button} ${cardActions.tracking}`} onClick={event=>{if (desktop.workspace) {desktop.unavailable();return;} locationTrigger.current=event.currentTarget;setLocationDialog({asset:selectedAsset,view:'tracking'});}}><span className={cardActions.icon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg></span><span>Tracking</span></button>
-                        </>}
-                        <button type="button" aria-haspopup="dialog" className={cardActions.button} onClick={event=>{locationTrigger.current=event.currentTarget;setLocationDialog({asset:selectedAsset,view:'more'});}}><span className={cardActions.icon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span><span>More</span></button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              ) : null}
 
               {dataStatus === "ready" ? (
                 <button

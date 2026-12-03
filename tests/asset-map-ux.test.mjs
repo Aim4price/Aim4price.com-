@@ -116,9 +116,9 @@ test("map controls and selection preserve the user's context", () => {
   assert.match(assetMapClient, /bubblingMouseEvents: false/);
   assert.match(assetMapClient, /tooltipContent\.textContent/);
   assert.match(assetMapClient, /assetButtonsByCodeRef/);
-  assert.match(assetMapClient, /selectedButton\?\.scrollIntoView/);
+  assert.match(assetMapClient, /listButton\.scrollIntoView/);
   assert.match(assetMapClient, /selectedMarkerPosition/);
-  assert.match(assetMapClient, /selectedCardHeight \* 0\.3/);
+  assert.match(assetMapClient, /map\.panTo\(marker\.getLatLng\(\)/);
   assert.match(assetMapClient, /keepBuffer: 4/);
   assert.match(assetMapClient, /aria-pressed=\{basemapMode === option\.value\}/);
   assert.match(assetMapClient, /const focusIsInside = focusRoots\.some/);
@@ -152,7 +152,7 @@ test("map controls and selection preserve the user's context", () => {
   );
 });
 
-test("selected overlay keeps compact content without duplicate numbering or serial details", () => {
+test("selected pane sits alongside the map and keeps compact content without duplicate numbering or serial details", () => {
   assert.match(assetMapClient, /styles\.selectedAssetIdentity/);
   assert.doesNotMatch(assetMapClient, /styles\.selectedAssetNumber/);
   // Serial numbers remain searchable, but the compact card deliberately omits them.
@@ -168,7 +168,7 @@ test("selected overlay keeps compact content without duplicate numbering or seri
   assert.doesNotMatch(assetMapClient, /\.slice\(0, 6\)/);
   assert.match(
     assetMapStyles,
-    /\.selectedAssetCard \{[\s\S]*?left: 50%;[\s\S]*?transform: translateX\(-50%\);/,
+    /\.mapStageSelected \{[^}]*grid-template-columns:/,
   );
 });
 
