@@ -1,7 +1,6 @@
 /* Business-specific fields within the shared marketplace outcome shell. */
 .form { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .headerCopy { min-width: 0; overflow-wrap: anywhere; }
-.fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fields input { min-width: 0; padding: .8rem 1rem; font-size: 1.05rem; font-weight: 650; }
 .fields textarea { padding: .85rem 1rem; }
 .fields label > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .6rem; }
@@ -11,14 +10,9 @@
 .transferOption { display: grid; align-content: start; gap: .5rem; padding: 1rem; min-width: 0; border: 1px solid var(--app-line, #cfddd7); border-radius: .95rem; background: var(--app-surface, #fff); color: var(--app-text, #29453c); text-align: left; cursor: pointer; }
 .transferOption strong { font-size: 1rem; line-height: 1.4; }
 .transferOption small, .transferNote small { font-size: .9rem; line-height: 1.55; color: var(--app-muted, #62766d); }
-.transferOption:hover { border-color: var(--app-accent, #258361); }
 .transferOption:focus-visible { outline: 3px solid var(--app-accent, #258361); outline-offset: 2px; }
 .transferNote { display: grid; gap: .5rem; padding: 1rem; border: 1px solid var(--app-line, #c1d7cd); border-radius: 1rem; background: var(--app-surface-soft, #f0f7f3); }
 .notice { margin: 0; padding: 1rem; border: 1px solid var(--app-warning-line, #e1c496); border-radius: 1rem; background: var(--app-warning-soft, #fff9ee); color: var(--app-text, #29453c); font-size: .95rem; line-height: 1.6; }
-@media (max-width: 720px) {
-  :global(:where(html:not(:has([data-website-canvas])))) .fields { grid-template-columns: minmax(0, 1fr); }
-}
-.transferOption[aria-pressed='true'] { border-color: var(--app-accent, #258361); background: var(--app-surface-soft, #eaf7f0); box-shadow: inset 0 0 0 1px var(--app-accent, #258361); }
 
 /* The destination is its own Information screen; the footer never overlaps choices. */
 .body.body { padding: 1.4rem 1.75rem 2rem; scrollbar-gutter: auto; }
@@ -30,8 +24,7 @@
 .choiceIcon svg { width: 1.75rem; height: 1.75rem; }
 .choiceCopy { display: grid; gap: .45rem; min-width: 0; }
 .selectionMark { position: absolute; top: .85rem; right: .85rem; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border: 1px solid var(--app-line, #c9ded4); border-radius: 50%; color: transparent; font-size: .8rem; }
-.transferOption[aria-pressed='true'] .selectionMark { color: #fff; background: var(--app-accent, #197454); border-color: transparent; }
-.transferOption:hover { box-shadow: 0 0 0 3px var(--app-surface-soft, #eaf5ef); }
+.transferOption[aria-pressed='true'] .selectionMark { color: #fff; background: #185c45; border-color: transparent; }
 .stageIcon { width: 1.15rem; height: 1.15rem; }
 .reviewHint { margin: 0; color: var(--app-muted, #62766d); font-size: .9rem; line-height: 1.5; }
 @media (max-width: 720px) {
@@ -44,6 +37,8 @@
 .dialog.dialog {
   width: min(60rem, calc(var(--website-design-vw, 1vw) * 100 - 2rem));
   max-height: calc(var(--website-visible-height, 100dvh) - 2rem);
+  --typing-field-surface: var(--app-surface, #fff);
+  --typing-field-focus: var(--app-surface, #fff);
   --disposal-padding: clamp(1.25rem, calc(var(--website-design-vw, 1vw) * 2.2), 2rem);
   border-radius: 1.55rem;
   border-color: var(--app-line, rgba(18, 45, 37, .12));
@@ -66,13 +61,12 @@
 .dialog .stepHeader strong { font-size: 1.125rem; font-weight: 800; line-height: 1.35; }
 .dialog .stepHeader small { color: var(--app-muted, #64746a); max-width: none; font-size: .9375rem; font-weight: 650; line-height: 1.45; }
 .dialog .reasonGrid { gap: .65rem; }
-.dialog .option { min-height: 4.5rem; padding: 1rem 1.15rem; gap: 1rem; border-radius: 1.25rem; color: var(--app-text, #12352d); border-color: var(--app-line, #c4dfd0); background: linear-gradient(120deg, var(--app-surface, #fff), var(--app-surface-soft, #edf8f2)); }
-.dialog .option[aria-pressed='true'] { background: var(--app-surface-soft, #eaf5ef); border-color: var(--app-accent, #197454); }
+.dialog .option { min-height: 4.5rem; padding: 1rem 1.15rem; gap: 1rem; border-radius: 1.25rem; color: var(--app-text, #12352d); }
 .dialog .option strong, .dialog .choiceCopy strong, .dialog .transferNote strong { font-size: 1rem; font-weight: 800; }
-.outcomeIcon { width: 1.4rem; height: 1.4rem; flex: 0 0 1.4rem; color: var(--app-accent, #197454); }
-.dialog .fields { padding: 0; gap: .85rem 1rem; border: 0; background: transparent; }
+.outcomeIcon { width: 1.4rem; height: 1.4rem; flex: 0 0 1.4rem; color: var(--app-muted, #5b6a64); }
+.dialog .fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); padding: 0; gap: .85rem 1rem; border: 0; background: transparent; }
 .dialog .fields label { gap: .4rem; }
-.dialog .fields label > span { font-size: 1rem; font-weight: 800; }
+.dialog .fields label > span { margin-bottom: 0; font-size: 1rem; font-weight: 800; }
 .dialog .fields label small { font-size: .8125rem; font-weight: 650; }
 .dialog .fields input, .dialog .fields textarea { font-size: .9375rem; font-weight: 650; line-height: 1.4; padding: .65rem .85rem; border-radius: .75rem; }
 .dialog .fields input { min-height: 3.2rem; }
@@ -83,7 +77,7 @@
 .dialog .summary dt { font-size: .8125rem; font-weight: 650; text-transform: none; letter-spacing: normal; }
 .dialog .summary dd { margin: .35rem 0 0; font-size: 1rem; font-weight: 800; overflow-wrap: anywhere; }
 .dialog .destination .transferOption { min-height: 7rem; grid-template-columns: 2.75rem minmax(0, 1fr); gap: .75rem; padding: 1rem 2rem 1rem 1rem; }
-.dialog .choiceIcon { width: 2.75rem; height: 2.75rem; border-radius: .75rem; }
+.dialog .choiceIcon { background: var(--app-surface, #fff); color: var(--app-muted, #5b6a64); width: 2.75rem; height: 2.75rem; border-radius: .75rem; }
 .dialog .choiceIcon svg { width: 1.4rem; height: 1.4rem; }
 .dialog .choiceCopy small, .dialog .transferNote small, .dialog .reviewHint, .dialog .notice { font-size: .875rem; font-weight: 650; line-height: 1.45; }
 .dialog .transferNote { padding: .85rem 1rem; gap: .25rem; }
@@ -104,23 +98,40 @@
 
 /* Keep the VAT basis beside the amount, without changing the saved ex-VAT value. */
 .dialog .amountField { gap: .4rem; }
-.dialog .amountLabel { margin-bottom: .55rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .6rem; color: var(--app-text, #254d40); font-size: 1rem; font-weight: 800; line-height: 1.35; }
+.dialog .amountLabel { margin-bottom: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .6rem; color: var(--app-text, #254d40); font-size: 1rem; font-weight: 800; line-height: 1.35; }
 .dialog .amountLabel small { margin: 0; }
-.amountControl { display: flex; align-items: center; min-width: 0; border: 1px solid var(--app-line, #cddbd5); border-radius: .75rem; overflow: hidden; background: var(--app-surface-soft, #edf5f0); }
+.amountControl { display: flex; align-items: center; min-width: 0; border: 1px solid var(--app-line, #cddbd5); border-radius: .75rem; overflow: hidden; background: var(--app-surface, #fff); }
 .amountControl > span { flex: 1; min-width: 0; }
 .dialog .amountControl input { border: 0; background: transparent; border-radius: .75rem 0 0 .75rem; }
 .amountControl:focus-within { border-color: var(--app-accent, #4f8c76); box-shadow: 0 0 0 3px var(--app-shadow-colour, rgba(22, 95, 73, .1)); }
 .dialog .amountControl input:focus { box-shadow: none; }
 .amountVatToggle { display: flex; flex: none; gap: .2rem; padding: .25rem; }
 .amountVatToggle button { min-height: 2.25rem; padding: .4rem .65rem; border: 1px solid transparent; border-radius: .55rem; background: transparent; color: var(--app-muted, #62766d); font: inherit; font-size: .8125rem; font-weight: 650; cursor: pointer; }
-.amountVatToggle button[aria-pressed='true'] { background: var(--app-accent, #165340); color: var(--app-accent-contrast, #fff); }
+.amountVatToggle button[aria-pressed='true'] { background: #185c45; color: #fff; }
 .amountVatToggle button:focus-visible { outline: 2px solid var(--app-accent, #165340); outline-offset: 1px; }
 
 /* Match Manage's text hierarchy across impact, review and destination screens. */
 .dialog .step strong, .dialog .destination strong { font-family: var(--font-heading, 'Montserrat'), sans-serif; font-weight: 800; color: var(--app-text, #12352d); }
 .dialog .step p, .dialog .step small, .dialog .destination small, .dialog .summary dt { color: var(--app-muted, #64746a); font-weight: 650; line-height: 1.5; }
-.dialog .transferOption { border-radius: 1.25rem; background: linear-gradient(120deg, var(--app-surface, #fff), var(--app-surface-soft, #edf8f2)); }
-.dialog .transferOption[aria-pressed='true'], .dialog .option[aria-pressed='true'] { box-shadow: inset 0 0 0 1px var(--app-accent, #197454); }
+.dialog .transferOption { border-radius: 1.25rem; }
+.dialog :is(.option, .answers button, .transferOption) {
+  background: var(--app-surface, #fff);
+  border-color: var(--app-line, #cdd6d1);
+  box-shadow: none;
+  font-family: inherit;
+}
+.dialog :is(.option, .answers button, .transferOption)[aria-pressed='false']:hover {
+  border-color: var(--app-muted, #738179);
+  transform: none;
+}
+.dialog :is(.option, .answers button, .transferOption)[aria-pressed='true'] {
+  border-color: var(--app-accent, #197454);
+  background: var(--app-success-soft, #e4f2ea);
+  box-shadow: inset 0 0 0 1px var(--app-accent, #197454);
+}
+.dialog [aria-pressed='true'] :is(.outcomeIcon, .choiceIcon) { color: var(--app-accent, #197454); }
+.dialog .progress li:not([aria-current]) { background: var(--app-surface, #fff); }
+.dialog .fields textarea, .dialog .footer button { font-family: inherit; }
 .dialog .footer button:first-child { color: var(--app-text, #12352d); border-color: var(--app-line, #d5e0da); background: var(--app-surface-soft, #f5f9f7); }
 @media (max-width: 720px) {
   :global(:where(html:not(:has([data-website-canvas])))) .dialog { --disposal-padding: 1rem; }

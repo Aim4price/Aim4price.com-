@@ -280,7 +280,7 @@ type DisposalDraft = {
   reason: DisposalReason | '';
   disposalDate: string;
   disposalAmountExVat: string;
-  amountVatIncluded: boolean;
+  amountVatIncluded: boolean | null;
   note: string;
   aim4priceOutcomeInfluence: OutcomeInfluence | '';
   transferAction: AssetTransferAction | '';
@@ -311,7 +311,7 @@ function createDisposalDraft(): DisposalDraft {
     reason: '',
     disposalDate: lifecycleToday(),
     disposalAmountExVat: '',
-    amountVatIncluded: false,
+    amountVatIncluded: null,
     note: '',
     aim4priceOutcomeInfluence: '',
     transferAction: '',
@@ -20670,6 +20670,7 @@ export default function AssetRegisterClient({
             className={`${styles.modalCard} ${styles.deleteConfirmModal} ${styles.managementAccountModal} ${accountStyles.modalTheme}`}
             role="alertdialog"
             aria-modal="true"
+            data-asset-outcome-dialog
             aria-labelledby="delete-confirm-title"
             aria-describedby="delete-confirm-copy"
           >
@@ -20677,7 +20678,7 @@ export default function AssetRegisterClient({
               <div className={styles.modalHeaderText}>
                 <h3 id="delete-confirm-title">Record an asset outcome</h3>
                 <p id="delete-confirm-copy">
-                  Choose what happened to <strong>{deleteCandidateAsset.title}</strong>. If you sold it or traded it in, you can send its record to the buyer, dealer or supplier. You’ll review the details before saving.
+                  Record what happened to this asset. For a sale or trade-in, you can also send its record to the buyer, dealer or supplier.
                 </p>
               </div>
               <button
@@ -20709,7 +20710,7 @@ export default function AssetRegisterClient({
                 onClick={() => void handleConfirmDeleteAsset()}
                 disabled={busyDeleteId === deleteCandidateAsset.id}
               >
-                <span>Continue to choose an outcome</span>
+                <span>Choose outcome</span>
               </button>
             </div>
           </div>
@@ -20785,7 +20786,7 @@ export default function AssetRegisterClient({
             if (event.target === event.currentTarget && !busyDeleteId) setDisposalCandidateAsset(null);
           }}
         >
-          <section className={`${disposalStyles.dialog} ${disposalLayout.dialog}`} role="dialog" aria-modal="true" aria-labelledby="disposal-title">
+          <section className={`${disposalStyles.dialog} ${disposalLayout.dialog}`} role="dialog" aria-modal="true" data-asset-outcome-dialog aria-labelledby="disposal-title">
             <form className={disposalLayout.form} onSubmit={(event) => {
             if (disposalWizardStep === 4 && (!disposalTransferAvailable(disposalDraft.reason) || disposalInformationView === 'destination')) void handleConfirmDisposal(event);
             else {
@@ -20856,10 +20857,10 @@ export default function AssetRegisterClient({
                   <div className={`${disposalStyles.textField} ${disposalLayout.amountField}`}>
                     <label htmlFor="asset-disposal-amount" className={disposalLayout.amountLabel}>{disposalAmountLabel(disposalDraft.reason)} <small>Optional, {disposalDraft.amountVatIncluded ? 'incl.' : 'excl.'} VAT</small></label>
                     <div className={disposalLayout.amountControl}>
-                      <VatPriceInput id="asset-disposal-amount" valueExVat={disposalDraft.disposalAmountExVat} included={disposalDraft.amountVatIncluded} vatRate={0.15} onValueChange={(value) => setDisposalDraft((current) => ({ ...current, disposalAmountExVat: value }))} placeholder="0" aria-label={`${disposalAmountLabel(disposalDraft.reason)}, ${disposalDraft.amountVatIncluded ? 'including' : 'excluding'} VAT`} />
+                      <VatPriceInput id="asset-disposal-amount" valueExVat={disposalDraft.disposalAmountExVat} included={disposalDraft.amountVatIncluded === true} vatRate={0.15} onValueChange={(value) => setDisposalDraft((current) => ({ ...current, disposalAmountExVat: value }))} placeholder="0" aria-label={`${disposalAmountLabel(disposalDraft.reason)}, ${disposalDraft.amountVatIncluded ? 'including' : 'excluding'} VAT`} />
                       <div className={disposalLayout.amountVatToggle} role="group" aria-label="Amount VAT basis">
-                        <button type="button" aria-label="Including VAT" aria-pressed={disposalDraft.amountVatIncluded} onClick={() => setDisposalDraft((current) => ({ ...current, amountVatIncluded: true }))}>Incl</button>
-                        <button type="button" aria-label="Excluding VAT" aria-pressed={!disposalDraft.amountVatIncluded} onClick={() => setDisposalDraft((current) => ({ ...current, amountVatIncluded: false }))}>Excl</button>
+                        <button type="button" aria-label="Including VAT" aria-pressed={disposalDraft.amountVatIncluded === true} onClick={() => setDisposalDraft((current) => ({ ...current, amountVatIncluded: true }))}>Incl</button>
+                        <button type="button" aria-label="Excluding VAT" aria-pressed={disposalDraft.amountVatIncluded === false} onClick={() => setDisposalDraft((current) => ({ ...current, amountVatIncluded: false }))}>Excl</button>
                       </div>
                     </div>
                   </div>
@@ -20911,7 +20912,7 @@ export default function AssetRegisterClient({
       {assetTransferReceipt ? (
         <div className={`${styles.modalOverlay} ${styles.confirmDeleteOverlay}`} data-website-overlay>
           <div className={styles.modalBackdrop} data-website-overlay onClick={() => setAssetTransferReceipt(null)} />
-          <section className={`${styles.modalCard} ${styles.assetTransferReceiptModal}`} role="dialog" aria-modal="true" aria-labelledby="asset-transfer-receipt-title">
+          <section className={`${styles.modalCard} ${styles.assetTransferReceiptModal}`} role="dialog" aria-modal="true" data-asset-outcome-dialog aria-labelledby="asset-transfer-receipt-title">
             <div className={`${styles.modalHeader} ${styles.assetTransferReceiptHeader}`}>
               <div className={styles.modalHeaderText}>
                 <h3 id="asset-transfer-receipt-title">Asset ready to send</h3>
