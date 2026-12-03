@@ -34,6 +34,31 @@ test('map follows the register usage basis and never revives a stale meter',()=>
  assert.match(client,/const selectedFacts = selectedAsset \? mapAssetFacts\(selectedAsset\)\.filter/);
  assert.match(client,/selectedFacts\.map\(fact/);
 });
+test('Land & Property with an old tracker uses its saved map pin', async () => {
+ const items = ['property','vehicle'].map(kind => ({
+   id:kind, kind, fixedLocation:false, specsJson:{}, lastKnownLat:-34, lastKnownLng:22, lastKnownLocationText:'Saved pin'
+ }));
+ const tracker = {latitude:-33, longitude:21, captured_at:'2026-12-01T12:00:00Z', connected_device_id:'phone'};
+ const {GET} = loadTs('app/api/asset-map/route.ts', {
+   '../../../lib/owner-workspace-access':{resolveOwnerWorkspaceContext:async()=>({ok:true,context:{ownerUserId:'owner'}}),getWorkspaceAssetIds:async()=>null},
+   '../../../lib/asset-registers':{listAssetRegisters:async()=>[{id:'register',name:'Farm'}]},
+   '../../../lib/asset-register-db':{listAssetRegisterItems:async()=>items},
+   '../../../lib/asset-tracking':{latestTrackingPositions:async()=>new Map(items.map(item=>[item.id,tracker]))},
+   '../../../lib/asset-location-history-db':{ensureLocationHistorySchema:async()=>{}},
+   '../../../lib/db':{getDb:()=>({query:async()=>({rows:[{id:'property',pins:true,routes:true}]})})},
+   'next/server':{NextResponse:Response}
+ });
+ const response=await GET(new Request('http://localhost/api/asset-map'));
+ assert.equal(response.status,200);
+ const {assets:[property,vehicle]}=await response.json();
+ assert.equal(property.fixedLocation,true);
+ assert.equal(property.hasSavedPins,true);
+ assert.deepEqual([property.lastKnownLat,property.lastKnownLng,property.lastKnownLocationText],[-34,22,'Saved pin']);
+ assert.equal(property.trackingStatus,undefined);
+ assert.equal(vehicle.fixedLocation,false);
+ assert.equal(vehicle.lastKnownLocationText,'Tracking phone');
+});
+
 const asset='11111111-1111-4111-8111-111111111111';
 const older='22222222-2222-4222-8222-222222222222';
 const latest='33333333-3333-4333-8333-333333333333';

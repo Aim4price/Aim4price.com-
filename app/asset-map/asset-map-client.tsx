@@ -1399,8 +1399,11 @@ export default function AssetMapClient() {
   const selectedAssetGoogleMapsHref = selectedAsset
     ? buildGoogleMapsHref(selectedAsset)
     : null;
+  const allowTrackingSettings = locationDialog?.asset.kind !== "property" && !desktop.workspace;
+  const showPastRoutes = locationDialog?.asset.kind !== "property" && locationDialog?.asset.hasPastRoutes;
+
   function openLocationView(view: LocationView, trigger: HTMLButtonElement) {
-    if (!selectedAsset) return;
+    if (!selectedAsset || (view === "tracking" && selectedAsset.fixedLocation)) return;
     if (view === "update" && !desktop.allow("updateLocation")) return;
     if ((view === "tracking" || view === "history") && desktop.workspace) {
       desktop.unavailable();
@@ -1573,7 +1576,7 @@ export default function AssetMapClient() {
         }}
       />}
       {photoViewer&&<LeadPhotoViewerModal assetKey={photoViewer.assetId} title={photoViewer.title} urls={photoViewer.urls} initialIndex={photoViewer.index} onClose={closePhotoViewer}/>}
-      {locationDialog?.view==='tracking'&&<AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTitle={locationDialog.asset.title} onClose={closeLocationDialog}><AssetTrackingPanel key={locationDialog.asset.id} assetId={locationDialog.asset.id} assetTitle={locationDialog.asset.title}/></AssetAccessSettingsDialog>}
+      {locationDialog?.view==='tracking' && allowTrackingSettings && <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTitle={locationDialog.asset.title} onClose={closeLocationDialog}><AssetTrackingPanel key={locationDialog.asset.id} assetId={locationDialog.asset.id} assetTitle={locationDialog.asset.title}/></AssetAccessSettingsDialog>}
       {locationDialog?.view==='more'&&<AssetAccessSettingsDialog locationLayout title="Location options" assetTitle={locationDialog.asset.title} onClose={closeLocationDialog}>
         <div className={cardActions.options} data-location-options>
           {!locationDialog.asset.fixedLocation && <><button type="button" onClick={()=>desktop.allow('updateLocation') && setLocationDialog({...locationDialog,view:'update'})}>
@@ -1586,7 +1589,7 @@ export default function AssetMapClient() {
             <span className={cardActions.optionText}><strong>Open Google Maps</strong><small>View this saved position</small></span>
             <LocationOptionArrow/>
           </a></>}
-          {locationDialog.asset.fixedLocation && (locationDialog.asset.hasSavedPins || locationDialog.asset.hasPastRoutes) && !desktop.workspace && <button type="button" onClick={()=>setLocationDialog({...locationDialog,view:'history'})}>
+          {locationDialog.asset.fixedLocation && (locationDialog.asset.hasSavedPins || showPastRoutes) && !desktop.workspace && <button type="button" onClick={()=>setLocationDialog({...locationDialog,view:'history'})}>
             <span className={cardActions.optionIcon}><LocationHistoryIcon/></span><span className={cardActions.optionText}><strong>Location history</strong><small>Review saved location records</small></span><LocationOptionArrow/>
           </button>}
           <Link href={buildAssetRegisterHref(locationDialog.asset)}>
@@ -1596,14 +1599,14 @@ export default function AssetMapClient() {
           </Link>
         </div>
       </AssetAccessSettingsDialog>}
-      {locationDialog?.view==='history' &&<AssetLocationHistoryDialog savedPinsOnly={locationDialog.asset.fixedLocation && !locationDialog.asset.hasPastRoutes} initialTab={locationDialog.asset.fixedLocation ? (locationDialog.asset.hasSavedPins ? 'observations' : 'movement') : undefined} assetId={locationDialog.asset.id} title={locationDialog.asset.title} onClose={closeLocationDialog}/>}
+      {locationDialog?.view==='history' &&<AssetLocationHistoryDialog savedPinsOnly={locationDialog.asset.fixedLocation && !showPastRoutes} initialTab={locationDialog.asset.fixedLocation ? (locationDialog.asset.hasSavedPins ? 'observations' : 'movement') : undefined} assetId={locationDialog.asset.id} title={locationDialog.asset.title} onClose={closeLocationDialog}/>}
       {locationDialog?.view==='update'&&<AssetAccessSettingsDialog locationLayout title={hasCoordinates(locationDialog.asset) ? "Update location" : "Set location"} assetTitle={locationDialog.asset.title} onClose={closeLocationDialog}>
-        <AssetLocationEditor siteEndpoint={desktop.url(`/api/asset-register/${locationDialog.asset.id}/usual-site`)} showLocationSummary={false} modeAssetId={desktop.workspace ? undefined : locationDialog.asset.id} fixedLocation={locationDialog.asset.fixedLocation} onModeChange={item=>{
+        <AssetLocationEditor siteEndpoint={desktop.url(`/api/asset-register/${locationDialog.asset.id}/usual-site`)} showLocationSummary={false} modeAssetId={allowTrackingSettings ? locationDialog.asset.id : undefined} fixedLocation={locationDialog.asset.fixedLocation} onModeChange={item=>{
           const id=locationDialog.asset.id;
           const update=(asset:AssetMapItem)=>({...asset,...item,trackingStatus:undefined,lastTrackedAtIso:undefined,lastTrackingContactAtIso:null});
           setAssets(current=>current.map(asset=>asset.id===id?update(asset):asset));
           setLocationDialog(current=>current?.asset.id===id?{...current,asset:update(current.asset)}:current);
-        }} onTracking={desktop.workspace ? undefined : () => setLocationDialog({...locationDialog, view:'tracking'})} key={locationDialog.asset.id} location={{latitude:locationDialog.asset.lastKnownLat,longitude:locationDialog.asset.lastKnownLng,locationText:locationDialog.asset.lastKnownLocationText}} onSave={async value=>{
+        }} onTracking={allowTrackingSettings ? () => setLocationDialog({...locationDialog, view:'tracking'}) : undefined} key={locationDialog.asset.id} location={{latitude:locationDialog.asset.lastKnownLat,longitude:locationDialog.asset.lastKnownLng,locationText:locationDialog.asset.lastKnownLocationText}} onSave={async value=>{
           const response=await desktop.request('/api/asset-register/location',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...value,assetId:locationDialog.asset.id,clientCapturedAt:new Date().toISOString()})});
           const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Could not save location.');
           setAssets(current=>current.map(asset=>asset.id===locationDialog.asset.id?{...asset,lastKnownLat:data.item.lastKnownLat,lastKnownLng:data.item.lastKnownLng,lastKnownLocationText:data.item.lastKnownLocationText,updatedAtIso:data.item.updatedAtIso||new Date().toISOString()}:asset));
@@ -1896,14 +1899,14 @@ export default function AssetMapClient() {
                     {selectedAsset.fixedLocation ? (
                       <>
                         {selectedAssetGoogleMapsHref && (
-                          <a className={`${cardActions.button} ${cardActions.update}`} href={selectedAssetGoogleMapsHref} target="_blank" rel="noreferrer">
+                          <a className={`${cardActions.button} ${cardActions.update}`} href={selectedAssetGoogleMapsHref} aria-label="Open in Google Maps" target="_blank" rel="noreferrer">
                             <span className={cardActions.icon} aria-hidden="true"><MapIcon /></span>
-                            Open Google Maps
+                            Google Maps
                           </a>
                         )}
                         <button type="button" className={cardActions.button} onClick={event => openLocationView("update", event.currentTarget)}>
                           <span className={cardActions.icon} aria-hidden="true"><MapIcon /></span>
-                          {hasCoordinates(selectedAsset) ? "Update location" : "Set location"}
+                          {hasCoordinates(selectedAsset) ? "Edit pin" : "Set pin"}
                         </button>
                       </>
                     ) : (

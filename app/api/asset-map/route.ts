@@ -301,7 +301,7 @@ function mapAssetForMap(
     typedModelName: item.typedModelName,
     yearModel: item.yearModel,
     lastScannedAtIso: item.lastScannedAtIso,
-    fixedLocation: item.fixedLocation,
+    fixedLocation: item.kind === "property" || item.fixedLocation,
     lastKnownLat: item.lastKnownLat,
     lastKnownLng: item.lastKnownLng,
     lastKnownLocationText: item.lastKnownLocationText,
@@ -356,6 +356,7 @@ export async function GET(request: Request) {
       }
     }
     for(const asset of assets){
+      if (asset.fixedLocation) continue;
       const point=byAsset.get(asset.id);if(!point)continue;
       asset.lastTrackingContactAtIso=point.last_seen_at?new Date(point.last_seen_at).toISOString():null;
       asset.trackingStatus=!point.connected_device_id?'Phone disconnected':!point.last_seen_at?'Waiting':!point.active?'Deactivated':Date.now()-new Date(point.last_seen_at).getTime()>12*60000?'Offline':point.diagnostics?.recording===0?'Open phone to resume':!point.captured_at||Date.now()-new Date(point.captured_at).getTime()>12*60000?'No recent GPS':point.motion==='stationary'?'Stopped':'Moving';

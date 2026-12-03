@@ -16,9 +16,10 @@ async function main() {
   browser=await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH||await require('@sparticuz/chromium').executablePath(),args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-zygote'],headless:true});
   const page=await browser.newPage(), errors=[];let requests=0, fail=false, held=null, hold=false;
   const asset={id:'map-fixture',registerId:'register-fixture',registerName:'Fixture farm',registerLabel:'Fixture farm',title:'2019 Toyota Hilux',kind:'vehicle',assetTypeLabel:'Vehicles',plateLabel:'',publicAssetCode:'MAP-001',qrStatus:'active',condition:'fair',financeStatus:'unknown',insuranceStatus:'unknown',licenseStatus:'unknown',licenseRegistrationNumber:'',value:10000,selectedMethod:'manual',replacementPriceExVat:null,hours:0,lifeWorkedPercent:null,usageMetric:'km',usageDisplay:'0 km',fuelPercent:null,serialNumber:'',brandName:'Toyota',modelName:'Hilux',typedModelName:'',yearModel:2019,lastScannedAtIso:null,lastKnownLat:-34.02,lastKnownLng:22.38,lastKnownLocationText:'Farm',updatedAtIso:'2026-11-15T10:00:00Z',photos:["/brand/home-asset-hilux.webp","/brand/home-asset-hilux-thumb-side.webp"]};
+  const land={...asset,id:'farm-land',publicAssetCode:'MAP-003',kind:'property',title:'Farm land',fixedLocation:true,hasSavedPins:true,hasPastRoutes:true,brandName:'',modelName:'',lastKnownLng:22.44,photos:[]};
   page.on('pageerror',e=>errors.push(e.message));
   await page.setRequestInterception(true);
-  const response=()=>({status:fail?503:200,contentType:'application/json',body:JSON.stringify(fail?{ok:false,error:'Fixture refresh failed'}:{ok:true,assets:[{...asset,lastKnownLat:-34.02-requests/1000},{...asset,id:"pump",publicAssetCode:"MAP-002",title:"Pump station",fixedLocation:true,lastKnownLng:22.41,brandName:"",modelName:"",photos:[]}],registerFilters:[]})});
+  const response=()=>({status:fail?503:200,contentType:'application/json',body:JSON.stringify(fail?{ok:false,error:'Fixture refresh failed'}:{ok:true,assets:[{...asset,lastKnownLat:-34.02-requests/1000},{...asset,id:"pump",publicAssetCode:"MAP-002",title:"Pump station",fixedLocation:true,lastKnownLng:22.41,brandName:"",modelName:"",photos:[]},land],registerFilters:[]})});
   page.on('request',r=>{const u=new URL(r.url());if(u.pathname==='/api/asset-map'){requests++;if(hold){held=r;return;}return r.respond(response());}if(u.pathname.startsWith('/api/'))return r.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,items:[],user:null})});if(u.hostname!=='127.0.0.1')return r.abort();return r.continue();});
   await page.evaluateOnNewDocument(()=>{
    Object.defineProperty(window,'outerWidth',{configurable:true,get:()=>innerWidth});localStorage.setItem('aim4price.website-canvas.v2.intro','seen');window.tileRedraws=0;
@@ -77,6 +78,48 @@ async function main() {
   await page.$eval('[data-test-marker="Pump station"]',pin=>pin.click());
   await page.waitForFunction(()=>document.querySelector('article[class*=selectedAssetCard]')?.textContent.includes('Fixed location'));
   assert(await page.$eval(pane,e=>e.textContent.includes('No photo yet') && !!e.querySelector('a[href*="maps"]')));
+  await click('Edit pin');
+  await page.waitForSelector('[role="switch"][aria-label="Fixed location"]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"]',{hidden:true});
+  await page.$eval('[data-test-marker="Farm land"]',pin=>pin.click());
+  await page.waitForFunction(()=>document.querySelector('article[class*=selectedAssetCard] h2')?.textContent==='Farm land');
+  assert(!await page.$eval(pane,card=>card.textContent.includes('Tracking')));
+  for(const [width,height] of [[1920,1080],[1024,768],[390,844]]){
+    await page.setViewport({width,height});
+    const fits=await page.$eval(pane,card=>{
+      const actions=card.querySelector('[class*=primaryRow]');
+      const bounds=actions.getBoundingClientRect();
+      return [...actions.children].every(button=>{
+        const box=button.getBoundingClientRect();
+        if(box.left<bounds.left-1 || box.right>bounds.right+1 || button.scrollWidth>button.clientWidth+1) return false;
+        if(button.dataset.tooltip==='More') return true;
+        const walker=document.createTreeWalker(button,NodeFilter.SHOW_TEXT);
+        while(walker.nextNode()){
+          if(!walker.currentNode.textContent.trim()) continue;
+          const range=document.createRange();
+          range.selectNodeContents(walker.currentNode);
+          const lines=[...range.getClientRects()].filter(rect=>rect.width>0);
+          if(lines.length!==1 || lines[0].right>box.right+1) return false;
+        }
+        return true;
+      });
+    });
+    assert(fits,'Card actions have single-line labels and stay inside the panel at '+width);
+  }
+  await page.setViewport({width:1440,height:1000});
+  await click('Edit pin');
+  await page.waitForSelector('[data-location-view="choice"]');
+  assert.equal(await page.$('[role="switch"][aria-label="Fixed location"], [data-location-action="tracking"]'),null);
+  assert(await page.$('[data-location-action="manual"]'),'Land can still be pinned manually');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"]',{hidden:true});
+  await click('More');
+  await click('Location history');
+  await page.waitForSelector('[data-location-history]');
+  assert(!await page.$eval('[data-location-history]',history=>[...history.querySelectorAll('button')].some(b=>/movement|route/i.test(b.textContent))));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"]',{hidden:true});
   await page.$eval('[data-test-marker="2019 Toyota Hilux"]',pin=>pin.click());
   await page.waitForFunction(()=>document.querySelector('article[class*=selectedAssetCard] h2')?.textContent==='2019 Toyota Hilux');
   await page.keyboard.press('Escape');
