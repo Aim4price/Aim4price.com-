@@ -243,7 +243,7 @@
   --editor-inset: clamp(1rem, 4%, 1.875rem);
   --typing-field-surface: var(--app-surface, #fff);
   --typing-field-focus: var(--app-surface, #fff);
-  width: min(46rem, var(--website-dialog-reference-width, 100%)) !important;
+  width: min(48rem, var(--website-dialog-reference-width, 100%)) !important;
 }
 .dialog.dialog.dialog.dialog.dialog.replacementEditor > :is(header, div, footer) {
   padding-inline: var(--editor-inset) !important;
@@ -315,4 +315,8 @@
 .inputVat select:focus-visible { outline: 2px solid var(--app-accent, #277554); }
 .replacementEditor .field textarea { min-height: 3.15rem; height: 3.15rem; border-radius: .7rem; }
 .replacementEditor .note { font-weight: 500; }
-.replacementEditor .backButton { background: var(--app-surface, #fff); }
+.replacementEditor .backButton {
+  --app-info-soft: var(--app-surface, #fff);
+  --app-info-line: var(--value-line);
+  background: var(--app-surface, #fff);
+}
