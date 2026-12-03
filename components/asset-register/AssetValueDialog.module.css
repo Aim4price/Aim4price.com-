@@ -216,7 +216,7 @@
 .editValue { padding: .5rem .95rem; border-color: var(--value-line); }
 .editValue:hover, .footerLink:hover { background: var(--app-surface-soft, #eef7f2); }
 .editValue:hover { border-color: var(--app-accent, #28745a); }
-.manageMenu .editValue .valueIcon, .manageMenu .footerLink .valueIcon {
+.editValue .valueIcon, .manageMenu .footerLink .valueIcon {
   width: 1.2rem;
   height: 1.2rem;
   border: 0;

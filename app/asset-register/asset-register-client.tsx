@@ -7,7 +7,7 @@ import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
 import AssetUpdateSectionIcon from '../../components/asset-register/AssetUpdateSectionIcon';
 import RegisterHeaderButton from '../../components/asset-register/RegisterHeaderButton';
 import RegisterActionButton from '../../components/asset-register/RegisterActionButton';
-import { registerAssetDetailLine, savedPropertySize } from '../../lib/asset-display-details';
+import { registerAssetDetailLine, registerAssetFacts, savedPropertySize } from '../../lib/asset-display-details';
 import { conversionFamily, type ConversionFamily } from '../../lib/manual-asset-conversion';
 import { appendReportCategories } from '../../lib/cost-categories';
 import OwnershipReportCategories from '../../components/OwnershipReportCategories';
@@ -46,7 +46,7 @@ import MoveAssetDestinationPicker from '../../components/asset-register/MoveAsse
 const AssetPartsModal = dynamic(() => import('../../components/AssetPartsModal'));
 import PhotoViewerActions from '../../components/PhotoViewerActions';
 import photoActionsLayout from '../../components/PhotoViewerActions.module.css';
-import AssetValueDialog from '../../components/asset-register/AssetValueDialog';
+import AssetValueDialog, { ValueRow, ValueVatSwitch } from '../../components/asset-register/AssetValueDialog';
 import {loadLeaflet} from '../../lib/asset-location-map';
 import AssetUsageTypeDialog, { needsNoUsageReading, USAGE_TYPE_OPTIONS, type UsageTypeChoice } from '../../components/AssetUsageTypeDialog';
 import AssetLocationEditor from '../../components/AssetLocationEditor';
@@ -15692,6 +15692,10 @@ export default function AssetRegisterClient({
         ? 2
         : 1
     : null;
+  const choosingSavedPrice = pricingPreviewWizardStep === 1 && revalueQuestion === 'price';
+  const savedPriceFacts = choosingSavedPrice && pricingPreview
+    ? registerAssetFacts(pricingPreview.asset).filter(fact => fact.key !== 'year' || !pricingPreview.asset.title.includes(fact.value))
+    : [];
   const canSavePricingPreview = Boolean(
     pricingPreview?.result?.item &&
     !pricingPreview.error &&
@@ -20139,13 +20143,16 @@ export default function AssetRegisterClient({
         <div className={`${styles.modalOverlay} ${styles.subModalOverlay} ${styles.pricingPreviewOverlay}`} data-website-overlay data-account-asset-modal>
           <div className={styles.modalBackdrop} data-website-overlay onClick={closePricingPreviewDialog} />
 
-          <div className={`${styles.modalCard} ${revalueStyles.dialog} ${accountStyles.modalTheme}`} role="dialog" aria-modal="true" aria-labelledby="pricing-preview-title">
+          <div className={`${styles.modalCard} ${revalueStyles.dialog} ${choosingSavedPrice ? revalueStyles.savedStep : ''} ${accountStyles.modalTheme}`} role="dialog" aria-modal="true" aria-labelledby="pricing-preview-title">
             <div className={revalueStyles.header}>
               <div className={revalueStyles.heading}>
                 <h3 id="pricing-preview-title">Recalculate value</h3>
                 <p>{pricingPreview.asset.title}</p>
               </div>
 
+              {choosingSavedPrice && (
+                <ValueVatSwitch label="Value display VAT" value={pricingBasis} onChange={setPricingBasis}/>
+              )}
               <button
                 type="button"
                 className={`${accountStyles.modalCloseButton} ${accountStyles.passwordModalCloseButton}`}
@@ -20160,20 +20167,32 @@ export default function AssetRegisterClient({
 
             <div ref={revalueQuestionRef} tabIndex={-1} aria-label="Recalculate value" className={revalueStyles.body}>
               <>
-                  <div className={revalueStyles.context}><p>{buildAssetMeta(pricingPreview.asset)}</p>{!(pricingPreviewWizardStep!==3 && pricingPreview.method==='aim4price' && revalueQuestion==='price' && pricingPreview.replacementMode==='custom') && <AssetVatPicker label="Value display VAT" value={pricingBasis} onChange={setPricingBasis} />}</div>
+                  {choosingSavedPrice ? (
+                    savedPriceFacts.length > 0 && (
+                      <dl className={revalueStyles.facts}>
+                        {savedPriceFacts.map(({ key, label, value }) => (
+                          <div key={key}><dt>{label}</dt><dd>{value}</dd></div>
+                        ))}
+                      </dl>
+                    )
+                  ) : (
+                    <div className={revalueStyles.context}>
+                      <p>{buildAssetMeta(pricingPreview.asset)}</p>
+                      {!(pricingPreviewWizardStep === 2 && revalueQuestion === 'price') && (
+                        <AssetVatPicker label="Value display VAT" value={pricingBasis} onChange={setPricingBasis}/>
+                      )}
+                    </div>
+                  )}
                   {pricingPreviewWizardStep !== 3 && pricingPreview.method === 'aim4price' ? (
                     <section key={`${pricingPreview.replacementMode}-${revalueQuestion}`} className={revalueStyles.question}>
-                      {revalueQuestion === 'price' && pricingPreview.replacementMode !== 'custom' ? (<>
-                        <h4>Use the saved replacement price?</h4>
-                        <div className={revalueStyles.price}>
-                          <span>Replacement price</span>
-                          <strong>{pricingPreviewSavedReplacementPriceExVat !== null ? <>{pricingMoney(pricingPreviewSavedReplacementPriceExVat)} <small>{pricingVatLabel}</small></> : 'No saved price'}</strong>
-                        </div>
-                        <div className={revalueStyles.choices}>
-                          <button type="button" className={revalueStyles.choice} disabled={pricingPreviewSavedReplacementPriceExVat === null} onClick={() => chooseRevaluePrice(pricingPreview.asset)}><ProjectionIcon kind="good" /><span>Use this price</span></button>
-                          <button type="button" className={revalueStyles.alternative} onClick={() => showCustomReplacementStep(pricingPreview.asset)}><ProjectionIcon kind="edit" /><span>Enter different price</span></button>
-                        </div>
-                      </>) : null}
+                      {choosingSavedPrice && (
+                        <ValueRow
+                          label="Saved replacement price"
+                          description="What a new equivalent would cost."
+                          amount={pricingPreviewSavedReplacementPriceExVat === null ? 'No saved price' : pricingMoney(pricingPreviewSavedReplacementPriceExVat)}
+                          onEdit={() => showCustomReplacementStep(pricingPreview.asset)}
+                        />
+                      )}
                       {revalueQuestion === 'price' && pricingPreview.replacementMode === 'custom' ? (<>
                         <h4>What is the replacement price?</h4>
                         <div className={updateStyles.vatValueField}>
@@ -20275,9 +20294,14 @@ export default function AssetRegisterClient({
             <div className={revalueStyles.actions}>
               {pricingPreview.method === 'aim4price' && pricingPreviewWizardStep !== 3 ? (
                 <>
-                  <button type="button" className={revalueStyles.secondary} onClick={revalueQuestion === 'price' && pricingPreview.replacementMode !== 'custom' ? closePricingPreviewDialog : handlePreviousRevalueStep}>
-                    {revalueQuestion === 'price' && pricingPreview.replacementMode !== 'custom' ? 'Keep current value' : 'Back'}
+                  <button type="button" className={revalueStyles.secondary} onClick={choosingSavedPrice ? closePricingPreviewDialog : handlePreviousRevalueStep}>
+                    {choosingSavedPrice ? 'Keep current value' : 'Back'}
                   </button>
+                  {choosingSavedPrice && (
+                    <button type="button" className={revalueStyles.primary} disabled={pricingPreviewSavedReplacementPriceExVat === null} onClick={() => chooseRevaluePrice(pricingPreview.asset)}>
+                      Use this price
+                    </button>
+                  )}
                   {revalueQuestion === 'lifetime' || (revalueQuestion === 'price' && pricingPreview.replacementMode === 'custom') ? (
                     <button type="button" className={revalueStyles.primary} onClick={continueRevalueQuestion}>Continue</button>
                   ) : null}
