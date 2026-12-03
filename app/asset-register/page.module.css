@@ -40540,6 +40540,20 @@ button.documentOpenLink {
   padding-top: 0 !important;
 }
 
+/* The outcome launcher uses a solid red surface in both themes. */
+.managementAccountModal[data-asset-outcome-dialog] .deleteConfirmActions .deleteConfirmButton {
+  background: #aa3038 !important;
+  border: 1px solid #942931 !important;
+  box-shadow: 0 3px 8px rgb(126 34 45 / 14%) !important;
+  color: #fff !important;
+}
+.managementAccountModal[data-asset-outcome-dialog] .deleteConfirmActions .deleteConfirmButton:hover:not(:disabled) {
+  background: #922731 !important;
+}
+.managementAccountModal[data-asset-outcome-dialog] .deleteConfirmActions .deleteConfirmButton:active:not(:disabled) {
+  background: #80222b !important;
+}
+
 /* Keep long deletion copy comfortable and Marketplace actions within the form. */
 .managementAccountModal.deleteConfirmModal {
   width: min(var(--website-dialog-reference-width, 100%), 64rem) !important;

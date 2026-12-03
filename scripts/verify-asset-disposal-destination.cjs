@@ -37,6 +37,8 @@ function add(file){
 }
 
 
+add('app/asset-register/page.module.css');
+add('app/account/page.module.css');
 add('components/MarketplaceOutcomeModal.module.css');
 add('components/asset-register/AssetDisposal.module.css');
 add('components/DateInput');
@@ -58,6 +60,9 @@ const formEnd=client.indexOf('</form>',start);
 assert(start>=modalStart && formEnd>start,'Asset disposal section and form must exist');
 const end=formEnd+7;
 const jsx=client.slice(start,end)+'</section>';
+const introStart=client.indexOf('{deleteCandidateAsset ? (');
+const intro=client.slice(client.indexOf('<div',introStart),client.indexOf(') : null}',introStart)).trim();
+const freshDraft=client.slice(client.indexOf('function createDisposalDraft()'),client.indexOf('const DISPOSAL_WIZARD_STEPS'));
 const helpers=client.slice(client.indexOf('const DISPOSAL_WIZARD_STEPS'),client.indexOf('type PartnerDirectoryEntry'));
 const next=client.slice(client.indexOf('  function handleDisposalWizardNext()'),client.indexOf('  async function copyAssetTransferDetails()'));
 const source=`
@@ -66,15 +71,21 @@ const DateInput=require('components/DateInput').default;
 const VatPriceInput=require('components/VatPriceInput').default;
 const DisposalIcon=require('components/asset-register/DisposalIcon').default;
 ${helpers}
+const styles=require('app/asset-register/page.module.css'),accountStyles=require('app/account/page.module.css');
+const lifecycleToday=()=>'2026-10-26';
+${freshDraft}
 function Fixture({reason}){
- const [disposalWizardStep,setDisposalWizardStep]=React.useState(4);
+ const [showIntro,setShowIntro]=React.useState(!reason);
+ const [disposalWizardStep,setDisposalWizardStep]=React.useState(reason ? 4 : 1);
  const [disposalInformationView,setDisposalInformationView]=React.useState('summary');
- const [disposalDraft,setDisposalDraft]=React.useState({reason,disposalDate:'2026-10-26',disposalAmountExVat:'5000',amountVatIncluded:false,aim4priceOutcomeInfluence:'yes',transferAction:'',note:''});
+ const [disposalDraft,setDisposalDraft]=React.useState(()=>reason ? {...createDisposalDraft(),reason,disposalAmountExVat:'5000',aim4priceOutcomeInfluence:'yes'} : createDisposalDraft());
  window.disposalDraft=disposalDraft;
  const disposalBodyRef=React.useRef(null),disposalCandidateAsset={id:'fixture',title:'1-Cube Dam Scoop #2'},busyDeleteId=null;
  const setNotice=()=>{},setDisposalCandidateAsset=()=>{};
  function handleConfirmDisposal(event){event.preventDefault();window.saved={...disposalDraft};}
  ${next}
+ const deleteCandidateAsset=disposalCandidateAsset,handleConfirmDeleteAsset=()=>setShowIntro(false),closeDeleteConfirmDialog=()=>{},buildAssetMeta=()=>'2022 · Good',money=()=>'R 50 000';
+ if(showIntro)return <main className={styles.page}>${intro}</main>;
  return <div className={disposalStyles.backdrop}>${jsx}</div>;
 }
 const root=ReactDOM.createRoot(document.getElementById('app'));window.renderFixture=reason=>{window.saved=null;root.render(<Fixture key={Math.random()} reason={reason}/>);};`;
@@ -83,11 +94,66 @@ const fixture=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,m
  const browser=await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH||await chromium.executablePath(),args:['--no-sandbox','--disable-gpu','--disable-dev-shm-usage'],pipe:true,headless:true});
  try{
  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.setContent('<style>*{box-sizing:border-box}body{margin:0;font-family:Arial}'+sheets.join('\n')+'</style><div id="app"></div>');
+ const theme=fs.readFileSync(path.join(root,'public/app-theme.css'),'utf8');
+ const scrollbars=fs.readFileSync(path.join(root,'app/modal-scrollbars.css'),'utf8');
+ const font=fs.readFileSync(path.join(root,'public/fonts/montserrat-latin.woff')).toString('base64');
+ await page.setContent('<style>@font-face{font-family:Montserrat;src:url(data:font/woff;base64,'+font+');font-weight:100 900}'+theme+scrollbars+'*{box-sizing:border-box}body{margin:0;font-family:Arial}'+sheets.join('\n')+'</style><div id="app"></div>');
  await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});await page.addScriptTag({content:runtime+fixture});
  assert.deepEqual(errors,[],'Fixture must initialise without browser errors');
  assert.equal(await page.evaluate(()=>typeof window.renderFixture),'function','Fixture renderer must be installed');
  async function click(text){await page.$$eval('button',(buttons,text)=>{const b=buttons.find(b=>b.textContent.trim()===text||b.querySelector('strong')?.textContent===text);if(!b||b.disabled)throw Error('Unavailable '+text);b.click();},text);}
+ for(const [width,height,themeName] of [[1440,660,'light'],[390,667,'light'],[1280,720,'dark']]){
+   await page.setViewport({width,height});
+   await page.evaluate(t=>{document.documentElement.dataset.appTheme=t;window.renderFixture('');},themeName);
+   await page.waitForSelector('[role="alertdialog"]');
+   const launch=await page.$eval('[role="alertdialog"] > :last-child button:last-child span',s=>{const cs=getComputedStyle(s.closest('button'));return [cs.backgroundColor,cs.backgroundImage,s.textContent];});
+   assert.deepEqual(launch,['rgb(170, 48, 56)','none','Choose outcome']);
+   await click('Choose outcome');
+   const reasons='[aria-label="Reason for removing asset"] button';
+   await page.waitForSelector(reasons);
+   const neutral=themeName==='light'?'rgb(255, 255, 255)':'rgb(32, 56, 47)';
+   const initial=await page.$$eval(reasons,bs=>bs.map(b=>[b.getAttribute('aria-pressed'),getComputedStyle(b).backgroundColor,getComputedStyle(b).backgroundImage]));
+   assert(initial.every(([pressed,bg,image])=>pressed==='false' && bg===neutral && image==='none'));
+   await page.hover(reasons);
+   assert.equal(await page.$eval(reasons,b=>getComputedStyle(b).backgroundColor),neutral);
+   const selected = themeName === 'light' ? 'rgb(225, 239, 234)' : 'rgb(41, 67, 56)';
+   async function checkChoiceColors(selector) {
+     await page.waitForFunction((selector, selected, neutral) => {
+       const buttons = [...document.querySelectorAll(selector)];
+       return buttons.some(b => b.getAttribute('aria-pressed') === 'true') && buttons.every(b =>
+         getComputedStyle(b).backgroundColor === (b.getAttribute('aria-pressed') === 'true' ? selected : neutral));
+     }, {timeout: 3000}, selector, selected, neutral);
+   }
+   await click('Sold');
+   await checkChoiceColors(reasons);
+   await click('Traded in');
+   await checkChoiceColors(reasons);
+   assert.equal(await page.$$eval(reasons+'[aria-pressed="true"]',bs=>bs.map(b=>b.textContent).join('')),'Traded in');
+   await click('Next');await page.waitForSelector('#asset-disposal-amount');
+   const geometry=await page.evaluate(()=>{
+     const input=document.querySelector('#asset-disposal-amount'),note=document.querySelector('[data-asset-outcome-dialog] textarea');
+     const body=note.closest('section').parentElement, date=body.querySelector('input');
+     return {bar:getComputedStyle(body).scrollbarWidth, inputFont:getComputedStyle(input).fontFamily,
+       sideBySide:input.getBoundingClientRect().left>date.getBoundingClientRect().right-1,
+       fits:body.scrollHeight<=body.clientHeight+1,barNote:getComputedStyle(note).scrollbarWidth};
+   });
+   assert.equal(geometry.bar,'none');assert.equal(geometry.barNote,'none');assert.match(geometry.inputFont,/Montserrat/);
+   assert.equal(geometry.sideBySide,width>720);
+   if(width>720)assert(geometry.fits,'Details should fit the desktop dialog');
+   assert.equal(await page.$$eval('[aria-label="Amount VAT basis"] [aria-pressed="true"]',bs=>bs.length),0);
+   await page.click('[aria-label="Open calendar"]');await page.waitForSelector('dialog[open]');
+   assert.equal(await page.$eval('dialog[open]',b=>getComputedStyle(b).scrollbarWidth),'none');
+   await page.keyboard.press('Escape');
+   await click('Next');
+   const answers='[aria-label^="Did Aim4price help"] button';
+   assert.equal(await page.$$eval(answers+'[aria-pressed="true"]',bs=>bs.length),0);
+   await click('No');
+   await checkChoiceColors(answers);
+   await click('Next');await click('Next');
+   assert.equal(await page.$$eval('[aria-label^="Choose what happens"] button[aria-pressed="true"]',bs=>bs.length),0);
+   assert.equal(await page.$eval('[aria-label^="Choose what happens"] button',b=>getComputedStyle(b).backgroundColor),neutral);
+ }
+ await page.evaluate(()=>{document.documentElement.dataset.appTheme='light';});
  for(const width of [1440,390]){
  await page.setViewport({width,height:900});
  for(const reason of ['sold','traded_in','scrapped','written_off','other']){

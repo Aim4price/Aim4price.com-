@@ -80,4 +80,18 @@ body :is(dialog, [role='dialog'], [aria-modal='true']) * {
   }
 }
 
+/* Outcome forms keep touch, wheel and keyboard scrolling on short viewports.
+   The date picker is rendered in a native dialog outside the form. */
+body:has([data-asset-outcome-dialog]) :is([data-asset-outcome-dialog], dialog[open]),
+body:has([data-asset-outcome-dialog]) :is([data-asset-outcome-dialog], dialog[open]) * {
+  scrollbar-width: none !important;
+  scrollbar-gutter: auto !important;
+}
+body:has([data-asset-outcome-dialog]) :is([data-asset-outcome-dialog], dialog[open])::-webkit-scrollbar,
+body:has([data-asset-outcome-dialog]) :is([data-asset-outcome-dialog], dialog[open]) *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
 }
