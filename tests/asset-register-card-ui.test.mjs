@@ -230,8 +230,7 @@ test('owner Manage keeps disposal and mapping inside the gated command grid with
     'Add fuel',
     'Maintenance',
     'Manage pricing',
-    'Asset map',
-    'Map asset',
+    'Location',
     'QR code',
     'Marketplace',
     'Dispose or remove asset',
@@ -242,8 +241,8 @@ test('owner Manage keeps disposal and mapping inside the gated command grid with
   assert.equal(ownerManage.match(/styles\.ownerCommandAction/g)?.length, 12);
   assert.ok(ownerManage.indexOf('Update asset') < ownerManage.indexOf('Reports'));
   assert.ok(ownerManage.indexOf('Reports') < ownerManage.indexOf('Add cost'));
-  assert.ok(ownerManage.indexOf('Manage pricing') < ownerManage.indexOf('Asset map'));
-  assert.ok(ownerManage.indexOf('Asset map') < ownerManage.indexOf('QR code'));
+  assert.ok(ownerManage.indexOf('Manage pricing') < ownerManage.indexOf('<strong>Location</strong>'));
+  assert.ok(ownerManage.indexOf('<strong>Location</strong>') < ownerManage.indexOf('QR code'));
   assert.doesNotMatch(ownerManage, /Documents &amp; photos|manage-documents/);
   assert.match(ownerManage, /canAssetReceiveFuel\(activeAsset\)[\s\S]*?buildOwnerAssetPageHref\('\/fuel'/);
   assert.match(ownerManage, /onClick=\{openPricingDialog\}/);
@@ -297,7 +296,7 @@ test('Manage routes every asset to the focused map for location setup', () => {
   assert.match(ownerManage, /window\.location\.assign\(desktopUrl\(buildFocusedAssetMapHref\(activeAsset\),\s*desktopAccess\?\.membership\)\)/);
   assert.doesNotMatch(ownerManage, /rememberAssetModalReturn\(asset, 'manage', 'manage-map-location'/);
   assert.doesNotMatch(ownerManage, /openAssetSettingsModalForAsset\(asset, 'location'\)/);
-  assert.match(ownerManage, /Add a GPS location\./);
+  assert.match(ownerManage, /Map, storage &amp; tracking/);
   const returnActions = settingsCloseFlow.match(/\[([^\]]+)\]\.includes\(assetModalReturnRef/)?.[1];
   assert.ok(returnActions, 'settings close flow must check the recorded return action');
   for (const action of ['status-mapped', 'manage-map-location', 'detail-usage']) {
@@ -323,7 +322,7 @@ test('Manage map setup is a focused workflow without the Settings back button', 
   assert.ok(titleExpression, 'settings dialog must have a contextual title');
   const titleFor = new Function('isManageMapLocationFlow', 'assetSettingsView', 'settingsUsageMode', 'assetSettingsUsageHeading', `return (${titleExpression});`);
   const usageHeading = mode => `Correct ${mode}`;
-  assert.equal(titleFor(true, 'location', 'hours', usageHeading), 'Map asset');
+  assert.equal(titleFor(true, 'location', 'hours', usageHeading), 'Location');
   assert.equal(titleFor(false, 'menu', 'hours', usageHeading), 'Advanced settings');
   assert.equal(titleFor(false, 'usage', 'hours', usageHeading), 'Correct hours');
   const backCondition = settingsModal.match(/\{(assetSettingsView !== 'menu'[^\n]+) \? \(/)?.[1];

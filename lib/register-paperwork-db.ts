@@ -1,3 +1,5 @@
+import {isNoBase, siteContextKeys} from './asset-site';
+import {writeAssetSite} from './asset-site-db';
 import {insuranceSchedule, scheduledAmountExVat} from './insurance-schedule';
 import {purchaseExVat} from './accounting-paperwork';
 import {financeQuestionApplies} from './asset-finance-status';
@@ -39,7 +41,7 @@ export async function readPaperwork(owner: string, assetId: string, section: Pap
   return {answers,version:String(rows[0]?.version ?? '')};
 }
 
-export async function savePaperwork(owner: string, assetId: string, actor: string, section: PaperworkSection, answers: Answers, version: string, lock?: (db:PoolClient)=>Promise<void>, action?: string, expected?: Answers) {
+export async function savePaperwork(owner: string, assetId: string, actor: string, section: PaperworkSection, answers: Answers, version: string, lock?: (db:PoolClient)=>Promise<void>, action?: string, expected?: Answers, expectedAssetSite?: string) {
   const db = await getDb().connect();
   try {
     await db.query('BEGIN');
@@ -86,12 +88,20 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
         if (section === 'insurance' || ['proceeds','proceedsVat','disposalDate','disposalReference'].includes(field.key)) next[field.key] = '';
       }
       if (section === 'insurance') {
+        if (Object.hasOwn(answers,'usualLocation') && isNoBase(next.usualLocation) && next.usualLocation !== current.answers.usualLocation && current.answers.siteAllowsNoBase === 'no')
+          throw Error('This field does not apply to a fixed site.');
+        if (expectedAssetSite !== undefined) {
+          if (actor !== owner || action || !Object.hasOwn(answers,'usualLocation') || !next.usualLocation || next.insuranceStatus !== 'Insured')
+            throw Error('This field does not apply to the current insurance record.');
+          await writeAssetSite(db,owner,assetId,expectedAssetSite,next.usualLocation);
+        }
         if (next.scheduledAmount && !next.vatBasis) next.vatBasis = 'Excluding VAT';
         next.insuredValueExVat = scheduledAmountExVat(next.scheduledAmount, next.vatBasis);
       }
       if (section === 'insurance' && !current.version && Object.keys(current.answers).some(key =>
         key !== 'coverProfile' && current.answers[key] && next[key] === '')) {
-        const {coverProfile, groupLimit, savedSite, ...history} = current.answers;
+        const {coverProfile, groupLimit, ...history} = current.answers;
+        for (const key of siteContextKeys) delete history[key];
         await db.query('INSERT INTO asset_paperwork_revisions(owner_id,asset_id,section,answers,actor_id) VALUES($1,$2,$3,$4,$5)',
           [owner,assetId,section,JSON.stringify(history),actor]);
       }
@@ -151,7 +161,7 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       await db.query('DELETE FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=$2',[owner,answers.group]);
     }
     delete answers.groupLimit;
-    delete answers.savedSite;
+    for (const key of siteContextKeys) delete answers[key];
     delete answers.coverProfile;
     delete answers.specialistTreatment;
     await applyLivePaperwork(db,owner,assetId,section,current.answers,answers);

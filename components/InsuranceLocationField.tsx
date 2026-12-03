@@ -1,30 +1,30 @@
 'use client';
 
 import {useState} from 'react';
-import AssetChoiceCards from './asset-register/AssetChoiceCards';
-import styles from '../app/asset-register/page.module.css';
+import AssetSitePicker, {type SiteChoices} from './AssetSitePicker';
+import {insuranceSiteSuggestion, isNoBase, noUsualBase, questionForSite} from '../lib/asset-site';
+import field from './AssetDetailChoiceField.module.css';
 import ui from './AssetPaperworkFields.module.css';
+import styles from '../app/asset-register/page.module.css';
 
-export default function InsuranceLocationField({value, saved, onChange}: {
-  value:string; saved:string; onChange:(text:string)=>void;
+export default function InsuranceLocationField({value,context,onChange,allowAssetUpdate=false}:{
+  value:string; context:SiteChoices; onChange:(site:string,alsoSave:boolean)=>void; allowAssetUpdate?:boolean;
 }) {
-  const [manual,setManual] = useState(false);
-  const noSite = 'No fixed location';
-  const options = [
-    ...(saved ? [{value:'saved',label:'Use saved location'}] : []),
-    {value:'manual',label:'Enter manually'},
-    {value:'mobile',label:noSite},
-  ];
-  const mode = manual ? 'manual' : value === noSite ? 'mobile' : value && value === saved ? 'saved' : value ? 'manual' : '';
+  const [open,setOpen] = useState(false);
+  const question = questionForSite(context.siteProfile || '');
+  const suggested = insuranceSiteSuggestion(context);
   return <>
-    <AssetChoiceCards singleLine className={ui.field} label="Where is it usually kept?" value={mode}
-      placeholder="Choose a location" options={options} confirmLabel="Use location"
-      onChange={choice=>{
-        setManual(choice==='manual');
-        onChange(choice==='saved' ? saved : choice==='mobile' ? noSite : value===noSite ? '' : value);
-      }}/>
-    {mode==='manual' && <label className={styles.field + ' ' + ui.manualField}><span>Usual location</span>
-      <input value={value} maxLength={2000} onChange={e=>onChange(e.target.value)} placeholder="Site or address" /></label>}
-    {saved && mode!=='mobile' && <p>Saved location · {saved}</p>}
+    <div className={[ui.field,ui.siteField].join(' ')}><span>{question}</span>
+      <button type="button" className={field.trigger} aria-label={question} aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>
+        <span>{isNoBase(value) ? noUsualBase : value || 'Choose a location'}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+    </div>
+    {suggested && suggested.value !== value && <div className={ui.siteSuggestion}>
+      <div><strong>{suggested.label}</strong><p>{suggested.value}</p></div>
+      <button type="button" className={styles.secondaryButton} onClick={()=>onChange(suggested.value,false)}>{value?'Use updated location':'Use this location'}</button>
+    </div>}
+    {open && <AssetSitePicker target="insurance" value={value} context={context} allowAssetUpdate={allowAssetUpdate}
+      onClose={()=>setOpen(false)} onSave={onChange}/>}
   </>;
 }

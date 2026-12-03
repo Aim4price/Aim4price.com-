@@ -182,5 +182,11 @@
   border-radius: 50%;
   animation: paperworkSpin .7s linear infinite;
 }
+.siteField, .siteSuggestion { grid-column: 1 / -1; }
+.siteEntry { display:grid; grid-column:1 / -1; align-content:start; gap:.85rem; min-width:0; overflow-wrap:anywhere; }
+.siteEntry p { margin:.2rem 0; }
+.siteSuggestion { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.6rem 1rem; padding:.75rem 1rem; border:1px solid var(--app-line,#c9ded4); border-radius:.85rem; }
+.siteSuggestion strong {font-size:.9rem;}
+.siteSuggestion button {flex:none;}
 @keyframes paperworkSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
