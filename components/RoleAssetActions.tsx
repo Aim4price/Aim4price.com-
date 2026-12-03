@@ -19,12 +19,12 @@ import {specialistSection} from '../lib/register-audience-report';
 import styles from '../app/asset-register/page.module.css';
 
 const licenceCards = {
-  updateAsset: {icon:'updateDetails', description:'Edit the title, serial or VIN, brand and model.'},
-  serialNumber: {icon:'serialNumber', description:'Correct the asset identifier.'},
-  addPhotos: {icon:'addPhotos', description:'Add photos to the live asset.'},
-  licence: {icon:'details', description:'Edit status, registration and expiry.'},
-  history: {icon:'history', description:'See previous licence changes.'},
-  upload: {icon:'documents', description:'Attach licence documents.'},
+  updateAsset: {icon:'updateDetails', description:'Edit asset identity.'},
+  serialNumber: {icon:'serialNumber', description:'Edit the identifier.'},
+  addPhotos: {icon:'addPhotos', description:'Add asset photos.'},
+  licence: {icon:'details', description:'Set status and expiry.'},
+  history: {icon:'history', description:'See past changes.'},
+  upload: {icon:'documents', description:'Attach licence files.'},
 } as const;
 
 function LicenceActionCard({action,label,onClick}: {
@@ -33,7 +33,7 @@ function LicenceActionCard({action,label,onClick}: {
   const {icon,description} = licenceCards[action];
   return <button type="button" data-manage-action={icon} className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={onClick}>
     <AssetActionIcon action={icon} className={styles.buttonIcon}/>
-    <span><strong>{label}</strong><small>{description}</small></span>
+    <span><strong>{label}</strong><small className={registerActions.singleLineCaption}>{description}</small></span>
   </button>;
 }
 
@@ -88,7 +88,7 @@ export default function RoleAssetActions({token,id,title,serialNumber='',assetSu
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>}
     {isLicence && view==='updateAsset' && actions.includes(view) && <SharedIdentityDialog title={title} endpoint={endpoint+'/identity'}
-      initialField={direct?.field} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
+      initialField={direct?.field} onDialogChange={onDialogChange} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
     {isLicence && view==='serialNumber' && actions.includes(view) && <DealerAssetCorrectionEditor
       initialField="serialNumber" assetTitle={title} sourceType="external" sourceId={token+':'+id}
       externalShare={{token,assetId:id,licenceSerial:true}} serialNumber={serialNumber} replacementPriceExVat={null}

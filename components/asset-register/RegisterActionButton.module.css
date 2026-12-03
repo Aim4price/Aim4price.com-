@@ -86,6 +86,8 @@
     letter-spacing: normal !important;
   }
 
+  .singleLineCaption { --register-action-white-space: nowrap; }
+
   .menu > :is(button, a) > span > small {
     font-size: .88rem !important;
     font-weight: 650 !important;

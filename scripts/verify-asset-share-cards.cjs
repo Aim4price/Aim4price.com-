@@ -43,6 +43,7 @@ add('components/SharedAudienceRegister');
 add('app/leads/SharedPaperworkCard');
 add('components/SharedEnquiryLanding');
 add('app/business/BusinessSharedAssets');
+add('components/SiteWorkspaceZoom.module.css');
 sheets.push(fs.readFileSync(path.join(root,'app/asset-register-view-tuning.css'),'utf8'));
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
@@ -359,7 +360,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  for (const unread of [1,12,1234,0,null]) {
    await page.evaluate(unread => {
      const row = React.createElement(require('components/leads/SharedInboxRow').default,{
-       title:'Shared asset register',sender:'Example Farm',date:'02 Dec 2026',href:'/leads?sender=farm',fullRegister:true,assetCount:2,unread,
+       title:'Shared asset register',sender:'Example Farm',date:'02 Dec 2026',href:'/leads?sender=farm',fullRegister:true,assetCount:2,viewed:true,unread,
      });
      ReactDOM.flushSync(() => window.fixtureRoot.render(React.createElement('section', {
        className:require('app/leads/page.module.css').leadsRegisterPanel,
@@ -368,6 +369,8 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    },unread);
    const badges = await page.$$eval('#app [role="img"][aria-label]', nodes => nodes.map(n => [n.textContent.trim(), n.getAttribute('aria-label')]));
    assert.deepEqual(badges, unread ? [[String(unread), unread+' unread '+(unread===1?'update':'updates')]] : []);
+   assert.equal(await page.$eval('#app section[data-new]',row=>getComputedStyle(row).backgroundColor),
+     unread ? 'rgb(245, 251, 247)' : 'rgb(255, 255, 255)');
    if (unread) {
      const {width,height,centerOffset,clearance} = await page.$eval('#app [role="img"]', badge => {
        const rect = badge.getBoundingClientRect();
@@ -397,6 +400,9 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  const counts = () => page.$$eval(tiles, buttons => buttons.map(b => b.querySelector('strong').textContent));
  const rows = '#received-enquiries article';
  assert.deepEqual(await counts(),['…','…','5']);
+ const cardColours = () => page.$$eval(rows+' > section', cards => cards.map(card => getComputedStyle(card).backgroundColor));
+ const white='rgb(255, 255, 255)', mint='rgb(245, 251, 247)';
+ assert.deepEqual(await cardColours(),[mint,white,white,white,white]);
  assert.deepEqual(await page.$$eval(rows, cards => cards.map(card => {
    const svg = card.querySelector('svg');
    if (svg.querySelectorAll('rect').length === 4) return 'group';
@@ -405,6 +411,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.evaluate(() => window.resolveInboxCounts({0:2,1:1,2:0,3:0,4:0}));
  await page.waitForFunction(selector => document.querySelector(selector+' strong')?.textContent === '2',{},tiles);
  assert.deepEqual(await counts(),['2','3','5']);
+ assert.deepEqual(await cardColours(),[mint,mint,white,white,white]);
  await page.click(tiles+':nth-child(1)');
  assert.deepEqual(await page.$$eval(rows+' a',links => links.map(a=>a.getAttribute('href'))),['/business?sender=0','/business?sender=1']);
  await page.click(tiles+':nth-child(2)');
@@ -475,13 +482,18 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.$eval('#asset-saved [aria-label="Show next photo"]',button=>button.click());
  assert.equal(await page.$eval('#asset-saved img',img=>img.getAttribute('src')),'/api/asset-register/uploads/photo-b');
  // Licence Manage uses the dealer card layout, with only the actions granted on the share.
- async function openLicenceMenu(actions, readOnly=false, guest=false, openMenu=true) {
-   await page.evaluate(({actions,readOnly,guest})=>{
+ async function openLicenceMenu(actions, readOnly=false, guest=false, openMenu=true, website=false) {
+   await page.evaluate(({actions,readOnly,guest,website})=>{
      const props={ids:['tractor'],token:'licence-menu',report:{audience:'Licence renewal partner',rows:[{Asset:'John Deere 5075E','Serial / VIN':'Not available',Make:'John Deere',Model:'5075E',Year:2022,Status:'Not available'}],date:'2026-12-01'},
        photos:[[]],actions,canDownload:false,showFiles:false,readOnly,guestReturnTo:guest ? '/asset-share/licence-menu' : undefined};
-     ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,
-       {...props,key:[...actions,readOnly,guest].join('-')})));
-   },{actions,readOnly,guest});
+     const register=React.createElement(require('components/SharedAudienceRegister').default,
+       {...props,key:[...actions,readOnly,guest].join('-')});
+     const canvas=website && React.createElement(require('components/WebsitePortal').WebsiteCanvasContext.Provider,{value:true},
+       React.createElement('div',{className:require('components/SiteWorkspaceZoom.module.css').canvas,'data-website-canvas':'',
+         style:{width:1440,zoom:1.06,'--website-dialog-reference-width':'1400px','--website-design-vw':'14.4px'}},
+         register,React.createElement('div',{id:'aim4price-website-overlays'})));
+     ReactDOM.flushSync(()=>window.fixtureRoot.render(canvas || register));
+   },{actions,readOnly,guest,website});
    if (!openMenu) return;
    await page.click('button[aria-label="Manage John Deere 5075E"]');
    await page.waitForSelector('[role="dialog"] [data-manage-actions]');
@@ -496,6 +508,44 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      return Response.json({kind:'tractor',family:'Tractors',version:'revision-1',fields:{title:'John Deere 5075E',brand:'John Deere',model:'5075E',serialNumber:''}});
    };
  });
+ const font=fs.readFileSync(path.join(root,'public/fonts/montserrat-latin.woff')).toString('base64');
+ const licenceFont=await page.addStyleTag({content:'@font-face{font-family:Montserrat;src:url(data:font/woff;base64,'+font+') format("woff");font-weight:100 900} :root{--font-heading:Montserrat;--font-body:Montserrat;--font-montserrat:Montserrat}body{font-family:Montserrat}'});
+ await page.evaluate(()=>document.fonts.load('600 16px Montserrat'));
+ const allLicenceActions=['updateAsset',...licenceActions,'serialNumber','addPhotos'];
+ for (const [width,website] of [[1536,true],[320,false],[768,false],[1024,false],[390,false]]) {
+   await page.setViewport({width,height:860});
+   await openLicenceMenu(allLicenceActions,false,false,true,website);
+   const captions=await page.$$eval(licenceGrid+' > button', buttons=>buttons.map(button=>{
+     const text=document.createRange();
+     text.selectNodeContents(button.querySelector('small'));
+     return text.getClientRects().length===1 && text.getBoundingClientRect().right<=button.getBoundingClientRect().right;
+   }));
+   assert.deepEqual(captions,Array(6).fill(true),'All six licence captions fit at '+width);
+   await page.click(licenceGrid+' [data-manage-action="updateDetails"]');
+   const titleInput='[role="dialog"] input[name="title"]';
+   await page.waitForSelector(titleInput,{visible:true});
+   const geometry=await page.$eval(titleInput,input=>{
+     const dialog=input.closest('[role="dialog"]');
+     const bounds=dialog.getBoundingClientRect();
+     const field=input.getBoundingClientRect();
+     return {width:bounds.width,left:bounds.left,right:bounds.right,hit:document.elementFromPoint(field.x+field.width/2,field.y+field.height/2)===input,
+       dialogs:[...document.querySelectorAll('[role="dialog"]')].filter(d=>d.getClientRects().length).length};
+   });
+   assert.ok(geometry.width>Math.min(300,width/2) && geometry.left>=0 && geometry.right<=width+1 && geometry.hit && geometry.dialogs===1,
+     'Manage opens one visible and usable identity editor: '+JSON.stringify(geometry));
+   await page.click(titleInput);
+   await page.keyboard.press('Escape');
+   await page.waitForSelector(licenceGrid,{visible:true});
+   await page.click(licenceGrid+' [data-manage-action="updateDetails"]');
+   await page.waitForSelector(titleInput,{visible:true});
+   await page.type(titleInput,' (licence)');
+   await page.click('[role="dialog"] button[type="submit"]');
+   await page.waitForSelector(licenceGrid,{visible:true});
+   assert.deepEqual(await page.evaluate(()=>window.savedIdentity),{version:'revision-1',patch:{title:'John Deere 5075E (licence)'}});
+   await page.keyboard.press('Escape');
+ }
+ await licenceFont.evaluate(node=>node.remove());
+ await page.setViewport({width:1440,height:1100});
  await openLicenceMenu(['updateAsset','licence'],false,false,false);
  await page.click('#asset-tractor button[aria-expanded]');
  const modelShortcut='#asset-tractor button[aria-label="Edit Model: 5075E"]';
