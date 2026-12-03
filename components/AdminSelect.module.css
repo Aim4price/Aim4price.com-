@@ -14,3 +14,11 @@
 .menu:focus { outline: none; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .options:focus { outline: none; }
+
+.menu.compactMenu { padding: .3rem; }
+.compactMenu .option { min-height: 2.75rem; padding: .5rem .7rem; border-radius: .6rem; }
+.compactMenu .option[aria-selected='true'] {
+  color: var(--app-text, #173c31);
+  background: var(--app-success-soft, #e6f3eb);
+}
+.compactMenu .active { outline-color: var(--app-accent, #277554); background: var(--app-surface-soft, #f1f8f4); }

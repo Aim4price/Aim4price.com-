@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState,useCallback,useRef} from 'react';
 import {useRouter} from 'next/navigation';
+import AdminSelect from '../AdminSelect';
 import AssetVatPicker, {shortVatBasis, type AssetVatBasis} from './AssetVatPicker';
 import GroupedCurrencyInput from '../GroupedCurrencyInput';
 import layout from '../../app/asset-register/asset-update-refinements.module.css';
@@ -209,13 +210,11 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
       }
       changed();
      }}/>
-    <div className={styles.inputVat}>
-     <select aria-label={editingCurrentValue ? 'Current value VAT' : 'Replacement price VAT'} value={valueBasis} disabled={busy}
+    <AdminSelect compact className={styles.inputVat} aria-label={editingCurrentValue ? 'Current value VAT' : 'Replacement price VAT'} value={valueBasis} disabled={busy}
       onChange={event => changeValueVat(event.target.value as AssetVatBasis)}>
       <option value="Excluding VAT">Excl. VAT</option>
       <option value="Including VAT">Incl. VAT</option>
-     </select>
-    </div>
+    </AdminSelect>
    </div>
   </div>
   <label className={styles.field}>

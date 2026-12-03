@@ -21,7 +21,7 @@ function readOptions(children: ReactNode, groupDisabled = false): Option[] {
 }
 
 /** Owner account styling with native form/change semantics and a keyboard-accessible popup. */
-export default function AdminSelect({ children, className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+export default function AdminSelect({ children, className, compact = false, ...props }: SelectHTMLAttributes<HTMLSelectElement> & {compact?: boolean}) {
   const native = useRef<HTMLSelectElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLSpanElement>(null);
@@ -109,12 +109,12 @@ export default function AdminSelect({ children, className, ...props }: SelectHTM
       if (!trigger.current) return;
       const rect = websiteLogicalRect(trigger.current.getBoundingClientRect());
       const viewport = websiteVisibleViewport();
-      const width = Math.min(Math.max(rect.width, 280), viewport.width - 24);
+      const width = Math.min(Math.max(rect.width, compact ? 152 : 280), viewport.width - 24);
       const below = viewport.top + viewport.height - rect.bottom - 20;
       const above = rect.top - viewport.top - 20;
-      const aboveTrigger = below < 220 && above > below;
+      const aboveTrigger = below < (compact ? 112 : 220) && above > below;
       const height = Math.min(400, options.length * 55 + (searchable ? 70 : 16), Math.max(64, aboveTrigger ? above : below));
-      setPosition({ width, maxHeight: height, left: Math.max(viewport.left + 12, Math.min(rect.left, viewport.left + viewport.width - width - 12)), top: aboveTrigger ? Math.max(viewport.top + 12, rect.top - height - 8) : rect.bottom + 8 });
+      setPosition({ width, maxHeight: height, left: Math.max(viewport.left + 12, Math.min(compact ? rect.right - width : rect.left, viewport.left + viewport.width - width - 12)), top: aboveTrigger ? Math.max(viewport.top + 12, rect.top - height - 8) : rect.bottom + 8 });
     }
     function queue(event?: Event) {
       if (event?.target instanceof Node && popup.current?.contains(event.target)) return;
@@ -139,7 +139,7 @@ export default function AdminSelect({ children, className, ...props }: SelectHTM
       window.visualViewport?.removeEventListener("resize", queue);
       window.visualViewport?.removeEventListener("scroll", queue);
     };
-  }, [open, props.disabled, options.length, searchable]);
+  }, [open, props.disabled, options.length, searchable, compact]);
   const mountPopup = useCallback((element: HTMLDivElement | null) => {
     popup.current = element;
     if (element) (search.current ?? listbox.current ?? element).focus({ preventScroll: true });
@@ -156,7 +156,7 @@ export default function AdminSelect({ children, className, ...props }: SelectHTM
       <svg className={owner.chevron} viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
     </button>
     {open && position && typeof document !== "undefined" ? createPortal(
-      <div ref={mountPopup} className={`${owner.ownerSelect} ${owner.menu} ${styles.menu}`} style={position} data-admin-select-menu data-dropdown-overlay-portal="true" onKeyDown={handleKeys}>
+      <div ref={mountPopup} className={`${owner.ownerSelect} ${owner.menu} ${styles.menu} ${compact ? styles.compactMenu : ""}`} style={position} data-admin-select-menu data-dropdown-overlay-portal="true" onKeyDown={handleKeys}>
         {searchable ? <input ref={search} className={styles.search} type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-label={`Search ${label.toLocaleLowerCase()}`} placeholder="Search options" value={query} onChange={event => { setQuery(event.target.value); setActive(Math.max(0, options.filter(option => option.label.toLocaleLowerCase().includes(event.target.value.toLocaleLowerCase())).findIndex(option => !option.disabled))); }} aria-controls={id} aria-activedescendant={visible[active] ? `${id}-${active}` : undefined} /> : null}
         <div ref={listbox} id={id} tabIndex={-1} role="listbox" data-dropdown-overlay-contained="true" aria-label={label} aria-activedescendant={visible[active] ? `${id}-${active}` : undefined} className={styles.options}>
           {visible.map((option, index) => <button key={option.value} id={`${id}-${index}`} type="button" role="option" tabIndex={-1} aria-selected={option.value === value} disabled={option.disabled}

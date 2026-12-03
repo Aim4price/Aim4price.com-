@@ -284,33 +284,20 @@
 }
 .editorAmount:focus-within { outline: 2px solid var(--app-accent, #277554); outline-offset: 2px; }
 .valueEditor .editorAmount > input:focus-visible { outline: 0; }
-.inputVat { position: relative; flex: 0 0 auto; border-inline-start: 1px solid var(--value-line); }
-.inputVat select {
-  display: block;
-  width: auto;
+.editorAmount .inputVat { width: auto; flex: 0 0 auto; border-inline-start: 1px solid var(--value-line); }
+.editorAmount .inputVat > button {
   min-height: 2.75rem;
-  padding: .4rem 2rem .4rem .85rem;
+  padding: .4rem .65rem .4rem .85rem;
+  gap: .5rem;
   border: 0;
-  border-radius: .3rem;
+  border-radius: .45rem;
   background: transparent;
   color: var(--value-ink);
-  font: inherit;
-  cursor: pointer;
-  appearance: none;
+  font-size: 1rem;
 }
-.inputVat::after {
-  content: '';
-  position: absolute;
-  inset-inline-end: .8rem;
-  top: calc(50% - .25rem);
-  width: .4rem;
-  height: .4rem;
-  transform: rotate(45deg);
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  pointer-events: none;
+.editorAmount .inputVat > button:is(:hover, [aria-expanded='true']) {
+  background: var(--app-success-soft, #e6f3eb);
 }
-.inputVat select:focus-visible { outline: 2px solid var(--app-accent, #277554); }
 .valueEditor .field textarea { min-height: 3.15rem; height: 3.15rem; border-radius: .7rem; }
 .valueEditor .note { font-weight: 500; }
 .dialog.valueEditor .backButton {
