@@ -315,7 +315,7 @@
 .inputVat select:focus-visible { outline: 2px solid var(--app-accent, #277554); }
 .replacementEditor .field textarea { min-height: 3.15rem; height: 3.15rem; border-radius: .7rem; }
 .replacementEditor .note { font-weight: 500; }
-.replacementEditor .backButton {
+.dialog.replacementEditor .backButton {
   --app-info-soft: var(--app-surface, #fff);
   --app-info-line: var(--value-line);
   background: var(--app-surface, #fff);
