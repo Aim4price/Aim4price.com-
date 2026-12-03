@@ -237,12 +237,3 @@
   .editValue { justify-self: end; }
   .menuFooter { gap: .35rem .65rem; }
 }
-
-.body .summary > div {
-  padding: .75rem 1rem;
-  background: var(--app-surface, #fff);
-  border-color: var(--value-line);
-}
-.body .replacementChange { padding: .25rem 0 .85rem; border: 0; border-bottom: 1px solid var(--value-line); background: transparent; border-radius: 0; }
-.body .history .request { border: 0; border-bottom: 1px solid var(--value-line); border-radius: 0; padding: .25rem 0 1rem; }
-.body .fields { gap: 1.25rem; }
