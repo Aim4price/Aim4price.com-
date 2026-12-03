@@ -532,6 +532,8 @@ export async function createOrUpdateDealerAssetCorrection(input: {
   dealerName: string;
   actorName: string;
   reason?: string;
+  previousSerial?: string;
+  licenceScope?: Awaited<ReturnType<typeof import('./register-share-access').licenceIdentityAccess>>;
   confirmed?: boolean;
   revision?: string;
   sourceType: DealerAssetCorrectionSource;
@@ -545,7 +547,10 @@ export async function createOrUpdateDealerAssetCorrection(input: {
   const sourceId = asText(input.sourceId);
   if (!sourceId) throw new Error('CORRECTION_SOURCE_REQUIRED');
 
-  const access = await resolveDealerAccess({
+  const licenceScope = input.licenceScope;
+  if (licenceScope && (input.sourceType !== 'external' || input.field !== 'serialNumber' || licenceScope.user.id !== input.dealerUserId ||
+      sourceId !== licenceScope.lead.token+':'+licenceScope.assetId)) throw new Error('CORRECTION_FORBIDDEN');
+  const access = licenceScope ? {owner_user_id:licenceScope.owner,asset_register_item_id:licenceScope.assetId} : await resolveDealerAccess({
     dealerUserId: input.dealerUserId,
     sourceType: input.sourceType,
     sourceId,
@@ -583,13 +588,14 @@ export async function createOrUpdateDealerAssetCorrection(input: {
     ? null
     : Math.round(replacementPriceExVat * 100) / 100;
   if(input.sourceType==='external')await ensureSharingFoundation();
-  const sharedScope = input.sourceType === 'external' ? await requireLiveSharedAsset(sourceId.split(':')[0],asset.id,input.field === 'serialNumber' ? 'serialNumber' : 'replacementPrice',true) : null;
+  const sharedScope = !licenceScope && input.sourceType === 'external' ? await requireLiveSharedAsset(sourceId.split(':')[0],asset.id,input.field === 'serialNumber' ? 'serialNumber' : 'replacementPrice',true) : null;
   const db = getDb();
   const client = await db.connect();
 
   try {
     await client.query('begin');
-    let directUpdates = false;
+    let directUpdates = Boolean(licenceScope);
+    if (licenceScope) await licenceScope.lock(client);
     if(sharedScope) await lockLiveSharedAsset(client,sharedScope);
     if (input.sourceType === 'lead') {
       const grant = await client.query(`SELECT id FROM public.asset_leads
@@ -598,7 +604,7 @@ export async function createOrUpdateDealerAssetCorrection(input: {
         [sourceId, input.dealerUserId, access.owner_user_id, asset.id]);
       if (!grant.rows.length) throw new Error('CORRECTION_FORBIDDEN');
     }
-    if (input.sourceType === 'external') {
+    if (!licenceScope && input.sourceType === 'external') {
       const [token] = sourceId.split(':');
       const permission = input.field === 'serialNumber' ? 'serialNumber' : 'replacementPrice';
       const link = await client.query(`SELECT token, lead_details->'permissions'->>'directUpdates' AS direct_updates FROM asset_share_links WHERE token=$1 AND user_id=$2 AND revoked_at IS NULL AND ((umbrella_id IS NULL AND asset_ids @> ARRAY[$3::uuid]) OR (umbrella_id IS NOT NULL AND EXISTS(SELECT 1 FROM asset_groups g JOIN asset_group_members m ON m.group_id=g.id WHERE g.id=umbrella_id AND g.user_id=$2 AND m.asset_id=$3::uuid))) AND (user_id=$5 OR lead_details->'permissions'->>$4='true') FOR SHARE`, [token, access.owner_user_id, asset.id, permission,input.dealerUserId]);
@@ -626,6 +632,7 @@ export async function createOrUpdateDealerAssetCorrection(input: {
     // Only explicitly permitted manual assets may change immediately. Legacy enquiry rights remain proposals.
     const latestAsset=await getAssetRegisterItemById(access.owner_user_id,asset.id,client);
     if(!latestAsset)throw new Error('ASSET_NOT_FOUND');
+    if (licenceScope && latestAsset.serialNumber !== input.previousSerial) throw new Error('LICENCE_SERIAL_CHANGED');
     if (input.field==='licenseRenewalDate' && !licenceCanRenew(assetLicenceStatus(latestAsset)))
       throw Error('LICENCE_RENEWAL_CHANGED');
     const manualReplacement=input.field==='replacementPriceExVat'&&latestAsset.selectedMethod==='manual'&&directUpdates;
@@ -748,7 +755,7 @@ export async function createOrUpdateDealerAssetCorrection(input: {
     await client.query('commit');
     if (!loaded.rows[0]) throw new Error('CORRECTION_NOT_CREATED');
     if (directUpdates) {
-      await syncDealerLeadSnapshotsWithAsset(access.owner_user_id,asset.id).catch(error=>console.error('Could not refresh lead asset data',error));
+      if (!licenceScope) await syncDealerLeadSnapshotsWithAsset(access.owner_user_id,asset.id).catch(error=>console.error('Could not refresh lead asset data',error));
       if (replacementPriceChanged&&!manualReplacement) {
         try { return (await attemptDealerAssetCorrectionRevaluation({ownerUserId:access.owner_user_id,correctionId})).correction; }
         catch(error) { console.error('Saved asset update; revaluation remains pending',error); }

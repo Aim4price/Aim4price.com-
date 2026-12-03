@@ -6,6 +6,21 @@ import type { ExternalAssetShareItem } from './asset-external-share';
 import { formatResolvedAssetUsage, resolveAssetUsage } from './asset-usage';
 import { conditionLabel } from './tractor-logic';
 
+export function sharedAssetPhotoUrls(values:unknown[]):string[] {
+  const urls = new Set<string>();
+  for (const value of values) {
+    if (typeof value !== 'string') continue;
+    const url = value.trim();
+    const upload = url.match(/^(\/api\/asset-register\/uploads\/[a-zA-Z0-9-]+)(?:[?#].*)?$/);
+    if (upload) urls.add(upload[1]);
+    else {
+      try { if (new URL(url).protocol === 'https:') urls.add(url); } catch { continue; }
+    }
+    if (urls.size === 12) break;
+  }
+  return [...urls];
+}
+
 /** Explicit public allowlist. Never spread an asset record into a public response. */
 export function assetShareSnapshot(asset: AssetRegisterItem, includePhotos: boolean): ExternalAssetShareItem {
   return {
@@ -24,10 +39,7 @@ export function assetShareSnapshot(asset: AssetRegisterItem, includePhotos: bool
     condition: registerConditionLabel(asset.kind, asset.specsJson, asset.condition, asset.condition ? conditionLabel(asset.condition) : '') || 'Not saved',
     replacementPriceExVat: asset.replacementPriceExVat,
     valueExVat: asset.value,
-    photoUrls: includePhotos ? asset.photos.filter(url => {
-      if (/^\/api\/asset-register\/uploads\/[a-zA-Z0-9-]+$/.test(url)) return true;
-      try { return new URL(url).protocol === 'https:'; } catch { return false; }
-    }).slice(0, 12) : [],
+    photoUrls: includePhotos ? sharedAssetPhotoUrls(asset.photos) : [],
     publicUrl: null,
   };
 }

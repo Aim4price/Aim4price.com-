@@ -117,7 +117,7 @@ test('History deletion is owner-only, requires revocation and keeps the revoked 
  const active='a'.repeat(43),revoked='r'.repeat(43),foreign='f'.repeat(43),assetId='10000000-0000-4000-8000-000000000001';
  let session={user:{id:'owner'}};let allowed=true;
  try {
-  await pg.exec('CREATE TABLE asset_share_links(token text PRIMARY KEY,user_id text,revoked_at timestamptz,created_at timestamptz DEFAULT now(),asset_ids uuid[],umbrella_id uuid,umbrella_name text,lead_details jsonb,password_hash text);');
+  await pg.exec('CREATE TABLE asset_share_links(token text PRIMARY KEY,user_id text,revoked_at timestamptz,created_at timestamptz DEFAULT now(),asset_ids uuid[],umbrella_id uuid,umbrella_name text,lead_details jsonb,password_hash text,include_photos boolean,snapshot jsonb NOT NULL DEFAULT \'[]\'::jsonb);');
   const migration=fs.readFileSync('database/migrations/124-share-history-removal.sql','utf8');await pg.exec(migration);await pg.exec(migration);
   for(const [token,owner,isRevoked] of [[active,'owner',false],[revoked,'owner',true],[foreign,'other',true]])await pg.query('INSERT INTO asset_share_links(token,user_id,revoked_at,asset_ids) VALUES($1,$2,$3,$4)',[token,owner,isRevoked?new Date():null,[assetId]]);
   const route=load('app/api/asset-share-links/history/route.ts',{
@@ -142,7 +142,10 @@ test('History deletion is owner-only, requires revocation and keeps the revoked 
   assert.equal(rows.length,3);assert.ok(rows.find(r=>r.token===revoked).revoked_at);assert.ok(rows.find(r=>r.token===revoked).history_deleted_at);
   assert.equal(rows.find(r=>r.token===foreign).history_deleted_at,null);
   const history=await route.GET(new NextRequest('https://aim4price.com/api/asset-share-links/history?assetId='+assetId));
-  assert.deepEqual((await history.json()).shares.map(r=>r.token),[active]);
+  assert.equal(history.status,200);
+  const {shares}=await history.json();
+  assert.deepEqual(shares.map(r=>r.token),[active]);
+  assert.equal(shares[0].include_photos,false);
  } finally {await pg.close();}
 });
 

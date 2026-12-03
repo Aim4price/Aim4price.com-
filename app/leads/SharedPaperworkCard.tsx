@@ -1,3 +1,5 @@
+import HistoricalLicenceDetails from '../../components/leads/HistoricalLicenceDetails';
+import {sharedAssetPhotoUrls} from '../../lib/asset-share-snapshot';
 import LeadAssetCard from '../../components/leads/LeadAssetCard';
 import type {AssetLead} from '../../lib/partner-access';
 import {assetFinanceStatus, financeLabels} from '../../lib/asset-finance-status';
@@ -15,7 +17,7 @@ function text(value:unknown) {
 }
 
 // Historical direct shares contain the fields and files provided at the time of sharing.
-function savedPaperwork(lead:AssetLead, id:string) {
+function savedPaperwork(lead:AssetLead, id:string, serial:string) {
   const members = record(lead.includedSections.registerSnapshot).assets;
   const snapshot = Array.isArray(members) ? record(members.find(member => record(member).id === id))
     : lead.assetRegisterItemId === id ? lead.assetSnapshot : {};
@@ -30,9 +32,19 @@ function savedPaperwork(lead:AssetLead, id:string) {
   if (lead.leadType === 'license_renewal') {
     const status = reportedLicenceStatus(asset);
     const registration = text(specs.licenseRegistrationNumber || specs.licenceRegistrationNumber || specs.license_registration_number || specs.licence_registration_number);
-    return {summary:[status === 'unknown' ? 'Licence status not available' : licenceLabels[status],
+    const facts:[string,string|number][] = [['Serial / VIN',serial || text(snapshot.serialNumber) || 'Not available']];
+    if (snapshot.brandName) facts.push(['Make',text(snapshot.brandName)]);
+    if (snapshot.modelName || snapshot.typedModelName) facts.push(['Model',text(snapshot.modelName || snapshot.typedModelName)]);
+    if (snapshot.yearModel) facts.push(['Year',String(snapshot.yearModel)]);
+    facts.push(['Status',licenceLabels[status]]);
+    if (registration && licenceShowsRegistration(status)) facts.push(['Registration',registration]);
+    const expiry = licenceCanRenew(status) ? licenceShareRenewalDate(asset) : '';
+    if (expiry) facts.push(['Expiry',expiry]);
+    const photos = sharedAssetPhotoUrls([...(Array.isArray(snapshot.photos) ? snapshot.photos : []),
+      ...(Array.isArray(snapshot.photoUrls) ? snapshot.photoUrls : []),snapshot.photoUrl,snapshot.photo_url,snapshot.mainPhotoUrl,snapshot.main_photo_url]);
+    return {licence:{facts,photos},summary:[status === 'unknown' ? 'Licence status not available' : licenceLabels[status],
       licenceShowsRegistration(status) && registration].filter(Boolean).join(' · '),
-      expiry:licenceCanRenew(status) ? licenceShareRenewalDate(asset) : '', files};
+      expiry, files};
   }
   if (lead.leadType === 'insurance') {
     const status = insuranceStatusLabel(asset);
@@ -42,15 +54,16 @@ function savedPaperwork(lead:AssetLead, id:string) {
   return {summary:[status === 'unknown' ? 'Finance status not available' : financeLabels[status],text(specs.financeReferenceNumber)].filter(Boolean).join(' · '), files};
 }
 
-export default function SharedPaperworkCard({id,title,unavailable,lead}:{
-  id:string; title:string; unavailable?:string; lead?:AssetLead;
+export default function SharedPaperworkCard({id,title,unavailable,lead,serial=''}:{
+  id:string; title:string; unavailable?:string; lead?:AssetLead; serial?:string;
 }) {
-  const details = lead && savedPaperwork(lead,id);
+  const details = !unavailable && lead ? savedPaperwork(lead,id,serial) : undefined;
   return <article id={'asset-'+id} className={owner.assetCardRow+' '+shared.registerRow}>
     <LeadAssetCard registerLayout expanded={false} identity={<><h2>{title}</h2><p>{unavailable || details?.summary}</p></>}
       aside={details?.expiry && <div className={owner.valueBlock}><div className={owner.assetValueVatText}>
         <strong>{details.expiry}</strong><span>Expiry</span>
       </div></div>}>
+      {details?.licence && <HistoricalLicenceDetails title={title} {...details.licence}/>}
       {!!details?.files.length && <details><summary>Shared documents ({details.files.length})</summary>
         <ul>{details.files.map((file,index)=><li key={index}><a href={file.url} target="_blank" rel="noreferrer">{file.label}</a></li>)}</ul></details>}
     </LeadAssetCard>

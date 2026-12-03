@@ -37,7 +37,7 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
     for(const lead of leads.filter(l=>l.ownerUserId===owner && l.partnerUserId===viewer.id)){
       if (lead.leadType !== 'replacement_quote') {
         for (const asset of available.filter(a=>a.source===lead.id)) {
-          paperworkCards.set(asset.id,<SharedPaperworkCard id={asset.id} title={asset.title} lead={lead}/>);
+          paperworkCards.set(asset.id,<SharedPaperworkCard id={asset.id} title={asset.title} serial={asset.serial} lead={lead}/>);
         }
         continue;
       }

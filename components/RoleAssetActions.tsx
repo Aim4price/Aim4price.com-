@@ -4,6 +4,8 @@ import {useRouter} from 'next/navigation';
 import AssetActionIcon from './asset-register/AssetActionIcon';
 import ManageActionGrid from './leads/ManageActionGrid';
 import registerActions from './asset-register/RegisterActionButton.module.css';
+import SharedAssetContributionDialog from './leads/SharedAssetContributionDialog';
+import DealerAssetCorrectionEditor from './DealerAssetCorrectionEditor';
 import SharedLicenceDialog from './leads/SharedLicenceDialog';
 import SharedAssetDocuments from './leads/SharedAssetDocuments';
 import LeadActionDialog from './leads/LeadActionDialog';
@@ -15,6 +17,8 @@ import {specialistSection} from '../lib/register-audience-report';
 import styles from '../app/asset-register/page.module.css';
 
 const licenceCards = {
+  serialNumber: {icon:'serialNumber', description:'Correct the asset identifier.'},
+  addPhotos: {icon:'addPhotos', description:'Add photos to the live asset.'},
   licence: {icon:'details', description:'Edit status, registration and expiry.'},
   history: {icon:'history', description:'See previous licence changes.'},
   upload: {icon:'documents', description:'Attach licence documents.'},
@@ -30,8 +34,8 @@ function LicenceActionCard({action,label,onClick}: {
   </button>;
 }
 
-export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogChange,audience,actions,contact,guestReturnTo,canUploadDocuments=false,canDownload=false}:{
-  token:string;id:string;title:string;assetSubtitle?:string;onDialogChange?:(open:boolean)=>void;audience:Audience;actions:string[];canUploadDocuments?:boolean;canDownload?:boolean;contact?:string;guestReturnTo?:string;
+export default function RoleAssetActions({token,id,title,serialNumber='',assetSubtitle,onDialogChange,audience,actions,contact,guestReturnTo,canUploadDocuments=false,canDownload=false}:{
+  token:string;id:string;title:string;serialNumber?:string;assetSubtitle?:string;onDialogChange?:(open:boolean)=>void;audience:Audience;actions:string[];canUploadDocuments?:boolean;canDownload?:boolean;contact?:string;guestReturnTo?:string;
 }) {
   const [view,setView]=useState('');
   const [history,setHistory]=useState<{id:string;recorded_at:string;name:string;answers:Record<string,string>}[]>([]);
@@ -65,6 +69,8 @@ export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogC
         endpoint={endpoint+'/documents'} audience={audience} canAdd guestReturnTo={guestReturnTo}
         renderUploadAction={onClick=><LicenceActionCard action="upload" label={options.upload} onClick={onClick}/>}
         onSaved={()=>router.refresh()}/>}
+      {(['serialNumber','addPhotos'] as const).filter(action=>actions.includes(action)).map(action=>
+        <LicenceActionCard key={action} action={action} label={options[action]} onClick={()=>open(action)}/>)}
       {contactOwner}
     </ManageActionGrid>
   </div> : section && <div className={styles.optionsGrid}>
@@ -78,6 +84,12 @@ export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogC
         {fieldLabels.filter(f=>Object.hasOwn(entry.answers,f.key)).map(f=><p key={f.key}>{f.label} · {entry.answers[f.key] || 'Cleared'}</p>)}</details>)}
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>}
+    {isLicence && view==='serialNumber' && actions.includes(view) && <DealerAssetCorrectionEditor
+      initialField="serialNumber" assetTitle={title} sourceType="external" sourceId={token+':'+id}
+      externalShare={{token,assetId:id,licenceSerial:true}} serialNumber={serialNumber} replacementPriceExVat={null}
+      directUpdates onClose={close} onSaved={()=>{close();router.refresh();}}/>}
+    {isLicence && view==='addPhotos' && actions.includes(view) && <SharedAssetContributionDialog
+      kind="photos" endpoint={endpoint+'/photos?licence=1'} assetTitle={title} onClose={close}/>}
     {section==='license' && view==='licence' && actions.includes(view) && <SharedLicenceDialog title={title} subtitle={assetSubtitle}
       assetId={id} endpoint={endpoint} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onDialogChange={onDialogChange}
       onClose={saved=>{close();if(saved)router.refresh();}}/>}

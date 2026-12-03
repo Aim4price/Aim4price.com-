@@ -16,6 +16,12 @@ const snapshot = load('lib/asset-share-snapshot.ts', {'./licence-share-readiness
   './tractor-logic': { conditionLabel: key => key === 'good' ? 'Good' : key },
 });
 const asset = { id: A, userId: 'alice', title: 'Tractor', serialNumber: 'ABC123', kind: 'tractor', yearModel: 2020, hours: 300, condition: 'good', value: 123456, replacementPriceExVat: 200000, photos: ['/api/asset-register/uploads/abc-123', 'javascript:alert(1)'], note: 'PRIVATE', financeNote: 'PRIVATE', documents: [{ name: 'PRIVATE' }], lastKnownLat: 22 };
+test('legacy upload URLs are displayed once and excluded photos stay private', () => {
+  const upload='/api/asset-register/uploads/bkt-camera';
+  const item={...asset,photos:[upload+'?share=1',upload+'#preview','javascript:invalid','//invalid/x','https://example.test/tractor.jpg']};
+  assert.deepEqual(snapshot.assetShareSnapshot(item,true).photoUrls,[upload,'https://example.test/tractor.jpg']);
+  assert.deepEqual(snapshot.assetShareSnapshot(item,false).photoUrls,[]);
+});
 test('snapshot includes only public fields, opt-in photos and correct usage', () => {
   const saved = snapshot.assetShareSnapshot(asset, false);
   assert.equal(saved.usage, '300 hours');

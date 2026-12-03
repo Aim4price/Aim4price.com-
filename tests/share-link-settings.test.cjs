@@ -8,7 +8,7 @@ function load(file,mocks){const exports={};new Function('require','exports',ts.t
 test('owner can edit a live link in place, preserving recipient and non-editable policies',async()=>{
  const pg=new PGlite();
  try {
-  await pg.exec('CREATE TABLE asset_share_links(token text,user_id text,revoked_at timestamptz,history_deleted_at timestamptz,lead_details jsonb,password_hash text); CREATE TABLE asset_share_sessions(share_token text)');
+  await pg.exec('CREATE TABLE asset_share_links(token text,user_id text,revoked_at timestamptz,history_deleted_at timestamptz,lead_details jsonb,password_hash text,include_photos boolean); CREATE TABLE asset_share_sessions(share_token text)');
   const token='a'.repeat(43),revoked='b'.repeat(43),deleted='c'.repeat(43);
   const details={recipientEmail:'recipient@example.test',accessMode:'signed-in',permissions:{addPhotos:true,reports:true,documents:true,directUpdates:false,allReports:false}};
   await pg.query('INSERT INTO asset_share_links(token,user_id,revoked_at,history_deleted_at,lead_details) VALUES($1,$2,NULL,NULL,$3)',[token,'owner',details]);
@@ -59,6 +59,10 @@ test('owner can edit a live link in place, preserving recipient and non-editable
   assert.equal(updated.status,200);
   assert.deepEqual((await pg.query('SELECT lead_details FROM asset_share_links WHERE token=$1',[licence])).rows[0].lead_details,
     {...licenceDetails,roleActions:['upload','history'],downloadReports:false});
+  for(const includePhotos of [true,false]) {
+    assert.equal((await call({...changeLicence,roleActions:['serialNumber','addPhotos'],includePhotos})).status,200);
+    assert.equal((await pg.query('SELECT include_photos FROM asset_share_links WHERE token=$1',[licence])).rows[0].include_photos,includePhotos);
+  }
   assert.equal((await call({...changeLicence,roleActions:[]})).status,200);
   assert.deepEqual((await pg.query('SELECT lead_details FROM asset_share_links WHERE token=$1',[licence])).rows[0].lead_details.roleActions,[]);
  } finally {await pg.close();}

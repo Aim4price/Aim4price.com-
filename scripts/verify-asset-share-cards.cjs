@@ -375,7 +375,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  // A licensing register can contain a historical renewal and an asset shared only for dealer work.
  await page.evaluate(()=>{
    const Card=require('app/leads/SharedPaperworkCard').default;
-   const snapshot={id:'tractor',specsJson:{licenseStatus:'yes',licenseRenewalDate:'2099-12-17'},licenseRegistrationNumber:'CAW 001 001',value:220400};
+   const snapshot={id:'tractor',serialNumber:'VIN-456',photos:['/api/asset-register/uploads/first','/api/asset-register/uploads/second'],specsJson:{licenseStatus:'yes',licenseRenewalDate:'2099-12-17'},licenseRegistrationNumber:'CAW 001 001',value:220400};
    ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(React.Fragment,null,
      React.createElement(Card,{id:'tractor',title:'John Deere 6135B',lead:{leadType:'license_renewal',assetRegisterItemId:'tractor',assetSnapshot:snapshot,includedSections:{}}}),
      React.createElement(Card,{id:'hilux',title:'Toyota Hilux',unavailable:'Licence details not shared'}))));
@@ -384,10 +384,34 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.match(await page.$eval('#asset-tractor',card=>card.innerText),/2099-12-17/);
  assert.match(await page.$eval('#asset-hilux',card=>card.innerText),/Licence details not shared/);
  assert.doesNotMatch(await page.$eval('#app',el=>el.innerText),/220.?400|Excl\. VAT|Manage/);
+ await page.click('#asset-tractor button[aria-expanded]');
+ assert.equal(await page.$eval('#asset-tractor [data-detail-icon="serial"]',svg=>svg.parentElement.nextElementSibling.textContent),'VIN-456');
+ assert.equal(await page.$eval('#asset-tractor img',img=>img.getAttribute('src')),'/api/asset-register/uploads/first');
+ await page.$eval('#asset-tractor [aria-label="Show next photo"]',button=>button.click());
+ assert.equal(await page.$eval('#asset-tractor img',img=>img.getAttribute('src')),'/api/asset-register/uploads/second');
+ assert.equal(await page.$eval('#asset-hilux',e=>e.querySelectorAll('img,button').length),0);
+ await page.evaluate(()=>{
+   // The browser fixture uses about:blank. Production serves these controls over HTTPS.
+   if (!crypto.randomUUID) crypto.randomUUID=()=> '00000000-0000-4000-8000-000000000001';
+   const props={ids:['empty','saved'],token:'live-licence',report:{audience:'Licence renewal partner',date:'2026-12-01',rows:[
+     {Asset:'Tractor A','Serial / VIN':'Not available',Status:'Not available'},
+     {Asset:'Tractor B','Serial / VIN':'VIN-123',Registration:'CAW 123',Status:'Licensed'}]},
+     photos:[[],['/api/asset-register/uploads/photo-a','/api/asset-register/uploads/photo-b']],actions:[],canDownload:false,showFiles:false};
+   ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,props)));
+ });
+ await page.click('#asset-empty button[aria-expanded]');
+ await page.waitForSelector('#asset-empty [data-detail-icon="serial"]');
+ assert.match(await page.$eval('#asset-empty',e=>e.textContent),/No shared photos/);
+ assert.equal(await page.$eval('#asset-empty [data-detail-icon="serial"]',i=>i.parentElement.nextElementSibling.textContent),'Not available');
+ await page.$eval('#asset-saved button[aria-controls][aria-expanded]',button=>button.click());
+ await page.waitForSelector('#asset-saved [data-detail-icon="registration"]');
+ assert.equal(await page.$eval('#asset-saved [data-detail-icon="serial"]',i=>i.parentElement.nextElementSibling.textContent),'VIN-123');
+ await page.$eval('#asset-saved [aria-label="Show next photo"]',button=>button.click());
+ assert.equal(await page.$eval('#asset-saved img',img=>img.getAttribute('src')),'/api/asset-register/uploads/photo-b');
  // Licence Manage uses the dealer card layout, with only the actions granted on the share.
  async function openLicenceMenu(actions, readOnly=false, guest=false) {
    await page.evaluate(({actions,readOnly,guest})=>{
-     const props={ids:['tractor'],token:'licence-menu',report:{audience:'Licence renewal partner',rows:[{Asset:'John Deere 5075E'}],date:'2026-12-01'},
+     const props={ids:['tractor'],token:'licence-menu',report:{audience:'Licence renewal partner',rows:[{Asset:'John Deere 5075E','Serial / VIN':'Not available',Status:'Not available'}],date:'2026-12-01'},
        photos:[[]],actions,canDownload:false,showFiles:false,readOnly,guestReturnTo:guest ? '/asset-share/licence-menu' : undefined};
      ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,
        {...props,key:[...actions,readOnly,guest].join('-')})));
@@ -397,6 +421,14 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  }
  const licenceGrid='[role="dialog"] [data-manage-actions]';
  const licenceActions=['licence','history','upload'];
+ await openLicenceMenu(['serialNumber','addPhotos']);
+ assert.deepEqual(await page.$$eval(licenceGrid+' > button strong',nodes=>nodes.map(n=>n.innerText)),['Update serial / VIN','Add photos']);
+ await page.click(licenceGrid+' [data-manage-action="addPhotos"]');
+ await page.waitForSelector('input[aria-label="Choose asset photos"]');
+ await click('Cancel');
+ await page.click(licenceGrid+' [data-manage-action="serialNumber"]');
+ await page.waitForSelector('input[placeholder="Enter the serial number"]');
+ await click('Cancel');
  await openLicenceMenu(licenceActions);
  assert.equal(await page.$eval('[role="dialog"] header p',p=>p.innerText),'Licence status not available');
  assert.deepEqual(await page.$$eval(licenceGrid+' > button strong',nodes=>nodes.map(n=>n.innerText)),
