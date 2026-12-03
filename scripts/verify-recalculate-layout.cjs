@@ -142,7 +142,7 @@ async function click(page, text) {
       const {title,yearModel,kind,reading,lifetime} = examples[metric];
       const percent = metric === 'percentage';
       assets[0]={...assets[0],title,yearModel,kind,condition:percent?'fair':'good',usageMetric:metric,usageReading:reading,
-        lifeWorkedPercent:percent?reading:null,hours:percent?null:reading,usage:reading,
+        lifeWorkedPercent:percent?reading:null,hours:percent?null:reading,usage:reading,maxLifetimeHours:lifetime,
         specsJson:{basic_recovery:true,usageTypeConfirmed:true,usageMetric:metric,lifeWorkedPercent:percent?reading:null,maxLifetimeUsage:lifetime}};
       await page.setViewport({width,height:width===1536?696:width===1366?768:width===1920?870:900,deviceScaleFactor:width===1536?1.25:1});
       await page.goto('http://localhost:3038/recalculate-validation?registerId=farm',{waitUntil:'networkidle2',timeout:120000});

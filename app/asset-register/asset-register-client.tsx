@@ -15668,7 +15668,6 @@ export default function AssetRegisterClient({
       ? 'Business Asset Register'
       : savedRegisterTitle;
 
-
   return (
     <main data-page-scroll-lock={anyModalOpen || undefined} className={`${styles.page} ${desktopAccess ? styles.delegatedRegister : ""}`} onClickCapture={event => { if (desktopAccess && (event.target as HTMLElement).closest('[data-access-restricted="true"]')) {event.preventDefault(); event.stopPropagation(); desktop.unavailable();} }}>
       {desktop.dialog}

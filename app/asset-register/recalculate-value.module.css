@@ -95,7 +95,12 @@
 .dialog .lifetimeForm { display: grid; gap: .45rem; padding: 1.55rem 0 1.75rem; }
 .lifetimeForm label { color: var(--revalue-ink); font-size: 1.2rem; font-weight: 750; line-height: 1.35; }
 .lifetimeForm p { margin: 0; color: var(--revalue-copy); font-size: 1rem; line-height: 1.45; }
-.lifetimeControl { position: relative; margin-top: .45rem; }
+.lifetimeControl {
+  --typing-field-surface: var(--app-surface, #fff);
+  --typing-field-focus: var(--app-surface, #fff);
+  position: relative;
+  margin-top: .45rem;
+}
 .dialog .lifetimeControl input {
   box-sizing: border-box;
   width: 100%;
