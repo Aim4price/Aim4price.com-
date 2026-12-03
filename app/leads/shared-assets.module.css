@@ -169,7 +169,7 @@
   display: inline-grid;
   justify-self: start;
 }
-.unread {
+.inboxIcon > .unread {
   position: absolute;
   top: 0;
   left: 0;
@@ -177,11 +177,12 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  min-width: 1.65rem;
-  height: 1.65rem;
-  padding-inline: .22rem;
+  width: max-content;
+  min-width: 1.7rem;
+  aspect-ratio: 1;
+  padding-inline: .35rem;
   border: 2px solid var(--app-surface, white);
-  border-radius: 999px;
+  border-radius: 50%;
   background: #c52735;
   color: white;
   font-size: .8rem;
