@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
+import SharedAssetDocuments from './leads/SharedAssetDocuments';
 import LeadActionDialog from './leads/LeadActionDialog';
 import {createPortal} from './WebsitePortal';
 import SharedEnquiryAccess from './SharedEnquiryAccess';
@@ -34,6 +35,9 @@ export default function RoleAssetActions({token,id,title,audience,actions,contac
   const fieldLabels=section ? [...paperworkFields[section].flat(),...bookFields] : [];
   return <>{section && <div className={styles.optionsGrid}>
     {actions.filter(action=>action!=='upload').map(action=><button type="button" key={action} className={styles.optionActionButton} onClick={()=>open(action)}>{options[action]}</button>)}
+    {audience==='Licence renewal partner' && canUploadDocuments && <SharedAssetDocuments assetId={id} title={title}
+      endpoint={endpoint+'/documents'} audience={audience} canAdd guestReturnTo={guestReturnTo}
+      uploadAction={{label:options.upload,className:styles.optionActionButton}} onSaved={()=>router.refresh()}/>}
     {contact && (guestReturnTo
       ? <button type="button" className={styles.optionActionButton} onClick={()=>open('sign-in')}>Contact owner</button>
       : <a className={styles.optionActionButton} href={'mailto:'+encodeURIComponent(contact)}>Contact owner</a>)}

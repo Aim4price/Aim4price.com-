@@ -14,6 +14,10 @@ function load(file, mocks = {}) {
   if (file.endsWith('BusinessListingInvite.tsx')) {
     const loadTs = require('./helpers/load-ts.cjs');
     roleComponents['../../lib/register-paperwork'] = loadTs('lib/register-paperwork.ts');
+    roleComponents['../asset-register/SpecialistPermissionPicker'] = load('components/asset-register/SpecialistPermissionPicker.tsx', {
+      '../../lib/register-paperwork':roleComponents['../../lib/register-paperwork'],
+      '../DealerMaintenanceAccessSettings':mocks['../DealerMaintenanceAccessSettings'],
+    }).default;
     roleComponents['../../lib/asset-partner-labels'] = loadTs('lib/asset-partner-labels.ts');
   }
   mocks={...roleComponents,...mocks};

@@ -23,6 +23,7 @@ test('owner can edit a live link in place, preserving recipient and non-editable
    '../../../../lib/asset-share-snapshot':{parseShareAssetIds:()=>[]},
    '../../../../lib/business-network-api':{businessBody:r=>r.json(),requireBusinessOrigin:r=>{if(r.headers.get('origin')!=='https://aim4price.test')throw Error('origin');}},
    '../../../../lib/external-share-permissions':load('lib/external-share-permissions.ts',{}),
+   '../../../../lib/register-paperwork':require('./helpers/load-ts.cjs')('lib/register-paperwork.ts'),
    '../../../../lib/asset-share-links':{hashAssetSharePassword:async value=>value?`test-hash:${value}`:null},
   });
   const call=(input,origin='https://aim4price.test')=>route.PATCH(new NextRequest('https://aim4price.test/api/asset-share-links/history',{method:'PATCH',headers:{origin},body:JSON.stringify(input)}));
@@ -47,5 +48,18 @@ test('owner can edit a live link in place, preserving recipient and non-editable
   assert.equal((await pg.query('SELECT password_hash FROM asset_share_links WHERE token=$1',[token])).rows[0].password_hash,null);
   assert.deepEqual(Object.fromEntries(['addPhotos','addCosts','reports','documents','directUpdates','allReports'].map(k=>[k,saved.lead_details.permissions[k]])),{addPhotos:false,addCosts:true,reports:true,documents:true,directUpdates:false,allReports:false});
   assert.equal((await response.json()).permissions.addCosts,true);
+  const licence='l'.repeat(43);
+  const licenceDetails={...details,audience:'Licence renewal partner',roleActions:['renew','licence','upload'],downloadReports:true};
+  await pg.query('INSERT INTO asset_share_links(token,user_id,lead_details) VALUES($1,$2,$3)',[licence,'owner',licenceDetails]);
+  const changeLicence={token:licence,roleActions:['upload','history'],downloadReports:false};
+  assert.equal((await call({...changeLicence,roleActions:['renew']})).status,400);
+  assert.equal((await call({...changeLicence,token})).status,409);
+  assert.equal((await call({...input,token:licence})).status,409);
+  const updated=await call(changeLicence);
+  assert.equal(updated.status,200);
+  assert.deepEqual((await pg.query('SELECT lead_details FROM asset_share_links WHERE token=$1',[licence])).rows[0].lead_details,
+    {...licenceDetails,roleActions:['upload','history'],downloadReports:false});
+  assert.equal((await call({...changeLicence,roleActions:[]})).status,200);
+  assert.deepEqual((await pg.query('SELECT lead_details FROM asset_share_links WHERE token=$1',[licence])).rows[0].lead_details.roleActions,[]);
  } finally {await pg.close();}
 });

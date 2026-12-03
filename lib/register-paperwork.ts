@@ -242,6 +242,12 @@ export const specialistActions: Partial<Record<Audience,Record<string,string>>> 
   Accountant:{classify:'Update acquisition and classification',books:'Update book figures',dispose:'Record disposal details',upload:'Upload accounting documents',history:'View accounting history'},
   'Licence renewal partner':{licence:'Update licence details',upload:'Upload licence documents',history:'View licence history'},
 };
+export function licenceShareActions(value: unknown): string[] {
+  return Array.isArray(value)
+    ? Object.keys(specialistActions['Licence renewal partner']!).filter(action => value.includes(action))
+    : [];
+}
+
 export function actionFields(section:PaperworkSection,action:string):string[] {
   const fields=paperworkFields[section];
   if(section==='accounting') {

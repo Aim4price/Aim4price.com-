@@ -6,6 +6,7 @@ import { getDb } from '../../../../lib/db';
 import { parseShareAssetIds } from '../../../../lib/asset-share-snapshot';
 import { requireBusinessOrigin, businessBody } from '../../../../lib/business-network-api';
 import { normalizeExternalPermissions } from '../../../../lib/external-share-permissions';
+import { licenceShareActions } from '../../../../lib/register-paperwork';
 import { hashAssetSharePassword } from '../../../../lib/asset-share-links';
 export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
@@ -20,7 +21,8 @@ export async function GET(request: NextRequest) {
         const offset = Math.max(0, Math.min(10000, Number(request.nextUrl.searchParams.get('offset')) || 0));
         await ensureGuestLeadSchema();
         const rows = (await getDb().query(`SELECT token,created_at,revoked_at,umbrella_name,(password_hash IS NOT NULL) AS protected,
-    lead_details->'permissions' AS permissions,lead_details->>'recipientName' AS recipient_name,lead_details->>'recipientEmail' AS recipient_email
+    lead_details->>'audience' AS audience,lead_details->'roleActions' AS role_actions,
+    lead_details->'downloadReports' AS download_reports,lead_details->'permissions' AS permissions,lead_details->>'recipientName' AS recipient_name,lead_details->>'recipientEmail' AS recipient_email
     FROM asset_share_links WHERE user_id=$1 AND history_deleted_at IS NULL AND (asset_ids && $2::uuid[] OR ($3::uuid IS NOT NULL AND umbrella_id=$3::uuid))
     ORDER BY created_at DESC,token LIMIT 6 OFFSET $4`, [session.user.id, ids, umbrella, Math.floor(offset)])).rows;
         return NextResponse.json({ shares: rows.slice(0, 5), hasMore: rows.length > 5 }, { headers: { 'Cache-Control': 'private, no-store' } });
@@ -61,8 +63,12 @@ export async function PATCH(request: NextRequest) {
         requireBusinessOrigin(request);
         const body = await businessBody(request);
         const { token, permissions } = body;
+        const editsLicence = Object.hasOwn(body, 'roleActions') || Object.hasOwn(body, 'downloadReports');
+        const roleActions = licenceShareActions(body.roleActions);
+        if (editsLicence && (permissions || !Array.isArray(body.roleActions) || roleActions.length !== body.roleActions.length || typeof body.downloadReports !== 'boolean'))
+            return NextResponse.json({ error: 'Choose valid Licence permissions.' }, { status: 400 });
         const changesPassword = Object.prototype.hasOwnProperty.call(body, 'password');
-        if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token) || (!permissions && !changesPassword) || permissions && (typeof permissions !== 'object' || Array.isArray(permissions)))
+        if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token) || (!permissions && !changesPassword && !editsLicence) || permissions && (typeof permissions !== 'object' || Array.isArray(permissions)))
             return NextResponse.json({ error: 'Choose a valid shared link and permissions.' }, { status: 400 });
         if (changesPassword && body.password !== '' && (typeof body.password !== 'string' || body.password.length < 8 || body.password.length > 128))
             return NextResponse.json({ error: 'Use a password with 8–128 characters, or leave it blank to remove protection.' }, { status: 400 });
@@ -73,16 +79,19 @@ export async function PATCH(request: NextRequest) {
         const { reports, documents, allReports, directUpdates, ...editable } = normalized || {};
         await ensureGuestLeadSchema();
         const result = await getDb().query(`UPDATE asset_share_links
-            SET lead_details=CASE WHEN $3::boolean AND coalesce(lead_details->>'audience','Dealer') IN ('Owner','Dealer') THEN jsonb_set(
+            SET lead_details=CASE WHEN $7::boolean THEN lead_details || $8::jsonb
+                WHEN $3::boolean AND coalesce(lead_details->>'audience','Dealer') IN ('Owner','Dealer') THEN jsonb_set(
                 coalesce(lead_details, '{"accessMode":"owner-approval"}'::jsonb),
                 '{permissions}', coalesce(lead_details->'permissions','{}'::jsonb) || $4::jsonb) ELSE lead_details END,
                 password_hash=CASE WHEN $5::boolean THEN $6 ELSE password_hash END
             WHERE token=$1 AND user_id=$2 AND revoked_at IS NULL AND history_deleted_at IS NULL
-            RETURNING lead_details->'permissions' AS permissions,(password_hash IS NOT NULL) AS protected`, [token, session.user.id, !!normalized, JSON.stringify(editable), changesPassword, passwordHash||null]);
+              AND (NOT $7::boolean OR lead_details->>'audience'='Licence renewal partner')
+              AND (NOT $3::boolean OR lead_details->>'audience' IS DISTINCT FROM 'Licence renewal partner')
+            RETURNING lead_details->'roleActions' AS role_actions,lead_details->'downloadReports' AS download_reports,lead_details->'permissions' AS permissions,(password_hash IS NOT NULL) AS protected`, [token, session.user.id, !!normalized, JSON.stringify(editable), changesPassword, passwordHash||null, editsLicence, JSON.stringify({ roleActions, downloadReports: body.downloadReports })]);
         if (!result.rows.length)
             return NextResponse.json({ error: 'This link is unavailable or its access has been revoked.' }, { status: 409 });
         if(changesPassword)await getDb().query('DELETE FROM asset_share_sessions WHERE share_token=$1',[token]);
-        return NextResponse.json({ permissions: normalizeExternalPermissions(result.rows[0].permissions), protected:result.rows[0].protected }, { headers: { 'Cache-Control': 'private, no-store' } });
+        return NextResponse.json({ permissions: normalizeExternalPermissions(result.rows[0].permissions), roleActions: licenceShareActions(result.rows[0].role_actions), downloadReports: result.rows[0].download_reports === true, protected:result.rows[0].protected }, { headers: { 'Cache-Control': 'private, no-store' } });
     } catch {
         return NextResponse.json({ error: 'Unable to update link settings. Please try again.' }, { status: 400 });
     }

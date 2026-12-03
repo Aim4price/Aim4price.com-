@@ -81,6 +81,10 @@ export async function HEAD(request: NextRequest, { params }: { params: { token: 
     if (reports.some(id => !lead.reports.some(report => report.id === id))) return new NextResponse(null, {status:404});
     const { access, user } = await externalLeadAccess(lead);
     const details = lead.details;
+    if (request.nextUrl.searchParams.get('licenceExport') === '1' &&
+        (!user || details?.audience !== 'Licence renewal partner' || !details.downloadReports)) {
+        return new NextResponse(null, {status:403, headers:{'Cache-Control':'private, no-store'}});
+    }
     const standard = !details || (details.accessMode === 'signed-in' && !details.recipientUserId && !details.recipientEmail && !details.recipientWhatsApp && !details.recipientName);
     const allowed = ['active', 'read-only', 'owner'].includes(access) || (!user && standard && access === 'sign-in');
     return new NextResponse(null, { status: allowed ? 204 : 403, headers: { 'Cache-Control': 'private, no-store' } });

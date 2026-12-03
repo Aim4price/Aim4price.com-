@@ -15,8 +15,8 @@ import layout from '../asset-register/AssetCardDetails.module.css';
 const DocumentUpload = dynamic(() => import('../../app/documents/documents-client').then(module => module.AssetDocumentUploadFlow), {ssr:false});
 type SharedFile = {id:string;title:string;fileName?:string;documentType?:string};
 
-export default function SharedAssetDocuments({assetId,title,endpoint,audience,canView=false,canAdd,canDownload=true,guestReturnTo,onSaved}:{
-  assetId:string;title:string;endpoint:string;audience?:Audience;canView?:boolean;canAdd:boolean;canDownload?:boolean;guestReturnTo?:string;onSaved?:()=>void;
+export default function SharedAssetDocuments({assetId,title,endpoint,audience,canView=false,canAdd,canDownload=true,guestReturnTo,onSaved,uploadAction}:{
+  assetId:string;title:string;endpoint:string;audience?:Audience;canView?:boolean;canAdd:boolean;canDownload?:boolean;guestReturnTo?:string;onSaved?:()=>void;uploadAction?:{label:string;className:string};
 }) {
   const [panel,setPanel]=useState<'list'|'upload'|'sign-in'|null>(null);
   const [files,setFiles]=useState<SharedFile[] | null>(null);
@@ -39,8 +39,9 @@ export default function SharedAssetDocuments({assetId,title,endpoint,audience,ca
   const close=()=>setPanel(null);
   const open=(next:'list'|'upload')=>setPanel(guestReturnTo?'sign-in':next);
   return <>
-    <AssetDocumentsRow assetTitle={title} count={readFiles ? error ? '!' : files?.length ?? '…' : undefined}
-      onView={canView ? ()=>open('list') : undefined} onAdd={canAdd ? ()=>open('upload') : undefined}/>
+    {uploadAction ? canAdd && <button type="button" className={uploadAction.className} onClick={()=>open('upload')}>{uploadAction.label}</button> :
+      <AssetDocumentsRow assetTitle={title} count={readFiles ? error ? '!' : files?.length ?? '…' : undefined}
+      onView={canView ? ()=>open('list') : undefined} onAdd={canAdd ? ()=>open('upload') : undefined}/>}
     {panel==='sign-in' && guestReturnTo && createPortal(<LeadActionDialog title="Sign in to access asset documents" assetTitle={title} onClose={close}>
       <SharedEnquiryAccess embedded access="sign-in" returnTo={guestReturnTo}/>
     </LeadActionDialog>,document.body)}

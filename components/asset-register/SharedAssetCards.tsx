@@ -75,6 +75,7 @@ export default function SharedAssetCards({
   function availabilityUrl(assetId?: string, includeReports = false) {
     if (!shareToken || !assetId) return undefined;
     const query = new URLSearchParams({asset:assetId});
+    if (includeReports && roleAccess?.audience === 'Licence renewal partner') query.set('licenceExport','1');
     if (includeReports && enquiry?.permissions.reports) {
       for (const report of enquiry.reports) query.append('report', report.id);
     }
@@ -344,7 +345,7 @@ export default function SharedAssetCards({
                   {actions}
                 </section>
               ) : audienceCards ? (
-                !roleAccess?.actions.some(action=>action!=='upload') &&
+                !((audienceCards[managed!]?.actions ?? roleAccess?.actions)?.some(action=>action!=='upload' || roleAccess?.audience==='Licence renewal partner' && !roleAccess.readOnly)) &&
                   <p className={styles.note}>No management actions were shared for this asset.</p>
               ) : (
                 <p className={styles.note}>
