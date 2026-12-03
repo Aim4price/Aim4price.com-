@@ -75,7 +75,14 @@ test('licence identity permissions are separate from paperwork, dealer access an
   assert.equal((await store.licenceIdentityAccess('token',id,'addPhotos')).assetId,id);
   await assert.rejects(store.licenceIdentityAccess('token',id,'serialNumber'));
   await assert.rejects(store.licenceIdentityAccess('token',id,'updateAsset'));
+  for (const grant of ['yearModel','assetIdentity']) {
+    actions=[grant];
+    assert.equal((await store.licenceIdentityAccess('token',id,grant)).assetId,id);
+    await assert.rejects(store.licenceIdentityAccess('token',id,'updateAsset'));
+    await assert.rejects(store.licenceIdentityAccess('token',id,grant==='yearModel'?'assetIdentity':'yearModel'));
+  }
   actions=['updateAsset'];
+  assert.equal((await store.licenceIdentityAccess('token',id,'yearModel')).assetId,id);
   assert.equal((await store.licenceIdentityAccess('token',id,'updateAsset')).assetId,id);
   await assert.rejects(store.licenceIdentityAccess('token','other','updateAsset'));
   access='read-only';await assert.rejects(store.licenceIdentityAccess('token',id,'updateAsset'));
@@ -797,20 +804,21 @@ test('dealer extras distinguish confirmed replacement inclusion, base price and 
   }
 });
 
-test('licence identity and year model share one grant and exclude usage, condition and valuations',async()=>{
+test('licence identity editors restrict reads and writes to the granted fields',async()=>{
   const root='../../../../../../../lib/';
   let asset={...item,brandName:'Landini',modelName:'Super 110',equipmentFamilyLabel:'Tractors'};
-  let permitted=true,writes=0,activities=0,charges=0;
+  let permitted=true,writes=0,activities=0,charges=0,grant='updateAsset';
   class AccessError extends Error {constructor(message,status){super(message);this.status=status;}}
   const handler=load('app/api/asset-share-links/[token]/assets/[assetId]/identity/route.ts',{
     [root+'register-share-access']:{licenceIdentityAccess:async(token,assetId,action)=>{
-      assert.deepEqual([token,assetId,action],['token',id,'updateAsset']);
+      assert.deepEqual([token,assetId,action],['token',id,grant]);
       return {owner:'owner',user:{id:'partner',name:'Licence partner'},lock:async()=>{if(!permitted)throw new AccessError('Permission changed.',403);}};
     }},
     [root+'external-lead-access']:{ExternalLeadAccessError:AccessError},
     [root+'asset-register-db']:{withAssetInputTransaction:cb=>cb({}),getAssetRegisterItemById:async()=>asset,
       updateSharedAssetDetails:async(_client,owner,assetId,patch)=>{
         assert.deepEqual([owner,assetId],['owner',id]);
+        if (Object.hasOwn(patch,'serialNumber')) asset={...asset,serialNumber:patch.serialNumber};
         if (Object.hasOwn(patch,'model')) asset={...asset,modelName:patch.model};
         if (Object.hasOwn(patch,'yearModel')) {
           assert.ok(patch.yearModel===null || Number.isInteger(patch.yearModel));
@@ -823,7 +831,8 @@ test('licence identity and year model share one grant and exclude usage, conditi
     [root+'sharing-foundation']:{ensureSharingFoundation:async()=>{},recordSharingUsage:async()=>{charges++;}},
     [root+'business-network-api']:{requireBusinessOrigin:()=>{},businessBody:r=>r.json(),businessJson:(value,status=200)=>Response.json(value,{status}),businessError:e=>{throw e;}},
   });
-  const url='https://example.com/identity',context={params:{token:'token',assetId:id}};
+  let url='https://example.com/identity';
+  const context={params:{token:'token',assetId:id}};
   const read=async()=>await (await handler.GET(new Request(url),context)).json();
   const update=(version,patch)=>handler.PATCH(new Request(url,{method:'PATCH',body:JSON.stringify({version,patch})}),context);
   const {version,...data}=await read();
@@ -850,6 +859,27 @@ test('licence identity and year model share one grant and exclude usage, conditi
   assert.equal((await update(unknown.version,{yearModel:'2024'})).status,200);
   assert.equal((await read()).fields.yearModel,'2024');
   assert.deepEqual([writes,activities,charges],[4,4,4]);
+  url+='?scope=yearModel';grant='yearModel';
+  const yearOnly=await read();
+  assert.deepEqual(Object.keys(yearOnly).sort(),['fields','version']);
+  assert.deepEqual(yearOnly.fields,{yearModel:'2024'});
+  for (const key of ['title','model','usage','condition','serialNumber','value']) {
+    assert.equal((await update(yearOnly.version,{[key]:'unavailable'})).status,403);
+  }
+  assert.equal((await update(yearOnly.version,{yearModel:'2025'})).status,200);
+  url='https://example.com/identity?scope=assetIdentity';grant='assetIdentity';
+  const identityOnly=await read();
+  assert.equal(Object.hasOwn(identityOnly.fields,'yearModel'),false);
+  assert.equal((await update(identityOnly.version,{yearModel:'2024'})).status,403);
+  url='https://example.com/identity?scope=serialNumber';grant='serialNumber';
+  const serialOnly=await read();
+  assert.deepEqual(serialOnly.fields,{serialNumber:'L-1'});
+  for (const key of ['title','brand','model','yearModel','value']) {
+    assert.equal((await update(serialOnly.version,{[key]:'2024'})).status,403);
+  }
+  assert.equal((await update(serialOnly.version,{serialNumber:'L-2'})).status,200);
+  assert.deepEqual((await read()).fields,{serialNumber:'L-2'});
+  url='https://example.com/identity';grant='updateAsset';
   asset={...asset,kind:'property'};
   const property=await read();
   assert.equal((await update(property.version,{yearModel:'2024'})).status,403);

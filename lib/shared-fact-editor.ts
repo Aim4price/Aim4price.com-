@@ -18,7 +18,8 @@ export function sharedFactEditor(audience:Audience, label:string, actions:string
   if (!section || (section==='finance' && label==='Status' && value!=='Unknown')) return;
   if (section==='license') {
     const field = ({'Serial / VIN':'serialNumber',Make:'brand',Model:'model',Year:'yearModel'} as Record<string,IdentityField>)[label];
-    if (field && actions.includes('updateAsset')) return {action:'updateAsset',field};
+    const action = field==='yearModel' ? 'yearModel' : 'assetIdentity';
+    if (field && actions.includes(action)) return {action,field};
     if (field==='serialNumber' && actions.includes('serialNumber')) return {action:'serialNumber'};
   }
   const fields = [...paperworkFields[section].flat(), ...(section==='accounting' ? bookFields : [])];

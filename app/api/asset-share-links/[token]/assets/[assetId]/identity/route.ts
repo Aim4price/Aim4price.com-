@@ -14,12 +14,20 @@ type Context = {params:{token:string; assetId:string}};
 type TextField = 'title'|'serialNumber'|'brand'|'model';
 type IdentityPatch = Partial<Record<TextField,string>> & {yearModel?:number|null};
 
-function identity(asset: AssetRegisterItem) {
+type Scope = 'updateAsset'|'assetIdentity'|'yearModel'|'serialNumber';
+
+function identity(asset: AssetRegisterItem, scope: Scope) {
   const rules = assetFieldRules(asset.kind, asset.specsJson);
+  const editIdentity = scope==='updateAsset' || scope==='assetIdentity';
+  const editYear = scope==='updateAsset' || scope==='yearModel';
   const record = {
-    kind: asset.kind, family: asset.equipmentFamilyLabel,
-    fields: {title:asset.title, ...(rules.serial && {serialNumber:asset.serialNumber, brand:asset.brandName, model:asset.modelName}),
-      ...(rules.year && {yearModel:String(asset.yearModel ?? '')})},
+    ...(scope!=='yearModel' && {kind:asset.kind, family:asset.equipmentFamilyLabel}),
+    fields: {
+      ...(editIdentity && {title:asset.title}),
+      ...(rules.serial && (editIdentity || scope==='serialNumber') && {serialNumber:asset.serialNumber}),
+      ...(rules.serial && editIdentity && {brand:asset.brandName, model:asset.modelName}),
+      ...(rules.year && editYear && {yearModel:String(asset.yearModel ?? '')}),
+    },
   };
   return {...record,version:createHash('sha256').update(JSON.stringify(record)).digest('hex')};
 }
@@ -28,14 +36,16 @@ async function handle(request: NextRequest, {params}: Context) {
   try {
     const writing = request.method === 'PATCH';
     if (writing) requireBusinessOrigin(request);
-    const scope = await licenceIdentityAccess(params.token, params.assetId, 'updateAsset');
+    const editor = new URL(request.url).searchParams.get('scope') ?? 'updateAsset';
+    if (editor!=='assetIdentity' && editor!=='yearModel' && editor!=='updateAsset' && editor!=='serialNumber') throw new ExternalLeadAccessError('Unknown editor.',400);
+    const scope = await licenceIdentityAccess(params.token, params.assetId, editor);
     const body = writing ? await businessBody(request, 4096) : undefined;
     if (writing) await Promise.all([ensureSharedAssetActivity(),ensureSharingFoundation()]);
     return await withAssetInputTransaction(async client => {
       const asset = await getAssetRegisterItemById(scope.owner, params.assetId, client);
       if (!asset) throw new ExternalLeadAccessError('Asset unavailable.',404);
       await scope.lock(client);
-      const current = identity(asset);
+      const current = identity(asset,editor);
       if (!body) return businessJson(current);
       if (Object.keys(body).some(key=>key!=='version' && key!=='patch') || typeof body.version!=='string'
           || !body.patch || typeof body.patch!=='object' || Array.isArray(body.patch) || !Object.keys(body.patch).length) {
@@ -64,7 +74,7 @@ async function handle(request: NextRequest, {params}: Context) {
       const actorName = scope.user.name || scope.user.email;
       await setAssetHistoryActor(client,scope.user.id,actorName,'Shared link');
       const saved = await updateSharedAssetDetails(client,scope.owner,params.assetId,patch);
-      const updated = identity(saved.item);
+      const updated = identity(saved.item,editor);
       const id = randomUUID();
       const keys = Object.keys(patch) as (keyof IdentityPatch)[];
       await recordSharedAssetActivity(client,{id,ownerId:scope.owner,assetId:params.assetId,actorId:scope.user.id,actorName,action:'Asset details updated',

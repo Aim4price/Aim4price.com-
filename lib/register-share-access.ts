@@ -1,7 +1,7 @@
 import type {PoolClient} from 'pg';
 import {readLeadPage} from './guest-leads';
 import {externalLeadAccess,ExternalLeadAccessError} from './external-lead-access';
-import {unsharedBusinessDetails} from './register-paperwork';
+import {licenceShareActions,unsharedBusinessDetails} from './register-paperwork';
 import {specialistSection} from './register-audience-report';
 
 export async function registerShareAccess(token:string,id:string,action:string) {
@@ -11,22 +11,25 @@ export async function registerShareAccess(token:string,id:string,action:string) 
   const {user,access,recipientProfile}=await externalLeadAccess(lead);
   if (audience === 'Licence renewal partner' && unsharedBusinessDetails(recipientProfile,audience)) throw new ExternalLeadAccessError('Licence details not shared.',403);
   if(!user || !['active','owner','read-only'].includes(access) || (access==='read-only' && !['history','files'].includes(action)))throw new ExternalLeadAccessError('Sign in to use this action.',403);
-  if(action!=='files' && !lead.details?.roleActions?.includes(action))throw new ExternalLeadAccessError('Permission required.',403);
+  const required = audience==='Licence renewal partner' && action==='updateAsset' ? ['assetIdentity','yearModel'] : [action];
+  const granted = audience==='Licence renewal partner' ? licenceShareActions(lead.details?.roleActions) : lead.details?.roleActions;
+  if(action!=='files' && !required.every(key=>granted?.includes(key)))throw new ExternalLeadAccessError('Permission required.',403);
   const lock=async(db:PoolClient)=>{
     const asset=await db.query(`SELECT id FROM asset_register_items a WHERE id=$1::uuid AND user_id=$2
       AND coalesce(to_jsonb(a)->>'lifecycle_state','active')='active' FOR SHARE`,[id,lead.ownerId]);
     if (!asset.rowCount) throw new ExternalLeadAccessError('Asset unavailable.',403);
     if (user.id!==lead.ownerId && !(await (await import('./received-grants')).currentSourceAssets(user,lead.ownerId,token,[id],db)).length) throw new ExternalLeadAccessError('Share permissions changed.',403);
     const result=await db.query(`SELECT token,umbrella_id FROM asset_share_links WHERE token=$1 AND user_id=$2 AND revoked_at IS NULL
-      AND NOT ($6=ANY(removed_recipient_ids)) AND lead_details->>'audience'=$3 AND ($4='files' OR lead_details->'roleActions' ? $4)
-      AND (umbrella_id IS NOT NULL OR $5::uuid=ANY(asset_ids)) FOR SHARE`,[token,lead.ownerId,audience,action,id,user.id]);
+      AND NOT ($6=ANY(removed_recipient_ids)) AND lead_details->>'audience'=$3 AND ($4='files' OR lead_details->'roleActions' ?& $7::text[]
+        OR ($3='Licence renewal partner' AND $4 IN ('assetIdentity','yearModel','updateAsset') AND lead_details->'roleActions' ? 'updateAsset'))
+      AND (umbrella_id IS NOT NULL OR $5::uuid=ANY(asset_ids)) FOR SHARE`,[token,lead.ownerId,audience,action,id,user.id,required]);
     if(!result.rowCount)throw new ExternalLeadAccessError('Permission changed.',403);
     if(result.rows[0].umbrella_id && !(await db.query('SELECT asset_id FROM asset_group_members WHERE group_id=$1 AND asset_id=$2 FOR SHARE',[result.rows[0].umbrella_id,id])).rowCount)throw new ExternalLeadAccessError('Asset unavailable.',403);
   };
   return {lead,owner:lead.ownerId,user,audience,section:specialistSection[audience],lock};
 }
 
-export async function licenceIdentityAccess(token:string, id:string, action:'serialNumber'|'addPhotos'|'updateAsset') {
+export async function licenceIdentityAccess(token:string, id:string, action:'serialNumber'|'addPhotos'|'updateAsset'|'assetIdentity'|'yearModel') {
   const scope = await registerShareAccess(token,id,action);
   if (scope.audience !== 'Licence renewal partner') throw new ExternalLeadAccessError('Licence share required.',403);
   return {...scope, assetId:id};

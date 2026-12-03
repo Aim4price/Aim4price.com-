@@ -43,7 +43,8 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
       : rawValue === 'Not available' ? rawValue : savedDetail(rawValue);
     return {
       editorSubtitle:audience==='Licence renewal partner' && savedDetail(row.Year) ? `Year model: ${row.Year}` : undefined,
-      actions:readOnly ? actions.filter(action=>action==='history') : audience==='Financier' ? actions.filter(action=>{
+      actions:readOnly ? actions.filter(action=>action==='history') : audience==='Licence renewal partner' ? actions.filter(action=>
+        (action!=='yearModel' || fieldRules?.[index]?.year!==false) && (action!=='serialNumber' || fieldRules?.[index]?.serial!==false)) : audience==='Financier' ? actions.filter(action=>{
         const keys=actionFields('finance',action);
         return !keys.length || keys.some(key=>financeQuestionApplies(key,String(row.Status),row['Finance type']==='Shared facility',{pledged:pledged?'Yes':'No',released:released || ''}));
       }) : audience==='Accountant' && !Object.hasOwn(row,'Carrying amount') ? actions.filter(action=>action!=='books') : undefined,
@@ -54,7 +55,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
         if (audience!=='Licence renewal partner') return Boolean(savedDetail(cell));
         const rules=fieldRules?.[index];
         if ((key==='Year' && rules?.year===false) || (rules?.serial===false && ['Serial / VIN','Make','Model'].includes(key))) return false;
-        return savedDetail(cell) || key==='Serial / VIN' || key==='Status' || !readOnly && actions.includes('updateAsset') && ['Make','Model','Year'].includes(key);
+        return savedDetail(cell) || key==='Serial / VIN' || key==='Status' || !readOnly && ((key==='Year' && actions.includes('yearModel')) || (['Make','Model'].includes(key) && actions.includes('assetIdentity')));
       })
         .map(([key,cell]):[string,string|number]=>[key,audience==='Financier' ? financeDisplayValue(key,cell) : cell]),
     };
