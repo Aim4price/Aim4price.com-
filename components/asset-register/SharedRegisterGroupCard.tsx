@@ -32,7 +32,7 @@ export default function SharedRegisterGroupCard({members, messages}: {members:Wo
 
   return <>
     <div className={owner.assetGroupHeaderRow} data-shared-register-group>
-      <RegisterGroupCard name={group.name} subtitle={subtitle} preview={preview} collapsed={!expanded}
+      <RegisterGroupCard rail={null} name={group.name} subtitle={subtitle} preview={preview} collapsed={!expanded}
         attention={{issues:messages.filter(m => m.attention === 'issue').length,updates:messages.filter(m => m.attention === 'update').length}}
         value={value === undefined ? undefined : formatAssetCardPrice(value,vatIncluded)}
         vatIncluded={vatIncluded} onToggleVat={() => setVatIncluded(current => !current)}
