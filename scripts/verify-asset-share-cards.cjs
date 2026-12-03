@@ -384,6 +384,52 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.match(await page.$eval('#asset-tractor',card=>card.innerText),/2099-12-17/);
  assert.match(await page.$eval('#asset-hilux',card=>card.innerText),/Licence details not shared/);
  assert.doesNotMatch(await page.$eval('#app',el=>el.innerText),/220.?400|Excl\. VAT|Manage/);
+ // Licence Manage uses the dealer card layout, with only the actions granted on the share.
+ async function openLicenceMenu(actions, readOnly=false, guest=false) {
+   await page.evaluate(({actions,readOnly,guest})=>{
+     const props={ids:['tractor'],token:'licence-menu',report:{audience:'Licence renewal partner',rows:[{Asset:'John Deere 5075E'}],date:'2026-12-01'},
+       photos:[[]],actions,canDownload:false,showFiles:false,readOnly,guestReturnTo:guest ? '/asset-share/licence-menu' : undefined};
+     ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,
+       {...props,key:[...actions,readOnly,guest].join('-')})));
+   },{actions,readOnly,guest});
+   await page.click('button[aria-label="Manage John Deere 5075E"]');
+   await page.waitForSelector('[role="dialog"] [data-manage-actions]');
+ }
+ const licenceGrid='[role="dialog"] [data-manage-actions]';
+ const licenceActions=['licence','history','upload'];
+ await openLicenceMenu(licenceActions);
+ assert.equal(await page.$eval('[role="dialog"] header p',p=>p.innerText),'Licence status not available');
+ assert.deepEqual(await page.$$eval(licenceGrid+' > button strong',nodes=>nodes.map(n=>n.innerText)),
+   ['Update licence details','View licence history','Upload licence documents']);
+ for (const width of [1440,390]) {
+   await page.setViewport({width,height:820});
+   const cards=await page.$$eval(licenceGrid+' > button',buttons=>buttons.map(button=>{
+     const rect=button.getBoundingClientRect(), caption=button.querySelector('small');
+     const text=document.createRange();text.selectNodeContents(caption);
+     return {x:rect.x,y:rect.y,width:rect.width,icon:!!button.querySelector('svg'),
+       fits:text.getClientRects().length===1 && text.getBoundingClientRect().right<=rect.right};
+   }));
+   assert.ok(cards.every(c=>c.icon && c.fits),'Icons and single-line descriptions fit at '+width+'px');
+   assert.ok(width===1440 ? cards.every(c=>c.y===cards[0].y) : cards.every((c,i)=>c.x===cards[0].x && (!i || c.y>cards[i-1].y)));
+ }
+ await page.setViewport({width:1440,height:1100});
+ await page.evaluate(()=>{
+   const originalFetch=window.fetch;
+   window.fetch=(url,options)=>String(url).includes('/role-paperwork?')
+     ? Promise.resolve(Response.json(String(url).endsWith('=history') ? {history:[]} : {version:1,answers:{}}))
+     : originalFetch(url,options);
+ });
+ for(const [action,title] of [['details','Licence details'],['history','Paperwork history']]) {
+   await page.click(licenceGrid+' [data-manage-action="'+action+'"]');
+   await page.waitForFunction(title=>[...document.querySelectorAll('[role="dialog"] h2')].some(h=>h.textContent===title),{},title);
+   await page.click('button[aria-label="Close action form"]');
+ }
+ await openLicenceMenu(licenceActions,true);
+ assert.deepEqual(await page.$$eval(licenceGrid+' > button strong',nodes=>nodes.map(n=>n.innerText)),['View licence history']);
+ await openLicenceMenu(['upload'],false,true);
+ assert.equal(await page.$$eval(licenceGrid+' > button',nodes=>nodes.length),1);
+ await page.click(licenceGrid+' [data-manage-action="documents"]');
+ await page.waitForFunction(()=>document.body.innerText.includes('Sign in to access asset documents'));
  // Each specialist amount or expiry must retain its visible meaning on the collapsed card.
  for (const [audience,label,value] of [
    ['Insurer','Individual sum insured excl. VAT',0],['Financier','Outstanding balance excl. VAT',400],

@@ -1,6 +1,9 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
+import AssetActionIcon from './asset-register/AssetActionIcon';
+import ManageActionGrid from './leads/ManageActionGrid';
+import registerActions from './asset-register/RegisterActionButton.module.css';
 import SharedAssetDocuments from './leads/SharedAssetDocuments';
 import LeadActionDialog from './leads/LeadActionDialog';
 import {createPortal} from './WebsitePortal';
@@ -9,6 +12,22 @@ import RegisterPaperworkDialog from './RegisterPaperworkDialog';
 import {specialistActions,paperworkFields,bookFields,type Audience} from '../lib/register-paperwork';
 import {specialistSection} from '../lib/register-audience-report';
 import styles from '../app/asset-register/page.module.css';
+
+const licenceCards = {
+  licence: {icon:'details', description:'Edit status, registration and expiry.'},
+  history: {icon:'history', description:'See previous licence changes.'},
+  upload: {icon:'documents', description:'Attach licence documents.'},
+} as const;
+
+function LicenceActionCard({action,label,onClick}: {
+  action:keyof typeof licenceCards; label:string; onClick:()=>void;
+}) {
+  const {icon,description} = licenceCards[action];
+  return <button type="button" data-manage-action={icon} className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={onClick}>
+    <AssetActionIcon action={icon} className={styles.buttonIcon}/>
+    <span><strong>{label}</strong><small>{description}</small></span>
+  </button>;
+}
 
 export default function RoleAssetActions({token,id,title,audience,actions,contact,guestReturnTo,canUploadDocuments=false,canDownload=false}:{
   token:string;id:string;title:string;audience:Audience;actions:string[];canUploadDocuments?:boolean;canDownload?:boolean;contact?:string;guestReturnTo?:string;
@@ -33,14 +52,23 @@ export default function RoleAssetActions({token,id,title,audience,actions,contac
   const open = (action:string) => setView(guestReturnTo ? 'sign-in' : action);
   const close = () => setView('');
   const fieldLabels=section ? [...paperworkFields[section].flat(),...bookFields] : [];
-  return <>{section && <div className={styles.optionsGrid}>
+  const isLicence = audience==='Licence renewal partner';
+  const contactOwner = contact && (guestReturnTo
+    ? <button type="button" className={styles.optionActionButton} onClick={()=>open('sign-in')}>Contact owner</button>
+    : <a className={styles.optionActionButton} href={'mailto:'+encodeURIComponent(contact)}>Contact owner</a>);
+  return <>{isLicence ? <div className={styles.optionsContent}>
+    <ManageActionGrid className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${registerActions.menu}`}>
+      {(['licence','history'] as const).filter(action=>actions.includes(action)).map(action=>
+        <LicenceActionCard key={action} action={action} label={options[action]} onClick={()=>open(action)}/>)}
+      {canUploadDocuments && actions.includes('upload') && <SharedAssetDocuments assetId={id} title={title}
+        endpoint={endpoint+'/documents'} audience={audience} canAdd guestReturnTo={guestReturnTo}
+        renderUploadAction={onClick=><LicenceActionCard action="upload" label={options.upload} onClick={onClick}/>}
+        onSaved={()=>router.refresh()}/>}
+      {contactOwner}
+    </ManageActionGrid>
+  </div> : section && <div className={styles.optionsGrid}>
     {actions.filter(action=>action!=='upload').map(action=><button type="button" key={action} className={styles.optionActionButton} onClick={()=>open(action)}>{options[action]}</button>)}
-    {audience==='Licence renewal partner' && canUploadDocuments && <SharedAssetDocuments assetId={id} title={title}
-      endpoint={endpoint+'/documents'} audience={audience} canAdd guestReturnTo={guestReturnTo}
-      uploadAction={{label:options.upload,className:styles.optionActionButton}} onSaved={()=>router.refresh()}/>}
-    {contact && (guestReturnTo
-      ? <button type="button" className={styles.optionActionButton} onClick={()=>open('sign-in')}>Contact owner</button>
-      : <a className={styles.optionActionButton} href={'mailto:'+encodeURIComponent(contact)}>Contact owner</a>)}
+    {contactOwner}
   </div>}
   {view && createPortal(<>
     {view==='sign-in' && guestReturnTo && <LeadActionDialog title="Oops, we need you to sign in..." assetTitle={title} onClose={close}><SharedEnquiryAccess embedded access="sign-in" returnTo={guestReturnTo}/></LeadActionDialog>}
