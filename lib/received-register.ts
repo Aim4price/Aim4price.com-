@@ -30,7 +30,7 @@ export async function receivedRegisterEntry(viewer:ShareViewer,owner:string,pres
   const protectedShares=[...new Map(cards.protectedGrants.map(g=>[g.source,g])).values()].map(g=>({
     token:g.source,date:new Date(g.sent_at).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Johannesburg'}),
   }));
-  return {sender:first.sender,register,protectedShares};
+  return {sender:first.sender,assetCount:grants.length,register,protectedShares};
 }
 
 async function registerCards(viewer:ShareViewer, history:Grant[]):Promise<RegisterCards> {

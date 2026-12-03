@@ -77,7 +77,10 @@ test('SQL reuses live links, enforces owner scope, revocation and asset lifecycl
     const third = await mod.createAssetShareLink('bob', [A], true);
     await pg.exec("ALTER TABLE asset_register_items ADD COLUMN lifecycle_state text DEFAULT 'active'");
     const multiple = await mod.createAssetShareLink('bob', [A,B], false, undefined, 'workshop-pass');
+    assert.equal((await mod.getAssetSharePasswordState(multiple.token)).assetCount,2);
+    assert.equal((await mod.getAssetSharePasswordState(multiple.token,[B])).assetCount,1);
     await pg.query("UPDATE asset_register_items SET lifecycle_state='archived' WHERE id=$1",[A]);
+    assert.equal((await mod.getAssetSharePasswordState(multiple.token)).assetCount,1);
     assert.deepEqual((await mod.readPublicAssetShare(multiple.token)).assets.map(item=>item.assetId),[B]);
     assert.equal(await mod.readPublicAssetShare(third.token),null);
     await pg.query("UPDATE asset_register_items SET lifecycle_state='archived' WHERE id=$1",[B]);

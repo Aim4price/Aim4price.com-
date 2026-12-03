@@ -271,7 +271,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      function Opened(){React.useEffect(()=>{window.entryOpens=(window.entryOpens||0)+1;},[]);return React.createElement('section',{'data-opened-fixture':true},'Shared register');}
      ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/SharedEnquiryLanding').default,{
        key,returnTo:'/asset-share/example?open=1',access:'active',
-       summary:{senderName:'Skimmelkrans Boerdery',assetTitles:['Genset','Slasher','Tractor','Filler','Mulcher'],assetCount:5,umbrellaName:''},
+       summary:{senderName:'Skimmelkrans Boerdery',assetCount:5},
        protectedShares:[{token:'protected-example',date:'16 Nov 2026, 09:15'}],
      },React.createElement(Opened))));
    },key);
@@ -280,23 +280,29 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    assert.equal(await page.$eval('main',el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
    assert.equal(await page.$eval('h1',el=>el.textContent),'Asset details. Shared with you.');
    assert.equal(await page.$eval('h1 + p',el=>el.textContent),'Shared by Skimmelkrans Boerdery');
-   assert.match(await page.$eval('section ul',el=>el.innerText),/Tractor[\s\S]*\+2 more/);
+   assert.equal(await page.$eval('h1 + p + p',el=>el.textContent),'5 assets shared');
+   assert.equal(await page.$$eval('h1 + p + p svg rect',nodes=>nodes.length),4);
+   assert.equal(await page.$eval('main button',el=>el.textContent),'Open');
    assert.match(await page.$eval('a[href="/asset-share/protected-example"]',el=>el.innerText),/Open protected share[\s\S]*16 Nov/);
    const layout=await page.evaluate(()=>{
      const copy=document.querySelector('main section').getBoundingClientRect();
      const open=document.querySelector('main button').getBoundingClientRect();
-     return {height:open.height,below:open.top>=copy.bottom,right:open.left>=copy.right,overflow:document.documentElement.scrollWidth>innerWidth};
+     return {height:open.height,verticalGap:open.top-copy.bottom,horizontalGap:open.left-copy.right,
+       centerOffset:Math.abs((open.top+open.height/2)-(copy.top+copy.height/2)),overflow:document.documentElement.scrollWidth>innerWidth};
    });
    assert.equal(layout.overflow,false);
-   assert.ok(width===390 ? layout.below && layout.height<110 : layout.right && layout.height<250);
+   if(width===390) assert.ok(layout.verticalGap>=24 && layout.height<110);
+   else assert.ok(layout.horizontalGap>=80 && layout.centerOffset<1 && layout.height<250);
    await page.screenshot({path:'/tmp/aim4-welcome-'+width+'.png'});
    await page.click('main button');await page.waitForSelector('[data-opened-fixture]');
  }
  await page.evaluate(()=>ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/SharedAssetPasswordGate').default,{
-   token:'locked-example',senderName:'Example Farm',
+   token:'locked-example',senderName:'Example Farm',assetCount:10,
  }))));
  assert.equal(await page.$eval('h1',el=>el.textContent),'Asset details. Shared with you.');
  assert.equal(await page.$eval('h1 + p',el=>el.textContent),'Shared by Example Farm');
+ assert.equal(await page.$eval('h1 + p + p',el=>el.textContent),'10 assets shared');
+ assert.equal(await page.$eval('main button',el=>el.textContent),'Open');
  await page.click('main button');
  await page.waitForSelector('dialog[open] input[type=password]');
  await page.keyboard.press('Escape');

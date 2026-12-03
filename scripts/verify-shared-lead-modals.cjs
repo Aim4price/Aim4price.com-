@@ -179,14 +179,14 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.evaluate(()=>window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedAssetCards').default,{share:{createdAt:'2026-10-04',assets:[{assetId:'10000000-0000-4000-8000-000000000001',title:'Test tractor',yearModel:2022,usage:'1 300 hours',condition:'Good',serialNumber:'SERIAL-1',photoUrls:[],valueExVat:200000,replacementPriceExVat:400000}]}})));
  await page.waitForSelector('[data-shared-register-card]');await page.click('[aria-label="Manage Test tractor"]');
  assert.equal(await page.$eval('[aria-label="Close lead management"]',n=>n.closest('[role="dialog"]').querySelector('header p').textContent),'Year Model: 2022 • Usage: 1 300 hours • Condition: Good');
- await page.evaluate(()=>window.fixtureRoot.render(React.createElement(require('components/SharedEnquiryLanding').default,{returnTo:'/asset-share/'+ 'a'.repeat(43)+'?open=1',access:'verify-email',prompt:true,summary:{senderName:'Example farm',assetCount:1,assetTitles:['Tractor'],umbrellaName:''}})));
+ await page.evaluate(()=>window.fixtureRoot.render(React.createElement(require('components/SharedEnquiryLanding').default,{returnTo:'/asset-share/'+ 'a'.repeat(43)+'?open=1',access:'verify-email',prompt:true,summary:{senderName:'Example farm',assetCount:1}})));
  await page.waitForFunction(()=>document.querySelector('dialog[open]')?.textContent.includes('Verify your email'));
  const gate=await page.$eval('dialog[open]',node=>({scroll:node.scrollHeight,height:node.clientHeight,width:node.getBoundingClientRect().width,heading:node.querySelector('h2').getBoundingClientRect().height}));
  assert(gate.scroll<=gate.height+1);assert(gate.width>=700);assert(gate.heading<40,'Heading fits on one line');
  await click('Resend verification email');await page.waitForFunction(()=>document.body.textContent.includes('Verification email sent'));
  assert(await page.evaluate(()=>window.requests.some(request=>request.url==='/api/shared-account/verification')));
  await page.screenshot({path:'/tmp/shared-email-verification.png'});
- await page.evaluate(()=>window.fixtureRoot.render(React.createElement(require('components/SharedEnquiryLanding').default,{returnTo:'/asset-share/'+ 'a'.repeat(43)+'?open=1',access:'sign-in',prompt:true,summary:{senderName:'Example farm',assetCount:1,assetTitles:['Tractor'],umbrellaName:''}})));
+ await page.evaluate(()=>window.fixtureRoot.render(React.createElement(require('components/SharedEnquiryLanding').default,{returnTo:'/asset-share/'+ 'a'.repeat(43)+'?open=1',access:'sign-in',prompt:true,summary:{senderName:'Example farm',assetCount:1}})));
  await page.waitForFunction(()=>document.querySelector('dialog[open]')?.textContent.includes('Oops, we need you to sign in.'));
  const signInGate=await page.$eval('dialog[open]',node=>({width:node.getBoundingClientRect().width,scroll:node.scrollHeight>node.clientHeight+1}));
  assert(signInGate.width>=1000,'Sign-in dialog has the wider layout');assert.equal(signInGate.scroll,false);

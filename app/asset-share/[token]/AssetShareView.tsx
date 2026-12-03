@@ -15,12 +15,13 @@ export default async function AssetShareView({ params, searchParams, inline = fa
   const selected = typeof searchParams?.asset === 'string' && /^[0-9a-f-]{36}$/i.test(searchParams.asset) ? searchParams.asset : undefined;
   const returnTo=`/asset-share/${params.token}?open=1${selected ? '&asset='+selected : ''}`;
   const entryKey = JSON.stringify([params.token,selected,visibleIds?.slice().sort()]);
-  const passwordState = await getAssetSharePasswordState(params.token);
+  const selection = selected ? (visibleIds ?? [selected]).filter(id => id === selected) : visibleIds;
+  const passwordState = await getAssetSharePasswordState(params.token, selection);
   if (passwordState.exists && passwordState.protected && !passwordState.unlocked) {
     const senderName = await readProtectedShareSenderName(params.token);
     if (embedded) return null;
     return <>{header}<SharedEnquiryLanding key={entryKey} returnTo={returnTo} access="locked" passwordToken={params.token}
-      summary={{senderName,umbrellaName:'',assetTitles:[],assetCount:0}}/></>;
+      summary={{senderName,assetCount:passwordState.assetCount ?? 0}}/></>;
   }
   const lead = await readLeadPage(params.token);
   if (!lead) return <>{header}<SharedAssetCards share={null}/></>;
@@ -31,9 +32,8 @@ export default async function AssetShareView({ params, searchParams, inline = fa
     !details.recipientUserId && !details.recipientEmail && !details.recipientWhatsApp && !details.recipientName);
   const guestView = !user && access === 'sign-in' && standardLink;
   const canOpen = guestView || ['owner','active','read-only'].includes(access);
-  const visible = share.assets.filter(asset => (!selected || asset.assetId === selected) && (!visibleIds || visibleIds.includes(asset.assetId || '')));
-  const summary = {senderName:share.senderName || details?.replyName || '',umbrellaName:share.umbrellaName || '',
-    assetCount:visible.length,assetTitles:share.umbrellaName ? [] : visible.map(asset=>asset.title)};
+  const visible = share.assets.filter(asset => !selection || selection.includes(asset.assetId || ''));
+  const summary = {senderName:share.senderName || details?.replyName || '',assetCount:visible.length};
   if (!canOpen) return embedded ? null : <>{header}<SharedEnquiryLanding key={entryKey} returnTo={returnTo} access={access} summary={summary}/></>;
   function entry(content:ReactElement) {
     if (embedded) return content;

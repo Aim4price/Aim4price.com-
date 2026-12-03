@@ -19,8 +19,7 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
   if (!entry) notFound();
   if (entry.single) return <AssetShareView inline params={{token:entry.single.token}} visibleIds={entry.single.ids}/>;
   const {register,sender,protectedShares}=entry;
-  const assets=register?.assets ?? [];
-  const summary={senderName:sender,umbrellaName:'',assetCount:assets.length,assetTitles:assets.map(a=>a.title)};
+  const summary={senderName:sender,assetCount:entry.assetCount};
   const returnTo=presented ? '/asset-share/'+presented : '/leads?sender='+encodeURIComponent(owner);
   const landing={returnTo,summary,access:'active',protectedShares};
   if (!register) return <SharedEnquiryLanding {...landing}/>;

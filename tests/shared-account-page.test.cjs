@@ -25,11 +25,11 @@ test('shared links show the sender introduction for authorized users and keep pr
   const page=load('app/asset-share/[token]/AssetShareView.tsx',{...mocks,'../../../lib/external-lead-access':{externalLeadAccess:async()=>({access}),leadAllows:()=>true}});
   const output=await page.default({params:{token}});
   assert.equal(output.props.children[1].type,'Landing');
-  assert.deepEqual(output.props.children[1].props,{returnTo:'/asset-share/'+token+'?open=1',access,summary:{senderName:'Private sender',umbrellaName:'',assetCount:1,assetTitles:['Private tractor']}});
+  assert.deepEqual(output.props.children[1].props,{returnTo:'/asset-share/'+token+'?open=1',access,summary:{senderName:'Private sender',assetCount:1}});
   const opened=await page.default({params:{token},searchParams:{open:'1'}});
   assert.equal(opened.props.children[1].type,'Landing');
   assert.equal(opened.props.children[1].props.children,undefined);
-  for(const secret of ['PRIVATE-SERIAL','private@example.test','Private request','Private report']) assert.ok(!JSON.stringify(opened).includes(secret));
+  for(const secret of ['Private tractor','PRIVATE-SERIAL','private@example.test','Private request','Private report']) assert.ok(!JSON.stringify(opened).includes(secret));
  }
  for(const access of ['read-only','active','owner']){
   const page=load('app/asset-share/[token]/AssetShareView.tsx',{...mocks,'../../../lib/external-lead-access':{externalLeadAccess:async()=>({access}),leadAllows:()=>true}});
@@ -46,11 +46,11 @@ test('old invitation URLs redirect enquiries before serializing asset names',asy
  await assert.rejects(page.default({searchParams:{share:token}}),{message:'/asset-share/'+token});
 });
 
-test('umbrella landing identifies the group without serializing the member records',async()=>{
+test('umbrella welcome contains only the sender and count',async()=>{
  const grouped={...lead,share:{...lead.share,umbrellaName:'Vehicles'}};
  const page=load('app/asset-share/[token]/AssetShareView.tsx',{...mocks,'../../../lib/guest-leads':{readLeadPage:async()=>grouped},'../../../lib/external-lead-access':{externalLeadAccess:async()=>({access:'sign-in'}),leadAllows:()=>true}});
  const output=await page.default({params:{token}});
- assert.deepEqual(output.props.children[1].props.summary,{senderName:'Private sender',umbrellaName:'Vehicles',assetCount:1,assetTitles:[]});
+ assert.deepEqual(output.props.children[1].props.summary,{senderName:'Private sender',assetCount:1});
  assert.ok(!JSON.stringify(output).includes('PRIVATE-SERIAL'));
 });
 
