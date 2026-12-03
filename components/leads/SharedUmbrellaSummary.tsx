@@ -4,8 +4,8 @@ import sharedStyles from '../../app/leads/shared-assets.module.css';
 import ReceivedShareMenu, {type RemovalProps} from './ReceivedShareMenu';
 import SharedInboxRow from './SharedInboxRow';
 
-export default function SharedUmbrellaSummary({title,titles,sender,date,expanded=false,toggle,panelId,href,removal}:{removal?:RemovalProps;title:string;titles:string[];sender:string;date:string;expanded?:boolean;toggle?:()=>void;panelId?:string;href?:string}) {
-  if (href) return <SharedInboxRow title={title} sender={sender} date={date} assetCount={titles.length} href={href} removal={removal} />;
+export default function SharedUmbrellaSummary({title,titles,sender,date,expanded=false,toggle,panelId,href,removal,viewed}:{viewed:boolean;removal?:RemovalProps;title:string;titles:string[];sender:string;date:string;expanded?:boolean;toggle?:()=>void;panelId?:string;href?:string}) {
+  if (href) return <SharedInboxRow viewed={viewed} title={title} sender={sender} date={date} assetCount={titles.length} href={href} removal={removal} />;
   return (<section className={sharedStyles.card} data-expanded={expanded}
     onClick={event => {
       if ((event.target as Element).closest('button,a') || window.getSelection()?.toString()) return;

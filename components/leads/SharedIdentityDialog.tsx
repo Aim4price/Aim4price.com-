@@ -11,8 +11,8 @@ type Identity = {fields:Fields; version:string; kind:string; family:string};
 const kindLabels:Record<string,string> = {equipment:'Equipment',tractor:'Equipment',vehicle:'Vehicle',property:'Land & Property',tools:'Tools',
   boat:'Boat',stock:'Stock',manual:'Contents & electronics',other:'Other'};
 
-export default function SharedIdentityDialog({title,endpoint,initialField='title',onClose,onSaved}:{
-  title:string; endpoint:string; initialField?:IdentityField; onClose:()=>void; onSaved:()=>void;
+export default function SharedIdentityDialog({title,endpoint,initialField='title',onDialogChange,onClose,onSaved}:{
+  title:string; endpoint:string; initialField?:IdentityField; onDialogChange?:(open:boolean)=>void; onClose:()=>void; onSaved:()=>void;
 }) {
   const [identity,setIdentity] = useState<Identity|null>(null);
   const [fields,setFields] = useState<Fields>({});
@@ -20,6 +20,10 @@ export default function SharedIdentityDialog({title,endpoint,initialField='title
   const [saving,setSaving] = useState(false);
   const formId = useId();
   const form = useRef<HTMLFormElement>(null);
+  useEffect(()=>{
+    onDialogChange?.(true);
+    return ()=>onDialogChange?.(false);
+  },[onDialogChange]);
   useEffect(()=>{
     const controller = new AbortController();
     async function read() {

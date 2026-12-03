@@ -10,7 +10,7 @@ type ReceivedShare = Awaited<ReturnType<typeof listReceivedSharedEnquiries>>[num
 export default function ReceivedShareCard({ share }: { share: ReceivedShare }) {
   if (share.register) {
     return <article className={styles.frame}>
-      <SharedInboxRow fullRegister removal={{id:share.token}} title={share.title} sender={share.sender} assetCount={share.assetCount}
+      <SharedInboxRow viewed={share.viewed} fullRegister removal={{id:share.token}} title={share.title} sender={share.sender} assetCount={share.assetCount}
         date={new Date(share.created_at).toLocaleDateString('en-ZA')} href={`/asset-share/${share.token}`}/>
     </article>;
   }

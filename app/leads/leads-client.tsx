@@ -3564,7 +3564,7 @@ export default function LeadsClient({
         className={standalone ? `${assetStyles.assetCardRow} ${sharedStyles.registerRow}` : collapsedAsset ? sharedStyles.frame : `${assetStyles.cardToggleSurface} ${useDealerWorkspaceStyles ? workspaceStyles.card : ''} ${styles.leadThread} ${''} ${isLeadNew ? styles.leadThreadNew : ''} ${isLeadActive ? styles.leadThreadActive : ''} ${isLeadDone ? styles.leadThreadDone : ''} ${isTrackingRequest ? styles.leadThreadTracking : ''} ${isLeadOpen ? styles.leadThreadOpen : ''} ${openLeadId && !isLeadOpen ? styles.leadThreadMuted : ''}`}>
          {!standalone && !dealerWorkspaceMode && <span aria-hidden="true" className={`${assetStyles.controlTooltip} ${assetStyles.cardToggleHint}`} data-tooltip={isLeadOpen ? 'Close lead' : 'Open asset'} />}
         {collapsedAsset && dealerWorkspaceMode ? (
-          <SharedInboxRow title={assetTitle(lead)} sender={lead.ownerBusinessName || ownerDisplayName(lead)}
+          <SharedInboxRow viewed={!isLeadNew} title={assetTitle(lead)} sender={lead.ownerBusinessName || ownerDisplayName(lead)}
             date={formatDate(lead.createdAtIso)} fullRegister={fullRegister} assetCount={fullRegister ? registerLeadCount(lead) : undefined}
             removal={removal}
             shareType={isTrackingRequest ? 'Applicable for maintenance tracking' : formatLeadDisplayType(lead)} href={pageHref} />
@@ -3931,7 +3931,7 @@ export default function LeadsClient({
                 if ('share' in row) {
                   const {share} = row;
                   return <article className={sharedStyles.frame} key={share.token}>
-                    <SharedInboxRow title={share.title} sender={share.sender} date={formatDate(share.created_at)}
+                    <SharedInboxRow viewed={share.viewed} title={share.title} sender={share.sender} date={formatDate(share.created_at)}
                       fullRegister={share.register} assetCount={share.register || share.umbrella || share.assetCount > 1 ? share.assetCount : undefined}
                       removal={{id:share.token,onRemoved:()=>{
                         setReceivedShares(current=>current.filter(item=>item.token!==share.token));
@@ -3955,7 +3955,7 @@ export default function LeadsClient({
                 return (
                   <div key={row.key} className={assetStyles.assetList}>
                     <div className={`${assetStyles.assetGroupHeaderRow} ${sharedStyles.frame}`}>
-                      <SharedUmbrellaSummary removal={{id:first.id,onRemoved:()=>removeInboxLeads(row.members.map(member=>member.id))}} title={row.name} titles={row.members.map(assetTitle)} sender={first.ownerBusinessName || ownerDisplayName(first)} date={formatDate(first.createdAtIso)} href={dealerWorkspaceMode ? '/leads?' + new URLSearchParams({group:first.id}) : undefined} expanded={expanded} toggle={toggle} panelId={panelId}/>
+                      <SharedUmbrellaSummary viewed={row.members.every(member=>!isNewLead(member))} removal={{id:first.id,onRemoved:()=>removeInboxLeads(row.members.map(member=>member.id))}} title={row.name} titles={row.members.map(assetTitle)} sender={first.ownerBusinessName || ownerDisplayName(first)} date={formatDate(first.createdAtIso)} href={dealerWorkspaceMode ? '/leads?' + new URLSearchParams({group:first.id}) : undefined} expanded={expanded} toggle={toggle} panelId={panelId}/>
                     </div>
                     <div id={panelId} hidden={!expanded} className={expanded ? assetStyles.assetList : undefined}>
                       {expanded && row.members.map((member, index) => (
