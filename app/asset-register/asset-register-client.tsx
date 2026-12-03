@@ -20189,7 +20189,7 @@ export default function AssetRegisterClient({
                         <ValueRow
                           label="Saved replacement price"
                           description="What a new equivalent would cost."
-                          amount={pricingPreviewSavedReplacementPriceExVat === null ? 'No saved price' : pricingMoney(pricingPreviewSavedReplacementPriceExVat)}
+                          amount={pricingPreviewSavedReplacementPriceExVat === null ? 'No saved price' : formatAssetCardPrice(pricingPreviewSavedReplacementPriceExVat, pricingVatIncluded)}
                           onEdit={() => showCustomReplacementStep(pricingPreview.asset)}
                         />
                       )}

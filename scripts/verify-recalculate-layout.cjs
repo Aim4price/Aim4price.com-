@@ -147,10 +147,10 @@ async function click(page, text) {
         const facts = await page.$$eval(dialog+' dl dd', nodes => nodes.map(node => node.textContent.replace(/[\s,]/g, '')));
         assert.deepEqual(facts, metric === 'percentage' ? ['50%', 'Fair'] : ['115739km', 'Good']);
         const requestsBeforeVat = writes.length;
-        for (const [basis, amount] of [['Incl. VAT','575000'], ['Excl. VAT','500000']]) {
+        for (const [basis, amount] of [['Incl. VAT','R 575 000'], ['Excl. VAT','R 500 000']]) {
           await click(page,basis);
           assert.equal(await page.$eval(vatGroup+' [aria-pressed="true"]',button=>button.textContent),basis);
-          assert.equal(await page.$eval(savedRow,button=>button.previousElementSibling.textContent.replace(/\D/g,'')),amount);
+          assert.equal(await page.$eval(savedRow,button=>button.previousElementSibling.textContent.replace(/\s/g,' ')),amount);
         }
         assert.equal(writes.length,requestsBeforeVat,'Switching display VAT is read-only');
         await click(page,'Use this price');
