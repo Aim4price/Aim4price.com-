@@ -31,7 +31,8 @@ test('map follows the register usage basis and never revives a stale meter',()=>
  for(const [asset,metric,expected] of cases){const actual=mapUsage(asset);assert.equal(actual.metric,metric);assert.equal(actual.display,expected);assert.equal(reportUsage(asset),expected);const fact=registerAssetFacts(asset).find(f=>f.key==='usage');assert.equal(fact?.value??'',expected==='Usage unknown'?'':expected);}
  assert.match(api,/detailFacts: registerAssetFacts\(item\)/);
  assert.match(client,/mapAssetFacts\(asset\)\.map/);
- assert.match(client,/mapAssetFacts\(selectedAsset\)\.map/);
+ assert.match(client,/const selectedFacts = selectedAsset \? mapAssetFacts\(selectedAsset\)\.filter/);
+ assert.match(client,/selectedFacts\.map\(fact/);
 });
 const asset='11111111-1111-4111-8111-111111111111';
 const older='22222222-2222-4222-8222-222222222222';
