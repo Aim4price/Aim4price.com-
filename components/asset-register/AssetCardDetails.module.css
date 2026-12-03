@@ -129,3 +129,9 @@ button.priceRow:focus-visible { outline:2px solid var(--app-accent,#197458); out
 
 /* Icon-labelled statuses use the panel’s standard responsive breakpoint. */
 .statusFacts { --asset-status-width: 12.25rem; }
+
+.editableFact > strong { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.factEdit { display:inline-flex; align-items:center; gap:.3rem; flex:none; margin-inline-start:auto; opacity:0; color:var(--app-accent,#17694f); font-size:.8rem; }
+.factEdit svg { width:1rem; height:1rem; }
+.editableFact:is(:hover,:focus-visible) .factEdit { opacity:1; }
+@media (hover:none) { .editableFact .factEdit { opacity:1; } }

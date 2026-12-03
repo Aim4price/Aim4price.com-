@@ -74,10 +74,17 @@ test('licence identity permissions are separate from paperwork, dealer access an
   });
   assert.equal((await store.licenceIdentityAccess('token',id,'addPhotos')).assetId,id);
   await assert.rejects(store.licenceIdentityAccess('token',id,'serialNumber'));
+  await assert.rejects(store.licenceIdentityAccess('token',id,'updateAsset'));
+  actions=['updateAsset'];
+  assert.equal((await store.licenceIdentityAccess('token',id,'updateAsset')).assetId,id);
+  await assert.rejects(store.licenceIdentityAccess('token','other','updateAsset'));
+  access='read-only';await assert.rejects(store.licenceIdentityAccess('token',id,'updateAsset'));
+  access='active';
   actions=['serialNumber'];
   assert.equal((await store.licenceIdentityAccess('token',id,'serialNumber')).assetId,id);
   await assert.rejects(store.licenceIdentityAccess('token',id,'addPhotos'));
   await assert.rejects(store.licenceIdentityAccess('token','other','serialNumber'));
+  await assert.rejects(store.licenceIdentityAccess('token',id,'updateAsset'));
   assert.deepEqual(policy.actionFields('license','serialNumber'),[]);
   access='read-only';await assert.rejects(store.licenceIdentityAccess('token',id,'serialNumber'));
   access='active';accountSubtype='machinery-dealer';await assert.rejects(store.licenceIdentityAccess('token',id,'serialNumber'));
@@ -788,4 +795,42 @@ test('dealer extras distinguish confirmed replacement inclusion, base price and 
     assert.equal(facts['Included in replacement value'],description);
     assert.ok(!Object.hasOwn(facts,'Included in current value'));
   }
+});
+
+test('licensed identity edits return only first-page fields and recheck the grant before saving',async()=>{
+  const root='../../../../../../../lib/';
+  let asset={...item,brandName:'Landini',modelName:'Super 110',equipmentFamilyLabel:'Tractors'};
+  let permitted=true,writes=0,activities=0,charges=0;
+  class AccessError extends Error {constructor(message,status){super(message);this.status=status;}}
+  const handler=load('app/api/asset-share-links/[token]/assets/[assetId]/identity/route.ts',{
+    [root+'register-share-access']:{licenceIdentityAccess:async(token,assetId,action)=>{
+      assert.deepEqual([token,assetId,action],['token',id,'updateAsset']);
+      return {owner:'owner',user:{id:'partner',name:'Licence partner'},lock:async()=>{if(!permitted)throw new AccessError('Permission changed.',403);}};
+    }},
+    [root+'external-lead-access']:{ExternalLeadAccessError:AccessError},
+    [root+'asset-register-db']:{withAssetInputTransaction:cb=>cb({}),getAssetRegisterItemById:async()=>asset,
+      updateSharedAssetDetails:async(_client,owner,assetId,patch)=>{
+        assert.deepEqual([owner,assetId],['owner',id]);assert.deepEqual(patch,{model:'Super 120'});
+        writes++;asset={...asset,modelName:patch.model};return {item:asset};
+      }},
+    [root+'asset-history-schema']:{setAssetHistoryActor:async()=>{}},
+    [root+'shared-asset-activity']:{ensureSharedAssetActivity:async()=>{},recordSharedAssetActivity:async()=>{activities++;}},
+    [root+'sharing-foundation']:{ensureSharingFoundation:async()=>{},recordSharingUsage:async()=>{charges++;}},
+    [root+'business-network-api']:{requireBusinessOrigin:()=>{},businessBody:r=>r.json(),businessJson:(value,status=200)=>Response.json(value,{status}),businessError:e=>{throw e;}},
+  });
+  const url='https://example.com/identity',context={params:{token:'token',assetId:id}};
+  const read=async()=>await (await handler.GET(new Request(url),context)).json();
+  const update=(version,patch)=>handler.PATCH(new Request(url,{method:'PATCH',body:JSON.stringify({version,patch})}),context);
+  const {version,...data}=await read();
+  assert.deepEqual(data,{kind:'tractor',family:'Tractors',fields:{title:'Landini',serialNumber:'L-1',brand:'Landini',model:'Super 110'}});
+  for(const key of ['value','replacementPriceExVat','yearModel','kind','specsJson'])assert.equal((await update(version,{[key]:'test'})).status,403);
+  assert.equal((await update('old',{model:'Super 120'})).status,409);
+  permitted=false;assert.equal((await update(version,{model:'Super 120'})).status,403);
+  permitted=true;assert.equal((await update(version,{model:'Super 120'})).status,200);
+  assert.equal((await update(version,{model:'Super 120'})).status,200);
+  assert.deepEqual([writes,activities,charges],[1,1,1]);
+  asset={...asset,kind:'property'};
+  const property=await read();
+  assert.deepEqual(property.fields,{title:'Landini'});
+  assert.equal((await update(property.version,{serialNumber:'VIN'})).status,403);
 });

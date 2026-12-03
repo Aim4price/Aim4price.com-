@@ -1,0 +1,5 @@
+.dialog.dialog { width:min(100%, 62rem); container-type:inline-size; }
+.form { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+.form > div, .form > label:first-of-type { grid-column:1/-1; }
+.form label { min-width:0; }
+@container (max-width:36rem) { .form { grid-template-columns:minmax(0,1fr); } }

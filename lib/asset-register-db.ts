@@ -4223,7 +4223,7 @@ export async function appendSharedAssetPhotos(client: import('pg').PoolClient, u
 }
 
 /** Restricted shared edits use the same normalization and stale-valuation rules as owner edits. */
-export async function updateSharedAssetDetails(client: import('pg').PoolClient, userId:string, assetId:string, patch:{yearModel?:number|null;usage?:number;condition?:string;title?:string;brand?:string;model?:string;note?:string}, options:{allowUsageDecrease?:boolean}={}) {
+export async function updateSharedAssetDetails(client: import('pg').PoolClient, userId:string, assetId:string, patch:{serialNumber?:string;yearModel?:number|null;usage?:number;condition?:string;title?:string;brand?:string;model?:string;note?:string}, options:{allowUsageDecrease?:boolean}={}) {
  const schema=await getAssetRegisterSchema();
  const selected=await client.query<AssetRegisterRow>(`SELECT ${buildSelectList(schema)} FROM asset_register_items WHERE user_id=$1 AND id=$2 FOR UPDATE`,[userId,assetId]);
  if(!selected.rows[0])throw new Error('ASSET_NOT_FOUND');
@@ -4256,6 +4256,7 @@ export async function updateSharedAssetDetails(client: import('pg').PoolClient, 
    const columns={title:['title','name','asset_name'],brand:['brand_name','brand'],model:['model_name','model'],note:['note','notes']};
    pushField(fields,schema,columns[key],patch[key]);
  }
+ if(patch.serialNumber!==undefined)pushField(fields,schema,['serial_number','serial','vin'],patch.serialNumber || null);
  if(patch.yearModel!==undefined)pushField(fields,schema,['year_model','year'],year);
  if(patch.usage!==undefined)pushField(fields,schema,percentage?['life_worked_percent']:['hours','engine_hours'],percentage?life:hours);
  if(!stock && patch.condition!==undefined)pushField(fields,schema,['condition'],condition);

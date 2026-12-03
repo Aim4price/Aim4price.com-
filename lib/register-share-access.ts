@@ -26,7 +26,7 @@ export async function registerShareAccess(token:string,id:string,action:string) 
   return {lead,owner:lead.ownerId,user,audience,section:specialistSection[audience],lock};
 }
 
-export async function licenceIdentityAccess(token:string, id:string, action:'serialNumber'|'addPhotos') {
+export async function licenceIdentityAccess(token:string, id:string, action:'serialNumber'|'addPhotos'|'updateAsset') {
   const scope = await registerShareAccess(token,id,action);
   if (scope.audience !== 'Licence renewal partner') throw new ExternalLeadAccessError('Licence share required.',403);
   return {...scope, assetId:id};
