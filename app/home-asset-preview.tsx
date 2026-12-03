@@ -567,7 +567,7 @@ function ManagePreview() {
     { type: 'budget', title: 'Add budget', description: 'Set a spending limit for this asset.' },
     { type: 'fuel', title: 'Add fuel', description: 'Capture a fuel record for this asset.' },
     { type: 'maintenance', title: 'Maintenance', description: 'Add or review maintenance records.' },
-    { type: 'pricing', title: 'Manage pricing', description: 'Update or forecast values.' },
+    { type: 'pricing', title: 'Manage pricing', description: 'Values & forecasts.' },
     { type: 'map', title: 'Asset map', description: 'View this asset selected on the map.' },
     { type: 'qr', title: 'QR code', description: 'Copy, download or print the QR label.' },
     { type: 'marketplace', title: 'Marketplace', description: 'Create a listing for this asset.' },

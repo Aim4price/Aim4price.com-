@@ -19720,7 +19720,7 @@ export default function AssetRegisterClient({
                     <TrendIcon className={styles.buttonIcon} />
                     <span>
                       <strong>Manage pricing</strong>
-                      <small>Update or forecast values.</small>
+                      <small>Values &amp; forecasts.</small>
                     </span>
                   </RegisterActionButton>
 
