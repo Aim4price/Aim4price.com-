@@ -16347,13 +16347,16 @@ export default function AssetRegisterClient({
                     const vaultDocumentsError = vaultDocumentsErrorByAssetId[asset.id] ?? '';
                     const insuredValueExVat = readAssetInsuredValueExVat(asset);
                     const estimateNeedsUpdate = doesEstimateNeedUpdate(asset) && isValuationUpdateAvailable(asset);
-                    const openPartnerNote = asset.openPartnerNote ?? null;
-                    const partnerNoteAuthor = openPartnerNote?.partnerBusinessName || openPartnerNote?.partnerName || 'Aim4price partner';
+                    const partnerNotes = outstandingPartnerNotes(asset);
+                    const maintenanceUpdates = noticeStack(asset.maintenanceStatuses, asset.latestMaintenanceStatus);
+                    const issues = noticeStack(asset.issueNoteStatuses, asset.latestIssueNoteStatus);
+                    const maintenanceReminders = noticeStack(asset.maintenanceAlerts, asset.maintenanceAlert);
+                    const openPartnerNote = partnerNotes[0];
                     const partnerNoteToneClass = openPartnerNote ? quoteToneClassForPartnerType(openPartnerNote.partnerType) : '';
                     const partnerNoteLabel = openPartnerNote?.partnerType ? `${formatQuotePartnerType(openPartnerNote.partnerType)} note` : 'Partner note';
-                    const latestMaintenanceStatus = asset.latestMaintenanceStatus ?? null;
-                    const latestIssueNoteStatus = asset.latestIssueNoteStatus ?? null;
-                    const maintenanceAlert = asset.maintenanceAlert ?? null;
+                    const latestMaintenanceStatus = maintenanceUpdates[0];
+                    const latestIssueNoteStatus = issues[0];
+                    const maintenanceAlert = maintenanceReminders[0];
                     const licenseRenewalAlert = asset.licenseRenewalAlert ?? null;
                     const dealerAssetCorrection = asset.dealerAssetCorrection ?? null;
                     const dealerCorrectionRevaluationAlert =
@@ -16387,39 +16390,9 @@ export default function AssetRegisterClient({
                         : latestMaintenanceStatus?.kind === 'repaired'
                           ? 'Maintenance repaired'
                           : 'Maintenance serviced';
-                    const maintenanceDoneMeta = latestMaintenanceStatus
-                      ? [
-                          latestMaintenanceStatus.operatorName ? `By ${latestMaintenanceStatus.operatorName}` : '',
-                          latestMaintenanceStatus.createdAtIso ? formatDate(latestMaintenanceStatus.createdAtIso) : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')
-                      : '';
-                    const maintenancePhotoUrls = latestMaintenanceStatus
-                      ? uniquePhotoUrls(latestMaintenanceStatus.photoUrls ?? []).slice(0, 6)
-                      : [];
-                    const maintenancePhotoCount = latestMaintenanceStatus
-                      ? typeof latestMaintenanceStatus.photoCount === 'number'
-                        ? latestMaintenanceStatus.photoCount
-                        : maintenancePhotoUrls.length
-                      : 0;
-                    const isMarkingMaintenanceNoted = latestMaintenanceStatus
-                      ? busyMaintenanceStatusId === latestMaintenanceStatus.id
-                      : false;
-                    const issueNoteMeta = latestIssueNoteStatus
-                      ? [
-                          latestIssueNoteStatus.operatorName ? `By ${latestIssueNoteStatus.operatorName}` : '',
-                          latestIssueNoteStatus.createdAtIso ? formatDate(latestIssueNoteStatus.createdAtIso) : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')
-                      : '';
-                    const isMarkingIssueNoteNoted = latestIssueNoteStatus
-                      ? busyIssueNoteStatusId === latestIssueNoteStatus.id
-                      : false;
-                    const isMarkingMaintenanceAlertNoted = maintenanceAlert
-                      ? busyMaintenanceAlertId === maintenanceAlert.id
-                      : false;
+                    const hasValueSuggestion = canUseOwnerOnlyAssetActions && pendingValueAssets.includes(asset.id);
+                    const hasActivity = Boolean(openPartnerNote || latestIssueNoteStatus || latestMaintenanceStatus || maintenanceAlert
+                      || licenseRenewalAlert || dealerAssetCorrection || estimateNeedsUpdate || hasValueSuggestion);
                     const isMarkingLicenseRenewalAlertNoted = licenseRenewalAlert
                       ? busyLicenseRenewalAssetId === asset.id
                       : false;
@@ -16509,25 +16482,12 @@ export default function AssetRegisterClient({
                               <span className={styles.assetSavedDateLabel}>{assetStatusDateLabel(asset)}</span>
                             </div>
 
-                        {isFlagged || costBudgetStatus || estimateNeedsUpdate || openPartnerNote || maintenanceAlert || licenseRenewalAlert || latestMaintenanceStatus || latestIssueNoteStatus || dealerAssetCorrection ? (
-                          <div className={styles.badgeRow}>
-                            {isFlagged ? <span className={`${styles.badge} ${styles.badgeDanger}`}>{flaggedUmbrella ? 'Flagged by asset group' : 'Flagged'}</span> : null}
-                            {costBudgetStatus ? (
-                              <span className={`${styles.badge} ${styles.badgeDanger} ${styles.badgeBudgetWarning}`}>
-                                {costBudgetStatus === 'over_budget' ? 'Over budget' : 'Budget warning'}
-                              </span>
+                            {isFlagged || costBudgetStatus ? (
+                              <div className={styles.badgeRow}>
+                                {isFlagged && <span className={`${styles.badge} ${styles.badgeDanger}`}>{flaggedUmbrella ? 'Flagged by asset group' : 'Flagged'}</span>}
+                                {costBudgetStatus && <span className={`${styles.badge} ${styles.badgeDanger} ${styles.badgeBudgetWarning}`}>{costBudgetStatus === 'over_budget' ? 'Over budget' : 'Budget warning'}</span>}
+                              </div>
                             ) : null}
-                            {estimateNeedsUpdate ? (
-                              <span className={`${styles.badge} ${styles.badgeWarning}`} title={AUTOMATIC_VALUATION_NOTICE}>{automaticValuationLabel(asset.specsJson)}</span>
-                            ) : null}
-                            {openPartnerNote ? <span className={`${styles.badge} ${styles.badgeInfo} ${partnerNoteToneClass}`}>{partnerNoteLabel}</span> : null}
-                            {maintenanceAlert ? <span className={`${styles.badge} ${styles.badgeMaintenanceUpcoming}`}>{maintenanceAlert.heading || 'Maintenance upcoming'}</span> : null}
-                            {licenseRenewalAlert ? <span className={`${styles.badge} ${styles.badgeMaintenanceUpcoming}`}>License renewal upcoming</span> : null}
-                            {latestMaintenanceStatus ? <span className={`${styles.badge} ${styles.badgeMaintenanceDone}`}>{maintenanceDoneLabel}</span> : null}
-                            {latestIssueNoteStatus ? <span className={`${styles.badge} ${styles.badgeIssueNote}`}>Open issue</span> : null}
-                            {dealerAssetCorrection ? <span className={`${styles.badge} ${styles.badgeDealerCorrection} ${dealerCorrectionRevaluationAlert ? styles.badgeDealerCorrectionWarning : ''}`}>{dealerCorrectionLabel}</span> : null}
-                          </div>
-                        ) : null}
                             {isLive ? (
                               <span className={styles.marketplaceLiveStatus}><span aria-hidden="true" />Live on Marketplace</span>
                             ) : null}
@@ -17052,209 +17012,229 @@ export default function AssetRegisterClient({
                             })()}
                           </div>
                         ) : null}
-                        <div className={styles.assetNoticeStack}>
-                          {pendingValueAssets.includes(asset.id)&&canUseOwnerOnlyAssetActions&&<div className={styles.partnerNoteBanner}><div className={styles.partnerNoteText}><strong>Value suggestion awaiting review</strong><p>The current asset value has not changed.</p></div><button className={styles.primaryButton} onClick={()=>setValueReviewAsset(asset)}>Review value</button></div>}
-                          {dealerAssetCorrection && canUseOwnerOnlyAssetActions ? (
-                            <div className={`${styles.dealerCorrectionBanner} ${dealerCorrectionRevaluationAlert ? styles.dealerCorrectionBannerWarning : ''}`} role="status">
-                              <div className={styles.dealerCorrectionCopy}>
-                                <span className={styles.dealerCorrectionIcon} aria-hidden="true">{dealerCorrectionRevaluationAlert ? '!' : '✓'}</span>
-                                <div>
-                                  <strong>{dealerCorrectionRevaluationAlert
-                                    ? dealerAssetCorrection.revaluationStatus === 'failed'
-                                      ? 'Replacement price saved — valuation retry needed'
-                                      : 'Replacement price saved — valuation pending'
-                                    : dealerAssetCorrection.licenseRenewalDateChanged
-                                      ? 'Licence renewal awaiting your approval'
-                                      : dealerAssetCorrection.sourceType === 'external' ? 'Business update awaiting your approval' : 'Dealer or Supplier update awaiting your approval'}</strong>
-                                  <p>{dealerCorrectionRevaluationAlert
-                                    ? dealerAssetCorrection.revaluationStatus === 'failed'
-                                      ? dealerAssetCorrection.revaluationFailureMessage || 'Aim4price could not recalculate this asset automatically.'
-                                      : 'Aim4price is still recalculating this asset. A safe retry becomes available if the attempt is interrupted.'
-                                    : dealerCorrectionDescription(dealerAssetCorrection)}</p>
-                                  <small>{dealerCorrectionRevaluationAlert
-                                    ? 'The accepted replacement price remains saved regardless of the valuation result.'
-                                    : dealerAssetCorrection.licenseRenewalDateChanged
-                                      ? 'Review this date before the licence expert can submit another update.'
-                                      : dealerAssetCorrection.sourceType === 'external' ? 'Review this change before the business can submit another update for this asset.' : 'Review this change before the dealer or supplier can submit another update for this asset.'}</small>
+                        {hasActivity && (
+                          <details className={styles.assetActivity} onClick={event => event.stopPropagation()}>
+                            <summary className={styles.assetActivitySummary}>
+                              <strong>Activity</strong>
+                              <span className={styles.badgeRow}>
+                                {latestIssueNoteStatus && <span className={`${styles.badge} ${styles.badgeIssueNote}`}>{issues.length === 1 ? '1 open issue' : `${issues.length} open issues`}</span>}
+                                {openPartnerNote && <span className={`${styles.badge} ${styles.badgeInfo} ${partnerNoteToneClass}`}>{partnerNotes.length === 1 ? partnerNoteLabel : `${partnerNotes.length} partner notes`}</span>}
+                                {maintenanceAlert && <span className={`${styles.badge} ${styles.badgeMaintenanceUpcoming}`}>{maintenanceReminders.length > 1 ? `${maintenanceReminders.length} maintenance reminders` : maintenanceAlert.heading || 'Maintenance upcoming'}</span>}
+                                {licenseRenewalAlert && <span className={`${styles.badge} ${styles.badgeMaintenanceUpcoming}`}>Licence renewal upcoming</span>}
+                                {latestMaintenanceStatus && <span className={`${styles.badge} ${styles.badgeMaintenanceDone}`}>{maintenanceUpdates.length === 1 ? maintenanceDoneLabel : `${maintenanceUpdates.length} maintenance updates`}</span>}
+                                {dealerAssetCorrection && <span className={`${styles.badge} ${styles.badgeDealerCorrection} ${dealerCorrectionRevaluationAlert ? styles.badgeDealerCorrectionWarning : ''}`}>{dealerCorrectionLabel}</span>}
+                                {estimateNeedsUpdate && <span className={`${styles.badge} ${styles.badgeWarning}`}>{automaticValuationLabel(asset.specsJson)}</span>}
+                                {hasValueSuggestion && <span className={`${styles.badge} ${styles.badgeInfo}`}>Value suggestion</span>}
+                              </span>
+                              <ChevronDownIcon className={styles.assetActivityChevron} />
+                            </summary>
+                            <div className={styles.assetNoticeStack}>
+                              {estimateNeedsUpdate && <p>{AUTOMATIC_VALUATION_NOTICE}</p>}
+                              {dealerAssetCorrection && !canUseOwnerOnlyAssetActions && <p>{dealerCorrectionLabel}</p>}
+                              {hasValueSuggestion && <div className={styles.partnerNoteBanner}><div className={styles.partnerNoteText}><strong>Value suggestion awaiting review</strong><p>The current asset value has not changed.</p></div><button className={styles.primaryButton} onClick={()=>setValueReviewAsset(asset)}>Review value</button></div>}
+                              {dealerAssetCorrection && canUseOwnerOnlyAssetActions ? (
+                                <div className={`${styles.dealerCorrectionBanner} ${dealerCorrectionRevaluationAlert ? styles.dealerCorrectionBannerWarning : ''}`} role="status">
+                                  <div className={styles.dealerCorrectionCopy}>
+                                    <span className={styles.dealerCorrectionIcon} aria-hidden="true">{dealerCorrectionRevaluationAlert ? '!' : '✓'}</span>
+                                    <div>
+                                      <strong>{dealerCorrectionRevaluationAlert
+                                        ? dealerAssetCorrection.revaluationStatus === 'failed'
+                                          ? 'Replacement price saved — valuation retry needed'
+                                          : 'Replacement price saved — valuation pending'
+                                        : dealerAssetCorrection.licenseRenewalDateChanged
+                                          ? 'Licence renewal awaiting your approval'
+                                          : dealerAssetCorrection.sourceType === 'external' ? 'Business update awaiting your approval' : 'Dealer or Supplier update awaiting your approval'}</strong>
+                                      <p>{dealerCorrectionRevaluationAlert
+                                        ? dealerAssetCorrection.revaluationStatus === 'failed'
+                                          ? dealerAssetCorrection.revaluationFailureMessage || 'Aim4price could not recalculate this asset automatically.'
+                                          : 'Aim4price is still recalculating this asset. A safe retry becomes available if the attempt is interrupted.'
+                                        : dealerCorrectionDescription(dealerAssetCorrection)}</p>
+                                      <small>{dealerCorrectionRevaluationAlert
+                                        ? 'The accepted replacement price remains saved regardless of the valuation result.'
+                                        : dealerAssetCorrection.licenseRenewalDateChanged
+                                          ? 'Review this date before the licence expert can submit another update.'
+                                          : dealerAssetCorrection.sourceType === 'external' ? 'Review this change before the business can submit another update for this asset.' : 'Review this change before the dealer or supplier can submit another update for this asset.'}</small>
+                                    </div>
+                                  </div>
+                                  <div className={styles.dealerCorrectionActions}>
+                                    {dealerCorrectionRevaluationAlert ? (
+                                      <button
+                                        type="button"
+                                        className={styles.dealerCorrectionAcceptButton}
+                                        disabled={isDecidingDealerCorrection || !dealerAssetCorrection.revaluationRetryable}
+                                        onClick={() => void handleDealerCorrectionRevaluationRetry(dealerAssetCorrection)}
+                                      >
+                                        {isDecidingDealerCorrection
+                                          ? 'Retrying…'
+                                          : dealerAssetCorrection.revaluationRetryable
+                                            ? 'Retry valuation'
+                                            : 'Recalculation pending'}
+                                      </button>
+                                    ) : (
+                                      <>
+                                        <button
+                                          type="button"
+                                          className={styles.dealerCorrectionDeclineButton}
+                                          disabled={isDecidingDealerCorrection}
+                                          onClick={() => void handleDealerCorrectionDecision(dealerAssetCorrection, 'reject')}
+                                        >
+                                          {isDecidingDealerCorrection ? 'Saving…' : 'Decline'}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className={styles.dealerCorrectionAcceptButton}
+                                          disabled={isDecidingDealerCorrection}
+                                          onClick={() => void handleDealerCorrectionDecision(dealerAssetCorrection, 'accept')}
+                                        >
+                                          {isDecidingDealerCorrection ? 'Saving…' : 'Accept update'}
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
-                              <div className={styles.dealerCorrectionActions}>
-                                {dealerCorrectionRevaluationAlert ? (
-                                  <button
-                                    type="button"
-                                    className={styles.dealerCorrectionAcceptButton}
-                                    disabled={isDecidingDealerCorrection || !dealerAssetCorrection.revaluationRetryable}
-                                    onClick={() => void handleDealerCorrectionRevaluationRetry(dealerAssetCorrection)}
-                                  >
-                                    {isDecidingDealerCorrection
-                                      ? 'Retrying…'
-                                      : dealerAssetCorrection.revaluationRetryable
-                                        ? 'Retry valuation'
-                                        : 'Recalculation pending'}
-                                  </button>
-                                ) : (
-                                  <>
+                              ) : null}
+
+                              {partnerNotes.map((openPartnerNote) => {
+                                const partnerNoteAuthor = openPartnerNote.partnerBusinessName || openPartnerNote.partnerName || 'Aim4price partner'; const partnerNoteToneClass = quoteToneClassForPartnerType(openPartnerNote.partnerType);
+                                return (
+                                <div key={openPartnerNote.id} className={`${styles.partnerNoteBanner} ${partnerNoteToneClass}`} data-message-banner>
+                                  <AssetMessageReader title={`Note from ${partnerNoteAuthor}`} assetTitle={asset.title} className={styles.partnerNoteText} actions={canUseOwnerOnlyAssetActions ? (
                                     <button
                                       type="button"
-                                      className={styles.dealerCorrectionDeclineButton}
-                                      disabled={isDecidingDealerCorrection}
-                                      onClick={() => void handleDealerCorrectionDecision(dealerAssetCorrection, 'reject')}
+                                      className={styles.partnerNoteButton}
+                                      onClick={() => void handleMarkPartnerNoteNoted(openPartnerNote.id, asset.id)}
                                     >
-                                      {isDecidingDealerCorrection ? 'Saving…' : 'Decline'}
+                                      Noted
                                     </button>
-                                    <button
-                                      type="button"
-                                      className={styles.dealerCorrectionAcceptButton}
-                                      disabled={isDecidingDealerCorrection}
-                                      onClick={() => void handleDealerCorrectionDecision(dealerAssetCorrection, 'accept')}
-                                    >
-                                      {isDecidingDealerCorrection ? 'Saving…' : 'Accept update'}
-                                    </button>
-                                  </>
-                                )}
-                              </div>
-                            </div>
-                          ) : null}
-
-                          {outstandingPartnerNotes(asset).map((openPartnerNote) => {
-                            const partnerNoteAuthor = openPartnerNote.partnerBusinessName || openPartnerNote.partnerName || 'Aim4price partner'; const partnerNoteToneClass = quoteToneClassForPartnerType(openPartnerNote.partnerType);
-                            return (
-                            <div key={openPartnerNote.id} className={`${styles.partnerNoteBanner} ${partnerNoteToneClass}`} data-message-banner>
-                              <AssetMessageReader title={`Note from ${partnerNoteAuthor}`} assetTitle={asset.title} className={styles.partnerNoteText} actions={canUseOwnerOnlyAssetActions ? (
-                                <button
-                                  type="button"
-                                  className={styles.partnerNoteButton}
-                                  onClick={() => void handleMarkPartnerNoteNoted(openPartnerNote.id, asset.id)}
-                                >
-                                  Noted
-                                </button>
-                              ) : null}>
-                                <strong>Note from {partnerNoteAuthor}</strong>
-                                <p>{openPartnerNote.noteText}</p>
-                                {openPartnerNote.attachment ? (
-                                  <a
-                                    className={styles.partnerNoteAttachmentLink}
-                                    href={openPartnerNote.attachment.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                  >
-                                    <span>Open quote PDF</span>
-                                    <small>{openPartnerNote.attachment.fileName} · {formatByteSize(openPartnerNote.attachment.byteSize)}</small>
-                                  </a>
-                                ) : null}
-                              </AssetMessageReader>
-                            </div>
-                            );
-                          })}
-
-                          {noticeStack(asset.maintenanceAlerts, asset.maintenanceAlert).map((maintenanceAlert) => {
-                            const isMarkingMaintenanceAlertNoted = busyMaintenanceAlertId === maintenanceAlert.id;
-                            return (
-                            <div key={maintenanceAlert.id} className={`${styles.partnerNoteBanner} ${styles.maintenanceUpcomingBanner}`} data-message-banner>
-                              <AssetMessageReader title={maintenanceAlert.heading || 'Maintenance upcoming'} assetTitle={asset.title} className={styles.partnerNoteText} actions={canUseOwnerOnlyAssetActions ? (
-                                <button
-                                  type="button"
-                                  className={styles.partnerNoteButton}
-                                  disabled={isMarkingMaintenanceAlertNoted}
-                                  onClick={() => void handleMarkMaintenanceAlertNoted(maintenanceAlert.id, asset.id)}
-                                >
-                                  {isMarkingMaintenanceAlertNoted ? 'Noting...' : 'Noted'}
-                                </button>
-                              ) : null}>
-                                <strong>{maintenanceAlert.heading || 'Maintenance upcoming'}</strong>
-                                <p>{maintenanceAlert.body}</p>
-                                {maintenanceAlert.computedStatusLabel ? <small className={styles.maintenanceUpcomingMeta}>{maintenanceAlert.computedStatusLabel}</small> : null}
-                              </AssetMessageReader>
-                            </div>
-                            );
-                          })}
-
-                          {licenseRenewalAlert ? (
-                            <div className={`${styles.partnerNoteBanner} ${styles.maintenanceUpcomingBanner}`} data-message-banner>
-                              <AssetMessageReader title={licenseRenewalAlert.heading || 'License renewal upcoming'} assetTitle={asset.title} className={styles.partnerNoteText} actions={canUseOwnerOnlyAssetActions ? (
-                                <button
-                                  type="button"
-                                  className={styles.partnerNoteButton}
-                                  disabled={isMarkingLicenseRenewalAlertNoted}
-                                  onClick={() => void handleMarkLicenseRenewalAlertNoted(asset.id, licenseRenewalAlert.renewalDate)}
-                                >
-                                  {isMarkingLicenseRenewalAlertNoted ? 'Noting...' : 'Noted'}
-                                </button>
-                              ) : null}>
-                                <strong>{licenseRenewalAlert.heading || 'License renewal upcoming'}</strong>
-                                <p>{licenseRenewalAlert.body}</p>
-                                <small className={styles.maintenanceUpcomingMeta}>{licenseRenewalAlert.computedStatusLabel}</small>
-                              </AssetMessageReader>
-                            </div>
-                          ) : null}
-
-                          {noticeStack(asset.issueNoteStatuses, asset.latestIssueNoteStatus).map((latestIssueNoteStatus) => {
-                            const isMarkingIssueNoteNoted = busyIssueNoteStatusId === latestIssueNoteStatus.id; const issueNoteMeta = [latestIssueNoteStatus.operatorName ? `By ${latestIssueNoteStatus.operatorName}` : '', latestIssueNoteStatus.createdAtIso ? formatDate(latestIssueNoteStatus.createdAtIso) : ''].filter(Boolean).join(' · ');
-                            return (
-                            <div key={latestIssueNoteStatus.id} className={`${styles.partnerNoteBanner} ${styles.issueNoteBanner}`} data-message-banner>
-                              <AssetMessageReader title={'Open issue reported'} assetTitle={asset.title} className={styles.partnerNoteText} actions={canUseOwnerOnlyAssetActions ? (
-                                <button
-                                  type="button"
-                                  className={styles.partnerNoteButton}
-                                  disabled={isMarkingIssueNoteNoted}
-                                  onClick={() => setResolveIssue({id:latestIssueNoteStatus.id,assetId:asset.id,title:asset.title,note:latestIssueNoteStatus.note})}
-                                >
-                                  {isMarkingIssueNoteNoted ? 'Saving…' : 'Resolved'}
-                                </button>
-                              ) : null}>
-                                <strong>Open issue reported</strong>
-                                <p>{latestIssueNoteStatus.note}</p>
-                                {issueNoteMeta ? <small className={styles.issueNoteMeta}>{issueNoteMeta}</small> : null}
-                              </AssetMessageReader>
-                            </div>
-                            );
-                          })}
-
-                          {noticeStack(asset.maintenanceStatuses, asset.latestMaintenanceStatus).map((latestMaintenanceStatus) => {
-                            const isMarkingMaintenanceNoted = busyMaintenanceStatusId === latestMaintenanceStatus.id; const maintenanceDoneMeta = [latestMaintenanceStatus.operatorName ? `By ${latestMaintenanceStatus.operatorName}` : '', latestMaintenanceStatus.createdAtIso ? formatDate(latestMaintenanceStatus.createdAtIso) : ''].filter(Boolean).join(' · '); const maintenancePhotoUrls = uniquePhotoUrls(latestMaintenanceStatus.photoUrls ?? []).slice(0, 6); const maintenancePhotoCount = latestMaintenanceStatus.photoCount ?? maintenancePhotoUrls.length;
-                            return (
-                            <div key={latestMaintenanceStatus.id} className={`${styles.partnerNoteBanner} ${styles.maintenanceDoneBanner}`} data-message-banner>
-                              <AssetMessageReader title={'Maintenance has been done'} assetTitle={asset.title} className={styles.partnerNoteText} actions={canUseOwnerOnlyAssetActions ? (
-                                <button
-                                  type="button"
-                                  className={styles.partnerNoteButton}
-                                  disabled={isMarkingMaintenanceNoted}
-                                  onClick={() => void handleMarkMaintenanceStatusNoted(latestMaintenanceStatus.id, asset.id)}
-                                >
-                                  {isMarkingMaintenanceNoted ? 'Noting...' : 'Noted'}
-                                </button>
-                              ) : null}>
-                                <strong>Maintenance has been done</strong>
-                                <p>{latestMaintenanceStatus.summary}</p>
-                                {latestMaintenanceStatus.note ? <p>Notes/Problems: {latestMaintenanceStatus.note}</p> : null}
-                                {maintenancePhotoUrls.length ? (
-                                  <div className={styles.maintenanceDonePhotoStrip} aria-label="Maintenance photos">
-                                    {maintenancePhotoUrls.map((url, index) => (
+                                  ) : null}>
+                                    <strong>Note from {partnerNoteAuthor}</strong>
+                                    <p>{openPartnerNote.noteText}</p>
+                                    {openPartnerNote.attachment ? (
                                       <a
-                                        key={`${latestMaintenanceStatus.id}-maintenance-photo-${index}`}
-                                        href={url}
+                                        className={styles.partnerNoteAttachmentLink}
+                                        href={openPartnerNote.attachment.url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className={styles.maintenanceDonePhotoLink}
                                       >
-                                        <img src={url} alt={`Maintenance photo ${index + 1}`} />
+                                        <span>Open quote PDF</span>
+                                        <small>{openPartnerNote.attachment.fileName} · {formatByteSize(openPartnerNote.attachment.byteSize)}</small>
                                       </a>
-                                    ))}
-                                  </div>
-                                ) : maintenancePhotoCount > 0 ? (
-                                  <p>{maintenancePhotoCount} maintenance photo{maintenancePhotoCount === 1 ? '' : 's'} saved to this asset.</p>
-                                ) : null}
-                                {maintenancePhotoUrls.length > 0 && maintenancePhotoCount > maintenancePhotoUrls.length ? (
-                                  <small className={styles.maintenanceDoneMeta}>
-                                    Showing {maintenancePhotoUrls.length} of {maintenancePhotoCount} maintenance photos.
-                                  </small>
-                                ) : null}
-                                {maintenanceDoneMeta ? <small className={styles.maintenanceDoneMeta}>{maintenanceDoneMeta}</small> : null}
-                              </AssetMessageReader>
+                                    ) : null}
+                                  </AssetMessageReader>
+                                </div>
+                                );
+                              })}
+
+                              {maintenanceReminders.map((maintenanceAlert) => {
+                                const isMarkingMaintenanceAlertNoted = busyMaintenanceAlertId === maintenanceAlert.id;
+                                return (
+                                <div key={maintenanceAlert.id} className={`${styles.partnerNoteBanner} ${styles.maintenanceUpcomingBanner}`} data-message-banner>
+                                  <AssetMessageReader title={maintenanceAlert.heading || 'Maintenance upcoming'} assetTitle={asset.title} className={styles.partnerNoteText} actions={canUseOwnerOnlyAssetActions ? (
+                                    <button
+                                      type="button"
+                                      className={styles.partnerNoteButton}
+                                      disabled={isMarkingMaintenanceAlertNoted}
+                                      onClick={() => void handleMarkMaintenanceAlertNoted(maintenanceAlert.id, asset.id)}
+                                    >
+                                      {isMarkingMaintenanceAlertNoted ? 'Noting...' : 'Noted'}
+                                    </button>
+                                  ) : null}>
+                                    <strong>{maintenanceAlert.heading || 'Maintenance upcoming'}</strong>
+                                    <p>{maintenanceAlert.body}</p>
+                                    {maintenanceAlert.computedStatusLabel ? <small className={styles.maintenanceUpcomingMeta}>{maintenanceAlert.computedStatusLabel}</small> : null}
+                                  </AssetMessageReader>
+                                </div>
+                                );
+                              })}
+
+                              {licenseRenewalAlert ? (
+                                <div className={`${styles.partnerNoteBanner} ${styles.maintenanceUpcomingBanner}`} data-message-banner>
+                                  <AssetMessageReader title={licenseRenewalAlert.heading || 'License renewal upcoming'} assetTitle={asset.title} className={styles.partnerNoteText} actions={canUseOwnerOnlyAssetActions ? (
+                                    <button
+                                      type="button"
+                                      className={styles.partnerNoteButton}
+                                      disabled={isMarkingLicenseRenewalAlertNoted}
+                                      onClick={() => void handleMarkLicenseRenewalAlertNoted(asset.id, licenseRenewalAlert.renewalDate)}
+                                    >
+                                      {isMarkingLicenseRenewalAlertNoted ? 'Noting...' : 'Noted'}
+                                    </button>
+                                  ) : null}>
+                                    <strong>{licenseRenewalAlert.heading || 'License renewal upcoming'}</strong>
+                                    <p>{licenseRenewalAlert.body}</p>
+                                    <small className={styles.maintenanceUpcomingMeta}>{licenseRenewalAlert.computedStatusLabel}</small>
+                                  </AssetMessageReader>
+                                </div>
+                              ) : null}
+
+                              {issues.map((latestIssueNoteStatus) => {
+                                const isMarkingIssueNoteNoted = busyIssueNoteStatusId === latestIssueNoteStatus.id; const issueNoteMeta = [latestIssueNoteStatus.operatorName ? `By ${latestIssueNoteStatus.operatorName}` : '', latestIssueNoteStatus.createdAtIso ? formatDate(latestIssueNoteStatus.createdAtIso) : ''].filter(Boolean).join(' · ');
+                                return (
+                                <div key={latestIssueNoteStatus.id} className={`${styles.partnerNoteBanner} ${styles.issueNoteBanner}`} data-message-banner>
+                                  <AssetMessageReader title={'Open issue reported'} assetTitle={asset.title} className={styles.partnerNoteText} actions={canUseOwnerOnlyAssetActions ? (
+                                    <button
+                                      type="button"
+                                      className={styles.partnerNoteButton}
+                                      disabled={isMarkingIssueNoteNoted}
+                                      onClick={() => setResolveIssue({id:latestIssueNoteStatus.id,assetId:asset.id,title:asset.title,note:latestIssueNoteStatus.note})}
+                                    >
+                                      {isMarkingIssueNoteNoted ? 'Saving…' : 'Resolved'}
+                                    </button>
+                                  ) : null}>
+                                    <strong>Open issue reported</strong>
+                                    <p>{latestIssueNoteStatus.note}</p>
+                                    {issueNoteMeta ? <small className={styles.issueNoteMeta}>{issueNoteMeta}</small> : null}
+                                  </AssetMessageReader>
+                                </div>
+                                );
+                              })}
+
+                              {maintenanceUpdates.map((latestMaintenanceStatus) => {
+                                const isMarkingMaintenanceNoted = busyMaintenanceStatusId === latestMaintenanceStatus.id; const maintenanceDoneMeta = [latestMaintenanceStatus.operatorName ? `By ${latestMaintenanceStatus.operatorName}` : '', latestMaintenanceStatus.createdAtIso ? formatDate(latestMaintenanceStatus.createdAtIso) : ''].filter(Boolean).join(' · '); const maintenancePhotoUrls = uniquePhotoUrls(latestMaintenanceStatus.photoUrls ?? []).slice(0, 6); const maintenancePhotoCount = latestMaintenanceStatus.photoCount ?? maintenancePhotoUrls.length;
+                                return (
+                                <div key={latestMaintenanceStatus.id} className={`${styles.partnerNoteBanner} ${styles.maintenanceDoneBanner}`} data-message-banner>
+                                  <AssetMessageReader title={'Maintenance has been done'} assetTitle={asset.title} className={styles.partnerNoteText} actions={canUseOwnerOnlyAssetActions ? (
+                                    <button
+                                      type="button"
+                                      className={styles.partnerNoteButton}
+                                      disabled={isMarkingMaintenanceNoted}
+                                      onClick={() => void handleMarkMaintenanceStatusNoted(latestMaintenanceStatus.id, asset.id)}
+                                    >
+                                      {isMarkingMaintenanceNoted ? 'Noting...' : 'Noted'}
+                                    </button>
+                                  ) : null}>
+                                    <strong>Maintenance has been done</strong>
+                                    <p>{latestMaintenanceStatus.summary}</p>
+                                    {latestMaintenanceStatus.note ? <p>Notes/Problems: {latestMaintenanceStatus.note}</p> : null}
+                                    {maintenancePhotoUrls.length ? (
+                                      <div className={styles.maintenanceDonePhotoStrip} aria-label="Maintenance photos">
+                                        {maintenancePhotoUrls.map((url, index) => (
+                                          <a
+                                            key={`${latestMaintenanceStatus.id}-maintenance-photo-${index}`}
+                                            href={url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={styles.maintenanceDonePhotoLink}
+                                          >
+                                            <img src={url} alt={`Maintenance photo ${index + 1}`} />
+                                          </a>
+                                        ))}
+                                      </div>
+                                    ) : maintenancePhotoCount > 0 ? (
+                                      <p>{maintenancePhotoCount} maintenance photo{maintenancePhotoCount === 1 ? '' : 's'} saved to this asset.</p>
+                                    ) : null}
+                                    {maintenancePhotoUrls.length > 0 && maintenancePhotoCount > maintenancePhotoUrls.length ? (
+                                      <small className={styles.maintenanceDoneMeta}>
+                                        Showing {maintenancePhotoUrls.length} of {maintenancePhotoCount} maintenance photos.
+                                      </small>
+                                    ) : null}
+                                    {maintenanceDoneMeta ? <small className={styles.maintenanceDoneMeta}>{maintenanceDoneMeta}</small> : null}
+                                  </AssetMessageReader>
+                                </div>
+                                );
+                              })}
                             </div>
-                            );
-                          })}
-                        </div>
+                          </details>
+                        )}
                         </article>
                       </div>
                     );
