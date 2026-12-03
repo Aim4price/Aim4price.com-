@@ -10,10 +10,10 @@ import type {AudienceReport} from '../lib/register-audience-report';
 import SharedAssetCards from './asset-register/SharedAssetCards';
 
 /** Construct the specialist view exclusively from the rows approved for this audience. */
-export default function SharedAudienceRegister({report,ids,token,canDownload,photos,businessName,umbrellaName,groups,messages,readOwner,actions,showFiles,guestReturnTo,readOnly,identifierSupport}:{
+export default function SharedAudienceRegister({report,ids,token,canDownload,photos,businessName,umbrellaName,groups,messages,readOwner,actions,showFiles,guestReturnTo,readOnly,fieldRules}:{
   groups?:SharedRegisterGroups; businessName?:string; umbrellaName?:string; messages?:SharedRegisterMessage[];
   report:AudienceReport; ids:string[]; token:string; canDownload:boolean; photos:string[][];
-  identifierSupport?:boolean[]; readOwner?:string; actions:string[]; showFiles:boolean; guestReturnTo?:string; readOnly?:boolean;
+  fieldRules?:({serial:boolean;year:boolean}|undefined)[]; readOwner?:string; actions:string[]; showFiles:boolean; guestReturnTo?:string; readOnly?:boolean;
 }) {
   const {audience}=report;
   const valueLabel = audience==='Insurer' ? 'Individual sum insured excl. VAT' : audience==='Accountant' ? 'Carrying amount'
@@ -49,7 +49,13 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
       }) : audience==='Accountant' && !Object.hasOwn(row,'Carrying amount') ? actions.filter(action=>action!=='books') : undefined,
       summary:summary.filter(Boolean).join(' · '), value, valueLabel,
       date:savedDetail(audience==='Accountant' ? row['Book figure date'] : audience==='Financier' ? row['Balance as at'] : ''),
-      facts:Object.entries(row).filter(([key])=>audience!=='Licence renewal partner' || identifierSupport?.[index]!==false || !['Serial / VIN','Make','Model'].includes(key)).filter(([key,cell]) => key!=='Asset' && (savedDetail(cell) || (audience==='Licence renewal partner' && (key==='Serial / VIN' || key==='Status' || !readOnly && actions.includes('updateAsset') && (key==='Make' || key==='Model')))))
+      facts:Object.entries(row).filter(([key,cell])=>{
+        if (key==='Asset') return false;
+        if (audience!=='Licence renewal partner') return Boolean(savedDetail(cell));
+        const rules=fieldRules?.[index];
+        if ((key==='Year' && rules?.year===false) || (rules?.serial===false && ['Serial / VIN','Make','Model'].includes(key))) return false;
+        return savedDetail(cell) || key==='Serial / VIN' || key==='Status' || !readOnly && actions.includes('updateAsset') && ['Make','Model','Year'].includes(key);
+      })
         .map(([key,cell]):[string,string|number]=>[key,audience==='Financier' ? financeDisplayValue(key,cell) : cell]),
     };
   });

@@ -797,7 +797,7 @@ test('dealer extras distinguish confirmed replacement inclusion, base price and 
   }
 });
 
-test('licensed identity edits return only first-page fields and recheck the grant before saving',async()=>{
+test('licence identity and year model share one grant and exclude usage, condition and valuations',async()=>{
   const root='../../../../../../../lib/';
   let asset={...item,brandName:'Landini',modelName:'Super 110',equipmentFamilyLabel:'Tractors'};
   let permitted=true,writes=0,activities=0,charges=0;
@@ -810,8 +810,13 @@ test('licensed identity edits return only first-page fields and recheck the gran
     [root+'external-lead-access']:{ExternalLeadAccessError:AccessError},
     [root+'asset-register-db']:{withAssetInputTransaction:cb=>cb({}),getAssetRegisterItemById:async()=>asset,
       updateSharedAssetDetails:async(_client,owner,assetId,patch)=>{
-        assert.deepEqual([owner,assetId],['owner',id]);assert.deepEqual(patch,{model:'Super 120'});
-        writes++;asset={...asset,modelName:patch.model};return {item:asset};
+        assert.deepEqual([owner,assetId],['owner',id]);
+        if (Object.hasOwn(patch,'model')) asset={...asset,modelName:patch.model};
+        if (Object.hasOwn(patch,'yearModel')) {
+          assert.ok(patch.yearModel===null || Number.isInteger(patch.yearModel));
+          asset={...asset,yearModel:patch.yearModel};
+        }
+        writes++;return {item:asset};
       }},
     [root+'asset-history-schema']:{setAssetHistoryActor:async()=>{}},
     [root+'shared-asset-activity']:{ensureSharedAssetActivity:async()=>{},recordSharedAssetActivity:async()=>{activities++;}},
@@ -822,15 +827,32 @@ test('licensed identity edits return only first-page fields and recheck the gran
   const read=async()=>await (await handler.GET(new Request(url),context)).json();
   const update=(version,patch)=>handler.PATCH(new Request(url,{method:'PATCH',body:JSON.stringify({version,patch})}),context);
   const {version,...data}=await read();
-  assert.deepEqual(data,{kind:'tractor',family:'Tractors',fields:{title:'Landini',serialNumber:'L-1',brand:'Landini',model:'Super 110'}});
-  for(const key of ['value','replacementPriceExVat','yearModel','kind','specsJson'])assert.equal((await update(version,{[key]:'test'})).status,403);
+  assert.deepEqual(data,{kind:'tractor',family:'Tractors',fields:{title:'Landini',serialNumber:'L-1',brand:'Landini',model:'Super 110',yearModel:'2024'}});
+  for(const key of ['value','replacementPriceExVat','usage','hours','condition','kind','specsJson'])assert.equal((await update(version,{[key]:'test'})).status,403);
   assert.equal((await update('old',{model:'Super 120'})).status,409);
   permitted=false;assert.equal((await update(version,{model:'Super 120'})).status,403);
   permitted=true;assert.equal((await update(version,{model:'Super 120'})).status,200);
   assert.equal((await update(version,{model:'Super 120'})).status,200);
   assert.deepEqual([writes,activities,charges],[1,1,1]);
+  for (const yearModel of ['1799',String(new Date().getFullYear()+2),'2024.5','2e3',' ','unknown',null,{}])
+    assert.equal((await update(version,{yearModel})).status,400);
+  assert.equal((await update(version,{yearModel:'2025'})).status,409);
+  const latest=await read();
+  permitted=false;assert.equal((await update(latest.version,{yearModel:'2025'})).status,403);
+  permitted=true;
+  let result=await update(latest.version,{yearModel:'2025'});
+  assert.equal(result.status,200);assert.equal((await result.json()).fields.yearModel,'2025');
+  assert.equal((await update(latest.version,{yearModel:'2025'})).status,200);
+  const edited=await read();
+  result=await update(edited.version,{yearModel:''});
+  assert.equal(result.status,200);assert.equal((await result.json()).fields.yearModel,'');
+  const unknown=await read();
+  assert.equal((await update(unknown.version,{yearModel:'2024'})).status,200);
+  assert.equal((await read()).fields.yearModel,'2024');
+  assert.deepEqual([writes,activities,charges],[4,4,4]);
   asset={...asset,kind:'property'};
   const property=await read();
+  assert.equal((await update(property.version,{yearModel:'2024'})).status,403);
   assert.deepEqual(property.fields,{title:'Landini'});
   assert.equal((await update(property.version,{serialNumber:'VIN'})).status,403);
 });

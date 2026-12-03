@@ -11,13 +11,15 @@ import {assetFieldRules} from '../../../../../../../lib/asset-field-rules';
 
 export const dynamic = 'force-dynamic';
 type Context = {params:{token:string; assetId:string}};
-type IdentityPatch = Partial<Record<'title'|'serialNumber'|'brand'|'model',string>>;
+type TextField = 'title'|'serialNumber'|'brand'|'model';
+type IdentityPatch = Partial<Record<TextField,string>> & {yearModel?:number|null};
 
 function identity(asset: AssetRegisterItem) {
-  const identifiers = assetFieldRules(asset.kind, asset.specsJson).serial;
+  const rules = assetFieldRules(asset.kind, asset.specsJson);
   const record = {
     kind: asset.kind, family: asset.equipmentFamilyLabel,
-    fields: {title:asset.title, ...(identifiers && {serialNumber:asset.serialNumber, brand:asset.brandName, model:asset.modelName})},
+    fields: {title:asset.title, ...(rules.serial && {serialNumber:asset.serialNumber, brand:asset.brandName, model:asset.modelName}),
+      ...(rules.year && {yearModel:String(asset.yearModel ?? '')})},
   };
   return {...record,version:createHash('sha256').update(JSON.stringify(record)).digest('hex')};
 }
@@ -42,10 +44,20 @@ async function handle(request: NextRequest, {params}: Context) {
       const patch: IdentityPatch = {};
       for (const [key, value] of Object.entries(body.patch)) {
         if (!Object.hasOwn(current.fields,key)) throw new ExternalLeadAccessError('This field is outside the shared asset identity.',403);
+        if (key==='yearModel') {
+          const maxYear = new Date().getFullYear() + 1;
+          const year = typeof value==='string' && value!=='' ? Number(value) : null;
+          if (typeof value!=='string' || (year!==null && (!/^\d{4}$/.test(value) || year<1800 || year>maxYear))) {
+            throw new ExternalLeadAccessError(`Enter a year from 1800 to ${maxYear}, or leave it blank if unknown.`,400);
+          }
+          if (value!==current.fields.yearModel) patch.yearModel = year;
+          continue;
+        }
         if (typeof value!=='string' || value.length > (key==='serialNumber' ? 200 : 240) || !value.trim()) {
           throw new ExternalLeadAccessError('Enter a valid '+(key==='serialNumber' ? 'serial / VIN' : key)+'.',400);
         }
-        if (value.trim()!==current.fields[key as keyof typeof current.fields]) patch[key as keyof IdentityPatch] = value.trim();
+        const field = key as TextField;
+        if (value.trim()!==current.fields[field]) patch[field] = value.trim();
       }
       if (!Object.keys(patch).length) return businessJson(current);
       if (body.version !== current.version) throw new ExternalLeadAccessError('The asset changed. Reopen it to review the latest details.',409);

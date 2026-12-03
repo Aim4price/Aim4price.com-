@@ -1,7 +1,7 @@
 import {actionFields, bookFields, paperworkFields, type Audience} from './register-paperwork';
 import {specialistSection} from './register-audience-report';
 
-export const identityLabels = {title:'Asset title', serialNumber:'Serial / VIN', brand:'Brand', model:'Model'} as const;
+export const identityLabels = {title:'Asset title', serialNumber:'Serial / VIN', brand:'Brand', model:'Model', yearModel:'Year model'} as const;
 export type IdentityField = keyof typeof identityLabels;
 export type FactEditor = {action:string; field?:IdentityField};
 
@@ -17,7 +17,7 @@ export function sharedFactEditor(audience:Audience, label:string, actions:string
   const section = specialistSection[audience];
   if (!section || (section==='finance' && label==='Status' && value!=='Unknown')) return;
   if (section==='license') {
-    const field = ({'Serial / VIN':'serialNumber',Make:'brand',Model:'model'} as Record<string,IdentityField>)[label];
+    const field = ({'Serial / VIN':'serialNumber',Make:'brand',Model:'model',Year:'yearModel'} as Record<string,IdentityField>)[label];
     if (field && actions.includes('updateAsset')) return {action:'updateAsset',field};
     if (field==='serialNumber' && actions.includes('serialNumber')) return {action:'serialNumber'};
   }
