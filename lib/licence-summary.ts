@@ -12,7 +12,7 @@ export const licenceColumns: Record<LicenceSection, string[]> = {
 
 const windows = ['Expired', 'Due in 0–30 days', 'Due in 31–60 days', 'Due in 61–90 days',
   'Other submitted renewals', 'Expiry date missing'] as const;
-const missing = 'Not recorded';
+const missing = 'Not available';
 const dateFormat = new Intl.DateTimeFormat('en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
 
 export function reportDay(value: unknown) {
@@ -42,7 +42,6 @@ export function licenceSummaryRows(rows: ReportRow[], date: string): ReportRow[]
   const counts = new Map<string, number>();
   const assets: ReportRow[] = [];
   const renewals: ReportRow[] = [];
-  const followups:ReportRow[]=[];
   for (const row of rows) {
     const savedStatus = parseLicenceStatus(row.Status) ?? 'unknown';
     const renewable = licenceCanRenew(savedStatus);
@@ -55,17 +54,12 @@ export function licenceSummaryRows(rows: ReportRow[], date: string): ReportRow[]
     const expiryLabel = renewable ? licenceDisplayDate(row.Expiry) : '—';
     assets.push({Section:'Asset list', ...identity, 'Licence type':row['Licence type'] ?? (renewable ? missing : '—'),
       'Licence status':status, 'Expiry date':expiryLabel});
-    if (row['Follow-up']==='Waiting for information') {
-      const when=reportDay(row['Review date']);
-      const what=[row['Information needed'],row['Waiting for'],row['Expected from']].filter(v=>v && v!==missing).join(' · ') || 'Information';
-      followups.push({Section:'Follow-ups',Asset:row.Asset,Action:(when!==null && when<=today?'Review due · ':'Waiting for · ')+what,Date:when===null?'—':licenceDisplayDate(row['Review date'])});
-    }
     if (!renewable) continue;
     const submitted = row['Renewal submitted?'] === 'Yes';
     const window = renewalWindow(expired, days, submitted);
     if (window) {
       const submissionDate = licenceDisplayDate(row['Submission date']);
-      const submission = submitted ? (submissionDate === missing ? 'Yes · date not recorded' : 'Yes · ' + submissionDate)
+      const submission = submitted ? (submissionDate === missing ? 'Yes · date not available' : 'Yes · ' + submissionDate)
         : row['Renewal submitted?'] || missing;
       renewals.push({Section:'Renewals', Window:window, ...identity, 'Expiry date':expiryLabel,
         'Renewal submitted':submission, SortDate:expiry === null ? '9999-12-31' : String(row.Expiry)});
@@ -78,7 +72,7 @@ export function licenceSummaryRows(rows: ReportRow[], date: string): ReportRow[]
   for (const label of Object.values(licenceLabels)) {
     overview.push({Section:'Overview', 'Licence status':label, Assets:counts.get(label) ?? 0});
   }
-  return [...overview, ...renewals.map(({SortDate, ...row}) => row), ...assets,...followups];
+  return [...overview, ...renewals.map(({SortDate, ...row}) => row), ...assets];
 }
 
 export function licenceTables(rows:ReportRow[], section:LicenceSection) {

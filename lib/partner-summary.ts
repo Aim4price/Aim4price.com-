@@ -10,7 +10,7 @@ const recordColumns = {
 };
 export function recordSummaryRows(audience:RecordAudience,metrics:ReportRow[],assets:ReportRow[]):ReportRow[] {
   const rows = metrics.map((row):ReportRow=>row.Action
-    ? {Section:row.Date==='To confirm' ? 'To confirm' : 'Follow-ups',Asset:row.Asset,Action:row.Action,Date:row.Date}
+    ? {Section:'Items to review',Asset:row.Asset,Action:row.Action,Date:row.Date}
     : {Section:'Overview',Metric:row.Metric,Result:row.Count});
   const cell=(row:ReportRow,key:string)=>row[key] ?? '—';
   for (const row of assets) {
@@ -26,31 +26,29 @@ export function partnerSummary(audience:Audience,rows:ReportRow[]) {
   if (audience === 'Insurer' || audience === 'Accountant') {
     const insurance = audience === 'Insurer';
     const bySection = (name:string)=>rows.filter(row=>row.Section===name);
+    const reviews=bySection('Items to review');
     return {title:insurance ? 'Insurance summary' : 'Accounting summary',subtitle:insurance ? 'Cover and renewals' : 'Treatment and book value',
-      empty:'No follow-ups for this selection.',
-      highlights:[{label:'Assets',count:bySection('Asset list').length},{label:'Follow-ups',count:bySection('Follow-ups').length}],
-      sections:(['Overview','Follow-ups',...(bySection('To confirm').length ? ['To confirm' as const] : []),'Asset list'] as const).map(name=>({name,columns:name==='Asset list' ? recordColumns[audience] : financeColumns[name==='To confirm' ? 'Follow-ups' : name],
-        groups:name==='Follow-ups' && !bySection(name).length ? [] : [{title:name==='Overview'?'Breakdown':name==='Follow-ups'?'Items to review':'Assets',rows:bySection(name)}]}))};
+      empty:'No items to review.',
+      highlights:[{label:'Assets',count:bySection('Asset list').length},...(reviews.length ? [{label:'Items to review',count:reviews.length}] : [])],
+      sections:financeSections.filter(name=>name!=='Items to review' || reviews.length>0).map(name=>({name,columns:name==='Asset list' ? recordColumns[audience] : financeColumns[name],
+        groups:[{title:name==='Overview'?'Breakdown':name==='Items to review'?'Items to review':'Assets',rows:bySection(name)}]}))};
   }
   if (audience === 'Financier') {
-    const followups=rows.filter(r=>r.Section==='Follow-ups');
+    const reviews=rows.filter(r=>r.Section==='Items to review');
     return {
       title:'Finance summary', subtitle:'Agreements and security',
-      empty:'No finance follow-ups for this selection.',
+      empty:'No finance items to review.',
       highlights:[{label:'Financed',count:Number(rows.find(r=>r.Metric==='Financed')?.Result ?? 0)},
-        {label:'Follow-ups',count:followups.length}],
-      sections:[...financeSections.map(name=>({name,columns:financeColumns[name],groups:
-        name==='Follow-ups' && !followups.length ? [] : [{title:{Overview:'Finance breakdown','Follow-ups':'Items to review','Asset list':'Assets'}[name],
+        ...(reviews.length ? [{label:'Items to review',count:reviews.length}] : [])],
+      sections:[...financeSections.filter(name=>name!=='Items to review' || reviews.length>0).map(name=>({name,columns:financeColumns[name],groups:[{title:{Overview:'Finance breakdown','Items to review':'Items to review','Asset list':'Assets'}[name],
           rows:rows.filter(r=>r.Section===name)}]})),
-        ...(rows.some(r=>r.Section==='To confirm') ? [{name:'To confirm',columns:financeColumns['Follow-ups'],groups:[{title:'Information to confirm',rows:rows.filter(r=>r.Section==='To confirm')}]}] : []),
         {name:'Asset details',columns:['Asset','Detail','Value'],groups:[{title:'Recorded details',rows:rows.filter(r=>r.Section==='Asset details')}]}],
     };
   }
   if (audience === 'Licence renewal partner') return {
     title:'Licence summary',subtitle:'Registration, expiry dates and renewals',empty:'No expired licences, upcoming renewals or submissions to follow up.',
     highlights:licenceHighlights(rows),
-    sections:[...licenceSections.map(name=>({name,columns:licenceColumns[name],groups:licenceTables(rows,name)})),
-      ...(rows.some(r=>r.Section==='Follow-ups')?[{name:'Follow-ups',columns:financeColumns['Follow-ups'],groups:[{title:'Items to review',rows:rows.filter(r=>r.Section==='Follow-ups')}]}]:[])],
+    sections:licenceSections.map(name=>({name,columns:licenceColumns[name],groups:licenceTables(rows,name)})),
   };
   return null;
 }

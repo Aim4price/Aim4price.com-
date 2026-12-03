@@ -5,7 +5,7 @@ import type { AssetRegisterItem } from './asset-register-db';
 export function licenceReportRow(asset: AssetRegisterItem, answers: Answers, date?:string): Record<string,string|number> {
   const status = reportedLicenceStatus(asset,date);
   const current = currentLicenceAnswers(answers,{licenseStatus:licenceLabels[status],licenseRenewalDate:licenceShareRenewalDate(asset)});
-  const missing = 'Not recorded';
+  const missing = 'Not available';
   const row: Record<string,string|number> = {
     Asset: asset.title, 'Serial / VIN':asset.serialNumber || missing, Make:asset.brandName || missing,
     Model:asset.modelName || missing, Year:asset.yearModel || missing, Status:licenceLabels[status],
@@ -23,7 +23,7 @@ export function licenceReportRow(asset: AssetRegisterItem, answers: Answers, dat
 export function licenceReportFacts(row: Record<string,string|number>) {
   return Object.entries(row).filter(([key,value]) =>
     !['Asset','Serial / VIN','Make','Model','Year','Status','Registration','Documents'].includes(key) &&
-    value !== 'Not recorded' && value !== '');
+    value !== 'Not available' && value !== '');
 }
 
 export async function loadOwnerLicenceFacts(assetIds: string[], request: typeof fetch = fetch) {

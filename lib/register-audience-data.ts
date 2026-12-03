@@ -173,9 +173,9 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
   if ((audience==='Insurer' || fullOwner) && includeGroupFigures) {
     const groups=new Map<string,{scope:string[];row:typeof rows[number]}>();
     insuranceRows.forEach((row,i)=>{
-      if (row.Status!=='Insured' || row['How is it listed?']!=='Under a group' || !row['Group reference'] || row['Group reference']==='Not recorded') return;
-      const scope=insuranceGroupScope(ids[i],{group:String(row['Group reference']),insuranceInsurerName:row.Insurer==='Not recorded'?'':String(row.Insurer),
-        insurancePolicyNumber:row.Policy==='Not recorded'?'':String(row.Policy)});
+      if (row.Status!=='Insured' || row['How is it listed?']!=='Under a group' || !row['Group reference'] || row['Group reference']==='Not available') return;
+      const scope=insuranceGroupScope(ids[i],{group:String(row['Group reference']),insuranceInsurerName:row.Insurer==='Not available'?'':String(row.Insurer),
+        insurancePolicyNumber:row.Policy==='Not available'?'':String(row.Policy)});
       if (!groups.has(JSON.stringify(scope))) groups.set(JSON.stringify(scope),{scope,row});
     });
     if (groups.size) {
@@ -187,7 +187,7 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
         const group=groups.get(JSON.stringify(limit.scope));
         if (!group || limit.amount==null) continue;
         group.row['Group limit']=limit.amount;
-        const name=[group.row['Group reference'],group.row.Insurer,group.row.Policy].filter(v=>v && v!=='Not recorded').join(' · ');
+        const name=[group.row['Group reference'],group.row.Insurer,group.row.Policy].filter(v=>v && v!=='Not available').join(' · ');
         summary.push({...(fullOwner ? {Section:'Insurance'} : {}),Metric:'Group limit · '+name,Count:'R '+Number(limit.amount).toLocaleString('en-ZA')});
       }
     }
@@ -210,7 +210,7 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       row['Facility · '+facility.agreementName]=facility.outstandingBalance;
       if (facility.latestBalanceDate) row['Facility balance date · '+facility.agreementName]=facility.latestBalanceDate;
       if (audience==='Financier') facilities.push({name:facility.agreementName,balance:Number(facility.outstandingBalance),date:facility.latestBalanceDate});
-      else summary.push({Section:'Finance',Metric:'Facility · '+facility.agreementName+' · '+(facility.latestBalanceDate || 'Date not recorded'),Count:'R '+facility.outstandingBalance});
+      else summary.push({Section:'Finance',Metric:'Facility · '+facility.agreementName+' · '+(facility.latestBalanceDate || 'Date not available'),Count:'R '+facility.outstandingBalance});
     }
   }
   if(audience==='Accountant' || fullOwner){

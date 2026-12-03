@@ -2,13 +2,13 @@ import { financeLabels } from './asset-finance-status';
 import { licenceDisplayDate as displayDate, reportDay } from './licence-summary';
 import type { ReportRow } from './register-audience-report';
 
-export const financeSections = ['Overview','Follow-ups','Asset list'] as const;
+export const financeSections = ['Overview','Items to review','Asset list'] as const;
 export const financeColumns = {
   Overview:['Metric','Result'],
-  'Follow-ups':['Asset','Action','Date'],
+  'Items to review':['Asset','Action','Date'],
   'Asset list':['Asset','Finance status','Financier','Agreement','Balance excl. VAT'],
 };
-const missing = 'Not recorded';
+const missing = 'Not available';
 const currency = new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:2});
 export function financeDisplayValue(field:string,value:string|number) {
   const monetary = /excl\. VAT$|amount as stated \(R\)$|^Settlement quote amount$|^Facility · /.test(field);
@@ -21,7 +21,7 @@ export function pledgeFollowUp(row:ReportRow) {
   switch (row['Which agreement does it secure?']) {
     case 'This agreement': return 'Awaiting security release';
     case 'Another facility': return '';
-    default: return 'Confirm which facility is secured';
+    default: return '';
   }
 }
 
@@ -61,20 +61,11 @@ export function financeSummaryRows(rows:ReportRow[], date:string, facilities:Fac
       Financier:agreement ? row.Financier ?? missing : '—',Agreement:agreement ? row.Agreement ?? missing : '—',
       'Balance excl. VAT':!active ? '—' : grouped ? 'Shared facility' : hasBalance ? currency.format(Number(raw)) : missing});
     function follow(action:string, date?:string|number) {
-      followups.push({Section:date || action.startsWith('Waiting for') || action==='Awaiting security release' ? 'Follow-ups' : 'To confirm',Asset:row.Asset,Action:action,Date:date ? displayDate(date) : '—',SortDate:date ?? '9999-12-31'});
+      followups.push({Section:'Items to review',Asset:row.Asset,Action:action,Date:date ? displayDate(date) : '—',SortDate:date ?? '9999-12-31'});
     }
-    if (row['Follow-up']==='Waiting for information') {
-      const review=reportDay(row['Review date'])!==null ? String(row['Review date']) : undefined;
-      const details=[row['Information needed'],row['Waiting for'],row['Expected from']].filter(v=>v && v!==missing).join(' · ') || 'information';
-      follow((review && review<=date ? 'Review due · ' : 'Waiting for · ')+details,review);
-    }
-    if (status === 'Unknown') follow('Confirm finance status');
     const securityAction = pledgeFollowUp(row);
     if (securityAction) follow(securityAction);
-    if (row['Pledged as security?']==='Yes' && (!row['Security holder'] || row['Security holder']===missing)) follow('Confirm security holder');
     if (!active) continue;
-    if (!grouped && !hasBalance) follow('Record outstanding balance');
-    if (hasBalance && reportDay(row['Balance as at'])===null) follow('Record statement date');
     const payment = reportDay(row['Next payment due']);
     if (payment!==null && payment<=today+30*86400000) follow(payment<today ? 'Check last payment' : 'Payment due',row['Next payment due']);
     for (const [field,label] of [['Agreement end date','Agreement end'],['Settlement quote expiry','Settlement quote']]) {

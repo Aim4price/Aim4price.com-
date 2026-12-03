@@ -220,8 +220,6 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await click('Next');
  await checkProgress(2,1);
  assert.deepEqual(writes[7].body.answers,{quote:'11500'});
- await click('Next');
- await checkProgress(3,2);
  await click('Done');
  await page.waitForFunction(()=>!document.querySelector('[data-finance-slide]'));
  assert.equal(writes.length,8,'Unchanged slides and Done do not duplicate writes');

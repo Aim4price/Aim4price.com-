@@ -4,7 +4,7 @@ import {registerAssetFacts} from './asset-display-details';
 import {assetFieldRules} from './asset-field-rules';
 import type {ReportRow, ReportTopic} from './register-audience-report';
 
-const missing = 'Not recorded';
+const missing = 'Not available';
 
 export function ownerAssetDetails(row:ReportRow, asset:AssetRegisterItem) {
   const rules = assetFieldRules(asset.kind,asset.specsJson);

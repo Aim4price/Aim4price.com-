@@ -7,6 +7,9 @@ export type Audience = typeof audiences[number];
 export type FinanceAudience = Extract<Audience, 'Financier' | 'Accountant'>;
 export type PaperworkSection = 'accounting' | 'finance' | 'insurance' | 'license';
 
+// Legacy revisions keep their original audit data. Active forms and shared history omit these fields.
+export const retiredFollowUpKeys = new Set(['waiting','waitingField','waitingFor','waitingFrom','reviewOn']);
+
 export type PaperworkField = {
   key: string;
   label: string;
@@ -128,22 +131,6 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
   ]],
 };
 
-export const followUpFields: PaperworkField[] = [
-  {key:'waiting',label:'Follow-up',options:['Waiting for information','Resolved']},
-  {key:'waitingFor',label:'Waiting for',when:['waiting','Waiting for information']},
-  {key:'waitingFrom',label:'Expected from',when:['waiting','Waiting for information']},
-  {key:'reviewOn',label:'Review date',type:'date',when:['waiting','Waiting for information']},
-];
-export const trackedAnswers: Record<PaperworkSection,Record<string,string>> = {
-  finance:{'Financier':'financierName','Statement date':'balanceDate','Security holder':'securityHolder','Security release':'released'},
-  insurance:{'Policy number':'insurancePolicyNumber','Renewal date':'insuranceRenewalDate','Confirmed cover':'cover','Sum insured':'scheduledAmount'},
-  license:{'Disc expiry':'licenseRenewalDate','Renewal reference':'renewalReference','Application reference':'applicationReference','Deregistration date':'deregistrationDate'},
-  accounting:{'Acquisition date':'acquisitionDate','Accounting treatment':'treatment','Depreciation method':'method','Reporting date':'bookDate'},
-};
-for (const section of Object.keys(paperworkFields) as PaperworkSection[]) {
-  paperworkFields[section][0].push(...followUpFields,{key:'waitingField',label:'Information needed',
-    options:[...Object.keys(trackedAnswers[section]),'Other'],when:['waiting','Waiting for information']});
-}
 export const depreciationMethods = ['Straight-line','Diminishing balance','Units of production','Other','To confirm'];
 
 export type Answers = Record<string, string>;
@@ -167,7 +154,6 @@ export function currentLicenceAnswers(saved: Answers, live: Answers): Answers {
 }
 
 export function visibleQuestion(field: PaperworkField, answers: Answers): boolean {
-  if (field.key==='waiting' && [answers.licenseStatus,answers.financeStatus,answers.insuranceStatus].includes('Not applicable')) return false;
   if (['methodOther','depreciationRate','estimatedUnits','unitName'].includes(field.key) && (!canDepreciate(answers.treatment) || answers.depreciates!=='Yes')) return false;
   if (field.key==='life' && answers.method==='Units of production') return false;
   if (field.key==='financeMonthlyPaymentExVat') return answers.paymentFrequency==='Monthly' || !answers.paymentFrequency && Boolean(answers.financeMonthlyPaymentExVat);
@@ -193,7 +179,6 @@ export function visibleQuestion(field: PaperworkField, answers: Answers): boolea
   if (field.licenceStatuses && !field.licenceStatuses.includes(parseLicenceStatus(answers.licenseStatus) ?? 'unknown')) return false;
   if (!field.when) return true;
   const [key, value] = field.when;
-  if (key==='waiting' && [answers.licenseStatus,answers.financeStatus,answers.insuranceStatus].includes('Not applicable')) return false;
   return answers[key] === value && (key !== 'depreciates' || canDepreciate(answers.treatment));
 }
 
@@ -256,20 +241,19 @@ export const specialistActions: Partial<Record<Audience,Record<string,string>>> 
 };
 export function actionFields(section:PaperworkSection,action:string):string[] {
   const fields=paperworkFields[section];
-  const followUp=fields[0].filter(f=>f.key==='waiting' || f.when?.[0]==='waiting').map(f=>f.key);
   if(section==='accounting') {
     if(action==='classify')return fields[0].map(f=>f.key);
-    if(action==='books')return [...fields[1].map(f=>f.key),...bookFields.map(f=>f.key),...followUp];
-    if(action==='dispose')return [...fields[2].map(f=>f.key),...followUp];
+    if(action==='books')return [...fields[1].map(f=>f.key),...bookFields.map(f=>f.key)];
+    if(action==='dispose')return [...fields[2].map(f=>f.key)];
   }
   if(section==='finance') {
     if(action==='confirmStatus')return ['financeStatus'];
-    if(action==='balance')return ['financeCurrentOutstandingExVat','balanceDate','quote','quoteExpiry',...followUp];
+    if(action==='balance')return ['financeCurrentOutstandingExVat','balanceDate','quote','quoteExpiry'];
     if(action==='settle')return ['settled','released'];
     if(action==='agreement')return fields.flat().map(f=>f.key).filter(k=>!['financeStatus','financeCurrentOutstandingExVat','balanceDate','quote','quoteExpiry','settled','released'].includes(k));
   }
   if(section==='license') {
-    if(action==='renew')return ['submitted','submissionDate','renewalReference','renewalNote',...followUp];
+    if(action==='renew')return ['submitted','submissionDate','renewalReference','renewalNote'];
     if(action==='licence')return fields.flat().map(f=>f.key).filter(k=>!['submitted','submissionDate','renewalReference','renewalNote'].includes(k));
   }
   return section==='insurance' && action==='cover' ? fields.flat().map(f=>f.key).filter(key=>key!=='groupLimit') : [];

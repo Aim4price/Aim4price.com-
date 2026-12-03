@@ -30,7 +30,7 @@ test('projections retain zero, suppress private group balances and never substit
   assert.equal(insurance['Individual sum insured excl. VAT'],0);
   assert.equal(audienceRow(item,'Insurer',{listing:'Under a group'})['Individual sum insured excl. VAT'],'Group cover');
   assert.ok(!JSON.stringify(audienceRow(item,'Financier',{financeCurrentOutstandingExVat:'987654'})).includes('987654'));
-  assert.equal(audienceRow(item,'Accountant',{})['Carrying amount'],'Not recorded');
+  assert.equal(audienceRow(item,'Accountant',{})['Carrying amount'],'Not available');
   const licence=audienceRow(item,'Licence renewal partner',{});
   assert.equal(licence.Status,'Expired');
   assert.ok(!Object.keys(licence).some(key=>/VAT|valu(e|ation)|amount/i.test(key)));
@@ -373,7 +373,7 @@ test('licence questions, summaries, partner eligibility and download rows agree 
     assert.equal(licenceShareMissingDetails(asset).length===0,renewable);
     const visible=policy.paperworkFields.license.flat().filter(field=>policy.visibleQuestion(field,{...answers,licenseStatus:row.Status}));
     assert.equal(visible.some(field=>field.key==='licenseRenewalDate'),renewable);
-    if(!showRegistration) assert.deepEqual(visible.filter(field=>field.key!=='waiting').map(field=>field.key),['licenseStatus']);
+    if(!showRegistration) assert.deepEqual(visible.map(field=>field.key),['licenseStatus']);
   }
   const counts=licenceStatusCounts(assets,'2026-11-01');
   assert.equal(counts.find(row=>row.label==='Expired').count,2);
@@ -443,8 +443,8 @@ test('licence summary uses calendar-day windows, live status and independent sub
   const counts = Object.fromEntries(licenceTables(rows,'Overview')[0].rows.map(row => [row['Licence status'],row.Assets]));
   assert.deepEqual(counts,{'Total assets':14,Licensed:9,Expired:2,Unlicensed:0,'Deregistration pending':1,Deregistered:0,Unknown:1,'Not applicable':1});
   assert.equal(rows.find(row=>row.Asset==='Submitted' && row.Section==='Renewals')['Renewal submitted'],'Yes · 22 Dec 2026');
-  assert.equal(rows.find(row=>row.Asset==='Expired without date')['Renewal submitted'],'Yes · date not recorded');
-  assert.equal(rows.find(row=>row.Asset==='Legacy')['Expiry date'],'Not recorded');
+  assert.equal(rows.find(row=>row.Asset==='Expired without date')['Renewal submitted'],'Yes · date not available');
+  assert.equal(rows.find(row=>row.Asset==='Legacy')['Expiry date'],'Not available');
   assert.equal(licenceTables(rows,'Asset list')[0].rows.length,14);
   assert.ok(!JSON.stringify(rows).includes('private value'));
   assert.deepEqual(licenceTables(licenceSummaryRows([],asOf),'Renewals'),[]);
@@ -524,7 +524,7 @@ test('finance summary and its exports distinguish recorded, missing and facility
     {Asset:'A',Status:'Financed','Outstanding balance excl. VAT':0,'Settlement quote expiry':'2026-11-30'},
     {Asset:'B',Status:'Financed','Outstanding balance excl. VAT':'12500.50','Balance as at':'2026-11-30','Agreement end date':'2027-03-01'},
     {Asset:'C',Status:'Financed','Finance type':'Shared facility','Outstanding balance excl. VAT':'Shared facility'},
-    {Asset:'D',Status:'Financed','Outstanding balance excl. VAT':'Not recorded'},
+    {Asset:'D',Status:'Financed','Outstanding balance excl. VAT':'Not available'},
     {Asset:'E',Status:'Paid off','Outstanding balance excl. VAT':999999},
     {Asset:'F',Status:'Bought outright','Outstanding balance excl. VAT':888888},
   ];
@@ -532,10 +532,11 @@ test('finance summary and its exports distinguish recorded, missing and facility
   assert.equal(summary.find(r=>r.Metric==='Assets with a recorded individual balance').Result,2);
   assert.match(summary.find(r=>r.Metric==='Recorded individual balances excl. VAT').Result.replace(/\s/g,''),/12[,.]?500[.,]50/);
   assert.equal(summary.filter(r=>String(r.Metric).startsWith('Facility · Fleet')).length,1);
-  assert.deepEqual(summary.filter(r=>r.Asset==='D' && r.Section==='To confirm').map(r=>r.Action),['Record outstanding balance']);
+  assert.equal(summary.find(r=>r.Asset==='D' && r.Section==='Asset list')['Balance excl. VAT'],'Not available');
+  assert.ok(!summary.some(r=>r.Asset==='D' && r.Action));
   assert.ok(summary.some(r=>r.Asset==='A' && r.Action==='Settlement quote expired'));
   assert.ok(summary.some(r=>r.Asset==='B' && r.Action==='Agreement end approaching'));
-  assert.ok(!summary.some(r=>r.Section==='Follow-ups' && ['C','E'].includes(r.Asset)));
+  assert.ok(!summary.some(r=>r.Section==='Items to review' && ['C','E'].includes(r.Asset)));
   let html;
   const {audienceExport}=load('lib/register-audience-export.ts',{
     './report-logo':{getFallbackReportLogoUrl:async()=>''},
@@ -549,10 +550,10 @@ test('finance summary and its exports distinguish recorded, missing and facility
   assert.ok(!html.includes('999999'));
   assert.match(html,/Bought outright/);
   assert.equal(summary.find(row=>row.Metric==='Bought outright').Result,1);
-  assert.ok(!summary.some(row=>row.Asset==='F' && row.Section==='Follow-ups'));
+  assert.ok(!summary.some(row=>row.Asset==='F' && row.Section==='Items to review'));
   const wb=new (require('exceljs').Workbook)();
   await wb.xlsx.load(await (await audienceExport(report,'xlsx',true)).arrayBuffer());
-  assert.deepEqual(wb.worksheets.map(s=>s.name),['Overview','Follow-ups','Asset list','To confirm','Asset details']);
+  assert.deepEqual(wb.worksheets.map(s=>s.name),['Overview','Items to review','Asset list','Asset details']);
   assert.ok(wb.getWorksheet('Asset list').getColumn(2).values.includes('Bought outright'));
 });
 
@@ -673,9 +674,9 @@ test('named recipient downloads keep the report name and the selected audience i
 test('a settled agreement and a separate live pledge are reported independently',()=>{
   const {financeSummaryRows,pledgeCaption}=load('lib/finance-summary.ts');
   const asset={...item,specsJson:{financeStatus:'paid'}};
-  for(const [link,action] of [['This agreement','Awaiting security release'],['Another facility',''],['Unknown','Confirm which facility is secured'],['','Confirm which facility is secured']]){
+  for(const [link,action] of [['This agreement','Awaiting security release'],['Another facility',''],['Unknown',''],['','']]){
     const row=audienceRow(asset,'Financier',{pledged:'Yes',securityHolder:'Farm Bank',securityPurpose:'Overdraft',securityAgreement:link});
-    const actions=financeSummaryRows([row],'2026-12-02').filter(r=>['Follow-ups','To confirm'].includes(r.Section)).map(r=>r.Action);
+    const actions=financeSummaryRows([row],'2026-12-02').filter(r=>['Items to review'].includes(r.Section)).map(r=>r.Action);
     assert.deepEqual(actions,action?[action]:[]);
     assert.match(pledgeCaption(row),/Pledged to Farm Bank · Overdraft/);
   }
