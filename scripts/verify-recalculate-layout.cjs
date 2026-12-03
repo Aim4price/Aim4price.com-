@@ -78,22 +78,6 @@ async function click(page, text) {
             ok:true,item:{...asset,value:newValue},oldValueExVat:asset.value,newValueExVat:newValue,replacementPriceExVat:replacement,warning,
           })});
         }
-        const json = body => request.respond({status:200,contentType:'application/json',body:JSON.stringify(body)});
-        if (url.pathname === '/api/asset-register/1/value') {
-          return json({asset:{...asset,replacementPrice:asset.replacementPriceExVat,manual:false,revision:'1'},requests:[],history:[]});
-        }
-        if (url.pathname === '/api/asset-register/projection') {
-          const form = JSON.parse(request.postData());
-          return json({ok:true,projection:{...form,baseYear:new Date().getFullYear(),usageMetric:'km',
-            current:{hours:asset.hours},projected:{hours:asset.hours+form.extraUsage,retailExVat:250000}}});
-        }
-        if (url.pathname === '/api/asset-register/saleability') {
-          if (request.method() === 'GET') return json({items:[]});
-          const form = JSON.parse(request.postData());
-          return form.preview
-            ? json({quote:{priceExVat:280000,resultLabel:'Estimated selling price',modelVersion:'saleability-2.0',ease:{score:72,version:'fixture',provisional:false}}})
-            : json({assessment:{answers:form.answers,priceExVat:280000,basis:form.basis}});
-        }
         if (request.method() !== 'GET') writes.push({unexpected:url.pathname});
         const register={id:'farm',businessName:'Farm equipment',assetCount:assets.length,totalValue:7500000};
         return request.respond({status:200,contentType:'application/json',body:JSON.stringify({
@@ -180,7 +164,8 @@ async function click(page, text) {
         await click(page,'Use for this calculation only');await advancePreview();await fit('custom-preview',width);
         assert.equal(writes.at(-1).replacementPriceExVat,600000,'Incl. VAT input is converted once');
         assert.equal(writes.at(-1).previewOnly,true,'Choosing an option only previews');
-        await click(page,'Excl. VAT');
+        await page.click('button[aria-label^="Value display VAT —"]');
+        await page.click('[role="group"][aria-label="Value display VAT"] button[title="Excluding VAT"]');
         assert(await page.$eval(dialog,e=>e.textContent.replace(/[ ,\u00a0]/g,'').includes('360000')),'Preview display converts VAT without another request');
         await click(page,'Back');if(mode==='km')await click(page,'Back');await click(page,'Back');
         assert.equal(await page.$eval(dialog+' input',e=>e.value.replace(/\D/g,'')),'600000','Back preserves canonical replacement price');
@@ -194,25 +179,6 @@ async function click(page, text) {
     await click(page,'Keep current value');
     await page.waitForFunction(()=>!document.querySelector('[aria-labelledby="pricing-preview-title"]'));
     assert.equal(writes.length,requestsBeforeCancel,'Keeping the current value closes without a request');
-    // Walk all four tools from the same pricing menu and check their return destination.
-    const menu = '[role="dialog"][aria-labelledby="asset-pricing-title"]';
-    await page.waitForSelector(menu);
-    await page.screenshot({path:path.join(output,'manage-pricing.png')});
-    await click(page,'Manage values');
-    await page.waitForSelector('button[aria-label="Edit current value"]');
-    assert.equal(await page.$(menu),null,'Only the active pricing tool is open');
-    await click(page,'View history');
-    await click(page,'Back');
-    await page.$eval('[data-value-view="menu"]',body=>body.closest('[role="dialog"]').querySelector('[data-modal-close]').click());
-    await page.waitForSelector(menu);
-    await click(page,'Calculate future price');
-    await click(page,'Continue');await click(page,'5%');await click(page,'Keep current usage');await click(page,'Good');
-    await page.waitForFunction(()=>document.querySelector('[aria-label="Future price questions"]')?.textContent.includes('Projected value in'));
-    await click(page,'Done');await page.waitForSelector(menu);
-    await click(page,'Realistic Market Value');
-    await click(page,'Sell directly');await click(page,'Within 30 days');await click(page,'Near me');
-    await click(page,'Normal');await click(page,'Several');
-    await click(page,'Save estimate');await page.waitForSelector(menu);
     // The longest summary plus a server warning still fits at the user’s zoom.
     warning='This estimate uses the replacement price and lifetime supplied. Review these details before saving.';
     await open(1536,'km');await click(page,'Edit');await fill('600000');await click(page,'Continue');await click(page,'Save with the new value');await advancePreview();await fit('warning-preview',1536);

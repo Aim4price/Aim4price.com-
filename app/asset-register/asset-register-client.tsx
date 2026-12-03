@@ -2184,6 +2184,24 @@ function TrendIcon({ className }: IconProps) {
   );
 }
 
+function ProjectionIcon({ kind }: { kind: string }) {
+  const paths: Record<string, string> = {
+    edit: 'm4 16 12-12 4 4-12 12-5 1z M14 6l4 4',
+    save: 'M4 3h13l3 3v15H4z M8 3v6h8V3 M8 21v-8h8v8',
+    year: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 14h3 M8 17h6',
+    inflation: 'M5 19 19 5 M7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4 M17 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4',
+    usage: 'M4 19a9 9 0 1 1 16 0 M12 14l5-5 M8 19h8',
+    condition: 'M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6z M8 12l3 3 5-6',
+    excellent: 'm12 3 3 6 6 1-4.5 4.5L18 21l-6-3-6 3 1.5-6.5L3 10l6-1z',
+    good: 'm5 12 4 4L19 6',
+    fair: 'M5 7h14 M5 12h14 M5 17h14',
+    used: 'M14 6a4 4 0 0 0-5 5l-6 6 4 4 6-6a4 4 0 0 0 5-5l-3 2-3-3z',
+    serious: 'm12 3 10 18H2z M12 9v5 M12 17h.01',
+    value: 'M3 17 9 11l4 4 8-8 M14 7h7v7',
+  };
+  return <span className={styles.projectionIcon} data-kind={kind} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[kind] ?? paths.value} /></svg></span>;
+}
+
 function PrintIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className} aria-hidden="true">
@@ -10813,9 +10831,6 @@ export default function AssetRegisterClient({
 
   function syncUpdatedAsset(nextAsset: RegisterAsset) {
     registerRequestVersion.current++;
-    if (pricingReturnAssetRef.current?.id === nextAsset.id) {
-      pricingReturnAssetRef.current = preserveLicenseRenewalAlert(pricingReturnAssetRef.current, nextAsset);
-    }
     if (assetModalReturnRef.current?.assetId === nextAsset.id) {
       assetModalReturnRef.current = {
         ...assetModalReturnRef.current,
@@ -11463,10 +11478,9 @@ export default function AssetRegisterClient({
     setIsPricingModalOpen(false);
   }
 
-  function openPricingTool(asset: RegisterAsset, tool: 'values' | 'recalculate' | 'future' | 'saleability') {
+  function openPricingTool(asset: RegisterAsset, tool: 'recalculate' | 'future' | 'saleability') {
     setIsPricingModalOpen(false);
-    if (tool === 'values') setValueReviewAsset(asset);
-    else if (tool === 'recalculate') openRevalueGuidedDialog(asset);
+    if (tool === 'recalculate') openRevalueGuidedDialog(asset);
     else if (tool === 'future') openProjectionModal(asset);
     else setSaleabilityAsset(asset);
     // Projection clears the action dialog, so record the return destination afterwards.
@@ -15679,7 +15693,6 @@ export default function AssetRegisterClient({
         : 1
     : null;
   const choosingSavedPrice = pricingPreviewWizardStep === 1 && revalueQuestion === 'price';
-  const enteringReplacementPrice = pricingPreviewWizardStep === 2 && revalueQuestion === 'price';
   const savedPriceFacts = choosingSavedPrice && pricingPreview
     ? registerAssetFacts(pricingPreview.asset).filter(fact => fact.key !== 'year' || !pricingPreview.asset.title.includes(fact.value))
     : [];
@@ -19673,40 +19686,7 @@ export default function AssetRegisterClient({
         setUsageTypeChangeConfirmed(true);
         setAssetDraft(current => ({...current, usageMetric, hours: usageMetric === 'hours' || usageMetric === 'km' ? reading : '', lifeWorkedPercent: usageMetric === 'percentage' ? reading : ''}));
       }}/>}
-      {valueReviewAsset && createPortal(
-        <AssetValueDialog
-          endpoint={`/api/asset-register/${valueReviewAsset.id}/value`}
-          assetTitle={valueReviewAsset.title}
-          initialVatBasis={valueReviewBasis}
-          initialView={valueReviewInitial}
-          returnToDetails={!!valueEditorReturn.current}
-          initialReplacement={valueReviewReplacement}
-          legacyCorrectionId={valueReviewCorrectionId}
-          onClose={() => {
-            setValueReviewBasis(undefined);
-            setValueReviewAsset(null);
-            setValueReviewReplacement(undefined);
-            setValueReviewCorrectionId(undefined);
-            setValueReviewInitial(undefined);
-            if (valueEditorReturn.current) {
-              openUpdater(valueEditorReturn.current);
-              setAssetUpdateMenuEnabled(true);
-              setShowAssetUpdateMenu(false);
-              valueEditorReturn.current = null;
-            } else {
-              returnToPricingMenu();
-            }
-          }}
-          onSaved={item => {
-            if (item) {
-              syncUpdatedAsset(item);
-              if (valueEditorReturn.current) valueEditorReturn.current = item;
-            }
-            void reloadValueRequests();
-          }}
-        />,
-        document.body
-      )}
+      {valueReviewAsset&&createPortal(<AssetValueDialog endpoint={`/api/asset-register/${valueReviewAsset.id}/value`} assetTitle={valueReviewAsset.title} initialVatBasis={valueReviewBasis} initialView={valueReviewInitial} returnToDetails={!!valueEditorReturn.current} initialReplacement={valueReviewReplacement} legacyCorrectionId={valueReviewCorrectionId} onClose={()=>{setValueReviewBasis(undefined);setValueReviewAsset(null);setValueReviewReplacement(undefined);setValueReviewCorrectionId(undefined);setValueReviewInitial(undefined);if(valueEditorReturn.current){openUpdater(valueEditorReturn.current);setAssetUpdateMenuEnabled(true);setShowAssetUpdateMenu(false);valueEditorReturn.current=null;}}} onSaved={item=>{if(item){syncUpdatedAsset(item);if(valueEditorReturn.current)valueEditorReturn.current=item;}void reloadValueRequests();}}/>,document.body)}
       {replacementPriceRevaluePrompt ? (
         <div className={`${styles.modalOverlay} ${styles.assetSettingsConfirmOverlay}`} data-website-overlay>
           <div className={styles.modalBackdrop} data-website-overlay onClick={closeReplacementPriceRevaluePrompt} />
@@ -20073,11 +20053,11 @@ export default function AssetRegisterClient({
         <div className={`${styles.modalOverlay} ${styles.subModalOverlay}`} data-website-overlay data-account-asset-modal>
           <div className={styles.modalBackdrop} data-website-overlay onClick={closePricingDialog} />
 
-          <div className={`${styles.modalCard} ${revalueStyles.dialog} ${revalueStyles.menu} ${accountStyles.modalTheme}`} role="dialog" aria-modal="true" aria-labelledby="asset-pricing-title">
-            <div className={revalueStyles.header}>
-              <div className={revalueStyles.heading}>
-                <h3 id="asset-pricing-title">Manage pricing</h3>
-                <p>{activeAsset.title}</p>
+          <div className={`${styles.modalCard} ${styles.optionsModal} ${styles.pricingModal} ${styles.ownerCommandModal} ${styles.managementAccountModal} ${accountStyles.modalTheme}`} role="dialog" aria-modal="true" aria-labelledby="asset-pricing-title">
+            <div className={`${styles.modalHeader} ${styles.pricingModalHeader}`}>
+              <div className={styles.modalHeaderText}>
+                <h3 id="asset-pricing-title">{activeAsset.title}</h3>
+                <p>{buildAssetMeta(activeAsset)}</p>
               </div>
 
               <button type="button" className={`${accountStyles.modalCloseButton} ${accountStyles.passwordModalCloseButton}`} onClick={closePricingDialog} aria-label="Close pricing options" data-modal-close="true">
@@ -20085,50 +20065,50 @@ export default function AssetRegisterClient({
               </button>
             </div>
 
-            <div className={revalueStyles.menuBody}>
+            <div className={`${styles.modalScrollBody} ${styles.pricingModalBody}`}>
               {canUseOwnerOnlyAssetActions ? <>
                 <ValueInclusionControl checked={activeAsset.specsJson?.includeInRegisterTotal !== false} onChange={checked => void saveAssetValueInclusion(checked)} disabled={isSavingValueInclusion} />
                 {valueInclusionError ? <p role="alert">{valueInclusionError}</p> : null}
                 {activeAsset.registerIncludedInCombinedTotals === false ? <p>This register is excluded from combined totals.</p> : null}
               </> : null}
-              <div className={revalueStyles.menuChoices}>
-                <RegisterActionButton data-manage-action="suggestValue" type="button" className={revalueStyles.menuChoice} onClick={() => openPricingTool(activeAsset, 'values')}><ManageValuesIcon className={styles.buttonIcon}/><span><strong>Manage values</strong><small>Edit saved values or view their history.</small></span></RegisterActionButton>
+              <div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${actionColours.grid} ${actionColours.pricing} ${actionColours.ownerPricing}`} data-manage-actions>
+                <RegisterActionButton data-manage-action="suggestValue" type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={()=>setValueReviewAsset(activeAsset)}><ManageValuesIcon className={styles.buttonIcon}/><span><strong>Manage values</strong><small>Values and price history.</small></span></RegisterActionButton>
                 <RegisterActionButton data-manage-action="suggestValue"
                   type="button"
-                  className={revalueStyles.menuChoice}
+                  className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                   disabled={!canRefreshAssetEstimate(activeAsset) || busyRevalueAssetId === activeAsset.id || isLoadingPricingPreview || isSavingPricingPreview}
                   onClick={() => openPricingTool(activeAsset, 'recalculate')}
                 >
                   <RecalculateIcon className={styles.buttonIcon} />
                   <span>
                     <strong>Recalculate value</strong>
-                    <small title={getRecalculationUnavailableReason(activeAsset) ?? undefined} aria-label={getRecalculationUnavailableReason(activeAsset) ?? undefined}>{getRecalculationUnavailableReason(activeAsset) ? (activeAsset.selectedMethod === 'manual' ? 'Save an estimate first.' : 'Update asset details.') : 'Preview a new value using a replacement price.'}</small>
+                    <small title={getRecalculationUnavailableReason(activeAsset) ?? undefined} aria-label={getRecalculationUnavailableReason(activeAsset) ?? undefined}>{getRecalculationUnavailableReason(activeAsset) ? (activeAsset.selectedMethod === 'manual' ? 'Save an estimate first.' : 'Update asset details.') : 'Refresh saved value.'}</small>
                   </span>
                 </RegisterActionButton>
 
                 <RegisterActionButton data-manage-action="replacementPrice"
                   type="button"
-                  className={revalueStyles.menuChoice}
+                  className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                   disabled={!canProjectFuturePrice(activeAsset) || busyRevalueAssetId === activeAsset.id || isLoadingPricingPreview || isSavingPricingPreview}
                   onClick={() => openPricingTool(activeAsset, 'future')}
                 >
                   <TrendIcon className={styles.buttonIcon} />
                   <span>
                     <strong>Calculate future price</strong>
-                    <small title={getProjectionUnavailableReason(activeAsset) ?? undefined} aria-label={getProjectionUnavailableReason(activeAsset) ?? undefined}>{getProjectionUnavailableReason(activeAsset) ? (activeAsset.selectedMethod === 'manual' ? 'Save an estimate first.' : 'Update asset details.') : 'Project value using future usage and condition.'}</small>
+                    <small title={getProjectionUnavailableReason(activeAsset) ?? undefined} aria-label={getProjectionUnavailableReason(activeAsset) ?? undefined}>{getProjectionUnavailableReason(activeAsset) ? (activeAsset.selectedMethod === 'manual' ? 'Save an estimate first.' : 'Update asset details.') : 'Choose a future valuation year.'}</small>
                   </span>
                 </RegisterActionButton>
 
                 {assetFieldRules(activeAsset.kind, activeAsset.specsJson).market && <RegisterActionButton data-manage-action="marketplace"
                   type="button"
-                  className={revalueStyles.menuChoice}
+                  className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                   disabled={isLoadingPricingPreview || isSavingPricingPreview}
                   onClick={() => openPricingTool(activeAsset, 'saleability')}
                 >
                   <AssetDetailIcon kind="market" className={styles.buttonIcon} />
                   <span>
                     <strong>Realistic Market Value</strong>
-                    <small>Estimate what you could sell this asset for.</small>
+                    <small>Estimate a selling price.</small>
                   </span>
                 </RegisterActionButton>}
               </div>
@@ -20164,13 +20144,13 @@ export default function AssetRegisterClient({
           <div className={styles.modalBackdrop} data-website-overlay onClick={closePricingPreviewDialog} />
 
           <div className={`${styles.modalCard} ${revalueStyles.dialog} ${choosingSavedPrice ? revalueStyles.savedStep : ''} ${accountStyles.modalTheme}`} role="dialog" aria-modal="true" aria-labelledby="pricing-preview-title">
-            <div className={`${revalueStyles.header} ${!enteringReplacementPrice ? revalueStyles.withVat : ''}`}>
+            <div className={revalueStyles.header}>
               <div className={revalueStyles.heading}>
                 <h3 id="pricing-preview-title">Recalculate value</h3>
                 <p>{pricingPreview.asset.title}</p>
               </div>
 
-              {!enteringReplacementPrice && (
+              {choosingSavedPrice && (
                 <ValueVatSwitch label="Value display VAT" value={pricingBasis} onChange={setPricingBasis}/>
               )}
               <button
@@ -20195,9 +20175,14 @@ export default function AssetRegisterClient({
                         ))}
                       </dl>
                     )
-                  ) : revalueQuestion === 'lifetime' && pricingPreviewWizardStep !== 3 ? (
-                    <div className={revalueStyles.context}><p>{buildAssetMeta(pricingPreview.asset)}</p></div>
-                  ) : null}
+                  ) : (
+                    <div className={revalueStyles.context}>
+                      <p>{buildAssetMeta(pricingPreview.asset)}</p>
+                      {!(pricingPreviewWizardStep === 2 && revalueQuestion === 'price') && (
+                        <AssetVatPicker label="Value display VAT" value={pricingBasis} onChange={setPricingBasis}/>
+                      )}
+                    </div>
+                  )}
                   {pricingPreviewWizardStep !== 3 && pricingPreview.method === 'aim4price' ? (
                     <section key={`${pricingPreview.replacementMode}-${revalueQuestion}`} className={revalueStyles.question}>
                       {choosingSavedPrice && (
@@ -20230,8 +20215,8 @@ export default function AssetRegisterClient({
                         <h4>Save this replacement price to the asset?</h4>
                         <div className={revalueStyles.price}><span>Replacement price</span><strong>{pricingMoney(normalizedRevalueReplacementPriceInput ?? 0)} <small>{pricingVatLabel}</small></strong></div>
                         <div className={revalueStyles.choices}>
-                          <button type="button" className={revalueStyles.choice} onClick={() => chooseRevaluePersistence(pricingPreview.asset, true)}><span>Save with the new value</span></button>
-                          <button type="button" className={revalueStyles.alternative} onClick={() => chooseRevaluePersistence(pricingPreview.asset, false)}><span>Use for this calculation only</span></button>
+                          <button type="button" className={revalueStyles.choice} onClick={() => chooseRevaluePersistence(pricingPreview.asset, true)}><ProjectionIcon kind="save" /><span>Save with the new value</span></button>
+                          <button type="button" className={revalueStyles.alternative} onClick={() => chooseRevaluePersistence(pricingPreview.asset, false)}><ProjectionIcon kind="usage" /><span>Use for this calculation only</span></button>
                         </div>
                         <p>The asset updates only after you review and save the new value.</p>
                       </>) : null}
@@ -20257,7 +20242,7 @@ export default function AssetRegisterClient({
                         <section className={revalueStyles.preview} aria-live="polite">
                           <div className={revalueStyles.intro}>
                             <h4>Preview and save</h4>
-                            {pricingPreview.result.warning && <p className={revalueStyles.warning}>{pricingPreview.result.warning}</p>}
+                            <p className={pricingPreview.result.warning ? revalueStyles.warning : undefined}>{pricingPreview.result.warning || 'Review the change before updating your asset.'}</p>
                           </div>
 
                           <div className={revalueStyles.comparison}>
@@ -20268,11 +20253,11 @@ export default function AssetRegisterClient({
                             </div>
                             <dl className={revalueStyles.change}>
                               <div>
-                                <dt>Current value</dt>
+                                <dt><ProjectionIcon kind="value" />Current value</dt>
                                 <dd>{pricingMoney(pricingPreviewOldValueExVat)}</dd>
                               </div>
                               <div>
-                                <dt>Change in value</dt>
+                                <dt><ProjectionIcon kind="inflation" />Difference</dt>
                                 <dd>{formatMoneyDifference(pricingVatAmount(pricingPreviewNewValueExVat ?? 0, pricingVatIncluded) - pricingVatAmount(pricingPreviewOldValueExVat ?? 0, pricingVatIncluded))}</dd>
                               </div>
                             </dl>
@@ -20284,12 +20269,12 @@ export default function AssetRegisterClient({
                               <dd>{pricingPreviewReplacementPriceExVat !== null ? pricingMoney(pricingPreviewReplacementPriceExVat) : 'Not set'} <span>{pricingVatLabel}</span></dd>
                             </div>
                             <div>
-                              <dt>When you save</dt>
+                              <dt>Replacement price action</dt>
                               <dd>{pricingPreviewReplacementActionLabel}</dd>
                             </div>
                             {!pricingPreviewUsesPercentUsage ? (
                               <div>
-                                <dt>Expected lifetime</dt>
+                                <dt>Expected lifetime used</dt>
                                 <dd>{pricingPreviewLifetimeValue !== null ? `${formatPlainNumber(pricingPreviewLifetimeValue)} ${pricingPreviewLifetimeShortUnit}` : 'Not set'}</dd>
                               </div>
                             ) : null}
@@ -21451,9 +21436,8 @@ export default function AssetRegisterClient({
               <div className={styles.projectionSimpleBody}>
                 {projectionStep !== 'result' ? (
                   <section key={projectionStep} className={styles.projectionSimpleCard}>
-                    <p className={futureStyles.questionCount}>Question {projectionStep} of 4</p>
                     {projectionStep === 1 ? (<>
-                      <h4>Which year would you like to estimate?</h4>
+                      <h4><ProjectionIcon kind="year" />Which year would you like to estimate?</h4>
                     <ModalSelect<string>
                       label="Target year"
                       value={projectionForm.targetYear}
@@ -21467,7 +21451,7 @@ export default function AssetRegisterClient({
 
                     </>) : null}
                     {projectionStep === 2 ? (<>
-                      <h4>What annual inflation rate do you expect?</h4>
+                      <h4><ProjectionIcon kind="inflation" />What annual inflation rate do you expect?</h4>
                     <div className={styles.projectionQuickButtons}>
                       {PROJECTION_INFLATION_PRESETS.map((rate) => {
                         const isSelected = projectionForm.inflationRatePct === rate;
@@ -21480,13 +21464,13 @@ export default function AssetRegisterClient({
                             aria-pressed={isSelected}
                             onClick={() => advanceProjectionStep({ inflationRatePct: rate })}
                           >
-                            <strong>{rate}%</strong>
+                            <strong>{rate}%</strong><span className={styles.projectionPresetCaption}>per year</span>
                           </button>
                         );
                       })}
                     </div>
                     <label className={styles.field}>
-                      <span>Custom annual rate (%)</span>
+                      <span>Or enter your own annual rate (%)</span>
                       <input
                         type="number"
                         min="-50"
@@ -21500,7 +21484,7 @@ export default function AssetRegisterClient({
                     </>) : null}
                     {projectionStep === 3 ? (<>
                       <div className={styles.projectionSimpleSectionHeader}>
-                        <h4>{projectionUsesPercentUsage ? 'How much of its lifetime will be used?' : 'How much more will it be used?'}</h4>
+                        <h4><ProjectionIcon kind="usage" />{projectionUsesPercentUsage ? 'How much of its lifetime will be used?' : 'How much more will it be used?'}</h4>
                         <p>Current usage: {buildAssetUsageValue(projectionAsset)}</p>
                       </div>
                       <p id="projection-usage-help">{projectionUsageHelpText}</p>
@@ -21525,7 +21509,7 @@ export default function AssetRegisterClient({
                     </>) : null}
                     {projectionStep === 4 ? (<>
                       <div className={styles.projectionSimpleSectionHeader}>
-                        <h4>What will its future condition be?</h4>
+                        <h4><ProjectionIcon kind="condition" />What will its future condition be?</h4>
                         <p>In {projectionForm.targetYear} · Current condition: {conditionLabel(projectionAsset.condition)}</p>
                       </div>
                     <div className={styles.projectionConditionGrid}>
@@ -21540,7 +21524,7 @@ export default function AssetRegisterClient({
                             aria-pressed={isSelected}
                             onClick={() => advanceProjectionStep({ targetCondition: option.key })}
                           >
-                            <strong>{option.label}</strong>
+                            <ProjectionIcon kind={option.key} /><strong>{option.label}</strong><span className={styles.projectionSelectionMark} aria-hidden="true">{isSelected ? '✓' : ''}</span>
                           </button>
                         );
                       })}
@@ -21554,19 +21538,19 @@ export default function AssetRegisterClient({
                 {projectionStep === 'result' && projectionResult ? (
                   <section ref={projectionResultRef} className={`${styles.projectionSimpleResult} ${futureStyles.result}`} aria-live="polite">
                     <div className={`${styles.projectionValueHero} ${futureStyles.value}`}>
-                    <span className={styles.projectionResultLabel}>Projected value in {projectionResult.targetYear}</span>
+                    <span className={styles.projectionResultLabel}><ProjectionIcon kind="value" />Projected future price</span>
                     <strong>{pricingMoney(projectionResult.projected.retailExVat)}</strong>
-                    <div className={styles.projectionResultBasis}><AssetVatPicker label="Value display VAT" value={pricingBasis} onChange={setPricingBasis} /></div>
+                    <div className={styles.projectionResultBasis}><p>{pricingVatLabel} value for {projectionResult.targetYear}.</p><AssetVatPicker label="Value display VAT" value={pricingBasis} onChange={setPricingBasis} /></div>
 
                     </div>
                     <div className={`${styles.projectionSimpleMeta} ${futureStyles.summary}`}>
-                      <div><span className={styles.projectionMetaLabel}>Current saved value</span><strong>{pricingMoney(projectionAsset.value)}</strong></div>
+                      <div><span className={styles.projectionMetaLabel}><ProjectionIcon kind="value" />Current saved value</span><strong>{pricingMoney(projectionAsset.value)}</strong></div>
                       <div>
-                        <span className={styles.projectionMetaLabel}>Year</span>
+                        <span className={styles.projectionMetaLabel}><ProjectionIcon kind="year" />Year</span>
                         <strong>{projectionResult.baseYear} → {projectionResult.targetYear}</strong>
                       </div>
                       <div>
-                        <span className={styles.projectionMetaLabel}>{projectionUsageMetaLabel}</span>
+                        <span className={styles.projectionMetaLabel}><ProjectionIcon kind="usage" />{projectionUsageMetaLabel}</span>
                         <strong>
                           {projectionUsesPercentUsage
                             ? `${formatProjectionWorkedPercent(projectionCurrentWorkedPercent)} → ${formatProjectionWorkedPercent(projectionTargetWorkedPercent)}`
@@ -21574,18 +21558,18 @@ export default function AssetRegisterClient({
                         </strong>
                       </div>
                       <div>
-                        <span className={styles.projectionMetaLabel}>Inflation</span>
+                        <span className={styles.projectionMetaLabel}><ProjectionIcon kind="inflation" />Inflation</span>
                         <strong>{formatPercent(projectionResult.inflationRatePct)} p.a.</strong>
                       </div>
                       <div>
-                        <span className={styles.projectionMetaLabel}>Condition</span>
+                        <span className={styles.projectionMetaLabel}><ProjectionIcon kind="condition" />Condition</span>
                         <strong>{conditionLabel(projectionCurrentCondition)} → {conditionLabel(projectionTargetCondition)}</strong>
                         <small>
                           {projectionConditionRetainedPercent(projectionCurrentCondition)}% → {projectionConditionRetainedPercent(projectionTargetCondition)}% retained
                         </small>
                       </div>
                     </div>
-                  <p className={styles.projectionDisclaimer}>This projection uses your assumptions. Your saved asset value stays the same.</p>
+                  <p className={styles.projectionDisclaimer}>An estimate based on your assumptions, not a guaranteed selling price.</p>
                   </section>
                 ) : isLoadingProjection ? (
                   <div className={styles.projectionLoading}>Calculating future price...</div>

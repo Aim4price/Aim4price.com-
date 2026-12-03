@@ -11,7 +11,7 @@ export default function ValueInclusionControl({ checked, onChange, disabled = fa
     ? checked
       ? 'This register’s asset value and replacement value count towards your combined totals.'
       : 'This register keeps its own totals. Its values are excluded from your combined totals.'
-    : checked ? 'This asset counts towards your register totals.' : 'This asset stays in your register, outside the totals.';
+    : 'Keep this asset in the register and choose whether its values count towards totals.';
 
   return (
     <label className={styles.control} data-combined={combined || undefined}>

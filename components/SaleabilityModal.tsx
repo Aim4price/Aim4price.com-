@@ -87,7 +87,7 @@ function ChoiceQuestion<T extends string>({
   onChange,
 }: {
   label: string;
-  icon?: SaleIconKind;
+  icon: SaleIconKind;
   value?: T;
   options: Choice<T>[];
   onChange: (value: T) => void;
@@ -104,7 +104,7 @@ function ChoiceQuestion<T extends string>({
             aria-pressed={value === option.value}
             onClick={() => onChange(option.value)}
           >
-            {icon && <SaleIcon kind={icon} value={option.value} />}
+            <SaleIcon kind={icon} value={option.value} />
             <span className={styles.choiceText}><strong>{option.label}</strong>{option.help ? <small>{option.help}</small> : null}</span>
           </button>
         ))}
@@ -211,25 +211,24 @@ export default function SaleabilityModal({
   if (!open) return null;
   return (
     <div className={styles.backdrop} data-website-overlay role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !saving) onClose(); }}>
-      <section ref={dialogRef} tabIndex={-1} className={`${styles.modal} ${assetId ? styles.registerPricing : ''} ${step === 'result' ? styles.resultModal : ''} ${accountStyles.modalTheme} ${estimateStyle && step !== 'result' ? modalStyles.surface : ''}`} role="dialog" aria-modal="true" aria-labelledby="saleability-title">
+      <section ref={dialogRef} tabIndex={-1} className={`${styles.modal} ${step === 'result' ? styles.resultModal : ''} ${accountStyles.modalTheme} ${estimateStyle && step !== 'result' ? modalStyles.surface : ''}`} role="dialog" aria-modal="true" aria-labelledby="saleability-title">
         <header className={styles.header}>
           <div><h2 data-estimate-modal-title={(estimateStyle && step !== 'result') || undefined} id="saleability-title">Realistic Market Value</h2><p>{assetTitle}</p></div>
           <button type="button" disabled={saving} className={`${accountStyles.modalCloseButton} ${accountStyles.passwordModalCloseButton} ${estimateStyle ? modalStyles.close : ''}`} onClick={onClose} aria-label="Close Realistic Market Value" data-modal-close="true"><span aria-hidden="true">×</span></button>
         </header>
         <div ref={bodyRef} className={styles.body} tabIndex={-1} aria-label={step === 'result' ? 'Your selling estimate' : `Question ${step} of 5`}>
           {step !== 'result' ? <section key={step} className={`${styles.settingsCard} ${styles.singleQuestion}`}>
-            {assetId && <p className={styles.questionCount}>Question {step} of 5</p>}
             {step === 1 ? <ChoiceQuestion icon="route" label="How would you like to sell?" value={answers.sellingRoute} options={ROUTE_OPTIONS} onChange={value => update('sellingRoute', value)} /> : null}
-            {step === 2 ? <ChoiceQuestion icon={assetId ? undefined : 'time'} label="When would you like to sell?" value={answers.desiredTimeline} options={TIMELINE_OPTIONS} onChange={value => update('desiredTimeline', value)} /> : null}
-            {step === 3 ? <ChoiceQuestion icon={assetId ? undefined : 'location'} label={answers.sellingRoute === 'dealer' ? 'Where will you seek trade-in offers?' : 'Where will you sell?'} value={answers.saleArea} options={SALE_AREA_OPTIONS} onChange={value => update('saleArea', value)} /> : null}
-            {step === 4 ? <ChoiceQuestion icon={assetId ? undefined : 'demand'} label={assetId ? 'How much buyer interest are you seeing?' : 'Current demand?'} value={answers.currentDemand} options={DEMAND_OPTIONS} onChange={value => update('currentDemand', value)} /> : null}
-            {step === 5 ? <ChoiceQuestion icon={assetId ? undefined : 'assets'} label="How many similar assets are for sale in that area?" value={answers.similarAssetsAvailable} options={AVAILABLE_OPTIONS} onChange={value => update('similarAssetsAvailable', value)} /> : null}
+            {step === 2 ? <ChoiceQuestion icon="time" label="When would you like to sell?" value={answers.desiredTimeline} options={TIMELINE_OPTIONS} onChange={value => update('desiredTimeline', value)} /> : null}
+            {step === 3 ? <ChoiceQuestion icon="location" label={answers.sellingRoute === 'dealer' ? 'Where will you seek trade-in offers?' : 'Where will you sell?'} value={answers.saleArea} options={SALE_AREA_OPTIONS} onChange={value => update('saleArea', value)} /> : null}
+            {step === 4 ? <ChoiceQuestion icon="demand" label="Current demand?" value={answers.currentDemand} options={DEMAND_OPTIONS} onChange={value => update('currentDemand', value)} /> : null}
+            {step === 5 ? <ChoiceQuestion icon="assets" label="How many similar assets are for sale in that area?" value={answers.similarAssetsAvailable} options={AVAILABLE_OPTIONS} onChange={value => update('similarAssetsAvailable', value)} /> : null}
           </section> : null}
           {step === 'result' && loading ? <p className={styles.loading} role="status"><span className={styles.spinner} aria-hidden="true" />Calculating your estimate…</p> : null}
           {step === 'result' && plan ? <div className={styles.result}>
             <section className={styles.resultHero} aria-live="polite">
               <div className={styles.resultHeading}>
-                <span className={styles.resultLabel}>{!assetId && <SaleIcon kind="route" value={answers.sellingRoute} />}{plan.resultLabel}</span>
+                <span className={styles.resultLabel}><SaleIcon kind="route" value={answers.sellingRoute} />{plan.resultLabel}</span>
                 <PricingVatToggle included={vatIncluded} onChange={setVatIncluded} />
               </div>
               <strong>{displayMoney(plan.priceExVat)}</strong>
@@ -242,9 +241,9 @@ export default function SaleabilityModal({
               <p className={styles.easeNote}>{plan.ease.provisional ? 'Some market answers are unknown. ' : ''}Based on your answers and selling plan. Not a probability or guarantee of sale.</p>
             </section> : <p className={styles.easeNote}>Ease of selling score unavailable.</p>}
             <dl className={styles.sellingSummary} aria-label="Your selling plan">
-              <div>{!assetId && <SaleIcon kind="route" value={answers.sellingRoute} />}<dt>Method</dt><dd>{ROUTE_OPTIONS.find(option => option.value === answers.sellingRoute)?.label}</dd></div>
-              <div>{!assetId && <SaleIcon kind="time" value={answers.desiredTimeline} />}<dt>Timeframe</dt><dd>{TIMELINE_OPTIONS.find(option => option.value === answers.desiredTimeline)?.label}</dd></div>
-              <div>{!assetId && <SaleIcon kind="location" value={answers.saleArea} />}<dt>Area</dt><dd>{SALE_AREA_OPTIONS.find(option => option.value === answers.saleArea)?.label}</dd></div>
+              <div><SaleIcon kind="route" value={answers.sellingRoute} /><dt>Method</dt><dd>{ROUTE_OPTIONS.find(option => option.value === answers.sellingRoute)?.label}</dd></div>
+              <div><SaleIcon kind="time" value={answers.desiredTimeline} /><dt>Timeframe</dt><dd>{TIMELINE_OPTIONS.find(option => option.value === answers.desiredTimeline)?.label}</dd></div>
+              <div><SaleIcon kind="location" value={answers.saleArea} /><dt>Area</dt><dd>{SALE_AREA_OPTIONS.find(option => option.value === answers.saleArea)?.label}</dd></div>
             </dl>
           </div> : null}
         </div>
