@@ -40,6 +40,7 @@ function add(file){
 add('components/leads/SharedAssetExport');
 add('components/asset-register/SharedAssetCards');
 add('components/SharedAudienceRegister');
+add('app/leads/SharedPaperworkCard');
 add('components/SharedEnquiryLanding');
 add('app/business/BusinessSharedAssets');
 sheets.push(fs.readFileSync(path.join(root,'app/asset-register-view-tuning.css'),'utf8'));
@@ -368,6 +369,18 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    })));
  });
  assert.deepEqual(await page.$$eval('[data-shared-register-workspace] header button',buttons=>buttons.map(b=>b.innerText.trim())),['Summary','Filters']);
+ // A licensing register can contain a historical renewal and an asset shared only for dealer work.
+ await page.evaluate(()=>{
+   const Card=require('app/leads/SharedPaperworkCard').default;
+   const snapshot={id:'tractor',specsJson:{licenseStatus:'yes',licenseRenewalDate:'2099-12-17'},licenseRegistrationNumber:'CAW 001 001',value:220400};
+   ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(React.Fragment,null,
+     React.createElement(Card,{id:'tractor',title:'John Deere 6135B',lead:{leadType:'license_renewal',assetRegisterItemId:'tractor',assetSnapshot:snapshot,includedSections:{}}}),
+     React.createElement(Card,{id:'hilux',title:'Toyota Hilux',unavailable:'Licence details not shared'}))));
+ });
+ assert.match(await page.$eval('#asset-tractor',card=>card.innerText),/Licensed · CAW 001 001/);
+ assert.match(await page.$eval('#asset-tractor',card=>card.innerText),/2099-12-17/);
+ assert.match(await page.$eval('#asset-hilux',card=>card.innerText),/Licence details not shared/);
+ assert.doesNotMatch(await page.$eval('#app',el=>el.innerText),/220.?400|Excl\. VAT|Manage/);
  // Each specialist amount or expiry must retain its visible meaning on the collapsed card.
  for (const [audience,label,value] of [
    ['Insurer','Individual sum insured excl. VAT',0],['Financier','Outstanding balance excl. VAT',400],

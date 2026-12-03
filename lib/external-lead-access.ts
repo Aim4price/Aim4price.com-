@@ -15,7 +15,8 @@ type Lead = NonNullable<Awaited<ReturnType<typeof readLeadPage>>>;
 export async function externalLeadAccess(lead: Pick<Lead,'ownerId'|'details'>) {
     const session = await getServerSession({ requireActive: false, allowDealerApp: true, allowOwnerApp: true });
     const user = session?.user;
-    const result = (access: ExternalLeadAccess, business = false) => ({ access, user: user || null, business });
+    let recipientProfile: {accountType:string; accountSubtype:string} | undefined;
+    const result = (access: ExternalLeadAccess, business = false) => ({ access, user: user || null, business, recipientProfile });
     if (!user) return result('sign-in');
     if (user.id === lead.ownerId && await getAssetRegisterAccountAccess(session!))
         return result('owner');
@@ -26,6 +27,7 @@ export async function externalLeadAccess(lead: Pick<Lead,'ownerId'|'details'>) {
     // A normal signed-in account satisfies identity access; mailbox verification is separate.
     if (!user.email) return result('sign-in');
     const profile = await getAccountProfile(user);
+    recipientProfile = {accountType:profile.accountType, accountSubtype:profile.accountSubtype};
     const plan = await sharingPlan(user.id, profile.accountType);
     if (plan === 'free' && user.emailVerified !== true) return result('verify-email');
     if (profile.accountStatus === 'suspended')

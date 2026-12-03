@@ -1,3 +1,4 @@
+import {unsharedBusinessDetails} from '../../../lib/register-paperwork';
 import SharedAudienceRegister from '../../../components/SharedAudienceRegister';
 import {buildAudienceReport} from '../../../lib/register-audience-data';
 import SharedEnquiryLive from '../../../components/SharedEnquiryLive';
@@ -26,7 +27,7 @@ export default async function AssetShareView({ params, searchParams, inline = fa
   const lead = await readLeadPage(params.token);
   if (!lead) return <>{header}<SharedAssetCards share={null}/></>;
   const {share,details,reports}=lead;
-  const {access,user,business}=await externalLeadAccess(lead);
+  const {access,user,business,recipientProfile}=await externalLeadAccess(lead);
   // Standard links share the asset page. Identity checks still govern every protected action.
   const standardLink = !details || (details.accessMode === 'signed-in' &&
     !details.recipientUserId && !details.recipientEmail && !details.recipientWhatsApp && !details.recipientName);
@@ -42,7 +43,10 @@ export default async function AssetShareView({ params, searchParams, inline = fa
       {content}
     </SharedEnquiryLanding></>;
   }
-  if (!embedded && user && access!=='owner' && lead.superseded && (!visibleIds || visibleIds.some(id=>!share.assets.some(a=>a.assetId===id)))) {
+  const unavailable = unsharedBusinessDetails(recipientProfile, details?.audience);
+  const needsLatest = lead.superseded && (!visibleIds || visibleIds.some(id=>!share.assets.some(a=>a.assetId===id)));
+  if (embedded && unavailable) return null;
+  if (!embedded && user && access!=='owner' && (needsLatest || (visible.length > 0 && unavailable))) {
     const {default:ReceivedRegisterView}=await import('../../leads/ReceivedRegisterView');
     const ids=lead.originalIds.filter(id=>(!selected || id===selected) && (!visibleIds || visibleIds.includes(id)));
     return <>{header}<ReceivedRegisterView viewer={user} owner={lead.ownerId} ids={ids} presented={params.token}/></>;

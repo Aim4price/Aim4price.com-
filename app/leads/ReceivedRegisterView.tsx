@@ -9,6 +9,7 @@ import {sharedRegisterGroups} from '../../lib/shared-register-groups';
 import AssetShareView from '../asset-share/[token]/AssetShareView';
 import LeadsClient from './leads-client';
 import SharedRegisterWorkspace from '../../components/asset-register/SharedRegisterWorkspace';
+import SharedPaperworkCard from './SharedPaperworkCard';
 import ReceivedRegisterMember from '../../components/asset-register/ReceivedRegisterMember';
 import ownerStyles from '../asset-register/page.module.css';
 import sharedStyles from './shared-assets.module.css';
@@ -26,22 +27,32 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
   const groups=await sharedRegisterGroups(owner,register.assets.map(a=>a.id));
   const sources=new Map<string,React.ReactNode>();
   const linkIds=new Map<string,string[]>();
-  for(const asset of register.assets)if(!asset.lead)linkIds.set(asset.source,[...(linkIds.get(asset.source)||[]),asset.id]);
+  const available = register.assets.filter(asset => !asset.unavailable);
+  for(const asset of available)if(!asset.lead)linkIds.set(asset.source,[...(linkIds.get(asset.source)||[]),asset.id]);
   for(const [token,visibleIds] of linkIds)sources.set(token,<AssetShareView inline embedded params={{token}} visibleIds={visibleIds}/>);
-  if(register.assets.some(a=>a.lead)){
-    const [leads,profile]=await Promise.all([listAssetLeadsForUser(viewer.id,{receivedSender:owner,assetIds:register.assets.filter(a=>a.lead).map(a=>a.id)}),getAccountProfile(viewer)]);
+  const paperworkCards = new Map<string,React.ReactElement>();
+  const leadIds = available.filter(asset => asset.lead).map(asset => asset.id);
+  if(leadIds.length){
+    const [leads,profile]=await Promise.all([listAssetLeadsForUser(viewer.id,{receivedSender:owner,assetIds:leadIds}),getAccountProfile(viewer)]);
     for(const lead of leads.filter(l=>l.ownerUserId===owner && l.partnerUserId===viewer.id)){
+      if (lead.leadType !== 'replacement_quote') {
+        for (const asset of available.filter(a=>a.source===lead.id)) {
+          paperworkCards.set(asset.id,<SharedPaperworkCard id={asset.id} title={asset.title} lead={lead}/>);
+        }
+        continue;
+      }
       sources.set(lead.id,<LeadsClient standalone="asset" initialLeads={[lead]} initialSessionUserId={viewer.id}
         meterBusinessCredits={profile.accountType==='business'} allowDealerCosts={profile.accountType!=='business'} dealerWorkspaceMode/>);
     }
   }
-  const rows=register.assets.filter(a=>sources.has(a.source)).map(a=>({id:a.id,title:a.title,search:a.serial,group:groups[a.id],
-    card:<ReceivedRegisterMember id={a.id}>{sources.get(a.source)}</ReceivedRegisterMember>}));
+  const rows=register.assets.filter(a=>a.unavailable || paperworkCards.has(a.id) || sources.has(a.source)).map(a=>({id:a.id,title:a.title,search:a.serial,group:groups[a.id],
+    card:a.unavailable ? <SharedPaperworkCard id={a.id} title={a.title} unavailable={a.unavailable}/>
+      : paperworkCards.get(a.id) ?? <ReceivedRegisterMember id={a.id}>{sources.get(a.source)}</ReceivedRegisterMember>}));
   return <SharedEnquiryLanding key={JSON.stringify([viewer.id,owner,presented,ids])} {...landing}>
     {presented && <SharedEnquiryLive token={presented}/>}
     <main className={ownerStyles.page+' '+leadStyles.leadsPage+' '+leadStyles.dealerOwnerParity+' '+leadStyles.dealerDesktopLeads}>
     <section className={ownerStyles.shell}><section className={ownerStyles.registerPanel+' '+sharedStyles.openedPanel}>
-      <SharedRegisterWorkspace businessName={register.sender} assets={rows} messages={register.messages} readOwner={owner} openedLinks={[...linkIds.keys()]} presented={presented} live={!presented}/>
+      <SharedRegisterWorkspace businessName={register.sender} assets={rows} messages={register.messages} readOwner={owner} openedLinks={[...new Set(register.assets.filter(a=>!a.lead).map(a=>a.source))]} presented={presented} live={!presented}/>
     </section></section></main>
   </SharedEnquiryLanding>;
 }

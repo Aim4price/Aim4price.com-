@@ -5,6 +5,7 @@ function load(file,mocks){const exports={};mocks={ '../../lib/billing':{getBilli
 const token='a'.repeat(43);
 const lead={share:{senderName:'Private sender',assets:[{title:'Private tractor',serialNumber:'PRIVATE-SERIAL'}]},details:{recipientEmail:'private@example.test',request:'Private request'},reports:[{id:'report',label:'Private report'}]};
 const mocks={
+ '../../../lib/register-paperwork':require('./helpers/load-ts.cjs')('lib/register-paperwork.ts'),
  '../../../lib/received-register':{receivedRegisters:async()=>[]},
  '../../../components/SharedAudienceRegister':{default:'AudienceRegister',SharedReportDownload:'AudienceReportButtons'},
  '../../../lib/register-audience-data':{},
@@ -41,6 +42,29 @@ test('shared links show the sender introduction for authorized users and keep pr
   assert.equal(output.props.children[1].props.children[1].props.request,undefined);
  }
 });
+test('a signed-in licensing recipient opens an old dealer link in the scoped register',async()=>{
+ const id='bbbbbbbb-bbbb-4bbb-9bbb-bbbbbbbbbbbb';
+ const viewer={id:'recipient',email:'recipient@example.test'};
+ const sharing={...lead,ownerId:'sender',originalIds:[id],details:{...lead.details,audience:'Dealer'},
+   share:{...lead.share,assets:[{assetId:id,title:'Tractor',valueExVat:220400}]}};
+ let accountSubtype='licensing-services';
+ const page=load('app/asset-share/[token]/AssetShareView.tsx',{...mocks,
+   '../../leads/ReceivedRegisterView':{default:'Register'},
+   '../../../lib/guest-leads':{readLeadPage:async()=>sharing},
+   '../../../lib/external-lead-access':{externalLeadAccess:async()=>({access:'active',user:viewer,recipientProfile:{accountType:'dealer',accountSubtype}}),leadAllows:()=>true},
+   '../../../lib/register-audience-data':{buildAudienceReport:async()=>({rows:[{}]})},
+   '../../../lib/dealer-asset-details':{dealerDetailLabels:[]},
+ });
+ const output=await page.default({params:{token}});
+ assert.equal(output.props.children[1].type,'Register');
+ assert.deepEqual(output.props.children[1].props,{viewer,owner:'sender',ids:[id],presented:token});
+ assert.doesNotMatch(JSON.stringify(output),/220400/);
+ accountSubtype='maintenance-services';
+ const dealer=await page.default({params:{token}});
+ assert.equal(dealer.props.children[1].props.children[1].type,'AssetCards');
+ assert.equal(dealer.props.children[1].props.children[1].props.share.assets[0].valueExVat,220400);
+});
+
 test('old invitation URLs redirect enquiries before serializing asset names',async()=>{
  const page=load('app/business-network/accept/page.tsx',{...mocks,'../../../lib/asset-share-links':{getAssetSharePasswordState:async()=>({exists:true})},'next/navigation':{redirect:path=>{throw Error(path);}}});
  await assert.rejects(page.default({searchParams:{share:token}}),{message:'/asset-share/'+token});

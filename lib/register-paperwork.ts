@@ -223,6 +223,19 @@ export function accountAudience(type:string,subtype:string): Audience | null {
   return null;
 }
 
+/** A recipient's business type selects the view. Only the original share supplies its data. */
+export function unsharedBusinessDetails(profile: {accountType:string; accountSubtype:string} | undefined, sharedAudience: unknown): string | undefined {
+  if (!profile) return;
+  const audience = accountAudience(profile.accountType, profile.accountSubtype);
+  if (!audience || audience === 'Owner' || audience === sharedAudience) return;
+  if (audience === 'Dealer') {
+    if (!sharedAudience || sharedAudience === 'Owner') return;
+    return 'Dealer details not shared';
+  }
+  const labels = {Insurer:'Insurance', Financier:'Finance', Accountant:'Accounting', 'Licence renewal partner':'Licence'};
+  return labels[audience] + ' details not shared';
+}
+
 export const specialistActions: Partial<Record<Audience,Record<string,string>>> = {
   Insurer:{cover:'Update insurance details',upload:'Upload insurance documents',history:'View insurance history'},
   Financier:{confirmStatus:'Confirm an unknown finance status',agreement:'Update agreement details',balance:'Record balance or settlement quote',settle:'Record settlement or security release',upload:'Upload finance documents',history:'View finance history'},
