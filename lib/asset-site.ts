@@ -88,6 +88,10 @@ function siteProfile(asset: SiteAsset): SiteProfile {
   return asset.fixedLocation ? 'fixedSite' : 'kept';
 }
 
+export function isInstalledEquipment(asset: SiteAsset) {
+  return asset.kind==='equipment' && siteProfile(asset)==='installed';
+}
+
 export const noUsualBase = 'No usual base';
 export function isNoBase(text: string) {
   return text === noUsualBase || text === 'No fixed location';

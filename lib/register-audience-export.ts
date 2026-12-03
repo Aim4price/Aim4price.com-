@@ -56,7 +56,7 @@ async function partnerSummaryHtml(report:AudienceReport, presentation:NonNullabl
     .assetReportFooter {border-top:1px solid;font-size:8pt}
     ${REPORT_THEME_CSS}
     </style></head><body><header class="assetReportHeader"><img alt="" src="${escape(await getFallbackReportLogoUrl())}"><h1>${escape(presentation.title)}</h1>
-    <div class="asOf">Report date<br><strong>${escape(licenceDisplayDate(report.date))}</strong></div></header>
+    <div class="asOf">Paperwork as at<br><strong>${escape(licenceDisplayDate(report.date))}</strong></div></header>
     <div class="assetReportOverview"><div class="assetReportIdentity"><span class="assetReportKicker">Asset register</span>
     <h2 class="assetReportTitle">${escape(report.businessName || 'Selected assets')}</h2></div><div class="assetReportValuationCard">${highlights}</div></div>
     ${sections}<footer class="assetReportFooter">Powered by Aim4price.com</footer></body></html>`;

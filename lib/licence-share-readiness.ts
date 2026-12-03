@@ -1,3 +1,4 @@
+import {isInstalledEquipment} from './asset-site';
 export const licenceLabels = {
   yes: 'Licensed',
   expired: 'Expired',
@@ -30,7 +31,10 @@ export function assetLicenceStatus(asset: LicenceAsset): LicenceStatus {
   const specs = asset.specsJson ?? {};
   const status = [specs.licenseStatus,specs.license_status,specs.licensedStatus,specs.licensed_status,
     specs.licenceStatus,specs.licence_status,specs.licencedStatus,specs.licenced_status].map(parseLicenceStatus).find(Boolean);
-  return status ?? (asset.isLicensed === true ? 'yes' : 'unknown');
+  if (status && status!=='unknown') return status;
+  if (asset.isLicensed===true) return 'yes';
+  if (asset.kind==='equipment' && isInstalledEquipment({...asset,kind:'equipment',specsJson:specs})) return 'not_applicable';
+  return status || 'unknown';
 }
 
 export function licenceCanRenew(status: LicenceStatus) {

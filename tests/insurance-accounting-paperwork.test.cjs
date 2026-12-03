@@ -40,8 +40,8 @@ test('insurance status gates confirmed policy facts and omits retired cover requ
     const summary=recordSummaryRows('Insurer',audienceSummary('Insurer',[row],'2026-12-02'),[row]);
     assert.ok(!JSON.stringify(summary).includes('requested cover'));
     const preview=partnerSummary('Insurer',summary);
-    assert.ok(!preview.sections.at(-1).columns.includes('Requested cover'));
-    assert.equal(preview.sections.at(-1).groups[0].rows[0]['Confirmed cover'],'—');
+    assert.ok(!preview.sections.find(s=>s.name==='Asset list').columns.includes('Requested cover'));
+    assert.equal(preview.sections.find(s=>s.name==='Asset list').groups[0].rows[0]['Confirmed cover'],'—');
     assert.ok(!JSON.stringify(audienceSheet('Assets','Insurance','2026-12-02',[row])).includes('OLD-123'));
   }
   assert.throws(()=>validateAnswers('insurance',{requested:'Fire'}),/Invalid paperwork field/);
@@ -95,6 +95,7 @@ test('changing insurance status preserves history and keeps group limits attache
   try {
     await db.exec('CREATE TABLE asset_register_items(id uuid PRIMARY KEY,user_id text,lifecycle_state text,kind text); CREATE TABLE asset_share_links(token text PRIMARY KEY);');
     await db.exec(readFileSync('database/migrations/170-register-paperwork.sql','utf8'));
+    await db.exec(readFileSync('database/migrations/177-insurance-group-limit-history.sql','utf8'));
     await db.query("INSERT INTO asset_register_items VALUES($1,'owner','active','tractor')",[id]);
     let live={insuranceStatus:'Insured',insurancePolicyNumber:'First policy',insuredValueExVat:'40000'};
     const client={query:async(sql,args)=>{const r=await db.query(sql,args);return {...r,rowCount:r.rows.length};},release(){}};
@@ -139,8 +140,8 @@ test('changing insurance status preserves history and keeps group limits attache
     assert.equal(live.insuredValueExVat,'100');
     await save({insuranceStatus:'Not insured'},version);
     assert.equal((await store.readPaperwork('owner',id,'insurance')).answers.scheduledAmount,'');
-    const limits=await db.query('SELECT reference,amount FROM asset_insurance_group_limits');
-    assert.deepEqual(limits.rows.map(r=>r.reference),['Fleet A']);
+    const limits=await db.query('SELECT DISTINCT ON(scope) scope[3] AS reference,amount FROM insurance_group_limit_history ORDER BY scope,id DESC');
+    assert.deepEqual(limits.rows.filter(r=>r.amount!==null).map(r=>r.reference),['fleet a']);
     const history=await db.query('SELECT answers FROM asset_paperwork_revisions ORDER BY id');
     assert.equal(history.rows[0].answers.insurancePolicyNumber,'First policy');
     assert.equal(history.rows[1].answers.requested,'Theft');
@@ -185,4 +186,63 @@ test('renewal notes and submission dates follow the submission choice',()=>{
       assert.equal(visibleQuestion(fields.find(f=>f.key===key),{licenseStatus:'Licensed',submitted}),submitted==='Yes');
     }
   }
+});
+
+test('identically named insurance groups retain policy limits, history and disclosure permissions', async()=>{
+  const {PGlite}=require('@electric-sql/pglite');
+  const db=new PGlite();
+  const sql=name=>require('node:fs').readFileSync('database/migrations/'+name+'.sql','utf8');
+  const ids=[1,2,3].map(n=>'10000000-0000-4000-8000-00000000000'+n);
+  const live=ids.map((_,i)=>({insuranceStatus:'Insured',insuranceInsurerName:'Farm Insurer',insurancePolicyNumber:i===1?'B':'A'}));
+  const terms=JSON.stringify([{cover:'Theft',basis:'First loss',limit:'15000',scope:'This item',period:'Per event',confirmed:'2020-10-01'}]);
+  try {
+    await db.exec('CREATE TABLE asset_register_items(id uuid PRIMARY KEY,user_id text,lifecycle_state text); CREATE TABLE asset_share_links(token text PRIMARY KEY)');
+    await db.exec(sql('170-register-paperwork'));
+    await db.exec(sql('177-insurance-group-limit-history'));
+    await db.exec(sql('177-insurance-group-limit-history'));
+    const client={release(){},async query(q,args){const r=await db.query(q,args);return {...r,rowCount:r.rows.length};}};
+    const pool={getDb:()=>({...client,connect:async()=>client})};
+    const store=load('lib/register-paperwork-db.ts',{'./db':pool,'./asset-history-schema':{setAssetHistoryActor:async()=>{}},
+      './register-paperwork-live':{livePaperwork:async(_,id)=>live[ids.indexOf(id)],applyLivePaperwork:async()=>{}}});
+    const assets=ids.map((id,i)=>({...tractor,id,title:'Test '+i,specsJson:live[i]}));
+    const data=load('lib/register-audience-data.ts',{'./db':pool,'./asset-register-db':{getAssetRegisterItemsByRefs:async()=>assets},'./register-share-documents':{eligibleShareDocuments:async()=>[]}});
+    const revisions=[];
+    for (const [i,id] of ids.entries()) {
+      await db.query("INSERT INTO asset_register_items VALUES ($1,'owner','active')",[id]);
+      revisions.push(await store.savePaperwork('owner',id,'owner','insurance',{listing:'Under a group',group:'Fleet',cover:'Theft',coverTerms:terms,
+        ...(i<2?{groupLimit:i===0?'150000':'450000'}:{})},''));
+    }
+    for (const [i,id] of ids.entries()) assert.equal(Number((await store.readPaperwork('owner',id,'insurance')).answers.groupLimit),i===1?450000:150000);
+    await assert.rejects(store.savePaperwork('owner',ids[2],'owner','insurance',{groupLimit:'900000'},revisions[2],undefined,undefined,undefined,undefined,'123'),/Another user/);
+    await db.exec("UPDATE asset_paperwork_revisions SET recorded_at='2020-10-01'; UPDATE insurance_group_limit_history SET recorded_at='2020-10-01'");
+    await store.savePaperwork('owner',ids[0],'owner','insurance',{cover:'Fire',groupLimit:'300000'},revisions[0]);
+    const past=await data.buildAudienceReport('owner',ids,'Insurer','2020-10-15');
+    assert.equal(past.rows[0]['Confirmed cover type'],'Theft');
+    assert.match(past.rows[0]['Cover terms · Theft'],/First loss/);
+    assert.deepEqual(past.rows.map(r=>Number(r['Group limit']) || null),[150000,450000,null]);
+    assert.equal(past.summary.filter(r=>String(r.Metric).startsWith('Group limit ·')).length,2);
+    const privateReport=await data.buildAudienceReport('owner',ids,'Insurer','2020-10-15',{token:'sample'});
+    assert.ok(!JSON.stringify(privateReport).includes('450000'));
+    const before=await data.buildAudienceReport('owner',ids,'Insurer','2019-12-31');
+    assert.equal(before.rows[0].Status,'Unknown');
+    assert.ok(!('Group limit' in before.rows[0]));
+  } finally {await db.close();}
+});
+
+test('partial answers use the selected depreciation method, licence subtype and cover',()=>{
+  const {assetLicenceStatus}=load('lib/licence-share-readiness.ts');
+  const pivot={kind:'equipment',specsJson:{familyKey:'centre_pivot_irrigator'}};
+  assert.equal(assetLicenceStatus(pivot),'not_applicable');
+  assert.equal(assetLicenceStatus({...pivot,specsJson:{...pivot.specsJson,licenseStatus:'yes'}}),'yes');
+  const fields=paperworkFields.accounting.flat();
+  const visible=(method,key)=>visibleQuestion(fields.find(f=>f.key===key),{treatment:'Fixed asset',depreciates:'Yes',method});
+  assert.equal(visible('Units of production','unitName'),true);
+  assert.equal(visible('Units of production','life'),false);
+  assert.equal(visible('Straight-line','depreciationRate'),false);
+  assert.equal(visible('Diminishing balance','depreciationRate'),true);
+  assert.equal(visible('Other','methodOther'),true);
+  const liability=paperworkFields.insurance.flat().find(f=>f.key==='liabilityLimit');
+  assert.equal(visibleQuestion(liability,{insuranceStatus:'Insured',cover:'Comprehensive motor'}),true);
+  assert.ok(!actionFields('finance','agreement').includes('financeStatus'));
+  assert.deepEqual(actionFields('finance','confirmStatus'),['financeStatus']);
 });

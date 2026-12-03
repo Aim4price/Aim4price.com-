@@ -39,18 +39,20 @@ export async function PUT(request: NextRequest, context: Context) {
   if (typeof body?.version !== 'string') return reply({error:'Missing revision.'},400);
   const expectedSite = body.expectedAssetSite;
   if (expectedSite !== undefined && (scope.section !== 'insurance' || typeof expectedSite !== 'string' || expectedSite.length > 2000)) return reply({error:'Invalid asset location.'},400);
+  const expectedGroup=body.expectedGroupLimit;
+  if (expectedGroup!==undefined && (scope.section!=='insurance' || typeof expectedGroup!=='string' || !/^([0-9]{1,12}(\.[0-9]{1,2})?)?$/.test(expectedGroup))) return reply({error:'Invalid group limit.'},400);
   let answers;
   try { answers = validateAnswers(scope.section,body.answers); }
   catch (error) { return reply({error:(error as Error).message},400); }
   try {
-    await savePaperwork(scope.owner,scope.assetId,scope.owner,scope.section,answers,body.version,undefined,undefined,undefined,expectedSite);
+    await savePaperwork(scope.owner,scope.assetId,scope.owner,scope.section,answers,body.version,undefined,undefined,undefined,expectedSite,expectedGroup);
     const [record, item] = await Promise.all([
       readPaperwork(scope.owner, scope.assetId, scope.section),
       getAssetRegisterItemById(scope.owner, scope.assetId),
     ]);
     return reply({ ...record, item });
   } catch (error) {
-    if (error instanceof Error && (error.message.startsWith('Agreement end must') || error.message.startsWith('This field does not apply') || error.message.startsWith('Enter the acquisition date') || error.message.startsWith('Enter the group reference') || error.message.startsWith('Enter a treatment name'))) return reply({error:error.message},400);
+    if (error instanceof Error && (error.message.startsWith('Agreement end must') || error.message.startsWith('This field does not apply') || error.message.startsWith('Keep the recorded acquisition date') || error.message.startsWith('The owner must change') || error.message.startsWith('Enter the group reference') || error.message.startsWith('Enter a treatment name'))) return reply({error:error.message},400);
     if (error instanceof Error && error.message.startsWith('Another user')) return reply({error:error.message},409);
     return reply({error:'Could not save paperwork. Try again.'},500);
   }

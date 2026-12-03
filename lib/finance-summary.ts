@@ -61,7 +61,12 @@ export function financeSummaryRows(rows:ReportRow[], date:string, facilities:Fac
       Financier:agreement ? row.Financier ?? missing : '—',Agreement:agreement ? row.Agreement ?? missing : '—',
       'Balance excl. VAT':!active ? '—' : grouped ? 'Shared facility' : hasBalance ? currency.format(Number(raw)) : missing});
     function follow(action:string, date?:string|number) {
-      followups.push({Section:'Follow-ups',Asset:row.Asset,Action:action,Date:date ? displayDate(date) : '—',SortDate:date ?? '9999-12-31'});
+      followups.push({Section:date || action.startsWith('Waiting for') || action==='Awaiting security release' ? 'Follow-ups' : 'To confirm',Asset:row.Asset,Action:action,Date:date ? displayDate(date) : '—',SortDate:date ?? '9999-12-31'});
+    }
+    if (row['Follow-up']==='Waiting for information') {
+      const review=reportDay(row['Review date'])!==null ? String(row['Review date']) : undefined;
+      const details=[row['Information needed'],row['Waiting for'],row['Expected from']].filter(v=>v && v!==missing).join(' · ') || 'information';
+      follow((review && review<=date ? 'Review due · ' : 'Waiting for · ')+details,review);
     }
     if (status === 'Unknown') follow('Confirm finance status');
     const securityAction = pledgeFollowUp(row);
