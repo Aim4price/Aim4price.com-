@@ -40,7 +40,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
     const rawValue=row[valueLabel];
     const value = savedDetail(rawValue) && audience!=='Licence renewal partner' && Number.isFinite(Number(rawValue))
       ? new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:2}).format(Number(rawValue))
-      : savedDetail(rawValue);
+      : rawValue === 'Not available' ? rawValue : savedDetail(rawValue);
     return {
       actions:readOnly ? actions.filter(action=>action==='history') : audience==='Financier' ? actions.filter(action=>{
         const keys=actionFields('finance',action);

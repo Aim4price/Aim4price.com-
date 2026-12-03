@@ -443,11 +443,6 @@ function PaperworkEditor({
     </label>});
   }
 
-  if (ownerPaperwork) {
-    questions('Follow-up','waiting');
-    questions('Waiting for information','waitingField','waitingFor');
-    questions('Review details','waitingFrom','reviewOn');
-  }
   if (documentControls?.[section]) {
     pages.push({title:'Choose files', fields:<div className={ui.wide}>{documentControls[section]}</div>});
   }

@@ -87,6 +87,25 @@ test('custom treatments and VAT bases reach accountant summaries and exports',()
   assert.ok(actionFields('accounting','books').includes('carryingVat'));
 });
 
+test('all four paperwork sections accept partial answers without waiting or review fields',()=>{
+  const legacy={waiting:'Waiting for information',waitingField:'Other',waitingFor:'old pending item',waitingFrom:'old contact',reviewOn:'2026-12-03'};
+  const actions={finance:['confirmStatus','agreement','balance','settle'],insurance:['cover'],license:['licence','renew'],accounting:['classify','books','dispose']};
+  const audiences={finance:'Financier',insurance:'Insurer',license:'Licence renewal partner',accounting:'Accountant'};
+  for (const [section,grants] of Object.entries(actions)) {
+    const keys=paperworkFields[section].flat().map(field=>field.key);
+    for (const key of Object.keys(legacy)) {
+      assert.ok(!keys.includes(key));
+      for(const grant of grants) assert.ok(!actionFields(section,grant).includes(key));
+    }
+    assert.deepEqual(validateAnswers(section,{}),{});
+    const row=audienceRow(tractor,audiences[section],legacy);
+    assert.ok(!JSON.stringify(row).includes('old pending item'));
+    assert.ok(!Object.hasOwn(row,'Follow-up'));
+    const summary=audienceSummary(audiences[section],[row],'2026-12-03');
+    assert.ok(!summary.some(entry=>entry.Action || String(entry.Metric).includes('Waiting for')));
+  }
+});
+
 test('changing insurance status preserves history and keeps group limits attached to the right group',async()=>{
   const {PGlite}=require('@electric-sql/pglite');
   const {readFileSync}=require('node:fs');
@@ -106,9 +125,10 @@ test('changing insurance status preserves history and keeps group limits attache
       }});
     const save=(answers,version)=>store.savePaperwork('owner',id,'owner','insurance',answers,version);
     let version=await save({insuranceStatus:'Not insured'},'');
-    await db.query("UPDATE asset_paperwork_revisions SET answers=answers || $1::jsonb WHERE id=$2",[JSON.stringify({requested:'Theft'}),version]);
+    await db.query("UPDATE asset_paperwork_revisions SET answers=answers || $1::jsonb WHERE id=$2",[JSON.stringify({requested:'Theft',waiting:'Waiting for information',waitingFor:'Archived note',waitingFrom:'Broker',reviewOn:'2026-12-03'}),version]);
     const legacy=await store.readPaperwork('owner',id,'insurance');
-    assert.ok(!Object.hasOwn(legacy.answers,'requested'));
+    for (const key of ['requested','waiting','waitingFor','waitingFrom','reviewOn']) assert.ok(!Object.hasOwn(legacy.answers,key));
+    assert.equal((await db.query('SELECT answers FROM asset_paperwork_revisions WHERE id=$1',[version])).rows[0].answers.waitingFor,'Archived note');
     assert.equal(live.insurancePolicyNumber,'');
     assert.equal(live.insuredValueExVat,'');
     await assert.rejects(save({cover:'Fire'},version),/does not apply/);
@@ -160,7 +180,7 @@ test('individual insurance schedules preserve their basis and contribute only a 
   assert.deepEqual(normalized,row);
   const unknown=audienceRow({...asset,insuredValueExVat:null},'Insurer',{...legacy,vatBasis:'Unknown',scheduledAmount:'775',insuredValueExVat:''});
   assert.equal(unknown['Sum insured as recorded'],'775');
-  assert.equal(unknown['Individual sum insured excl. VAT'],'Not recorded');
+  assert.equal(unknown['Individual sum insured excl. VAT'],'Not available');
   const metrics=audienceSummary('Insurer',[row,unknown],'2026-12-02');
   assert.equal(metrics.find(r=>r.Metric==='Individual sums insured excl. VAT').Count.replace(/\s/g,''),'R10000');
   assert.ok(!metrics.some(r=>r.Metric==='Insured amount missing'));

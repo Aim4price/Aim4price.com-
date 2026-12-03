@@ -31,7 +31,7 @@ export type AssetDisplayFact = {
 export function savedDetail(value: unknown): string {
   if (typeof value !== 'string' && typeof value !== 'number') return '';
   const text = String(value).trim();
-  return /^(?:[-–—]|n\/?a|unknown|(?:year|usage|condition|percentage|hours|km) (?:unknown|not set|not saved)|not (?:applicable|assessed|captured|provided|recorded|saved|set)|none)$/i.test(text) ? '' : text;
+  return /^(?:[-–—]|n\/?a|unknown|(?:year|usage|condition|percentage|hours|km) (?:unknown|not set|not saved)|not (?:applicable|assessed|available|captured|provided|recorded|saved|set)|none)$/i.test(text) ? '' : text;
 }
 
 export function savedPropertySize(specs: Record<string, unknown> = {}): string {

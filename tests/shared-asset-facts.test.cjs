@@ -38,7 +38,7 @@ test('specialist share cards omit empty identity rows and preserve recorded zero
     './WebsitePortal': {}, './RegisterAudienceReport': { default: () => null },
   };
   new Function('require', 'exports', source)(name => name.endsWith('.css') ? { default: {} } : dependencies[name], exports);
-  const row = { Asset: 'Shed', 'Serial / VIN': 'Not recorded', 'Individual sum insured excl. VAT': 0, Status: 'Unknown', Renewal: 'Not recorded' };
+  const row = { Asset: 'Shed', 'Serial / VIN': 'Not available', 'Individual sum insured excl. VAT': 0, Status: 'Unknown', Renewal: 'Not available' };
   const cards = exports.default({report:{audience:'Insurer',rows:[row]},ids:['asset'],photos:[['front.jpg','rear.jpg']],actions:[]});
   assert.equal(cards.type,'SharedAssetCards');
   assert.equal(cards.props.share.assets[0].title,'Shed');

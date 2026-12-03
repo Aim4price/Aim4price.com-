@@ -128,7 +128,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
   const fields = [...paperworkFields[section].flat(),...(section === 'accounting' ? bookFields : [])];
   const canRenew = ['Licensed','Expired'].includes(record?.answers.licenseStatus ?? '');
   const applicable = record && !(section==='license' && share.action==='renew' && !canRenew) ? fields.filter(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)) : [];
-  const topics = [...(section==='finance' ? financePages : sectionPages[section]),['waiting'],['waitingField','waitingFor'],['waitingFrom','reviewOn']];
+  const topics = section==='finance' ? financePages : sectionPages[section];
   const pages = topics.map(keys=>({id:keys[0],fields:keys.flatMap(key=>applicable.filter(field=>field.key===key))})).filter(topic=>topic.fields.length>0);
   if (canUploadDocuments && pages.length && share.action !== 'settle') pages.push({id:'documents',fields:[]});
   const page = Math.max(0,Math.min(pageIndex,pages.length-1));

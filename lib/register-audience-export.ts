@@ -97,7 +97,7 @@ export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',s
       }
       for (const topic of topics ?? []) {
         const facts=Object.entries(topic.rows[index]).filter(([key,value])=>
-          key!=='Asset' && key!=='Serial / VIN' && value!=='Not recorded' && value!=='');
+          key!=='Asset' && key!=='Serial / VIN' && value!=='Not available' && value!=='');
         if(facts.length) details+='<h3>'+escape(topic.name)+'</h3>'+table(facts);
       }
       return '<section><h2>'+escape(row.Asset)+'</h2>'+details+'</section>';

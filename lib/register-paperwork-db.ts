@@ -6,13 +6,12 @@ import {writeAssetSite} from './asset-site-db';
 import {insuranceSchedule, scheduledAmountExVat} from './insurance-schedule';
 import {purchaseExVat} from './accounting-paperwork';
 import {financeQuestionApplies} from './asset-finance-status';
-import { currentLicenceAnswers,trackedAnswers } from './register-paperwork';
 import { licenceApplies } from './licence-share-readiness';
 import type { PoolClient } from 'pg';
 import { getDb } from './db';
 import {applyLivePaperwork,livePaperwork} from './register-paperwork-live';
 import {setAssetHistoryActor} from './asset-history-schema';
-import { paperworkFields, visibleQuestion, bookFields, type Answers, type PaperworkSection } from './register-paperwork';
+import { currentLicenceAnswers, retiredFollowUpKeys, paperworkFields, visibleQuestion, bookFields, type Answers, type PaperworkSection } from './register-paperwork';
 
 export async function readBookFigures(owner: string, assetId: string, asAt?: string, db: Pick<PoolClient,'query'> = getDb()): Promise<Answers> {
   const {rows} = await db.query(`SELECT amount::text, depreciation::text, day::text, carrying_vat_basis, depreciation_vat_basis FROM (
@@ -31,6 +30,7 @@ export async function readPaperwork(owner: string, assetId: string, section: Pap
   const saved: Answers = rows[0]?.answers ?? {};
   const live = await livePaperwork(owner,assetId,section,'release' in db ? db as PoolClient : undefined);
   const answers = section === 'license' ? currentLicenceAnswers(saved,live) : {...saved,...live};
+  for (const key of retiredFollowUpKeys) delete answers[key];
   if (section === 'insurance') {
     delete answers.requested;
     Object.assign(answers, insuranceSchedule(saved, live.insuredValueExVat));
@@ -171,21 +171,6 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       }
       if (next.sharedFacility!=='Yes' && (next.pledged!=='Yes' || renewedPledge) && !Object.hasOwn(answers,'facility')) next.facility='';
       answers=next;
-    }
-    const tracked=trackedAnswers[section][answers.waitingField];
-    if (answers.waiting==='Waiting for information' && tracked && current.answers.waiting==='Waiting for information' && current.answers.waitingField===answers.waitingField) {
-      const field=paperworkFields[section].flat().find(field=>field.key===tracked) || bookFields.find(field=>field.key===tracked);
-      const applicable=(values:Answers)=>Boolean(field && visibleQuestion(field,values)) &&
-        (section!=='finance' || financeQuestionApplies(tracked,values.financeStatus,values.sharedFacility==='Yes',values));
-      const known=answers[tracked] && !['Unknown','Needs review','To confirm'].includes(answers[tracked]);
-      if (known && current.answers[tracked]!==answers[tracked] || applicable(current.answers) && !applicable(answers)) answers.waiting='Resolved';
-    }
-    if (answers.waiting==='Waiting for information' && [answers.licenseStatus,answers.financeStatus,answers.insuranceStatus].includes('Not applicable')) answers.waiting='Resolved';
-    if (answers.waiting!=='Waiting for information') {
-      delete answers.waitingField;
-      delete answers.waitingFor;
-      delete answers.waitingFrom;
-      delete answers.reviewOn;
     }
     if(renewed){answers.renewalReference='';answers.submitted='No';answers.submissionDate='';answers.renewalNote='';}
     if (section==='insurance' && groupLimitPatch !== undefined && actor===owner && answers.insuranceStatus==='Insured' && answers.listing==='Under a group') {

@@ -20,7 +20,7 @@ export type ReportRow = Record<string,Cell>;
 type Row = ReportRow;
 export type AudienceReport = {businessName?:string; audience:Audience; date:string; rows:Row[]; summary:Row[]; topics?:ReportTopic[]; documents?:Array<{assetId:string;assetIndex:number;id:string;title:string}>};
 export type ReportTopic = {name:'Finance'|'Accounting'|'Insurance'|'Licensing'; rows:Row[]};
-const missing = 'Not recorded';
+const missing = 'Not available';
 function display(value: unknown): Cell {
   return typeof value === 'number' && Number.isFinite(value) ? value : typeof value === 'string' && value.trim() ? value : missing;
 }
@@ -142,18 +142,10 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
   const followups:Row[]=[];
   const follow=(row:Row,reason:string,when:Cell)=>followups.push({Metric:String(row.Asset)+' · '+reason,Count:when,...(audience==='Insurer' || audience==='Accountant' ? {Asset:row.Asset,Action:reason,Date:when} : {})});
   for (const row of rows) {
-    if (row['Follow-up']==='Waiting for information') {
-      const when=String(row['Review date'] || missing);
-      const due=when!==missing && when<=date;
-      const info=[row['Information needed'],row['Waiting for'],row['Expected from']].filter(v=>v && v!==missing).join(' · ') || 'Information';
-      follow(row,(due?'Review due · ':'Waiting for · ')+info,when===missing?'Awaiting information':when);
-    }
     if (row.Status) count(String(row.Status));
     if (audience === 'Insurer') {
-      if (row.Status === 'Unknown') follow(row,'Confirm insurance status','To confirm');
       if (row.Status !== 'Insured') continue;
       count('Listing · '+row['How is it listed?']);
-      if (!['Individually','Under a group'].includes(String(row['How is it listed?']))) follow(row,'Confirm schedule listing','To confirm');
       amount('Individual sums insured excl. VAT',row['Individual sum insured excl. VAT']);
       if (!Object.entries(row).some(([key,value])=>key.startsWith('Cover terms · ') && String(value).startsWith('First loss')) && row['How is it listed?']==='Individually' && ['Excluding VAT','Including VAT','No VAT'].includes(String(row['Scheduled amount VAT basis'])) &&
         /^(replacement|replacement (cost|value))$/i.test(String(row['Valuation basis'])) &&
@@ -165,8 +157,7 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
       if (near(row.Renewal)) {count('Upcoming renewals');follow(row,'Policy renewal',row.Renewal);}
       if (row['How is it listed?']==='Individually' && row['Sum insured as recorded'] === missing) count('Insured amount missing');
     } else if (audience === 'Licence renewal partner') {
-      if (row.Status === 'Unknown') follow(row,'Confirm licence status','To confirm');
-      if (row.Status === 'Deregistration pending') follow(row,'Confirm deregistration','To confirm');
+      if (row.Status === 'Deregistration pending') follow(row,'Deregistration pending',missing);
       if (row.Status === 'Licensed' || row.Status === 'Expired') {
         if (row['Renewal submitted?'] === 'Yes') count('Renewal submitted');
         if (row.Expiry === missing) count('Expiry unknown');
@@ -174,9 +165,8 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
         else if(near(row.Expiry)){count('Upcoming expiries');follow(row,String(row.Registration)+' · Renewal due',row.Expiry);}
       }
     } else if (audience === 'Financier') {
-      if (row.Status === 'Unknown') follow(row,'Confirm finance status','To confirm');
       const securityAction=pledgeFollowUp(row);
-      if(securityAction) follow(row,securityAction,'To confirm');
+      if(securityAction) follow(row,securityAction,missing);
       if (row.Status === 'Financed') amount('Recorded asset-specific balances excl. VAT',row['Outstanding balance excl. VAT']);
       if(near(row['Agreement end date']))count('Upcoming agreement ends');
       if(near(row['Settlement quote expiry']))count('Expiring settlement quotes');
@@ -191,11 +181,8 @@ export function audienceSummary(audience:Audience,rows:Row[],date:string): Row[]
       const periodStart = String(row['Financial period start'] || yearStart);
       if(String(row['Acquisition date'])>=periodStart && String(row['Acquisition date'])<=date)count('Additions year to date');
       if(String(row['Disposal date'])>=periodStart && String(row['Disposal date'])<=date)count('Disposals year to date');
-      if (row['Accounting treatment'] === missing || row['Accounting treatment'] === 'Needs review') follow(row,'Review accounting treatment','To confirm');
-      if (row['Accounting treatment'] === 'Other') follow(row,'Name the accounting treatment','To confirm');
       if (row['Carrying amount'] === missing) {
         count('Carrying amount missing');
-        if (row['Accounting treatment'] !== missing) follow(row,'Record book value','To confirm');
       }
       else if (row['Book figure date'] && String(row['Book figure date'])<date) count('Earlier book figure');
       if (row['Fully depreciated?'] === 'Yes' && row['Still in use?'] === 'Yes') count('Fully depreciated and still in use');
