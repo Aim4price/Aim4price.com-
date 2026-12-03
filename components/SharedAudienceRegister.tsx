@@ -43,7 +43,8 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
       : rawValue === 'Not available' ? rawValue : savedDetail(rawValue);
     return {
       editorSubtitle:audience==='Licence renewal partner' && savedDetail(row.Year) ? `Year model: ${row.Year}` : undefined,
-      actions:readOnly ? actions.filter(action=>action==='history') : audience==='Licence renewal partner' && fieldRules?.[index]?.year===false ? actions.filter(action=>action!=='yearModel') : audience==='Financier' ? actions.filter(action=>{
+      actions:readOnly ? actions.filter(action=>action==='history') : audience==='Licence renewal partner' ? actions.filter(action=>
+        (action!=='yearModel' || fieldRules?.[index]?.year!==false) && (action!=='serialNumber' || fieldRules?.[index]?.serial!==false)) : audience==='Financier' ? actions.filter(action=>{
         const keys=actionFields('finance',action);
         return !keys.length || keys.some(key=>financeQuestionApplies(key,String(row.Status),row['Finance type']==='Shared facility',{pledged:pledged?'Yes':'No',released:released || ''}));
       }) : audience==='Accountant' && !Object.hasOwn(row,'Carrying amount') ? actions.filter(action=>action!=='books') : undefined,

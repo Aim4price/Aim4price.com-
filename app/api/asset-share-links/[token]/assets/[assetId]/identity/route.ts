@@ -14,15 +14,19 @@ type Context = {params:{token:string; assetId:string}};
 type TextField = 'title'|'serialNumber'|'brand'|'model';
 type IdentityPatch = Partial<Record<TextField,string>> & {yearModel?:number|null};
 
-type Scope = 'updateAsset'|'assetIdentity'|'yearModel';
+type Scope = 'updateAsset'|'assetIdentity'|'yearModel'|'serialNumber';
 
 function identity(asset: AssetRegisterItem, scope: Scope) {
   const rules = assetFieldRules(asset.kind, asset.specsJson);
+  const editIdentity = scope==='updateAsset' || scope==='assetIdentity';
+  const editYear = scope==='updateAsset' || scope==='yearModel';
   const record = {
     ...(scope!=='yearModel' && {kind:asset.kind, family:asset.equipmentFamilyLabel}),
     fields: {
-      ...(scope!=='yearModel' && {title:asset.title, ...(rules.serial && {serialNumber:asset.serialNumber, brand:asset.brandName, model:asset.modelName})}),
-      ...(scope!=='assetIdentity' && rules.year && {yearModel:String(asset.yearModel ?? '')}),
+      ...(editIdentity && {title:asset.title}),
+      ...(rules.serial && (editIdentity || scope==='serialNumber') && {serialNumber:asset.serialNumber}),
+      ...(rules.serial && editIdentity && {brand:asset.brandName, model:asset.modelName}),
+      ...(rules.year && editYear && {yearModel:String(asset.yearModel ?? '')}),
     },
   };
   return {...record,version:createHash('sha256').update(JSON.stringify(record)).digest('hex')};
@@ -33,7 +37,7 @@ async function handle(request: NextRequest, {params}: Context) {
     const writing = request.method === 'PATCH';
     if (writing) requireBusinessOrigin(request);
     const editor = new URL(request.url).searchParams.get('scope') ?? 'updateAsset';
-    if (editor!=='assetIdentity' && editor!=='yearModel' && editor!=='updateAsset') throw new ExternalLeadAccessError('Unknown editor.',400);
+    if (editor!=='assetIdentity' && editor!=='yearModel' && editor!=='updateAsset' && editor!=='serialNumber') throw new ExternalLeadAccessError('Unknown editor.',400);
     const scope = await licenceIdentityAccess(params.token, params.assetId, editor);
     const body = writing ? await businessBody(request, 4096) : undefined;
     if (writing) await Promise.all([ensureSharedAssetActivity(),ensureSharingFoundation()]);

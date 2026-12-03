@@ -505,12 +505,11 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    window.fetch=async(url,options)=>{
      const path=new URL(url,'https://fixture.test');
      if(!path.pathname.endsWith('/identity')) return original(url,options);
-     if(path.searchParams.get('scope')==='yearModel') {
-       if(options?.method==='PATCH') window.savedIdentity=JSON.parse(options.body);
-       return Response.json({version:'revision-1',fields:{yearModel:'2022'}});
-     }
+     const scope=path.searchParams.get('scope');
      if(options?.method==='PATCH') window.savedIdentity=JSON.parse(options.body);
-     return Response.json({kind:'tractor',family:'Tractors',version:'revision-1',fields:{title:'John Deere 5075E',brand:'John Deere',model:'5075E',serialNumber:'',yearModel:'2022'}});
+     const fields=scope==='yearModel' ? {yearModel:'2022'} : scope==='serialNumber' ? {serialNumber:'VIN-456'} :
+       {title:'John Deere 5075E',brand:'John Deere',model:'5075E',serialNumber:'',...(scope!=='assetIdentity' && {yearModel:'2022'})};
+     return Response.json({kind:'tractor',family:'Tractors',version:'revision-1',fields});
    };
  });
  const font=fs.readFileSync(path.join(root,'public/fonts/montserrat-latin.woff')).toString('base64');
@@ -606,7 +605,18 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForSelector('input[aria-label="Choose asset photos"]');
  await click('Cancel');
  await page.click(licenceGrid+' [data-manage-action="serialNumber"]');
- await page.waitForSelector('input[placeholder="Enter the serial number"]');
+ await page.waitForFunction(()=>document.activeElement?.name==='serialNumber');
+ assert.equal(await page.$eval('[role="dialog"] h2',el=>el.textContent),'Update asset');
+ assert.deepEqual(await page.$$eval('[role="dialog"] form input',xs=>xs.map(x=>x.name)),['serialNumber']);
+ await page.click('input[name="serialNumber"]',{clickCount:3});await page.keyboard.type('VIN-123');
+ await click('Save changes');
+ await page.waitForSelector(licenceGrid,{visible:true});
+ assert.deepEqual(await page.evaluate(()=>window.savedIdentity.patch),{serialNumber:'VIN-123'});
+ await page.keyboard.press('Escape');
+ await openLicenceMenu(['assetIdentity','serialNumber']);
+ await page.click(licenceGrid+' [data-manage-action="serialNumber"]');
+ await page.waitForFunction(()=>document.activeElement?.name==='serialNumber');
+ assert.deepEqual(await page.$$eval('[role="dialog"] form input',xs=>xs.map(x=>x.name)),['title','serialNumber','brand','model']);
  await click('Cancel');
  await openLicenceMenu(licenceActions);
  assert.equal(await page.$eval('[role="dialog"] header p',p=>p.innerText),'Licence status not available');

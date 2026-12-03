@@ -5,7 +5,6 @@ import AssetActionIcon from './asset-register/AssetActionIcon';
 import ManageActionGrid from './leads/ManageActionGrid';
 import registerActions from './asset-register/RegisterActionButton.module.css';
 import SharedAssetContributionDialog from './leads/SharedAssetContributionDialog';
-import DealerAssetCorrectionEditor from './DealerAssetCorrectionEditor';
 import SharedIdentityDialog from './leads/SharedIdentityDialog';
 import type {FactEditor} from '../lib/shared-fact-editor';
 import SharedLicenceDialog from './leads/SharedLicenceDialog';
@@ -38,8 +37,8 @@ function LicenceActionCard({action,label,onClick}: {
   </button>;
 }
 
-export default function RoleAssetActions({token,id,title,serialNumber='',assetSubtitle,onDialogChange,direct,onDirectClose,audience,actions,contact,guestReturnTo,canUploadDocuments=false,canDownload=false}:{
-  direct?:FactEditor;onDirectClose?:()=>void;token:string;id:string;title:string;serialNumber?:string;assetSubtitle?:string;onDialogChange?:(open:boolean)=>void;audience:Audience;actions:string[];canUploadDocuments?:boolean;canDownload?:boolean;contact?:string;guestReturnTo?:string;
+export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogChange,direct,onDirectClose,audience,actions,contact,guestReturnTo,canUploadDocuments=false,canDownload=false}:{
+  direct?:FactEditor;onDirectClose?:()=>void;token:string;id:string;title:string;assetSubtitle?:string;onDialogChange?:(open:boolean)=>void;audience:Audience;actions:string[];canUploadDocuments?:boolean;canDownload?:boolean;contact?:string;guestReturnTo?:string;
 }) {
   const [view,setView]=useState(direct ? (guestReturnTo ? 'sign-in' : direct.action) : '');
   const [history,setHistory]=useState<{id:string;recorded_at:string;name:string;answers:Record<string,string>}[]>([]);
@@ -62,6 +61,8 @@ export default function RoleAssetActions({token,id,title,serialNumber='',assetSu
   const close = () => {setView('');onDirectClose?.();};
   const fieldLabels=section ? [...paperworkFields[section].flat(),...bookFields] : [];
   const isLicence = audience==='Licence renewal partner';
+  const identityScope = view==='serialNumber' && actions.includes('assetIdentity') ? 'assetIdentity' : view;
+  const identityField = view==='serialNumber' || view==='yearModel' ? view : direct?.field;
   const contactOwner = contact && (guestReturnTo
     ? <button type="button" className={styles.optionActionButton} onClick={()=>open('sign-in')}>Contact owner</button>
     : <a className={styles.optionActionButton} href={'mailto:'+encodeURIComponent(contact)}>Contact owner</a>);
@@ -88,13 +89,9 @@ export default function RoleAssetActions({token,id,title,serialNumber='',assetSu
         {fieldLabels.filter(f=>Object.hasOwn(entry.answers,f.key)).map(f=><p key={f.key}>{f.label} · {entry.answers[f.key] || 'Cleared'}</p>)}</details>)}
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>}
-    {isLicence && (view==='assetIdentity' || view==='yearModel') && actions.includes(view) && <SharedIdentityDialog title={title}
-      endpoint={endpoint+'/identity'+(view==='assetIdentity' && actions.includes('yearModel') ? '' : '?scope='+view)}
-      initialField={view==='yearModel' ? 'yearModel' : direct?.field} onDialogChange={onDialogChange} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
-    {isLicence && view==='serialNumber' && actions.includes(view) && <DealerAssetCorrectionEditor
-      initialField="serialNumber" assetTitle={title} sourceType="external" sourceId={token+':'+id}
-      externalShare={{token,assetId:id,licenceSerial:true}} serialNumber={serialNumber} replacementPriceExVat={null}
-      directUpdates onClose={close} onSaved={()=>{close();router.refresh();}}/>}
+    {isLicence && ['assetIdentity','yearModel','serialNumber'].includes(view) && actions.includes(view) && <SharedIdentityDialog title={title}
+      endpoint={endpoint+'/identity'+(identityScope==='assetIdentity' && actions.includes('yearModel') ? '' : '?scope='+identityScope)}
+      initialField={identityField} onDialogChange={onDialogChange} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
     {isLicence && view==='addPhotos' && actions.includes(view) && <SharedAssetContributionDialog
       kind="photos" endpoint={endpoint+'/photos?licence=1'} assetTitle={title} onClose={close}/>}
     {section==='license' && view==='licence' && actions.includes(view) && <SharedLicenceDialog title={title} subtitle={assetSubtitle}

@@ -818,6 +818,7 @@ test('licence identity editors restrict reads and writes to the granted fields',
     [root+'asset-register-db']:{withAssetInputTransaction:cb=>cb({}),getAssetRegisterItemById:async()=>asset,
       updateSharedAssetDetails:async(_client,owner,assetId,patch)=>{
         assert.deepEqual([owner,assetId],['owner',id]);
+        if (Object.hasOwn(patch,'serialNumber')) asset={...asset,serialNumber:patch.serialNumber};
         if (Object.hasOwn(patch,'model')) asset={...asset,modelName:patch.model};
         if (Object.hasOwn(patch,'yearModel')) {
           assert.ok(patch.yearModel===null || Number.isInteger(patch.yearModel));
@@ -870,6 +871,14 @@ test('licence identity editors restrict reads and writes to the granted fields',
   const identityOnly=await read();
   assert.equal(Object.hasOwn(identityOnly.fields,'yearModel'),false);
   assert.equal((await update(identityOnly.version,{yearModel:'2024'})).status,403);
+  url='https://example.com/identity?scope=serialNumber';grant='serialNumber';
+  const serialOnly=await read();
+  assert.deepEqual(serialOnly.fields,{serialNumber:'L-1'});
+  for (const key of ['title','brand','model','yearModel','value']) {
+    assert.equal((await update(serialOnly.version,{[key]:'2024'})).status,403);
+  }
+  assert.equal((await update(serialOnly.version,{serialNumber:'L-2'})).status,200);
+  assert.deepEqual((await read()).fields,{serialNumber:'L-2'});
   url='https://example.com/identity';grant='updateAsset';
   asset={...asset,kind:'property'};
   const property=await read();
