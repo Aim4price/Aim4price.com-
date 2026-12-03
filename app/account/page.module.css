@@ -4414,15 +4414,18 @@ button.heroSignOut {
   flex: none;
 }
 
-.heroSignOut:hover:enabled,
 .heroSignOut:focus-visible {
   border-color: #fff;
   background: #164936;
-}
-
-.heroSignOut:focus-visible {
   outline: 2px solid white;
   outline-offset: 3px;
+}
+
+.heroSignOut:hover:enabled {
+  background: #aa3038;
+  border-color: #f0a4aa;
+  --action-hover-outline: #f0a4aa;
+  --action-hover-shadow: 0 0 0 4px rgb(205 67 79 / 28%), 0 4px 24px 4px rgb(137 36 46 / 30%);
 }
 
 .heroSignOut:disabled {
