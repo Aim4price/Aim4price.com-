@@ -61,7 +61,10 @@ export default function SharedAssetExport({ disabled = false, signInReturnTo,cre
   </>;
 }
 
-function OutsideShareDialog({ availabilityUrl, title, photos, details, asset, attachments = [], onClose,onConfirmedShare }: Props & { onClose: () => void;onConfirmedShare?:()=>Promise<void> }) {
+export function OutsideShareDialog({ availabilityUrl, title, photos, details, asset, attachments = [], group, onClose,onConfirmedShare }: Props & {
+  group?: {assets:ExternalAssetShareItem[]; message:string; report:ExternalShareFileSource; check:RequestInit; scopeLabel?:string};
+  onClose: () => void;onConfirmedShare?:()=>Promise<void>;
+}) {
   const titleId = useId();
   const ref = useLeadDialog(onClose);
   const [choosingReports, setChoosingReports] = useState(false);
@@ -71,7 +74,7 @@ function OutsideShareDialog({ availabilityUrl, title, photos, details, asset, at
     replacementPriceExVat: null, valueExVat: null,
     ...asset, photoUrls: photos, publicUrl: null,
   }], [title, photos, asset]);
-  const availableFiles: ExternalShareFileSource[] = attachments.map((file, index) => ({
+  const availableFiles: ExternalShareFileSource[] = group ? [group.report] : attachments.map((file, index) => ({
     id: `shared-file:${index}:${file.url}`, kind: 'report', label: file.name,
     description: 'Shared attachment', fileName: file.name, url: file.url,
     preferSourceFileName: true,
@@ -82,12 +85,12 @@ function OutsideShareDialog({ availabilityUrl, title, photos, details, asset, at
       <section ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}
         className={`${styles.optionsModal} ${styles.assetQuoteModal} ${styles.externalAssetShareModal} ${styles.modalCard} ${styles.assetEntryModal} ${styles.registerShareAccountModal} ${styles.registerShareModal} ${accountStyles.modalTheme}`}>
         <div className={`${styles.modalHeader} ${styles.optionsModalHeader} ${styles.assetQuoteModalHeader} ${styles.registerShareModalHeader}`}>
-          <div className={styles.modalHeaderText}><h3 id={titleId}>Share outside Aim4price</h3><p>Choose attachments, then share.</p></div>
+          <div className={styles.modalHeaderText}><h3 id={titleId}>Share outside Aim4price</h3><p>{group?.scopeLabel || 'Choose attachments, then share.'}</p></div>
           <ShareModalCloseButton onClick={onClose} aria-label="Close outside sharing"/>
         </div>
         <div className={`${styles.modalScrollBody} ${styles.optionsScrollBody} ${styles.assetQuoteScrollBody} ${styles.registerShareModalBody} ${externalStyles.accountShareTheme}`}>
-          <AssetExternalShare availabilityUrl={availabilityUrl} onConfirmedShare={onConfirmedShare} shareName={title} assets={assets}
-            messageBody={details ? `AIM4PRICE ASSET DETAILS\n\n1. ${title}\n${details}\n\nShared from Aim4price. Values are saved estimates and remain subject to inspection.` : undefined}
+          <AssetExternalShare availabilityUrl={availabilityUrl} availabilityRequest={group?.check} onConfirmedShare={onConfirmedShare} shareName={title} assets={group?.assets ?? assets}
+            messageBody={group?.message ?? (details ? `AIM4PRICE ASSET DETAILS\n\n1. ${title}\n${details}\n\nShared from Aim4price. Values are saved estimates and remain subject to inspection.` : undefined)}
             reportFiles={reportFiles} onAddAim4priceReport={() => setChoosingReports(true)}
             onRemoveAim4priceReport={id => setReportFiles(current => current.filter(file => file.id !== id))}/>
         </div>

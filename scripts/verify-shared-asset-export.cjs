@@ -145,6 +145,53 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  const writes=await page.evaluate(()=>window.creditWrites);
  assert.deepEqual(writes.map(w=>w.phase),['reserve','reserve','cancel','reserve','complete']);
  assert.equal(writes[3].requestId,writes[4].requestId);
+ // The licence umbrella acts on its full shared membership, even with a search active.
+ await page.evaluate(()=>{
+  const group={key:'tractors',name:'Tractors'};
+  const assets=['Landini','McCormick','Ford'].map((title,index)=>({
+    id:String(index),title,group,licenceExportToken:index<2?'shared-'+index:undefined,
+    card:React.createElement('div',null,title),
+  }));
+  window.groupRequests=[];
+  window.fetch=async(url,options)=>{
+    if(url!=='/api/received-register/licence-group')return Response.json({ok:true});
+    const body=JSON.parse(options.body);
+    window.groupRequests.push(body);
+    if(body.action==='pdf')return new Response('%PDF-group',{headers:{'Content-Type':'application/pdf'}});
+    if(body.action==='check')return new Response(null,{status:204});
+    return Response.json({name:group.name,version:'v1',entries:body.members.map(({id})=>({
+      row:{Asset:assets[Number(id)].title,Registration:'CA '+id},photos:[],
+    }))});
+  };
+  window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedRegisterWorkspace').default,
+    {businessName:'Example farm',licensing:true,assets}));
+ });
+ await page.type('input[type="search"]','Landini');
+ await click('Share group');
+ await page.waitForSelector('textarea[aria-label="External asset details message"]');
+ const groupMessage=await page.$eval('textarea',e=>e.value);
+ assert(groupMessage.includes('Landini') && groupMessage.includes('McCormick') && !groupMessage.includes('Ford'));
+ assert(await page.$eval('[role="dialog"]',e=>e.textContent.includes('2 of 3 assets have download permission.')));
+ await click('Add report');
+ await click('Group licence report');
+ await page.waitForFunction(()=>window.groupRequests.some(r=>r.action==='pdf'&&r.version==='v1'));
+ await click('Email');
+ await page.waitForSelector('dialog[open] [data-share-consent]');
+ await page.keyboard.press('Escape');
+ await page.waitForSelector('dialog[open]',{hidden:true});
+ await click('WhatsApp');
+ await page.waitForSelector('dialog[open] [data-share-consent]');
+ await page.keyboard.press('Escape');
+ await page.waitForSelector('dialog[open]',{hidden:true});
+ await page.click('[aria-label="Close outside sharing"]');
+ await click('Manage');
+ await page.waitForSelector('[role="dialog"]');
+ assert.deepEqual(await page.$$eval('[role="dialog"] button',buttons=>buttons.map(b=>b.querySelector('strong')?.textContent||b.getAttribute('aria-label'))),
+   ['Close action form','Download group report']);
+ await click('Download group report');
+ await page.waitForFunction(()=>window.groupRequests.at(-1).action==='pdf' && !window.groupRequests.at(-1).version);
+ const groupRequests=await page.evaluate(()=>window.groupRequests);
+ for(const request of groupRequests)assert.deepEqual(request.members,[{id:'0',token:'shared-0'},{id:'1',token:'shared-1'}]);
  assert.deepEqual(errors,[]);
  console.log('PASS direct outside-share modal, original asset copy, photo toggle, permitted report selection, return flow, consent and mobile layout');
  }finally{await browser.close();}

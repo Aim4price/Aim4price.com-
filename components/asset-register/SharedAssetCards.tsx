@@ -284,6 +284,7 @@ export default function SharedAssetCards({
     return [{id:item.assetId || String(index),title:item.title,year:item.yearModel?.toString(),condition:item.condition,
       search:[item.brandName,item.modelName,serial].join(' '), value:item.valueExVat,card,
       shareControl:roleAccess && !roleAccess.canDownload && !guestReturnTo ? undefined : shareControl,
+      licenceExportToken:roleAccess?.audience === 'Licence renewal partner' && roleAccess.canDownload && !guestReturnTo ? shareToken : undefined,
       manage:() => void openManage(index),
       group:initialAssetId ? undefined : share.umbrellaName ? {...groups?.[item.assetId || ''],key:shareToken || share.umbrellaName,name:share.umbrellaName} : groups?.[item.assetId || '']}];
   }) ?? [];
@@ -312,7 +313,7 @@ export default function SharedAssetCards({
           </header>}
           <div className={`${assetStyles.registerPanel} ${sharedStyles.openedPanel}`}>
             {example ? <div className={leadStyles.leadStack}>{rows.map(row => row.card)}</div>
-              : <SharedRegisterWorkspace key={shareToken || selectionKey} businessName={senderName || share.senderName || ''} assets={rows} messages={workspaceMessages} readOwner={readOwner} presented={shareToken}
+              : <SharedRegisterWorkspace key={shareToken || selectionKey} businessName={senderName || share.senderName || ''} assets={rows} messages={workspaceMessages} readOwner={readOwner} presented={shareToken} guestReturnTo={guestReturnTo}
                   report={roleAccess && shareToken ? {token:shareToken, audience:roleAccess.audience, canDownload:roleAccess.canDownload} : undefined}
                   />}
           </div>
