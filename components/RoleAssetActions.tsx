@@ -20,10 +20,10 @@ import styles from '../app/asset-register/page.module.css';
 
 const licenceCards = {
   updateAsset: {icon:'updateDetails', description:'Edit asset identity.'},
-  serialNumber: {icon:'serialNumber', description:'Correct the serial or VIN.'},
+  serialNumber: {icon:'serialNumber', description:'Edit the identifier.'},
   addPhotos: {icon:'addPhotos', description:'Add asset photos.'},
   licence: {icon:'details', description:'Set status and expiry.'},
-  history: {icon:'history', description:'Review licence changes.'},
+  history: {icon:'history', description:'See past changes.'},
   upload: {icon:'documents', description:'Attach licence files.'},
 } as const;
 

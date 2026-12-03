@@ -508,6 +508,9 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      return Response.json({kind:'tractor',family:'Tractors',version:'revision-1',fields:{title:'John Deere 5075E',brand:'John Deere',model:'5075E',serialNumber:''}});
    };
  });
+ const font=fs.readFileSync(path.join(root,'public/fonts/montserrat-latin.woff')).toString('base64');
+ const licenceFont=await page.addStyleTag({content:'@font-face{font-family:Montserrat;src:url(data:font/woff;base64,'+font+') format("woff");font-weight:100 900} :root{--font-heading:Montserrat;--font-body:Montserrat;--font-montserrat:Montserrat}body{font-family:Montserrat}'});
+ await page.evaluate(()=>document.fonts.load('600 16px Montserrat'));
  const allLicenceActions=['updateAsset',...licenceActions,'serialNumber','addPhotos'];
  for (const [width,website] of [[1536,true],[320,false],[768,false],[1024,false],[390,false]]) {
    await page.setViewport({width,height:860});
@@ -541,6 +544,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    assert.deepEqual(await page.evaluate(()=>window.savedIdentity),{version:'revision-1',patch:{title:'John Deere 5075E (licence)'}});
    await page.keyboard.press('Escape');
  }
+ await licenceFont.evaluate(node=>node.remove());
  await page.setViewport({width:1440,height:1100});
  await openLicenceMenu(['updateAsset','licence'],false,false,false);
  await page.click('#asset-tractor button[aria-expanded]');
