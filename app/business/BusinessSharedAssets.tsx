@@ -97,7 +97,7 @@ export default function BusinessSharedAssets({shares:initial,remaining,unreadCou
         </div>
         <div className={lead.leadStack}>{rows.map(share=><article key={share.owner} className={card.frame}>
           <SharedInboxRow removal={removal('sender:'+share.owner)} fullRegister title={share.assets.length ? 'Shared asset register' : 'Password-protected share'} assetCount={share.assets.length || undefined}
-            sender={share.sender} unread={share.unread} date={receivedDate.format(new Date(share.date))}
+            sender={share.sender} viewed={share.viewed} unread={share.unread} date={receivedDate.format(new Date(share.date))}
             href={base+'?'+new URLSearchParams({sender:share.owner})}/>
         </article>)}</div>
         {(counts === null || (remaining && extra === null)) && <p role="status">Some shared assets could not load. Use Refresh to try again.</p>}

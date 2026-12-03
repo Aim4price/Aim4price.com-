@@ -155,7 +155,8 @@
   .registerRow .registerActions { justify-content: flex-start; }
 }
 
-.inboxRow { cursor: default; }
+.inboxRow { cursor: default; background: var(--app-surface, #fff); }
+.inboxRow[data-new="true"] { background: var(--app-success-soft, #f5fbf7); }
 .inboxRow .heading h3 { font-size: 1.25rem; line-height: 1.25; }
 .inboxRow .heading small { font-size: 1rem; font-weight: 650; white-space: nowrap; }
 .inboxMetadata { margin: .4rem 0 0; font-size: 1rem; font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }

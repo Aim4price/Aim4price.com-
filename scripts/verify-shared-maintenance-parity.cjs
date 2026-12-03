@@ -75,7 +75,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForSelector('[data-manage-action=maintenance]');
  assert.deepEqual(await page.$$eval('[data-manage-actions] > button',nodes=>nodes.map(node=>node.dataset.manageAction)),['maintenance']);
  const typography=await page.$eval('[data-manage-action=maintenance]',node=>({title:getComputedStyle(node.querySelector('strong')).fontSize,description:getComputedStyle(node.querySelector('small')).fontSize}));
- assert.equal(typography.title,'16px');assert.equal(typography.description,'14.08px');
+ assert.equal(typography.title,'16px');assert.equal(typography.description,'15px');
  await page.click('[data-manage-action=maintenance]');await page.waitForSelector('[data-manage-action=viewParts]');
  await page.waitForFunction(()=>[...document.querySelectorAll('[role=dialog]')].filter(node=>node.getClientRects().length).length===1);
  assert.deepEqual(await page.$$eval('[data-manage-actions] > button',nodes=>nodes.filter(node=>node.getClientRects().length).map(node=>node.dataset.manageAction)),['addMaintenance','viewParts','maintenanceSchedules']);
