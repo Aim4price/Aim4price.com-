@@ -648,6 +648,7 @@ async function loadScopedMappedAssets(
   );
   const tracked=await latestTrackingPositions(userId);
   for(const {item} of sourcedAssets){
+    if (item.kind === "property" || item.fixedLocation) continue;
     const p=tracked.get(item.id);
     if(p?.captured_at && (!item.lastScannedAtIso||new Date(p.captured_at).getTime()>=Date.parse(item.lastScannedAtIso))){
       item.lastKnownLat=Number(p.latitude);item.lastKnownLng=Number(p.longitude);

@@ -1,12 +1,14 @@
 .primaryRow {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: .45rem;
   padding-top: 1rem;
   border-top: 1px solid var(--app-line, #d4e1db);
 }
 .button {
   display: inline-flex;
+  flex: 1 0 auto;
+  white-space: nowrap;
   align-items: center;
   justify-content: center;
   gap: .4rem;
@@ -25,7 +27,7 @@
   cursor: pointer;
   box-shadow: 0 2px 3px rgba(24, 56, 41, .07);
 }
-.button:last-child { width: 2.85rem; }
+.button:last-child { flex: 0 0 2.85rem; }
 .button.update { color: #fff; background: #12644a; border-color: #12644a; }
 .button:hover { background: var(--app-surface-soft, #edf5f0); border-color: var(--app-accent, #197456); }
 .button.update:hover { background: #0d513b; }
