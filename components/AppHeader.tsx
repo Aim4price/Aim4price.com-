@@ -2493,7 +2493,7 @@ export default function AppHeader({
                         {(
                           <>
                             {sortAccountMenuItems<AccountMenuItem>(freeBusinessMenu
-                                  ? freeBusinessManageItems(receivedAssetsHref(session?.accountType, session?.sharingPlan), hiddenWorkspacePages)
+                                  ? freeBusinessManageItems(receivedAssetsHref(session?.accountType, session?.sharingPlan), hiddenWorkspacePages, session?.accountSubtype)
                                   : role === 'owner' && hiddenWorkspacePages.length > 0
                                   ? workspaceCards('owner', false, '').filter(card => !hiddenWorkspacePages.includes(card.key))
                                   : isMiddlemanAccount

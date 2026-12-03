@@ -22,7 +22,7 @@ export default async function WorkspacePage() {
   const plan = await sharingPlan(session.user.id, profile.accountType);
   const role = workspaceRole(profile.accountType, profile.accountSubtype, plan);
   if (!role) redirect('/account');
-  const cards = workspaceCards(role, plan === 'free', receivedAssetsHref(profile.accountType, plan));
+  const cards = workspaceCards(role, plan === 'free', receivedAssetsHref(profile.accountType, plan), profile.accountSubtype);
   const freeBusiness = role === 'business' && plan === 'free';
   const audience = hoverAudience(profile);
   const screenshots = audience ? await cardScreenshots(audience) : {};

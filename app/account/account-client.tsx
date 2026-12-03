@@ -805,10 +805,12 @@ export default function AccountClient({
   const isAssetRegisterAccount = isFreeBusiness || isOwnerAccount || (isDealerAccount && !isMiddlemanAccount);
   const isPartnerAccount = !sharedAccount && !isOwnerAccount && !isMiddlemanAccount;
   const showScanPinControls = !isLoading && isOwnerAccount;
-  const showDiscoverySettings = !isLoading && ["owner", "dealer", "business"].includes(normalizedAccountType);
   const showPartnerDirectory = !isLoading && (isPartnerAccount || sharedAccount);
   const directorySubtype = profile?.accountSubtype ?? "";
-  const directoryCopy = partnerDirectoryCopy(accountAudience(normalizedAccountType, directorySubtype), directorySubtype);
+  const audience = accountAudience(normalizedAccountType, directorySubtype);
+  const isLicensingAccount = audience === "Licence renewal partner";
+  const showDiscoverySettings = !isLoading && !isLicensingAccount && ["owner", "dealer", "business"].includes(normalizedAccountType);
+  const directoryCopy = partnerDirectoryCopy(audience, directorySubtype);
   const showMarketplaceContact = isFreeBusiness || isLoading || isOwnerAccount || isDealerAccount;
   const accountDisplayName =
     profileDraft.displayName.trim() || profile?.name || "Aim4price user";
@@ -1770,7 +1772,7 @@ export default function AccountClient({
                     {!isFreeBusiness && !(isOwnerAccount || isDealerAccount) && <Link className={styles.quickActionButton} href="/team/access" data-tooltip="View the workspaces and assets shared with you." data-tooltip-style="description"><QuickActionIcon name="connections" /><strong>My access</strong></Link>}
                     {isFreeBusiness && <>
                       <LockedBusinessAction icon="fieldManager" label="Desktop users" />
-                      <LockedBusinessAction icon="ownerApp" label="Business App" />
+                      {!isLicensingAccount && <LockedBusinessAction icon="ownerApp" label="Business App" />}
                     </>}
                     {!isFreeBusiness && canManageDesktopUsers && !isMiddlemanAccount && <Link className={styles.quickActionButton} href="/account/team-access" data-tooltip="Manage who can use your desktop workspace and what they can access." data-tooltip-style="description"><QuickActionIcon name="fieldManager" /><strong>Desktop users</strong></Link>}
 
@@ -1788,7 +1790,7 @@ export default function AccountClient({
 
 
 
-                    {isDealerAccount ? (
+                    {isDealerAccount && !isLicensingAccount ? (
                       <button
                         type="button"
                         className={styles.quickActionButton}
