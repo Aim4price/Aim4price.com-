@@ -15,8 +15,16 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .options:focus { outline: none; }
 
-.menu.compactMenu { padding: .3rem; }
-.compactMenu .option { min-height: 2.75rem; padding: .5rem .7rem; border-radius: .6rem; }
+.menu.compactMenu { padding: 0; }
+.compactMenu .options {
+  /* Leave room for the halo inside the scrolling element on every edge. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .375rem;
+  padding: .5rem;
+  --action-hover-shadow: 0 0 0 2px rgb(22 163 74 / 24%), 0 0 5px 1px rgb(6 95 70 / 26%);
+}
+.compactMenu .option { width: 100%; min-width: 0; gap: .4rem; min-height: 2.75rem; padding: .5rem .7rem; border-radius: .6rem; }
 .compactMenu .option[aria-selected='true'] {
   color: var(--app-text, #173c31);
   background: var(--app-success-soft, #e6f3eb);
