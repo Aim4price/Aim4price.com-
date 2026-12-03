@@ -84,11 +84,25 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
   assert.equal(geometry.wrapped,width===390);
   assert.ok(Math.abs(geometry.rows[0].edit-geometry.rows[1].edit)<1);
   if(width>390)assert.ok(Math.abs(geometry.rows[0].amount-geometry.rows[1].amount)<1);
+  let currentEditorLayout;
   for(const label of ['Manage values','Edit current value','Edit replacement price','View history']){
    if(label!=='Manage values')await click(label);
    await new Promise(r=>setTimeout(r,80));
    const layout=await page.$eval('[role=dialog]',el=>({height:el.getBoundingClientRect().height,bottom:el.getBoundingClientRect().bottom,scrolling:[...el.querySelectorAll('*')].filter(n=>n.scrollHeight>n.clientHeight+2&&['auto','scroll'].includes(getComputedStyle(n).overflowY)).map(n=>n.className)}));
    assert.deepEqual(layout.scrolling,[],`${width} ${label}: internal scrollbar`);assert(layout.bottom<=height,`${width} ${label}: extends below viewport`);
+   if(label === 'Edit current value' || label === 'Edit replacement price') {
+    const fields = await page.$eval('[role=dialog]', dialog => {
+     const amount = dialog.querySelector('[data-value-input-surface]').getBoundingClientRect();
+     const vat = dialog.querySelector('select').getBoundingClientRect();
+     const reason = dialog.querySelector('textarea').getBoundingClientRect();
+     return {width: dialog.getBoundingClientRect().width, fieldWidth: amount.width,
+      gap: reason.top - amount.bottom, aligned: reason.left === amount.left && reason.width === amount.width,
+      vatInside: vat.left >= amount.left && vat.right <= amount.right};
+    });
+    assert(fields.gap > 0 && fields.aligned && fields.vatInside, `${width} ${label}: stacked fields with an inline VAT selector`);
+    if(label === 'Edit current value') currentEditorLayout = fields;
+    else assert.deepEqual(fields, currentEditorLayout, `${width}: both value editors share the same spacing and width`);
+   }
    await page.screenshot({path:`/tmp/value-layout-${width}-${label.replaceAll(' ','-')}.png`});
    if(label!=='Manage values')await click('Back');
   }

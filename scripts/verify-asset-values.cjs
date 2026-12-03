@@ -72,13 +72,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    matches[0].click();
   },text);
  }
- async function chooseVat(title, option) {
-  await page.click(`button[aria-label^="${title} —"]`);
-  const group = `[role="group"][aria-label="${title}"]`;
-  await page.waitForSelector(group);
-  assert.deepEqual(await page.$$eval(group+' button', buttons=>buttons.map(button=>button.title)), ['Excluding VAT','Including VAT']);
-  await page.click(group+` button[title="${option}"]`);
- }
+ const currentVatSelect = 'select[aria-label="Current value VAT"]';
  async function fill(selector,value){await page.waitForSelector(selector);await page.$eval(selector,(n,v)=>{Object.getOwnPropertyDescriptor(n.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(n,v);n.dispatchEvent(new Event('input',{bubbles:true}));},value);}
  await click('Review suggestion');await page.waitForSelector('textarea');assert(await page.evaluate(()=>document.body.textContent.includes('Example Dealer')));await fill('textarea','Accept inspected value');await page.screenshot({path:'/tmp/value-approval.png'});await click('Approve value');await page.waitForFunction(()=>document.body.textContent.includes('Saved.'));assert.equal(await page.evaluate(()=>window.writes[0].proposalId),'proposal');
  await click('Incl. VAT');
@@ -89,11 +83,11 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await click('Refresh values');
  await click('Edit current value');
  assert(await page.$eval('[role="dialog"] > footer',footer=>[...footer.querySelectorAll('button')].some(b=>b.textContent==='Back')),'Back stays in the bottom action bar');
- await chooseVat('Current value VAT','Including VAT');assert.equal(await page.$eval('#current-value-input',n=>n.value),'','VAT toggle preserves an empty amount');
- await chooseVat('Current value VAT','Excluding VAT');await fill('#current-value-input','750000.25');
- for(let i=0;i<3;i++){await chooseVat('Current value VAT','Including VAT');await chooseVat('Current value VAT','Excluding VAT');}
+ await page.select(currentVatSelect,'Including VAT');assert.equal(await page.$eval('#current-value-input',n=>n.value),'','VAT toggle preserves an empty amount');
+ await page.select(currentVatSelect,'Excluding VAT');await fill('#current-value-input','750000.25');
+ for(let i=0;i<3;i++){await page.select(currentVatSelect,'Including VAT');await page.select(currentVatSelect,'Excluding VAT');}
  assert.equal(await page.$eval('#current-value-input',n=>n.value),'750 000.25','Repeated VAT switches preserve the canonical amount');
- await chooseVat('Current value VAT','Including VAT');await fill('#current-value-input','');await fill('#current-value-input','862500');await fill('textarea','Owner inspection');
+ await page.select(currentVatSelect,'Including VAT');await fill('#current-value-input','');await fill('#current-value-input','862500');await fill('textarea','Owner inspection');
  const writesBeforeBack=await page.evaluate(()=>window.writes.length);
  await click('Back');await click('Edit current value');
  assert.equal(await page.$eval('#current-value-input',n=>n.value),'862 500','Back preserves the displayed draft');
