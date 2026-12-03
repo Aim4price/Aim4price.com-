@@ -119,6 +119,15 @@ async function click(page, text) {
       assert(geometry.headingVisible&&geometry.footerVisible&&geometry.scrollTop<=2,stage+' keeps headings and actions visible '+JSON.stringify(geometry));
       assert.equal(geometry.documentOverflow,'hidden','No page scrollbar behind dialog');
     }
+    async function checkVatAlignment() {
+      const edges = await page.$eval(dialog, modal => {
+        const vat = modal.querySelector('[aria-label="Value display VAT"]').getBoundingClientRect();
+        const close = modal.querySelector('[data-modal-close]').getBoundingClientRect();
+        return {top: vat.top - close.top, bottom: vat.bottom - close.bottom, gap: close.left - vat.right};
+      });
+      assert(Math.abs(edges.top) <= 1 && Math.abs(edges.bottom) <= 1 && edges.gap > 0,
+        'VAT toggle and close button share a row and both edges: ' + JSON.stringify(edges));
+    }
     async function advancePreview() {
       if (mode==='km') {await fill('350000');await click(page,'Continue');}
       await page.waitForFunction(()=>document.querySelector('[aria-labelledby="pricing-preview-title"]')?.textContent.includes('Preview and save'));
@@ -143,6 +152,13 @@ async function click(page, text) {
     for (const width of (process.env.RECALCULATE_WIDTHS || '1920,1536,1366,430').split(',').map(Number)) {
       for (const metric of ['percentage','km']) {
         await open(width,metric);await fit('saved-price',width);
+        await checkVatAlignment();
+        if (width === 430 && metric === 'percentage') {
+          // The website canvas can scale a desktop layout down on phones. Also exercise a narrow dialog itself.
+          await page.$eval(dialog, modal => modal.style.width = '22rem');
+          await checkVatAlignment();
+          await page.$eval(dialog, modal => modal.style.removeProperty('width'));
+        }
         const savedRow = dialog+' button[aria-label="Edit saved replacement price"]';
         const vatGroup = dialog+' > div:first-child [aria-label="Value display VAT"]';
         assert.equal(await page.$$eval(dialog+' dl dt',nodes=>nodes.map(n=>n.textContent).join(', ')), 'Usage, Condition');
