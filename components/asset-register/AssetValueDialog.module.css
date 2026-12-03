@@ -237,3 +237,86 @@
   .editValue { justify-self: end; }
   .menuFooter { gap: .35rem .65rem; }
 }
+
+/* The replacement editor has one reading column, with the saved figures above the draft. */
+.dialog.dialog.dialog.dialog.dialog.replacementEditor {
+  --editor-inset: clamp(1rem, 4%, 1.875rem);
+  --typing-field-surface: var(--app-surface, #fff);
+  --typing-field-focus: var(--app-surface, #fff);
+  width: min(48rem, var(--website-dialog-reference-width, 100%)) !important;
+}
+.dialog.dialog.dialog.dialog.dialog.replacementEditor > :is(header, div, footer) {
+  padding-inline: var(--editor-inset) !important;
+}
+.replacementEditor .body { gap: 1.15rem; }
+.savedPrices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  padding: 1rem 0;
+  border-radius: .85rem;
+  background: var(--app-success-soft, #e9f3ec);
+}
+.savedPrices > div { display: grid; align-content: space-between; gap: .4rem; padding-inline: 1rem; }
+.savedPrices > div + div { border-inline-start: 1px solid var(--value-line); }
+.savedPrices span { font-size: .9rem; font-weight: 650; line-height: 1.4; color: var(--value-copy); }
+.savedPrices strong { font-size: 1.5rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.replacementEditor .field { gap: .4rem; }
+.replacementAmount {
+  display: flex;
+  align-items: center;
+  min-height: 3.15rem;
+  padding-inline: .9rem .3rem;
+  gap: .6rem;
+  border: 1px solid var(--app-accent, #277554);
+  border-radius: .7rem;
+  background: var(--app-surface, #fff);
+}
+.replacementAmount > span, .replacementAmount > input { font-size: 1.15rem; font-weight: 750; }
+.replacementAmount > input {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  padding: .45rem 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.replacementAmount:focus-within { outline: 2px solid var(--app-accent, #277554); outline-offset: 2px; }
+.replacementEditor .replacementAmount > input:focus-visible { outline: 0; }
+.inputVat { position: relative; flex: 0 0 auto; border-inline-start: 1px solid var(--value-line); }
+.inputVat select {
+  display: block;
+  width: auto;
+  min-height: 2.75rem;
+  padding: .4rem 2rem .4rem .85rem;
+  border: 0;
+  border-radius: .3rem;
+  background: transparent;
+  color: var(--value-ink);
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+}
+.inputVat::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: .8rem;
+  top: calc(50% - .25rem);
+  width: .4rem;
+  height: .4rem;
+  transform: rotate(45deg);
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  pointer-events: none;
+}
+.inputVat select:focus-visible { outline: 2px solid var(--app-accent, #277554); }
+.replacementEditor .field textarea { min-height: 3.15rem; height: 3.15rem; border-radius: .7rem; }
+.replacementEditor .note { font-weight: 500; }
+.dialog.replacementEditor .backButton {
+  --app-info-soft: var(--app-surface, #fff);
+  --app-info-line: var(--value-line);
+  background: var(--app-surface, #fff);
+}
