@@ -340,7 +340,7 @@ async function check(browser, url) {
         const grid = '[data-permission-groups]';
         const selectAll = grid + ' [data-permission-toolbar] input';
         await page.waitForSelector(selectAll);
-        assert.equal(await page.$$eval(grid + ' fieldset', groups => groups.length), role === 'Licence renewal partner' ? 3 : 4);
+        assert.equal(await page.$$eval(grid + ' fieldset', groups => groups.length), 4);
         assert.deepEqual(await page.$$eval('[data-access-footer] button', buttons => buttons.map(b => b.textContent)), ['Continue']);
         assert.equal(await page.$(grid + ' button'), null);
         if (width === 1440 && scope === 'asset') {
@@ -351,6 +351,15 @@ async function check(browser, url) {
           }, {}, grid);
           await assertSingleLineOptions(role);
           await assertPermissionSpacing(role);
+          if (role === 'Licence renewal partner') {
+            const fillsRow = await page.$eval(grid, element => {
+              const cards = [...element.querySelectorAll('[data-permission-grid] > label')]
+                .map(card => card.getBoundingClientRect());
+              return cards.length === 4 && cards.every(card => Math.abs(card.top - cards[0].top) <= 1)
+                && Math.abs(cards[3].right - element.getBoundingClientRect().right) <= 1;
+            });
+            assert.ok(fillsRow, 'All four Licence permissions fill the desktop row');
+          }
           await page.screenshot({path:path.join(output, role.replaceAll(' ', '-') + '.png')});
           const dialog = await page.$('[data-asset-link-dialog]');
           for (const dialogWidth of [1100, 768, 390, 320, 300]) {

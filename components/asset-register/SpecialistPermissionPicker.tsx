@@ -34,13 +34,16 @@ export default function SpecialistPermissionPicker({ audience, actions, onAction
       onChange: (checked: boolean) => onActionsChange(checked ? [...actions, key] : actions.filter(action => action !== key)),
     };
   }
+  const history = actionChoice('history');
+  const download = {label: 'Download reports', checked: downloadReports, onChange: onDownloadReportsChange};
   const groups: SharePermissionGroup[] = [
     {title: section.details, choices: detailKeys.map(actionChoice)},
     ...(section.secondary ? [{title: section.secondary, choices: section.secondaryActions.map(actionChoice),
       disclosure: section.disclosure && onGroupFiguresChange ? {label: section.disclosure, checked: !!includeGroupFigures, onChange: onGroupFiguresChange} : undefined}] : []),
     {title: 'Documents', choices: [actionChoice('upload')]},
-    {title: 'History and reports', choices: [actionChoice('history'),
-      {label: 'Download reports', checked: downloadReports, onChange: onDownloadReportsChange}]},
+    ...(audience === 'Licence renewal partner'
+      ? [{title: 'History', choices: [history]}, {title: 'Reports', choices: [download]}]
+      : [{title: 'History and reports', choices: [history, download]}]),
   ];
   return <SharePermissionGrid groups={groups} onSelectAll={checked => {
     onActionsChange(checked ? actionKeys : []);
