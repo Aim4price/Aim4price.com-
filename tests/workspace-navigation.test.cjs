@@ -73,3 +73,27 @@ test('Free Business Manage follows the current workspace selection', () => {
     assert.deepEqual(links(cards.map(card => card.key)), []);
   }
 });
+
+test('licensing businesses have four workspace cards on both plans', () => {
+  const subtype = 'licensing-services';
+  for (const [type, plan, inbox] of [
+    ['business', 'free', '/business'],
+    ['dealer', 'free', '/shared-enquiries'],
+    ['dealer', 'desktop', '/leads'],
+  ]) {
+    const role = nav.workspaceRole(type, subtype, plan);
+    const cards = nav.workspaceCards(role, plan === 'free', nav.receivedAssetsHref(type, plan), subtype);
+    assert.deepEqual(cards.map(card => [card.label, card.href, card.locked]), [
+      ['Shared Assets', inbox, false],
+      ['Value Assets', '/valuation', false],
+      ['Asset Register', '/asset-register', false],
+      ['Marketplace', '/marketplace/browse', false],
+    ]);
+    if (plan === 'free') {
+      const menu = nav.freeBusinessManageItems(inbox, ['discovery', 'register'], subtype);
+      assert.deepEqual(menu.map(item => item.href), [inbox, '/valuation', '/marketplace/browse']);
+    }
+  }
+  assert.deepEqual(nav.workspaceCards('business', false, '/leads', 'insurance-services'),
+    nav.workspaceCards('business', false, '/leads'));
+});

@@ -57,16 +57,24 @@ const inventories: Record<WorkspaceRole, CardKey[]> = {
   middleman: ['marketplace','discovery','showroom','value','template','advert','account'],
 };
 const freeCards = new Set<CardKey>(['shared','value','marketplace','discovery','account']);
+const licensingCards: CardKey[] = ['shared', 'value', 'register', 'marketplace'];
 
-export function workspaceCards(role: WorkspaceRole, free: boolean, receivedHref: string) {
-  return inventories[role].map(key => {
+export function workspaceCards(role: WorkspaceRole, free: boolean, receivedHref: string, subtype?: string | null) {
+  const licensing = role === 'business' && subtype === 'licensing-services';
+  const keys = licensing ? licensingCards : inventories[role];
+  return keys.map(key => {
     const [label,href] = cards[key];
-    return {key,label,href:key === 'shared' ? receivedHref : href,locked:role !== 'business' && free && !freeCards.has(key)};
+    return {
+      key,
+      label: licensing && key === 'value' ? 'Value Assets' : label,
+      href: key === 'shared' ? receivedHref : href,
+      locked: role !== 'business' && free && !freeCards.has(key),
+    };
   });
 }
 
-export function freeBusinessManageItems(receivedHref: string, hidden: readonly string[]) {
-  const pages = workspaceCards('business', true, receivedHref);
+export function freeBusinessManageItems(receivedHref: string, hidden: readonly string[], subtype?: string | null) {
+  const pages = workspaceCards('business', true, receivedHref, subtype);
   const visible = pages.filter(page => !hidden.includes(page.key));
   if (visible.length < pages.length) return visible;
   return [{ href: '/account', label: 'Account' }, { href: '/', label: 'Home' }, ...pages];
