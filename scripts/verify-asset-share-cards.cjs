@@ -183,15 +183,23 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    const group='[data-shared-register-group]';
    await click('Grouped');
    assert.equal(await page.$('[data-shared-register-card]'),null,'Groups start collapsed');
-   const groupHeader=await page.$eval(group,el=>{
-     const card=el.querySelector('section'), title=card.querySelector('h2');
-     return {icon:!!card.querySelector(':scope > span > svg'), inset:title.getBoundingClientRect().left-card.getBoundingClientRect().left};
+   const groupHeader=await page.$eval(group, el => {
+     const card=el.querySelector('section'), header=card.firstElementChild, identity=header.firstElementChild;
+     const actions=[...header.querySelectorAll('button')].map(button=>button.getBoundingClientRect());
+     const headingBox=identity.getBoundingClientRect(), cardBox=card.getBoundingClientRect(), footer=card.lastElementChild;
+     return {icon:!!identity.querySelector('svg'), footerIcon:!!footer.querySelector('svg'), title:identity.querySelector('h2').textContent,
+       actionTop:actions[0].top, headingBottom:headingBox.bottom, aligned:actions.every(box=>Math.abs(box.top-actions[0].top)<=1),
+       centered:Math.abs(headingBox.top+headingBox.height/2-actions[0].top-actions[0].height/2)<=2,
+       fits:cardBox.width>=el.getBoundingClientRect().width-2 && actions.every(box=>box.left>=cardBox.left && box.right<=cardBox.right),
+       preview:footer.firstElementChild.innerText.replace(/\s+/g,' '), separate:footer.getBoundingClientRect().top>=header.getBoundingClientRect().bottom-1};
    });
-   assert.equal(groupHeader.icon,false,'Shared group has no decorative icon');
-   assert.ok(groupHeader.inset>0 && groupHeader.inset<=26,'Group title uses the card inset at '+width+'px: '+groupHeader.inset);
+   assert.equal(groupHeader.title,'Tractors');
+   assert.ok(groupHeader.icon && groupHeader.footerIcon && groupHeader.aligned && groupHeader.fits && groupHeader.separate,JSON.stringify(groupHeader));
+   assert.ok(width===1440 ? groupHeader.centered : groupHeader.actionTop>=groupHeader.headingBottom,JSON.stringify(groupHeader));
+   assert.match(groupHeader.preview,/2024 Landini Super \+1 more/);
    const summary=await page.$eval(group,el=>el.innerText.replace(/\s+/g,' '));
-   assert.match(summary,/2 grouped assets · Only primary asset counted · Combined group/);
-   assert.match(summary,/2024 Landini Super \+ 1 more/);
+   assert.doesNotMatch(summary,/\b2 (?:grouped )?assets\b|Combined group/);
+   assert.match(summary,/Only primary asset counted/);
    assert.match(summary,/1 to check/);
    assert.match(summary,/R 404 600/);
    const layout=await page.$eval(workspace,el=>{
@@ -210,6 +218,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    await click('Hide details');assert.equal(await page.$('[data-shared-register-card]'),null);
    await click('Manage');await page.waitForSelector('[role="dialog"]');assert.match(await page.$eval('[role="dialog"]',e=>e.innerText),/Loader/);
    await page.click('[data-modal-close]');
+   await page.type('[aria-label="Search shared assets"]','caw35092');
+   assert.match(await page.$eval(group,el=>el.innerText),/Loader/);
+   assert.doesNotMatch(await page.$eval(group,el=>el.innerText),/\+0 more|1 asset\b/);
+   await page.$eval('[aria-label="Search shared assets"]',e=>{e.focus();e.select();});await page.keyboard.press('Backspace');
    await click('Individual');assert.equal(await page.$(group),null);
    await page.type('[aria-label="Search shared assets"]','caw35092');
    assert.deepEqual(await page.$$eval('[data-shared-register-card] h2',ns=>ns.map(n=>n.textContent)),['Loader']);

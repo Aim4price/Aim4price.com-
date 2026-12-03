@@ -4,7 +4,16 @@ import CardVatToggle from '../CardVatToggle';
 
 export type GroupAttention = { issues: number; updates: number; actions?: number; reminders?: number };
 
-/** The same group surface is used in the owner's register and the recipient's register. */
+export function GroupAttentionPills({attention}: {attention: GroupAttention}) {
+  if (!(attention.issues || attention.updates || attention.actions || attention.reminders)) return null;
+  return <div className={styles.umbrellaAttentionPills} aria-label="Outstanding asset group updates">
+    {attention.issues > 0 && <span className={styles.umbrellaIssuePill}>{attention.issues} to check</span>}
+    {attention.updates > 0 && <span>{attention.updates} to note</span>}
+    {!!attention.actions && <span>{attention.actions} to update</span>}
+    {!!attention.reminders && <span>{attention.reminders} {attention.reminders === 1 ? 'reminder' : 'reminders'}</span>}
+  </div>;
+}
+
 export default function RegisterGroupCard({name, subtitle, preview, collapsed, flagged, attention, rail, flagStatus, dropTarget,
   value, vatIncluded, onToggleVat, actions, onClick}: {
   name: string; subtitle: string; preview?: string; collapsed: boolean; flagged?: boolean;
@@ -25,12 +34,7 @@ export default function RegisterGroupCard({name, subtitle, preview, collapsed, f
     </span> : rail}
     <div className={styles.assetGroupIdentity}><div>
       <h2>{name}</h2><p>{subtitle}</p>
-      {attention && Boolean(attention.issues || hasUpdates) && <div className={styles.umbrellaAttentionPills} aria-label="Outstanding asset group updates">
-        {attention.issues > 0 && <span className={styles.umbrellaIssuePill}>{attention.issues} to check</span>}
-        {attention.updates > 0 && <span>{attention.updates} to note</span>}
-        {!!attention.actions && <span>{attention.actions} to update</span>}
-        {!!attention.reminders && <span>{attention.reminders} {attention.reminders === 1 ? 'reminder' : 'reminders'}</span>}
-      </div>}
+      {attention && <GroupAttentionPills attention={attention}/>}
       {collapsed && preview && <span className={styles.assetGroupPreview}>{preview}</span>}
       {flagStatus}
     </div></div>
