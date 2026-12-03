@@ -25,13 +25,13 @@ export default function SharedRegisterMessages({messages,sender}:{messages:Share
           : kind==='note' ? `Message from ${author}` : message.assetTitle || message.title;
         const preview = names?.length ? names.slice(0,2).join(' · ')+(names.length>2 ? ` · +${names.length-2} more` : '')
           : [kind==='note' ? message.assetTitle : message.assetTitle ? message.title : '',message.text].filter(Boolean).join(' · ');
-        return <RegisterUpdateCard key={message.id} category={kind} title={headline} preview={preview}
+        return <RegisterUpdateCard key={message.id} category={kind} count={names?.length} title={headline} preview={preview}
           openLabel={`Open message: ${message.title}`} onOpen={()=>setOpenId(message.id)}/>;
       })}
       {!messages.length && <p className={owner.emptyState}>No messages or notes have been shared yet.</p>}
     </div>
     {opened && createPortal(<LeadActionDialog title={opened.title}
-      titleIcon={<RegisterUpdateIcon category={opened.kind ?? 'note'} compact/>}
+      titleIcon={<RegisterUpdateIcon category={opened.kind ?? 'note'} count={opened.sharedAssets?.length} compact/>}
       assetTitle={[opened.assetTitle,opened.author || sender].filter(Boolean).join(' · ')} closeLabel="Close message"
       className={`${reader.dialog} ${overview.overviewDialog}`} onClose={()=>setOpenId(null)}>
       <div className={overview.messagePanel}>
