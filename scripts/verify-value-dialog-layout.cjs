@@ -115,7 +115,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      const rows = [...list.querySelectorAll('[role="option"]')].map(row => row.getBoundingClientRect());
      return {outer: Math.min(rows[0].top - box.top, box.bottom - rows[1].bottom,
       ...rows.flatMap(row => [row.left - box.left, box.right - row.right])),
-      between: rows[1].top - rows[0].bottom, overflow: list.scrollHeight - list.clientHeight};
+      between: rows[1].top - rows[0].bottom, overflow: Math.max(list.scrollHeight - list.clientHeight, list.scrollWidth - list.clientWidth)};
     });
     assert(clearance.outer >= 7 && clearance.between >= 5 && clearance.overflow <= 1,
      `${width} ${label}: keep the VAT option glow inside the visible list ${JSON.stringify(clearance)}`);
