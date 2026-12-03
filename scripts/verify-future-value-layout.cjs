@@ -60,7 +60,7 @@ const projectionUsageHelpText='Enter only the extra usage from now until that ye
 const buildAssetUsageValue=()=> '8 853 hours',conditionLabel=v=>v,getAssetLifeWorkedPercent=()=>0;
 const projectionResult={projected:{retailExVat:250000,hours:11853},current:{hours:8853},baseYear:2026,targetYear:2028,inflationRatePct:5};
 const [pricingBasis,setPricingBasis]=React.useState('Excluding VAT');
-const pricingVatIncluded=pricingBasis==='Including VAT',pricingVatLabel=pricingVatIncluded?'Incl. VAT':'Excl. VAT',pricingMoney=v=>formatAssetCardPrice(v,pricingVatIncluded),projectionUsageMetaLabel='Hours',projectionUsageShortUnit='hours',projectionCurrentCondition='used',projectionTargetCondition='used',projectionConditionRetainedPercent=()=>45,formatPercent=v=>v+'%',formatProjectionWorkedPercent=v=>v+'%',requestProjection=()=>{};
+const pricingVatIncluded=pricingBasis==='Including VAT',pricingVatLabel=pricingVatIncluded?'Incl. VAT':'Excl. VAT',projectionUsageMetaLabel='Hours',projectionUsageShortUnit='hours',projectionCurrentCondition='used',projectionTargetCondition='used',projectionConditionRetainedPercent=()=>45,formatPercent=v=>v+'%',formatProjectionWorkedPercent=v=>v+'%',requestProjection=()=>{};
 return <>${modal}</>;}`;
 modules.fixture=ts.transpileModule(fixture,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText.replaceAll('require("./','require("');
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');

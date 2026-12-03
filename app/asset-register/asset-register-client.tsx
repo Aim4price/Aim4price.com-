@@ -21470,12 +21470,12 @@ export default function AssetRegisterClient({
                   <section ref={projectionResultRef} className={`${styles.projectionSimpleResult} ${futureStyles.result}`} aria-live="polite">
                     <div className={`${styles.projectionValueHero} ${futureStyles.value}`}>
                     <span className={styles.projectionResultLabel}>Projected future price</span>
-                    <strong>{pricingMoney(projectionResult.projected.retailExVat)}</strong>
+                    <strong>{formatAssetCardPrice(projectionResult.projected.retailExVat, pricingVatIncluded)}</strong>
                     <p>{pricingVatLabel} · {projectionResult.targetYear}</p>
 
                     </div>
                     <div className={`${styles.projectionSimpleMeta} ${futureStyles.summary}`}>
-                      <div><span className={styles.projectionMetaLabel}><ProjectionIcon kind="value" />Current saved value</span><strong>{pricingMoney(projectionAsset.value)}</strong></div>
+                      <div><span className={styles.projectionMetaLabel}><ProjectionIcon kind="value" />Current saved value</span><strong>{formatAssetCardPrice(projectionAsset.value, pricingVatIncluded)}</strong></div>
                       <div>
                         <span className={styles.projectionMetaLabel}><ProjectionIcon kind="year" />Year</span>
                         <strong>{projectionResult.baseYear} → {projectionResult.targetYear}</strong>

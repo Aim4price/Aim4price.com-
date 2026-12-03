@@ -29,8 +29,8 @@
 .dialog.dialog .header p { margin: 0 !important; font-size: 1rem !important; font-weight: 650 !important; color: var(--projection-copy); }
 .header > [role='group'] { box-sizing: border-box; height: 2.75rem; }
 .header > [role='group'] button { min-height: 0; }
-.dialog.dialog h4 { margin: 0; color: var(--value-ink); font-size: 1.2rem !important; font-weight: 750; line-height: 1.35; letter-spacing: -.025em; }
-.dialog.dialog section p { margin: 0; color: var(--projection-copy); font-size: .95rem; font-weight: 500; line-height: 1.5; }
+.dialog.dialog h4 { margin: 0; color: var(--value-ink); font-size: 1.2rem !important; font-weight: 750 !important; line-height: 1.35; letter-spacing: -.025em; }
+.dialog.dialog section p { margin: 0; color: var(--projection-copy) !important; font-size: .95rem !important; font-weight: 500 !important; line-height: 1.5; }
 .dialog.dialog :is(label, .yearField) > span:first-child {
   color: var(--value-ink) !important;
   font-size: .95rem !important;
@@ -38,7 +38,7 @@
   letter-spacing: normal !important;
   text-transform: none;
 }
-.dialog.dialog section button[aria-pressed] strong { font-weight: 700; }
+.dialog.dialog section button[aria-pressed] strong { font-weight: 700 !important; }
 .dialog.dialog .value > strong { font-variant-numeric: tabular-nums; }
 .dialog.dialog .summary strong { font-size: 1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dialog.dialog .summary small { color: var(--projection-copy); font-size: .85rem; font-weight: 500; line-height: 1.4; }
