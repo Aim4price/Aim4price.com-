@@ -353,15 +353,36 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForSelector('dialog[open] input[type=password]');
  await page.keyboard.press('Escape');
  await page.setViewport({width:1440,height:1100});
+ // Exercise the register's descendant min-width reset after the badge styles, as in the website bundle.
+ const registerReset = await page.addStyleTag({content:'[data-website-canvas] * {min-width:0}'});
  // A viewed register can still have unread updates.
- for (const unread of [12,2,1,0,null]) {
-   await page.evaluate(unread=>ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/leads/SharedInboxRow').default,{
-     title:'Shared asset register',sender:'Example Farm',date:'02 Dec 2026',href:'/leads?sender=farm',fullRegister:true,assetCount:2,unread,
-   }))),unread);
+ for (const unread of [1,12,1234,0,null]) {
+   await page.evaluate(unread => {
+     const row = React.createElement(require('components/leads/SharedInboxRow').default,{
+       title:'Shared asset register',sender:'Example Farm',date:'02 Dec 2026',href:'/leads?sender=farm',fullRegister:true,assetCount:2,unread,
+     });
+     ReactDOM.flushSync(() => window.fixtureRoot.render(React.createElement('section', {
+       className:require('app/leads/page.module.css').leadsRegisterPanel,
+       'data-website-canvas':'',style:{zoom:1.06},
+     },row)));
+   },unread);
    const badges = await page.$$eval('#app [role="img"][aria-label]', nodes => nodes.map(n => [n.textContent.trim(), n.getAttribute('aria-label')]));
    assert.deepEqual(badges, unread ? [[String(unread), unread+' unread '+(unread===1?'update':'updates')]] : []);
+   if (unread) {
+     const {width,height,centerOffset,clearance} = await page.$eval('#app [role="img"]', badge => {
+       const rect = badge.getBoundingClientRect();
+       const range = document.createRange();
+       range.selectNodeContents(badge);
+       const label = range.getBoundingClientRect();
+       return {width:rect.width,height:rect.height,centerOffset:(label.left+label.right-rect.left-rect.right)/2,
+         clearance:Math.min(label.left-rect.left,rect.right-label.right)};
+     });
+     assert.ok(Math.abs(width-height)<1, `Unread badge for ${unread} measures ${width} × ${height} at 106% zoom`);
+     assert.ok(Math.abs(centerOffset)<1 && clearance>=3,'Unread count is centered with room on both sides');
+   }
    assert.equal(await page.$eval('a',a=>a.getAttribute('href')),'/leads?sender=farm');
  }
+ await registerReset.evaluate(node => node.remove());
  // The New tile counts each register once, including an already-opened one with new activity.
  await page.evaluate(() => {
    const shares = [1,2,9,10,23].map((size,index) => ({
@@ -399,7 +420,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      const icon=bubble.parentElement.getBoundingClientRect();
      const box=card.getBoundingClientRect();
      return [open,remove,badge].every(r=>r.left>=box.left && r.right<=box.right+1) &&
-       badge.left<icon.left && badge.top<icon.top && badge.right>icon.left && badge.bottom>icon.top &&
+       Math.abs(badge.width-badge.height)<1 && badge.left<icon.left && badge.top<icon.top && badge.right>icon.left && badge.bottom>icon.top &&
        Math.abs(open.height-remove.height)<1 && remove.width>=44 && badge.height<open.height;
    });
    assert.ok(fits,'Badge and trash button fit the card at '+width+'px');
