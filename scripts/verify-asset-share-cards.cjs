@@ -186,17 +186,17 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    await click('Grouped');
    assert.equal(await page.$('[data-shared-register-card]'),null,'Groups start collapsed');
    const groupHeader=await page.$eval(group, el => {
-     const card=el.querySelector('section'), header=card.firstElementChild, identity=header.firstElementChild;
+     const card=el.querySelector('section'), summary=card.firstElementChild, header=summary.firstElementChild, identity=header.firstElementChild;
      const actions=[...header.querySelectorAll('button')].map(button=>button.getBoundingClientRect());
-     const headingBox=identity.getBoundingClientRect(), cardBox=card.getBoundingClientRect(), footer=card.lastElementChild;
-     return {icon:!!identity.querySelector('svg'), footerIcon:!!footer.querySelector('svg'), title:identity.querySelector('h2').textContent,
+     const headingBox=identity.getBoundingClientRect(), cardBox=card.getBoundingClientRect(), footer=summary.lastElementChild;
+     return {icon:!!identity.querySelector('svg'), footerIcon:!!footer.firstElementChild.querySelector('svg'), title:identity.querySelector('h2').textContent,
        actionTop:actions[0].top, headingBottom:headingBox.bottom, aligned:actions.every(box=>Math.abs(box.top-actions[0].top)<=1),
        centered:Math.abs(headingBox.top+headingBox.height/2-actions[0].top-actions[0].height/2)<=2,
        fits:card.scrollWidth<=card.clientWidth+1 && cardBox.width>=el.getBoundingClientRect().width-2 && actions.every(box=>box.left>=cardBox.left && box.right<=cardBox.right),
        preview:footer.firstElementChild.innerText.replace(/\s+/g,' '), separate:footer.getBoundingClientRect().top>=header.getBoundingClientRect().bottom-1};
    });
    assert.equal(groupHeader.title,groupName);
-   assert.ok(groupHeader.icon && groupHeader.footerIcon && groupHeader.aligned && groupHeader.fits && groupHeader.separate,JSON.stringify(groupHeader));
+   assert.ok(!groupHeader.icon && !groupHeader.footerIcon && groupHeader.aligned && groupHeader.fits && groupHeader.separate,JSON.stringify(groupHeader));
    assert.ok(width===1440 ? groupHeader.centered : groupHeader.actionTop>=groupHeader.headingBottom,JSON.stringify(groupHeader));
    assert.equal(groupHeader.preview,primaryTitle+' +1 more');
    const summary=await page.$eval(group,el=>el.innerText.replace(/\s+/g,' '));
@@ -216,7 +216,35 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    await page.click(group+' button[aria-label="Show incl. VAT"]');
    assert.match(await page.$eval(group,e=>e.innerText.replace(/\s+/g,' ')),/R 465 290.*Incl\. VAT/);
    await page.click(group+' button[aria-label="Show excl. VAT"]');
-   await click('Open');assert.equal(await page.$$eval('[data-shared-register-card]',n=>n.length),2);
+   await click('Open');
+   const panelSelector=group+' section > [id]';
+   async function checkGroupFit() {
+     const layout=await page.$eval(panelSelector, panel => {
+       const frame=panel.parentElement.getBoundingClientRect();
+       return [...panel.querySelectorAll('[data-shared-register-card]')].map(card => {
+         const box=card.getBoundingClientRect();
+         const actions=[...card.querySelectorAll('button')].filter(button=>button.getClientRects().length);
+         return {left:box.left-frame.left,right:frame.right-box.right,top:box.top,bottom:box.bottom,
+           fits:actions.every(button=>{
+             const action=button.getBoundingClientRect();
+             return action.left>=frame.left && action.right<=frame.right;
+           })};
+       });
+     });
+     assert.equal(layout.length,2);
+     for(const member of layout) {
+       assert.ok(member.left>=6 && member.left<=20 && Math.abs(member.left-member.right)<=1 && member.fits,
+         'Group member must fit with even gutters at '+width+'px: '+JSON.stringify(member));
+     }
+     assert.ok(layout[1].top-layout[0].bottom>=6 && layout[1].top-layout[0].bottom<=20);
+   }
+   await checkGroupFit();
+   const memberToggle=panelSelector+' [data-shared-register-card] button[aria-expanded]';
+   await page.click(memberToggle);
+   assert.equal(await page.$eval(memberToggle,button=>button.getAttribute('aria-expanded')),'true');
+   await checkGroupFit();
+   await page.click(memberToggle);
+
    await click('Hide details');assert.equal(await page.$('[data-shared-register-card]'),null);
    await click('Manage');await page.waitForSelector('[role="dialog"]');assert.match(await page.$eval('[role="dialog"]',e=>e.innerText),/Loader/);
    await page.click('[data-modal-close]');
