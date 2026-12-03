@@ -93,8 +93,13 @@ test('malformed asset share tokens stop before password or database checks',asyn
 
 test('an Owner opening the shared inbox goes to Workspace before any inbox data loads', async () => {
   let accountType = 'owner';
+  const shareId='a'.repeat(64);
   const page = load('app/shared-enquiries/page.tsx', {
     'next/navigation': {redirect(path) { throw Error(path); }},
+    '../../lib/shared-asset-notifications': {resolveNotificationShare:async(viewer,id)=>{
+      assert.equal(viewer.id,'current');
+      return id===shareId ? 'authorized-link' : null;
+    }},
     '../../lib/auth-session': {getServerSession: async () => ({user: {id: 'current'}})},
     '../../lib/account-profile': {getAccountProfile: async () => ({accountType, accountStatus: 'active'})},
     '../../lib/sharing-foundation': {sharingPlan: () => assert.fail('unexpected plan lookup')},
@@ -104,6 +109,8 @@ test('an Owner opening the shared inbox goes to Workspace before any inbox data 
     '../leads/shared-assets.module.css': {},
   });
   await assert.rejects(page.default(), {message: '/workspace'});
+  await assert.rejects(page.default({searchParams:{shareId}}), {message:'/asset-share/authorized-link'});
+  await assert.rejects(page.default({searchParams:{shareId:'invalid'}}), {message:'/workspace'});
   accountType = 'business';
   await assert.rejects(page.default(), {message: '/business'});
 });
