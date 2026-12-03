@@ -16,12 +16,12 @@ import AssetTrackingPanel from '../../components/asset-register/AssetTrackingPan
 import AssetLocationEditor from '../../components/AssetLocationEditor';
 import AssetAccessSettingsDialog from '../../components/asset-register/AssetAccessSettingsDialog';
 export default function Page(){const [mounted,setMounted]=useState(false),[fixed,setFixed]=useState(false);useEffect(()=>setMounted(true),[]);if(!mounted)return null;
-if(window.location.search==='?editor')return <AssetAccessSettingsDialog locationLayout title="Update location" assetTitle="Solar panels" onClose={()=>{}}><AssetLocationEditor showLocationSummary={false} location={{latitude:-34,longitude:22,locationText:null}} fixedLocation={fixed} modeAssetId="fixture" onModeChange={item=>setFixed(item.fixedLocation)} onTracking={()=>{}} onSave={async()=>{}}/></AssetAccessSettingsDialog>;
+if(window.location.search==='?editor')return <AssetAccessSettingsDialog locationLayout title="Update location" assetTitle="Solar panels" onClose={()=>{}}><AssetLocationEditor showLocationSummary={false} location={{latitude:-34,longitude:22,locationText:null}} fixedLocation={fixed} modeAssetId="fixture" siteEndpoint="/api/asset-register/fixture/usual-site" onModeChange={item=>setFixed(item.fixedLocation)} onTracking={()=>{}} onSave={async()=>{}}/></AssetAccessSettingsDialog>;
 return <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTitle="Trailer & tank / #12 – 50%" onClose={()=>{}}><AssetTrackingPanel assetId="fixture" assetTitle="Trailer & tank / #12 – 50%"/></AssetAccessSettingsDialog>;}`);
     server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '-p', '3048'], {cwd:root, env:{...process.env, PGHOST:'127.0.0.1', PGPORT:'5432', PGUSER:'fixture', PGPASSWORD:'fixture-only', PGDATABASE:'fixture'}, stdio:['ignore','pipe','pipe']});
     await new Promise((resolve,reject) => {const timer=setTimeout(()=>reject(Error('Startup timeout')),90000); server.stdout.on('data',d=>{if(d.toString().includes('Ready')){clearTimeout(timer);resolve();}});server.stderr.on('data',d=>process.stderr.write(d));server.once('exit',()=>{clearTimeout(timer);reject(Error('Server exited'));});});
     browser = await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH || await require('@sparticuz/chromium').executablePath(), args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-zygote'], headless:true});
-    const page=await browser.newPage(), errors=[], mutations=[];
+    const page=await browser.newPage(), errors=[], mutations=[], movementUpdates=[];
     let device=null;
     const title='Trailer & tank / #12 – 50%';
     const message=`Hello Aim4price, my ${title} already has a tracker. Could you check whether it can connect to Aim4price? Please let me know what information you need.`;
@@ -34,6 +34,7 @@ return <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTit
         let body={device,assetTitle:title};
         if(r.method()==='PATCH'){
           const update=JSON.parse(r.postData());
+          movementUpdates.push(update);
           if(update.fixedLocation && device && device.id!==update.confirmedDeviceId)return r.respond({status:409,contentType:'application/json',body:JSON.stringify({confirmDeviceId:device.id})});
           device=null;body={item:{fixedLocation:update.fixedLocation,lastKnownLat:-34,lastKnownLng:22,lastKnownLocationText:''}};
         }
@@ -127,19 +128,53 @@ return <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTit
     await page.evaluate(()=>document.documentElement.dataset.appTheme='dark');await page.screenshot({path:path.join(output,'choices-dark.png')});
     device={id:'paired-phone'};
     await page.goto('http://127.0.0.1:3048/tracking-options-validation?editor',{waitUntil:'networkidle0'});
-    const mode='button[role="switch"][aria-label="Fixed location"]';
-    await page.waitForSelector(mode);
-    assert.equal(await page.$('[data-location-view="choice"] a'),null);
-    assert.equal((await page.$$('[data-location-action]')).length,4);
-    await assertFits('map location editor',[{width:1920,height:870},{width:1366,height:768}]);
-    await page.click(mode);await page.waitForSelector('[aria-label="Confirm stopping tracking"]');
-    await click('Cancel');assert(await page.$('[data-location-action="tracking"]'));
-    await page.click(mode);await click('Stop tracking and use fixed location');
-    await page.waitForSelector(mode+'[aria-checked="true"]');
-    assert.equal(await page.$('[data-location-action="tracking"]'),null);
-    assert.equal((await page.$$('[data-location-action]')).length,3);
-    await page.click(mode);await page.waitForSelector(mode+'[aria-checked="false"]');
-    assert(await page.$('[data-location-action="tracking"]'));
+    const movement = '[data-location-action="movement"]';
+    const tracker = '[data-location-action="tracking"]';
+    const selected = '[aria-label="Asset movement"] button[aria-pressed="true"] strong';
+    await page.waitForSelector(movement);
+    assert.equal(await page.$eval(movement + ' small', el => el.textContent), 'This asset can move');
+    assert.equal(await page.$('[data-location-view="choice"] a'), null);
+    const actions = await page.$$eval('[data-location-action]', cards => cards.map(card => card.dataset.locationAction));
+    assert.deepEqual(actions, ['base', 'device', 'map', 'manual', 'tracking', 'movement']);
+    for (const viewport of [{width:1920,height:870}, {width:1366,height:768}]) {
+      await assertFits('location chooser', [viewport]);
+      await page.setViewport(viewport);
+      const layout = await page.$$eval('[data-location-action]', cards => {
+        const bounds = cards.map(card => card.getBoundingClientRect());
+        return {
+          columns: new Set(bounds.map(rect => Math.round(rect.left))).size,
+          rows: new Set(bounds.map(rect => Math.round(rect.top))).size,
+          visible: bounds.every(rect => rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth)
+        };
+      });
+      assert.deepEqual(layout, {columns:3, rows:2, visible:true}, 'All six choices fit at ' + viewport.width);
+    }
+    await page.click(movement);
+    assert.equal(await page.$eval(selected, el => el.textContent), 'Can move');
+    await assertFits('movement picker');
+    await click('Can move');
+    await page.waitForFunction(selector => document.activeElement?.matches(selector), {}, movement);
+    assert.deepEqual(movementUpdates, [], 'Opening the picker or keeping the current setting makes no request');
+    await page.click(movement);
+    await click('Stays in one place');
+    await page.waitForSelector('[aria-label="Confirm stopping tracking"]');
+    await click('Cancel');
+    await click('Back');
+    assert(await page.$(tracker));
+    assert.equal(device.id, 'paired-phone', 'Cancel keeps the paired phone');
+    await page.click(movement);
+    await click('Stays in one place');
+    await click('Stop tracking and use fixed location');
+    await page.waitForSelector(movement);
+    assert.equal(await page.$eval(movement + ' small', el => el.textContent), 'Stays in one place');
+    assert.equal(await page.$(tracker), null);
+    assert.equal(device, null);
+    assert.deepEqual(movementUpdates.at(-1), {fixedLocation:true, confirmedDeviceId:'paired-phone'});
+    await page.click(movement);
+    assert.equal(await page.$eval(selected, el => el.textContent), 'Stays in one place');
+    await click('Can move');
+    await page.waitForSelector(tracker);
+    assert.deepEqual(movementUpdates.at(-1), {fixedLocation:false});
     assert.deepEqual(errors,[]);console.log('PASS chooser, encoded contact messages, keyboard navigation, mobile overflow, phone requirements, app sharing, explicit pairing, connected controls, replacement and confirmed disconnect');
   } finally {
     if(browser)await browser.close();

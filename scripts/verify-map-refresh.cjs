@@ -79,7 +79,7 @@ async function main() {
   await page.waitForFunction(()=>document.querySelector('article[class*=selectedAssetCard]')?.textContent.includes('Fixed location'));
   assert(await page.$eval(pane,e=>e.textContent.includes('No photo yet') && !!e.querySelector('a[href*="maps"]')));
   await click('Edit pin');
-  await page.waitForSelector('[role="switch"][aria-label="Fixed location"]');
+  await page.waitForSelector('[data-location-action="movement"]');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[role="dialog"]',{hidden:true});
   await page.$eval('[data-test-marker="Farm land"]',pin=>pin.click());
@@ -110,7 +110,7 @@ async function main() {
   await page.setViewport({width:1440,height:1000});
   await click('Edit pin');
   await page.waitForSelector('[data-location-view="choice"]');
-  assert.equal(await page.$('[role="switch"][aria-label="Fixed location"], [data-location-action="tracking"]'),null);
+  assert.equal(await page.$('[data-location-action="movement"], [data-location-action="tracking"]'),null);
   assert(await page.$('[data-location-action="manual"]'),'Land can still be pinned manually');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[role="dialog"]',{hidden:true});
