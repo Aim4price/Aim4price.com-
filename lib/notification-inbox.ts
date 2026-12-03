@@ -40,6 +40,7 @@ type ListNotificationInboxInput = {
   userId: string;
   accountType: AccountRole | string | null | undefined;
   viewerKey?: string | null;
+  email?: string;
   includeCostBudgetNotifications?: boolean;
 };
 
@@ -157,6 +158,7 @@ async function syncNotificationSnapshots(
     href: item.href,
     source_created_at: item.createdAtIso,
     action_required: isActionRequired(item),
+    read_in_source: item.readInSource === true,
     payload: payloadFor(item),
   }));
 
@@ -172,6 +174,7 @@ async function syncNotificationSnapshots(
         href,
         source_created_at,
         action_required,
+        read_at,
         payload,
         last_seen_at,
         created_at,
@@ -187,6 +190,7 @@ async function syncNotificationSnapshots(
         snapshot.href,
         snapshot.source_created_at,
         snapshot.action_required,
+        case when snapshot.read_in_source then now() end,
         snapshot.payload,
         now(),
         now(),
@@ -200,6 +204,7 @@ async function syncNotificationSnapshots(
         href text,
         source_created_at timestamptz,
         action_required boolean,
+        read_in_source boolean,
         payload jsonb
       )
       on conflict (user_id, event_key) do update
@@ -211,6 +216,7 @@ async function syncNotificationSnapshots(
         href = excluded.href,
         source_created_at = excluded.source_created_at,
         action_required = excluded.action_required,
+        read_at = coalesce(user_notifications.read_at, excluded.read_at),
         payload = excluded.payload,
         last_seen_at = now(),
         updated_at = now()
@@ -299,6 +305,7 @@ export async function listNotificationInbox(
     userId: input.userId,
     accountType: input.accountType,
     includeCostBudgetNotifications: input.includeCostBudgetNotifications,
+    sharedAssetViewerEmail: input.viewerKey === `account:${input.userId}` ? input.email : undefined,
   });
   await syncNotificationSnapshots(stateKey, currentNotifications);
   await resolveStaleCaptureSnapshots(stateKey, input.userId);

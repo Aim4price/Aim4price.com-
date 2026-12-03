@@ -160,24 +160,29 @@
   .inboxRow .icon { align-self: center; }
 }
 
-.unread {
-  display: inline-flex;
-  align-items: center;
-  gap: .42rem;
-  padding: .25rem .65rem;
-  border: 1px solid var(--app-success-line, #9ec9b4);
-  border-radius: 999px;
-  background: var(--app-success-soft, #e5f3eb);
-  color: var(--app-success, #19563e);
-  font-size: .8rem;
-  font-weight: 750;
-  line-height: 1.35;
-  white-space: nowrap;
+.inboxIcon {
+  position: relative;
+  display: inline-grid;
+  justify-self: start;
 }
-.unread::before {
-  content: '';
-  width: .42rem;
-  height: .42rem;
-  border-radius: 50%;
-  background: currentColor;
+.unread {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-25%, -25%);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 1.65rem;
+  height: 1.65rem;
+  padding-inline: .22rem;
+  border: 2px solid var(--app-surface, white);
+  border-radius: 999px;
+  background: #c52735;
+  color: white;
+  font-size: .8rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
 }

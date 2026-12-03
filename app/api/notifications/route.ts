@@ -15,7 +15,7 @@ function unauthorized() {
 }
 
 async function notificationViewer() {
-  const session = await getServerSession({ allowBusiness: true });
+  const session = await getServerSession({ allowBusinessWorkspace: true });
   if (!session?.user?.id) return null;
 
   const profile = await getAccountProfile({
@@ -26,6 +26,7 @@ async function notificationViewer() {
 
   return {
     userId: session.user.id,
+    email: session.user.email,
     accountType: profile.accountType,
     viewerKey: `account:${session.user.id}`,
   };

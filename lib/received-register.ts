@@ -36,14 +36,7 @@ export async function receivedRegisterEntry(viewer:ShareViewer,owner:string,pres
   return {sender:first.sender,assetCount:grants.length,register,protectedShares};
 }
 
-async function registerCards(viewer:ShareViewer, history:Grant[]):Promise<RegisterCards> {
-  const registers = new Map<string,ReceivedRegister>();
-  if (!history.length) return {registers,current:[],history:[],protectedGrants:[]};
-  const locked=new Set<string>();
-  const protectedSources=new Map(history.filter(g=>g.password_hash).map(g=>[g.source,g]));
-  await Promise.all([...protectedSources.values()].map(async g=>{
-    if (!await assetSharePasswordIsUnlocked(g.source,g.owner_id,g.password_hash)) locked.add(g.source);
-  }));
+async function deniedLinkSources(viewer:ShareViewer, history:Grant[]) {
   const denied=new Set<string>();
   const sourceAccess=new Map<string,Grant>();
   for(const g of history)if(!g.lead)sourceAccess.set(g.source,g);
@@ -56,6 +49,27 @@ async function registerCards(viewer:ShareViewer, history:Grant[]):Promise<Regist
     if(!allowed){allowed=externalLeadAccess({ownerId:g.owner_id,details}).then(({user,access})=>user?.id===viewer.id && ['active','read-only'].includes(access));checks.set(key,allowed);}
     if(!await allowed)denied.add(g.source);
   }));
+  return denied;
+}
+
+// Bell previews show the sender only. Asset details and message text stay behind the share's Open flow.
+export async function receivedLinkSources(viewer:ShareViewer) {
+  const history=await receivedGrants(viewer);
+  const denied=await deniedLinkSources(viewer,history);
+  const allowed=(g:Grant) => g.enabled && !denied.has(g.source);
+  const visibleAssets=new Set([...latestGrants(history).values()].filter(allowed).map(g=>g.asset_id));
+  return new Map(history.filter(g=>!g.lead && visibleAssets.has(g.asset_id) && allowed(g)).map(g=>[g.source,g]));
+}
+
+async function registerCards(viewer:ShareViewer, history:Grant[]):Promise<RegisterCards> {
+  const registers = new Map<string,ReceivedRegister>();
+  if (!history.length) return {registers,current:[],history:[],protectedGrants:[]};
+  const locked=new Set<string>();
+  const protectedSources=new Map(history.filter(g=>g.password_hash).map(g=>[g.source,g]));
+  await Promise.all([...protectedSources.values()].map(async g=>{
+    if (!await assetSharePasswordIsUnlocked(g.source,g.owner_id,g.password_hash)) locked.add(g.source);
+  }));
+  const denied=await deniedLinkSources(viewer,history);
   const eligible=[...latestGrants(history).values()].filter(g=>g.enabled && !denied.has(g.source));
   const protectedGrants=eligible.filter(g=>locked.has(g.source));
   const current=eligible.filter(g=>!locked.has(g.source));

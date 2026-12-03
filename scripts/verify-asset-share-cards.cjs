@@ -326,12 +326,12 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.keyboard.press('Escape');
  await page.setViewport({width:1440,height:1100});
  // A viewed register can still have unread updates.
- for (const unread of [2,1,0]) {
+ for (const unread of [12,2,1,0,null]) {
    await page.evaluate(unread=>ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/leads/SharedInboxRow').default,{
      title:'Shared asset register',sender:'Example Farm',date:'02 Dec 2026',href:'/leads?sender=farm',fullRegister:true,assetCount:2,unread,
    }))),unread);
-   const label=await page.$eval('#app',node=>node.textContent);
-   if(unread)assert.ok(label.includes(unread===1?'1 new update':'2 new updates'));else assert.doesNotMatch(label,/new update/);
+   const badges = await page.$$eval('#app [role="img"][aria-label]', nodes => nodes.map(n => [n.textContent.trim(), n.getAttribute('aria-label')]));
+   assert.deepEqual(badges, unread ? [[String(unread), unread+' unread '+(unread===1?'update':'updates')]] : []);
    assert.equal(await page.$eval('a',a=>a.getAttribute('href')),'/leads?sender=farm');
  }
  // The New tile counts each register once, including an already-opened one with new activity.
@@ -366,9 +366,12 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    const fits = await page.$eval(rows, card => {
      const open=card.querySelector('a').getBoundingClientRect();
      const remove=card.querySelector('[data-action="delete"]').getBoundingClientRect();
-     const badge=card.querySelector('h3 + span').getBoundingClientRect();
+     const bubble=card.querySelector('[role="img"][aria-label]');
+     const badge=bubble.getBoundingClientRect();
+     const icon=bubble.parentElement.getBoundingClientRect();
      const box=card.getBoundingClientRect();
      return [open,remove,badge].every(r=>r.left>=box.left && r.right<=box.right+1) &&
+       badge.left<icon.left && badge.top<icon.top && badge.right>icon.left && badge.bottom>icon.top &&
        Math.abs(open.height-remove.height)<1 && remove.width>=44 && badge.height<open.height;
    });
    assert.ok(fits,'Badge and trash button fit the card at '+width+'px');
