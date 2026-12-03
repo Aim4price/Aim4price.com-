@@ -66,7 +66,12 @@ test('recipient register retains messages while grants, activity and read receip
     assert.equal((await history.shareAudience('owner','open'))[0].can_message,false);
     await query("INSERT INTO sharing_usage_events(account_id,token,metric) VALUES ('dealer','open','enquiry_opened'),('other','open','enquiry_opened')");
     await history.sendShareMessage('owner','open','dealer',randomUUID(),'For Sam only');
-    assert.ok((await service.receivedRegisters(viewer))[0].messages.some(m=>m.text==='For Sam only'));
+    const afterReshare=(await service.receivedRegisters(viewer))[0];
+    assert.ok(afterReshare.messages.some(m=>m.text==='For Sam only'));
+    assert.ok(afterReshare.messages.some(m=>m.text==='Private follow-up'));
+    await query("UPDATE asset_share_links SET revoked_at=now() WHERE token='direct'");
+    assert.ok(!(await service.receivedRegisters(viewer))[0].messages.some(m=>m.text==='Private follow-up'));
+    await query("UPDATE asset_share_links SET revoked_at=NULL WHERE token='direct'");
     await assert.rejects(()=>history.sendShareMessage('owner','direct','dealer',randomUUID(),'Superseded'));
     const other={id:'other',email:'other@example.test'};
     const otherService=load('lib/received-register.ts',{...mocks,'./received-grants':grants,'./asset-share-links':{},

@@ -59,7 +59,7 @@ async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,histor
   const visibleIds = current.map(grant => grant.asset_id);
   const db=getDb();
   await Promise.all([ensureDealerMaintenanceTrackerTables(),ensureAssetMaintenanceTables(),ensureAssetHistorySchema()]);
-  const linkGrants = new Map(current.filter(grant => !grant.lead).map(grant => [grant.source,grant]));
+  const linkGrants = new Map(history.filter(grant => !grant.lead).map(grant => [grant.source,grant]));
   const [tracking,notes,reads,followUps]=await Promise.all([
     db.query('SELECT * FROM dealer_maintenance_access WHERE dealer_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND is_active',[viewer.id,visibleIds]),
     db.query(`SELECT n.id,n.note_text,n.asset_register_item_id,n.owner_user_id,n.created_at,p.display_name,
