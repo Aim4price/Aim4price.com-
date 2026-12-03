@@ -69,6 +69,14 @@
   width:9.5rem !important;
   min-width:0 !important;
 }
+/* Keep the last action's tooltip within the card even with a long group name. */
+.groupActions > button:last-child::after {
+  inset-inline:auto 0;
+  max-width:min(18rem, 75cqi);
+  white-space:normal;
+  overflow-wrap:anywhere;
+  transform:none;
+}
 .groupFooter {
   display:flex;
   justify-content:space-between;
@@ -94,8 +102,9 @@
 .groupValue > button { right:0; }
 .groupValue small { color:var(--app-muted, #557064); font-size:.8125rem; font-weight:650; }
 .groupPreview svg { flex:none; width:1.4rem; height:1.4rem; margin-inline: .725rem; color:var(--app-accent, #17684e); }
-.groupPreview strong { min-width:0; overflow-wrap:anywhere; }
+.groupPreview strong { min-width:0; white-space:normal; overflow-wrap:anywhere; }
 .groupMore {
+  flex:none;
   white-space:nowrap;
   border-radius:999px;
   padding:.18rem .55rem;
