@@ -21349,12 +21349,15 @@ export default function AssetRegisterClient({
           <div className={styles.modalBackdrop} data-website-overlay onClick={closeProjectionModal} />
 
           <div className={`${styles.modalCard} ${styles.projectionModal} ${styles.managementAccountModal} ${styles.pricingAccountModal} ${styles.projectionQuestionModal} ${accountStyles.modalTheme} ${futureStyles.dialog}`} role="dialog" aria-modal="true" aria-labelledby="projection-title">
-            <div className={`${styles.modalHeader} ${styles.projectionModalHeader}`}>
+            <div className={`${styles.modalHeader} ${styles.projectionModalHeader} ${futureStyles.header}`}>
               <div className={styles.modalHeaderText}>
                 <h3 id="projection-title">Future asset value</h3>
                 <p>{projectionAsset.title}</p>
               </div>
 
+              {projectionStep === 'result' && projectionResult && (
+                <ValueVatSwitch label="Future value VAT display" value={pricingBasis} onChange={setPricingBasis} />
+              )}
               <button type="button" className={`${accountStyles.modalCloseButton} ${accountStyles.passwordModalCloseButton}`} onClick={closeProjectionModal} aria-label="Close future price modal" data-modal-close="true">
                 <span aria-hidden="true">×</span>
               </button>
@@ -21365,7 +21368,7 @@ export default function AssetRegisterClient({
                 {projectionStep !== 'result' ? (
                   <section key={projectionStep} className={styles.projectionSimpleCard}>
                     {projectionStep === 1 ? (<>
-                      <h4><ProjectionIcon kind="year" />Which year would you like to estimate?</h4>
+                      <h4>Which year would you like to estimate?</h4>
                     <ModalSelect<string>
                       label="Target year"
                       value={projectionForm.targetYear}
@@ -21379,7 +21382,7 @@ export default function AssetRegisterClient({
 
                     </>) : null}
                     {projectionStep === 2 ? (<>
-                      <h4><ProjectionIcon kind="inflation" />What annual inflation rate do you expect?</h4>
+                      <h4>What annual inflation rate do you expect?</h4>
                     <div className={styles.projectionQuickButtons}>
                       {PROJECTION_INFLATION_PRESETS.map((rate) => {
                         const isSelected = projectionForm.inflationRatePct === rate;
@@ -21392,13 +21395,13 @@ export default function AssetRegisterClient({
                             aria-pressed={isSelected}
                             onClick={() => advanceProjectionStep({ inflationRatePct: rate })}
                           >
-                            <strong>{rate}%</strong><span className={styles.projectionPresetCaption}>per year</span>
+                            <strong>{rate}%</strong>
                           </button>
                         );
                       })}
                     </div>
                     <label className={styles.field}>
-                      <span>Or enter your own annual rate (%)</span>
+                      <span>Custom annual rate (%)</span>
                       <input
                         type="number"
                         min="-50"
@@ -21412,7 +21415,7 @@ export default function AssetRegisterClient({
                     </>) : null}
                     {projectionStep === 3 ? (<>
                       <div className={styles.projectionSimpleSectionHeader}>
-                        <h4><ProjectionIcon kind="usage" />{projectionUsesPercentUsage ? 'How much of its lifetime will be used?' : 'How much more will it be used?'}</h4>
+                        <h4>{projectionUsesPercentUsage ? 'How much of its lifetime will be used?' : 'How much more will it be used?'}</h4>
                         <p>Current usage: {buildAssetUsageValue(projectionAsset)}</p>
                       </div>
                       <p id="projection-usage-help">{projectionUsageHelpText}</p>
@@ -21437,7 +21440,7 @@ export default function AssetRegisterClient({
                     </>) : null}
                     {projectionStep === 4 ? (<>
                       <div className={styles.projectionSimpleSectionHeader}>
-                        <h4><ProjectionIcon kind="condition" />What will its future condition be?</h4>
+                        <h4>What will its future condition be?</h4>
                         <p>In {projectionForm.targetYear} · Current condition: {conditionLabel(projectionAsset.condition)}</p>
                       </div>
                     <div className={styles.projectionConditionGrid}>
@@ -21466,9 +21469,9 @@ export default function AssetRegisterClient({
                 {projectionStep === 'result' && projectionResult ? (
                   <section ref={projectionResultRef} className={`${styles.projectionSimpleResult} ${futureStyles.result}`} aria-live="polite">
                     <div className={`${styles.projectionValueHero} ${futureStyles.value}`}>
-                    <span className={styles.projectionResultLabel}><ProjectionIcon kind="value" />Projected future price</span>
+                    <span className={styles.projectionResultLabel}>Projected future price</span>
                     <strong>{pricingMoney(projectionResult.projected.retailExVat)}</strong>
-                    <div className={styles.projectionResultBasis}><p>{pricingVatLabel} value for {projectionResult.targetYear}.</p><AssetVatPicker label="Value display VAT" value={pricingBasis} onChange={setPricingBasis} /></div>
+                    <p>{pricingVatLabel} · {projectionResult.targetYear}</p>
 
                     </div>
                     <div className={`${styles.projectionSimpleMeta} ${futureStyles.summary}`}>
