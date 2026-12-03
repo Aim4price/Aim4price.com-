@@ -155,6 +155,31 @@
   .registerRow .registerActions { justify-content: flex-start; }
 }
 
+button.inboxRefresh {
+  flex: none;
+  min-inline-size: 11.75rem;
+  min-block-size: 3.25rem;
+  gap: .65rem;
+  padding-inline: .85rem;
+}
+.refreshIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: .65rem;
+  background: #245d80;
+  color: #fff;
+}
+.refreshIcon svg { width: 1.15rem; height: 1.15rem; }
+.inboxRefresh:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.inboxRefresh[aria-busy="true"] { cursor: progress; opacity: .8; }
+@media (prefers-reduced-motion: no-preference) {
+  .inboxRefresh[aria-busy="true"] svg { animation: inboxRefreshSpin 1s linear infinite; }
+}
+@keyframes inboxRefreshSpin { to { transform: rotate(360deg); } }
+
 .inboxRow { cursor: default; background: var(--app-surface, #fff); }
 .inboxRow[data-new="true"] { background: var(--app-success-soft, #f5fbf7); }
 .inboxRow .heading h3 { font-size: 1.25rem; line-height: 1.25; }
