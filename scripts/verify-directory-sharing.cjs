@@ -16,7 +16,7 @@ async function check(browser, url) {
   const page=await browser.newPage(); const errors=[]; const requests=[];
   const roleActions = {
     Dealer: ['upload'], Accountant: ['classify','books','dispose','upload','history'],
-    Financier: ['agreement','balance','settle','upload','history'], Insurer: ['cover','upload','history'],
+    Financier: ['confirmStatus','agreement','balance','settle','upload','history'], Insurer: ['cover','upload','history'],
     'Licence renewal partner': ['licence','upload','history'],
   };
   let expectedAudience, expectedScope;page.on('pageerror',e=>errors.push(e.message));
@@ -340,7 +340,7 @@ async function check(browser, url) {
         const grid = '[data-permission-groups]';
         const selectAll = grid + ' [data-permission-toolbar] input';
         await page.waitForSelector(selectAll);
-        assert.equal(await page.$$eval(grid + ' fieldset', groups => groups.length), 4);
+        assert.equal(await page.$$eval(grid + ' fieldset', groups => groups.length), role === 'Licence renewal partner' ? 3 : 4);
         assert.deepEqual(await page.$$eval('[data-access-footer] button', buttons => buttons.map(b => b.textContent)), ['Continue']);
         assert.equal(await page.$(grid + ' button'), null);
         if (width === 1440 && scope === 'asset') {
