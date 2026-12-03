@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import type {SharedRegisterMessage} from '../../lib/shared-register-messages';
 import {createPortal} from '../WebsitePortal';
+import ReceivedShareMenu from '../leads/ReceivedShareMenu';
 import LeadActionDialog from '../leads/LeadActionDialog';
 import RegisterUpdateCard, {RegisterUpdateIcon} from './RegisterUpdateCard';
 import owner from '../../app/asset-register/page.module.css';
@@ -11,7 +12,9 @@ import styles from './SharedRegisterWorkspace.module.css';
 
 const dateFormat = new Intl.DateTimeFormat('en-ZA',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Johannesburg'});
 
-export default function SharedRegisterMessages({messages,sender}:{messages:SharedRegisterMessage[];sender:string}) {
+export default function SharedRegisterMessages({messages,sender,removal}:{messages:SharedRegisterMessage[];sender:string;
+  removal?:{owner:string;presented?:string;onRemoved:(id:string)=>void};
+}) {
   const [openId,setOpenId] = useState<string|null>(null);
   const opened = messages.find(message=>message.id===openId);
   return <section className={overview.overview} aria-label="Shared messages and notes">
@@ -26,6 +29,8 @@ export default function SharedRegisterMessages({messages,sender}:{messages:Share
         const preview = names?.length ? names.slice(0,2).join(' · ')+(names.length>2 ? ` · +${names.length-2} more` : '')
           : [kind==='note' ? message.assetTitle : message.assetTitle ? message.title : '',message.text].filter(Boolean).join(' · ');
         return <RegisterUpdateCard key={message.id} category={kind} count={names?.length} title={headline} preview={preview}
+          removal={removal && <ReceivedShareMenu kind="message" title={headline} id={message.id} owner={removal.owner}
+            presented={removal.presented} onRemoved={()=>removal.onRemoved(message.id)}/>}
           openLabel={`Open message: ${message.title}`} onOpen={()=>setOpenId(message.id)}/>;
       })}
       {!messages.length && <p className={owner.emptyState}>No messages or notes have been shared yet.</p>}

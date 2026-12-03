@@ -113,21 +113,21 @@ export default function Validation(){
   await page.waitForSelector('[data-hydrated=true]');
   await click('locked enquiry');
   assert.equal(await page.$('dialog[open]'),null,'The locked enquiry opens on the landing page');
-  await click('Open enquiry');
+  await click('Open');
   await page.waitForSelector('dialog[open] input[type=password]');
   await page.type('dialog input','incorrect');
   await click('Unlock enquiry');
   await page.waitForSelector('dialog [role=alert]');
   await click('Back to enquiry');
   // Native close hides the dialog before React unmounts it and restores focus.
-  await page.waitForFunction(()=>!document.querySelector('dialog') && document.activeElement?.textContent.includes('Open enquiry'));
-  await click('Open enquiry');
+  await page.waitForFunction(()=>!document.querySelector('dialog') && document.activeElement?.textContent.includes('Open'));
+  await click('Open');
   await page.waitForSelector('dialog[open] input[type=password]',{visible:true});
   assert.equal(await page.$eval('dialog[open] input',el=>el.value),'');
   await page.type('dialog input','fixture-pass');
   await click('Show password');await click('Hide password');
   await Promise.all([page.waitForNavigation(),click('Unlock enquiry')]);
-  assert.equal(new URL(page.url()).searchParams.get('open'),'1');
+  assert.equal(new URL(page.url()).pathname,'/asset-share/'+token);
   await page.goto('http://127.0.0.1:3033/business/send-link-validation',{waitUntil:'networkidle2'});
   await page.waitForSelector('[data-hydrated=true]');
   // Close overlapping page and portal locks in both orders.

@@ -79,6 +79,7 @@ CREATE TABLE IF NOT EXISTS received_update_reads (
  account_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
  owner_id text NOT NULL, event_id text NOT NULL, PRIMARY KEY(account_id,owner_id,event_id)
 );
+ALTER TABLE received_update_reads ADD COLUMN IF NOT EXISTS dismissed boolean NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS sharing_received_owner_time ON asset_share_links(user_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS shared_asset_views (
  account_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,

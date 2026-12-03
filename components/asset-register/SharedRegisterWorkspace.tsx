@@ -60,6 +60,7 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
     window.addEventListener('focus',refresh);
     return ()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);};
   },[live,router]);
+  const [removedIds,setRemovedIds]=useState<string[]>([]);
   const [view, setView] = useState<'assets' | 'messages'>('assets');
   const [grouped, setGrouped] = useState(() => assets.some(a => a.group));
   const [query, setQuery] = useState('');
@@ -89,7 +90,7 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
     else buckets.set(key,[asset]);
   }
   const assetIds = new Set(assets.map(asset => asset.id));
-  const updates = messages.filter(m => !m.assetId || assetIds.has(m.assetId)).sort((a,b) => b.date.localeCompare(a.date));
+  const updates = messages.filter(m => !removedIds.includes(m.id) && (!m.assetId || assetIds.has(m.assetId))).sort((a,b) => b.date.localeCompare(a.date));
   const title = businessName.trim() || 'Shared Assets';
   function clearFilters() { setSelected([]); setSort('shared'); }
   const readIds = JSON.stringify(updates.map(m => m.id));
@@ -135,7 +136,8 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
         <span className={overview.viewSwitchChevron}><Icon kind="next"/></span>
       </button>)}
     </div>
-    {view === 'messages' ? <SharedRegisterMessages messages={updates} sender={title}/> : <>
+    {view === 'messages' ? <SharedRegisterMessages messages={updates} sender={title}
+      removal={readOwner ? {owner:readOwner,presented,onRemoved:id=>{setRemovedIds(previous=>[...previous,id]);router.refresh();}} : undefined}/> : <>
       <div className={owner.toolbar+' '+ui.toolbar}>
         <label className={owner.searchWrap}><Icon kind="search"/><input type="search" className={owner.searchInput} aria-label="Search shared assets"
           placeholder="Search by name, brand, model or serial" value={query} onChange={event => setQuery(event.target.value)}/></label>

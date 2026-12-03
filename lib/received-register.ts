@@ -17,16 +17,31 @@ export async function receivedRegisters(viewer:ShareViewer,owner?:string,present
   return loadRegisterUpdates(viewer, cards);
 }
 
-type RegisterCards = {registers:Map<string,ReceivedRegister>; current:Grant[]; history:Grant[]};
+type RegisterCards = {registers:Map<string,ReceivedRegister>; current:Grant[]; history:Grant[]; protectedGrants:Grant[]};
+
+export async function receivedRegisterEntry(viewer:ShareViewer,owner:string,presented?:string,ids?:string[]) {
+  const cards=await registerCards(viewer,await receivedGrants(viewer,owner,presented,ids));
+  const grants=[...cards.current,...cards.protectedGrants];
+  if (!grants.length) return null;
+  const first=grants[0];
+  if (!presented && !first.lead && grants.every(g=>g.source===first.source))
+    return {single:{token:first.source,ids:grants.map(g=>g.asset_id)}};
+  const [register]=await loadRegisterUpdates(viewer,cards);
+  const protectedShares=[...new Map(cards.protectedGrants.map(g=>[g.source,g])).values()].map(g=>({
+    token:g.source,date:new Date(g.sent_at).toLocaleString('en-ZA',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Johannesburg'}),
+  }));
+  return {sender:first.sender,register,protectedShares};
+}
 
 async function registerCards(viewer:ShareViewer, history:Grant[]):Promise<RegisterCards> {
   const registers = new Map<string,ReceivedRegister>();
-  if (!history.length) return {registers,current:[],history:[]};
+  if (!history.length) return {registers,current:[],history:[],protectedGrants:[]};
   const locked=new Set<string>();
   const protectedSources=new Map(history.filter(g=>g.password_hash).map(g=>[g.source,g]));
   await Promise.all([...protectedSources.values()].map(async g=>{
     if (!await assetSharePasswordIsUnlocked(g.source,g.owner_id,g.password_hash)) locked.add(g.source);
   }));
+  const denied=new Set<string>();
   const sourceAccess=new Map<string,Grant>();
   for(const g of history)if(!g.lead)sourceAccess.set(g.source,g);
   // Recipient verification, free-account eligibility and invitation identity also apply to inbox previews.
@@ -36,12 +51,14 @@ async function registerCards(viewer:ShareViewer, history:Grant[]):Promise<Regist
     const key=JSON.stringify([g.owner_id,!!details,details?.recipientEmail,details?.recipientUserId,details?.accessMode,!!details?.recipientWhatsApp]);
     let allowed=checks.get(key);
     if(!allowed){allowed=externalLeadAccess({ownerId:g.owner_id,details}).then(({user,access})=>user?.id===viewer.id && ['active','read-only'].includes(access));checks.set(key,allowed);}
-    if(!await allowed)locked.add(g.source);
+    if(!await allowed)denied.add(g.source);
   }));
-  const current=[...latestGrants(history).values()].filter(g=>g.enabled && !locked.has(g.source));
-  if (!current.length) return {registers,current,history:[]};
+  const eligible=[...latestGrants(history).values()].filter(g=>g.enabled && !denied.has(g.source));
+  const protectedGrants=eligible.filter(g=>locked.has(g.source));
+  const current=eligible.filter(g=>!locked.has(g.source));
+  if (!current.length) return {registers,current,history:[],protectedGrants};
   const byAsset = new Set(current.map(grant => grant.asset_id));
-  const permittedHistory = history.filter(grant => byAsset.has(grant.asset_id) && grant.enabled && !locked.has(grant.source));
+  const permittedHistory = history.filter(grant => byAsset.has(grant.asset_id) && grant.enabled && !locked.has(grant.source) && !denied.has(grant.source));
   const owners = [...new Set(current.map(grant => grant.owner_id))];
   const opens = await getDb().query('SELECT owner_id FROM received_register_views WHERE account_id=$1 AND owner_id=ANY($2::text[])',[viewer.id,owners]);
   const opened = new Set(opens.rows.map(row => row.owner_id));
@@ -51,7 +68,7 @@ async function registerCards(viewer:ShareViewer, history:Grant[]):Promise<Regist
     if(!register){register={owner:g.owner_id,sender:g.sender,date:new Date(g.sent_at).toISOString(),assets:[],viewed:opened.has(g.owner_id),unread:0,messages:[]};registers.set(g.owner_id,register);}
     register.assets.push({id:g.asset_id,title:g.title || 'Shared asset',source:g.source,lead:g.lead,serial:g.serial || ''});
   }
-  return {registers,current,history:permittedHistory};
+  return {registers,current,history:permittedHistory,protectedGrants};
 }
 
 async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,history}:RegisterCards):Promise<ReceivedRegister[]> {
@@ -66,7 +83,7 @@ async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,histor
       e.token FROM asset_partner_notes n LEFT JOIN account_profiles p ON p.user_id=n.partner_user_id
       LEFT JOIN sharing_usage_events e ON e.account_id=n.partner_user_id AND e.metric='contribution' AND e.event_key='shared-note:'||n.id::text
       WHERE n.partner_user_id=$1 AND n.asset_register_item_id=ANY($2::uuid[])`,[viewer.id,visibleIds]),
-    db.query('SELECT owner_id,event_id FROM received_update_reads WHERE account_id=$1 AND owner_id=ANY($2::text[])',[viewer.id,[...new Set(current.map(g=>g.owner_id))]]),
+    db.query('SELECT owner_id,event_id,dismissed FROM received_update_reads WHERE account_id=$1 AND owner_id=ANY($2::text[])',[viewer.id,[...new Set(current.map(g=>g.owner_id))]]),
     db.query<{id:string; token:string; body:string; created_at:Date}>(
       'SELECT id,token,body,created_at FROM asset_share_messages WHERE recipient_id=$1 AND token=ANY($2::text[])',
       [viewer.id,[...linkGrants.keys()]]),
@@ -77,6 +94,7 @@ async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,histor
       text:message.body,author:grant.sender,date:new Date(message.created_at).toISOString()});
   }
   const seen=new Set(reads.rows.map(r=>JSON.stringify([r.owner_id,r.event_id])));
+  const dismissed=new Set(reads.rows.filter(r=>r.dismissed).map(r=>JSON.stringify([r.owner_id,r.event_id])));
   const byAsset=new Map(current.map(g=>[g.asset_id,g]));
   const enabledNoteSources = new Set(history.map(g => JSON.stringify([g.source,g.asset_id])));
   const permissions=current.map(g=>{
@@ -143,7 +161,8 @@ async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,histor
     if(g)registers.get(g.owner_id)!.messages.push({...event,assetTitle:g.title});
   }
   for(const r of registers.values()){
-    r.messages=[...new Map(r.messages.map(m=>[m.id,m])).values()].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
+    r.messages=[...new Map(r.messages.map(m=>[m.id,m])).values()]
+      .filter(m=>!dismissed.has(JSON.stringify([r.owner,m.id]))).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
     const since=new Map<string,string>();
     for(const g of history)if(g.owner_id===r.owner)since.set(g.asset_id,new Date(g.sent_at).toISOString());
     r.unread=r.messages.filter(m=>(!m.assetId || m.date>=(since.get(m.assetId) || '')) && !seen.has(JSON.stringify([r.owner,m.id]))).length;
@@ -157,9 +176,22 @@ function inboxRow({owner,sender,date,viewed,unread,assets}: ReceivedRegister) {
   return {owner,sender,date,viewed,unread,assets:assets.map(({id,title,serial}) => ({id,title,serial}))};
 }
 
+function inboxEntries(cards:RegisterCards) {
+  const rows=[...cards.registers.values()].map(inboxRow);
+  const owners=new Set(rows.map(row=>row.owner));
+  for (const grant of cards.protectedGrants) {
+    if (owners.has(grant.owner_id)) continue;
+    owners.add(grant.owner_id);
+    rows.push({owner:grant.owner_id,sender:grant.sender,date:new Date(grant.sent_at).toISOString(),
+      assets:[],viewed:grant.viewed,unread:0});
+  }
+  return rows.sort((a,b)=>b.date.localeCompare(a.date));
+}
+
 async function inboxRows(viewer: ShareViewer, grants: Grant[]) {
   const cards = await registerCards(viewer, grants);
-  return (await loadRegisterUpdates(viewer, cards)).map(inboxRow);
+  await loadRegisterUpdates(viewer, cards);
+  return inboxEntries(cards);
 }
 
 export async function registerInbox(viewer: ShareViewer) {
@@ -174,7 +206,7 @@ export async function registerInbox(viewer: ShareViewer) {
   }
   // Keep all grants from one sender together when calculating permissions and unread counts.
   const cards = await registerCards(viewer, initial);
-  const shares = [...cards.registers.values()].map(inboxRow);
+  const shares = inboxEntries(cards);
   const unreadCounts = shares.length ? loadRegisterUpdates(viewer,cards).then(registers =>
     Object.fromEntries(registers.map(register => [register.owner,register.unread] as const))) : undefined;
   return {shares, unreadCounts, remaining:rest.length ? inboxRows(viewer, rest) : undefined};

@@ -25,28 +25,20 @@ function load(file, mocks = {}) {
 const ShareLinkPasswordStep = load('components/asset-register/ShareLinkPasswordStep.tsx').default;
 const token = 'a'.repeat(43);
 const share = {senderName:'Farm & Co',createdAt:'2026-09-26T10:00:00Z',assets:['Tractor','Trailer','Bakkie'].map(title=>({title,serialNumber:title+'123',yearModel:2022,usage:'100 hours',condition:'Good',valueExVat:100000,replacementPriceExVat:200000,photoUrls:[],publicUrl:null}))};
-test('invitation shows every selected asset, opens the real enquiry and has no signup or Google form',async()=>{
+test('legacy invitations use the same sender introduction as copied links',async()=>{
   const Page = load('app/business-network/accept/page.tsx',{
     '../../../components/AppHeader':()=>null,
-    '../../../lib/guest-leads':{readLeadPage:async value=>{assert.equal(value,token);return {share,details:null};}},
-    '../../../lib/asset-share-links':{getAssetSharePasswordState:async()=>null},
-    '../../../components/SharedAssetPasswordGate':()=>null,
+    '../../../lib/guest-leads':{readLeadPage:async()=>{throw Error('No preview needed');}},
+    '../../../lib/asset-share-links':{getAssetSharePasswordState:async()=>({exists:true})},
+    'next/navigation':{redirect:url=>{throw Error(url);}},
   }).default;
-  const html=renderToStaticMarkup(await Page({searchParams:{share:token,from:'Combined Asset Registers'}}));
-  for(const asset of share.assets)assert.ok(html.includes(asset.title));
-  assert.ok(html.includes(`/asset-share/${token}`));
-  assert.ok(html.includes('Farm &amp; Co'));
-  assert.doesNotMatch(html, /Combined Asset Registers|\?from=/);
-  assert.ok(html.includes('Open enquiry'));
-  assert.doesNotMatch(html,/See an example|Search Google|Find your business on Google|<form|[—–]/);
+  await assert.rejects(Page({searchParams:{share:token,from:'Combined Asset Registers'}}),{message:'/asset-share/'+token});
 });
 test('revoked and missing invitations do not offer a fabricated enquiry',async()=>{
   let reads=0;
   const Page=load('app/business-network/accept/page.tsx',{
     '../../../components/AppHeader':()=>null,
-    '../../../lib/guest-leads':{readLeadPage:async()=>{reads++;return null;}},
-    '../../../lib/asset-share-links':{getAssetSharePasswordState:async()=>null},
-    '../../../components/SharedAssetPasswordGate':()=>null,
+    '../../../lib/asset-share-links':{getAssetSharePasswordState:async()=>{reads++;return {exists:false};}},
   }).default;
   const revoked=renderToStaticMarkup(await Page({searchParams:{share:token}}));
   assert.match(revoked,/no longer available/);
@@ -151,21 +143,6 @@ test('invitation requires consent, freezes all selected assets and handles failu
       assert.equal(button('Create invitation link').props.disabled,true,'Reopening requires fresh consent');
     }
   }finally{Object.assign(global,previous);}
-});
-
- test('umbrella invitation shows its saved name and asset count without listing every member',async()=>{
-  const Page=load('app/business-network/accept/page.tsx',{
-    '../../../components/AppHeader':()=>null,
-    '../../../lib/guest-leads':{readLeadPage:async()=>({share:{...share,umbrellaName:'Harvest fleet'},details:null})},
-    '../../../lib/asset-share-links':{getAssetSharePasswordState:async()=>null},
-    '../../../components/SharedAssetPasswordGate':()=>null,
-  }).default;
-  const html=renderToStaticMarkup(await Page({searchParams:{share:token}}));
-  assert.match(html,/Harvest fleet/);
-  assert.match(html,/3 assets shared/);
-  assert.match(html,/Farm &amp; Co/);
-  assert.doesNotMatch(html,/Tractor|Trailer|Bakkie|→/);
-  assert.ok(html.includes(`/asset-share/${token}`));
 });
 
 test('Send link creates protected read-only enquiries, requires consent and handles failure and clipboard denial', async()=>{

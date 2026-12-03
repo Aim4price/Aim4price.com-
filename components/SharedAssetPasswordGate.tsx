@@ -5,25 +5,25 @@ import landing from '../app/business-network/accept/page.module.css';
 import ShareDisclosureDialog from './asset-register/ShareDisclosureDialog';
 import styles from './SharedEnquiryLanding.module.css';
 
-export default function SharedAssetPasswordGate({ token, senderName }: { token: string; senderName: string }) {
+export default function SharedAssetPasswordGate({ token, senderName, onUnlocked }: { token: string; senderName: string; onUnlocked?:()=>void }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return <main className={`${landing.page} ${styles.page}`}>
     <div className={`${landing.layout} ${landing.enquiryLayout}`}>
       <section className={landing.copy}>
-        <h1><span>Asset details.</span><span>Shared with you.</span></h1>
-        <p className={landing.sender}><strong>{senderName || 'An Aim4price business'}</strong> has protected this enquiry with a password.</p>
+        <h1><span>{senderName || 'An Aim4price business'}</span><span>has shared assets with you.</span></h1>
+        <p className={landing.sender}>Enter the sender’s password to view these assets.</p>
       </section>
       <button type="button" ref={trigger} className={`${landing.action} ${styles.openButton}`} onClick={()=>setOpen(true)}>
         <span className={landing.actionIcon} aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 9a2 2 0 0 1 2-2h7l3 3h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="m12 21 8-8m-7 0h7v7"/></svg></span>
-        <strong>Open enquiry</strong><span className={landing.actionHint}>View the shared asset details</span>
+        <strong>Open</strong><span className={landing.actionHint}>View the shared asset details</span>
       </button>
     </div>
-    {open && <PasswordDialog token={token} onClose={()=>{setOpen(false);trigger.current?.focus();}}/>}
+    {open && <PasswordDialog token={token} onUnlocked={onUnlocked} onClose={()=>{setOpen(false);trigger.current?.focus();}}/>}
   </main>;
 }
 
-function PasswordDialog({token,onClose}: {token:string;onClose:()=>void}) {
+function PasswordDialog({token,onClose,onUnlocked}: {token:string;onClose:()=>void;onUnlocked?:()=>void}) {
   const pending = useRef<AbortController|null>(null);
   useEffect(()=>()=>pending.current?.abort(),[]);
   const titleId = useId();
@@ -50,9 +50,8 @@ function PasswordDialog({token,onClose}: {token:string;onClose:()=>void}) {
       if (!response.ok) throw new Error(data.error || 'The asset link could not be opened.');
       setPassword('');
       if (!controller.signal.aborted) {
-        const url = new URL(window.location.href);
-        url.searchParams.set('open','1');
-        window.location.replace(url.href);
+        if (onUnlocked) onUnlocked();
+        else window.location.replace('/asset-share/'+encodeURIComponent(token));
       }
     } catch (cause) {
       if (controller.signal.aborted) return;

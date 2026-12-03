@@ -143,6 +143,7 @@
 .openedPanel.openedPanel { padding-inline:0 !important; }
 .openedPanel.openedPanel:has([data-shared-register-workspace]) { padding-top:0 !important; }
 .registerRow { min-width: 0; container: dealer-lead / inline-size; }
+.registerRow.registerRow > [data-shared-register-card] { padding-left: clamp(1rem, 4%, 1.45rem) !important; }
 .registerRow .registerActions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: flex-end; }
 @container dealer-lead (max-width: 54rem) {
   .registerRow [data-shared-register-card] > :first-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }

@@ -40,6 +40,7 @@ function add(file){
 add('components/leads/SharedAssetExport');
 add('components/asset-register/SharedAssetCards');
 add('components/SharedAudienceRegister');
+add('components/SharedEnquiryLanding');
 add('app/business/BusinessSharedAssets');
 sheets.push(fs.readFileSync(path.join(root,'app/asset-register-view-tuning.css'),'utf8'));
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
@@ -56,10 +57,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});
  await page.addScriptTag({content:runtime+'window.fixtureRoot=ReactDOM.createRoot(document.getElementById("app"));'});
  await page.evaluate(()=>{
-  window.sent=[];window.renderedText=[];window.receipts=[];
+  window.sent=[];window.renderedText=[];window.receipts=[];window.dismissals=[];
   const fillText=CanvasRenderingContext2D.prototype.fillText;
   CanvasRenderingContext2D.prototype.fillText=function(text,...rest){window.renderedText.push(text);return fillText.call(this,text,...rest);};
-  window.fetch=async(url,options)=>{if(url==='/api/received-register/read'){window.receipts.push(JSON.parse(options.body));return new Response(null,{status:204});}if(url.endsWith('/documents'))return Response.json({documents:[{id:'f1',title:'Policy schedule.pdf'}]});if(url.includes('/activity?'))return new Response(null,{status:204});if(url.endsWith('.pdf'))return new Response('%PDF-fixture',{headers:{'Content-Type':'application/pdf'}});const c=document.createElement('canvas');c.width=400;c.height=300;const x=c.getContext('2d');x.fillStyle=url.includes('red')?'red':'blue';x.fillRect(0,0,400,300);const b=await new Promise(r=>c.toBlob(r));return new Response(b,{headers:{'Content-Type':'image/png'}});};
+  window.fetch=async(url,options)=>{if(url==='/api/received-register/messages'){window.dismissals.push({method:options.method,...JSON.parse(options.body)});return new Response(null,{status:204});}if(url==='/api/received-register/read'){window.receipts.push(JSON.parse(options.body));return new Response(null,{status:204});}if(url.endsWith('/documents'))return Response.json({documents:[{id:'f1',title:'Policy schedule.pdf'}]});if(url.includes('/activity?'))return new Response(null,{status:204});if(url.endsWith('.pdf'))return new Response('%PDF-fixture',{headers:{'Content-Type':'application/pdf'}});const c=document.createElement('canvas');c.width=400;c.height=300;const x=c.getContext('2d');x.fillStyle=url.includes('red')?'red':'blue';x.fillRect(0,0,400,300);const b=await new Promise(r=>c.toBlob(r));return new Response(b,{headers:{'Content-Type':'image/png'}});};
   Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});
   Object.defineProperty(navigator,'share',{value:async data=>window.sent.push(data),configurable:true});
   window.assets=[{title:'Landini Super 110',serialNumber:'RED-17',yearModel:2024,usage:'439 hours',condition:'Good',valueExVat:404600,replacementPriceExVat:700000,publicUrl:null,photoUrls:['https://photo.test/red.png']},{title:'New Holland T6',serialNumber:'BLUE-19',yearModel:2022,usage:'850 hours',condition:'Good',valueExVat:500000,replacementPriceExVat:800000,publicUrl:null,photoUrls:['https://photo.test/blue.png']}];
@@ -105,6 +106,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    const card='#asset-test-tractor [data-shared-register-card]';
    const toggle=card+' button[aria-expanded]';
    await page.waitForSelector(toggle);
+   assert.ok(await page.$eval(card,el=>parseFloat(getComputedStyle(el).paddingLeft)<=24),'Shared card starts at its normal content inset');
    assert.equal(await page.$eval(toggle,b=>b.getAttribute('aria-expanded')),'false');
    assert.doesNotMatch(await page.$eval('main',e=>e.innerText),/Enquiry from|Please review|Remove from Shared Assets/);
    const cardText=await page.$eval(card,e=>e.innerText);
@@ -236,7 +238,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.evaluate(()=>{
    const names=['Tractor, with loader',...Array.from({length:22},(_,i)=>'Machine '+(i+2))];
    ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedRegisterWorkspace').default,{
-     key:'message-list',businessName:'Example Farm',assets:[],messages:[
+     key:'message-list',businessName:'Example Farm',readOwner:'farm',assets:[],messages:[
        {id:'share:one',kind:'share',title:'Assets shared',assetTitle:'',author:'Example Farm',date:'2026-12-03',text:'23 assets shared',sharedAssets:names},
      ],
    })));
@@ -253,6 +255,28 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.keyboard.press('Escape');
  await page.waitForSelector('[role="dialog"]',{hidden:true});
  assert.ok(await page.$eval(feed+' button',el=>el===document.activeElement));
+ const trash=feed+' [data-action="delete"]';
+ await page.click(trash);await page.waitForSelector('dialog[open]');
+ assert.match(await page.$eval('dialog[open]',el=>el.innerText),/Remove this message/);
+ await click('Keep message');
+ assert.equal(await page.evaluate(()=>window.dismissals.length),0);
+ await page.click(trash);await click('Remove message');
+ await page.waitForFunction(()=>document.querySelector('[aria-label="Shared messages and notes"]')?.textContent.includes('No messages'));
+ assert.deepEqual(await page.evaluate(()=>window.dismissals),[{method:'DELETE',id:'share:one',owner:'farm'}]);
+ assert.match(await page.$eval('[aria-label="Choose Asset Register view"]',el=>el.innerText),/0 updates/);
+ // A fresh visit always shows the sender, including visits with an old opened URL.
+ for (const key of ['first-visit','new-visit']){
+   await page.evaluate(key=>{
+     function Opened(){React.useEffect(()=>{window.entryOpens=(window.entryOpens||0)+1;},[]);return React.createElement('section',{'data-opened-fixture':true},'Shared register');}
+     ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/SharedEnquiryLanding').default,{
+       key,returnTo:'/asset-share/example?open=1',access:'active',summary:{senderName:'Example Farm',assetTitles:['Tractor'],assetCount:1,umbrellaName:''},
+     },React.createElement(Opened))));
+   },key);
+   assert.equal(await page.$('[data-opened-fixture]'),null);
+   assert.equal(await page.evaluate(()=>window.entryOpens||0),key==='first-visit'?0:1);
+   assert.match(await page.$eval('h1',el=>el.textContent),/Example Farm.*has shared assets/);
+   await page.click('main button');await page.waitForSelector('[data-opened-fixture]');
+ }
  // A viewed register can still have unread updates.
  for (const unread of [2,1,0]) {
    await page.evaluate(unread=>ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/leads/SharedInboxRow').default,{
