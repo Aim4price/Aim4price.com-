@@ -271,6 +271,9 @@ async function click(page, text) {
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/usual-site') {
           return request.respond({contentType:'application/json',body:JSON.stringify(siteContext(assets[0],''))});
         }
+        if (url.pathname.endsWith('/tracking') && url.searchParams.get('view') === 'movement') {
+          return request.respond({status:200,contentType:'application/json',body:JSON.stringify({confirmed:true,fixedLocation:false,hasTracker:false})});
+        }
         const body = url.pathname.endsWith('/tracking') ? (request.method()==='POST' ? {code:'ABCD-EF01-2345-6789',expiresInMinutes:15} : {device:null,assetTitle:assets[0].title}) : {asset:assets[0],ok:true,signedIn:true,user:{id:'test',accountType:'owner'},
           profile:{userId:'test',accountType:'owner',name:'Test owner'},
           items:empty?[]:assets,assets:empty?[]:assets,groups:[],
@@ -463,7 +466,12 @@ async function click(page, text) {
         await page.waitForSelector('[data-settings-action="location"]');
       }
       await page.click('[data-settings-action="location"]');
-      await click(page,'Tracking device');
+      if (kind === 'property') {
+        await page.waitForSelector('[data-location-action="position"]');
+        assert.equal(await page.$('[data-location-action="tracking"], [aria-label="Change asset movement"]'), null);
+        continue;
+      }
+      await click(page,'Set up tracking');
       await page.waitForSelector('[data-tracking-options="choice"]');
       const backs=await page.$$eval('[aria-labelledby="asset-settings-title"] button',els=>els.filter(e=>e.getBoundingClientRect().width&&/^Back/.test(e.textContent.trim())).length);
       assert.equal(backs,1,'One back action in the register tracking chooser');

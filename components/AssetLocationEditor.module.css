@@ -2,19 +2,18 @@
 .editor.editor.editor { font-family: var(--font-heading, 'Montserrat'), sans-serif; gap: 1.15rem !important; }
 .editor.editor.editor [data-location-action] strong { font-size: 1rem !important; font-weight: 800 !important; line-height: 1.35 !important; letter-spacing: -.025em !important; }
 /* Match the Manage umbrella dialog width. */
-:global([role="dialog"]):has(.editor[data-location-view="choice"]) {
+:global([role="dialog"]):has(.editor:is([data-location-view="choice"], [data-location-view="methods"])) {
   width:min(60rem,var(--website-dialog-reference-width,calc(var(--website-visible-width,100vw) - 3rem))) !important;
 }
-:global([role="dialog"]):has(.editor[data-location-view="choice"]) h3 {
+:global([role="dialog"]):has(.editor:is([data-location-view="choice"], [data-location-view="methods"])) h3 {
   font-size:2rem !important; font-weight:800 !important; letter-spacing:-.04em; line-height:1.08 !important;
 }
-.editor.editor.editor[data-location-view="choice"] {
+.editor.editor.editor:is([data-location-view="choice"], [data-location-view="methods"]) {
   padding:0 !important; border:0 !important; background:transparent !important; box-shadow:none !important;
   gap:1.5rem !important;
 }
 .editor.editor.editor:has(> [data-movement-menu]) {
   gap:1rem !important;
-  container: location-menu / inline-size;
 }
 .editor.editor.editor strong { font-weight: 650; }
 .editor.editor.editor p { margin: .35rem 0 0; font-size: .95rem; font-weight: 500; line-height: 1.6; font-variant-numeric: tabular-nums; }
@@ -80,3 +79,24 @@
 .confirm .movementActions button:last-child { background: #195d43; color: #fff; }
 .movementPanel button:focus-visible { outline: 3px solid var(--app-accent, #358361); outline-offset: 2px; }
 .movementPanel button:disabled { cursor: wait; opacity: .65; }
+
+.movementStatus {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .35rem;
+  margin-inline-start: .65rem;
+  color: var(--app-muted, #52685e);
+  font-size: .87rem;
+  font-weight: 600;
+}
+.movementStatus button {
+  padding: .15rem .2rem;
+  border: 0;
+  background: transparent;
+  color: var(--app-accent, #17664a);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  cursor: pointer;
+}
+.editor h4 { margin: 0; font-size: 1rem; }

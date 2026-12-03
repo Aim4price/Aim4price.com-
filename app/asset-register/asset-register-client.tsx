@@ -6045,6 +6045,7 @@ export default function AssetRegisterClient({
   const [assetSettingsMapLocationText, setAssetSettingsMapLocationText] = useState('');
   const [usageTypeDialogOpen, setUsageTypeDialogOpen] = useState(false);
   const [usageTypeChangeConfirmed, setUsageTypeChangeConfirmed] = useState(false);
+  const [locationStatusHost, setLocationStatusHost] = useState<HTMLSpanElement | null>(null);
   const [assetSettingsView, setAssetSettingsView] = useState<AssetSettingsView>('menu');
   const [pendingUsageOverride, setPendingUsageOverride] = useState<AssetUsageOverrideRequest | null>(null);
   const isAssetSettingsLocationBusy = assetSettingsLocationState !== 'idle';
@@ -18665,7 +18666,7 @@ export default function AssetRegisterClient({
             <div className={`${styles.modalHeader} ${styles.assetSettingsHeader}`}>
               <div className={styles.modalHeaderText}>
                 <h3 id="asset-settings-title">{assetSettingsView === 'tracking' ? 'Asset tracking' : isManageMapLocationFlow ? 'Location' : assetSettingsView === 'usage' ? assetSettingsUsageHeading(settingsUsageMode) : assetSettingsView === 'average' ? 'Average usage settings' : 'Advanced settings'}</h3>
-                <p>{editingAsset.title}</p>
+                <p>{editingAsset.title}{['location','locationManual','locationMap'].includes(assetSettingsView) && <span ref={setLocationStatusHost}/>}</p>
               </div>
 
               <button
@@ -18805,7 +18806,7 @@ export default function AssetRegisterClient({
               ) : null}
 
               {['location','locationManual','locationMap'].includes(assetSettingsView) ? (
-                <AssetLocationEditor siteEndpoint={canUseOwnerOnlyAssetActions || desktopAccess?.data.permissions.updateLocation ? desktopUrl(`/api/asset-register/${editingAsset.id}/usual-site`,desktopAccess?.membership) : undefined} modeAssetId={canUseOwnerOnlyAssetActions ? editingAsset.id : undefined} fixedLocation={editingAsset.fixedLocation} onModeChange={item=>setAssets(current=>current.map(asset=>asset.id===editingAsset.id?{...asset,...item}:asset))} onTracking={canUseOwnerOnlyAssetActions ? () => setAssetSettingsView('tracking') : undefined} viewMapHref={buildFocusedAssetMapHref(editingAsset)} key={editingAsset.id} location={{latitude:editingAsset.lastKnownLat,longitude:editingAsset.lastKnownLng,locationText:editingAsset.lastKnownLocationText}}
+                <AssetLocationEditor statusHost={locationStatusHost} siteEndpoint={canUseOwnerOnlyAssetActions || desktopAccess?.data.permissions.updateLocation ? desktopUrl(`/api/asset-register/${editingAsset.id}/usual-site`,desktopAccess?.membership) : undefined} modeAssetId={canUseOwnerOnlyAssetActions && editingAsset.kind !== 'property' ? editingAsset.id : undefined} fixedLocation={editingAsset.kind === 'property' || editingAsset.fixedLocation} onModeChange={item=>setAssets(current=>current.map(asset=>asset.id===editingAsset.id?{...asset,...item}:asset))} onTracking={canUseOwnerOnlyAssetActions ? () => setAssetSettingsView('tracking') : undefined} viewMapHref={buildFocusedAssetMapHref(editingAsset)} key={editingAsset.id} location={{latitude:editingAsset.lastKnownLat,longitude:editingAsset.lastKnownLng,locationText:editingAsset.lastKnownLocationText}}
                   onSave={async input => { await persistAssetSettingsGpsPosition({...input,assetId:editingAsset.id,clientCapturedAt:new Date().toISOString()}); }} />
               ) : null}
 

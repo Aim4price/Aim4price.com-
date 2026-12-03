@@ -9,7 +9,8 @@ export function ensureTrackingTables() {
     schema = getDb()
       .query(
         `
- ALTER TABLE public.asset_register_items ADD COLUMN IF NOT EXISTS fixed_location boolean NOT NULL DEFAULT false;
+ ALTER TABLE public.asset_register_items ADD COLUMN IF NOT EXISTS fixed_location boolean NOT NULL DEFAULT false,
+   ADD COLUMN IF NOT EXISTS location_movement_confirmed boolean NOT NULL DEFAULT false;
  CREATE TABLE IF NOT EXISTS public.asset_tracking_devices(
  id uuid PRIMARY KEY, asset_id uuid NOT NULL REFERENCES public.asset_register_items(id) ON DELETE CASCADE,
  owner_id text NOT NULL, token_hash text UNIQUE, pair_hash text UNIQUE, pair_expires_at timestamptz,
@@ -332,6 +333,29 @@ export async function disconnectTrackingDevice(ownerId: string, assetId: string)
   }
 }
 
+export type AssetMovementSetting = {
+  fixedLocation: boolean;
+  confirmed: boolean;
+  hasTracker: boolean;
+};
+
+export async function getAssetMovementSetting(ownerId: string, assetId: string): Promise<AssetMovementSetting> {
+  await ensureTrackingTables();
+  const { rows } = await getDb().query(`
+    SELECT a.fixed_location AS "fixedLocation",
+           (a.location_movement_confirmed OR a.fixed_location OR phones.previously_paired) AS confirmed,
+           COALESCE(phones.connected, false) AS "hasTracker"
+    FROM public.asset_register_items a
+    CROSS JOIN LATERAL (
+      SELECT count(*) > 0 AS previously_paired, bool_or(d.revoked_at IS NULL) AS connected
+      FROM public.asset_tracking_devices d
+      WHERE d.asset_id = a.id AND d.owner_id = a.user_id AND d.paired_at IS NOT NULL
+    ) phones
+    WHERE a.id = $1 AND a.user_id = $2`, [assetId, ownerId]);
+  if (!rows.length) throw Error('ASSET_UNAVAILABLE');
+  return rows[0];
+}
+
 /** Serialize mode changes with pairing and uploads so the displayed pin and device change together. */
 export async function setFixedLocation(ownerId: string, assetId: string, fixed: boolean, confirmedDeviceId?: string) {
   await ensureTrackingTables();
@@ -357,7 +381,7 @@ export async function setFixedLocation(ownerId: string, assetId: string, fixed: 
         WHERE a.id=$1 AND a.user_id=$2 AND (a.last_scanned_at IS NULL OR p.captured_at>=a.last_scanned_at)`, args);
       await client.query('UPDATE public.asset_tracking_devices SET revoked_at=now(),active=false,pair_hash=NULL,pair_expires_at=NULL WHERE asset_id=$1 AND owner_id=$2 AND revoked_at IS NULL', args);
     }
-    const result = await client.query(`UPDATE public.asset_register_items SET fixed_location=$3, updated_at=now()
+    const result = await client.query(`UPDATE public.asset_register_items SET fixed_location=$3, location_movement_confirmed=true, updated_at=now()
       WHERE id=$1 AND user_id=$2 RETURNING fixed_location AS "fixedLocation",last_known_lat AS "lastKnownLat",
       last_known_lng AS "lastKnownLng",COALESCE(last_known_location_text,'') AS "lastKnownLocationText" `, [...args, fixed]);
     await client.query('COMMIT');

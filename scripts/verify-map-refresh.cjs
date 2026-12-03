@@ -20,7 +20,9 @@ async function main() {
   page.on('pageerror',e=>errors.push(e.message));
   await page.setRequestInterception(true);
   const response=()=>({status:fail?503:200,contentType:'application/json',body:JSON.stringify(fail?{ok:false,error:'Fixture refresh failed'}:{ok:true,assets:[{...asset,lastKnownLat:-34.02-requests/1000},{...asset,id:"pump",publicAssetCode:"MAP-002",title:"Pump station",fixedLocation:true,lastKnownLng:22.41,brandName:"",modelName:"",photos:[]},land],registerFilters:[]})});
-  page.on('request',r=>{const u=new URL(r.url());if(u.pathname==='/api/asset-map'){requests++;if(hold){held=r;return;}return r.respond(response());}if(u.pathname.startsWith('/api/'))return r.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,items:[],user:null})});if(u.hostname!=='127.0.0.1')return r.abort();return r.continue();});
+  page.on('request',r=>{const u=new URL(r.url());if(u.pathname==='/api/asset-map'){requests++;if(hold){held=r;return;}return r.respond(response());}if(u.pathname.endsWith('/tracking') && u.searchParams.get('view')==='movement')
+    return r.respond({status:200,contentType:'application/json',body:JSON.stringify({fixedLocation:u.pathname.includes('/pump/'),confirmed:true,hasTracker:false})});
+  if(u.pathname.startsWith('/api/'))return r.respond({status:200,contentType:'application/json',body:JSON.stringify({ok:true,items:[],user:null})});if(u.hostname!=='127.0.0.1')return r.abort();return r.continue();});
   await page.evaluateOnNewDocument(()=>{
    Object.defineProperty(window,'outerWidth',{configurable:true,get:()=>innerWidth});localStorage.setItem('aim4price.website-canvas.v2.intro','seen');window.tileRedraws=0;
    const layers=new Set();
@@ -79,7 +81,9 @@ async function main() {
   await page.waitForFunction(()=>document.querySelector('article[class*=selectedAssetCard]')?.textContent.includes('Fixed location'));
   assert(await page.$eval(pane,e=>e.textContent.includes('No photo yet') && !!e.querySelector('a[href*="maps"]')));
   await click('Edit pin');
-  await page.waitForSelector('[data-location-action="movement"]');
+  await page.waitForSelector('[aria-label="Change asset movement"]');
+  assert.match(await page.$eval('[aria-label="Change asset movement"]',button=>button.closest('p').textContent), /Pump station.*Fixed location/);
+  assert.equal(await page.$('[data-location-action="tracking"]'),null);
   await page.keyboard.press('Escape');
   await page.waitForSelector('[role="dialog"]',{hidden:true});
   await page.$eval('[data-test-marker="Farm land"]',pin=>pin.click());
@@ -110,7 +114,8 @@ async function main() {
   await page.setViewport({width:1440,height:1000});
   await click('Edit pin');
   await page.waitForSelector('[data-location-view="choice"]');
-  assert.equal(await page.$('[data-location-action="movement"], [data-location-action="tracking"]'),null);
+  assert.equal(await page.$('[aria-label="Change asset movement"], [data-location-action="tracking"]'),null);
+  await click('Edit fixed location');
   assert(await page.$('[data-location-action="manual"]'),'Land can still be pinned manually');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[role="dialog"]',{hidden:true});
@@ -173,6 +178,8 @@ async function main() {
   const metrics=await page.evaluate(()=>{const editor=document.querySelector('[data-location-view]'),dialog=editor.closest('[role="dialog"]');return {width:parseFloat(getComputedStyle(dialog).width),weight:getComputedStyle(editor.querySelector('[data-location-action] strong')).fontWeight,overflow:editor.scrollWidth>editor.clientWidth+1};});
   assert(metrics.width>=950,'Location chooser has the umbrella-style 60rem layout');assert.equal(metrics.weight,'800');assert.equal(metrics.overflow,false);
   await page.screenshot({path:'/tmp/map-location-choices.png'});
+  await click('Update current location');
+  await page.waitForSelector('[data-location-view="methods"]');
   await click('Enter coordinates');assert.equal(await page.$eval('[data-location-view] input',e=>getComputedStyle(e).fontWeight),'500');await page.screenshot({path:'/tmp/map-location-coordinates.png'});
   await page.setViewport({width:390,height:844});await page.screenshot({path:'/tmp/map-location-phone.png'});
   assert(await page.$eval('[role="dialog"]',e=>e.scrollWidth<=e.clientWidth+1),'No dialog horizontal overflow on phone');
