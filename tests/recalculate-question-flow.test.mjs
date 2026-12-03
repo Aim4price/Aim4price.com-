@@ -14,7 +14,6 @@ const run = new Function('state', `
   const setSaveReplacementPriceWithRevalue=value=>state.persist=value;
   const setRevalueReplacementPriceError=value=>state.priceError=value;
   const setRevalueAdvancedError=value=>state.lifetimeError=value;
-  const readCustomRevalueReplacementPrice=()=>state.price??null;
   const openSavedReplacementPreview=()=>state.preview='saved';
   const openCustomReplacementPreview=()=>state.preview='custom';
   const setPricingPreview=value=>state.nextPreview=value;
@@ -30,10 +29,6 @@ const base={pricingPreview:{method:'aim4price',replacementMode:'custom',asset:{p
 test('saved replacement asks lifetime only when needed',()=>{
   assert.equal(run({...base,action:'saved'}).question,'lifetime');
   assert.equal(run({...base,pricingPreview:{...base.pricingPreview,asset:{percent:true}},action:'saved'}).preview,'saved');
-});
-test('custom price is validated before the independent persistence question',()=>{
-  assert.ok(run({...base,price:null}).priceError);
-  const valid=run({...base});assert.equal(valid.question,'save');assert.equal(valid.preview,undefined);
 });
 test('both persistence choices advance without saving the asset',()=>{
   for(const save of [true,false]){

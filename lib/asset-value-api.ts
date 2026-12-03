@@ -9,6 +9,11 @@ import {contributionScope,type ContributionTarget} from './shared-asset-contribu
 import {getAssetRegisterItemById} from './asset-register-db';
 import {ExternalLeadAccessError} from './external-lead-access';
 import {notifyValueSuggestion} from './asset-value-mail';
+export function assetValueActor(session: NonNullable<Awaited<ReturnType<typeof getServerSession>>>) {
+ if (isAdminSupportSession(session)) return {id: session.adminSupport.adminUserId, name: `Admin: ${session.adminSupport.adminEmail}`};
+ const id = isOwnerAppSession(session) ? session.ownerApp.ownerAppUserId : isDealerAppSession(session) ? session.dealerApp.staffId : session.user.id;
+ return {id, name: session.user.name || session.user.email};
+}
 export function valueApiError(e:unknown){if(e instanceof ExternalLeadAccessError)return businessJson({error:e.message},e.status);const message=e instanceof Error?e.message:'';const safe=/^(Enter |Please |Reopen |Choose |Replacement |Manual |This |The asset|Asset unavailable|Suggestion unavailable|Invalid save|Sign in|Owner access)/.test(message);if(!safe)console.error('Value review failed',e);return businessJson({error:safe?message:'Unable to save this value. Please reload and try again.'},400);}
 export async function ownerValueApi(request:NextRequest,assetId?:string){try{
  if(request.method!=='GET')requireBusinessOrigin(request);
@@ -30,9 +35,7 @@ export async function ownerValueApi(request:NextRequest,assetId?:string){try{
 
  if(body.action==='previewReset')return businessJson(await previewAim4priceReset(ownerId,assetId));
  if(body.action==='previewReplacement')return businessJson(await previewReplacementValue(ownerId,assetId,valueAmount(body.replacementPrice)));
- const support=isAdminSupportSession(session);
- const actor={id:support?session.adminSupport.adminUserId:isOwnerAppSession(session)?session.ownerApp.ownerAppUserId:isDealerAppSession(session)?session.dealerApp.staffId:session.user.id,name:`${support?'Admin: ':''}${support?session.adminSupport.adminEmail:session.user.name||session.user.email}`};
- return businessJson(await decideAssetValue(ownerId,assetId,actor,body));
+ return businessJson(await decideAssetValue(ownerId,assetId,assetValueActor(session),body));
 }catch(e){return valueApiError(e);}}
 export async function sharedValueApi(request:NextRequest,target:ContributionTarget){try{
  if(request.method==='GET'){const scope=await contributionScope(target,'suggestValue');const asset=await getAssetRegisterItemById(scope.ownerId,scope.assetId);if(!asset)throw Error('Asset unavailable.');return businessJson({value:asset.value,title:asset.title,manual:asset.selectedMethod==='manual',revision:asset.updatedAtIso});}

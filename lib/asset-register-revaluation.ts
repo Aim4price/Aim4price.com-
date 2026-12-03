@@ -670,6 +670,8 @@ function resolveGenericMethod(
   throw new Error('No valuation method is available for this asset right now.');
 }
 
+type RevaluationHistoryWriter = (transaction: PoolClient, before: AssetRegisterItem, after: AssetRegisterItem) => Promise<void>;
+
 async function revalueTractorAsset(input: {
   previewYear?: number;
   transaction?: PoolClient;
@@ -681,6 +683,7 @@ async function revalueTractorAsset(input: {
   ignoreApprovedBaseline?: boolean;
   replacementPriceExVat?: number | null;
   saveReplacementPrice?: boolean;
+  recordHistory?: RevaluationHistoryWriter;
   advancedAssumptions?: AdvancedAssumptionsInput;
   usageAmountOverride?: number | null;
   allowUsageDecrease?: boolean;
@@ -834,6 +837,7 @@ async function revalueTractorAsset(input: {
       confirmUsageReading: input.usageAmountOverride !== undefined,
       preserveUsageReading: input.usageAmountOverride === undefined && (asRecord(input.asset.specsJson.trackingUsage).estimated === true || (input.asset.hours !== null && !Number.isInteger(input.asset.hours))),
     });
+    await input.recordHistory?.(transaction, input.asset, item);
     return { saved, item };
   }, input.transaction);
 
@@ -862,6 +866,7 @@ async function revalueGenericAsset(input: {
   ignoreApprovedBaseline?: boolean;
   replacementPriceExVat?: number | null;
   saveReplacementPrice?: boolean;
+  recordHistory?: RevaluationHistoryWriter;
   advancedAssumptions?: AdvancedAssumptionsInput;
   lifeWorkedPercentOverride?: number | null;
   usageAmountOverride?: number | null;
@@ -1030,6 +1035,7 @@ async function revalueGenericAsset(input: {
       confirmUsageReading: input.usageAmountOverride !== undefined,
       preserveUsageReading: input.usageAmountOverride === undefined && (asRecord(input.asset.specsJson.trackingUsage).estimated === true || (input.asset.hours !== null && !Number.isInteger(input.asset.hours))),
     });
+    await input.recordHistory?.(transaction, input.asset, item);
     return { saved, item };
   }, input.transaction);
 
@@ -1058,6 +1064,7 @@ export async function revalueAssetRegisterItem(input: {
   ignoreApprovedBaseline?: boolean;
   replacementPriceExVat?: number | null;
   saveReplacementPrice?: boolean;
+  recordHistory?: RevaluationHistoryWriter;
   advancedAssumptions?: AdvancedAssumptionsInput;
   lifeWorkedPercentOverride?: number | null;
   usageAmountOverride?: number | null;
@@ -1116,6 +1123,7 @@ export async function revalueAssetRegisterItem(input: {
       previewOnly: input.previewOnly,
       replacementPriceExVat: input.replacementPriceExVat,
       saveReplacementPrice: input.saveReplacementPrice,
+      recordHistory: input.recordHistory,
       advancedAssumptions: input.advancedAssumptions,
       usageAmountOverride: input.usageAmountOverride,
       allowUsageDecrease: input.allowUsageDecrease,
@@ -1133,6 +1141,7 @@ export async function revalueAssetRegisterItem(input: {
       previewOnly: input.previewOnly,
     replacementPriceExVat: input.replacementPriceExVat,
     saveReplacementPrice: input.saveReplacementPrice,
+    recordHistory: input.recordHistory,
     advancedAssumptions: input.advancedAssumptions,
     lifeWorkedPercentOverride: input.lifeWorkedPercentOverride,
     usageAmountOverride: input.usageAmountOverride,

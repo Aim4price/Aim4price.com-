@@ -45,9 +45,22 @@ export function ValueVatSwitch({label, value, disabled, onChange}: {
  </div>;
 }
 
-export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,suggest=false,initialReplacement,legacyCorrectionId,initialView,initialVatBasis='Excluding VAT',replacementSuggestion,initialRequestId,returnToDetails=false}: {initialVatBasis?:AssetVatBasis;returnToDetails?:boolean;initialRequestId?:string;endpoint:string;assetTitle:string;onClose:()=>void;onSaved?:(item?:any)=>void;suggest?:boolean;initialReplacement?:number;legacyCorrectionId?:string;initialView?:'override'|'replacement';replacementSuggestion?:{readEndpoint:string;endpoint:string;sourceId:string;assetId?:string;current:number|null}}) {
- const router=useRouter();const [review,setReview]=useState<Review|null>(null),[current,setCurrent]=useState<number|null>(null),[amount,setAmount]=useState(''),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+export type RecalculationPriceDraft = {
+ priceExVat: number | null;
+ reason: string;
+ basis: AssetVatBasis;
+};
+type RecalculationEditor = {
+ savedValues: Pick<Review['asset'], 'value' | 'replacementPrice'>;
+ initialReason: string;
+ onBack: (draft: RecalculationPriceDraft) => void;
+ onPreview: (draft: RecalculationPriceDraft & {priceExVat: number}) => void;
+};
+
+export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,suggest=false,initialReplacement,legacyCorrectionId,initialView,initialVatBasis='Excluding VAT',replacementSuggestion,initialRequestId,returnToDetails=false,recalculation}: {recalculation?:RecalculationEditor;initialVatBasis?:AssetVatBasis;returnToDetails?:boolean;initialRequestId?:string;endpoint:string;assetTitle:string;onClose:()=>void;onSaved?:(item?:any)=>void;suggest?:boolean;initialReplacement?:number;legacyCorrectionId?:string;initialView?:'override'|'replacement';replacementSuggestion?:{readEndpoint:string;endpoint:string;sourceId:string;assetId?:string;current:number|null}}) {
+ const router=useRouter();const [review,setReview]=useState<Review|null>(null),[current,setCurrent]=useState<number|null>(null),[amount,setAmount]=useState(''),[reason,setReason]=useState(recalculation?.initialReason ?? ''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [view,setView]=useState<'menu'|'override'|'replacement'|'review'|'history'|'reset'|'restore'|'complete'>(initialView||(initialReplacement?'replacement':'menu')),[selected,setSelected]=useState<RequestItem|null>(null),[replacement,setReplacementExVat]=useState(String(initialReplacement??'')),[preview,setPreview]=useState<{revision:string;currentValue:number;recalculatedValue:number|null;replacementPrice?:number;previousReplacementPrice?:number|null}|null>(null);
+ const savedValues = recalculation?.savedValues ?? review?.asset;
  const [historyPage,setHistoryPage]=useState(0);
  const [reasonTouched,setReasonTouched]=useState(false);
  const reasonRef=useRef<HTMLTextAreaElement>(null);
@@ -78,8 +91,26 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
  const suggestedAmount=Number(amount);
  const [requestId,setRequestId]=useState(()=>crypto.randomUUID());
  const refresh=useCallback(async()=>{if(replacementSuggestion){const r=await fetch(replacementSuggestion.readEndpoint,{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Could not reload this asset.');setCurrent(d.asset.replacementPriceExVat);setManual(d.asset.manual===true);setSharedRevision(d.asset.revision||'');return;}const r=await fetch(initialRequestId?`${endpoint}?valueRequest=${encodeURIComponent(initialRequestId)}`:endpoint,{cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error);if(suggest){setCurrent(d.value);setManual(d.manual===true);setSharedRevision(d.revision||'');}else {setReview(d);if(initialView==='replacement'&&!replacementLoaded.current){setReplacement(String(d.asset.replacementPrice??''));replacementLoaded.current=true;}}},[endpoint,suggest,replacementSuggestion,initialRequestId]);
- useEffect(()=>{void refresh().catch(e=>setError(e.message));const update=()=>void refresh().catch(e=>setError(e.message));window.addEventListener('focus',update);return()=>window.removeEventListener('focus',update);},[refresh]);
+ const usingRecalculation = !!recalculation;
+ useEffect(()=>{if(usingRecalculation)return;void refresh().catch(e=>setError(e.message));const update=()=>void refresh().catch(e=>setError(e.message));window.addEventListener('focus',update);return()=>window.removeEventListener('focus',update);},[refresh,usingRecalculation]);
  useEffect(()=>{if(!initialRequestId||!review)return;const request=review.requests.find(r=>r.id===initialRequestId);setSelected(request||null);setView(request?.status==='pending'?'review':'history');},[review,initialRequestId]);
+ function previewReplacement() {
+  if (!recalculation) {
+   void send('previewReplacement', {replacementPrice: Number(replacement)});
+   return;
+  }
+  const priceExVat = Math.round(Number(replacement));
+  if (!Number.isFinite(priceExVat) || priceExVat <= 0) {
+   setError('Enter a replacement price greater than zero.');
+   return;
+  }
+  if (reason.trim().length < 3) {
+   setReasonTouched(true);
+   reasonRef.current?.focus();
+   return;
+  }
+  recalculation.onPreview({priceExVat, reason: reason.trim(), basis: valueBasis});
+ }
  function changed(){setRequestId(crypto.randomUUID());setNotice('');}
  async function send(action:string,extra:Record<string,unknown>={}){
   setError('');
@@ -99,7 +130,12 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
  const navigation=useRef<Array<typeof view>>([]);
  const reasons=useRef<Partial<Record<typeof view,string>>>({});
  function open(next:typeof view){if(next==='history')setHistoryPage(0);setReasonTouched(false);reasons.current[view]=reason;navigation.current.push(view);setView(next);setReason(reasons.current[next]??'');setError('');setNotice('');setPreview(null);changed();}
- function dismiss(){if(busy)return;setReasonTouched(false);if(preview){setPreview(null);return;}const previous=navigation.current.pop();if(previous){reasons.current[view]=reason;setView(previous);setReason(reasons.current[previous]??'');setError('');}else onClose();}
+ function dismiss(){if(busy)return;
+  if (recalculation) {
+   recalculation.onBack({priceExVat: replacement && Number.isFinite(Number(replacement)) ? Number(replacement) : null, reason, basis: valueBasis});
+   return;
+  }
+  setReasonTouched(false);if(preview){setPreview(null);return;}const previous=navigation.current.pop();if(previous){reasons.current[view]=reason;setView(previous);setReason(reasons.current[previous]??'');setError('');}else onClose();}
  const replacementRequests=review?.replacementRequests||[];
  const replacementRequest=replacementRequests.find(r=>r.id===correctionId);
  const pending=review?.requests.filter(r=>r.status==='pending')||[];
@@ -128,7 +164,7 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
   {view!=='complete'&&<button type="button" className={styles.backButton} disabled={busy} onClick={dismiss}>Back</button>}
   <div className={styles.forwardActions}>
    {view==='override'&&<button type="button" className={styles.primaryButton} disabled={busy||!review} onClick={()=>void send('override')}>{busy?'Saving…':'Confirm value change'}</button>}
-   {view==='replacement'&&!preview&&<button type="button" className={styles.primaryButton} disabled={busy||!replacement.trim()||!review} onClick={()=>void send('previewReplacement',{replacementPrice:Number(replacement)})}>{busy?'Preparing…':'Preview change'}</button>}
+   {view==='replacement'&&!preview&&<button type="button" className={styles.primaryButton} disabled={busy||!replacement.trim()||!savedValues} onClick={previewReplacement}>{busy?'Preparing…':'Preview change'}</button>}
    {replacementReview&&<>
     <button type="button" className={styles.secondaryButton} disabled={busy} onClick={()=>void send('replacement',{replacementPrice:preview?.replacementPrice,mode:'keep'})}>Keep current value</button>
     <button type="button" className={styles.primaryButton} disabled={busy||preview?.recalculatedValue===null} onClick={()=>void send('replacement',{replacementPrice:preview?.replacementPrice,mode:'recalculate'})}>Recalculate current value</button>
@@ -145,11 +181,11 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
  return <LeadActionDialog title={replacementSuggestion?(manual?'Update replacement price':'Suggest replacement price'):suggest?(manual?'Update manual value':'Suggest current value'):view==='override'?'Change current value':view==='complete'?'Replacement price updated':replacementReview?'Review replacement change':view==='replacement'?'Change replacement price':view==='history'?(initialRequestId?'Value suggestion':'Value history'):view==='review'?'Review suggestion':view==='reset'?'Return to Aim4price value':view==='restore'?'Restore previous value':'Manage values'} assetTitle={assetTitle} headerActions={vatSwitch} onClose={()=>{if(!busy)onClose();}} busy={busy} className={`${styles.dialog} ${suggest?styles.suggestionDialog:showValueMenu?styles.manageMenu:editingValue?styles.valueEditor:''}`} footer={footer}>
  <div data-page-scroll-lock ref={bodyRef} className={styles.body} data-value-view={view}>
  {error&&<p role="alert" className={styles.error}>{error}</p>}{notice&&<p role="status">{notice}</p>}
- {!suggest&&!replacementReview&&view!=='menu'&&view!=='history'&&(!editingValue||review)&&<div className={editingValue ? styles.savedPrices : styles.summary}>
-  <div><span>Current value · {['override','replacement','complete'].includes(view)?vatLabel:'Excl. VAT'}</span><strong>{summaryMoney(review?.asset.value)}</strong></div>
-  <div><span>{editingValue ? 'Saved replacement price' : 'Replacement price'} · {['override','replacement','complete'].includes(view)?vatLabel:'Excl. VAT'}</span><strong>{summaryMoney(review?.asset.replacementPrice)}</strong></div>
+ {!suggest&&!replacementReview&&view!=='menu'&&view!=='history'&&(!editingValue||savedValues)&&<div className={editingValue ? styles.savedPrices : styles.summary}>
+  <div><span>Current value · {['override','replacement','complete'].includes(view)?vatLabel:'Excl. VAT'}</span><strong>{summaryMoney(savedValues?.value)}</strong></div>
+  <div><span>{editingValue ? 'Saved replacement price' : 'Replacement price'} · {['override','replacement','complete'].includes(view)?vatLabel:'Excl. VAT'}</span><strong>{summaryMoney(savedValues?.replacementPrice)}</strong></div>
  </div>}
- {!suggest&&!review&&!error&&<p>Loading values…</p>}
+ {!suggest&&!savedValues&&!error&&<p>Loading values…</p>}
  {!suggest&&review&&view==='menu'&&<>
   <div className={styles.valueList}>
    <ValueRow label="Current value" description="What your asset is worth today."
@@ -227,7 +263,7 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
   {editingCurrentValue ? review && <p className={styles.note}>{review.asset.manual
    ? 'This is a manual value. Automatic depreciation needs a supported Aim4price valuation first.'
    : 'Automatic depreciation continues from this new value, starting today.'}</p>
-   : <p className={styles.note}>Next, choose whether to keep or recalculate the current value.</p>}
+   : <p className={styles.note}>{recalculation ? 'Next, choose whether to save this price or use it for this calculation only.' : 'Next, choose whether to keep or recalculate the current value.'}</p>}
  </>}
  {replacementReview&&preview&&<div className={styles.replacementReview}>
   <div className={styles.chooserHeading}><h3>Choose how to apply this price</h3><AssetVatPicker label="Preview VAT display" value={valueBasis} disabled={busy} onChange={changeValueVat}/></div>
