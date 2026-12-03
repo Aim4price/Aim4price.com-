@@ -16,8 +16,8 @@ const AssetTrackingPanel = dynamic(() => import('./asset-register/AssetTrackingP
  loading: () => <p role="status">Loading tracking device…</p>,
 });
 const movementOptions = [
-  { fixed: false, label: 'Yes, it can move', description: 'Route tracking is available.' },
-  { fixed: true, label: 'No, it stays in one place', description: 'Keep the map pin and turn off route tracking.' },
+  { fixed: false, label: 'Yes, it can move', description: 'Track its route.' },
+  { fixed: true, label: 'No, it stays put', description: 'Fixed pin, tracking off.' },
 ];
 
 export type AssetLocationValue={latitude:number|null;longitude:number|null;locationText:string|null};
@@ -129,7 +129,7 @@ export default function AssetLocationEditor({location, onSave, siteEndpoint, sho
  if (screen === 'movement') {
    return <section className={editorStyles.movementPanel} data-location-view="movement">
      <h4 ref={heading} tabIndex={-1}>
-       {confirmDevice ? 'Stop tracking this asset?' : 'Can this asset move between locations?'}
+       {confirmDevice ? 'Stop tracking this asset?' : 'Can this asset move?'}
      </h4>
      {confirmDevice ? <div className={editorStyles.confirm} role="group" aria-label="Confirm stopping tracking">
        <p>The paired phone will be disconnected. The current map pin and recorded routes will be kept.</p>
@@ -141,7 +141,11 @@ export default function AssetLocationEditor({location, onSave, siteEndpoint, sho
        <div className={editorStyles.movementOptions} role="group" aria-label="Asset movement">
          {movementOptions.map(option => <button key={option.label} type="button" aria-pressed={setting?.confirmed ? fixed === option.fixed : undefined}
            disabled={busy} onClick={() => void changeMode(option.fixed)}>
-           <strong>{option.label}</strong><small>{option.description}</small>
+           <svg viewBox="0 0 24 24" aria-hidden="true" className={editorStyles.radioIcon}>
+             <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" strokeWidth="1.7"/>
+             {setting?.confirmed && fixed === option.fixed && <circle cx="12" cy="12" r="4.5" fill="currentColor"/>}
+           </svg>
+           <span><strong>{option.label}</strong><small>{option.description}</small></span>
          </button>)}
        </div>
        {setting?.confirmed && <div className={editorStyles.movementActions}>
@@ -152,12 +156,12 @@ export default function AssetLocationEditor({location, onSave, siteEndpoint, sho
      {error && <p role="alert" className={styles.assetSettingsError}>{error}</p>}
    </section>;
  }
- const pinLabel = fixed ? (lat && lng ? 'Edit fixed location' : 'Set fixed location') : 'Update current location';
+ const pinLabel = fixed ? (lat && lng ? 'Edit fixed location' : 'Set fixed location') : 'Current location';
  const movementStatus = endpoint && setting?.confirmed && screen === 'choice' && <span className={editorStyles.movementStatus}>
    <span>{fixed ? 'Fixed location' : 'Can move'}</span><span aria-hidden="true"> · </span>
    <button ref={movementButton} type="button" aria-label="Change asset movement" onClick={() => navigate('movement')}>Change</button>
  </span>;
- const gridClass = `${styles.assetSettingsLocationChoiceGrid} ${advancedStyles.locationChoices}`;
+ const gridClass = `${styles.assetSettingsLocationChoiceGrid} ${advancedStyles.locationChoices} ${editorStyles.choiceGrid}`;
  return <section data-location-view={!hasMenu && screen === 'methods' ? 'choice' : screen} className={`${styles.assetSettingsSection} ${styles.assetSettingsLocationSection} ${editorStyles.editor}`}>
  {movementStatus && (statusHost ? createPortal(movementStatus, statusHost) : movementStatus)}
  {screen==='choice' || screen==='methods' ? <>
@@ -165,7 +169,7 @@ export default function AssetLocationEditor({location, onSave, siteEndpoint, sho
  {screen === 'choice' ? <div data-movement-menu className={gridClass}>
    <button ref={firstAction} type="button" className={styles.assetSettingsOptionButton} data-location-action="position" onClick={() => navigate('methods')}>
      <AssetActionIcon action="location" className={styles.assetSettingsOptionIcon}/>
-     <span><strong>{pinLabel}</strong><small>{fixed ? 'Place the asset’s map pin.' : 'Pin where the asset is now.'}</small></span>
+     <span><strong>{pinLabel}</strong><small>{fixed ? 'Set its map pin.' : 'Update its map pin.'}</small></span>
    </button>
    {siteEndpoint && <AssetUsualSiteControl endpoint={siteEndpoint} fixedLocation={fixed} pin={[location.latitude,location.longitude,location.locationText].join(',')}/>}
    {!fixed && (onTracking || trackingAssetId) && <button type="button" className={styles.assetSettingsOptionButton} data-location-action="tracking"
@@ -174,14 +178,14 @@ export default function AssetLocationEditor({location, onSave, siteEndpoint, sho
        <rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 5h4M11 18h2"/><circle cx="12" cy="11" r="2.5"/>
      </svg>
      <span><strong>{setting?.hasTracker ? 'Manage tracking' : 'Set up tracking'}</strong>
-       <small>{setting?.hasTracker ? 'View your connected tracker.' : 'Connect a tracking device.'}</small></span>
+       <small>{setting?.hasTracker ? 'View paired tracker.' : 'Connect a tracker.'}</small></span>
    </button>}
  </div> : <>
    {hasMenu && <div className={mapStyles.toolbar}>
      <button type="button" disabled={busy} onClick={() => returnToChoices()}>Back</button><h4 ref={heading} tabIndex={-1}>{pinLabel}</h4>
    </div>}
    <div data-movement-menu={hasMenu || undefined} className={gridClass}>
-     {([['device','Use device location','Use your current GPS position.'],['map','Choose on map','Pin the asset’s location.'],['manual','Enter coordinates','Type latitude and longitude.']] as const).map(([method,label,description]) =>
+     {([['device','Use device location','Use this device’s GPS.'],['map','Choose on map','Drop a pin.'],['manual','Enter coordinates','Latitude & longitude.']] as const).map(([method,label,description]) =>
        <button type="button" className={styles.assetSettingsOptionButton} disabled={busy} data-location-action={method} key={method}
          onClick={() => { if (method === 'device') {setError('');setSaved(false);device();} else navigate(method); }}>
          <AssetActionIcon action="location" className={styles.assetSettingsOptionIcon}/>

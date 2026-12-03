@@ -1,12 +1,14 @@
 /* Shared by the map, register and partner location flows. */
 .editor.editor.editor { font-family: var(--font-heading, 'Montserrat'), sans-serif; gap: 1.15rem !important; }
 .editor.editor.editor [data-location-action] strong { font-size: 1rem !important; font-weight: 800 !important; line-height: 1.35 !important; letter-spacing: -.025em !important; }
-/* Match the Manage umbrella dialog width. */
-:global([role="dialog"]):has(.editor:is([data-location-view="choice"], [data-location-view="methods"])) {
-  width:min(60rem,var(--website-dialog-reference-width,calc(var(--website-visible-width,100vw) - 3rem))) !important;
+/* Keep the same frame while moving between the question, actions and pin methods. */
+:global([role="dialog"]):has(.movementPanel[data-location-view], .editor:is([data-location-view="choice"], [data-location-view="methods"])) {
+  padding-inline: clamp(.75rem, calc(var(--website-visible-width, 100vw) / 7 - 2.25rem), 2rem) !important;
+  width: min(72rem, var(--website-dialog-reference-width, 100%), calc(var(--website-visible-width, 100vw) - 2rem)) !important;
 }
-:global([role="dialog"]):has(.editor:is([data-location-view="choice"], [data-location-view="methods"])) h3 {
-  font-size:2rem !important; font-weight:800 !important; letter-spacing:-.04em; line-height:1.08 !important;
+:global([role="dialog"]):has(.movementPanel[data-location-view], .editor:is([data-location-view="choice"], [data-location-view="methods"])) h3 {
+  font-size: clamp(1.45rem, calc(var(--website-visible-width, 100vw) / 15), 2rem) !important;
+  font-weight: 800 !important; letter-spacing: -.04em; line-height: 1.08 !important;
 }
 .editor.editor.editor:is([data-location-view="choice"], [data-location-view="methods"]) {
   padding:0 !important; border:0 !important; background:transparent !important; box-shadow:none !important;
@@ -35,47 +37,61 @@
   color: var(--app-text, #173d31);
   font-family: var(--font-heading, 'Montserrat'), sans-serif;
 }
-.movementPanel h4 { margin: 0; font-size: 1.25rem; line-height: 1.25; }
+.movementPanel h4 { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -.025em; line-height: 1.35; }
 .movementPanel p { margin: 0; line-height: 1.5; }
+.choiceGrid {
+  composes: menu from './asset-register/RegisterActionButton.module.css';
+  container: location-choices / inline-size;
+  --register-action-white-space: nowrap;
+}
+@container location-choices (max-width: 26rem) {
+  .choiceGrid > button {
+    --icon-slot: 2rem;
+    --icon-padding: .375rem;
+    --action-padding: .65rem;
+    --action-gap: .5rem;
+    --action-height: 4.5rem;
+  }
+}
+@container location-choices (max-width: 16rem) {
+  .choiceGrid > button {
+    --icon-slot: 1.5rem;
+    --icon-padding: .2rem;
+    --action-padding: .375rem;
+    --action-gap: .35rem;
+  }
+}
 .movementOptions {
+  composes: choiceGrid;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: .75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: .875rem;
 }
 .movementOptions button {
-  display: grid;
-  grid-template-columns: 1.15rem 1fr;
-  align-content: center;
-  gap: .25rem .65rem;
-  padding: .9rem 1rem;
   border: 1px solid var(--app-line, #b7cbc1);
-  border-radius: .9rem;
+  border-radius: 1rem;
   background: var(--app-surface, #fff);
   color: inherit;
   font: inherit;
-  text-align: left;
   cursor: pointer;
 }
-.movementOptions button::before {
-  content: '';
-  grid-row: 1 / 3;
-  align-self: start;
-  width: 1rem;
-  height: 1rem;
-  margin-top: .15rem;
-  box-sizing: border-box;
-  border: 2px solid var(--app-line, #81998d);
-  border-radius: 50%;
-}
-.movementOptions button[aria-pressed='true'] {
+.movementOptions button:is(:hover, [aria-pressed='true']) {
   border-color: var(--app-success-line, #43856b);
   background: var(--app-success-soft, #e4f1e9);
 }
-.movementOptions button[aria-pressed='true']::before { border: .32rem solid var(--app-accent, #17664a); }
-.movementOptions small { color: var(--app-muted, #34564b); font-size: .88rem; line-height: 1.4; }
+.radioIcon { color: var(--app-accent, #17664a); }
+.movementOptions small { color: var(--app-muted, #34564b); }
+@layer registerActionLayout {
+  .choiceGrid small[data-saved-site] {
+    max-width: 100%;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+}
 .confirm { display: grid; gap: 1rem; }
-.movementActions { display: flex; flex-wrap: wrap; gap: .6rem; }
-.movementActions button { min-height: 2.75rem; padding: .5rem .9rem; border: 1px solid var(--app-line, #c9dcd3); border-radius: .75rem; font: inherit; font-weight: 650; color: inherit; background: var(--app-surface, #fff); cursor: pointer; }
+.movementActions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
+.movementActions button { min-height: 2.75rem; padding: .5rem .9rem; border: 1px solid var(--app-line, #c9dcd3); border-radius: .75rem; font: inherit; font-weight: 700; color: inherit; background: var(--app-surface, #fff); cursor: pointer; }
+.movementActions button:only-child { justify-self: start; min-width: 8.75rem; }
 .confirm .movementActions button:last-child { background: #195d43; color: #fff; }
 .movementPanel button:focus-visible { outline: 3px solid var(--app-accent, #358361); outline-offset: 2px; }
 .movementPanel button:disabled { cursor: wait; opacity: .65; }
@@ -86,8 +102,9 @@
   gap: .35rem;
   margin-inline-start: .65rem;
   color: var(--app-muted, #52685e);
-  font-size: .87rem;
-  font-weight: 600;
+  font-family: var(--font-body, 'Montserrat'), sans-serif;
+  font-size: .88rem;
+  font-weight: 650;
 }
 .movementStatus button {
   padding: .15rem .2rem;

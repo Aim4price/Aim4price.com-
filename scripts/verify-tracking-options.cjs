@@ -17,7 +17,7 @@ import AssetLocationEditor from '../../components/AssetLocationEditor';
 import AssetAccessSettingsDialog from '../../components/asset-register/AssetAccessSettingsDialog';
 export default function Page(){const [mounted,setMounted]=useState(false),[fixed,setFixed]=useState(false);useEffect(()=>setMounted(true),[]);if(!mounted)return null;
 const editorParams=new URLSearchParams(window.location.search);
-if(editorParams.has('editor'))return <AssetAccessSettingsDialog locationLayout title="Update location" assetTitle="Solar panels" onClose={()=>{}}><AssetLocationEditor showLocationSummary={false} location={{latitude:editorParams.has('empty')?null:-34,longitude:editorParams.has('empty')?null:22,locationText:null}} fixedLocation={fixed} modeAssetId="fixture" siteEndpoint="/api/asset-register/fixture/usual-site" onModeChange={item=>setFixed(item.fixedLocation)} onTracking={()=>{}} onSave={async()=>{}}/></AssetAccessSettingsDialog>;
+if(editorParams.has('editor'))return <><div data-admin-zoom-host/><AssetAccessSettingsDialog locationLayout title="Update location" assetTitle="Solar panels" onClose={()=>{}}><AssetLocationEditor showLocationSummary={false} location={{latitude:editorParams.has('empty')?null:-34,longitude:editorParams.has('empty')?null:22,locationText:null}} fixedLocation={fixed} modeAssetId="fixture" siteEndpoint="/api/asset-register/fixture/usual-site" onModeChange={item=>setFixed(item.fixedLocation)} onTracking={()=>{}} onSave={async()=>{}}/></AssetAccessSettingsDialog></>;
 return <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTitle="Trailer & tank / #12 – 50%" onClose={()=>{}}><AssetTrackingPanel assetId="fixture" assetTitle="Trailer & tank / #12 – 50%"/></AssetAccessSettingsDialog>;}`);
     server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '-p', '3048'], {cwd:root, env:{...process.env, PGHOST:'127.0.0.1', PGPORT:'5432', PGUSER:'fixture', PGPASSWORD:'fixture-only', PGDATABASE:'fixture'}, stdio:['ignore','pipe','pipe']});
     await new Promise((resolve,reject) => {const timer=setTimeout(()=>reject(Error('Startup timeout')),90000); server.stdout.on('data',d=>{if(d.toString().includes('Ready')){clearTimeout(timer);resolve();}});server.stderr.on('data',d=>process.stderr.write(d));server.once('exit',()=>{clearTimeout(timer);reject(Error('Server exited'));});});
@@ -50,6 +50,7 @@ return <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTit
         if(r.method()==='DELETE'){mutations.push('DELETE');device=null;body={ok:true};}
         return r.respond({status:200,contentType:'application/json',body:JSON.stringify(body)});
       }
+      if(u.pathname.endsWith('/usual-site'))return r.respond({status:200,contentType:'application/json',body:JSON.stringify({assetSite:movementFixed?'South Cape Farm Machinery Storage and Maintenance Workshop · GPS -34.024052, 22.383750':''})});
       if(u.pathname.endsWith('/tracking/usage'))return r.respond({status:200,contentType:'application/json',body:JSON.stringify({metric:'km',enabled:false,reading:123000})});
       if(u.pathname.startsWith('/api/'))return r.respond({status:200,contentType:'application/json',body:'{}'});
       if(u.hostname!=='127.0.0.1')return r.abort();
@@ -74,6 +75,48 @@ return <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTit
           return range.getClientRects().length === 1 ? [] : [element.textContent];
         }));
         assert.deepEqual(wrapped, [], 'Single-line copy at width ' + width);
+      }
+      await page.setViewport({width:1440,height:900});
+    }
+    async function checkLocationCards(name) {
+      const selector = '[data-movement-menu] > button, [aria-label="Asset movement"] > button';
+      for (const width of [1920, 1366, 390, 320]) {
+        await page.setViewport({width, height: width === 1366 ? 768 : 870});
+        await page.$eval('[data-admin-zoom-host] [aria-label="Zoom in"]', button => button.click());
+        await page.waitForSelector('#website-zoom-slider', {visible:true});
+        await page.$eval('#website-zoom-slider', slider => {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(slider, '106');
+          slider.dispatchEvent(new Event('input', {bubbles:true}));
+          slider.dispatchEvent(new Event('change', {bubbles:true}));
+        });
+        await page.$eval('[aria-label="Close page size"]', button => button.click());
+        await page.waitForFunction(() => document.querySelector('[data-website-canvas]')?.dataset.websiteScale === '1.06');
+        await page.waitForSelector(selector, {visible:true});
+        await page.evaluate(() => document.fonts.ready);
+        const problems = await page.$$eval(selector, (cards, width) => cards.flatMap(card => {
+          const box = card.getBoundingClientRect();
+          const issues = [];
+          if (width >= 1366 && box.width < 325) issues.push('Narrow card: ' + box.width);
+          for (const element of card.querySelectorAll('strong, small')) {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            const bounds = range.getBoundingClientRect(), css = getComputedStyle(element);
+            // Chromium can return a second rectangle for the ellipsis on the same line.
+            const rects = [...range.getClientRects()];
+            const singleLine = rects.length > 0 && rects.every(rect => Math.abs(rect.top - rects[0].top) < 1);
+            const savedSite = element.hasAttribute('data-saved-site');
+            const fits = savedSite
+              ? css.textOverflow === 'ellipsis' && css.overflowX === 'hidden' && element.title === element.textContent &&
+                element.getBoundingClientRect().right <= box.right + 1
+              : bounds.right <= box.right + 1 && element.scrollWidth <= element.clientWidth + 1;
+            if (!singleLine || !fits ||
+                !css.fontFamily.includes('Montserrat') || css.fontWeight !== (element.matches('strong') ? '800' : '650')) {
+              issues.push([element.textContent, css.fontFamily, css.fontWeight, bounds.width, element.clientWidth, box.width]);
+            }
+          }
+          return issues;
+        }), width);
+        assert.deepEqual(problems, [], name + ' card text at 106% and ' + width + 'px');
       }
       await page.setViewport({width:1440,height:900});
     }
@@ -140,13 +183,14 @@ return <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTit
     const selected = '[aria-label="Asset movement"] button[aria-pressed="true"] strong';
     const position = '[data-location-action="position"]';
     const tracker = '[data-location-action="tracking"]';
-    const yes = 'Yes, it can move', no = 'No, it stays in one place';
+    const yes = 'Yes, it can move', no = 'No, it stays put';
     const actions = () => page.$$eval('[data-location-action]', buttons => buttons.map(b => b.dataset.locationAction));
     await page.goto(editorUrl,{waitUntil:'networkidle0'});
     await page.waitForSelector('[data-location-view="movement"]');
     assert.equal(await page.$(selected),null);
     assert.deepEqual(await actions(), []);
     await assertFits('initial movement question');
+    await checkLocationCards('Movement question');
     failMovementSave=true;
     await click(yes);
     await page.waitForSelector('[data-location-view="movement"] [role="alert"]');
@@ -158,9 +202,11 @@ return <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTit
     assert.deepEqual(await actions(),['position','base','tracking']);
     assert.equal(await page.$eval(tracker + ' strong', el => el.textContent),'Set up tracking');
     await assertFits('movable location actions');
-    await click('Update current location');
+    await checkLocationCards('Movable asset');
+    await click('Current location');
     assert.deepEqual(await actions(),['device','map','manual']);
     await assertFits('pin methods');
+    await checkLocationCards('Pin methods');
     await click('Enter coordinates');
     await page.waitForSelector('[data-location-view="manual"] input');
     await click('Back');
@@ -195,6 +241,7 @@ return <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTit
     await page.waitForSelector(position);
     assert.deepEqual(await actions(),['position','base']);
     assert.equal(await page.$eval(position + ' strong', el => el.textContent),'Edit fixed location');
+    await checkLocationCards('Fixed asset');
     await click('Edit fixed location');
     assert.deepEqual(await actions(),['device','map','manual']);
     await click('Back');

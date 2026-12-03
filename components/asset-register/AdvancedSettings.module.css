@@ -46,8 +46,10 @@
   gap: .875rem !important;
 }
 .locationChoices.locationChoices.locationChoices {
-  display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-  gap:1.25rem !important; padding:0;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)) !important;
+  gap: .8rem !important;
+  padding: 0;
 }
 .menu.menu.menu.menu > button,
 .locationChoices.locationChoices.locationChoices.locationChoices > button {
@@ -149,15 +151,4 @@
   }
 }
 
-/* Use the dialog's available width, including inside the scaled website canvas. */
-.locationChoices.locationChoices.locationChoices[data-movement-menu] {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)) !important;
-  gap: .8rem !important;
-}
-.locationChoices.locationChoices.locationChoices.locationChoices[data-movement-menu] > button {
-  grid-template-columns: 2.875rem minmax(0, 1fr) !important;
-  min-height: 5.25rem !important;
-  padding: .8rem .9rem !important;
-  gap: .65rem !important;
-}
 .locationChoices[data-movement-menu] > [role='status'] { grid-column: 1 / -1; order: 1; }
