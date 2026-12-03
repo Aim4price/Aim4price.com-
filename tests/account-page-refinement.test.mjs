@@ -110,11 +110,13 @@ test("dangerous account removal sits in its own guarded bottom section", async (
   );
   assert.match(
     styles,
-    /\.dangerZoneButton \{[^}]*min-height: 3\.25rem;[^}]*border-radius: 0\.95rem;[^}]*background:/,
+    /\.dangerZoneButton \{[^}]*min-height: 3\.25rem;[^}]*border-radius: 0\.95rem;/,
   );
   assert.match(styles, /\.dangerZoneButtonIcon \{[^}]*width: 2\.3rem;[^}]*background:/);
   assert.match(styles, /\.dangerZoneButtonIcon svg \{[^}]*width: 1\.16rem;[^}]*height: 1\.16rem;/);
-  assert.match(styles, /\.dangerZoneButton:hover:not\(:disabled\) \{[^}]*box-shadow:/);
+  assert.match(source, /onClick=\{openDeleteDialog\}[^>]+data-tooltip-tone="danger"/);
+  assert.match(styles, /\.dangerZoneButton,\s*\.deleteAccountModalCard \.dangerButton \{[^}]*background: #b4232c;/);
+  assert.match(styles, /\.dangerZoneButton:is\(:hover, :focus-visible\):enabled \{[^}]*background: #911b24;/);
 });
 
 test("account dialogs restore focus and keep keyboard focus contained", async () => {
