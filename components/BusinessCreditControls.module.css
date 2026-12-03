@@ -62,7 +62,7 @@
   background: var(--app-surface-soft, #f4f8f6); color: var(--app-text, #194c3d);
 }
 .inviteActions > :is(button, a):hover { border-color: var(--app-accent, #21805e); background: var(--app-success-soft, #e5f3ec); }
-.inviteActions svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.inviteActions svg, .shareChoices svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .inviteStatus { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @container credit-dialog (max-width: 36rem) {
   .options > section > .inviteActions { justify-content: flex-start; }
@@ -78,43 +78,98 @@ dialog.shareDialog {
   padding: clamp(1.15rem, calc(var(--website-design-vw, 1vw) * 3.5), 2rem);
   container: invite-dialog / inline-size;
 }
-.shareDialog > header { border: 0; padding-bottom: 0; }
+.shareDialog > header {
+  align-items: flex-start;
+  padding-bottom: 1.25rem;
+}
+.shareDialog > header h2 {
+  font-size: clamp(1.5rem, 4.5cqi, 2rem);
+  letter-spacing: -.035em;
+}
 .shareDescription {
-  margin: .75rem 0 1.65rem;
+  margin: .55rem 0 0;
+  color: var(--app-muted, #52695e);
+  font-size: 1rem;
   line-height: 1.5;
   text-wrap: pretty;
 }
+
 .shareChoices {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(.65rem, 2cqi, 1rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem .75rem;
+  margin-top: 1.35rem;
 }
-.shareChoices > :is(button, a) {
-  width: 100%;
-  height: auto;
-  min-height: 5.25rem;
-  align-content: center;
+.shareLinkSection {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: .6rem;
+  min-width: 0;
+}
+.shareLinkSection > label { font-weight: 750; }
+.shareLinkRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: .65rem;
-  padding: 1rem .5rem;
-  border-radius: .85rem;
-  text-decoration: none;
+}
+.shareLinkField, .shareLinkRow > button, .shareChoices > a {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 3rem;
+  gap: .6rem;
+  border: 1px solid var(--app-line, #c7d8cf);
+  border-radius: .8rem;
+  padding: .65rem 1rem;
+}
+.shareChoices svg { flex: none; }
+.shareLinkField {
+  min-width: 0;
+  background: var(--app-success-soft, #eef6f1);
+  color: var(--app-text, #194c3d);
+}
+.shareLinkField:focus-within {
+  outline: 3px solid var(--app-accent, #21805e);
+  outline-offset: 2px;
+}
+.shareLinkField input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.shareLinkField input:focus-visible { outline: none; }
+.shareLinkRow > button, .shareChoices > a {
+  justify-content: center;
   font: inherit;
   font-weight: 700;
   line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
 }
-.shareChoices > button, .shareChoices > button:hover {
+.shareLinkRow > button {
+  min-width: 8.5rem;
   background: #18553f;
   border-color: #18553f;
   color: white;
 }
-.shareChoices > button:hover { background: #104532; }
-@container invite-dialog (max-width: 20rem) {
-  .shareChoices { grid-template-columns: 1fr; }
-  .shareChoices > :is(button, a) {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    min-height: 2.85rem;
-    padding-inline: 1rem;
-  }
+.shareLinkRow > button:hover { background: #104532; }
+.shareChoices > a {
+  background: var(--app-surface, white);
+  color: var(--app-text, #194c3d);
+}
+.shareChoices > a:hover {
+  background: var(--app-success-soft, #eef6f1);
+  border-color: var(--app-accent, #21805e);
+}
+@container invite-dialog (max-width: 27rem) {
+  .shareLinkRow { grid-template-columns: minmax(0, 1fr); }
+  .shareChoices { row-gap: .9rem; }
+  .shareChoices > a { padding-inline: .5rem; }
 }
