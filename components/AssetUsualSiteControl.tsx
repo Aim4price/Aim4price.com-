@@ -29,7 +29,7 @@ export default function AssetUsualSiteControl({endpoint,fixedLocation,pin}:{
     <button type="button" className={styles.assetSettingsOptionButton} data-location-action="base"
       disabled={!context && !error} onClick={()=>error ? setRetry(n=>n+1) : setOpen(true)}>
       <AssetActionIcon action="location" className={styles.assetSettingsOptionIcon}/>
-      <span><strong>Usual location</strong><small>{error ? 'Retry loading location' : !context ? 'Loading…' : site || 'Set a site or base'}</small></span>
+      <span><strong>{fixedLocation ? 'Assign to a site' : 'Set usual site'}</strong><small>{error ? 'Retry loading location' : !context ? 'Loading…' : site || (fixedLocation ? 'Choose a site or address.' : 'Choose its regular base.')}</small></span>
     </button>
     {notice && <p role="status">{notice}</p>}
     {open && context && <AssetSitePicker context={context} target="asset" value={site} onClose={()=>setOpen(false)}

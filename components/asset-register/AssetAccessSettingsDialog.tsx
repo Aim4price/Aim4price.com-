@@ -9,7 +9,7 @@ import styles from '../../app/asset-register/page.module.css';
 
 /** The same settings surface for inside sharing and asset links. */
 export default function AssetAccessSettingsDialog({title,assetTitle,onClose,children,footer,linkSettings=false,onViewOnly,subjectHeader=false,locationLayout=false,documentsLayout=false,compactLayout=false,guideLayout=false,shareLayout=linkSettings || guideLayout || subjectHeader,focusSelector='input',guideDescription='Sign in to use additional permissions.',permissionsDescription='Edits and reports.'}: {
-  title:string;assetTitle:string;onClose:()=>void;children:ReactNode;footer?:ReactNode;linkSettings?:boolean;onViewOnly?:()=>void;subjectHeader?:boolean;locationLayout?:boolean;documentsLayout?:boolean;compactLayout?:boolean;guideLayout?:boolean;shareLayout?:boolean;focusSelector?:string;guideDescription?:string;permissionsDescription?:string;
+  title:string;assetTitle:ReactNode;onClose:()=>void;children:ReactNode;footer?:ReactNode;linkSettings?:boolean;onViewOnly?:()=>void;subjectHeader?:boolean;locationLayout?:boolean;documentsLayout?:boolean;compactLayout?:boolean;guideLayout?:boolean;shareLayout?:boolean;focusSelector?:string;guideDescription?:string;permissionsDescription?:string;
 }) {
   const titleId=useId();
   const [showGuide,setShowGuide]=useState(linkSettings);

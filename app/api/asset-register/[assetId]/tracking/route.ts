@@ -6,6 +6,7 @@ import {
 } from "../../../../../lib/asset-tracking-api";
 import {
   setFixedLocation,
+  getAssetMovementSetting,
   createPairing,
   trackingStatus,
   disconnectTrackingDevice,
@@ -17,6 +18,9 @@ export async function GET(request: NextRequest, { params }: Context) {
   try {
     const access = await trackingOwner(request, params.assetId);
     if (access instanceof NextResponse) return access;
+    if (request.nextUrl.searchParams.get('view') === 'movement') {
+      return trackingJson(await getAssetMovementSetting(access.ownerId, params.assetId));
+    }
     return trackingJson({
       assetTitle: access.asset.title,
       device: await trackingStatus(access.ownerId, params.assetId),

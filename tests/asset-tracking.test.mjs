@@ -337,7 +337,14 @@ test('partial uploads isolate expired readings without blocking valid readings',
 test('fixed location freezes the displayed pin, requires confirmation, and preserves previous routes', async () => {
   const id = crypto.randomUUID(), owner = 'fixed-owner';
   await db.query('INSERT INTO asset_register_items(id,user_id,title) VALUES ($1,$2,$3)', [id,owner,'Solar panels']);
+  assert.deepEqual(await api.getAssetMovementSetting(owner,id), {fixedLocation:false,confirmed:false,hasTracker:false});
+  await assert.rejects(api.getAssetMovementSetting('other',id), /ASSET_UNAVAILABLE/);
+  await api.setFixedLocation(owner,id,false);
+  assert.deepEqual(await api.getAssetMovementSetting(owner,id), {fixedLocation:false,confirmed:true,hasTracker:false});
+  // A phone paired before movement answers were recorded establishes the legacy asset's mode.
+  await db.query('UPDATE asset_register_items SET location_movement_confirmed=false WHERE id=$1', [id]);
   const phone = await api.pairDevice((await api.createPairing(owner,id)).replaceAll('-',''),'Equipment phone');
+  assert.deepEqual(await api.getAssetMovementSetting(owner,id), {fixedLocation:false,confirmed:true,hasTracker:true});
   const capturedAt = new Date().toISOString();
   const point = {id:crypto.randomUUID(),sessionId:crypto.randomUUID(),capturedAt,latitude:-34,longitude:22,accuracy:5,motion:'moving'};
   const upload = api.validateUpload({points:[point],active:true,stateAt:capturedAt});
@@ -348,6 +355,7 @@ test('fixed location freezes the displayed pin, requires confirmation, and prese
   assert.equal((await api.trackingStatus(owner,id)).id,phone.deviceId);
   const {item} = await api.setFixedLocation(owner,id,true,phone.deviceId);
   assert.equal(item.fixedLocation,true);
+  assert.deepEqual(await api.getAssetMovementSetting(owner,id), {fixedLocation:true,confirmed:true,hasTracker:false});
   assert.equal(item.lastKnownLat,-34);
   assert.equal(item.lastKnownLng,22);
   assert.equal((await api.latestTrackingPositions(owner)).has(id),false);
