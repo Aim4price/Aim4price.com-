@@ -167,7 +167,8 @@ async function click(page, text) {
         await fill('500000');await click(page,'Preview change');await page.waitForSelector(editor+' textarea[aria-invalid="true"]');await fit('validation-error',width);
         await page.type(editor+' textarea','Updated dealer quote');
         await page.click(editor+' button[aria-label="Replacement price VAT"]');
-        await page.click('[role="listbox"][aria-label="Replacement price VAT"] [role="option"]:nth-child(2)');
+        const vatOption = await page.waitForSelector('[role="listbox"][aria-label="Replacement price VAT"] [role="option"]:nth-child(2)', {visible:true});
+        await vatOption.click();
         await fill('690000');await click(page,'Preview change');await fit('replacement-choice',width);
         await click(page,'Use for this calculation only');await advancePreview();await fit('custom-preview',width);
         assert.equal(writes.at(-1).replacementPriceExVat,600000,'Incl. VAT input is converted once');
