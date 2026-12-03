@@ -336,8 +336,8 @@ function PaperworkEditor({
         const term = field('financeTermMonths','Finance term (months)',{kind:'months'});
         pages.push({title:'Payments', fields:<>
           {field('financeOriginalAmountExVat','Loan amount excl. VAT',{kind:'amount'})}
-          {record.answers.paymentFrequency && record.answers.paymentFrequency!=='Monthly' ? questionFields('scheduledInstalment')
-            : field('financeMonthlyPaymentExVat','Monthly instalment excl. VAT',{kind:'amount'})}
+          {ownerPaperwork && record.answers.paymentFrequency!=='Monthly' && (record.answers.paymentFrequency || !draft.financeMonthlyPaymentExVat) ? questionFields('scheduledInstalment')
+            : field('financeMonthlyPaymentExVat',record.answers.paymentFrequency==='Monthly' ? 'Monthly instalment excl. VAT' : 'Instalment excl. VAT',{kind:'amount'})}
           {roomy && interest}
         </>});
         if (!roomy) pages.push({title:'Rate and term', fields:<>{interest}{term}</>});
@@ -370,6 +370,7 @@ function PaperworkEditor({
       questions('Usual location','usualLocation');
       questions('Policy details','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate');
       questions('Schedule','section','cover');
+      questions('Cover terms','coverTerms');
       questions('Group cover','group','assetGroupAmount');
       questions('Group limit','groupLimit');
       questions('Scheduled value','scheduledAmount');
@@ -396,16 +397,20 @@ function PaperworkEditor({
       </>,
     });
     if (!roomy) questions('Licence details','type');
-    questions('Renewal', 'submitted','submissionDate','renewalNote');
+    questions('Renewal', 'submitted','submissionDate','renewalReference');
+    questions('Renewal note','renewalNote');
     questions('First licence application', 'firstApplication','applicationDate','applicationReference');
     questions('Deregistration', 'deregistrationReason','deregistrationDate');
+    questions('Deregistration application','deregistrationSubmitted','deregistrationReference');
   } else {
     questions('Classification','treatment','assetClass');
     questions('Acquisition','acquisitionDate','acquisitionCost');
     questions('Purchase details','supplier','reference');
     questions('Asset use','inUse','depreciates');
     questions('Depreciation dates','available','start');
-    questions('Depreciation terms','method','life','residual');
+    questions('Depreciation method','method','methodOther');
+    questions('Depreciation terms','life','depreciationRate','residual');
+    questions('Production units','estimatedUnits','unitName');
     questions('Depreciation status','fullyDepreciated');
     const includeBooks = selected('showBookFigures',Boolean(record.answers.bookDate || record.answers.carrying));
     if ((record.answers.treatment || record.answers.bookDate) && visibleQuestion(bookFields[0],record.answers)) {
@@ -438,6 +443,11 @@ function PaperworkEditor({
     </label>});
   }
 
+  if (ownerPaperwork) {
+    questions('Follow-up','waiting');
+    questions('Waiting for information','waitingField','waitingFor');
+    questions('Review details','waitingFrom','reviewOn');
+  }
   if (documentControls?.[section]) {
     pages.push({title:'Choose files', fields:<div className={ui.wide}>{documentControls[section]}</div>});
   }
@@ -538,6 +548,9 @@ function PaperworkEditor({
       <div ref={layout.ref} className={ui.editor}>
         <h4 ref={heading} tabIndex={-1} className={ui.heading}>{page?.title}</h4>
         {ownerPaperwork && record.error && <p role="alert" className={styles.assetStatusError}>{record.error}</p>}
+        {record.conflicts.length>0 && <div role="group">{record.conflicts.map(key=><p key={key}>{definitions.find(f=>f.key===key)?.label || key} · Saved: {record.saved[key] || 'Empty'} · Yours: {record.answers[key] || 'Empty'}</p>)}
+          <button type="button" className={styles.secondaryButton} onClick={()=>record.resolveConflicts(false)}>Keep my edits</button>
+          <button type="button" className={styles.secondaryButton} onClick={()=>record.resolveConflicts(true)}>Use saved values</button></div>}
         {loading ? record.error
           ? <button type="button" className={styles.secondaryButton} onClick={record.retry}>Retry</button>
           : <p role="status">Loading paperwork…</p>

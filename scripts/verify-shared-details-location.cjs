@@ -29,6 +29,8 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  page.on('pageerror',e=>errors.push(e.message));await page.setRequestInterception(true);
  const draft=Object.fromEntries(['financeType','financeCurrentOutstandingExVat','financierName','financeNote','financeBoughtWhen','financeBoughtForExVat','financeOriginalAmountExVat','financeMonthlyPaymentExVat','financeInterestRatePercent','financeTermMonths','financeBalloonPaymentExVat','financeSettlementDate','financeReferenceNumber','insuredValueExVat','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','insuranceNote','licenseRegistrationNumber','licenseRenewalDate','licenseNote'].map(k=>[k,'']));Object.assign(draft,{financeStatus:'unknown',insuranceStatus:'unknown',licenseStatus:'unknown'});
  const pledgeWrites=[],ownerAnswers={financeStatus:'Paid off'};
+ const balanceAnswers={financeStatus:'Financed',sharedFacility:'No'};
+ let balanceVersion=0;
  let failPledgeOnce=true;
  page.on('request',r=>{const u=new URL(r.url());if(!u.pathname.startsWith('/api/'))return r.continue();
  if(u.pathname==='/api/asset-register/owner-paid/paperwork'){
@@ -44,8 +46,14 @@ export default function Page(){const [action,setAction]=useState('');return <><b
    return r.respond({contentType:'application/json',body:JSON.stringify({answers:ownerAnswers,version:String(pledgeWrites.length),item:{}})});
  }
  if(u.pathname.endsWith('/role-paperwork')){
-   if (r.method()==='PUT') writes.push({body:JSON.parse(r.postData() || '{}')});
-   return r.respond({contentType:'application/json',body:JSON.stringify({answers:{financeStatus:'Financed',sharedFacility:'No'},version:'test'})});
+   if (r.method()==='PUT') {
+     const body=JSON.parse(r.postData());
+     if(body.version!==String(balanceVersion)) return r.respond({status:409,contentType:'application/json',body:'{}'});
+     writes.push({body});
+     Object.assign(balanceAnswers,body.answers);
+     balanceVersion++;
+   }
+   return r.respond({contentType:'application/json',body:JSON.stringify({answers:balanceAnswers,version:String(balanceVersion)})});
  }
  if(r.method()==='POST')writes.push({path:u.pathname,body:JSON.parse(r.postData()||'{}')});let data={ok:true};if(u.pathname.endsWith('/paperwork')&&r.method()==='GET')data={ok:true,draft,kind:'vehicle'};else if(u.pathname.endsWith('/location')&&r.method()==='GET')data={ok:true,location:{latitude:null,longitude:null,locationText:''}};else if(u.pathname.endsWith('/details'))data={asset:{id:'10000000-0000-4000-8000-000000000001',title:'2023 Toyota Hilux',kind:'vehicle',yearModel:2023,usageReading:100,usageMetric:'km',condition:'good'},permissions:{yearModel:true,usage:true,condition:true,updateDetails:canDetails}};return r.respond({status:200,contentType:'application/json',body:JSON.stringify(data)});});
  await page.evaluateOnNewDocument(()=>{Object.defineProperty(window,'outerWidth',{configurable:true,get:()=>innerWidth});localStorage.setItem('aim4price.website-canvas.v2.intro','seen');navigator.geolocation.getCurrentPosition=success=>success({coords:{latitude:-34,longitude:19,accuracy:5}});window.mapLayers=[];window.mapZoom=5;window.L={
@@ -207,11 +215,23 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await checkProgress(1,1);
  const balance=await page.$eval('[data-finance-slide] fieldset input',el=>el.value);
  assert.equal(balance,'12 500','Reopened money fields keep the thousands separator');
- assert.equal(writes.length,6,'Paging through partner details keeps edits local');
+ assert.equal(writes.length,7,'Next saves the balance and Back preserves the quote draft');
+ assert.deepEqual(writes[6].body.answers,{financeCurrentOutstandingExVat:'12500'});
  await click('Next');
+ await checkProgress(2,1);
+ assert.deepEqual(writes[7].body.answers,{quote:'11500'});
+ await click('Next');
+ await checkProgress(3,2);
  await click('Done');
  await page.waitForFunction(()=>!document.querySelector('[data-finance-slide]'));
- assert.deepEqual(writes[6].body.answers,{financeCurrentOutstandingExVat:'12500',quote:'11500'});
+ assert.equal(writes.length,8,'Unchanged slides and Done do not duplicate writes');
+ await click('Partner balance');
+ await checkProgress(1,0);
+ assert.equal(await page.$eval('[data-finance-slide] fieldset input',el=>el.value),'12 500');
+ await click('Next');
+ await checkProgress(2,1);
+ assert.equal(await page.$eval('[data-finance-slide] fieldset input',el=>el.value),'11 500');
+ await click('Save and exit');
  await page.setViewport({width:1920,height:1080});
  await click('Owner finance');
  const pledge='button[aria-label^="Pledged as security? —"]';

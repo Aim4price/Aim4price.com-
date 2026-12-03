@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { bookFields, paperworkFields, visibleQuestion, validateAnswers, type Answers, type PaperworkSection, type PaperworkField } from '../lib/register-paperwork';
+import {insuranceGroupScope} from '../lib/insurance-group-scope';
+import { depreciationMethods, bookFields, paperworkFields, visibleQuestion, validateAnswers, type Answers, type PaperworkSection, type PaperworkField } from '../lib/register-paperwork';
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetVatPicker from './asset-register/AssetVatPicker';
 import AssetNetAmountField from './asset-register/AssetNetAmountField';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
 import {PaperworkMoneyField, AccountingTreatmentField} from './AccountingPaperworkField';
+import InsuranceCoverTermsField from './InsuranceCoverTermsField';
 import InsuranceCoverField from './InsuranceCoverField';
 import InsuranceLocationField from './InsuranceLocationField';
 import DateInput from './DateInput';
@@ -20,6 +22,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   const [record, setRecord] = useState<RecordVersion | null>(null);
   const [edits, setEdits] = useState<Answers>({});
   const [error, setError] = useState('');
+  const [conflicts,setConflicts]=useState<string[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [saveSiteToAsset,setSaveSiteToAsset] = useState(false);
 
@@ -28,6 +31,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     const controller = new AbortController();
     setRecord(null);
     setSaveSiteToAsset(false);
+    setConflicts([]);
     setEdits({});
     setError('');
     async function load(url: string) {
@@ -57,6 +61,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
 
   async function save(overrides: Answers = {}, includeField?: (key: string) => boolean): Promise<RegisterAsset | undefined> {
     if (!endpoint || !record) throw Error('Wait for the saved details to load.');
+    if (conflicts.length) throw Error('Review the conflicting edits before saving.');
     const submitted = { ...edits, ...overrides };
     const updates = Object.fromEntries(Object.entries({ ...changes, ...overrides })
       .filter(([key]) => !includeField || includeField(key)));
@@ -78,9 +83,22 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ version: record.version, answers: patch,
+        expectedGroupLimit:section==='insurance' && Object.hasOwn(patch,'groupLimit') ?
+          (JSON.stringify(insuranceGroupScope('',record.answers))===JSON.stringify(insuranceGroupScope('',next)) ? record.answers.groupLimit || '' : '') : undefined,
         expectedAssetSite:updateAssetSite ? record.answers.assetSite || '' : undefined }),
     });
     const result = await response.json();
+    if (response.status===409) {
+      const refreshed=await fetch(endpoint,{cache:'no-store'});
+      if (!refreshed.ok) throw Error(result.error);
+      const fresh:RecordVersion=await refreshed.json();
+      const conflicting=Object.keys(updates).filter(key=>(fresh.answers[key] || '')!==(record.answers[key] || '') && fresh.answers[key]!==updates[key]);
+      if(updateAssetSite && fresh.answers.assetSite!==record.answers.assetSite) setSaveSiteToAsset(false);
+      setRecord(fresh);
+      setEdits(previous=>({...previous,...overrides}));
+      setConflicts(conflicting);
+      throw Error(conflicting.length ? 'Another person changed the same information.' : 'Latest details loaded. Your edits are ready to save.');
+    }
     if (!response.ok) throw Error(result.error || 'Could not save paperwork. Try again.');
     if (!includeField || includeField('usualLocation')) setSaveSiteToAsset(false);
     setRecord({ version: result.version, answers: result.answers ?? { ...record.answers, ...patch } });
@@ -94,7 +112,12 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     change('usualLocation',site);
     setSaveSiteToAsset(alsoSave && site !== (record?.answers.assetSite || ''));
   }
-  return { loaded: Boolean(record), answers, changeSite, dirtyKeys, dirty: dirtyKeys.length > 0 || saveSiteToAsset, error, setError, change, save, retry: () => setAttempt(n => n + 1) };
+  function resolveConflicts(useSaved:boolean) {
+    if (useSaved) setEdits(previous=>Object.fromEntries(Object.entries(previous).filter(([key])=>!conflicts.includes(key))));
+    setConflicts([]);
+    setError('');
+  }
+  return { conflicts,resolveConflicts,saved:record?.answers || {}, loaded: Boolean(record), answers, changeSite, dirtyKeys, dirty: dirtyKeys.length > 0 || saveSiteToAsset, error, setError, change, save, retry: () => setAttempt(n => n + 1) };
 }
 
 export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, insurance, disabled, pagedChoices = false }: {
@@ -107,9 +130,13 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
   if (accounting && field.key === 'treatment') return <AccountingTreatmentField {...accounting} />;
   const moneyRecord = accounting || (['scheduledAmount','assetGroupAmount'].includes(field.key) ? insurance : undefined);
   if (moneyRecord && field.type === 'money') return <PaperworkMoneyField field={field} {...moneyRecord} />;
+  if (field.key==='coverTerms' && insurance) return <InsuranceCoverTermsField covers={(insurance.answers.cover || '').split('\n').filter(name=>!(JSON.parse(insurance.answers.ownerManagedCovers || '[]') as string[]).includes(name)).join('\n')} value={value} onChange={onChange} allowGroup={Boolean(insurance.changeSite)}/>;
   if (field.key === 'cover') return <InsuranceCoverField label={field.label} value={value} profile={coverProfile} onChange={onChange} />;
   if (field.basisFor || field.key==='vatBasis') return <div className={ui.field}><span>{field.label}</span>
     <AssetVatPicker label={field.label} value={value} disabled={disabled} onChange={onChange}/></div>;
+  if (field.key==='method') return <AssetChoiceCards singleLine className={ui.field} label={field.label} value={value}
+    options={[...depreciationMethods,...(value && !depreciationMethods.includes(value) ? [value] : [])].map(name=>({value:name,label:name}))}
+    confirmLabel="Save method" onChange={onChange}/>;
   if (field.options) return <AssetChoiceCards disabled={disabled} singleLine={pagedChoices} className={ui.field} label={field.label} value={value}
     options={field.options.map(value => ({ value, label: value }))} confirmLabel="Save choice" onChange={onChange} />;
   if (field.type === 'money' && (field.key.endsWith('ExVat') || field.key === 'scheduledInstalment')) {

@@ -1,9 +1,12 @@
+import {liabilityOnly} from './asset-insurance-cover';
+import {coverTerms} from './insurance-cover-terms';
+import {insuranceGroupScope} from './insurance-group-scope';
 import {isNoBase, siteContextKeys} from './asset-site';
 import {writeAssetSite} from './asset-site-db';
 import {insuranceSchedule, scheduledAmountExVat} from './insurance-schedule';
 import {purchaseExVat} from './accounting-paperwork';
 import {financeQuestionApplies} from './asset-finance-status';
-import { currentLicenceAnswers } from './register-paperwork';
+import { currentLicenceAnswers,trackedAnswers } from './register-paperwork';
 import { licenceApplies } from './licence-share-readiness';
 import type { PoolClient } from 'pg';
 import { getDb } from './db';
@@ -34,14 +37,17 @@ export async function readPaperwork(owner: string, assetId: string, section: Pap
   }
   if(section==='finance' && !answers.paymentFrequency && answers.financeMonthlyPaymentExVat) answers.paymentFrequency='Monthly';
   if(section==='insurance' && answers.insuranceStatus==='Insured' && answers.group && answers.listing==='Under a group'){
-    const group=await db.query('SELECT amount::text FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=$2',[owner,answers.group]);
+    const group=await db.query('SELECT amount::text FROM insurance_group_limit_history WHERE owner_id=$1 AND scope=$2::text[] ORDER BY id DESC LIMIT 1',[owner,insuranceGroupScope(assetId,answers)]);
     answers.groupLimit=group.rows[0]?.amount || '';
   }
-  if (section === 'accounting') Object.assign(answers, await readBookFigures(owner,assetId,undefined,db));
+  if (section === 'accounting') {
+    if (saved.acquisitionCost && !live.acquisitionDate && !live.acquisitionCost) answers.acquisitionCost=saved.acquisitionCost;
+    if (saved.bookDraft !== 'Yes') Object.assign(answers, await readBookFigures(owner,assetId,undefined,db));
+  }
   return {answers,version:String(rows[0]?.version ?? '')};
 }
 
-export async function savePaperwork(owner: string, assetId: string, actor: string, section: PaperworkSection, answers: Answers, version: string, lock?: (db:PoolClient)=>Promise<void>, action?: string, expected?: Answers, expectedAssetSite?: string) {
+export async function savePaperwork(owner: string, assetId: string, actor: string, section: PaperworkSection, answers: Answers, version: string, lock?: (db:PoolClient)=>Promise<void>, action?: string, expected?: Answers, expectedAssetSite?: string, expectedGroupLimit?: string) {
   const db = await getDb().connect();
   try {
     await db.query('BEGIN');
@@ -53,6 +59,8 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
     if (current.version !== version || expected && Object.keys(answers).some(key=>(current.answers[key] ?? '')!==expected[key])) throw Error('Another user updated these details. Reopen the section to review their changes.');
     if (section === 'license' && action === 'renew' && !['Licensed','Expired'].includes(current.answers.licenseStatus))
       throw Error('Renewals apply only to licensed or expired discs.');
+    if (section==='finance' && Object.hasOwn(answers,'financeStatus') && (action!=='confirmStatus' || current.answers.financeStatus!=='Unknown' || current.answers.sharedFacility==='Yes'))
+      throw Error('The owner must change an existing finance status.');
     if (section==='finance' && action==='agreement' && current.answers.pledged==='Yes' && Object.hasOwn(answers,'pledged') && answers.pledged!=='Yes')
       throw Error('Record the security release using the settlement and release action.');
     if (section === 'finance' && action && Object.keys(answers).some(key =>
@@ -85,9 +93,20 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       for (const field of fields) {
         if (visibleQuestion(field,next)) continue;
         if (answers[field.key]) throw Error('This field does not apply to the selection: '+field.label+'.');
-        if (section === 'insurance' || ['proceeds','proceedsVat','disposalDate','disposalReference'].includes(field.key)) next[field.key] = '';
+        const pendingListing=field.insurance==='individual' && next.insuranceStatus==='Insured' && next.listing!=='Under a group' && !liabilityOnly(next);
+        if ((section === 'insurance' && !pendingListing) || ['proceeds','proceedsVat','disposalDate','disposalReference'].includes(field.key)) next[field.key] = '';
       }
       if (section === 'insurance') {
+        const names=new Set((next.cover || '').split('\n'));
+        let terms=coverTerms(next.coverTerms);
+        if (Object.hasOwn(answers,'coverTerms') && action) {
+          const restricted=coverTerms(current.answers.coverTerms).filter(term=>term.scope==='Group');
+          if (terms.some(term=>term.scope==='Group' || restricted.some(existing=>existing.cover===term.cover)))
+            throw Error('Group limits are managed by the owner.');
+          terms=[...terms,...restricted];
+        }
+        terms=terms.filter(term=>names.has(term.cover));
+        next.coverTerms=terms.length ? JSON.stringify(terms) : '';
         if (Object.hasOwn(answers,'usualLocation') && isNoBase(next.usualLocation) && next.usualLocation !== current.answers.usualLocation && current.answers.siteAllowsNoBase === 'no')
           throw Error('This field does not apply to a fixed site.');
         if (expectedAssetSite !== undefined) {
@@ -129,8 +148,10 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
     } else if (section === 'finance') {
       const next = {...current.answers,...answers};
       if (answers.paymentFrequency!==undefined) {
+        if (!current.answers.paymentFrequency && next.paymentFrequency==='Monthly' && !next.financeMonthlyPaymentExVat)
+          next.financeMonthlyPaymentExVat=current.answers.scheduledInstalment || '';
         if (next.paymentFrequency && next.paymentFrequency!=='Monthly') next.financeMonthlyPaymentExVat='';
-        else next.scheduledInstalment='';
+        else if (next.paymentFrequency==='Monthly') next.scheduledInstalment='';
         if (next.paymentFrequency!=='Other') next.paymentFrequencyOther='';
       }
       for (const key of ['scheduledInstalment','financeMonthlyPaymentExVat','paymentFrequencyOther']) {
@@ -151,21 +172,47 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       if (next.sharedFacility!=='Yes' && (next.pledged!=='Yes' || renewedPledge) && !Object.hasOwn(answers,'facility')) next.facility='';
       answers=next;
     }
-    if(renewed){answers.submitted='No';answers.submissionDate='';answers.renewalNote='';}
-    if (section==='insurance' && actor===owner && answers.insuranceStatus==='Insured' && answers.listing==='Under a group' && groupLimitPatch && (groupLimitPatch!==current.answers.groupLimit || answers.group!==current.answers.group)) {
-      if(!answers.group)throw Error('Enter the group reference before saving a group limit.');
-      await db.query('INSERT INTO asset_insurance_group_limits(owner_id,reference,amount) VALUES($1,$2,$3) ON CONFLICT(owner_id,reference) DO UPDATE SET amount=EXCLUDED.amount',[owner,answers.group,answers.groupLimit]);
+    const tracked=trackedAnswers[section][answers.waitingField];
+    if (answers.waiting==='Waiting for information' && tracked && current.answers.waiting==='Waiting for information' && current.answers.waitingField===answers.waitingField) {
+      const field=paperworkFields[section].flat().find(field=>field.key===tracked) || bookFields.find(field=>field.key===tracked);
+      const applicable=(values:Answers)=>Boolean(field && visibleQuestion(field,values)) &&
+        (section!=='finance' || financeQuestionApplies(tracked,values.financeStatus,values.sharedFacility==='Yes',values));
+      const known=answers[tracked] && !['Unknown','Needs review','To confirm'].includes(answers[tracked]);
+      if (known && current.answers[tracked]!==answers[tracked] || applicable(current.answers) && !applicable(answers)) answers.waiting='Resolved';
     }
-    if (section==='insurance' && actor===owner && groupLimitPatch==='' && answers.group && answers.group===current.answers.group &&
-        current.answers.groupLimit && answers.insuranceStatus==='Insured' && answers.listing==='Under a group') {
-      await db.query('DELETE FROM asset_insurance_group_limits WHERE owner_id=$1 AND reference=$2',[owner,answers.group]);
+    if (answers.waiting==='Waiting for information' && [answers.licenseStatus,answers.financeStatus,answers.insuranceStatus].includes('Not applicable')) answers.waiting='Resolved';
+    if (answers.waiting!=='Waiting for information') {
+      delete answers.waitingField;
+      delete answers.waitingFor;
+      delete answers.waitingFrom;
+      delete answers.reviewOn;
+    }
+    if(renewed){answers.renewalReference='';answers.submitted='No';answers.submissionDate='';answers.renewalNote='';}
+    if (section==='insurance' && groupLimitPatch !== undefined && actor===owner && answers.insuranceStatus==='Insured' && answers.listing==='Under a group') {
+      if (groupLimitPatch && !answers.group) throw Error('Enter the group reference before saving a group limit.');
+      const scope = insuranceGroupScope(assetId,answers);
+      // Several assets can edit one policy limit. Lock the shared scope, then
+      // compare against the amount shown when the owner opened the form.
+      if (answers.group) {
+        await db.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext($2))',[owner,JSON.stringify(scope)]);
+        if (expectedGroupLimit!==undefined) {
+          const latest=await db.query('SELECT amount::text FROM insurance_group_limit_history WHERE owner_id=$1 AND scope=$2::text[] ORDER BY id DESC LIMIT 1',[owner,scope]);
+          const amount=latest.rows[0]?.amount ?? '';
+          if ((amount==='')!==(expectedGroupLimit==='') || Number(amount)!==Number(expectedGroupLimit))
+            throw Error('Another user updated this group limit. Reopen to review the saved amount.');
+        }
+      }
+      if (answers.group && (groupLimitPatch !== current.answers.groupLimit || JSON.stringify(scope)!==JSON.stringify(insuranceGroupScope(assetId,current.answers)))) {
+        await db.query('INSERT INTO insurance_group_limit_history(owner_id,scope,amount) VALUES($1,$2,$3)',[owner,scope,groupLimitPatch || null]);
+      }
     }
     delete answers.groupLimit;
     for (const key of siteContextKeys) delete answers[key];
     delete answers.coverProfile;
     delete answers.specialistTreatment;
     await applyLivePaperwork(db,owner,assetId,section,current.answers,answers);
-    if (bookUpdate && answers.bookDate && bookFields.some(({key}) => (answers[key] ?? '') !== (current.answers[key] ?? ''))) {
+    if (bookUpdate) answers.bookDraft=(answers.bookDate && answers.carrying) ? 'No' : 'Yes';
+    if (bookUpdate && answers.bookDraft==='No' && (current.answers.bookDraft==='Yes' || bookFields.some(({key}) => (answers[key] ?? '') !== (current.answers[key] ?? '')))) {
       await db.query(`INSERT INTO asset_accounting_value_snapshots(owner_user_id,asset_register_item_id,accounting_book_value,
         book_value_date,accumulated_depreciation,recorded_by_user_id,carrying_vat_basis,depreciation_vat_basis) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
         [owner,assetId,answers.carrying,answers.bookDate,visibleQuestion(bookFields[2],answers) ? answers.accumulated || null : null,actor,answers.carryingVat || null,

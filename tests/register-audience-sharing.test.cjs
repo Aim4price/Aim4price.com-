@@ -35,7 +35,7 @@ test('projections retain zero, suppress private group balances and never substit
   assert.equal(licence.Status,'Expired');
   assert.ok(!Object.keys(licence).some(key=>/VAT|valu(e|ation)|amount/i.test(key)));
   assert.throws(()=>policy.validateAnswers('license',{submissionDate:'2026-02-30'}));
-  assert.throws(()=>policy.validateAnswers('accounting',{carrying:'0'}));
+  assert.equal(policy.validateAnswers('accounting',{carrying:'0'}).carrying,'0');
   assert.equal(policy.validateAnswers('accounting',{carrying:'0',bookDate:'2026-11-30'}).carrying,'0');
 });
 
@@ -179,7 +179,10 @@ test('saved paperwork reopens with the same zero book figure and retains prior r
     const save=(section,answers,version)=>store.savePaperwork('owner',id,'recipient',section,answers,version);
     await assert.rejects(save('accounting',{treatment:'Other'},''),/treatment name/);
     await assert.rejects(save('accounting',{treatment:'Biological asset'},''),/does not apply/);
-    const first=await save('accounting',{treatment:'Other',customTreatment:'Leasehold interest',carrying:'150',carryingVat:'Including VAT',bookDate:'2025-12-31'},'');
+    const pending=await save('accounting',{carrying:'0',acquisitionCost:'12000'},'');
+    assert.equal((await store.readPaperwork('owner',id,'accounting')).answers.carrying,'0');
+    assert.deepEqual(await store.readBookFigures('owner',id),{});
+    const first=await save('accounting',{treatment:'Other',customTreatment:'Leasehold interest',carrying:'150',carryingVat:'Including VAT',bookDate:'2025-12-31'},pending);
     await save('accounting',{carrying:'0',carryingVat:'No VAT',bookDate:'2026-12-31'},first);
     await assert.rejects(save('accounting',{carrying:'20',bookDate:'2026-01-31'},first));
     assert.equal((await store.readPaperwork('owner',id,'accounting')).answers.carrying,'0');
@@ -279,7 +282,8 @@ test('a renewal-only recipient can read the current licence status and expiry wh
   assert.equal((await handler.PUT(put,context)).status,403);
 });
 
-test('the owner register combines separate paperwork sections, dated books and applicable fields without expanding shared access', async()=>{
+test('the owner register combines separate paperwork sections, dated books and applicable fields without expanding shared access', async(t)=>{
+  t.mock.timers.enable({apis:['Date'],now:new Date('2026-12-01T12:00:00Z')});
   const landId='10000000-0000-4000-8000-000000000002';
   const assets=[
     {...item,id,condition:'good',isFinanced:true,photos:[],specsJson:{insuranceStatus:'yes',insuranceRenewalDate:'2026-12-20',
@@ -369,7 +373,7 @@ test('licence questions, summaries, partner eligibility and download rows agree 
     assert.equal(licenceShareMissingDetails(asset).length===0,renewable);
     const visible=policy.paperworkFields.license.flat().filter(field=>policy.visibleQuestion(field,{...answers,licenseStatus:row.Status}));
     assert.equal(visible.some(field=>field.key==='licenseRenewalDate'),renewable);
-    if(!showRegistration) assert.deepEqual(visible.map(field=>field.key),['licenseStatus']);
+    if(!showRegistration) assert.deepEqual(visible.filter(field=>field.key!=='waiting').map(field=>field.key),['licenseStatus']);
   }
   const counts=licenceStatusCounts(assets,'2026-11-01');
   assert.equal(counts.find(row=>row.label==='Expired').count,2);
@@ -528,7 +532,7 @@ test('finance summary and its exports distinguish recorded, missing and facility
   assert.equal(summary.find(r=>r.Metric==='Assets with a recorded individual balance').Result,2);
   assert.match(summary.find(r=>r.Metric==='Recorded individual balances excl. VAT').Result.replace(/\s/g,''),/12[,.]?500[.,]50/);
   assert.equal(summary.filter(r=>String(r.Metric).startsWith('Facility · Fleet')).length,1);
-  assert.deepEqual(summary.filter(r=>r.Asset==='D' && r.Section==='Follow-ups').map(r=>r.Action),['Record outstanding balance']);
+  assert.deepEqual(summary.filter(r=>r.Asset==='D' && r.Section==='To confirm').map(r=>r.Action),['Record outstanding balance']);
   assert.ok(summary.some(r=>r.Asset==='A' && r.Action==='Settlement quote expired'));
   assert.ok(summary.some(r=>r.Asset==='B' && r.Action==='Agreement end approaching'));
   assert.ok(!summary.some(r=>r.Section==='Follow-ups' && ['C','E'].includes(r.Asset)));
@@ -548,7 +552,7 @@ test('finance summary and its exports distinguish recorded, missing and facility
   assert.ok(!summary.some(row=>row.Asset==='F' && row.Section==='Follow-ups'));
   const wb=new (require('exceljs').Workbook)();
   await wb.xlsx.load(await (await audienceExport(report,'xlsx',true)).arrayBuffer());
-  assert.deepEqual(wb.worksheets.map(s=>s.name),['Overview','Follow-ups','Asset list','Asset details']);
+  assert.deepEqual(wb.worksheets.map(s=>s.name),['Overview','Follow-ups','Asset list','To confirm','Asset details']);
   assert.ok(wb.getWorksheet('Asset list').getColumn(2).values.includes('Bought outright'));
 });
 
@@ -671,7 +675,7 @@ test('a settled agreement and a separate live pledge are reported independently'
   const asset={...item,specsJson:{financeStatus:'paid'}};
   for(const [link,action] of [['This agreement','Awaiting security release'],['Another facility',''],['Unknown','Confirm which facility is secured'],['','Confirm which facility is secured']]){
     const row=audienceRow(asset,'Financier',{pledged:'Yes',securityHolder:'Farm Bank',securityPurpose:'Overdraft',securityAgreement:link});
-    const actions=financeSummaryRows([row],'2026-12-02').filter(r=>r.Section==='Follow-ups').map(r=>r.Action);
+    const actions=financeSummaryRows([row],'2026-12-02').filter(r=>['Follow-ups','To confirm'].includes(r.Section)).map(r=>r.Action);
     assert.deepEqual(actions,action?[action]:[]);
     assert.match(pledgeCaption(row),/Pledged to Farm Bank · Overdraft/);
   }

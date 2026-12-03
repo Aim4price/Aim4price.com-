@@ -22,6 +22,7 @@ try {
   await client.query(await readFile(new URL('../database/migrations/170-register-paperwork.sql', import.meta.url), 'utf8'));
   await client.query(await readFile(new URL('../database/migrations/171-accounting-book-vat.sql', import.meta.url), 'utf8'));
   await client.query(await readFile(new URL('../database/migrations/175-asset-usual-locations.sql', import.meta.url), 'utf8'));
+  await client.query(await readFile(new URL('../database/migrations/177-insurance-group-limit-history.sql', import.meta.url), 'utf8'));
   await client.query('COMMIT');
   console.log('Annual review schema is ready.');
 } catch (error) {

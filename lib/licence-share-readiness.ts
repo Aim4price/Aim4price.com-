@@ -9,7 +9,31 @@ export const licenceLabels = {
 } as const;
 
 export type LicenceStatus = keyof typeof licenceLabels;
-type LicenceAsset = { kind?: unknown; isLicensed?: unknown; specsJson?: Record<string, unknown> | null };
+type EquipmentDescriptor = {
+  specsJson?: Record<string, unknown> | null;
+  equipmentFamilyKey?: string;
+  equipmentFamilyLabel?: string;
+};
+type LicenceAsset = EquipmentDescriptor & { kind?: unknown; isLicensed?: unknown };
+
+// These families describe installed equipment. A fixed telehandler or a stationary
+// concrete pump can still travel between jobs and does not belong in this list.
+const installedEquipment = new Set([
+  'dock_leveller', 'fixed_lift_table', 'overhead_travelling_crane', 'industrial_bucket_elevator',
+  'stationary_asphalt_plant', 'stationary_concrete_batching_plant',
+]);
+
+export function equipmentFamilyKey(asset: EquipmentDescriptor): string {
+  const specs = asset.specsJson ?? {};
+  const catalogue = specs.basic_catalogue as {familyKey?: string} | undefined;
+  const family = asset.equipmentFamilyKey || specs.familyKey || specs.family_key || specs.basic_family_key ||
+    catalogue?.familyKey || asset.equipmentFamilyLabel || specs.basic_family_label || '';
+  return String(family).toLowerCase().replace(/[^a-z0-9]+/g, '_');
+}
+
+export function isInstalledEquipmentFamily(family: string): boolean {
+  return /^(centre|center)_pivot/.test(family) || installedEquipment.has(family);
+}
 
 export function licenceApplies(kind: unknown) {
   return kind === 'vehicle' || kind === 'tractor' || kind === 'equipment';
@@ -30,7 +54,10 @@ export function assetLicenceStatus(asset: LicenceAsset): LicenceStatus {
   const specs = asset.specsJson ?? {};
   const status = [specs.licenseStatus,specs.license_status,specs.licensedStatus,specs.licensed_status,
     specs.licenceStatus,specs.licence_status,specs.licencedStatus,specs.licenced_status].map(parseLicenceStatus).find(Boolean);
-  return status ?? (asset.isLicensed === true ? 'yes' : 'unknown');
+  if (status && status!=='unknown') return status;
+  if (asset.isLicensed===true) return 'yes';
+  if (asset.kind==='equipment' && isInstalledEquipmentFamily(equipmentFamilyKey(asset))) return 'not_applicable';
+  return status || 'unknown';
 }
 
 export function licenceCanRenew(status: LicenceStatus) {

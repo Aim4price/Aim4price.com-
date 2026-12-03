@@ -2,7 +2,7 @@ import {siteContext} from './asset-site';
 import {readAssetSite} from './asset-site-db';
 import {specialistTreatment} from './accounting-paperwork';
 import {insuranceCoverProfile,insuranceStatusLabel} from './asset-insurance-cover';
-import {assetFinanceStatus,financeLabels,isGroupFinance} from './asset-finance-status';
+import {normalizeFinanceStatusChoice,assetFinanceStatus,financeLabels,isGroupFinance} from './asset-finance-status';
 import { assetLicenceStatus, licenceLabels, licenceShareRenewalDate } from './licence-share-readiness';
 import type {PoolClient} from 'pg';
 import {getAssetRegisterItemById,updateAssetRegisterItemStatusDetails,type UpdateAssetRegisterItemStatusDetailsInput} from './asset-register-db';
@@ -60,7 +60,10 @@ export async function applyLivePaperwork(db:PoolClient,owner:string,id:string,se
   const patch:UpdateAssetRegisterItemStatusDetailsInput={assetId:id,specsJson:specs};
   function pair(key:string,value:unknown){specs[key]=value;specs[key.replace(/[A-Z]/g,c=>'_'+c.toLowerCase())]=value;}
   for(const key of liveKeys[section]) {
-    if((previous[key] || '')===(next[key] || ''))continue;
+    // An undated invoice stays in paperwork until its acquisition date is confirmed.
+    if (section==='accounting' && key==='acquisitionCost' && !next.acquisitionDate) continue;
+    const confirmingPurchase=section==='accounting' && key==='acquisitionCost' && !previous.acquisitionDate && next.acquisitionDate && next.acquisitionCost;
+    if(!confirmingPurchase && (previous[key] || '')===(next[key] || ''))continue;
     const text=next[key] || '';
     if(key===section+'Status') {
       const status=Object.entries(statusLabels[section]).find(([,label])=>label===text)?.[0] || 'unknown';
@@ -78,6 +81,11 @@ export async function applyLivePaperwork(db:PoolClient,owner:string,id:string,se
     else if(key==='acquisitionCost')pair('financeBoughtForExVat',text?Number(text):null);
     else pair(key,text || null);
   }
+  if(section==='finance' && next.financeStatus && next.financeStatus!==previous.financeStatus) {
+    const status=normalizeFinanceStatusChoice(next.financeStatus);
+    pair('financeStatus',status);
+    patch.isFinanced=status==='yes';
+  }
   if(section==='finance' && next.settled && next.settled!==previous.settled){
     patch.isFinanced=false;
     pair('financeStatus','paid');
@@ -88,7 +96,7 @@ export async function applyLivePaperwork(db:PoolClient,owner:string,id:string,se
   if(section==='finance' && next.released && next.released!==previous.released)next.pledged='No';
   if(Object.keys(specs).length || patch.financeNote!==undefined)await updateAssetRegisterItemStatusDetails(owner,patch,db);
   if(section==='accounting' && (Object.hasOwn(specs,'financeBoughtWhen')||Object.hasOwn(specs,'financeBoughtForExVat'))){
-    if(!next.acquisitionDate)throw Error('Enter the acquisition date when updating acquisition details.');
+    if(!next.acquisitionDate)throw Error('Keep the recorded acquisition date or enter a replacement.');
     await withDatabaseClient(db,async()=>{
       const current=await getAssetAcquisitionDetails(owner,id);
       await saveAssetAcquisitionDetails({ownerUserId:owner,assetId:id,newlyAcquired:current?.newlyAcquired ?? false,acquisitionDate:next.acquisitionDate,

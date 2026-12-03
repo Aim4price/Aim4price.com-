@@ -40,6 +40,8 @@ export function financeQuestionApplies(key:string, status:string, group:boolean,
   const history = active || status === 'Paid off';
   const acquisition = history || status === 'Not financed' || status === financeLabels.outright;
   switch (key) {
+    case 'financeStatus': return status==='Unknown' && !group;
+    case 'waiting': case 'waitingField': case 'waitingFor': case 'waitingFrom': case 'reviewOn': return status!=='Not applicable';
     case 'acquired': return acquisition && status !== financeLabels.outright;
     case 'securityAgreement': return history && (!security || security.pledged==='Yes');
     case 'pledged': return acquisition;
