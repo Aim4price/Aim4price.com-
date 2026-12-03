@@ -101,11 +101,15 @@ return <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTit
             const range = document.createRange();
             range.selectNodeContents(element);
             const bounds = range.getBoundingClientRect(), css = getComputedStyle(element);
+            // Chromium can return a second rectangle for the ellipsis on the same line.
+            const rects = [...range.getClientRects()];
+            const singleLine = rects.length > 0 && rects.every(rect => Math.abs(rect.top - rects[0].top) < 1);
             const savedSite = element.hasAttribute('data-saved-site');
             const fits = savedSite
-              ? css.textOverflow === 'ellipsis' && element.getBoundingClientRect().right <= box.right + 1
+              ? css.textOverflow === 'ellipsis' && css.overflowX === 'hidden' && element.title === element.textContent &&
+                element.getBoundingClientRect().right <= box.right + 1
               : bounds.right <= box.right + 1 && element.scrollWidth <= element.clientWidth + 1;
-            if (range.getClientRects().length !== 1 || !fits ||
+            if (!singleLine || !fits ||
                 !css.fontFamily.includes('Montserrat') || css.fontWeight !== (element.matches('strong') ? '800' : '650')) {
               issues.push([element.textContent, css.fontFamily, css.fontWeight, bounds.width, element.clientWidth, box.width]);
             }
