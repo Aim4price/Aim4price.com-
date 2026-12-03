@@ -56,6 +56,7 @@ test('public enquiry renders an expandable Leads card for every selected asset',
   const Cards=load('components/asset-register/SharedAssetCards.tsx',{
     './ReceivedRegisterMember':{useReceivedMember:()=>undefined},
     './SharedRegisterWorkspace':({assets})=>React.createElement('section',null,assets.map(a=>a.card)),
+    '../../lib/shared-fact-editor':require('./helpers/load-ts.cjs')('lib/shared-fact-editor.ts'),
     '../../lib/asset-display-details':require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),
     '../BusinessCreditControls':{CreditNotice:()=>null},
     '../leads/useOutsideCardDismiss':load('components/leads/useOutsideCardDismiss.ts',{
