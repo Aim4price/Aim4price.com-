@@ -49,6 +49,24 @@ test('manual catalogue subtypes and recorded movement select the right question'
   }
 });
 
+test('catalogue machinery distinguishes installed plant from mobile equipment across all four sectors', () => {
+  const {BASIC_USAGE_FAMILIES} = load('lib/basic-usage-profiles.ts');
+  const profiles = new Map();
+  for (const [sectorKey,familyKey] of BASIC_USAGE_FAMILIES) {
+    const context = siteContext({kind:'equipment',specsJson:{
+      basic_catalogue:{familyKey},basic_usage_profile:{sectorKey},
+    }},'');
+    profiles.set(familyKey,context.siteProfile);
+    assert.ok(context.siteProfile,familyKey);
+    if (sectorKey === 'motor') assert.equal(context.siteProfile,'parked',familyKey);
+  }
+  for (const family of ['fixed_lift_table','stationary_concrete_batching_plant','overhead_travelling_crane','centre_pivot_irrigator'])
+    assert.equal(profiles.get(family),'installed',family);
+  for (const family of ['mobile_concrete_batching_plant','fixed_telehandler','portable_milking_machine'])
+    assert.equal(profiles.get(family),'kept',family);
+  assert.equal(profiles.get('orchard_vineyard_tractor'),'parked');
+});
+
 test('fixed pins are offered explicitly and moving tracker positions never become an insurance default', () => {
   const tractor = {kind:'tractor',specsJson:{},lastKnownLocationText:'Tracking phone',lastKnownLat:-33.95,lastKnownLng:22.45};
   assert.equal(insuranceSiteSuggestion(siteContext(tractor,'')), undefined);

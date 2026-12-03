@@ -37,6 +37,13 @@ const stockProfiles: Record<StockAssetSubtypeKey, SiteProfile> = {
   third_party_stock:'stock', other_stock:'stock',
 };
 
+// These families describe installed equipment. A fixed telehandler or a stationary
+// concrete pump can still travel between jobs and does not belong in this list.
+const installedEquipment = new Set([
+  'dock_leveller', 'fixed_lift_table', 'overhead_travelling_crane', 'industrial_bucket_elevator',
+  'stationary_asphalt_plant', 'stationary_concrete_batching_plant',
+]);
+
 type SiteAsset = {
   kind: string; specsJson: Record<string, unknown>; fixedLocation?: boolean;
   equipmentFamilyKey?: string; equipmentFamilyLabel?: string; familyIsPropelled?: boolean | null;
@@ -73,10 +80,10 @@ function siteProfile(asset: SiteAsset): SiteProfile {
     const catalogue = s.basic_catalogue as {familyKey?:string; usageProfile?:{sectorKey?:string}} | undefined;
     const family = String(asset.equipmentFamilyKey || s.familyKey || s.family_key || s.basic_family_key ||
       catalogue?.familyKey || asset.equipmentFamilyLabel || s.basic_family_label || '').toLowerCase().replace(/[^a-z0-9]+/g,'_');
-    if (/^(centre|center)_pivot/.test(family) || family === 'dock_leveller') return 'installed';
+    if (/^(centre|center)_pivot/.test(family) || installedEquipment.has(family)) return 'installed';
     const sector = s.sectorKey || s.sector_key || s.basic_sector_key || catalogue?.usageProfile?.sectorKey;
     const usage = s.basic_usage_profile as {sectorKey?:string} | undefined;
-    if (sector === 'motor' || usage?.sectorKey === 'motor' || asset.familyIsPropelled || ['vehicle','tractor'].includes(insuranceCoverProfile(asset))) return 'parked';
+    if (sector === 'motor' || usage?.sectorKey === 'motor' || asset.familyIsPropelled || /(^|_)tractors?$/.test(family) || ['vehicle','tractor'].includes(insuranceCoverProfile(asset))) return 'parked';
   }
   return asset.fixedLocation ? 'fixedSite' : 'kept';
 }
