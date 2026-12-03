@@ -19,7 +19,8 @@ import {specialistSection} from '../lib/register-audience-report';
 import styles from '../app/asset-register/page.module.css';
 
 const licenceCards = {
-  updateAsset: {icon:'updateDetails', description:'Edit asset identity.'},
+  yearModel: {icon:'yearModel', description:'Edit the model year.'},
+  assetIdentity: {icon:'updateDetails', description:'Edit asset identity.'},
   serialNumber: {icon:'serialNumber', description:'Edit the identifier.'},
   addPhotos: {icon:'addPhotos', description:'Add asset photos.'},
   licence: {icon:'details', description:'Set status and expiry.'},
@@ -66,8 +67,8 @@ export default function RoleAssetActions({token,id,title,serialNumber='',assetSu
     : <a className={styles.optionActionButton} href={'mailto:'+encodeURIComponent(contact)}>Contact owner</a>);
   return <>{!direct && (isLicence ? <div className={styles.optionsContent}>
     <ManageActionGrid className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${registerActions.menu}`}>
-      {(['updateAsset','licence','history'] as const).filter(action=>actions.includes(action)).map(action=>
-        <LicenceActionCard key={action} action={action} label={action==='updateAsset' ? 'Update asset' : options[action]} onClick={()=>open(action)}/>)}
+      {(['assetIdentity','yearModel','licence','history'] as const).filter(action=>actions.includes(action)).map(action=>
+        <LicenceActionCard key={action} action={action} label={action==='assetIdentity' ? 'Update asset' : options[action]} onClick={()=>open(action)}/>)}
       {canUploadDocuments && actions.includes('upload') && <SharedAssetDocuments assetId={id} title={title}
         endpoint={endpoint+'/documents'} audience={audience} canAdd guestReturnTo={guestReturnTo}
         renderUploadAction={onClick=><LicenceActionCard action="upload" label={options.upload} onClick={onClick}/>}
@@ -87,8 +88,9 @@ export default function RoleAssetActions({token,id,title,serialNumber='',assetSu
         {fieldLabels.filter(f=>Object.hasOwn(entry.answers,f.key)).map(f=><p key={f.key}>{f.label} · {entry.answers[f.key] || 'Cleared'}</p>)}</details>)}
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>}
-    {isLicence && view==='updateAsset' && actions.includes(view) && <SharedIdentityDialog title={title} endpoint={endpoint+'/identity'}
-      initialField={direct?.field} onDialogChange={onDialogChange} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
+    {isLicence && (view==='assetIdentity' || view==='yearModel') && actions.includes(view) && <SharedIdentityDialog title={title}
+      endpoint={endpoint+'/identity'+(view==='assetIdentity' && actions.includes('yearModel') ? '' : '?scope='+view)}
+      initialField={view==='yearModel' ? 'yearModel' : direct?.field} onDialogChange={onDialogChange} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
     {isLicence && view==='serialNumber' && actions.includes(view) && <DealerAssetCorrectionEditor
       initialField="serialNumber" assetTitle={title} sourceType="external" sourceId={token+':'+id}
       externalShare={{token,assetId:id,licenceSerial:true}} serialNumber={serialNumber} replacementPriceExVat={null}

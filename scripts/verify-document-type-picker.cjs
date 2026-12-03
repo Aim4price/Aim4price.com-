@@ -163,6 +163,15 @@ export default function Page({searchParams}:{searchParams?:{readOnly?:string}}){
   }
   assert.equal(await page.$$eval('[data-download-footer] button',bs=>bs.map(b=>b.textContent).join()),'Back');
   await checkTypeLabelFit();
+  await click('Licensing');
+  assert.deepEqual(await page.$$eval('[data-document-types] strong',ls=>ls.map(l=>l.textContent)),
+   ['Licence disc','NaTIS registration','Deregistration','Licence renewal','Roadworthy / CoF','Operating permit']);
+  for (const width of [1440,1920,390]) {
+   await page.setViewport({width,height:900});
+   await checkTypeLabelFit();
+  }
+  await page.setViewport({width:1440,height:900});
+  await click('Back');
   await click('Insurance');
   assert.deepEqual(await page.$$eval('[data-document-types] strong',ls=>ls.map(l=>l.textContent)),['Policy','Schedule','Claim']);
   await click('Back');

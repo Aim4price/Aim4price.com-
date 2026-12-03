@@ -67,7 +67,10 @@ export async function PATCH(request: NextRequest) {
         const { token, permissions } = body;
         const editsLicence = Object.hasOwn(body, 'roleActions') || Object.hasOwn(body, 'downloadReports') || Object.hasOwn(body,'includePhotos');
         const roleActions = licenceShareActions(body.roleActions);
-        if (editsLicence && (permissions || (Object.hasOwn(body,'includePhotos') && typeof body.includePhotos!=='boolean') || !Array.isArray(body.roleActions) || roleActions.length !== body.roleActions.length || typeof body.downloadReports !== 'boolean'))
+        const validSelection = Array.isArray(body.roleActions)
+            && new Set(body.roleActions).size === body.roleActions.length
+            && body.roleActions.every(action => action==='updateAsset' || roleActions.includes(action));
+        if (editsLicence && (permissions || (Object.hasOwn(body,'includePhotos') && typeof body.includePhotos!=='boolean') || !validSelection || typeof body.downloadReports !== 'boolean'))
             return NextResponse.json({ error: 'Choose valid Licence permissions.' }, { status: 400 });
         const changesPassword = Object.prototype.hasOwnProperty.call(body, 'password');
         if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token) || (!permissions && !changesPassword && !editsLicence) || permissions && (typeof permissions !== 'object' || Array.isArray(permissions)))

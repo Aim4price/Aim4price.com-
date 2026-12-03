@@ -1,4 +1,5 @@
 import type { ExternalSharePermission } from '../../lib/external-share-permissions';
+import AssetDetailIcon from './AssetDetailIcon';
 import AssetUpdateSectionIcon from './AssetUpdateSectionIcon';
 
 type IconProps = { className?: string };
@@ -8,7 +9,8 @@ export default function AssetActionIcon({ action, className }: IconProps & { act
   switch (action) {
     case 'qr': return <QrIcon className={className} />;
     case 'details': return <AssetUpdateSectionIcon section="details" className={className} />;
-    case 'yearModel': case 'usage': case 'condition': return <UpdateAssetIcon className={className} />;
+    case 'yearModel': return <AssetDetailIcon kind="year" className={className} />;
+    case 'usage': case 'condition': return <UpdateAssetIcon className={className} />;
     case 'viewParts': case 'addParts': case 'addMaintenance': return <ManageIcon className={className} />;
     case 'addPhotos': return <PhotosIcon className={className} />;
     case 'suggestValue': case 'addCosts': case 'costOfOwnership': case 'replacementPrice': return <MoneyBagIcon className={className} />;

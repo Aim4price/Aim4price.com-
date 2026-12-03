@@ -503,7 +503,12 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.evaluate(()=>{
    const original=window.fetch;
    window.fetch=async(url,options)=>{
-     if(!String(url).endsWith('/identity')) return original(url,options);
+     const path=new URL(url,'https://fixture.test');
+     if(!path.pathname.endsWith('/identity')) return original(url,options);
+     if(path.searchParams.get('scope')==='yearModel') {
+       if(options?.method==='PATCH') window.savedIdentity=JSON.parse(options.body);
+       return Response.json({version:'revision-1',fields:{yearModel:'2022'}});
+     }
      if(options?.method==='PATCH') window.savedIdentity=JSON.parse(options.body);
      return Response.json({kind:'tractor',family:'Tractors',version:'revision-1',fields:{title:'John Deere 5075E',brand:'John Deere',model:'5075E',serialNumber:'',yearModel:'2022'}});
    };
@@ -511,7 +516,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  const font=fs.readFileSync(path.join(root,'public/fonts/montserrat-latin.woff')).toString('base64');
  const licenceFont=await page.addStyleTag({content:'@font-face{font-family:Montserrat;src:url(data:font/woff;base64,'+font+') format("woff");font-weight:100 900} :root{--font-heading:Montserrat;--font-body:Montserrat;--font-montserrat:Montserrat}body{font-family:Montserrat}'});
  await page.evaluate(()=>document.fonts.load('600 16px Montserrat'));
- const allLicenceActions=['updateAsset',...licenceActions,'serialNumber','addPhotos'];
+ const allLicenceActions=['assetIdentity','yearModel',...licenceActions,'serialNumber','addPhotos'];
  for (const [width,website] of [[1536,true],[320,false],[768,false],[1024,false],[390,false]]) {
    await page.setViewport({width,height:860});
    await openLicenceMenu(allLicenceActions,false,false,true,website);
@@ -520,7 +525,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      text.selectNodeContents(button.querySelector('small'));
      return text.getClientRects().length===1 && text.getBoundingClientRect().right<=button.getBoundingClientRect().right;
    }));
-   assert.deepEqual(captions,Array(6).fill(true),'All six licence captions fit at '+width);
+   assert.deepEqual(captions,Array(allLicenceActions.length).fill(true),'All licence captions fit at '+width);
    await page.click(licenceGrid+' [data-manage-action="updateDetails"]');
    const titleInput='[role="dialog"] input[name="title"]';
    await page.waitForSelector(titleInput,{visible:true});
@@ -555,7 +560,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  }
  await licenceFont.evaluate(node=>node.remove());
  await page.setViewport({width:1440,height:1100});
- await openLicenceMenu(['updateAsset','licence'],false,false,false);
+ await openLicenceMenu(['assetIdentity','yearModel','licence'],false,false,false);
  await page.click('#asset-tractor button[aria-expanded]');
  const modelShortcut='#asset-tractor button[aria-label="Edit Model: 5075E"]';
  await page.waitForSelector(modelShortcut);
@@ -581,7 +586,17 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await click('Save changes');
  await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
  assert.deepEqual(await page.evaluate(()=>window.savedIdentity),{version:'revision-1',patch:{yearModel:'2025'}});
- await openLicenceMenu(['updateAsset','licence'],true,false,false);
+ await openLicenceMenu(['yearModel']);
+ assert.deepEqual(await page.$$eval(licenceGrid+' > button strong',nodes=>nodes.map(n=>n.innerText)),['Update year model']);
+ await page.click(licenceGrid+' [data-manage-action="yearModel"]');
+ await page.waitForSelector(directYear,{visible:true});
+ assert.equal(await page.$$eval('[role="dialog"] form input',inputs=>inputs.length),1);
+ await page.click(directYear,{clickCount:3});await page.keyboard.type('2021');
+ await click('Save changes');
+ await page.waitForSelector(licenceGrid,{visible:true});
+ assert.deepEqual(await page.evaluate(()=>window.savedIdentity),{version:'revision-1',patch:{yearModel:'2021'}});
+ await page.keyboard.press('Escape');
+ await openLicenceMenu(['assetIdentity','yearModel','licence'],true,false,false);
  await page.click('#asset-tractor button[aria-expanded]');
  await page.waitForSelector('#asset-tractor [data-detail-icon="serial"]');
  assert.equal(await page.$('#asset-tractor button[aria-label^="Edit "]'),null);

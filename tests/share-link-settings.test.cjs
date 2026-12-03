@@ -59,6 +59,11 @@ test('owner can edit a live link in place, preserving recipient and non-editable
   assert.equal(updated.status,200);
   assert.deepEqual((await pg.query('SELECT lead_details FROM asset_share_links WHERE token=$1',[licence])).rows[0].lead_details,
     {...licenceDetails,roleActions:['upload','history'],downloadReports:false});
+  for (const [selection,expected] of [[['updateAsset'],['assetIdentity','yearModel']],[['yearModel'],['yearModel']],[['assetIdentity'],['assetIdentity']]]) {
+    const response=await call({...changeLicence,roleActions:selection});
+    assert.equal(response.status,200);
+    assert.deepEqual((await response.json()).roleActions,expected);
+  }
   for(const includePhotos of [true,false]) {
     assert.equal((await call({...changeLicence,roleActions:['serialNumber','addPhotos'],includePhotos})).status,200);
     assert.equal((await pg.query('SELECT include_photos FROM asset_share_links WHERE token=$1',[licence])).rows[0].include_photos,includePhotos);

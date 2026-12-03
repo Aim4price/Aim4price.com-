@@ -58,7 +58,7 @@ export default function SharedIdentityDialog({title,endpoint,initialField,onDial
       onSaved();
     } catch(e) {setError(e instanceof Error ? e.message : 'Could not save asset identity.');setSaving(false);}
   }
-  return <LeadActionDialog title="Update asset" assetTitle={title} onClose={onClose} busy={saving} className={css.dialog}
+  return <LeadActionDialog title={initialField==='yearModel' ? 'Update year model' : 'Update asset'} assetTitle={title} onClose={onClose} busy={saving} className={css.dialog}
     progress={guided && <AssetFlowProgress label="Update asset" steps={steps} current={yearSlide ? 1 : 0} reviewed={yearSlide ? ['identity'] : []}/>}
     footer={<><button className={styles.secondaryButton} type="button" disabled={saving}
         onClick={guided && yearSlide ? ()=>setYearSlide(false) : onClose}>{guided && yearSlide ? 'Back' : 'Cancel'}</button>

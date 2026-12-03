@@ -49,18 +49,18 @@ export const ACCOUNT_DOCUMENT_TYPES = [
   {
     value: 'deregistration-certificate',
     scope: 'asset',
-    label: 'Deregistration certificate',
+    label: 'Deregistration',
     category: 'licence',
-    description: 'Confirmation of deregistration',
-    keywords: ['deregistered', 'scrapped'],
+    description: 'Certificate',
+    keywords: ['deregistered', 'scrapped', 'deregistration certificate', 'confirmation of deregistration'],
   },
   {
     value: 'licence-application-proof',
     scope: 'asset',
-    label: 'Licence application or renewal receipt',
+    label: 'Licence renewal',
     category: 'licence',
     description: 'Proof of submission',
-    keywords: ['licence receipt', 'renewal application'],
+    keywords: ['licence receipt', 'renewal application', 'licence application or renewal receipt'],
   },
   {
     value: 'roadworthy-certificate',

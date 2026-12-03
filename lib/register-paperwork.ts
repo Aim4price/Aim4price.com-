@@ -240,12 +240,13 @@ export const specialistActions: Partial<Record<Audience,Record<string,string>>> 
   Insurer:{cover:'Update insurance details',upload:'Upload insurance documents',history:'View insurance history'},
   Financier:{confirmStatus:'Confirm an unknown finance status',agreement:'Update agreement details',balance:'Record balance or settlement quote',settle:'Record settlement or security release',upload:'Upload finance documents',history:'View finance history'},
   Accountant:{classify:'Update acquisition and classification',books:'Update book figures',dispose:'Record disposal details',upload:'Upload accounting documents',history:'View accounting history'},
-  'Licence renewal partner':{updateAsset:'Update asset identity and year model',licence:'Update licence details',upload:'Upload licence documents',history:'View licence history',serialNumber:'Update serial / VIN',addPhotos:'Add photos'},
+  'Licence renewal partner':{assetIdentity:'Update asset identity',yearModel:'Update year model',licence:'Update licence details',upload:'Upload licence documents',history:'View licence history',serialNumber:'Update serial / VIN',addPhotos:'Add photos'},
 };
 export function licenceShareActions(value: unknown): string[] {
-  return Array.isArray(value)
-    ? Object.keys(specialistActions['Licence renewal partner']!).filter(action => value.includes(action))
-    : [];
+  if (!Array.isArray(value)) return [];
+  // Older links granted identity and year together.
+  const actions = value.includes('updateAsset') ? [...value,'assetIdentity','yearModel'] : value;
+  return Object.keys(specialistActions['Licence renewal partner']!).filter(action => actions.includes(action));
 }
 
 export function actionFields(section:PaperworkSection,action:string):string[] {
