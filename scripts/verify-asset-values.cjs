@@ -107,12 +107,12 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForSelector('textarea[aria-invalid="true"]');
  assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector('textarea')),true);
  assert.equal(await page.evaluate(()=>window.writes.filter(w=>w.action==='previewReplacement').length),0);
- await chooseVat('Replacement price VAT','Including VAT');
+ await page.select('select[aria-label="Replacement price VAT"]','Including VAT');
  await page.waitForFunction(()=>document.querySelector('#replacement-price-input')?.value==='1 150 000');
  await fill('#replacement-price-input','1380000');
- await chooseVat('Replacement price VAT','Excluding VAT');
+ await page.select('select[aria-label="Replacement price VAT"]','Excluding VAT');
  await page.waitForFunction(()=>document.querySelector('#replacement-price-input')?.value==='1 200 000');
- await chooseVat('Replacement price VAT','Including VAT');
+ await page.select('select[aria-label="Replacement price VAT"]','Including VAT');
  await page.waitForFunction(()=>document.querySelector('#replacement-price-input')?.value==='1 380 000');
 await fill('textarea','Updated replacement quotation');await click('Preview change');await page.waitForFunction(()=>document.body.textContent.includes('1 104 000'));await page.waitForFunction(()=>document.querySelector('h2')?.textContent.includes('Review replacement change'));
  assert.equal(await page.$('textarea'),null);
