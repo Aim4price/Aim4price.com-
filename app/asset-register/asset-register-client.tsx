@@ -2,7 +2,7 @@
 import { partnerDirectoryCopy } from '../../lib/partner-directory-copy';
 import { audienceDisplayLabel, dealerOrSupplier } from '../../lib/asset-partner-labels';
 import { assetFinanceStatus, financeLabels, financeCardLabel, withoutActiveFinance } from '../../lib/asset-finance-status';
-import RegisterGroupCard from '../../components/asset-register/RegisterGroupCard';
+import RegisterGroupCard, {RegisterGroupList} from '../../components/asset-register/RegisterGroupCard';
 import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
 import AssetUpdateSectionIcon from '../../components/asset-register/AssetUpdateSectionIcon';
 import RegisterHeaderButton from '../../components/asset-register/RegisterHeaderButton';
@@ -972,16 +972,6 @@ type AssetGroupApiResponse = {
   groups?: AssetGroup[];
   error?: string;
 };
-
-type AssetRegisterDisplayRow =
-  | { kind: 'group'; group: AssetGroup }
-  | {
-      kind: 'asset';
-      asset: RegisterAsset;
-      group: AssetGroup | null;
-      memberIndex: number;
-      memberCount: number;
-    };
 
 type UploadedAssetFile = {
   uploadId: string;
@@ -9223,30 +9213,6 @@ export default function AssetRegisterClient({
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
   }, [isLoading, isCombinedRegisterView, canManageAssetGroups, assetGroups, assets]);
 
-  const visibleAssetRows = useMemo<AssetRegisterDisplayRow[]>(() => {
-    const rows: AssetRegisterDisplayRow[] = [];
-    visiblePaginationEntries.forEach((entry) => {
-      if (entry.kind === 'asset') {
-        rows.push({ kind: 'asset', asset: entry.asset, group: null, memberIndex: 0, memberCount: 1 });
-        return;
-      }
-
-      rows.push({ kind: 'group', group: entry.group });
-      if (!expandedAssetGroupIds.has(entry.group.id)) return;
-
-      entry.assets.forEach((asset, memberIndex) => {
-        rows.push({
-          kind: 'asset',
-          asset,
-          group: entry.group,
-          memberIndex,
-          memberCount: entry.assets.length,
-        });
-      });
-    });
-
-    return rows;
-  }, [expandedAssetGroupIds, visiblePaginationEntries]);
   const focusedAssetGroupId = individualView ? null : expandedAssetGroupIds.values().next().value ?? null;
   const expandedAssetGroupId = expandedAssetId
     ? assetGroupMemberships.get(expandedAssetId)?.group.id ?? null
@@ -16240,10 +16206,8 @@ export default function AssetRegisterClient({
           {!isLoading && assets.length ? (
             filteredAssets.length ? (
               <>
-                <div className={styles.assetList}>
-                  {visibleAssetRows.map((row) => {
-                    if (row.kind === 'group') {
-                      const group = row.group;
+                <RegisterGroupList entries={visiblePaginationEntries} expandedIds={expandedAssetGroupIds}
+                  renderGroup={(group, isCollapsed) => {
                       const attention = umbrellaAttentionById.get(group.id);
                       const primaryAssetId = getAssetGroupPrimaryAssetId(group);
                       const groupAnchorAsset = assetsById.get(primaryAssetId)
@@ -16251,7 +16215,6 @@ export default function AssetRegisterClient({
                           .map((member) => assetsById.get(member.assetId))
                           .find((asset) => asset !== undefined)
                         ?? null;
-                      const isCollapsed = !expandedAssetGroupIds.has(group.id);
                       const groupValueExVat = groupRegisterValue(group, assets);
                       const groupValueVatMode = assetGroupValueVatModes[group.id] ?? registerValueVatMode;
                       const displayedGroupValue = groupValueVatMode === 'included'
@@ -16267,8 +16230,6 @@ export default function AssetRegisterClient({
                       return (
                         <div
                           className={`${styles.assetGroupHeaderRow} ${isAssetGroupMuted ? styles.assetGroupHeaderRowMuted : ''} ${canReceiveDraggedAsset ? styles.assetGroupHeaderRowDragReady : ''} ${isAssetGroupDropTarget ? styles.assetGroupHeaderRowDropTarget : ''}`}
-                          key={`asset-group-${group.id}`}
-                          data-asset-group-id={group.id}
                           onDragOver={(event) => handleAssetGroupDragOver(event, group)}
                           onDragLeave={(event) => handleAssetGroupDragLeave(event, group)}
                           onDrop={(event) => void handleAssetGroupDrop(event, group)}
@@ -16276,7 +16237,7 @@ export default function AssetRegisterClient({
                         >
                           <RegisterGroupCard name={group.name} collapsed={isCollapsed} flagged={group.isFlagged}
                             subtitle={`${group.members.length} grouped ${group.members.length === 1 ? 'asset' : 'assets'} · ${assetGroupValueModeLabel(group)}${group.registerId === null ? ' · Combined group' : ''}`}
-                            preview={groupAnchorAsset && groupAnchorAsset.title ? groupAnchorAsset.title + (additionalAssetCount ? ` + ${additionalAssetCount} more` : '') : undefined}
+                            preview={groupAnchorAsset?.title} additionalAssetCount={additionalAssetCount}
                             attention={attention} dropTarget={isAssetGroupDropTarget}
                             value={valuesRestricted ? hiddenValue : money(displayedGroupValue)}
                             vatIncluded={groupValueVatMode === 'included'} onToggleVat={() => handleAssetGroupValueVatToggle(group.id)}
@@ -16335,6 +16296,7 @@ export default function AssetRegisterClient({
                                   className={`${styles.expandButton} ${styles.cardViewDetailsButton} ${styles.controlTooltip}`}
                                   onClick={() => toggleAssetGroupCollapsed(group.id)}
                                   aria-expanded={!isCollapsed}
+                                  aria-controls={isCollapsed ? undefined : 'asset-group-members-'+group.id}
                                   data-tooltip={isCollapsed ? 'Open group' : 'Close group'}
                                   aria-label={isCollapsed ? 'Open group' : 'Close group'}
                                 >
@@ -16362,15 +16324,12 @@ export default function AssetRegisterClient({
                           />
                         </div>
                       );
-                    }
-
-                    const asset = row.asset;
-                    const assetGroup = row.group;
+                  }}
+                  renderAsset={(asset, assetGroup) => {
                     const persistedAssetGroup = allAssetGroupMemberships.get(asset.id)?.group ?? null;
                     const cardGroup = individualView ? assetGroupMemberships.get(asset.id)?.group : assetGroup;
                     const isResolvedCombinedGroup = !cardGroup && persistedAssetGroup?.registerId === null;
                     const assetGroupMembership = assetGroupMemberships.get(asset.id)?.member ?? null;
-                    const isLastAssetGroupMember = Boolean(assetGroup && row.memberIndex === row.memberCount - 1);
                     const previewPhoto = assetPreviewImage(asset);
                     const isLive = isLiveOnMarketplace(asset);
                     // Umbrella flags apply to all members without replacing their individual flags.
@@ -16467,7 +16426,7 @@ export default function AssetRegisterClient({
 
                     return (
                       <div
-                        className={`${styles.assetCardRow} ${assetGroup ? styles.assetGroupMemberRow : ''} ${isLastAssetGroupMember ? styles.assetGroupMemberRowLast : ''} ${draggingAssetId === asset.id ? styles.assetCardRowDragging : ''} ${isAssetRowMuted ? styles.assetCardRowMuted : ''}`}
+                        className={`${styles.assetCardRow} ${draggingAssetId === asset.id ? styles.assetCardRowDragging : ''} ${isAssetRowMuted ? styles.assetCardRowMuted : ''}`}
                         key={asset.id}
                         data-asset-group-id={assetGroup?.id}
                         draggable={canManageAssetGroups && !isSavingAssetGroup}
@@ -17299,8 +17258,8 @@ export default function AssetRegisterClient({
                         </article>
                       </div>
                     );
-                  })}
-                </div>
+                  }}
+                />
 
                 {filteredAssets.length > 0 ? (
                   <ListPagination

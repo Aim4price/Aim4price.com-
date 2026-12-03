@@ -42039,3 +42039,41 @@ button.documentOpenLink {
 .ownerCommandDangerAction.ownerCommandDangerAction small {
   color: var(--app-text, #34564b) !important;
 }
+
+/* The owner header and standard asset cards share one group frame. */
+.ownerGroupFrame .assetGroupHeaderRow { display:block; }
+.ownerGroupSummary { min-width:0; cursor:pointer; }
+.page .ownerGroupFrame .ownerGroupSummary > .assetGroupHeader {
+  min-height:0;
+  margin:0;
+  border:0;
+  border-radius:1.35rem 1.35rem 0 0;
+  box-shadow:none !important;
+}
+.page .ownerGroupFrame .assetGroupHeader:not(.assetGroupHeaderFlagged) {
+  background:var(--app-surface, #fff) !important;
+}
+.ownerGroupFrame:has(.assetGroupHeaderFlagged) {
+  border-color:var(--app-danger-line, #df434d);
+}
+.ownerGroupFrame:has(.assetGroupHeaderRowDragReady) { border-style:dashed; }
+.ownerGroupFrame:has(.assetGroupHeaderRowDropTarget) { outline:2px solid var(--app-accent, #16815f); }
+.ownerGroupPreview {
+  display:flex;
+  align-items:center;
+  gap:.65rem;
+  padding:.7rem var(--group-inset);
+  border-top:1px solid var(--app-line, #cfe0d7);
+  border-radius:0 0 1.35rem 1.35rem;
+  background:color-mix(in srgb, var(--app-surface-soft, #e7f3ed) 65%, var(--app-surface, #fff));
+}
+.ownerGroupPreview strong { min-width:0; overflow-wrap:anywhere; }
+.ownerGroupFrame .assetGroupIdentity h2 { overflow-wrap:anywhere; }
+.page .ownerGroupFrame .valueBlock {
+  padding-inline-end:2.2rem !important;
+}
+.ownerGroupFrame .assetValueVatAmountRow > button[aria-pressed] { right:-2.2rem; }
+.ownerGroupMembers > .assetCardRow {
+  grid-template-columns:minmax(0, 1fr) !important;
+  padding-inline:0;
+}
