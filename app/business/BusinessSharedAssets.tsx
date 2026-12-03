@@ -89,7 +89,17 @@ export default function BusinessSharedAssets({shares:initial,remaining,unreadCou
         <SharedAssetStatus statusFilter={status} chooseLeadStatusFilter={status=>setApplied(previous=>({...previous,status}))} includesUpdates newCount={statusReady ? newShares.length : null} total={remaining && !extra ? null : matchingShares.length}/>
         <div className={`${asset.toolbar} ${workspaceStyles.controlsRow} ${lead.leadSearchToolbar}`}>
           <label className={`${asset.searchWrap} ${workspaceStyles.searchField}`}><input className={asset.searchInput} type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label="Search shared assets" placeholder="Search sender, asset group, asset or serial"/></label>
-          <div className={lead.leadToolbarActions}><button type="button" className={`${card.toggle} ${card.secondary}`} disabled={refreshing} onClick={()=>startTransition(()=>router.refresh())}>{refreshing?'Refreshing…':'Refresh'}</button>
+          <div className={lead.leadToolbarActions}>
+            <button type="button" className={`${workspaceStyles.actionButton} ${workspaceStyles.actionBlue} ${card.inboxRefresh}`}
+              aria-busy={refreshing} disabled={refreshing} onClick={()=>startTransition(()=>router.refresh())}>
+              <span className={card.refreshIcon} aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 12a9 9 0 0 1 15.36-6.36L21 8M21 3v5h-5"/>
+                  <path d="M21 12a9 9 0 0 1-15.36 6.36L3 16M8 16H3v5"/>
+                </svg>
+              </span>
+              <span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
+            </button>
             <button type="button" className={`${asset.secondaryButton} ${workspaceStyles.actionButton} ${workspaceStyles.actionMint} ${lead.leadFilterButton} ${asset.filterTriggerButton}`} aria-haspopup="dialog" aria-expanded={draft !== null} onClick={()=>setDraft(applied)}>
               <svg className={asset.buttonIcon} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M6 12h12M9 18h6"/><circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/></svg>
               Filter shared assets
