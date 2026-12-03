@@ -84,6 +84,37 @@ test('licence identity permissions are separate from paperwork, dealer access an
   audience='Dealer';await assert.rejects(store.licenceIdentityAccess('token',id,'serialNumber'));
 });
 
+test('licence corrections authorise the asset and return only serial information',async()=>{
+  const root='../../../../../lib/';
+  let enabled=true, saved=0;
+  const assetId=id;
+  const scope={assetId,user:{id:'partner',name:'Partner'},lead:{share:{assets:[{assetId}]}}};
+  const handler=load('app/api/asset-share-links/[token]/corrections/route.ts',{
+    [root+'register-share-access']:{licenceIdentityAccess:async(_token,requested,action)=>{
+      assert.equal(action,'serialNumber');
+      if(!enabled || requested!==id)throw Object.assign(Error('Permission required'),{status:403});
+      return scope;
+    }},
+    [root+'external-lead-access']:{requireExternalLeadAction:async()=>{throw Error('Unexpected dealer access');}},
+    [root+'business-network-api']:{requireBusinessOrigin:()=>{},businessBody:r=>r.json(),businessJson:(value,status=200)=>Response.json(value,{status}),businessError:()=>Response.json({},{status:500})},
+    [root+'account-profile']:{getAccountProfile:async()=>({businessName:'Licence partner'})},
+    [root+'business-network']:{limitBusinessAction:async()=>{}},
+    [root+'dealer-asset-corrections']:{createOrUpdateDealerAssetCorrection:async input=>{
+      assert.equal(input.licenceScope,scope);assert.equal(input.previousSerial,'OLD');saved++;
+      return {id:'saved',status:'accepted',proposedSerialNumber:input.value,previousValueExVat:10000};
+    }},
+  });
+  async function submit(overrides={}) {
+    const req=new Request('https://aim.test/corrections?licence=1',{method:'POST',body:JSON.stringify({assetId,field:'serialNumber',previousSerial:'OLD',value:'VIN-123',...overrides})});
+    req.nextUrl=new URL(req.url);return handler.POST(req,{params:{token:'share'}});
+  }
+  assert.deepEqual(await (await submit()).json(),{correction:{id:'saved',status:'accepted',proposedSerialNumber:'VIN-123'}});
+  assert.equal((await submit({field:'replacementPriceExVat'})).status,400);
+  assert.equal((await submit({assetId:'other'})).status,403);
+  enabled=false;assert.equal((await submit()).status,403);
+  assert.equal(saved,1);
+});
+
 test('share access checks the current asset, action, account and revocation',async()=>{
   for(const audience of policy.audiences){
     let lead={ownerId:'owner',share:{assets:[{assetId:id}]},details:{audience,roleActions:['history']}};

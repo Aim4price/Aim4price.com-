@@ -184,6 +184,7 @@ export default function DealerAssetCorrectionEditor({
           sourceType,
           sourceId,
           ...(externalShare ? { assetId: externalShare.assetId } : {}),
+          ...(externalShare?.licenceSerial ? {previousSerial:serialNumber} : {}),
           field: activeField,
           value: activeField === 'replacementPriceExVat' ? Number(draft) : draft,
         }),

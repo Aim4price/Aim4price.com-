@@ -387,10 +387,12 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.click('#asset-tractor button[aria-expanded]');
  assert.equal(await page.$eval('#asset-tractor [data-detail-icon="serial"]',svg=>svg.parentElement.nextElementSibling.textContent),'VIN-456');
  assert.equal(await page.$eval('#asset-tractor img',img=>img.getAttribute('src')),'/api/asset-register/uploads/first');
- await page.click('#asset-tractor [aria-label="Show next photo"]');
+ await page.$eval('#asset-tractor [aria-label="Show next photo"]',button=>button.click());
  assert.equal(await page.$eval('#asset-tractor img',img=>img.getAttribute('src')),'/api/asset-register/uploads/second');
  assert.equal(await page.$eval('#asset-hilux',e=>e.querySelectorAll('img,button').length),0);
  await page.evaluate(()=>{
+   // The browser fixture uses about:blank. Production serves these controls over HTTPS.
+   if (!crypto.randomUUID) crypto.randomUUID=()=> '00000000-0000-4000-8000-000000000001';
    const props={ids:['empty','saved'],token:'live-licence',report:{audience:'Licence renewal partner',date:'2026-12-01',rows:[
      {Asset:'Tractor A','Serial / VIN':'Not available',Status:'Not available'},
      {Asset:'Tractor B','Serial / VIN':'VIN-123',Registration:'CAW 123',Status:'Licensed'}]},
@@ -401,10 +403,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForSelector('#asset-empty [data-detail-icon="serial"]');
  assert.match(await page.$eval('#asset-empty',e=>e.textContent),/No shared photos/);
  assert.equal(await page.$eval('#asset-empty [data-detail-icon="serial"]',i=>i.parentElement.nextElementSibling.textContent),'Not available');
- await page.click('#asset-saved button[aria-expanded]');
+ await page.$eval('#asset-saved button[aria-controls][aria-expanded]',button=>button.click());
  await page.waitForSelector('#asset-saved [data-detail-icon="registration"]');
  assert.equal(await page.$eval('#asset-saved [data-detail-icon="serial"]',i=>i.parentElement.nextElementSibling.textContent),'VIN-123');
- await page.click('#asset-saved [aria-label="Show next photo"]');
+ await page.$eval('#asset-saved [aria-label="Show next photo"]',button=>button.click());
  assert.equal(await page.$eval('#asset-saved img',img=>img.getAttribute('src')),'/api/asset-register/uploads/photo-b');
  // Licence Manage uses the dealer card layout, with only the actions granted on the share.
  async function openLicenceMenu(actions, readOnly=false, guest=false) {
