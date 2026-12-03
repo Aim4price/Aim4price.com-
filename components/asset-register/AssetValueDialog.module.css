@@ -42,7 +42,6 @@
 .summary small { font-size: .85rem; font-weight: 600; color: var(--value-copy); line-height: 1.4; }
 .summary .valueIcon { width: 1.7rem; height: 1.7rem; border-radius: .5rem; }
 .summary .valueIcon svg { width: 1.05rem; height: 1.05rem; }
-.fields { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
 .field { display: grid; min-width: 0; gap: .55rem; font-size: .95rem; font-weight: 750; }
 .field > input, .field textarea { width: 100%; min-width: 0; min-height: 3.65rem; margin: 0; border: 1px solid var(--value-line); border-radius: .85rem; padding: .8rem 1rem; font: inherit; font-weight: 600; line-height: 1.45; background: var(--app-surface, #fff); color: var(--value-ink); }
 .field textarea { height: 3.65rem; resize: none; }
@@ -122,7 +121,6 @@
   :global(:where(html:not(:has([data-website-canvas])))) .body { gap: .85rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .chooserHeading { flex-wrap: nowrap; gap: .65rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .chooserHeading h3 { font-size: .95rem; }
-  :global(:where(html:not(:has([data-website-canvas])))) .fields,
   :global(:where(html:not(:has([data-website-canvas])))) .suggestionValues { grid-template-columns: 1fr; }
   :global(:where(html:not(:has([data-website-canvas])))) .summary { gap: .65rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .summary > div { padding: .7rem; }
@@ -238,17 +236,17 @@
   .menuFooter { gap: .35rem .65rem; }
 }
 
-/* The replacement editor has one reading column, with the saved figures above the draft. */
-.dialog.dialog.dialog.dialog.dialog.replacementEditor {
+/* Both value editors use one reading column, with the saved figures above the draft. */
+.dialog.dialog.dialog.dialog.dialog.valueEditor {
   --editor-inset: clamp(1rem, 4%, 1.875rem);
   --typing-field-surface: var(--app-surface, #fff);
   --typing-field-focus: var(--app-surface, #fff);
   width: min(48rem, var(--website-dialog-reference-width, 100%)) !important;
 }
-.dialog.dialog.dialog.dialog.dialog.replacementEditor > :is(header, div, footer) {
+.dialog.dialog.dialog.dialog.dialog.valueEditor > :is(header, div, footer) {
   padding-inline: var(--editor-inset) !important;
 }
-.replacementEditor .body { gap: 1.15rem; }
+.valueEditor .body { gap: 1.15rem; }
 .savedPrices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -261,8 +259,8 @@
 .savedPrices > div + div { border-inline-start: 1px solid var(--value-line); }
 .savedPrices span { font-size: .9rem; font-weight: 650; line-height: 1.4; color: var(--value-copy); }
 .savedPrices strong { font-size: 1.5rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.replacementEditor .field { gap: .4rem; }
-.replacementAmount {
+.valueEditor .field { gap: .4rem; }
+.editorAmount {
   display: flex;
   align-items: center;
   min-height: 3.15rem;
@@ -272,8 +270,8 @@
   border-radius: .7rem;
   background: var(--app-surface, #fff);
 }
-.replacementAmount > span, .replacementAmount > input { font-size: 1.15rem; font-weight: 750; }
-.replacementAmount > input {
+.editorAmount > span, .editorAmount > input { font-size: 1.15rem; font-weight: 750; }
+.editorAmount > input {
   flex: 1 1 0;
   width: 0;
   min-width: 0;
@@ -284,8 +282,8 @@
   font-family: inherit;
   font-variant-numeric: tabular-nums;
 }
-.replacementAmount:focus-within { outline: 2px solid var(--app-accent, #277554); outline-offset: 2px; }
-.replacementEditor .replacementAmount > input:focus-visible { outline: 0; }
+.editorAmount:focus-within { outline: 2px solid var(--app-accent, #277554); outline-offset: 2px; }
+.valueEditor .editorAmount > input:focus-visible { outline: 0; }
 .inputVat { position: relative; flex: 0 0 auto; border-inline-start: 1px solid var(--value-line); }
 .inputVat select {
   display: block;
@@ -313,9 +311,9 @@
   pointer-events: none;
 }
 .inputVat select:focus-visible { outline: 2px solid var(--app-accent, #277554); }
-.replacementEditor .field textarea { min-height: 3.15rem; height: 3.15rem; border-radius: .7rem; }
-.replacementEditor .note { font-weight: 500; }
-.dialog.replacementEditor .backButton {
+.valueEditor .field textarea { min-height: 3.15rem; height: 3.15rem; border-radius: .7rem; }
+.valueEditor .note { font-weight: 500; }
+.dialog.valueEditor .backButton {
   --app-info-soft: var(--app-surface, #fff);
   --app-info-line: var(--value-line);
   background: var(--app-surface, #fff);
