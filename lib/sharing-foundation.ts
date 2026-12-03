@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS sharing_usage_events (
  UNIQUE(account_id,metric,event_key)
 );
 CREATE INDEX IF NOT EXISTS sharing_usage_account_time ON sharing_usage_events(account_id,created_at);
+CREATE INDEX IF NOT EXISTS sharing_link_openers ON sharing_usage_events(token, account_id, created_at DESC) WHERE metric='enquiry_opened';
 CREATE TABLE IF NOT EXISTS sharing_allowances (
  id boolean PRIMARY KEY DEFAULT true CHECK(id),
  assets integer CHECK(assets >= 0), uploads integer CHECK(uploads >= 0),

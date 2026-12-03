@@ -59,14 +59,23 @@ async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,histor
   const visibleIds = current.map(grant => grant.asset_id);
   const db=getDb();
   await Promise.all([ensureDealerMaintenanceTrackerTables(),ensureAssetMaintenanceTables(),ensureAssetHistorySchema()]);
-  const [tracking,notes,reads]=await Promise.all([
+  const linkGrants = new Map(current.filter(grant => !grant.lead).map(grant => [grant.source,grant]));
+  const [tracking,notes,reads,followUps]=await Promise.all([
     db.query('SELECT * FROM dealer_maintenance_access WHERE dealer_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND is_active',[viewer.id,visibleIds]),
     db.query(`SELECT n.id,n.note_text,n.asset_register_item_id,n.owner_user_id,n.created_at,p.display_name,
       e.token FROM asset_partner_notes n LEFT JOIN account_profiles p ON p.user_id=n.partner_user_id
       LEFT JOIN sharing_usage_events e ON e.account_id=n.partner_user_id AND e.metric='contribution' AND e.event_key='shared-note:'||n.id::text
       WHERE n.partner_user_id=$1 AND n.asset_register_item_id=ANY($2::uuid[])`,[viewer.id,visibleIds]),
     db.query('SELECT owner_id,event_id FROM received_update_reads WHERE account_id=$1 AND owner_id=ANY($2::text[])',[viewer.id,[...new Set(current.map(g=>g.owner_id))]]),
+    db.query<{id:string; token:string; body:string; created_at:Date}>(
+      'SELECT id,token,body,created_at FROM asset_share_messages WHERE recipient_id=$1 AND token=ANY($2::text[])',
+      [viewer.id,[...linkGrants.keys()]]),
   ]);
+  for (const message of followUps.rows) {
+    const grant = linkGrants.get(message.token)!;
+    registers.get(grant.owner_id)!.messages.push({id:'message:'+message.id,assetTitle:'',title:'Sender message',
+      text:message.body,author:grant.sender,date:new Date(message.created_at).toISOString()});
+  }
   const seen=new Set(reads.rows.map(r=>JSON.stringify([r.owner_id,r.event_id])));
   const byAsset=new Map(current.map(g=>[g.asset_id,g]));
   const enabledNoteSources = new Set(history.map(g => JSON.stringify([g.source,g.asset_id])));
@@ -89,7 +98,7 @@ async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,histor
   }
   for(const members of deliveries.values()){
     const g=members[0], register=registers.get(g.owner_id)!;
-    const message=g.message?.trim(),hasMessage=message && !/^please open the shared assets[.!]?$/i.test(message);
+    const message=g.message?.trim(),hasMessage=message && (g.settings?.hasOpeningMessage===true || !/^please open the shared assets[.!]?$/i.test(message));
     register.messages.push({id:'share:'+createHash('sha256').update(g.batch || g.source).digest('hex'),assetId:members.length===1?g.asset_id:undefined,assetTitle:members.length===1?g.title:'',
       title:hasMessage?'Sender message':'Assets shared',text:hasMessage?message:members.map(m=>m.title).join(', '),author:g.sender,date:new Date(g.sent_at).toISOString()});
   }

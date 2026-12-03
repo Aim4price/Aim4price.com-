@@ -3,6 +3,7 @@ import { markSharedAssetViewed, readLeadPage, recordReceivedLinkOpen } from '../
 import { externalLeadAccess } from '../../../../../lib/external-lead-access';
 import { getServerSession } from '../../../../../lib/auth-session';
 import { isTrustedRequestOrigin } from '../../../../../lib/trusted-request-origin';
+import {recordShareOpening} from '../../../../../lib/share-history-messages';
 import { createHash } from 'node:crypto';
 import { CreditLimitError, saveBusinessResult } from '../../../../../lib/business-credits';
 import { canBusinessRead } from '../../../../../lib/business-accounts';
@@ -44,6 +45,14 @@ export async function POST(request: NextRequest, { params }: {
     if (!lead)
         return NextResponse.json({ error: 'Share unavailable.' }, { status: 404 });
     const { access, user } = await externalLeadAccess(lead);
+    const opening = request.nextUrl.searchParams.get('opening') === '1';
+    if (!user && access === 'sign-in' && opening && !request.nextUrl.searchParams.has('asset') && lead.share.assets.length) {
+        const details=lead.details;
+        if (!details || (details.accessMode==='signed-in' && !details.recipientUserId && !details.recipientEmail && !details.recipientWhatsApp && !details.recipientName)) {
+            await recordShareOpening([params.token],null);
+            return NextResponse.json({ok:true});
+        }
+    }
     if (!user || !['active', 'read-only', 'owner'].includes(access))
         return NextResponse.json({ error: 'Sign in with authorised access.' }, { status: 403 });
     const selected = request.nextUrl.searchParams.get('asset');
@@ -52,12 +61,13 @@ export async function POST(request: NextRequest, { params }: {
         await markSharedAssetViewed(user.id, params.token, selected);
         return NextResponse.json({ok:true});
     }
-    if (access !== 'owner') {
-        const session = await getServerSession({ requireActive: false });
+    if (access !== 'owner' && user.id !== lead.ownerId && lead.share.assets.length) {
+        const session = await getServerSession({ requireActive:false, allowDealerApp:true, allowOwnerApp:true });
         if (!session || session.user.id !== user.id)
             return NextResponse.json({ error: 'Sign in again.' }, { status: 401 });
         const ids = lead.share.assets.flatMap(asset => asset.assetId ? [asset.assetId] : []);
         await recordReceivedLinkOpen(user, session.session.id, params.token, lead.ownerId, ids);
+        if (opening && ids.length) await recordShareOpening([params.token],session);
     }
     return NextResponse.json({ ok: true }, { headers: { 'Cache-Control': 'private, no-store' } });
 }

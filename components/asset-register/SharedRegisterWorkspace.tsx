@@ -1,7 +1,7 @@
 'use client';
 
 import {useRouter} from 'next/navigation';
-import { Fragment, useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import SharedRegisterGroupCard from './SharedRegisterGroupCard';
 import type {SharedRegisterGroup} from '../../lib/shared-register-groups';
 import AssetFilterDialog, { ActiveAssetFilters, replaceFilterGroup, type FilterGroup } from '../AssetFilterDialog';
@@ -43,13 +43,14 @@ function Icon({kind}: {kind: 'messages' | 'assets' | 'next' | 'search'}) {
   </svg>;
 }
 
-export default function SharedRegisterWorkspace({businessName, assets, messages = [], report, readOwner, presented, live=false}: {
+export default function SharedRegisterWorkspace({businessName, assets, messages = [], report, readOwner, presented, openedLinks, live=false}: {
   businessName: string;
   assets: WorkspaceAsset[];
   messages?: SharedRegisterMessage[];
   report?: {audience: Audience; token: string; canDownload: boolean};
   readOwner?: string;
   presented?:string;
+  openedLinks?:string[];
   live?:boolean;
 }) {
   const router=useRouter();
@@ -93,18 +94,26 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
   const title = businessName.trim() || 'Shared Assets';
   function clearFilters() { setSelected([]); setSort('shared'); }
   const readIds = JSON.stringify(updates.map(m => m.id));
+  const sourceIds = JSON.stringify(openedLinks ?? []);
+  const recordedOpening = useRef('');
   useEffect(() => {
     if (!readOwner) return;
     const mark = () => {
       if (document.visibilityState !== 'visible') return;
+      const openingKey = JSON.stringify([readOwner,sourceIds]);
+      const recordOpening = sourceIds !== '[]' && recordedOpening.current !== openingKey;
+      if (recordOpening) recordedOpening.current = openingKey;
+      const retryOpening = () => {
+        if (recordOpening && recordedOpening.current === openingKey) recordedOpening.current = '';
+      };
       void fetch('/api/received-register/read', {method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({owner:readOwner,presented,ids:view==='messages' ? JSON.parse(readIds) : []})}).catch(()=>{});
+        body:JSON.stringify({owner:readOwner,presented,...(recordOpening ? {openedLinks:JSON.parse(sourceIds)} : {}),ids:view==='messages' ? JSON.parse(readIds) : []})}).then(response=>{if (!response.ok) retryOpening();},retryOpening);
     };
     mark();
     window.addEventListener('focus',mark);
     document.addEventListener('visibilitychange',mark);
     return () => {window.removeEventListener('focus',mark);document.removeEventListener('visibilitychange',mark);};
-  },[view,readOwner,readIds,presented]);
+  },[view,readOwner,readIds,presented,sourceIds]);
   return <div className={ui.workspace} data-shared-register-workspace>
     <header className={owner.registerHeader}>
     <div className={owner.registerTitleBlock+' '+owner.businessRegisterTitleBlock}><div className={owner.businessRegisterTitleCard}><h1>{title}</h1></div></div>

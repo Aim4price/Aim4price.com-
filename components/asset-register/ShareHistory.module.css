@@ -31,3 +31,15 @@
 .list { padding: 1.5rem; margin: -1.3rem; scroll-padding: 1.5rem; }
 
 .panel .backButton { padding: .7rem 1.1rem; }
+
+.people { grid-column:1/-1; border-top:1px solid var(--app-line,#d4e4dc); padding-top:.8rem; }
+.people p { margin:0 0 .5rem; }
+.people ul { list-style:none; padding:0; margin:0; }
+.people li { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.65rem; padding:.45rem 0; }
+.people li > div,.people form { display:grid; gap:.3rem; min-width:0; overflow-wrap:anywhere; }
+.people small { color:var(--app-muted,#55685e); }
+.people form { margin-top:.75rem; gap:.55rem; }
+.people textarea { width:100%; box-sizing:border-box; padding:.8rem; font:inherit; color:inherit; background:var(--app-surface,#fff); border:1px solid var(--app-line,#afc9bc); border-radius:.65rem; resize:vertical; }
+.people button[type=submit] { background:var(--app-accent,#185741); color:var(--app-surface,#fff); }
+
+.panel .viewersButton { justify-self:start; padding:.3rem 0; min-height:1.8rem; background:transparent; border:0; color:var(--app-text,#15392f); font-size:.85rem; text-decoration:underline; text-underline-offset:.2rem; }

@@ -30,23 +30,26 @@ test('free sessions expire on idle or absolute timeout while usage persists',asy
 }finally{await x.pg.close();}});
 
 test('usage endpoint ignores supplied identity, rejects unauthorised reads and never meters owner previews',async()=>{
- const {NextRequest}=require('next/server');const events=[];let access='sign-in';let available=true;
+ const {NextRequest}=require('next/server');const events=[],openings=[];let access='sign-in';let available=true;let details=null;
  const token='a'.repeat(43),assetId='10000000-0000-4000-8000-000000000001';
  const route=load('app/api/asset-share-links/[token]/activity/route.ts',{
   'next/server':require('next/server'),
+  '../../../../../lib/share-history-messages':{recordShareOpening:async(tokens,session)=>openings.push([tokens,session?.user.id ?? null])},
   '../../../../../lib/business-accounts':{canBusinessRead:()=>assert.fail('Viewing should not remove an asset')},
   '../../../../../lib/business-credits':{saveBusinessResult:()=>assert.fail('Viewing should not spend a credit')},
-  '../../../../../lib/guest-leads':{readLeadPage:async()=>available?{ownerId:'owner',share:{assets:[{assetId}]}}:null,recordReceivedLinkOpen:async(user,sessionId,token,owner,ids)=>events.push({user,sessionId,token,owner,ids})},
+  '../../../../../lib/guest-leads':{readLeadPage:async()=>available?{ownerId:'owner',details,share:{assets:[{assetId}]}}:null,recordReceivedLinkOpen:async(user,sessionId,token,owner,ids)=>events.push({user,sessionId,token,owner,ids})},
   '../../../../../lib/external-lead-access':{externalLeadAccess:async()=>({access,user:access==='sign-in'?null:{id:'real-user'}})},
   '../../../../../lib/auth-session':{getServerSession:async()=>({user:{id:'real-user'},session:{id:'real-session'}})},
   '../../../../../lib/sharing-foundation':{recordSharingUsage:async event=>events.push(event)},
   '../../../../../lib/trusted-request-origin':{isTrustedRequestOrigin:(origin)=>origin==='https://aim4price.test'},
  });
- const request=(origin='https://aim4price.test')=>new NextRequest('https://aim4price.test/api/asset-share-links/'+token+'/activity',{method:'POST',headers:{origin},body:JSON.stringify({accountId:'forged',sessionId:'forged'})});
+ const request=(origin='https://aim4price.test',query='')=>new NextRequest('https://aim4price.test/api/asset-share-links/'+token+'/activity'+query,{method:'POST',headers:{origin},body:JSON.stringify({accountId:'forged',sessionId:'forged'})});
  const call=origin=>route.POST(request(origin),{params:{token}});
  assert.equal((await call()).status,403);access='active';assert.equal((await call('https://evil.test')).status,403);assert.equal(events.length,0);
  assert.equal((await call()).status,200);assert.deepEqual(events,[{user:{id:'real-user'},sessionId:'real-session',token,owner:'owner',ids:[assetId]}]);
- access='owner';await call();assert.equal(events.length,1);
+ access='owner';await route.POST(request(undefined,'?opening=1'),{params:{token}});assert.equal(events.length,1);assert.equal(openings.length,0);
+ access='sign-in';await route.POST(request(undefined,'?opening=1'),{params:{token}});assert.deepEqual(openings,[[[token],null]]);
+ details={accessMode:'signed-in',recipientUserId:'private'};assert.equal((await route.POST(request(undefined,'?opening=1'),{params:{token}})).status,403);assert.equal(openings.length,1);
  available=false;assert.equal((await call()).status,404);assert.equal(events.length,1);
 });
 
