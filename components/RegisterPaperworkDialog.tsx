@@ -16,12 +16,9 @@ const titles = {
   accounting:'Acquisition and classification',
   insurance:'Listing and cover details',
   finance:'Finance details',
-  license:'Licence details',
 };
 
 const sectionPages = {
-  license:[['licenseStatus','licenseRegistrationNumber','type'],['licenseRenewalDate'],
-    ['firstApplication','applicationDate','applicationReference'],['deregistrationReason','deregistrationSubmitted','deregistrationReference'],['deregistrationDate'],['licenseNote']],
   accounting: [['treatment','assetClass'],['acquisitionDate','acquisitionCost'],['supplier','reference'],
     ['inUse','depreciates'],['available','start'],['method','methodOther'],['life','depreciationRate'],['estimatedUnits','unitName'],['residual','fullyDepreciated'],['bookDate','carrying'],['accumulated'],
     ['disposition'],['disposalDate','proceeds'],['disposalReference','note']],
@@ -37,7 +34,7 @@ const financePages = [
 ];
 
 export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,share,canUploadDocuments=false,canDownload=false}: {
-  asset:{id:string;title:string}; section:PaperworkSection; canUploadDocuments?:boolean; canDownload?:boolean; onClose:()=>void; onSaved:(asset?:RegisterAsset)=>void; share:{token:string;action:string};
+  asset:{id:string;title:string}; section:Exclude<PaperworkSection,'license'>; canUploadDocuments?:boolean; canDownload?:boolean; onClose:()=>void; onSaved:(asset?:RegisterAsset)=>void; share:{token:string;action:string};
 }) {
   const [record,setRecord] = useState<{answers:Answers;version:string} | null>(null);
   const initial=useRef<Answers>({});
@@ -177,7 +174,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
             allowDownload={canDownload} endpoint={`/api/asset-share-links/${share.token}/assets/${asset.id}/documents`}/>
         </div>}
         {visibleFields.map(field =>
-          <RegisterPaperworkField disabled={field.key==='pledged' && initial.current.pledged==='Yes'} insurance={section==='insurance' ? {answers:record.answers,change} : undefined} accounting={section==='accounting' ? {answers:record.answers,change} : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
+          <RegisterPaperworkField disabled={field.key==='pledged' && initial.current.pledged==='Yes'} insurance={section==='insurance' ? {answers:record.answers,change} : undefined} accounting={section==='accounting' ? {answers:record.answers,change} : undefined} coverProfile={record.answers.coverProfile} pagedChoices key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
         )}
       </fieldset></div>}
   </LeadActionDialog>,document.body);

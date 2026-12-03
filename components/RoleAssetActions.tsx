@@ -4,6 +4,7 @@ import {useRouter} from 'next/navigation';
 import AssetActionIcon from './asset-register/AssetActionIcon';
 import ManageActionGrid from './leads/ManageActionGrid';
 import registerActions from './asset-register/RegisterActionButton.module.css';
+import SharedLicenceDialog from './leads/SharedLicenceDialog';
 import SharedAssetDocuments from './leads/SharedAssetDocuments';
 import LeadActionDialog from './leads/LeadActionDialog';
 import {createPortal} from './WebsitePortal';
@@ -29,8 +30,8 @@ function LicenceActionCard({action,label,onClick}: {
   </button>;
 }
 
-export default function RoleAssetActions({token,id,title,audience,actions,contact,guestReturnTo,canUploadDocuments=false,canDownload=false}:{
-  token:string;id:string;title:string;audience:Audience;actions:string[];canUploadDocuments?:boolean;canDownload?:boolean;contact?:string;guestReturnTo?:string;
+export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogChange,audience,actions,contact,guestReturnTo,canUploadDocuments=false,canDownload=false}:{
+  token:string;id:string;title:string;assetSubtitle?:string;onDialogChange?:(open:boolean)=>void;audience:Audience;actions:string[];canUploadDocuments?:boolean;canDownload?:boolean;contact?:string;guestReturnTo?:string;
 }) {
   const [view,setView]=useState('');
   const [history,setHistory]=useState<{id:string;recorded_at:string;name:string;answers:Record<string,string>}[]>([]);
@@ -77,7 +78,10 @@ export default function RoleAssetActions({token,id,title,audience,actions,contac
         {fieldLabels.filter(f=>Object.hasOwn(entry.answers,f.key)).map(f=><p key={f.key}>{f.label} · {entry.answers[f.key] || 'Cleared'}</p>)}</details>)}
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>}
-    {section && actions.includes(view) && !['files','history','upload'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} section={section}
+    {section==='license' && view==='licence' && actions.includes(view) && <SharedLicenceDialog title={title} subtitle={assetSubtitle}
+      assetId={id} endpoint={endpoint} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onDialogChange={onDialogChange}
+      onClose={saved=>{close();if(saved)router.refresh();}}/>}
+    {section && section!=='license' && actions.includes(view) && !['files','history','upload'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} section={section}
       share={{token,action:view}} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onClose={close} onSaved={()=>{setView('');router.refresh();}}/>}
   </>, document.body)}
   </>;

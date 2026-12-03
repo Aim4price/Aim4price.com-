@@ -415,15 +415,37 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.setViewport({width:1440,height:1100});
  await page.evaluate(()=>{
    const originalFetch=window.fetch;
-   window.fetch=(url,options)=>String(url).includes('/role-paperwork?')
-     ? Promise.resolve(Response.json(String(url).endsWith('=history') ? {history:[]} : {version:1,answers:{}}))
-     : originalFetch(url,options);
+   const answers={licenseStatus:'Licensed',licenseRegistrationNumber:'CAW 001'};
+   window.fetch=async(url,options)=>{
+     if (!String(url).includes('/role-paperwork?')) return originalFetch(url,options);
+     if (String(url).endsWith('=history')) return Response.json({history:[]});
+     if (options?.method==='PUT') Object.assign(answers,JSON.parse(options.body).answers);
+     return Response.json({version:'1',answers});
+   };
  });
- for(const [action,title] of [['details','Licence details'],['history','Paperwork history']]) {
-   await page.click(licenceGrid+' [data-manage-action="'+action+'"]');
-   await page.waitForFunction(title=>[...document.querySelectorAll('[role="dialog"] h2')].some(h=>h.textContent===title),{},title);
-   await page.click('button[aria-label="Close action form"]');
- }
+ const licenceEditor='[role="dialog"][aria-label="Update licence details"]';
+ const licenceFields=licenceEditor+' fieldset[aria-label="Licence"]';
+ await page.click(licenceGrid+' [data-manage-action="details"]');
+ await page.waitForSelector(licenceFields,{visible:true});
+ assert.equal(await page.$eval(licenceEditor+' h3',e=>e.textContent),'John Deere 5075E');
+ assert.deepEqual(await page.$$eval(licenceFields+' > *',els=>els.map(el=>el.firstElementChild.textContent)),
+   ['Licence status','Registration number','Licence type','Licence disc expiry date']);
+ await page.type(licenceFields+' input[value="CAW 001"]',' 002');
+ await click('Next');
+ await page.waitForSelector(licenceEditor+' fieldset[aria-label="Licence notes"]');
+ await click('Back');
+ await page.waitForSelector(licenceFields+' input[value="CAW 001 002"]');
+ await click('Next');
+ await click('Next');
+ await page.waitForSelector(licenceEditor+' fieldset[aria-label="Choose files"]');
+ await click('Done');
+ await page.waitForSelector(licenceGrid,{visible:true});
+ await page.click(licenceGrid+' [data-manage-action="details"]');
+ await page.waitForSelector(licenceFields+' input[value="CAW 001 002"]');
+ await page.click(licenceEditor+' button[data-modal-close]');
+ await page.click(licenceGrid+' [data-manage-action="history"]');
+ await page.waitForFunction(()=>[...document.querySelectorAll('[role="dialog"] h2')].some(h=>h.textContent==='Paperwork history'));
+ await page.click('button[aria-label="Close action form"]');
  await openLicenceMenu(licenceActions,true);
  assert.deepEqual(await page.$$eval(licenceGrid+' > button strong',nodes=>nodes.map(n=>n.innerText)),['View licence history']);
  await openLicenceMenu(['upload'],false,true);
