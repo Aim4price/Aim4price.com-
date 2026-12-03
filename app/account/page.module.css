@@ -3754,10 +3754,10 @@
 .deleteAccountModalCard .dangerButton {
   --action-hover-outline: #ce4049;
   --action-hover-shadow: 0 0 0 4px rgb(194 40 51 / 24%), 0 6px 22px rgb(147 27 36 / 28%);
-  box-shadow: 0 6px 16px rgb(147 27 36 / 16%);
 }
 
 .deleteAccountModalCard .dangerButton {
+  box-shadow: 0 6px 16px rgb(147 27 36 / 16%);
   color: #fff;
   background: #b4232c;
   border-color: #961c25;
@@ -3769,10 +3769,13 @@
   justify-content: flex-start;
   gap: 0.72rem;
   padding: 0.4rem 1rem 0.4rem 0.48rem;
+  border: 1px solid var(--app-danger-line, rgba(179, 55, 55, 0.24));
   border-radius: 0.95rem;
-  color: var(--app-danger, #861d27);
-  background: color-mix(in srgb, var(--app-danger-soft, #f5e6e6) 72%, #cf5963);
-  border-color: var(--app-danger-line, #c37a80);
+  color: var(--app-danger, #9f3434);
+  background: linear-gradient(180deg, var(--app-surface, #ffffff) 0%, var(--app-danger-soft, #fff6f6) 100%);
+  box-shadow:
+    inset 0 1px 0 var(--app-shadow-colour, rgba(255, 255, 255, 0.9)),
+    0 10px 22px var(--app-shadow-colour, rgba(117, 38, 38, 0.08));
   font-weight: 850;
 }
 
@@ -3782,10 +3785,14 @@
   display: inline-grid;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border: 1px solid var(--app-danger-line, rgba(179, 55, 55, 0.14));
   border-radius: 0.72rem;
-  color: inherit;
-  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: var(--app-danger, #a63a3a);
+  background: var(--app-danger-soft, rgba(198, 75, 75, 0.09));
+  transition:
+    color 160ms ease,
+    background 160ms ease,
+    border-color 160ms ease;
 }
 
 .dangerZoneButtonIcon svg {
@@ -3793,12 +3800,26 @@
   height: 1.16rem;
 }
 
-.deleteAccountModalCard .dangerButton:is(:hover, :focus-visible):enabled,
-.dangerZoneButton:is(:hover, :focus-visible):enabled {
+.deleteAccountModalCard .dangerButton:is(:hover, :focus-visible):enabled {
   color: #fff;
   border-color: #78141c;
   background: #911b24;
   box-shadow: var(--action-hover-shadow);
+}
+
+@media (hover: hover) {
+  .dangerZoneButton:hover:enabled {
+    color: #fff;
+    border-color: #78141c;
+    background: #911b24;
+    box-shadow: var(--action-hover-shadow);
+  }
+
+  .dangerZoneButton:hover:enabled .dangerZoneButtonIcon {
+    color: inherit;
+    border-color: rgb(255 255 255 / 32%);
+    background: rgb(75 8 15 / 24%);
+  }
 }
 
 .deleteAccountModalCard .dangerButton:focus-visible,
