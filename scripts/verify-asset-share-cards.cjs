@@ -287,12 +287,15 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    const layout=await page.evaluate(()=>{
      const copy=document.querySelector('main section').getBoundingClientRect();
      const open=document.querySelector('main button').getBoundingClientRect();
-     return {height:open.height,verticalGap:open.top-copy.bottom,horizontalGap:open.left-copy.right,
+     return {width:open.width,height:open.height,verticalGap:open.top-copy.bottom,horizontalGap:open.left-copy.right,
        centerOffset:Math.abs((open.top+open.height/2)-(copy.top+copy.height/2)),overflow:document.documentElement.scrollWidth>innerWidth};
    });
    assert.equal(layout.overflow,false);
    if(width===390) assert.ok(layout.verticalGap>=24 && layout.height<110);
-   else assert.ok(layout.horizontalGap>=80 && layout.centerOffset<1 && layout.height<250);
+   else {
+     assert.ok(layout.horizontalGap>=80 && layout.centerOffset<1);
+     assert.ok(Math.abs(layout.height-layout.width*3/4)<1,'Desktop Open tile follows the 4:3 proportions');
+   }
    await page.screenshot({path:'/tmp/aim4-welcome-'+width+'.png'});
    await page.click('main button');await page.waitForSelector('[data-opened-fixture]');
  }
