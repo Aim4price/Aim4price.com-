@@ -88,6 +88,11 @@
 
   .singleLineCaption { --register-action-white-space: nowrap; }
 
+  .menu > :is(button, a) > span > small {
+    font-size: .88rem !important;
+    font-weight: 650 !important;
+  }
+
   @media (max-width: 600px) {
     :global(:where(html:not(:has([data-website-canvas])))) :is(.action, .menu > :is(button, a)) {
       --icon-slot: 2.5rem;
