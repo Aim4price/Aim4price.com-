@@ -42102,7 +42102,7 @@ button.documentOpenLink {
 .assetActivityChevron { width: 1.15rem; height: 1.15rem; }
 .assetActivity[open] > summary .assetActivityChevron { transform: rotate(180deg); }
 @media (max-width: 520px) {
-  .assetActivitySummary { grid-template-columns: minmax(0, 1fr) auto; row-gap: .35rem; }
-  .assetActivitySummary > .badgeRow { grid-column: 1 / -1; grid-row: 2; }
-  .assetActivityChevron { grid-column: 2; grid-row: 1; }
+  :global(:where(html:not(:has([data-website-canvas])))) .assetActivitySummary { grid-template-columns: minmax(0, 1fr) auto; row-gap: .35rem; }
+  :global(:where(html:not(:has([data-website-canvas])))) .assetActivitySummary > .badgeRow { grid-column: 1 / -1; grid-row: 2; }
+  :global(:where(html:not(:has([data-website-canvas])))) .assetActivityChevron { grid-column: 2; grid-row: 1; }
 }
