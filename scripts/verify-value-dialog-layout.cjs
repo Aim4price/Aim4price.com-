@@ -110,6 +110,15 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight
       && option.contains(document.elementFromPoint(o.left + o.width / 2, o.top + o.height / 2));
     }), `${width}: VAT options visible above the dialog`);
+    const clearance = await page.$eval('[role="listbox"]', list => {
+     const box = list.getBoundingClientRect();
+     const rows = [...list.querySelectorAll('[role="option"]')].map(row => row.getBoundingClientRect());
+     return {outer: Math.min(rows[0].top - box.top, box.bottom - rows[1].bottom,
+      ...rows.flatMap(row => [row.left - box.left, box.right - row.right])),
+      between: rows[1].top - rows[0].bottom, overflow: list.scrollHeight - list.clientHeight};
+    });
+    assert(clearance.outer >= 7 && clearance.between >= 5 && clearance.overflow <= 1,
+     `${width} ${label}: keep the VAT option glow inside the visible list ${JSON.stringify(clearance)}`);
     await page.keyboard.press('Escape');
     await page.waitForSelector('[role="listbox"]', {hidden:true});
     assert(await page.$eval(trigger, button => document.activeElement === button));
