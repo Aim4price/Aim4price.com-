@@ -78,6 +78,7 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
     for (const row of figures.rows) byAsset.set(row.asset_id,{...byAsset.get(row.asset_id),carrying:row.amount,accumulated:row.depreciation,bookDate:row.day,carryingVat:row.carrying_vat_basis || '',accumulatedVat:row.depreciation_vat_basis || ''});
     const disposals=await db.query(`SELECT DISTINCT ON (asset_register_item_id) asset_register_item_id, effective_date::text, amount_ex_vat::text
       FROM asset_lifecycle_events WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND event_type='disposed' AND effective_date <= $3::date
+      AND created_at < (($3::date + 1)::timestamp AT TIME ZONE 'Africa/Johannesburg')
       ORDER BY asset_register_item_id,effective_date DESC,created_at DESC`,[owner,ids,date]);
     for(const row of disposals.rows) {
       const answers=byAsset.get(row.asset_register_item_id) ?? {};
@@ -87,7 +88,8 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
   if (audience==='Financier' || audience==='Accountant' || fullOwner) {
     const acquired = await db.query(`SELECT DISTINCT ON (asset_register_item_id) asset_register_item_id, effective_date::text, amount_ex_vat::text
       FROM asset_lifecycle_events WHERE owner_user_id=$1 AND asset_register_item_id=ANY($2::uuid[]) AND event_type IN ('acquired','existing_added')
-      AND effective_date <= $3::date ORDER BY asset_register_item_id,effective_date DESC,created_at DESC`,[owner,ids,date]);
+      AND effective_date <= $3::date AND created_at < (($3::date + 1)::timestamp AT TIME ZONE 'Africa/Johannesburg')
+      ORDER BY asset_register_item_id,effective_date DESC,created_at DESC`,[owner,ids,date]);
     for (const row of acquired.rows) {
       for (const data of [paperwork.accounting, paperwork.finance]) {
         data.set(row.asset_register_item_id,{...data.get(row.asset_register_item_id), acquisitionDate:row.effective_date,acquisitionCost:row.amount_ex_vat});

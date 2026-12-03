@@ -161,6 +161,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
       <button type="button" onClick={()=>{setRecord({...record,answers:{...record.answers,...Object.fromEntries(conflicts.map(key=>[key,initial.current[key] || '']))}});setConflicts([]);setError('');}}>Use saved values</button></div>}
     {confirmSettlement && <SettlementConfirmation busy={busy} error={error} onClose={()=>setConfirmSettlement(false)} onConfirm={()=>void save(true)} />}
     {error && <p role="alert">{error}</p>}
+    {error && record && !busy && <button type="button" className={styles.secondaryButton} onClick={()=>savedOnPage.current ? onSaved() : onClose()}>Leave without saving these edits</button>}
     {!record ? error ? <button type="button" onClick={() => setAttempt(attempt+1)}>Retry</button> : <p role="status"><span aria-hidden="true" className={ui.spinner} />Loading paperwork…</p> :
       <div data-finance-slide className={ui.editor}><fieldset className={ui.fields} disabled={busy}>
         {section === 'accounting' && !applicable.length && <p>Book figures do not apply to this accounting treatment.</p>}
