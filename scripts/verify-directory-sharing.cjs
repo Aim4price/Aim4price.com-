@@ -17,7 +17,7 @@ async function check(browser, url) {
   const roleActions = {
     Dealer: ['upload'], Accountant: ['classify','books','dispose','upload','history'],
     Financier: ['agreement','balance','settle','upload','history'], Insurer: ['cover','upload','history'],
-    'Licence renewal partner': ['licence','renew','upload','history'],
+    'Licence renewal partner': ['licence','upload','history'],
   };
   let expectedAudience, expectedScope;page.on('pageerror',e=>errors.push(e.message));
   const make=(id,title,value,extra={})=>({id,userId:user.id,registerId:'canvas-register',title,kind:'tractor',value,selectedValueExVat:value,aim4priceValueExVat:value,replacementPriceExVat:500000,selectedMethod:'aim4price',specsJson:{},brandName:'New Holland',modelName:'TT4.90',equipmentFamilyKey:'tractor',equipmentFamilyLabel:'Tractors',yearModel:2022,hours:1276,condition:'good',note:'',serialNumber:'',marketplaceStatus:'draft',photos:[],documents:[],createdAtIso:'2026-09-13T00:00:00Z',updatedAtIso:'2026-09-13T00:00:00Z',...extra});

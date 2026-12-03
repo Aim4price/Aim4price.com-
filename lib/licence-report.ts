@@ -1,10 +1,10 @@
 import { reportedLicenceStatus, licenceLabels, licenceCanRenew, licenceShowsRegistration, licenceShareRenewalDate } from './licence-share-readiness';
-import { currentLicenceAnswers, paperworkFields, visibleQuestion, type Answers } from './register-paperwork';
+import { paperworkFields, visibleQuestion, type Answers } from './register-paperwork';
 import type { AssetRegisterItem } from './asset-register-db';
 
 export function licenceReportRow(asset: AssetRegisterItem, answers: Answers, date?:string): Record<string,string|number> {
   const status = reportedLicenceStatus(asset,date);
-  const current = currentLicenceAnswers(answers,{licenseStatus:licenceLabels[status],licenseRenewalDate:licenceShareRenewalDate(asset)});
+  const current: Answers = {...answers,licenseStatus:licenceLabels[status]};
   const missing = 'Not available';
   const row: Record<string,string|number> = {
     Asset: asset.title, 'Serial / VIN':asset.serialNumber || missing, Make:asset.brandName || missing,

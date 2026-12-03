@@ -89,7 +89,7 @@ test('custom treatments and VAT bases reach accountant summaries and exports',()
 
 test('all four paperwork sections accept partial answers without waiting or review fields',()=>{
   const legacy={waiting:'Waiting for information',waitingField:'Other',waitingFor:'old pending item',waitingFrom:'old contact',reviewOn:'2026-12-03'};
-  const actions={finance:['confirmStatus','agreement','balance','settle'],insurance:['cover'],license:['licence','renew'],accounting:['classify','books','dispose']};
+  const actions={finance:['confirmStatus','agreement','balance','settle'],insurance:['cover'],license:['licence'],accounting:['classify','books','dispose']};
   const audiences={finance:'Financier',insurance:'Insurer',license:'Licence renewal partner',accounting:'Accountant'};
   for (const [section,grants] of Object.entries(actions)) {
     const keys=paperworkFields[section].flat().map(field=>field.key);
@@ -195,15 +195,6 @@ test('accountant and owner totals keep separately recorded VAT bases and zeroes'
   for (const [basis,amount] of [['Including VAT','R11500'],['Excluding VAT','R10000'],['No VAT','R0'],['VAT basis unknown','R300']]) {
     for(const [metrics,key] of [[owner,'Recorded carrying amounts'],[accountant,'Tractors · Carrying amount'],[accountant,'Tractors · Accumulated depreciation']]) {
       assert.equal(metrics.find(r=>r.Metric===key+' · '+basis).Count.replace(/\s/g,''),amount);
-    }
-  }
-});
-
-test('renewal notes and submission dates follow the submission choice',()=>{
-  const fields=paperworkFields.license.flat();
-  for(const submitted of ['Yes','No','Unknown','']) {
-    for(const key of ['renewalNote','submissionDate']) {
-      assert.equal(visibleQuestion(fields.find(f=>f.key===key),{licenseStatus:'Licensed',submitted}),submitted==='Yes');
     }
   }
 });

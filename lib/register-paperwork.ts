@@ -8,7 +8,12 @@ export type FinanceAudience = Extract<Audience, 'Financier' | 'Accountant'>;
 export type PaperworkSection = 'accounting' | 'finance' | 'insurance' | 'license';
 
 // Legacy revisions keep their original audit data. Active forms and shared history omit these fields.
-export const retiredFollowUpKeys = new Set(['waiting','waitingField','waitingFor','waitingFrom','reviewOn']);
+const retiredFollowUpKeys = new Set(['waiting','waitingField','waitingFor','waitingFrom','reviewOn']);
+const retiredLicenceKeys = new Set(['submitted','submissionDate','renewalNote','renewalReference']);
+
+export function isRetiredPaperworkField(section: PaperworkSection, key: string) {
+  return retiredFollowUpKeys.has(key) || (section === 'license' && retiredLicenceKeys.has(key));
+}
 
 export type PaperworkField = {
   key: string;
@@ -116,10 +121,6 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
     {key:'licenseRegistrationNumber', label:'Registration number', licenceStatuses:['yes','expired','no','deregistration_pending','deregistered']},
     {key:'licenseRenewalDate', label:'Licence disc expiry date', type:'date', licenceStatuses:['yes','expired']},
     {key:'type', label:'Licence type', licenceStatuses:['yes','expired']},
-    {key:'submitted', label:'Renewal submitted?', options:['Yes','No','Unknown'], licenceStatuses:['yes','expired']},
-    {key:'submissionDate', label:'Submission date', type:'date', when:['submitted','Yes'], licenceStatuses:['yes','expired']},
-    {key:'renewalNote', label:'Renewal note', when:['submitted','Yes'], licenceStatuses:['yes','expired']},
-    {key:'renewalReference', label:'Renewal reference', when:['submitted','Yes'], licenceStatuses:['yes','expired']},
     {key:'deregistrationSubmitted', label:'Deregistration submitted', type:'date', licenceStatuses:['deregistration_pending','deregistered']},
     {key:'deregistrationReference', label:'Deregistration reference', licenceStatuses:['deregistration_pending','deregistered']},
     {key:'firstApplication', label:'First licence application underway?', options:['Yes','No','Unknown'], licenceStatuses:['no']},
@@ -141,17 +142,6 @@ export const bookFields: PaperworkField[] = [
   {key:'carryingVat', label:'Carrying amount VAT basis', options:accountingVatOptions, basisFor:'carrying'},
   {key:'accumulatedVat', label:'Depreciation VAT basis', options:accountingVatOptions, basisFor:'accumulated'},
 ];
-
-export function currentLicenceAnswers(saved: Answers, live: Answers): Answers {
-  const answers = {...saved,...live};
-  if (saved.licenseRenewalDate && live.licenseRenewalDate && live.licenseRenewalDate > saved.licenseRenewalDate) {
-    answers.submitted = 'No';
-    answers.submissionDate = '';
-    answers.renewalNote = '';
-    answers.renewalReference = '';
-  }
-  return answers;
-}
 
 export function visibleQuestion(field: PaperworkField, answers: Answers): boolean {
   if (['methodOther','depreciationRate','estimatedUnits','unitName'].includes(field.key) && (!canDepreciate(answers.treatment) || answers.depreciates!=='Yes')) return false;
@@ -237,7 +227,7 @@ export const specialistActions: Partial<Record<Audience,Record<string,string>>> 
   Insurer:{cover:'Update insurance details',upload:'Upload insurance documents',history:'View insurance history'},
   Financier:{confirmStatus:'Confirm an unknown finance status',agreement:'Update agreement details',balance:'Record balance or settlement quote',settle:'Record settlement or security release',upload:'Upload finance documents',history:'View finance history'},
   Accountant:{classify:'Update acquisition and classification',books:'Update book figures',dispose:'Record disposal details',upload:'Upload accounting documents',history:'View accounting history'},
-  'Licence renewal partner':{licence:'Update licence details',renew:'Record a renewal',upload:'Upload licence documents',history:'View licence history'},
+  'Licence renewal partner':{licence:'Update licence details',upload:'Upload licence documents',history:'View licence history'},
 };
 export function actionFields(section:PaperworkSection,action:string):string[] {
   const fields=paperworkFields[section];
@@ -252,10 +242,7 @@ export function actionFields(section:PaperworkSection,action:string):string[] {
     if(action==='settle')return ['settled','released'];
     if(action==='agreement')return fields.flat().map(f=>f.key).filter(k=>!['financeStatus','financeCurrentOutstandingExVat','balanceDate','quote','quoteExpiry','settled','released'].includes(k));
   }
-  if(section==='license') {
-    if(action==='renew')return ['submitted','submissionDate','renewalReference','renewalNote'];
-    if(action==='licence')return fields.flat().map(f=>f.key).filter(k=>!['submitted','submissionDate','renewalReference','renewalNote'].includes(k));
-  }
+  if(section==='license' && action==='licence')return fields.flat().map(f=>f.key);
   return section==='insurance' && action==='cover' ? fields.flat().map(f=>f.key).filter(key=>key!=='groupLimit') : [];
 }
 export function documentForAudience(audience:Audience,category:string,type:string|null) {

@@ -14,9 +14,13 @@ test('internal accounts resolve to the same six audiences as external links', ()
   assert.equal(policy.accountAudience('business','unknown'),null);
 });
 
-test('renewal, agreement, quote, disposal and upload have disjoint write scopes',()=>{
-  assert.ok(policy.actionFields('license','renew').includes('submissionDate'));
-  assert.ok(!policy.actionFields('license','renew').includes('licenseRenewalDate'));
+test('licence, agreement, quote, disposal and upload have disjoint write scopes',()=>{
+  assert.deepEqual(policy.actionFields('license','renew'),[]);
+  assert.ok(policy.actionFields('license','licence').includes('licenseRenewalDate'));
+  assert.ok(!Object.hasOwn(policy.specialistActions['Licence renewal partner'],'renew'));
+  for (const key of ['submitted','submissionDate','renewalNote','renewalReference']) {
+    assert.throws(()=>policy.validateAnswers('license',{[key]:'old'}),/Invalid paperwork field/);
+  }
   assert.ok(!policy.actionFields('finance','balance').includes('settled'));
   assert.ok(!policy.actionFields('finance','agreement').includes('released'));
   assert.ok(!policy.actionFields('accounting','dispose').includes('carrying'));
@@ -34,7 +38,7 @@ test('projections retain zero, suppress private group balances and never substit
   const licence=audienceRow(item,'Licence renewal partner',{});
   assert.equal(licence.Status,'Expired');
   assert.ok(!Object.keys(licence).some(key=>/VAT|valu(e|ation)|amount/i.test(key)));
-  assert.throws(()=>policy.validateAnswers('license',{submissionDate:'2026-02-30'}));
+  assert.throws(()=>policy.validateAnswers('license',{licenseRenewalDate:'2026-02-30'}));
   assert.equal(policy.validateAnswers('accounting',{carrying:'0'}).carrying,'0');
   assert.equal(policy.validateAnswers('accounting',{carrying:'0',bookDate:'2026-11-30'}).carrying,'0');
 });
@@ -166,7 +170,7 @@ test('document list and direct download enforce the saved selection and uploader
   }
 });
 
-test('saved paperwork reopens with the same zero book figure and retains prior renewal submissions',async()=>{
+test('saved paperwork reopens with the same zero book figure and omits retired licence answers when reopening legacy records',async()=>{
   const db=new PGlite();
   try {
     await db.exec('CREATE TABLE asset_register_items(id uuid PRIMARY KEY,user_id text,lifecycle_state text); CREATE TABLE asset_share_links(token text PRIMARY KEY);');
@@ -201,9 +205,14 @@ test('saved paperwork reopens with the same zero book figure and retains prior r
     assert.throws(()=>policy.validateAnswers('finance',{showPaymentTerms:'maybe'}));
     assert.throws(()=>policy.validateAnswers('insurance',financeChoices));
     assert.ok(!policy.actionFields('finance','agreement').includes('showPaymentTerms'));
-    const renewal=await save('license',{licenseStatus:'Licensed',licenseRenewalDate:'2026-10-01',submitted:'Yes',submissionDate:'2026-10-05'},'');
+    const legacy={licenseStatus:'Licensed',licenseRenewalDate:'2026-10-01',submitted:'Yes',submissionDate:'2026-10-05',renewalReference:'REF',renewalNote:'Old note'};
+    const revision=await db.query("INSERT INTO asset_paperwork_revisions(owner_id,asset_id,section,answers,actor_id) VALUES('owner',$1,'license',$2,'recipient') RETURNING id::text",[id,JSON.stringify(legacy)]);
+    const renewal=revision.rows[0].id;
+    assert.deepEqual((await store.readPaperwork('owner',id,'license')).answers,{licenseStatus:'Licensed',licenseRenewalDate:'2026-10-01'});
     await save('license',{licenseRenewalDate:'2027-10-01'},renewal);
-    assert.equal((await store.readPaperwork('owner',id,'license')).answers.submitted,'No');
+    const reopened=await store.readPaperwork('owner',id,'license');
+    assert.equal(reopened.answers.licenseRenewalDate,'2027-10-01');
+    assert.ok(!Object.hasOwn(reopened.answers,'submitted'));
     const entry=await db.query('SELECT actor_id,answers FROM asset_paperwork_revisions WHERE id=$1',[renewal]);
     assert.equal(entry.rows[0].actor_id,'recipient');assert.equal(entry.rows[0].answers.submissionDate,'2026-10-05');
   } finally {await db.close()}
@@ -265,7 +274,7 @@ test('vault document links with text asset IDs resolve against register UUIDs fo
   } finally { await db.close(); }
 });
 
-test('a renewal-only recipient can read the current licence status and expiry when recording a submission', async () => {
+test('a retired renewal-only grant confers no paperwork read or edit permission', async () => {
   const root='../../../../../../../lib/';
   const handler=load('app/api/asset-share-links/[token]/assets/[assetId]/role-paperwork/route.ts',{
     [root+'register-share-access']:{registerShareAccess:async()=>({owner:'owner',user:{id:'partner'},section:'license'})},
@@ -277,7 +286,7 @@ test('a renewal-only recipient can read the current licence status and expiry wh
   const context={params:{token:'share',assetId:id}};
   const get=new Request(url);get.nextUrl=new URL(url);
   const view=await handler.GET(get,context);
-  assert.deepEqual((await view.json()).answers,{licenseStatus:'Licensed',licenseRenewalDate:'2027-04-05',submitted:'No'});
+  assert.equal(view.status,403);
   const put=new Request(url,{method:'PUT',body:JSON.stringify({version:'4',answers:{licenseRenewalDate:'2028-04-05'}})});put.nextUrl=new URL(url);
   assert.equal((await handler.PUT(put,context)).status,403);
 });
@@ -366,7 +375,7 @@ test('licence questions, summaries, partner eligibility and download rows agree 
     assert.equal(row.Status,licenceLabels[status==='yes' ? 'expired' : status]);
     assert.equal(row.Registration,showRegistration ? registration : undefined);
     assert.equal('Expiry' in row,renewable);
-    assert.equal('Submission date' in row,renewable);
+    assert.ok(!Object.hasOwn(row,'Submission date'));
     assert.equal('Application reference' in row,status==='no');
     assert.equal('Reason for deregistration' in row,status.startsWith('deregist'));
     assert.equal('Confirmed deregistration date' in row,status==='deregistered');
@@ -406,22 +415,21 @@ test('an expired Landini retains its plate and history through deregistration an
     const expired=await save({licenseStatus:'Expired'},'');
     assert.equal(live.licenseRegistrationNumber,'CAW 35092');
     assert.equal(live.licenseRenewalDate,'2026-10-01');
-    const submitted=await save({submitted:'Yes',submissionDate:'2026-10-05'},expired,'partner','renew');
-    const pending=await save({licenseStatus:'Deregistration pending',deregistrationReason:'Scrapped'},submitted);
-    await assert.rejects(save({},pending,'partner','renew'),/Renewals apply/);
-    await assert.rejects(save({renewalNote:'Stale'},expired,'partner','renew'),/Another user/);
+    const noted=await save({licenseNote:'Plate checked'},expired,'partner','licence');
+    const pending=await save({licenseStatus:'Deregistration pending',deregistrationReason:'Scrapped'},noted);
+    await assert.rejects(save({licenseNote:'Stale'},expired,'partner','licence'),/Another user/);
     await assert.rejects(save({deregistrationDate:'2026-10-06'},pending),/does not apply/);
     const confirmed=await save({licenseStatus:'Deregistered',deregistrationDate:'2026-10-06'},pending);
     await save({licenseStatus:'Not applicable'},confirmed);
     assert.equal(live.licenseRegistrationNumber,'CAW 35092');
     const history=await db.query("SELECT answers FROM asset_paperwork_revisions ORDER BY id");
     assert.equal(history.rows[0].answers.licenseStatus,'Licensed');
-    assert.equal(history.rows.find(r=>r.answers.submitted==='Yes').answers.submissionDate,'2026-10-05');
+    assert.ok(history.rows.some(r=>r.answers.licenseNote==='Plate checked'));
     assert.equal(history.rows.at(-1).answers.licenseRenewalDate,'');
   } finally {await db.close();}
 });
 
-test('licence summary uses calendar-day windows, live status and independent submissions', () => {
+test('licence summary uses calendar-day windows, live status and ignores legacy submissions', () => {
   const {licenceSummaryRows,licenceTables,licenceHighlights} = load('lib/licence-summary.ts');
   const asOf = '2027-01-01';
   const dateAt = day => new Date(Date.parse(asOf) + day * 86400000).toISOString().slice(0,10);
@@ -438,12 +446,12 @@ test('licence summary uses calendar-day windows, live status and independent sub
   const rows = licenceSummaryRows(assets,asOf);
   assert.deepEqual(licenceHighlights(rows).map(item => item.count),[2,2]);
   assert.deepEqual(licenceTables(rows,'Renewals').map(group => group.rows.map(row=>row.Asset)),[
-    ['Day -1','Expired without date'], ['Day 0','Day 30'], ['Day 31','Day 60'], ['Day 61','Day 90'], ['Submitted'], ['Legacy'],
+    ['Day -1','Expired without date'], ['Day 0','Day 30'], ['Day 31','Day 60'], ['Day 61','Day 90'], ['Legacy'],
   ]);
   const counts = Object.fromEntries(licenceTables(rows,'Overview')[0].rows.map(row => [row['Licence status'],row.Assets]));
   assert.deepEqual(counts,{'Total assets':14,Licensed:9,Expired:2,Unlicensed:0,'Deregistration pending':1,Deregistered:0,Unknown:1,'Not applicable':1});
-  assert.equal(rows.find(row=>row.Asset==='Submitted' && row.Section==='Renewals')['Renewal submitted'],'Yes · 22 Dec 2026');
-  assert.equal(rows.find(row=>row.Asset==='Expired without date')['Renewal submitted'],'Yes · date not available');
+  assert.ok(!rows.some(row=>Object.hasOwn(row,'Renewal submitted')));
+  assert.ok(!rows.some(row=>row.Section==='Renewals' && row.Asset==='Submitted'));
   assert.equal(rows.find(row=>row.Asset==='Legacy')['Expiry date'],'Not available');
   assert.equal(licenceTables(rows,'Asset list')[0].rows.length,14);
   assert.ok(!JSON.stringify(rows).includes('private value'));
@@ -462,9 +470,9 @@ test('licence summary PDF uses the preview tables and only the selected licence 
   const pdf = await audienceExport(report,'pdf',true);
   const html = await pdf.text();
   assert.match(pdf.headers.get('Content-Disposition'),/Licence-summary\.pdf/);
-  for(const label of ['Farm &amp; Co','Licence summary','1 Dec 2026','Overview','Renewals','Asset list','CAW 35092','30 Nov 2026','Yes · 29 Nov 2026','Tractor &lt;A&gt;','Powered by Aim4price.com'])
+  for(const label of ['Farm &amp; Co','Licence summary','1 Dec 2026','Overview','Renewals','Asset list','CAW 35092','30 Nov 2026','Tractor &lt;A&gt;','Powered by Aim4price.com'])
     assert.ok(html.includes(label),label);
-  assert.doesNotMatch(html,/private\.pdf|700000|Current value excl\. VAT|Tractor <A>/);
+  assert.doesNotMatch(html,/Renewal submitted|29 Nov 2026|private\.pdf|700000|Current value excl\. VAT|Tractor <A>/);
 });
 
 test('finance status controls the partner action fields and the reported balances',()=>{

@@ -397,8 +397,6 @@ function PaperworkEditor({
       </>,
     });
     if (!roomy) questions('Licence details','type');
-    questions('Renewal', 'submitted','submissionDate','renewalReference');
-    questions('Renewal note','renewalNote');
     questions('First licence application', 'firstApplication','applicationDate','applicationReference');
     questions('Deregistration', 'deregistrationReason','deregistrationDate');
     questions('Deregistration application','deregistrationSubmitted','deregistrationReference');

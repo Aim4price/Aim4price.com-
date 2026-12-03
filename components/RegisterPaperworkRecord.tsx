@@ -146,7 +146,7 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
   if (field.type === 'money') return <label className={`${styles.field} ${ui.field}`}>
     <span>{field.label}</span><GroupedCurrencyInput value={value} maxLength={19} placeholder="Optional" onValueChange={onChange}/>
   </label>;
-  const note = field.key === 'financeNote' || field.key === 'note' || field.key === 'renewalNote' || field.key === 'licenseNote' || field.key === 'insuranceNote';
+  const note = field.key === 'financeNote' || field.key === 'note' || field.key === 'licenseNote' || field.key === 'insuranceNote';
   const shortLabels: Record<string,string> = {
     insuranceRenewalDate:'Renewal date',section:'Schedule item'};
   return <label className={`${styles.field} ${ui.field} ${note ? ui.wide : ''}`}>
