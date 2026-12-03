@@ -9,12 +9,11 @@ import RegisterAudienceReport from '../RegisterAudienceReport';
 import { createPortal } from '../WebsitePortal';
 import LeadActionDialog from '../leads/LeadActionDialog';
 import RegisterHeaderButton from './RegisterHeaderButton';
-import AssetMessageReader from './AssetMessageReader';
+import SharedRegisterMessages from './SharedRegisterMessages';
 import type { Audience } from '../../lib/register-paperwork';
 import type { SharedRegisterMessage } from '../../lib/shared-register-messages';
 import owner from '../../app/asset-register/page.module.css';
 import overview from '../../app/asset-register/asset-register-overview.module.css';
-import leads from '../../app/leads/page.module.css';
 import ui from './SharedRegisterWorkspace.module.css';
 
 export type WorkspaceAsset = {
@@ -136,12 +135,7 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
         <span className={overview.viewSwitchChevron}><Icon kind="next"/></span>
       </button>)}
     </div>
-    {view === 'messages' ? <section className={leads.leadStack} aria-label="Shared messages and notes">
-      {updates.map(m => <article className={ui.update} key={m.id}><AssetMessageReader title={m.title} assetTitle={m.assetTitle || title}>
-        <strong>{m.title}</strong><p>{m.text}</p><small>{[m.assetTitle,m.author,m.date && new Date(m.date).toLocaleDateString('en-ZA',{timeZone:'Africa/Johannesburg'})].filter(Boolean).join(' · ')}</small>
-      </AssetMessageReader></article>)}
-      {!updates.length && <p className={owner.emptyState}>No messages or notes have been shared yet.</p>}
-    </section> : <>
+    {view === 'messages' ? <SharedRegisterMessages messages={updates} sender={title}/> : <>
       <div className={owner.toolbar+' '+ui.toolbar}>
         <label className={owner.searchWrap}><Icon kind="search"/><input type="search" className={owner.searchInput} aria-label="Search shared assets"
           placeholder="Search by name, brand, model or serial" value={query} onChange={event => setQuery(event.target.value)}/></label>

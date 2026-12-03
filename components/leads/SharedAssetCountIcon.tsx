@@ -1,7 +1,7 @@
 import styles from '../../app/leads/shared-assets.module.css';
 
-export default function SharedAssetCountIcon({ count = 1 }: { count?: number }) {
-  return <span className={styles.icon} aria-hidden="true">
+export default function SharedAssetCountIcon({ count = 1, className = '' }: { count?: number; className?: string }) {
+  return <span className={`${styles.icon} ${className}`} aria-hidden="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       {count >= 10 ? (
         <path d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1-2-2V5Zm0 14a2 2 0 0 1 2-2h12M9 7h6M9 10h6" />

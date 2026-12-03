@@ -104,15 +104,18 @@ test('Overview hides the asset workspace and uses the Assets tab for navigation'
 });
 
 test('overview uses the Shared Assets card layout and Documents Open control', () => {
-  assert.match(overview, /import sharedStyles from '\.\.\/leads\/shared-assets\.module\.css'/);
+  const card = read('components/asset-register/RegisterUpdateCard.tsx');
+  assert.match(overview, /<RegisterUpdateCard/);
+  assert.match(read('components/asset-register/SharedRegisterMessages.tsx'), /<RegisterUpdateCard/);
   for (const name of ['frame', 'card', 'icon', 'body', 'heading', 'metadata', 'actions']) {
-    assert.ok(overview.includes(`sharedStyles.${name}`), `Overview should use the Shared Assets ${name} style`);
+    assert.ok(card.includes(`shared.${name}`), `Both views should use the Shared Assets ${name} style`);
   }
   assert.doesNotMatch(overview, /styles\.inlineStatus|styles\.updateLabel/);
-  assert.match(overview, /<h2>\{item.assetTitle\}<\/h2>/);
-  assert.equal(overview.split('className={documentStyles.disclosureAction}').length - 1, 1);
+  assert.match(overview, /title=\{item.assetTitle\}/);
+  assert.match(card, /<h2>\{title\}<\/h2>/);
+  assert.match(card, /className=\{documents.disclosureAction\}/);
   assert.match(overview, /closeLabel="Close overview message"/);
-  assert.match(overview, /aria-haspopup="dialog"/);
+  assert.match(card, /aria-haspopup="dialog"/);
   assertNoWebsiteReflow(styles);
   assert.match(overview, /Checking the register/);
   assert.match(overview, /Overview unavailable/);
@@ -152,4 +155,19 @@ test('Clear persists acknowledgements through the matching existing endpoint and
   await assert.rejects(clear({ id: 'problem:p1', category: 'problem' }), /Access denied/);
   response = { ok: true, json: async () => ({ ok: false }) };
   await assert.rejects(clear({ id: 'problem:p1', category: 'problem' }), /could not be cleared/);
+});
+
+test('all outstanding messages for each asset appear once, newest first, including older register payloads', async () => {
+  const {default:ts}=await import('typescript');
+  const file=ts.createSourceFile('overview.tsx',overview,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+  const fn=file.statements.filter(n=>ts.isFunctionDeclaration(n) && ['buildOverviewItems','text','dateLabel'].includes(n.name?.text));
+  const code=ts.transpileModule(fn.map(n=>n.getText(file)).join('\n'),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const build=new Function(code+';return buildOverviewItems')();
+  const note=(id,day)=>({id,noteText:'Question '+id,partnerBusinessName:'Farm',createdAtIso:'2026-12-0'+day});
+  const first=note('one',1),second=note('two',2);
+  const asset={id:'a',title:'Tractor',openPartnerNote:second};
+  const updates=build([{...asset,openPartnerNotes:[first,second,{...note('read',3),notedAtIso:'2026-12-03'}]}],[]);
+  assert.deepEqual(updates.map(n=>[n.id,n.assetTitle,n.headline]),[['note:two','Tractor','Note from Farm'],['note:one','Tractor','Note from Farm']]);
+  assert.deepEqual(build([asset],[]).map(n=>n.id),['note:two']);
+  assert.deepEqual(build([{...asset,openPartnerNotes:[]}],[]),[]);
 });
