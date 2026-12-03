@@ -72,7 +72,15 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    matches[0].click();
   },text);
  }
- const currentVatSelect = 'select[aria-label="Current value VAT"]';
+ async function chooseVat(label, value) {
+  await page.click(`button[role="combobox"][aria-label="${label}"]`);
+  const list = `[role="listbox"][aria-label="${label}"]`;
+  await page.waitForSelector(list, {visible:true});
+  const option = await page.waitForSelector(list + ` [role="option"]:nth-child(${value === 'Including VAT' ? 2 : 1})`);
+  assert.equal(await option.$eval('span', span => span.textContent), value === 'Including VAT' ? 'Incl. VAT' : 'Excl. VAT');
+  await option.click();
+  await page.waitForSelector(list, {hidden:true});
+ }
  async function fill(selector,value){await page.waitForSelector(selector);await page.$eval(selector,(n,v)=>{Object.getOwnPropertyDescriptor(n.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(n,v);n.dispatchEvent(new Event('input',{bubbles:true}));},value);}
  await click('Review suggestion');await page.waitForSelector('textarea');assert(await page.evaluate(()=>document.body.textContent.includes('Example Dealer')));await fill('textarea','Accept inspected value');await page.screenshot({path:'/tmp/value-approval.png'});await click('Approve value');await page.waitForFunction(()=>document.body.textContent.includes('Saved.'));assert.equal(await page.evaluate(()=>window.writes[0].proposalId),'proposal');
  await click('Incl. VAT');
@@ -83,11 +91,11 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await click('Refresh values');
  await click('Edit current value');
  assert(await page.$eval('[role="dialog"] > footer',footer=>[...footer.querySelectorAll('button')].some(b=>b.textContent==='Back')),'Back stays in the bottom action bar');
- await page.select(currentVatSelect,'Including VAT');assert.equal(await page.$eval('#current-value-input',n=>n.value),'','VAT toggle preserves an empty amount');
- await page.select(currentVatSelect,'Excluding VAT');await fill('#current-value-input','750000.25');
- for(let i=0;i<3;i++){await page.select(currentVatSelect,'Including VAT');await page.select(currentVatSelect,'Excluding VAT');}
+ await chooseVat('Current value VAT','Including VAT');assert.equal(await page.$eval('#current-value-input',n=>n.value),'','VAT toggle preserves an empty amount');
+ await chooseVat('Current value VAT','Excluding VAT');await fill('#current-value-input','750000.25');
+ for(let i=0;i<3;i++){await chooseVat('Current value VAT','Including VAT');await chooseVat('Current value VAT','Excluding VAT');}
  assert.equal(await page.$eval('#current-value-input',n=>n.value),'750 000.25','Repeated VAT switches preserve the canonical amount');
- await page.select(currentVatSelect,'Including VAT');await fill('#current-value-input','');await fill('#current-value-input','862500');await fill('textarea','Owner inspection');
+ await chooseVat('Current value VAT','Including VAT');await fill('#current-value-input','');await fill('#current-value-input','862500');await fill('textarea','Owner inspection');
  const writesBeforeBack=await page.evaluate(()=>window.writes.length);
  await click('Back');await click('Edit current value');
  assert.equal(await page.$eval('#current-value-input',n=>n.value),'862 500','Back preserves the displayed draft');
@@ -101,12 +109,12 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForSelector('textarea[aria-invalid="true"]');
  assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector('textarea')),true);
  assert.equal(await page.evaluate(()=>window.writes.filter(w=>w.action==='previewReplacement').length),0);
- await page.select('select[aria-label="Replacement price VAT"]','Including VAT');
+ await chooseVat('Replacement price VAT','Including VAT');
  await page.waitForFunction(()=>document.querySelector('#replacement-price-input')?.value==='1 150 000');
  await fill('#replacement-price-input','1380000');
- await page.select('select[aria-label="Replacement price VAT"]','Excluding VAT');
+ await chooseVat('Replacement price VAT','Excluding VAT');
  await page.waitForFunction(()=>document.querySelector('#replacement-price-input')?.value==='1 200 000');
- await page.select('select[aria-label="Replacement price VAT"]','Including VAT');
+ await chooseVat('Replacement price VAT','Including VAT');
  await page.waitForFunction(()=>document.querySelector('#replacement-price-input')?.value==='1 380 000');
 await fill('textarea','Updated replacement quotation');await click('Preview change');await page.waitForFunction(()=>document.body.textContent.includes('1 104 000'));await page.waitForFunction(()=>document.querySelector('h2')?.textContent.includes('Review replacement change'));
  assert.equal(await page.$('textarea'),null);

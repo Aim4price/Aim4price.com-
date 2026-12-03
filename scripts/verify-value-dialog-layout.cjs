@@ -93,13 +93,26 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    if(label === 'Edit current value' || label === 'Edit replacement price') {
     const fields = await page.$eval('[role=dialog]', dialog => {
      const amount = dialog.querySelector('[data-value-input-surface]').getBoundingClientRect();
-     const vat = dialog.querySelector('select').getBoundingClientRect();
+     const vat = dialog.querySelector('[role=combobox]').getBoundingClientRect();
      const reason = dialog.querySelector('textarea').getBoundingClientRect();
      return {width: dialog.getBoundingClientRect().width, fieldWidth: amount.width,
       gap: reason.top - amount.bottom, aligned: reason.left === amount.left && reason.width === amount.width,
       vatInside: vat.left >= amount.left && vat.right <= amount.right};
     });
     assert(fields.gap > 0 && fields.aligned && fields.vatInside, `${width} ${label}: stacked fields with an inline VAT selector`);
+    const trigger = '[role="dialog"] button[role="combobox"]';
+    await page.focus(trigger);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForSelector('[role="listbox"]', {visible:true});
+    assert(await page.$eval('[role="listbox"]', list => {
+     const r = list.getBoundingClientRect(), option = list.querySelector('[aria-selected="true"]');
+     const o = option.getBoundingClientRect();
+     return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight
+      && option.contains(document.elementFromPoint(o.left + o.width / 2, o.top + o.height / 2));
+    }), `${width}: VAT options visible above the dialog`);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[role="listbox"]', {hidden:true});
+    assert(await page.$eval(trigger, button => document.activeElement === button));
     if(label === 'Edit current value') currentEditorLayout = fields;
     else assert.deepEqual(fields, currentEditorLayout, `${width}: both value editors share the same spacing and width`);
    }
