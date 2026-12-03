@@ -16,7 +16,7 @@ function ValueIcon({kind}: {kind: 'value'|'replacement'|'history'|'refresh'|'edi
  return <span className={styles.valueIcon} data-kind={kind} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[kind]}/></svg></span>;
 }
 function ChoiceArrow(){return <span className={styles.chevron} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>;}
-function ValueRow({label, description, note, amount, onEdit}: {
+export function ValueRow({label, description, note, amount, onEdit}: {
  label: string; description: string; note?: string; amount: string; onEdit: () => void;
 }) {
  return <div className={styles.valueRow}>
@@ -29,6 +29,18 @@ function ValueRow({label, description, note, amount, onEdit}: {
   <button type="button" className={styles.editValue} aria-label={`Edit ${label.toLowerCase()}`} onClick={onEdit}>
    <ValueIcon kind="edit"/>Edit
   </button>
+ </div>;
+}
+
+export function ValueVatSwitch({label, value, disabled, onChange}: {
+ label: string; value: AssetVatBasis; disabled?: boolean; onChange: (basis: AssetVatBasis) => void;
+}) {
+ return <div className={styles.vatSwitch} role="group" aria-label={label}>
+  {(['Excluding VAT', 'Including VAT'] as const).map(basis => (
+   <button type="button" key={basis} aria-pressed={value === basis} disabled={disabled} onClick={() => onChange(basis)}>
+    {shortVatBasis(basis)}
+   </button>
+  ))}
  </div>;
 }
 
@@ -91,13 +103,7 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
  const activeHistoryPage=Math.min(historyPage,Math.max(0,historyCount-1));
  const showValueMenu = !suggest && view === 'menu';
  const vatSwitch = showValueMenu && (
-  <div className={styles.vatSwitch} role="group" aria-label="Saved values VAT display">
-   {(['Excluding VAT', 'Including VAT'] as const).map(basis => (
-    <button type="button" key={basis} aria-pressed={valueBasis === basis} disabled={busy} onClick={() => changeValueVat(basis)}>
-     {shortVatBasis(basis)}
-    </button>
-   ))}
-  </div>
+  <ValueVatSwitch label="Saved values VAT display" value={valueBasis} disabled={busy} onChange={changeValueVat}/>
  );
  function refreshValues() {
   void refresh().then(() => setError('')).catch(e => setError(e.message));

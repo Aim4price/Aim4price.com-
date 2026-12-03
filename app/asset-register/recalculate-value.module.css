@@ -131,3 +131,40 @@
   :global(:where(html:not(:has([data-website-canvas])))) .actions { gap: .65rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .actions button { min-width: 0; }
 }
+
+/* The saved price uses the same row and VAT controls as Manage values. */
+.dialog.savedStep {
+  --value-ink: var(--revalue-ink);
+  --value-line: var(--revalue-border);
+  container: value-menu / inline-size;
+  width: min(var(--website-dialog-reference-width, 100%), 60rem);
+  padding: 1.5rem clamp(1.25rem, 2.5%, 2.25rem);
+  background: var(--app-surface, #fff);
+}
+.savedStep .header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  padding-bottom: 1.5rem;
+}
+.savedStep .heading { overflow-wrap: anywhere; }
+.savedStep .body { margin: 0 -.25rem; padding: 0 .25rem; gap: 0; }
+.savedStep .facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 2.5rem;
+  margin: 0;
+  padding: 1.2rem 0;
+  border-bottom: 1px solid var(--revalue-border);
+}
+.facts > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem .8rem; }
+.facts dt { color: var(--revalue-copy); }
+.facts dd { margin: 0; font-weight: 700; }
+.savedStep .actions { align-items: center; flex-wrap: wrap; }
+.savedStep .secondary { min-width: 0; background: transparent; border-color: transparent; box-shadow: none; padding-inline: .5rem; }
+@container value-menu (max-width: 36rem) {
+  .savedStep .header { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; padding-bottom: 1rem; }
+  .savedStep .header > button { grid-area: 1 / 2; }
+  .savedStep .facts { column-gap: 1.25rem; padding-block: 1rem; }
+  .savedStep .actions { gap: .5rem; }
+}
