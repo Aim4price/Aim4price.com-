@@ -51,3 +51,9 @@
   line-height: 1.55;
   text-wrap: balance;
 }
+
+.label[data-tone='danger'] {
+  background: #861d27;
+  border-color: #ac3741;
+  box-shadow: 0 8px 24px rgb(104 19 30 / 24%);
+}

@@ -1957,7 +1957,10 @@ export default function AccountClient({
           <button
             type="button"
             className={`${styles.dangerButton} ${styles.dangerZoneButton}`}
-            onClick={openDeleteDialog} data-tooltip="Review the confirmation steps for permanently deleting your account." data-tooltip-style="description"
+            onClick={openDeleteDialog}
+            data-tooltip="Review the confirmation steps for permanently deleting your account."
+            data-tooltip-style="description"
+            data-tooltip-tone="danger"
           >
             <span className={styles.dangerZoneButtonIcon} aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
