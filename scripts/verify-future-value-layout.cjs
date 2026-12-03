@@ -1,4 +1,4 @@
-/* Browser checks for owner shared-maintenance recipient settings. */
+/* Check each future price question and the result at desktop, tablet and phone sizes. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const ts=require('typescript'),postcss=require('postcss'),puppeteer=require('puppeteer-core'),chromium=require('@sparticuz/chromium');
 const root=path.resolve(__dirname,'..'),modules={},sheets=[];
@@ -39,12 +39,11 @@ function add(file){
 
 
 
-add('app/asset-register/page.module.css');add('app/account/page.module.css');add('app/asset-register/future-value.module.css');add('components/AssetModalSelect');
+add('app/asset-register/page.module.css');add('app/account/page.module.css');add('app/asset-register/future-value.module.css');add('components/AssetModalSelect');add('components/asset-register/AssetVatPicker');
 const source=fs.readFileSync(path.join(root,'app/asset-register/asset-register-client.tsx'),'utf8');
-const modal=source.slice(source.indexOf('      {projectionAsset ? ('),source.indexOf('      {documentUploadAsset ? ('));
-const icon=source.slice(source.indexOf('function ProjectionIcon('),source.indexOf('function SaleabilityIcon('));
+const modal=source.slice(source.indexOf('      {projectionAsset ? ('),source.indexOf('      {editorDocumentFlow && (',source.indexOf('      {projectionAsset ? (')));
 const fixture=`import React from 'react';import styles from './app/asset-register/page.module.css';import accountStyles from './app/account/page.module.css';import futureStyles from './app/asset-register/future-value.module.css';import ModalSelect from './components/AssetModalSelect';
-${icon}
+import AssetVatPicker from './components/asset-register/AssetVatPicker';
 export default function Fixture(){
 const [projectionStep,setStep]=React.useState(1),[projectionForm,setForm]=React.useState({targetYear:'2028',inflationRatePct:'5',extraHours:'3000',targetCondition:'used'});
 window.setStep=setStep;
@@ -57,6 +56,7 @@ const projectionUsesPercentUsage=false,projectionError=null,isLoadingProjection=
 const projectionUsageHelpText='Enter only the extra usage from now until that year. Leave blank for no increase.',projectionUsageFieldLabel='Additional hours by 2028',projectionUsagePlaceholder='Type extra hours';
 const buildAssetUsageValue=()=> '8 853 hours',conditionLabel=v=>v,getAssetLifeWorkedPercent=()=>0;
 const projectionResult={projected:{retailExVat:250000,hours:11853},current:{hours:8853},baseYear:2026,targetYear:2028,inflationRatePct:5};
+const [pricingBasis,setPricingBasis]=React.useState('Excluding VAT');
 const pricingMoney=v=>'R '+v.toLocaleString('en-ZA'),pricingVatLabel='Excl. VAT',pricingVatIncluded=false,setPricingVatIncluded=()=>{},PricingVatToggle=()=> <button>Excl. VAT</button>,projectionUsageMetaLabel='Hours',projectionUsageShortUnit='hours',projectionCurrentCondition='used',projectionTargetCondition='used',projectionConditionRetainedPercent=()=>45,formatPercent=v=>v+'%',formatProjectionWorkedPercent=v=>v+'%',requestProjection=()=>{};
 return <>${modal}</>;}`;
 modules.fixture=ts.transpileModule(fixture,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText.replaceAll('require("./','require("');
