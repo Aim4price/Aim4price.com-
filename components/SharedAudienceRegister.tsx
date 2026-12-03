@@ -20,7 +20,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
     : audience==='Financier' ? 'Outstanding balance excl. VAT' : 'Expiry';
   const assets = report.rows.map((row,index) => ({
     assetId:ids[index], title:String(row.Asset), photoUrls:photos[index] ?? [], publicUrl:null,
-    serialNumber:'', yearModel:null, usage:'', condition:'', replacementPriceExVat:null, valueExVat:null,
+    serialNumber:savedDetail(row['Serial / VIN']), yearModel:null, usage:'', condition:'', replacementPriceExVat:null, valueExVat:null,
   }));
   const audienceCards = report.rows.map(row => {
     const status = savedDetail(row.Status ?? row['Asset class']);
@@ -49,7 +49,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
       }) : audience==='Accountant' && !Object.hasOwn(row,'Carrying amount') ? actions.filter(action=>action!=='books') : undefined,
       summary:summary.filter(Boolean).join(' · '), value, valueLabel,
       date:savedDetail(audience==='Accountant' ? row['Book figure date'] : audience==='Financier' ? row['Balance as at'] : ''),
-      facts:Object.entries(row).filter(([key,cell]) => key!=='Asset' && savedDetail(cell))
+      facts:Object.entries(row).filter(([key,cell]) => key!=='Asset' && (savedDetail(cell) || (audience==='Licence renewal partner' && (key==='Serial / VIN' || key==='Status'))))
         .map(([key,cell]):[string,string|number]=>[key,audience==='Financier' ? financeDisplayValue(key,cell) : cell]),
     };
   });

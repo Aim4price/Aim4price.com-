@@ -151,6 +151,8 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
           {sendLink && specialist && <SpecialistPermissionPicker audience={specialist}
             actions={roleActions} onActionsChange={setRoleActions}
             downloadReports={downloadReports} onDownloadReportsChange={setDownloadReports}
+            includePhotos={selection?.includePhotos}
+            onPhotosChange={specialist==='Licence renewal partner' ? enabled=>setSelection(current=>current && {...current,includePhotos:enabled}) : undefined}
             includeGroupFigures={includeGroupFigures} onGroupFiguresChange={setIncludeGroupFigures} />}
         </>}
         {!link && step === 'password' && <ShareLinkPasswordStep

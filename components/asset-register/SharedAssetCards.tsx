@@ -7,6 +7,7 @@ import type { PublicAssetShare } from "../../lib/asset-share-links";
 import {useReceivedMember} from './ReceivedRegisterMember';
 import SharedRegisterWorkspace, {type WorkspaceAsset} from './SharedRegisterWorkspace';
 import type {SharedRegisterMessage} from '../../lib/shared-register-messages';
+import LicenceAssetFacts from '../leads/LicenceAssetFacts';
 import RoleAssetActions from '../RoleAssetActions';
 import type {Audience} from '../../lib/register-paperwork';
 import SharedAssetValueDialog from "../leads/SharedAssetValueDialog";
@@ -162,7 +163,7 @@ export default function SharedAssetCards({
     const dated = updated && Number.isFinite(updated.getTime()) ? updated : new Date(share.createdAt);
     const isOpen = opened === index;
     const showDetails = isOpen;
-    const photoIndex = photoIndexes[index] ?? 0;
+    const photoIndex = Math.min(photoIndexes[index] ?? 0, Math.max(0,item.photoUrls.length - 1));
     const shareControl = <SharedAssetExport disabled={Boolean(roleAccess && !roleAccess.canDownload && !guestReturnTo)}
                     details={audienceCard?.facts.map(([label,value]) => `${label}: ${value}`).join('\n')} availabilityUrl={availabilityUrl(item.assetId, true)} creditTarget={creditToken?{token:creditToken,assetKey:item.assetId||String(index)}:undefined} signInReturnTo={guestReturnTo} title={item.title} photos={item.photoUrls} asset={item} attachments={enquiry && enquiry.permissions.reports && ['owner','active','read-only'].includes(enquiry.access) ? enquiry.reports.map(report => ({name:report.label, url:`/api/asset-share-links/${enquiry.token}/reports/${report.id}`})) : []}/>;
     const card = (
@@ -229,6 +230,7 @@ export default function SharedAssetCards({
               id={`${panelPrefix}-${index}`}
               title={item.title}
               photos={item.photoUrls}
+              familyLabel={roleAccess?.audience==='Licence renewal partner' ? 'No shared photos' : undefined}
               photoIndex={photoIndex}
               onPhotoIndexChange={(next) =>
                 setPhotoIndexes((current) => ({
@@ -244,7 +246,7 @@ export default function SharedAssetCards({
                   photoIndex: next,
                 });
               }}
-              details={audienceCard ? <div className={assetStyles.assetPrimaryDetails}>
+              details={audienceCard && roleAccess?.audience==='Licence renewal partner' ? <LicenceAssetFacts facts={audienceCard.facts}/> : audienceCard ? <div className={assetStyles.assetPrimaryDetails}>
                 {audienceCard.facts.map(([label, value]) => <div className={assetStyles.assetDetailRow} key={label}>
                   <span>{label}</span><strong>{value}</strong>
                 </div>)}
@@ -337,7 +339,7 @@ export default function SharedAssetCards({
       {asset &&
         createPortal(
           <LeadManageDialog suspended={manageSuspended} title={asset.title} description={managedDetails} onClose={() => { closeVisit(); setManaged(null); trigger.current?.focus(); }}>
-              {audienceCards && roleAccess && shareToken && asset.assetId && <RoleAssetActions token={shareToken} id={asset.assetId} title={asset.title} assetSubtitle={audienceCards[managed!]?.editorSubtitle || managedDetails} onDialogChange={setManageSuspended} {...roleAccess} canUploadDocuments={roleAccess.actions.includes('upload') && !roleAccess.readOnly} actions={audienceCards[managed!]?.actions ?? roleAccess.actions} guestReturnTo={guestReturnTo}/>}
+              {audienceCards && roleAccess && shareToken && asset.assetId && <RoleAssetActions token={shareToken} id={asset.assetId} title={asset.title} serialNumber={asset.serialNumber} assetSubtitle={audienceCards[managed!]?.editorSubtitle || managedDetails} onDialogChange={setManageSuspended} {...roleAccess} canUploadDocuments={roleAccess.actions.includes('upload') && !roleAccess.readOnly} actions={audienceCards[managed!]?.actions ?? roleAccess.actions} guestReturnTo={guestReturnTo}/>}
               {enquiry ? <ExternalLeadActions key={asset.assetId||managed} {...enquiry} onDialogChange={setManageSuspended} assetSubtitle={managedDetails} assetTitle={asset.title} assetIndex={managed!} assetId={asset.assetId} serialNumber={asset.serialNumber||''} replacementPrice={asset.replacementPriceExVat}/> : actions ? (
                 <section aria-label="Enquiry actions">
                   <p className={styles.note}>

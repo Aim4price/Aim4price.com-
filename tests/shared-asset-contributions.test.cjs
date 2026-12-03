@@ -22,7 +22,10 @@ async function setup(){
  const upload={ALLOWED_ASSET_REGISTER_IMAGE_TYPES:new Set(['image/jpeg','image/png','image/webp']),MAX_ASSET_REGISTER_UPLOAD_BYTES:5242880,buildAssetRegisterUploadUrl:id=>`/uploads/${id}`,normalizeUploadId:v=>v,createAssetRegisterUpload:async({file})=>{state.uploads++;return{id:randomUUID(),url:`photo-${state.uploads}.jpg`,fileName:file.name,contentType:file.type,byteSize:file.size};}};
  const foundation=load('lib/sharing-foundation.ts',{'./business-credits':{spendBusinessCredit:async()=>{}},'./db':{getDb:()=>db}});
  const invoices=load('lib/my-invoices.ts',{'./asset-display-details':require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),'./cost-categories':load('lib/cost-categories.ts'),'./db':{getDb:()=>db},'./asset-register-db':assetDb,'./asset-registers':{listAssetRegisters:async()=>[]},'./asset-register-uploads':upload});
- const service=load('lib/shared-asset-contributions.ts',{'./received-grants':{currentSourceAssets:async(_user,_owner,_source,ids)=>ids},'./db':{getDb:()=>db},'./auth-session':{getServerSession:async()=>({user:state.user})},'./account-profile':{getAccountProfile:async()=>({accountType:'business',accountStatus:'active'})},'./dealer-maintenance-tracker':{ensureDealerMaintenanceTrackerTables:async()=>{}},'./live-shared-asset-access':{requireLiveSharedAsset:async(token,assetId)=>{if(!state.allow&&state.user.id!=='owner')throw new AccessError('not allowed',403);return{lead:{ownerId:'owner'},assetId,user:state.user};},lockLiveSharedAsset:async()=>{if(!state.active)throw new AccessError('revoked',403);}},'./external-lead-access':{ExternalLeadAccessError:AccessError},'./partner-access':{ensurePartnerAccessTables:async()=>{},getAssetLeadForPartner:async()=>({ownerUserId:'owner',assetRegisterItemId:A})},'./asset-register-db':assetDb,'./asset-register-uploads':upload,'./my-invoices':invoices,'./sharing-foundation':foundation});
+ const service=load('lib/shared-asset-contributions.ts',{'./register-share-access':{licenceIdentityAccess:async(_token,id,action)=>{
+   if(!state.allow || id!==A || action!=='addPhotos')throw new AccessError('not allowed',403);
+   return {owner:'owner',user:state.user,lock:async()=>{if(!state.active)throw new AccessError('revoked',403);}};
+ }},'./received-grants':{currentSourceAssets:async(_user,_owner,_source,ids)=>ids},'./db':{getDb:()=>db},'./auth-session':{getServerSession:async()=>({user:state.user})},'./account-profile':{getAccountProfile:async()=>({accountType:'business',accountStatus:'active'})},'./dealer-maintenance-tracker':{ensureDealerMaintenanceTrackerTables:async()=>{}},'./live-shared-asset-access':{requireLiveSharedAsset:async(token,assetId)=>{if(!state.allow&&state.user.id!=='owner')throw new AccessError('not allowed',403);return{lead:{ownerId:'owner'},assetId,user:state.user};},lockLiveSharedAsset:async()=>{if(!state.active)throw new AccessError('revoked',403);}},'./external-lead-access':{ExternalLeadAccessError:AccessError},'./partner-access':{ensurePartnerAccessTables:async()=>{},getAssetLeadForPartner:async()=>({ownerUserId:'owner',assetRegisterItemId:A})},'./asset-register-db':assetDb,'./asset-register-uploads':upload,'./my-invoices':invoices,'./sharing-foundation':foundation});
  return {pg,service,state,foundation};
 }
 const photo=()=>new File([Buffer.from('test image')],'asset.jpg',{type:'image/jpeg'});
@@ -74,4 +77,18 @@ test('shared manual form preserves the category and grouped total through the AP
   const rows = (await x.pg.query('SELECT cost_category, total_inc_vat FROM asset_invoices')).rows;
   assert.deepEqual(rows,[{cost_category:'insurance',total_inc_vat:'1150.50'}]);
  } finally { await x.pg.close(); }
+});
+
+test('licence photo upload appends once, grants only photos, and rechecks revoked access',async()=>{
+ const x=await setup();
+ try {
+   const target={token:'licence',assetId:A,licencePhotos:true}, key=randomUUID();
+   await assert.rejects(x.service.contributionScope(target,'updateDetails'),/Photo permission/);
+   await x.service.addSharedPhotos(target,[photo()],key);
+   await x.service.addSharedPhotos(target,[photo()],key);
+   assert.deepEqual((await x.pg.query('SELECT photos FROM asset_register_items')).rows[0].photos,['existing.jpg','photo-1.jpg']);
+   x.state.active=false;
+   await assert.rejects(x.service.addSharedPhotos(target,[photo()],randomUUID()),/revoked/);
+   assert.equal(x.state.uploads,1);
+ } finally {await x.pg.close();}
 });

@@ -34,7 +34,7 @@ type DealerAssetCorrectionEditorProps = {
   actionClassName?: string;
   iconClassName?: string;
   directUpdates?: boolean;
-  externalShare?: { token: string; assetId: string };
+  externalShare?: { token: string; assetId: string; licenceSerial?: boolean };
   onSaved?: (correction: DealerAssetCorrectionRequest) => void;
 };
 
@@ -175,7 +175,7 @@ export default function DealerAssetCorrectionEditor({
 
     try {
       const response = await fetch(
-        externalShare ? `/api/asset-share-links/${externalShare.token}/corrections` : '/api/dealer/asset-corrections',
+        externalShare ? `/api/asset-share-links/${externalShare.token}/corrections${externalShare.licenceSerial ? '?licence=1' : ''}` : '/api/dealer/asset-corrections',
         {
         method: 'POST',
         credentials: 'include',

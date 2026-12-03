@@ -240,7 +240,7 @@ export const specialistActions: Partial<Record<Audience,Record<string,string>>> 
   Insurer:{cover:'Update insurance details',upload:'Upload insurance documents',history:'View insurance history'},
   Financier:{confirmStatus:'Confirm an unknown finance status',agreement:'Update agreement details',balance:'Record balance or settlement quote',settle:'Record settlement or security release',upload:'Upload finance documents',history:'View finance history'},
   Accountant:{classify:'Update acquisition and classification',books:'Update book figures',dispose:'Record disposal details',upload:'Upload accounting documents',history:'View accounting history'},
-  'Licence renewal partner':{licence:'Update licence details',upload:'Upload licence documents',history:'View licence history'},
+  'Licence renewal partner':{licence:'Update licence details',upload:'Upload licence documents',history:'View licence history',serialNumber:'Update serial / VIN',addPhotos:'Add photos'},
 };
 export function licenceShareActions(value: unknown): string[] {
   return Array.isArray(value)

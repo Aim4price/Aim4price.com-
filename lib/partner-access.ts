@@ -1527,6 +1527,7 @@ function buildAssetLeadSnapshot(
 
   const baseSnapshot = {
     id: asset.id,
+    serialNumber: asset.serialNumber,
     title: asset.title,
     kind: asset.kind,
     brandName: asset.brandName,
@@ -1568,7 +1569,6 @@ function buildAssetLeadSnapshot(
     estimatedHours: asset.estimatedHours,
     maxLifetimeHours: asset.maxLifetimeHours,
     powerKw: asset.powerKw,
-    serialNumber: asset.serialNumber,
     isFinanced: asset.isFinanced,
     isInsured: asset.isInsured,
     aim4priceValueExVat: asset.aim4priceValueExVat,

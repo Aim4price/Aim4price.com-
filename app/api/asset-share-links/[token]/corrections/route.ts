@@ -18,7 +18,10 @@ export async function POST(request: NextRequest, { params }: {
         if (field !== 'serialNumber' && field !== 'replacementPriceExVat')
             return businessJson({ error: 'Choose the serial number or replacement price.' }, 400);
         const index = body.assetIndex;
-        const { lead, user } = await requireExternalLeadAction(params.token, field === 'serialNumber' ? 'serialNumber' : 'replacementPrice');
+        const licenceSerial = request.nextUrl.searchParams.get('licence') === '1';
+        if (licenceSerial && (field !== 'serialNumber' || typeof body.assetId !== 'string')) return businessJson({error:'Choose a licence asset and its serial number.'},400);
+        const licenceScope = licenceSerial ? await (await import('../../../../../lib/register-share-access')).licenceIdentityAccess(params.token,body.assetId as string,'serialNumber') : undefined;
+        const { lead, user } = licenceScope || await requireExternalLeadAction(params.token, field === 'serialNumber' ? 'serialNumber' : 'replacementPrice');
         // New clients send a stable ID. Numeric indexes remain only for older links.
         const asset = typeof body.assetId === 'string'
             ? lead.share.assets.find(asset => asset.assetId === body.assetId)
@@ -26,8 +29,8 @@ export async function POST(request: NextRequest, { params }: {
         if (!asset?.assetId) return businessJson({ error: 'Choose a currently shared asset.' }, 400);
         await limitBusinessAction(`external-correction:${user.id}`, 30);
         const profile = await getAccountProfile(user);
-        const correction = await createOrUpdateDealerAssetCorrection({ dealerUserId: user.id, dealerName: profile.businessName || user.name, actorName: user.name, sourceType: 'external', sourceId: `${params.token}:${asset.assetId}`, field, confirmed:body.confirmed===true,revision:typeof body.revision==='string'?body.revision:undefined,reason: typeof body.reason==='string'?body.reason.trim().slice(0,1500):undefined, value: body.value });
-        return businessJson({ correction });
+        const correction = await createOrUpdateDealerAssetCorrection({ dealerUserId: user.id, dealerName: profile.businessName || user.name, actorName: user.name, sourceType: 'external', sourceId: `${params.token}:${asset.assetId}`, field, licenceScope, confirmed:body.confirmed===true,revision:typeof body.revision==='string'?body.revision:undefined,reason: typeof body.reason==='string'?body.reason.trim().slice(0,1500):undefined, value: body.value });
+        return businessJson({ correction:licenceScope ? {id:correction.id,status:correction.status,proposedSerialNumber:correction.proposedSerialNumber} : correction });
     }
     catch (e) {
         if (e && typeof e === 'object' && 'status' in e && [401, 403, 404].includes(Number(e.status)))

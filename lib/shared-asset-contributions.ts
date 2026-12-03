@@ -12,10 +12,19 @@ import { createAssetRegisterUpload, ALLOWED_ASSET_REGISTER_IMAGE_TYPES, MAX_ASSE
 import { createMyInvoice, createInvoiceDocumentRecord, type MyInvoiceDraftInput } from './my-invoices';
 import { ensureSharingFoundation, recordSharingUsage } from './sharing-foundation';
 
-export type ContributionTarget = {token:string;assetId:string} | {leadId:string};
+export type ContributionTarget = {token:string;assetId:string;licencePhotos?:boolean} | {leadId:string};
 type Permission = 'viewParts' | 'addParts' | 'history' | 'maintenanceReports' | 'costOfOwnership' | 'serialNumber' | 'replacementPrice' | 'suggestValue' | 'updateDetails' | 'location' | 'loggedProblems' | 'addPhotos' | 'addDocuments' | 'addCosts' | 'yearModel' | 'usage' | 'condition' | 'addMaintenance';
 export async function contributionScope(target: ContributionTarget, permission: Permission) {
   if ('token' in target) {
+    if (target.licencePhotos) {
+      if (permission !== 'addPhotos') throw new ExternalLeadAccessError('Photo permission required.',403);
+      const {licenceIdentityAccess} = await import('./register-share-access');
+      const scope = await licenceIdentityAccess(target.token,target.assetId,'addPhotos');
+      return {ownerId:scope.owner,assetId:target.assetId,user:scope.user,token:target.token,lock:async(client:PoolClient)=>{
+        await scope.lock(client);
+        await setAssetHistoryActor(client,scope.user.id,scope.user.name || scope.user.email,'Shared link');
+      }};
+    }
     const scope = await requireLiveSharedAsset(target.token,target.assetId,permission,!['viewParts','history','maintenanceReports','costOfOwnership'].includes(permission));
     return {ownerId:scope.lead.ownerId,assetId:scope.assetId,user:scope.user,token:target.token,lock:async(client:PoolClient)=>{await lockLiveSharedAsset(client,scope);await setAssetHistoryActor(client,scope.user.id,scope.user.name||scope.user.email,'Shared link');}};
   }
@@ -73,7 +82,8 @@ export async function addSharedPhotos(target:ContributionTarget, files:File[], k
     const uploads = [];
     for (const file of files) uploads.push(await createAssetRegisterUpload({userId:scope.ownerId,file,category:'shared-asset-photo'}));
     const asset = await appendSharedAssetPhotos(client,scope.ownerId,scope.assetId,uploads.map(file=>file.url));
-    await client.query(`UPDATE asset_leads SET asset_snapshot_json=jsonb_set(coalesce(asset_snapshot_json,'{}'::jsonb),'{photos}',$3::jsonb,true),updated_at=now() WHERE owner_user_id=$1 AND asset_register_item_id=$2::uuid`,[scope.ownerId,scope.assetId,JSON.stringify(asset.photos)]);
+    // Licence writes update the live asset. Historical deliveries keep their selected photos.
+    if (!('licencePhotos' in target && target.licencePhotos)) await client.query(`UPDATE asset_leads SET asset_snapshot_json=jsonb_set(coalesce(asset_snapshot_json,'{}'::jsonb),'{photos}',$3::jsonb,true),updated_at=now() WHERE owner_user_id=$1 AND asset_register_item_id=$2::uuid`,[scope.ownerId,scope.assetId,JSON.stringify(asset.photos)]);
     for (const upload of uploads) await recordSharingUsage({accountId:scope.user.id,actorId:scope.user.id,token:scope.token,assetId:scope.assetId,metric:'upload',eventKey:upload.id,bytes:upload.byteSize},client);
     await recordSharingUsage({accountId:scope.user.id,actorId:scope.user.id,token:scope.token,assetId:scope.assetId,metric:'contribution',eventKey:`${scope.assetId}:photos:${requestId}`},client);
     await client.query('COMMIT');

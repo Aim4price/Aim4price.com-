@@ -65,6 +65,25 @@ test('dated carrying amounts use the last permissible snapshot, preserving earli
   }finally{await pg.close();}
 });
 
+test('licence identity permissions are separate from paperwork, dealer access and each other',async()=>{
+  let access='active', accountSubtype='licensing-services', audience='Licence renewal partner';
+  let actions=['addPhotos'];
+  const store=load('lib/register-share-access.ts',{
+    './guest-leads':{readLeadPage:async()=>({ownerId:'owner',share:{assets:[{assetId:id}]},details:{audience,roleActions:actions}})},
+    './external-lead-access':{externalLeadAccess:async()=>({access,user:{id:'partner'},recipientProfile:{accountType:'business',accountSubtype}}),ExternalLeadAccessError:Error},
+  });
+  assert.equal((await store.licenceIdentityAccess('token',id,'addPhotos')).assetId,id);
+  await assert.rejects(store.licenceIdentityAccess('token',id,'serialNumber'));
+  actions=['serialNumber'];
+  assert.equal((await store.licenceIdentityAccess('token',id,'serialNumber')).assetId,id);
+  await assert.rejects(store.licenceIdentityAccess('token',id,'addPhotos'));
+  await assert.rejects(store.licenceIdentityAccess('token','other','serialNumber'));
+  assert.deepEqual(policy.actionFields('license','serialNumber'),[]);
+  access='read-only';await assert.rejects(store.licenceIdentityAccess('token',id,'serialNumber'));
+  access='active';accountSubtype='machinery-dealer';await assert.rejects(store.licenceIdentityAccess('token',id,'serialNumber'));
+  audience='Dealer';await assert.rejects(store.licenceIdentityAccess('token',id,'serialNumber'));
+});
+
 test('share access checks the current asset, action, account and revocation',async()=>{
   for(const audience of policy.audiences){
     let lead={ownerId:'owner',share:{assets:[{assetId:id}]},details:{audience,roleActions:['history']}};
