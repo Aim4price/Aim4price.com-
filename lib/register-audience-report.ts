@@ -76,7 +76,10 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
       Mobility:display(spec(asset,'insuranceMobility') || context.leavesPremises),'Replacement value excl. VAT':display(asset.replacementPriceExVat)});
     const liability = liabilityOnly(answers);
     if (liability) delete row['Replacement value excl. VAT'];
-    if (answers.insuranceStatus !== 'Insured') return row;
+    if (answers.insuranceStatus !== 'Insured') {
+      if (historical && answers.insuranceStatus==='Unknown' && answers.cover) row['Cover previously recorded']=answers.cover.split('\n').join(' · ');
+      return row;
+    }
     const group = answers.listing === 'Under a group';
     const exclusive = scheduledAmountExVat(answers.scheduledAmount,answers.vatBasis);
     const exclusiveValue = exclusive === '' ? missing : Number(exclusive);

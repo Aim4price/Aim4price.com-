@@ -256,19 +256,20 @@ export const specialistActions: Partial<Record<Audience,Record<string,string>>> 
 };
 export function actionFields(section:PaperworkSection,action:string):string[] {
   const fields=paperworkFields[section];
+  const followUp=fields[0].filter(f=>f.key==='waiting' || f.when?.[0]==='waiting').map(f=>f.key);
   if(section==='accounting') {
     if(action==='classify')return fields[0].map(f=>f.key);
-    if(action==='books')return [...fields[1],...bookFields].map(f=>f.key);
-    if(action==='dispose')return fields[2].map(f=>f.key);
+    if(action==='books')return [...fields[1].map(f=>f.key),...bookFields.map(f=>f.key),...followUp];
+    if(action==='dispose')return [...fields[2].map(f=>f.key),...followUp];
   }
   if(section==='finance') {
     if(action==='confirmStatus')return ['financeStatus'];
-    if(action==='balance')return ['financeCurrentOutstandingExVat','balanceDate','quote','quoteExpiry'];
+    if(action==='balance')return ['financeCurrentOutstandingExVat','balanceDate','quote','quoteExpiry',...followUp];
     if(action==='settle')return ['settled','released'];
     if(action==='agreement')return fields.flat().map(f=>f.key).filter(k=>!['financeStatus','financeCurrentOutstandingExVat','balanceDate','quote','quoteExpiry','settled','released'].includes(k));
   }
   if(section==='license') {
-    if(action==='renew')return ['submitted','submissionDate','renewalReference','renewalNote'];
+    if(action==='renew')return ['submitted','submissionDate','renewalReference','renewalNote',...followUp];
     if(action==='licence')return fields.flat().map(f=>f.key).filter(k=>!['submitted','submissionDate','renewalReference','renewalNote'].includes(k));
   }
   return section==='insurance' && action==='cover' ? fields.flat().map(f=>f.key).filter(key=>key!=='groupLimit') : [];

@@ -190,6 +190,9 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       }
     }
   }
+  if (historical && includeGroupFigures) {
+    for (const row of financeRows) if ((audience==='Financier' || fullOwner) && row['Finance type']==='Shared facility') row['Facility balance']='Historical facility balance unavailable';
+  }
   if((audience==='Financier' || fullOwner) && includeGroupFigures && !historical) {
     for(const facility of await listFinanceAgreements(owner)){
       if (facility.agreementStatus !== 'active') continue;

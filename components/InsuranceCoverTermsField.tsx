@@ -38,6 +38,7 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
   function amount(key:'limit'|'declared',label:string) {
     return <label className={ui.field}><span>{label} (R)</span><GroupedCurrencyInput value={draft[key] || ''} onValueChange={text=>change(key,text)} placeholder="As stated"/></label>;
   }
+  if (!names.length) return <div className={ui.field}><span>Cover terms</span><p>The owner manages these group terms.</p></div>;
   return <div className={ui.field}><span>Cover terms</span><button type="button" className={controls.secondaryButton} onClick={()=>setStep(0)}>Choose cover</button>
     {step===0 && <AssetChoiceDialog title="Cover terms" singleLine value="" options={names.map(name=>({value:name,label:name,description:terms.find(t=>t.cover===name)?.basis}))}
       onSelect={name=>{setDraft(terms.find(t=>t.cover===name) || {cover:name});setStep(1);}} onClose={close} onBack={close}/>}
