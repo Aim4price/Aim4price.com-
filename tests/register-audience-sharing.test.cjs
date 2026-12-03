@@ -291,6 +291,28 @@ test('a retired renewal-only grant confers no paperwork read or edit permission'
   assert.equal((await handler.PUT(put,context)).status,403);
 });
 
+test('a partner licence save returns the stored licence fields and their matching revision', async () => {
+  const root='../../../../../../../lib/';
+  const handler=load('app/api/asset-share-links/[token]/assets/[assetId]/role-paperwork/route.ts',{
+    [root+'register-share-access']:{registerShareAccess:async()=>({owner:'owner',user:{id:'partner'},section:'license'})},
+    [root+'register-paperwork-db']:{
+      savePaperwork:async(owner,assetId,actor,section,answers,version,lock,action)=>{
+        assert.deepEqual([owner,assetId,actor,section,answers,version,action],['owner',id,'partner','license',{licenseStatus:'Not applicable'},'4','licence']);
+        return '5';
+      },
+      readPaperwork:async()=>({version:'5',answers:{licenseStatus:'Not applicable',licenseRenewalDate:'',submitted:'Yes'}}),
+    },
+    [root+'external-lead-access']:{ExternalLeadAccessError:class extends Error{}},
+    [root+'business-network-api']:{requireBusinessOrigin:()=>{}},[root+'db']:{},
+  });
+  const url='https://example.test/paperwork?action=licence';
+  const put=new Request(url,{method:'PUT',body:JSON.stringify({version:'4',answers:{licenseStatus:'Not applicable'}})});
+  put.nextUrl=new URL(url);
+  const response=await handler.PUT(put,{params:{token:'share',assetId:id}});
+  assert.equal(response.status,200);
+  assert.deepEqual(await response.json(),{version:'5',answers:{licenseStatus:'Not applicable',licenseRenewalDate:''}});
+});
+
 test('the owner register combines separate paperwork sections, dated books and applicable fields without expanding shared access', async(t)=>{
   t.mock.timers.enable({apis:['Date'],now:new Date('2026-12-01T12:00:00Z')});
   const landId='10000000-0000-4000-8000-000000000002';

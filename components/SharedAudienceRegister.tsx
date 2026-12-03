@@ -42,6 +42,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
       ? new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:2}).format(Number(rawValue))
       : rawValue === 'Not available' ? rawValue : savedDetail(rawValue);
     return {
+      editorSubtitle:audience==='Licence renewal partner' && savedDetail(row.Year) ? `Year model: ${row.Year}` : undefined,
       actions:readOnly ? actions.filter(action=>action==='history') : audience==='Financier' ? actions.filter(action=>{
         const keys=actionFields('finance',action);
         return !keys.length || keys.some(key=>financeQuestionApplies(key,String(row.Status),row['Finance type']==='Shared facility',{pledged:pledged?'Yes':'No',released:released || ''}));

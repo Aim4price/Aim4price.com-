@@ -56,6 +56,11 @@ async function handle(request:NextRequest,{params}:Context) {
     if(expected!==undefined && (!expected || typeof expected!=='object' || Object.keys(answers).some(key=>typeof expected[key]!=='string')))
       return new Response(null,{status:400});
     const version=await savePaperwork(owner,params.assetId,user.id,section,answers,body.version,lock,action,expected);
+    if(section==='license' && action==='licence'){
+      // A status change can clear dependent fields. Return the stored licence answers with their matching revision.
+      const saved=await readPaperwork(owner,params.assetId,section);
+      return NextResponse.json({version:saved.version,answers:Object.fromEntries(Object.entries(saved.answers).filter(([key])=>keys.includes(key)))});
+    }
     return NextResponse.json({version});
   }catch(error){
     if(error instanceof ExternalLeadAccessError)return NextResponse.json({error:error.message},{status:error.status});
