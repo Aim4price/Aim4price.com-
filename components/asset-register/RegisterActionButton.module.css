@@ -80,8 +80,8 @@
   }
 
   :is(.action, .menu > :is(button, a)) > span > small {
-    font-size: .88rem !important;
-    font-weight: 650 !important;
+    font-size: .9375rem !important;
+    font-weight: 600 !important;
     line-height: 1.45 !important;
     letter-spacing: normal !important;
   }
