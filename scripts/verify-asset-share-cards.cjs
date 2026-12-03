@@ -505,7 +505,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    window.fetch=async(url,options)=>{
      if(!String(url).endsWith('/identity')) return original(url,options);
      if(options?.method==='PATCH') window.savedIdentity=JSON.parse(options.body);
-     return Response.json({kind:'tractor',family:'Tractors',version:'revision-1',fields:{title:'John Deere 5075E',brand:'John Deere',model:'5075E',serialNumber:''}});
+     return Response.json({kind:'tractor',family:'Tractors',version:'revision-1',fields:{title:'John Deere 5075E',brand:'John Deere',model:'5075E',serialNumber:'',yearModel:'2022'}});
    };
  });
  const font=fs.readFileSync(path.join(root,'public/fonts/montserrat-latin.woff')).toString('base64');
@@ -539,9 +539,18 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    await page.click(licenceGrid+' [data-manage-action="updateDetails"]');
    await page.waitForSelector(titleInput,{visible:true});
    await page.type(titleInput,' (licence)');
-   await page.click('[role="dialog"] button[type="submit"]');
+   await click('Next');
+   const yearField='[role="dialog"] [data-asset-detail-edit-target="year"] input';
+   await page.waitForSelector(yearField,{visible:true});
+   assert.deepEqual(await page.$$eval('[role="dialog"] form label',labels=>labels.map(l=>l.innerText)),['Year model']);
+   await page.click(yearField,{clickCount:3});await page.keyboard.type('2023');
+   await click('Back');
+   assert.equal(await page.$eval(titleInput,input=>input.value),'John Deere 5075E (licence)');
+   await click('Next');
+   assert.equal(await page.$eval(yearField,input=>input.value),'2023');
+   await click('Save changes');
    await page.waitForSelector(licenceGrid,{visible:true});
-   assert.deepEqual(await page.evaluate(()=>window.savedIdentity),{version:'revision-1',patch:{title:'John Deere 5075E (licence)'}});
+   assert.deepEqual(await page.evaluate(()=>window.savedIdentity),{version:'revision-1',patch:{title:'John Deere 5075E (licence)',yearModel:'2023'}});
    await page.keyboard.press('Escape');
  }
  await licenceFont.evaluate(node=>node.remove());
@@ -560,7 +569,18 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
  assert.deepEqual(await page.evaluate(()=>window.savedIdentity),{version:'revision-1',patch:{model:'5075E Plus'}});
  assert.ok(await page.$('#asset-tractor button[aria-label^="Edit Status"]'));
- assert.equal(await page.$('#asset-tractor button[aria-label^="Edit Year"]'),null);
+ await page.click('#asset-tractor button[aria-label^="Edit Year"]');
+ const directYear='[role="dialog"] [data-asset-detail-edit-target="year"] input';
+ await page.waitForSelector(directYear,{visible:true});
+ assert.equal(await page.$eval(directYear,input=>input===document.activeElement),true);
+ assert.equal(await page.$$eval('[role="dialog"] form input',inputs=>inputs.length),1);
+ assert.equal(await page.$eval('[role="dialog"]',d=>/usage|condition|valuation|price|machine hours/i.test(d.innerText)),false);
+ await page.click(directYear,{clickCount:3});await page.keyboard.type('1799');
+ assert.equal(await page.$eval(directYear,input=>input.validity.rangeUnderflow),true);
+ await page.click(directYear,{clickCount:3});await page.keyboard.type('2025');
+ await click('Save changes');
+ await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
+ assert.deepEqual(await page.evaluate(()=>window.savedIdentity),{version:'revision-1',patch:{yearModel:'2025'}});
  await openLicenceMenu(['updateAsset','licence'],true,false,false);
  await page.click('#asset-tractor button[aria-expanded]');
  await page.waitForSelector('#asset-tractor [data-detail-icon="serial"]');
