@@ -63,11 +63,11 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  if(!crypto.randomUUID)crypto.randomUUID=()=>String(Math.random());window.writes=[];window.data={asset:{id:'asset',title:'2023 Tractor',value:700000,replacementPrice:1000000,revision:'v1',manual:false},requests:[{id:'proposal',amount:800000,reason:'Inspected equipment',actor_name:'Example Dealer',status:'pending',submitted_value:700000}],history:[]};
  window.fetch=async(url,options)=>{if(!options?.method)return {ok:true,json:async()=>({...window.data,value:window.data.asset.value,manual:window.data.asset.manual,revision:window.data.asset.revision})};const b=JSON.parse(options.body);window.writes.push(b);if(b.action==='previewReset')return {ok:true,json:async()=>({revision:window.data.asset.revision,currentValue:window.data.asset.value,recalculatedValue:700000})};if(b.action==='resetAim4price'){window.data.asset.value=700000;window.data.asset.baseline=null;}if(b.action==='restoreManual')window.data.asset.value=600000;if(b.action==='suggest'&&window.data.asset.manual){window.data.asset.value=b.amount;return {ok:true,json:async()=>({ok:true,direct:true})};}if(b.action==='previewReplacement')return {ok:true,json:async()=>({revision:'v1',currentValue:window.data.asset.value,recalculatedValue:960000})};if(b.action==='replacement'){window.data.asset.replacementPrice=b.replacementPrice;if(b.mode==='recalculate')window.data.asset.value=b.expectedValue;}if(b.action==='approve'){window.data.asset.value=800000;window.data.requests[0].status='approved';}if(b.action==='override')window.data.asset.value=b.amount;return {ok:true,json:async()=>({ok:true})};};window.renderValue();
  });
- // Action cards include descriptive copy; match the exact heading, not that copy.
+ // Edit buttons have distinct accessible names. Other action cards include a heading.
  async function click(text){
-  await page.waitForFunction(t=>[...document.querySelectorAll('button')].some(b=>!b.disabled&&(b.querySelector('strong')?.textContent??b.textContent).trim()===t),{},text);
+  await page.waitForFunction(t=>[...document.querySelectorAll('button')].some(b=>!b.disabled&&(b.getAttribute('aria-label')===t||(b.querySelector('strong')?.textContent??b.textContent).trim()===t)),{},text);
   await page.$$eval('button',(nodes,t)=>{
-   const matches=nodes.filter(b=>!b.disabled&&(b.querySelector('strong')?.textContent??b.textContent).trim()===t);
+   const matches=nodes.filter(b=>!b.disabled&&(b.getAttribute('aria-label')===t||(b.querySelector('strong')?.textContent??b.textContent).trim()===t));
    if(matches.length!==1)throw new Error(`Expected one enabled button for "${t}", found ${matches.length}`);
    matches[0].click();
   },text);
@@ -81,7 +81,13 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  }
  async function fill(selector,value){await page.waitForSelector(selector);await page.$eval(selector,(n,v)=>{Object.getOwnPropertyDescriptor(n.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(n,v);n.dispatchEvent(new Event('input',{bubbles:true}));},value);}
  await click('Review suggestion');await page.waitForSelector('textarea');assert(await page.evaluate(()=>document.body.textContent.includes('Example Dealer')));await fill('textarea','Accept inspected value');await page.screenshot({path:'/tmp/value-approval.png'});await click('Approve value');await page.waitForFunction(()=>document.body.textContent.includes('Saved.'));assert.equal(await page.evaluate(()=>window.writes[0].proposalId),'proposal');
- await click('Change current value');
+ await click('Incl. VAT');
+ assert.equal(await page.$eval('button[aria-label="Edit current value"]',b=>b.previousElementSibling.textContent),'R 920 000');
+ assert.equal(await page.$eval('button[aria-label="Edit replacement price"]',b=>b.previousElementSibling.textContent),'R 1 150 000');
+ await click('Excl. VAT');
+ assert.equal(await page.$eval('button[aria-label="Edit current value"]',b=>b.previousElementSibling.textContent),'R 800 000');
+ await click('Refresh values');
+ await click('Edit current value');
  assert(await page.$eval('[role="dialog"] > footer',footer=>[...footer.querySelectorAll('button')].some(b=>b.textContent==='Back')),'Back stays in the bottom action bar');
  await chooseVat('Current value VAT','Including VAT');assert.equal(await page.$eval('#current-value-input',n=>n.value),'','VAT toggle preserves an empty amount');
  await chooseVat('Current value VAT','Excluding VAT');await fill('#current-value-input','750000.25');
@@ -89,14 +95,14 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.equal(await page.$eval('#current-value-input',n=>n.value),'750 000.25','Repeated VAT switches preserve the canonical amount');
  await chooseVat('Current value VAT','Including VAT');await fill('#current-value-input','');await fill('#current-value-input','862500');await fill('textarea','Owner inspection');
  const writesBeforeBack=await page.evaluate(()=>window.writes.length);
- await click('Back');await click('Change current value');
+ await click('Back');await click('Edit current value');
  assert.equal(await page.$eval('#current-value-input',n=>n.value),'862 500','Back preserves the displayed draft');
  assert.equal(await page.$eval('textarea',n=>n.value),'Owner inspection','Back preserves the reason');
  assert.equal(await page.evaluate(()=>window.writes.length),writesBeforeBack,'Navigation and VAT switches do not save');
  await click('Confirm value change');await page.waitForFunction(()=>window.data.asset.value===750000);
  assert.equal(await page.evaluate(()=>window.writes.at(-1).amount),750000,'VAT-inclusive current value saves excluding VAT');
 
- await click('Change replacement price');
+ await click('Edit replacement price');
  await click('Preview change');
  await page.waitForSelector('textarea[aria-invalid="true"]');
  assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector('textarea')),true);
@@ -159,7 +165,7 @@ await fill('textarea','Updated replacement quotation');await click('Preview chan
  assert.equal(await page.evaluate(()=>window.writes.at(-1).confirmed),true);
  assert.equal(await page.evaluate(()=>window.writes.at(-1).revision),'v1');
  await page.evaluate(()=>{window.data.history=[{id:'previous',action:'Value manual update',actor_name:'Workshop',created_at:'2026-10-04',before_data:{amount:600000,replacementPrice:1000000},after_data:{amount:620000,reason:'Manual assessment'}}];window.renderValue();});
- await click('History');await click('Restore previous manual value');await fill('textarea','Correct mistaken estimate');await click('Confirm restoration');
+ await click('View history');await click('Restore previous manual value');await fill('textarea','Correct mistaken estimate');await click('Confirm restoration');
  await page.waitForFunction(()=>window.writes.at(-1).action==='restoreManual');assert.equal(await page.evaluate(()=>window.writes.at(-1).historyId),'previous');
  await page.evaluate(()=>{window.data.asset.manual=false;window.data.asset.baseline={amount:600000,actorName:'Owner',date:'2026-10-04',reason:'Approved'};window.renderValue();});
  await click('Return to Aim4price value');await fill('textarea','Use current Aim4price calculation');await click('Preview today’s value');await page.waitForFunction(()=>document.body.textContent.includes('Confirm return to Aim4price'));

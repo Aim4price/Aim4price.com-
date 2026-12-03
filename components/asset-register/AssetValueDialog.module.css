@@ -21,42 +21,18 @@
 
 .chooserHeading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .chooserHeading h3 { margin: 0; font-size: 1.1rem; font-weight: 750; line-height: 1.4; letter-spacing: -.02em; }
-.menuActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.dialog .valueChoice {
-  --choice-colour: #1b7155;
-  --choice-line: #a8d6c3;
-  --choice-fill: #e1f1e9;
-  display: grid;
-  align-content: start;
-  gap: .8rem;
-  padding: 1.1rem;
-  border: 1.5px solid var(--choice-line);
-  border-radius: 1.1rem;
-  background: linear-gradient(145deg, var(--app-surface, #fff), color-mix(in srgb, var(--choice-colour) 8%, var(--app-surface, #fff)));
-  color: var(--value-ink);
-  text-align: left;
-  font: inherit;
-  box-shadow: 0 8px 20px rgba(20, 60, 45, .04);
-}
-.dialog .valueChoice[data-tone='blue'] { --choice-colour: #276994; --choice-line: #a8cce8; --choice-fill: #e5f0fa; }
-.choiceHeading { display: flex; align-items: center; gap: .7rem; }
-.choiceHeading strong { font-size: 1rem; font-weight: 800; line-height: 1.35; letter-spacing: -.02em; }
 .valueIcon { display: inline-grid; place-items: center; flex: 0 0 auto; width: 2.6rem; height: 2.6rem; border: 1px solid var(--choice-line, #b6d8c7); border-radius: .8rem; color: var(--choice-colour, #21694e); background: var(--choice-fill, #e7f3ed); }
 .valueIcon svg { width: 1.4rem; height: 1.4rem; }
 .valueIcon[data-kind='replacement'] { color: #276994; background: #e5f0fa; border-color: #a8cce8; }
 .valueIcon[data-kind='history'] { color: #7851a3; background: #f0eaf8; border-color: #d6c1ee; }
 .chevron { display: grid; place-items: center; flex: 0 0 auto; width: 1.6rem; height: 1.6rem; margin-left: auto; border: 1px solid var(--choice-line, var(--value-line)); border-radius: 50%; color: var(--choice-colour, #397158); background: var(--app-surface, #fff); }
 .chevron svg { width: .9rem; height: .9rem; }
-.choiceAmount { display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem; font-size: 1.85rem; line-height: 1.2; font-weight: 800; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
-.choiceAmount > span { font-size: .8rem; font-weight: 650; letter-spacing: 0; color: var(--value-copy); white-space: nowrap; }
-.valueChoice > small { font-size: .9rem; font-weight: 600; line-height: 1.45; color: var(--value-copy); }
-.supportActions { display: flex; flex-wrap: wrap; gap: .85rem; }
 .dialog .supportButton { display: flex; align-items: center; gap: .75rem; flex: 1 1 18rem; padding: .75rem 1rem; border: 1px solid var(--value-line); border-radius: .9rem; background: var(--app-surface, #fff); color: var(--value-ink); text-align: left; }
 .supportButton > span:nth-child(2) { display: grid; gap: .2rem; }
 .supportButton strong { font-size: .95rem; font-weight: 750; }
 .supportButton small { font-size: .85rem; font-weight: 600; color: var(--value-copy); line-height: 1.4; }
 .supportButton .valueIcon { width: 2.25rem; height: 2.25rem; }
-.dialog .valueChoice:hover, .dialog .supportButton:hover { border-color: var(--choice-colour, #6eaa91); }
+.dialog .supportButton:hover { border-color: var(--choice-colour, #6eaa91); }
 
 .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
 .summary > div { display: grid; align-content: start; gap: .35rem; padding: .85rem 1rem; border: 1px solid var(--value-line); border-radius: .95rem; background: var(--app-surface-soft, #eff7f3); }
@@ -146,12 +122,8 @@
   :global(:where(html:not(:has([data-website-canvas])))) .body { gap: .85rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .chooserHeading { flex-wrap: nowrap; gap: .65rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .chooserHeading h3 { font-size: .95rem; }
-  :global(:where(html:not(:has([data-website-canvas])))) .menuActions,
   :global(:where(html:not(:has([data-website-canvas])))) .fields,
   :global(:where(html:not(:has([data-website-canvas])))) .suggestionValues { grid-template-columns: 1fr; }
-  :global(:where(html:not(:has([data-website-canvas])))) .dialog .valueChoice { padding: .75rem; gap: .45rem; }
-  :global(:where(html:not(:has([data-website-canvas])))) .choiceHeading strong { font-size: .95rem; }
-  :global(:where(html:not(:has([data-website-canvas])))) .choiceAmount { font-size: 1.5rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .summary { gap: .65rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .summary > div { padding: .7rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .summary > div > span { font-size: .8rem; }
@@ -161,4 +133,107 @@
   :global(:where(html:not(:has([data-website-canvas])))) .dialog .primaryButton,
   :global(:where(html:not(:has([data-website-canvas])))) .dialog .secondaryButton { padding: .65rem .85rem; font-size: .9rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .suggestionFooter { flex-wrap: wrap; }
+}
+
+/* Use the same inset for the title, comparison rows and footer links. */
+.dialog.manageMenu {
+  --value-menu-inset: clamp(1.25rem, 3cqi, 2.25rem);
+  container: value-menu / inline-size;
+}
+.dialog.dialog.dialog.dialog.dialog.manageMenu > header {
+  grid-template-columns: minmax(0, 1fr) auto auto !important;
+  align-items: center !important;
+  gap: 1.25rem !important;
+  padding: 1.5rem var(--value-menu-inset) !important;
+  border-bottom: 0 !important;
+}
+.dialog.dialog.dialog.dialog.dialog.manageMenu > div { padding: 0 var(--value-menu-inset) !important; }
+.dialog.dialog.dialog.dialog.dialog.manageMenu > footer {
+  padding: 0 var(--value-menu-inset) !important;
+  border: 0 !important;
+}
+.manageMenu .body {
+  border-block-start: 1px solid var(--value-line);
+  padding-block: 0 1rem;
+}
+.manageMenu .body:has(> .valueList:only-child) { padding-block-end: 0; }
+.manageMenu .body > :first-child:not(.valueList) { margin-top: 1rem; }
+.vatSwitch {
+  display: inline-flex;
+  border: 1px solid var(--value-line);
+  border-radius: .75rem;
+  background: var(--app-surface, #fff);
+}
+.vatSwitch button {
+  min-height: 2.75rem;
+  padding: .5rem .9rem;
+  border: 0;
+  background: transparent;
+  color: var(--value-ink);
+  white-space: nowrap;
+  font: inherit;
+  font-size: .94rem;
+  font-weight: 700;
+}
+.vatSwitch button:first-child { border-radius: .7rem 0 0 .7rem; }
+.vatSwitch button:last-child { border-radius: 0 .7rem .7rem 0; }
+.vatSwitch button[aria-pressed='true'] { background: #18553f; color: #fff; }
+.vatSwitch button[aria-pressed='false']:hover { background: var(--app-surface-soft, #eef7f2); }
+.valueRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1.5rem;
+  padding-block: 1.65rem;
+}
+.valueRow + .valueRow { border-top: 1px solid var(--value-line); }
+.rowCopy { min-width: 0; overflow-wrap: anywhere; }
+.rowCopy h3 { margin: 0; font-size: 1.16rem; line-height: 1.3; font-weight: 750; letter-spacing: -.02em; }
+.rowCopy p { margin: .3rem 0 0; font-size: 1rem; font-weight: 500; line-height: 1.45; }
+.rowCopy small { display: block; margin-top: .4rem; color: var(--value-copy); font-size: .875rem; line-height: 1.45; }
+.rowAmount {
+  font-size: clamp(1.5rem, 3.6cqi, 1.95rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.editValue, .footerLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  min-height: 2.75rem;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 700;
+  color: var(--value-ink);
+  background: transparent;
+  border-radius: .7rem;
+}
+.editValue { padding: .5rem .95rem; border-color: var(--value-line); }
+.editValue:hover, .footerLink:hover { background: var(--app-surface-soft, #eef7f2); }
+.editValue:hover { border-color: var(--app-accent, #28745a); }
+.manageMenu .editValue .valueIcon, .manageMenu .footerLink .valueIcon {
+  width: 1.2rem;
+  height: 1.2rem;
+  border: 0;
+  color: inherit;
+  background: transparent;
+}
+.editValue svg, .footerLink svg { width: 100%; height: 100%; }
+.menuFooter { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; padding-block: .75rem; border-top: 1px solid var(--value-line); }
+.footerLink { padding: .45rem .2rem; }
+.footerLink:last-child { margin-inline-start: auto; }
+@container value-menu (max-width: 36rem) {
+  .dialog.dialog.dialog.dialog.dialog.manageMenu > header { grid-template-columns: minmax(0, 1fr) auto !important; gap: .75rem !important; }
+  .vatSwitch { grid-row: 2; grid-column: 1 / -1; justify-self: start; }
+  .manageMenu > header > button { grid-column: 2; grid-row: 1; }
+  .valueRow { grid-template-columns: minmax(0, 1fr) auto; gap: .65rem 1rem; padding-block: 1rem; }
+  .rowCopy { grid-column: 1 / -1; }
+  .rowAmount { text-align: left; overflow-wrap: anywhere; }
+  .editValue { justify-self: end; }
+  .menuFooter { gap: .35rem .65rem; }
 }

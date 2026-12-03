@@ -11,11 +11,27 @@ import assetStyles from '../../app/asset-register/page.module.css';
 const money=(v:unknown)=>v===null||v===undefined?'Not saved':new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:0}).format(Number(v)).replace(/[,\s]/g,' ');
 type RequestItem={id:string;amount:number|string;reason:string;actor_name:string;status:string;submitted_value:number|string;created_at:string;email_sent_at?:string;email_error?:string;decided_at?:string;decided_by_name?:string;decision_reason?:string};
 type Review={asset:{id:string;title:string;value:number;replacementPrice:number|null;revision:string;manual:boolean;baseline?:{amount:number;actorName:string;date:string;reason:string}|null};requests:RequestItem[];replacementRequests?:Array<{id:string;actorName:string;dealerName:string;reason?:string;proposedReplacementPriceExVat:number|null;email_error?:string|null}>;history:Array<{id:string;action:string;actor_name:string;created_at:string;before_data:{amount:number;replacementPrice?:number};after_data:{amount:number;reason:string;suggestionReason?:string}}>};
-function ValueIcon({kind}: {kind: 'value'|'replacement'|'history'|'refresh'}) {
- const paths={value:'M3 17 9 11l4 4 8-8 M14 7h7v7',replacement:'M3 4h9l9 9-8 8-10-10z M7 8h.01',history:'M4 5v5h5 M4 10a8 8 0 1 1 1 8 M12 7v5l3 2',refresh:'M20 7v5h-5 M4 17v-5h5 M6 7a7 7 0 0 1 11-1l3 3 M4 15l3 3a7 7 0 0 0 11-1'};
+function ValueIcon({kind}: {kind: 'value'|'replacement'|'history'|'refresh'|'edit'}) {
+ const paths={edit:'m15 5 4 4 M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z',value:'M3 17 9 11l4 4 8-8 M14 7h7v7',replacement:'M3 4h9l9 9-8 8-10-10z M7 8h.01',history:'M4 5v5h5 M4 10a8 8 0 1 1 1 8 M12 7v5l3 2',refresh:'M20 7v5h-5 M4 17v-5h5 M6 7a7 7 0 0 1 11-1l3 3 M4 15l3 3a7 7 0 0 0 11-1'};
  return <span className={styles.valueIcon} data-kind={kind} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={paths[kind]}/></svg></span>;
 }
 function ChoiceArrow(){return <span className={styles.chevron} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>;}
+function ValueRow({label, description, note, amount, onEdit}: {
+ label: string; description: string; note?: string; amount: string; onEdit: () => void;
+}) {
+ return <div className={styles.valueRow}>
+  <div className={styles.rowCopy}>
+   <h3>{label}</h3>
+   <p>{description}</p>
+   {note && <small>{note}</small>}
+  </div>
+  <strong className={styles.rowAmount}>{amount}</strong>
+  <button type="button" className={styles.editValue} aria-label={`Edit ${label.toLowerCase()}`} onClick={onEdit}>
+   <ValueIcon kind="edit"/>Edit
+  </button>
+ </div>;
+}
+
 export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,suggest=false,initialReplacement,legacyCorrectionId,initialView,initialVatBasis='Excluding VAT',replacementSuggestion,initialRequestId,returnToDetails=false}: {initialVatBasis?:AssetVatBasis;returnToDetails?:boolean;initialRequestId?:string;endpoint:string;assetTitle:string;onClose:()=>void;onSaved?:(item?:any)=>void;suggest?:boolean;initialReplacement?:number;legacyCorrectionId?:string;initialView?:'override'|'replacement';replacementSuggestion?:{readEndpoint:string;endpoint:string;sourceId:string;assetId?:string;current:number|null}}) {
  const router=useRouter();const [review,setReview]=useState<Review|null>(null),[current,setCurrent]=useState<number|null>(null),[amount,setAmount]=useState(''),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [view,setView]=useState<'menu'|'override'|'replacement'|'review'|'history'|'reset'|'restore'|'complete'>(initialView||(initialReplacement?'replacement':'menu')),[selected,setSelected]=useState<RequestItem|null>(null),[replacement,setReplacementExVat]=useState(String(initialReplacement??'')),[preview,setPreview]=useState<{revision:string;currentValue:number;recalculatedValue:number|null;replacementPrice?:number;previousReplacementPrice?:number|null}|null>(null);
@@ -73,13 +89,33 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
  const decided=review?.requests.filter(r=>r.status!=='pending')||[];
  const historyCount=(review?.history.length||0)+decided.length;
  const activeHistoryPage=Math.min(historyPage,Math.max(0,historyCount-1));
+ const showValueMenu = !suggest && view === 'menu';
+ const vatSwitch = showValueMenu && (
+  <div className={styles.vatSwitch} role="group" aria-label="Saved values VAT display">
+   {(['Excluding VAT', 'Including VAT'] as const).map(basis => (
+    <button type="button" key={basis} aria-pressed={valueBasis === basis} disabled={busy} onClick={() => changeValueVat(basis)}>
+     {shortVatBasis(basis)}
+    </button>
+   ))}
+  </div>
+ );
+ function refreshValues() {
+  void refresh().then(() => setError('')).catch(e => setError(e.message));
+ }
  const footer=suggest?<div className={styles.suggestionFooter}>
-  <button type="button" className={assetStyles.secondaryButton} disabled={busy} onClick={()=>void refresh().then(()=>setError('')).catch(e=>setError(e.message))}><ValueIcon kind="refresh"/><span>Refresh values</span></button>
+  <button type="button" className={assetStyles.secondaryButton} disabled={busy} onClick={refreshValues}><ValueIcon kind="refresh"/><span>Refresh values</span></button>
   <button type="button" className={assetStyles.primaryButton} disabled={busy} onClick={()=>void send('suggest')}>{busy?'Saving…':manual?'Confirm update':'Send suggestion'}</button>
+ </div>:showValueMenu?<div className={styles.menuFooter}>
+  {returnToDetails && <button type="button" className={styles.backButton} disabled={busy} onClick={dismiss}>Back</button>}
+  <button type="button" className={styles.footerLink} disabled={busy || !review} onClick={() => open('history')}>
+   <ValueIcon kind="history"/>View history
+  </button>
+  <button type="button" className={styles.footerLink} disabled={busy} onClick={refreshValues}>
+   <ValueIcon kind="refresh"/>Refresh values
+  </button>
  </div>:<div className={styles.flowActions}>
-  {view!=='complete'&&<button type="button" className={styles.backButton} disabled={busy} onClick={dismiss}>{view==='menu'&&!returnToDetails?'Close':'Back'}</button>}
+  {view!=='complete'&&<button type="button" className={styles.backButton} disabled={busy} onClick={dismiss}>Back</button>}
   <div className={styles.forwardActions}>
-   {view==='menu'&&<button type="button" className={styles.secondaryButton} disabled={busy} onClick={()=>void refresh().then(()=>setError('')).catch(e=>setError(e.message))}><ValueIcon kind="refresh"/><span>Refresh values</span></button>}
    {view==='override'&&<button type="button" className={styles.primaryButton} disabled={busy||!review} onClick={()=>void send('override')}>{busy?'Saving…':'Confirm value change'}</button>}
    {view==='replacement'&&!preview&&<button type="button" className={styles.primaryButton} disabled={busy||!replacement.trim()||!review} onClick={()=>void send('previewReplacement',{replacementPrice:Number(replacement)})}>{busy?'Preparing…':'Preview change'}</button>}
    {replacementReview&&<>
@@ -95,7 +131,7 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
    {view==='complete'&&<button type="button" className={styles.primaryButton} onClick={onClose}>Done</button>}
   </div>
  </div>;
- return <LeadActionDialog title={replacementSuggestion?(manual?'Update replacement price':'Suggest replacement price'):suggest?(manual?'Update manual value':'Suggest current value'):view==='override'?'Change current value':view==='complete'?'Replacement price updated':replacementReview?'Review replacement change':view==='replacement'?'Change replacement price':view==='history'?(initialRequestId?'Value suggestion':'Value history'):view==='review'?'Review suggestion':view==='reset'?'Return to Aim4price value':view==='restore'?'Restore previous value':'Manage values'} assetTitle={assetTitle} onClose={()=>{if(!busy)onClose();}} busy={busy} className={`${styles.dialog} ${suggest?styles.suggestionDialog:''}`} footer={footer}>
+ return <LeadActionDialog title={replacementSuggestion?(manual?'Update replacement price':'Suggest replacement price'):suggest?(manual?'Update manual value':'Suggest current value'):view==='override'?'Change current value':view==='complete'?'Replacement price updated':replacementReview?'Review replacement change':view==='replacement'?'Change replacement price':view==='history'?(initialRequestId?'Value suggestion':'Value history'):view==='review'?'Review suggestion':view==='reset'?'Return to Aim4price value':view==='restore'?'Restore previous value':'Manage values'} assetTitle={assetTitle} headerActions={vatSwitch} onClose={()=>{if(!busy)onClose();}} busy={busy} className={`${styles.dialog} ${suggest?styles.suggestionDialog:showValueMenu?styles.manageMenu:''}`} footer={footer}>
  <div data-page-scroll-lock ref={bodyRef} className={styles.body} data-value-view={view}>
  {error&&<p role="alert" className={styles.error}>{error}</p>}{notice&&<p role="status">{notice}</p>}
  {!suggest&&!replacementReview&&view!=='menu'&&view!=='history'&&<div className={styles.summary}>
@@ -104,25 +140,25 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
  </div>}
  {!suggest&&!review&&!error&&<p>Loading values…</p>}
  {!suggest&&review&&view==='menu'&&<>
-  <div className={styles.chooserHeading}><h3>What would you like to update?</h3><AssetVatPicker label="Saved values VAT display" value={valueBasis} disabled={busy} onChange={changeValueVat}/></div>
-  <div className={styles.menuActions}>
-   <button type="button" className={styles.valueChoice} onClick={()=>open('override')}>
-    <span className={styles.choiceHeading}><ValueIcon kind="value"/><strong>Change current value</strong><ChoiceArrow/></span>
-    <span className={styles.choiceAmount}>{ownerMoney(review.asset.value)}<span>{vatLabel}</span></span>
-    <small>What your asset is worth today.</small>
-   </button>
-   <button type="button" className={styles.valueChoice} data-tone="blue" onClick={()=>{setCorrectionId(undefined);if(!replacement)setReplacement(String(review.asset.replacementPrice??''));open('replacement')}}>
-    <span className={styles.choiceHeading}><ValueIcon kind="replacement"/><strong>Change replacement price</strong><ChoiceArrow/></span>
-    <span className={styles.choiceAmount}>{ownerMoney(review.asset.replacementPrice)}<span>{vatLabel}</span></span>
-    <small>Cost of a new equivalent asset.</small>
-   </button>
+  <div className={styles.valueList}>
+   <ValueRow label="Current value" description="What your asset is worth today."
+    note={review.asset.manual ? 'Manual value · editable with permission.' : review.asset.baseline
+     ? 'Automatic depreciation continues from your approved starting value.'
+     : 'Aim4price estimate · Automatic depreciation'}
+    amount={ownerMoney(review.asset.value)} onEdit={() => open('override')}/>
+   <ValueRow label="Replacement price" description="What a new equivalent would cost."
+    amount={ownerMoney(review.asset.replacementPrice)} onEdit={() => {
+     setCorrectionId(undefined);
+     if (!replacement) setReplacement(String(review.asset.replacementPrice ?? ''));
+     open('replacement');
+    }}/>
   </div>
-  <div className={styles.supportActions}>
-   <button type="button" className={styles.supportButton} onClick={()=>open('history')}><ValueIcon kind="history"/><span><strong>History</strong><small>View value changes and decisions.</small></span><ChoiceArrow/></button>
-   {!review.asset.manual&&review.asset.baseline&&<button type="button" className={styles.supportButton} onClick={()=>open('reset')}><ValueIcon kind="refresh"/><span><strong>Return to Aim4price value</strong><small>Use today’s calculated value.</small></span><ChoiceArrow/></button>}
-  </div>
-  <p className={styles.note}>{review.asset.manual?'Manual value · editable with permission.':review.asset.baseline?'Automatic depreciation continues from your approved starting value.':'Aim4price value · automatic depreciation.'}</p>
- {replacementRequests.map(r=><div className={styles.request} key={r.id}><strong>Replacement price: {money(r.proposedReplacementPriceExVat)} · {r.actorName||r.dealerName}</strong><p>{r.reason||'No reason supplied.'}</p>{r.email_error&&<><small>Email unavailable; review remains available here.</small><button className={assetStyles.secondaryButton} disabled={busy} onClick={()=>void send('retryNotification',{notificationType:'replacement',notificationId:r.id})}>Retry notification</button></>}<button className={assetStyles.primaryButton} onClick={()=>{setCorrectionId(r.id);setReplacement(String(r.proposedReplacementPriceExVat??''));open('replacement');}}>Review replacement suggestion</button></div>)}{pending.length>0?<><div className={styles.reviewHeading}><strong>Suggestions to review</strong><p>Accept or decline a suggested value. Nothing changes until you approve it.</p></div>{pending.map(r=><div className={styles.request} key={r.id}><strong>{money(r.amount)} · {r.actor_name}</strong><p>{r.reason}</p>{r.email_error&&<><small>Email unavailable; this suggestion remains available for review here.</small><button className={assetStyles.secondaryButton} disabled={busy} onClick={()=>void send('retryNotification',{notificationType:'current',notificationId:r.id})}>Retry notification</button></>}<button className={assetStyles.primaryButton} onClick={()=>{open('review');setSelected(r)}}>Review suggestion</button></div>)}</>:null}</>}
+  {!review.asset.manual && review.asset.baseline && (
+   <button type="button" className={styles.supportButton} onClick={() => open('reset')}>
+    <ValueIcon kind="refresh"/><span><strong>Return to Aim4price value</strong><small>Use today’s calculated value.</small></span><ChoiceArrow/>
+   </button>
+  )}
+ {replacementRequests.map(r=><div className={styles.request} key={r.id}><strong>Replacement price: {ownerMoney(r.proposedReplacementPriceExVat)} · {r.actorName||r.dealerName}</strong><p>{r.reason||'No reason supplied.'}</p>{r.email_error&&<><small>Email unavailable; review remains available here.</small><button className={assetStyles.secondaryButton} disabled={busy} onClick={()=>void send('retryNotification',{notificationType:'replacement',notificationId:r.id})}>Retry notification</button></>}<button className={assetStyles.primaryButton} onClick={()=>{setCorrectionId(r.id);setReplacement(String(r.proposedReplacementPriceExVat??''));open('replacement');}}>Review replacement suggestion</button></div>)}{pending.length>0?<><div className={styles.reviewHeading}><strong>Suggestions to review</strong><p>Accept or decline a suggested value. Nothing changes until you approve it.</p></div>{pending.map(r=><div className={styles.request} key={r.id}><strong>{ownerMoney(r.amount)} · {r.actor_name}</strong><p>{r.reason}</p>{r.email_error&&<><small>Email unavailable; this suggestion remains available for review here.</small><button className={assetStyles.secondaryButton} disabled={busy} onClick={()=>void send('retryNotification',{notificationType:'current',notificationId:r.id})}>Retry notification</button></>}<button className={assetStyles.primaryButton} onClick={()=>{open('review');setSelected(r)}}>Review suggestion</button></div>)}</>:null}</>}
  {suggest&&<>
   <div className={styles.suggestionValues}>
    <div className={styles.currentValue}><span>{replacementSuggestion?'Replacement price':'Current value'} · excl. VAT</span><strong>{money(current).replace(/[,\s]/g,' ')}</strong></div>

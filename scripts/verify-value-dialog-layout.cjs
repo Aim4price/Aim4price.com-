@@ -55,11 +55,11 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  if(!crypto.randomUUID)crypto.randomUUID=()=>String(Math.random());window.writes=[];window.data={asset:{id:'asset',title:'2023 Tractor',value:700000,replacementPrice:1000000,revision:'v1',manual:false},requests:[{id:'proposal',amount:800000,reason:'Inspected equipment',actor_name:'Example Dealer',status:'pending',submitted_value:700000}],history:[]};
  window.fetch=async(url,options)=>{if(!options?.method)return {ok:true,json:async()=>({...window.data,value:window.data.asset.value,manual:window.data.asset.manual,revision:window.data.asset.revision})};const b=JSON.parse(options.body);window.writes.push(b);if(b.action==='previewReset')return {ok:true,json:async()=>({revision:window.data.asset.revision,currentValue:window.data.asset.value,recalculatedValue:700000})};if(b.action==='resetAim4price'){window.data.asset.value=700000;window.data.asset.baseline=null;}if(b.action==='restoreManual')window.data.asset.value=600000;if(b.action==='suggest'&&window.data.asset.manual){window.data.asset.value=b.amount;return {ok:true,json:async()=>({ok:true,direct:true})};}if(b.action==='previewReplacement')return {ok:true,json:async()=>({revision:'v1',currentValue:window.data.asset.value,recalculatedValue:960000})};if(b.action==='replacement'){window.data.asset.replacementPrice=b.replacementPrice;if(b.mode==='recalculate')window.data.asset.value=b.expectedValue;}if(b.action==='approve'){window.data.asset.value=800000;window.data.requests[0].status='approved';}if(b.action==='override')window.data.asset.value=b.amount;return {ok:true,json:async()=>({ok:true})};};window.renderValue();
  });
- // Action cards include descriptive copy; match the exact heading, not that copy.
+ // Edit buttons have distinct accessible names. Other action cards include a heading.
  async function click(text){
-  await page.waitForFunction(t=>[...document.querySelectorAll('button')].some(b=>!b.disabled&&(b.querySelector('strong')?.textContent??b.textContent).trim()===t),{},text);
+  await page.waitForFunction(t=>[...document.querySelectorAll('button')].some(b=>!b.disabled&&(b.getAttribute('aria-label')===t||(b.querySelector('strong')?.textContent??b.textContent).trim()===t)),{},text);
   await page.$$eval('button',(nodes,t)=>{
-   const matches=nodes.filter(b=>!b.disabled&&(b.querySelector('strong')?.textContent??b.textContent).trim()===t);
+   const matches=nodes.filter(b=>!b.disabled&&(b.getAttribute('aria-label')===t||(b.querySelector('strong')?.textContent??b.textContent).trim()===t));
    if(matches.length!==1)throw new Error(`Expected one enabled button for "${t}", found ${matches.length}`);
    matches[0].click();
   },text);
@@ -69,8 +69,22 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.evaluate(()=>{window.data.requests=[];window.renderValue();});
  for(const [width,height] of [[1920,900],[1366,768],[390,667]]){
   await page.setViewport({width,height});await page.evaluate(()=>window.renderValue());
-  await page.waitForFunction(()=>document.body.textContent.includes('Change current value'));
-  for(const label of ['Manage values','Change current value','Change replacement price','History']){
+  await page.waitForSelector('button[aria-label="Edit current value"]');
+  const geometry=await page.$eval('[role=dialog]',dialog=>{
+   const rows=[...dialog.querySelectorAll('button[aria-label^="Edit "]')].map(button=>({
+    amount:button.previousElementSibling.getBoundingClientRect().right, edit:button.getBoundingClientRect().left,
+   }));
+   const header=dialog.querySelector('header'),vat=header.querySelector('[aria-label="Saved values VAT display"]');
+   return {rows,hasVat:!!vat,overflow:dialog.scrollWidth-dialog.clientWidth,
+    wrapped:vat.getBoundingClientRect().top>=header.querySelector('h2').parentElement.getBoundingClientRect().bottom};
+  });
+  assert.equal(geometry.hasVat,true);
+  assert.equal(geometry.rows.length,2);
+  assert.ok(geometry.overflow<=1);
+  assert.equal(geometry.wrapped,width===390);
+  assert.ok(Math.abs(geometry.rows[0].edit-geometry.rows[1].edit)<1);
+  if(width>390)assert.ok(Math.abs(geometry.rows[0].amount-geometry.rows[1].amount)<1);
+  for(const label of ['Manage values','Edit current value','Edit replacement price','View history']){
    if(label!=='Manage values')await click(label);
    await new Promise(r=>setTimeout(r,80));
    const layout=await page.$eval('[role=dialog]',el=>({height:el.getBoundingClientRect().height,bottom:el.getBoundingClientRect().bottom,scrolling:[...el.querySelectorAll('*')].filter(n=>n.scrollHeight>n.clientHeight+2&&['auto','scroll'].includes(getComputedStyle(n).overflowY)).map(n=>n.className)}));
@@ -80,7 +94,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
   }
  }
  await page.evaluate(()=>{window.data.history=Array.from({length:8},(_,i)=>({id:String(i),action:'Value updated',actor_name:'Owner',created_at:'2026-11-02T12:00:00Z',before_data:{amount:100000+i},after_data:{amount:110000+i,reason:'Updated following an inspection.'}}));window.renderValue();});
- await click('History');await page.waitForFunction(()=>document.body.textContent.includes('1 of 8'));await click('Next');await page.waitForFunction(()=>document.body.textContent.includes('2 of 8'));await click('Previous');await page.waitForFunction(()=>document.body.textContent.includes('1 of 8'));
+ await click('View history');await page.waitForFunction(()=>document.body.textContent.includes('1 of 8'));await click('Next');await page.waitForFunction(()=>document.body.textContent.includes('2 of 8'));await click('Previous');await page.waitForFunction(()=>document.body.textContent.includes('1 of 8'));
  assert.deepEqual(errors,[]);console.log('PASS value layout at desktop, laptop and mobile sizes; history pagination');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
