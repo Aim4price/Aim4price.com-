@@ -40348,8 +40348,8 @@ button.documentOpenLink {
 .managementAccountModal .modalHeader .assetUpdateIdentity p {
   max-width: none !important;
   margin: 0 !important;
-  color: var(--app-muted, #64746a) !important;
-  font-size: 0.88rem !important;
+  color: var(--app-text, #34564b) !important;
+  font-size: 1rem !important;
   font-weight: 650 !important;
   line-height: 1.5 !important;
   text-wrap: wrap !important;
