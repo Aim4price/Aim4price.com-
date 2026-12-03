@@ -156,16 +156,18 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  // The same owner-style workspace surrounds direct links and business inbox members.
  for (const width of [1440,390]) {
    await page.setViewport({width,height:1000});
-   await page.evaluate(() => {
-     const assets = window.assets.slice(0,2).map((a,i) => ({...a,assetId:'machine-'+i,title:i ? 'Loader' : '2024 Landini Super',
+   const groupName=width===390 ? 'Agricultural machinery and implements for the northern farms' : 'Tractors';
+   const primaryTitle=width===390 ? '2024 Landini Super 110 + Front Loader with the full set of front loader accessories fitted' : '2024 Landini Super';
+   await page.evaluate(({groupName,primaryTitle}) => {
+     const assets = window.assets.slice(0,2).map((a,i) => ({...a,assetId:'machine-'+i,title:i ? 'Loader' : primaryTitle,
        serialNumber:i ? 'CAW 35092' : 'SKB 19',brandName:i ? 'Fiat' : 'Landini',modelName:i ? 'Compact' : 'Super',yearModel:i ? 2020 : 2024}));
      ReactDOM.flushSync(() => window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedAssetCards').default,{
-       key:'group-'+innerWidth,readOwner:'farm',shareToken:'group-fixture',share:{senderName:'Example Farm',umbrellaName:'Tractors',createdAt:'2026-10-01',assets},
-       groups:Object.fromEntries(assets.map((a,i)=>[a.assetId,{key:'group',name:'Tractors',primary:i===0,counted:i===0,combined:true,position:i}])),
+       key:'group-'+innerWidth,readOwner:'farm',shareToken:'group-fixture',share:{senderName:'Example Farm',umbrellaName:groupName,createdAt:'2026-10-01',assets},
+       groups:Object.fromEntries(assets.map((a,i)=>[a.assetId,{key:'group',name:groupName,primary:i===0,counted:i===0,combined:true,position:i}])),
        workspaceMessages:[{attention:'issue',id:'1',assetId:'machine-0',assetTitle:assets[0].title,title:'Owner message',text:'Inspect the loader',date:'2026-10-01',author:'Farm'},
          {id:'2',assetId:'unshared',assetTitle:'Unshared',title:'Private',text:'Outside the shared register',date:'2026-10-02',author:'Other'}],
      })));
-   });
+   },{groupName,primaryTitle});
    const workspace='[data-shared-register-workspace]';
    await page.waitForFunction(()=>window.receipts.at(-1)?.ids.length===0);
    assert.equal(await page.$eval(workspace+' h1',el=>el.textContent),'Example Farm');
@@ -183,15 +185,23 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    const group='[data-shared-register-group]';
    await click('Grouped');
    assert.equal(await page.$('[data-shared-register-card]'),null,'Groups start collapsed');
-   const groupHeader=await page.$eval(group,el=>{
-     const card=el.querySelector('section'), title=card.querySelector('h2');
-     return {icon:!!card.querySelector(':scope > span > svg'), inset:title.getBoundingClientRect().left-card.getBoundingClientRect().left};
+   const groupHeader=await page.$eval(group, el => {
+     const card=el.querySelector('section'), header=card.firstElementChild, identity=header.firstElementChild;
+     const actions=[...header.querySelectorAll('button')].map(button=>button.getBoundingClientRect());
+     const headingBox=identity.getBoundingClientRect(), cardBox=card.getBoundingClientRect(), footer=card.lastElementChild;
+     return {icon:!!identity.querySelector('svg'), footerIcon:!!footer.querySelector('svg'), title:identity.querySelector('h2').textContent,
+       actionTop:actions[0].top, headingBottom:headingBox.bottom, aligned:actions.every(box=>Math.abs(box.top-actions[0].top)<=1),
+       centered:Math.abs(headingBox.top+headingBox.height/2-actions[0].top-actions[0].height/2)<=2,
+       fits:card.scrollWidth<=card.clientWidth+1 && cardBox.width>=el.getBoundingClientRect().width-2 && actions.every(box=>box.left>=cardBox.left && box.right<=cardBox.right),
+       preview:footer.firstElementChild.innerText.replace(/\s+/g,' '), separate:footer.getBoundingClientRect().top>=header.getBoundingClientRect().bottom-1};
    });
-   assert.equal(groupHeader.icon,false,'Shared group has no decorative icon');
-   assert.ok(groupHeader.inset>0 && groupHeader.inset<=26,'Group title uses the card inset at '+width+'px: '+groupHeader.inset);
+   assert.equal(groupHeader.title,groupName);
+   assert.ok(groupHeader.icon && groupHeader.footerIcon && groupHeader.aligned && groupHeader.fits && groupHeader.separate,JSON.stringify(groupHeader));
+   assert.ok(width===1440 ? groupHeader.centered : groupHeader.actionTop>=groupHeader.headingBottom,JSON.stringify(groupHeader));
+   assert.equal(groupHeader.preview,primaryTitle+' +1 more');
    const summary=await page.$eval(group,el=>el.innerText.replace(/\s+/g,' '));
-   assert.match(summary,/2 grouped assets · Only primary asset counted · Combined group/);
-   assert.match(summary,/2024 Landini Super \+ 1 more/);
+   assert.doesNotMatch(summary,/\b2 (?:grouped )?assets\b|Combined group/);
+   assert.match(summary,/Only primary asset counted/);
    assert.match(summary,/1 to check/);
    assert.match(summary,/R 404 600/);
    const layout=await page.$eval(workspace,el=>{
@@ -210,6 +220,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    await click('Hide details');assert.equal(await page.$('[data-shared-register-card]'),null);
    await click('Manage');await page.waitForSelector('[role="dialog"]');assert.match(await page.$eval('[role="dialog"]',e=>e.innerText),/Loader/);
    await page.click('[data-modal-close]');
+   await page.type('[aria-label="Search shared assets"]','caw35092');
+   assert.match(await page.$eval(group,el=>el.innerText),/Loader/);
+   assert.doesNotMatch(await page.$eval(group,el=>el.innerText),/\+0 more|1 asset\b/);
+   await page.$eval('[aria-label="Search shared assets"]',e=>{e.focus();e.select();});await page.keyboard.press('Backspace');
    await click('Individual');assert.equal(await page.$(group),null);
    await page.type('[aria-label="Search shared assets"]','caw35092');
    assert.deepEqual(await page.$$eval('[data-shared-register-card] h2',ns=>ns.map(n=>n.textContent)),['Loader']);
