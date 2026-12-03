@@ -120,7 +120,7 @@ async function check(browser, url) {
     await click(toggleActivity+' [class*="badgeIssueNote"]');
     assert.equal(await page.$eval(activity,e=>e.open),true);
     assert.equal(await isOpen('normal'),false,'opening activity leaves the asset details folded');
-    await click(activity+' [aria-label="Open message: Open issue reported"]');
+    await click(activity+' [class*="issueNoteBanner"] [class*="partnerNoteText"] p');
     await page.waitForSelector('[aria-label="Close message"]');
     await click('[aria-label="Close message"]');
     assert.equal(await page.$eval(activity,e=>e.open),true,'reading an item preserves the open activity row');
