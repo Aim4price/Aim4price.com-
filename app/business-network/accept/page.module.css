@@ -93,8 +93,8 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 0;
-  aspect-ratio: 1.5;
-  gap: 1rem;
+  aspect-ratio: 4 / 3;
+  gap: 1.125rem;
   padding: 1.75rem;
   border-color: var(--app-line, #d2e0d8);
   border-radius: 2rem;
@@ -102,12 +102,30 @@
   color: var(--app-text, #123b2e);
   font: inherit;
   cursor: pointer;
+  box-shadow: 0 2px 5px #173d2c0a, 0 18px 40px -14px #173d2c38;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.enquiryLayout .action:hover { transform: none; }
+@media (hover: hover) {
+  .enquiryLayout .action:enabled:hover {
+    border-color: var(--app-success-line, #9fc8b3);
+    box-shadow: 0 3px 8px #173d2c0d, 0 22px 46px -14px #173d2c45;
+  }
+}
+.enquiryLayout .action:enabled:active {
+  box-shadow: inset 0 1px 4px #173d2c1a, 0 4px 14px #173d2c18;
+}
+.enquiryLayout .action:disabled { cursor: progress; }
+@media (prefers-reduced-motion: reduce) {
+  .enquiryLayout .action { transition: none; }
 }
 .enquiryLayout .actionIcon {
   width: clamp(4rem, calc(var(--website-design-vw, 1vw) * 6.5), 6rem);
   height: auto;
   aspect-ratio: 1;
   margin: 0;
+  background: linear-gradient(150deg, #2c9b76, #146247);
+  box-shadow: inset 0 0 0 1px #ffffff26, 0 6px 16px -6px #125c424d;
 }
 .enquiryLayout .actionIcon svg { width: 47%; height: 47%; }
 .enquiryLayout .action strong {
