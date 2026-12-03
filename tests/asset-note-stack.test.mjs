@@ -59,21 +59,22 @@ test('recalculation and normal loads share full alert enrichment', () => {
   for(const name of ['attachOpenPartnerNotesToAssets','attachUpcomingMaintenanceAlertsToAssets','attachUpcomingLicenseRenewalAlertsToAssets','attachLatestMaintenanceStatusToAssets','attachOpenIssueNoteStatusToAssets']) assert.ok(enrichment.includes(name));
 });
 
-test('actual note banners render every outstanding item with a separate Noted action', async () => {
+test('actual note banners render every outstanding item with a separate acknowledgement or resolution action', async () => {
   const React = await import('react');
   const { renderToStaticMarkup } = await import('react-dom/server');
-  const a=source.indexOf('                          {outstandingPartnerNotes(asset).map(');
-  const b=source.indexOf('\n                        </div>',a);
+  const a=source.indexOf('{partnerNotes.map((openPartnerNote)');
+  const b=source.indexOf('\n                            </div>\n                          </details>',a);
   const jsx=source.slice(a,b);
   const note={id:'one',note:'Check bearing',noteText:'Please review',summary:'Service completed',heading:'Service due',body:'Due at 500 hours'};
   const pairs=[note,{...note,id:'two'}];
   const asset={id:'asset',openPartnerNotes:pairs,maintenanceStatuses:pairs,issueNoteStatuses:pairs,maintenanceAlerts:pairs};
   const {outstandingPartnerNotes}=load(source.slice(source.indexOf('function noticeStack'),source.indexOf('function openPartnerNoteAlertCount')),'outstandingPartnerNotes');
-  const bindings={React,asset,noticeStack,outstandingPartnerNotes,styles:new Proxy({}, {get:(_,key)=>key}),quoteToneClassForPartnerType:()=>'',busyMaintenanceAlertId:null,busyIssueNoteStatusId:null,busyMaintenanceStatusId:null,canUseOwnerOnlyAssetActions:true,licenseRenewalAlert:null,uniquePhotoUrls:urls=>urls,formatDate:d=>d,formatByteSize:n=>String(n),handleMarkPartnerNoteNoted:()=>{},handleMarkMaintenanceAlertNoted:()=>{},handleMarkIssueNoteStatusNoted:()=>{},handleMarkMaintenanceStatusNoted:()=>{}};
+  const bindings={React,asset,partnerNotes:outstandingPartnerNotes(asset),maintenanceUpdates:pairs,issues:pairs,maintenanceReminders:pairs,AssetMessageReader:({children,actions})=>React.createElement(React.Fragment,null,children,actions),styles:new Proxy({}, {get:(_,key)=>key}),quoteToneClassForPartnerType:()=>'',busyMaintenanceAlertId:null,busyIssueNoteStatusId:null,busyMaintenanceStatusId:null,canUseOwnerOnlyAssetActions:true,licenseRenewalAlert:null,uniquePhotoUrls:urls=>urls,formatDate:d=>d,formatByteSize:n=>String(n),handleMarkPartnerNoteNoted:()=>{},handleMarkMaintenanceAlertNoted:()=>{},handleMarkIssueNoteStatusNoted:()=>{},handleMarkMaintenanceStatusNoted:()=>{}};
   const code=ts.transpileModule(`function Banners(){ return <div>${jsx}</div>; }`,{fileName:'banners.tsx',compilerOptions:{jsx:ts.JsxEmit.React,target:ts.ScriptTarget.ES2020}}).outputText;
   const Banners=Function(...Object.keys(bindings),`${code}; return Banners;`)(...Object.values(bindings));
   const html=renderToStaticMarkup(React.createElement(Banners));
   assert.equal((html.match(/<button/g)??[]).length,8);
-  assert.equal((html.match(/>Noted<\/button>/g)??[]).length,8);
+  assert.equal((html.match(/>Noted<\/button>/g)??[]).length,6);
+  assert.equal((html.match(/>Resolved<\/button>/g)??[]).length,2);
   assert.equal((html.match(/partnerNoteBanner/g)??[]).length,8);
 });

@@ -101,15 +101,32 @@ async function check(browser, url) {
     const noticeLayout = await page.$eval('#asset-card-normal', card => {
       const rail = card.querySelector('[class*="assetSideActions"]').getBoundingClientRect();
       const summary = card.querySelector('[class*="assetHeader_"]').getBoundingClientRect();
-      const notice = card.querySelector('[class*="assetNoticeStack"]').getBoundingClientRect();
+      const notice = card.querySelector('details > summary').getBoundingClientRect();
       const title = card.querySelector('h2').getBoundingClientRect();
       return {railWidth:rail.width, summaryWidth:summary.width, titleWidth:title.width,
-        noticeLeft:notice.left, summaryLeft:summary.left, noticeRight:notice.right, summaryRight:summary.right};
+        noticeLeft:notice.left, railLeft:rail.left, noticeRight:notice.right, summaryRight:summary.right};
     });
     assert.ok(noticeLayout.railWidth < noticeLayout.summaryWidth / 4, 'notices cannot widen the action rail');
     assert.ok(noticeLayout.titleWidth > noticeLayout.summaryWidth / 4, 'asset title retains readable width');
-    assert.ok(Math.abs(noticeLayout.noticeLeft - noticeLayout.summaryLeft) < 2, 'notices align with the summary content column');
-    assert.ok(Math.abs(noticeLayout.noticeRight - noticeLayout.summaryRight) < 2, 'notices stay within the summary content column');
+    assert.ok(Math.abs(noticeLayout.noticeLeft - noticeLayout.railLeft) < 2, 'activity spans the action rail and summary');
+    assert.ok(Math.abs(noticeLayout.noticeRight - noticeLayout.summaryRight) < 2, 'activity aligns with the right edge of the summary');
+    const details = id => `#asset-card-${id} [class*="cardViewDetailsButton"]`;
+    const isOpen = async id => page.$eval(details(id), e => e.getAttribute('aria-expanded') === 'true');
+    const activity = '#asset-card-normal details:has(> summary [class*="badgeRow"])';
+    const toggleActivity = activity+' > summary';
+    assert.equal(await page.$eval(activity,e=>e.open),false,'activity starts folded');
+    assert.deepEqual(await page.$$eval(toggleActivity+' [class*="badgeRow"] > span',els=>els.map(e=>e.textContent)),['1 open issue','Maintenance serviced']);
+    assert.equal(await page.$('#asset-card-live details:has(> summary [class*="badgeRow"])'),null,'quiet assets omit the activity row');
+    await click(toggleActivity+' [class*="badgeIssueNote"]');
+    assert.equal(await page.$eval(activity,e=>e.open),true);
+    assert.equal(await isOpen('normal'),false,'opening activity leaves the asset details folded');
+    await click(activity+' [aria-label="Open message: Open issue reported"]');
+    await page.waitForSelector('[aria-label="Close message"]');
+    await click('[aria-label="Close message"]');
+    assert.equal(await page.$eval(activity,e=>e.open),true,'reading an item preserves the open activity row');
+    await page.focus(toggleActivity);
+    await page.keyboard.press('Enter');
+    assert.equal(await page.$eval(activity,e=>e.open),false,'keyboard collapses activity');
     for (const selector of ['#asset-card-normal [class*="assetGroupButton"]', '[aria-label="Edit Asset umbrella"]']) {
       await page.$eval(selector,e=>e.scrollIntoView({block:'center',behavior:'instant'}));
       await page.mouse.move(2, 2);
@@ -157,8 +174,6 @@ async function check(browser, url) {
     await page.waitForFunction(()=>document.querySelector('[aria-label="Unflag Asset umbrella"]'));
     assert.equal(await page.$eval('#asset-card-normal [class*="assetGroupButton"]',e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)', 'standalone umbrella control stays neutral at rest');
     const groupDetails = '[class*="assetGroupHeaderRow"] [class*="cardViewDetailsButton"]';
-    const details = id => `#asset-card-${id} [class*="cardViewDetailsButton"]`;
-    const isOpen = async id => page.$eval(details(id), e => e.getAttribute('aria-expanded') === 'true');
     const outside = async () => {
       // Use an inert fixture target: viewport coordinates can hit a navigation
       // link after a card expansion changes the canvas scroll position.
@@ -319,6 +334,7 @@ async function check(browser, url) {
     await page.waitForFunction(()=>!document.querySelector('[role="dialog"]'));
     assert.equal(await isOpen('normal'),true,'closing saleability returns to expanded card, not a pricing menu');
 
+    await click(toggleActivity);
     const layout = await page.$eval('#asset-card-normal',card=>{
       const details=card.querySelector('#asset-panel-normal');
       const notices=[...card.querySelectorAll('[class*="partnerNoteBanner"]')];
