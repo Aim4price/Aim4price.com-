@@ -48,6 +48,14 @@ test('recipient register retains messages while grants, activity and read receip
     for(const [id,title] of [[tractor,'Tractor'],[trailer,'Trailer'],[bakkie,'Bakkie']])await query('INSERT INTO asset_register_items VALUES($1,$2,$3,$4)',[id,'owner',title,title+' serial']);
     const invite=(token,date,ids,message,settings={})=>query('INSERT INTO asset_share_links(token,user_id,asset_ids,created_at,lead_details) VALUES($1,$2,$3,$4,$5)',[token,'owner',ids,date,{recipientEmail:viewer.email,request:message,...settings}]);
     const history=load('lib/share-history-messages.ts',{...mocks,'./received-grants':grants});
+    await invite('asset-list','2025-12-01',[tractor,trailer],'Please open the shared assets.');
+    const [listing]=await service.receivedRegisters(viewer);
+    assert.deepEqual(listing.messages[0].sharedAssets.slice().sort(),['Tractor','Trailer']);
+    assert.equal(listing.messages[0].kind,'share');
+    assert.equal(listing.messages[0].text,'2 assets shared');
+    const [restricted]=await service.receivedRegisters(viewer,'owner','asset-list',[tractor]);
+    assert.deepEqual(restricted.messages[0].sharedAssets,['Tractor']);
+    await query("DELETE FROM asset_share_links WHERE token='asset-list'");
     const sendId=randomUUID();
     await invite('direct','2026-01-01',[tractor],'Quote please',{recipientUserId:'dealer'});
     assert.equal((await history.shareAudience('owner','direct'))[0].last_opened_at,null);

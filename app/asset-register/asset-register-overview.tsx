@@ -6,8 +6,7 @@ import { registerIdFromLocation, buildAssetRegisterApiUrl } from '../../lib/asse
 import { createPortal } from '../../components/WebsitePortal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import registerStyles from './page.module.css';
-import documentStyles from '../documents/page.module.css';
-import sharedStyles from '../leads/shared-assets.module.css';
+import RegisterUpdateCard from '../../components/asset-register/RegisterUpdateCard';
 import styles from './asset-register-overview.module.css';
 
 type OverviewCategory = 'problem' | 'maintenance' | 'licence' | 'note';
@@ -77,6 +76,7 @@ type OverviewAsset = {
   maintenanceAlert?: MaintenanceAlert | null;
   licenseRenewalAlert?: LicenseAlert | null;
   openPartnerNote?: PartnerNote | null;
+  openPartnerNotes?: PartnerNote[];
 };
 
 type OverviewGroup = {
@@ -155,6 +155,7 @@ function statusLabel(status: MaintenanceAlert['computedStatus']): string {
 }
 
 function overviewPreview(item: OverviewItem): string {
+  if (item.category === 'note') return `${item.headline} · ${item.detail}`;
   const scheduled = item.category === 'licence' || (item.category === 'maintenance' && item.section !== 'recent');
   if (scheduled && !item.detail.toLowerCase().includes(item.status.toLowerCase())) {
     return `${item.status} · ${item.detail}`;
@@ -213,8 +214,9 @@ function buildOverviewItems(assets: OverviewAsset[], groups: OverviewGroup[]): O
       });
     }
 
-    const partnerNote = asset.openPartnerNote;
-    if (partnerNote && !partnerNote.notedAtIso) {
+    const notes = asset.openPartnerNotes ?? (asset.openPartnerNote ? [asset.openPartnerNote] : []);
+    for (const partnerNote of notes) {
+      if (partnerNote.notedAtIso) continue;
       const partner = text(partnerNote.partnerBusinessName) || text(partnerNote.partnerName);
       const received = dateLabel(partnerNote.createdAtIso);
       items.push({
@@ -224,7 +226,7 @@ function buildOverviewItems(assets: OverviewAsset[], groups: OverviewGroup[]): O
         section: 'needs_attention',
         status: 'New note',
         headline: partner ? `Note from ${partner}` : 'Partner note',
-        detail: text(partnerNote.noteText) || 'A new partner note is waiting for review.',
+        detail: partnerNote.noteText.trim() || 'A new note is waiting for review.',
         meta: received ? `Received ${received}` : '',
         sortPriority: 3,
         sortTime: new Date(partnerNote.createdAtIso || 0).getTime() || 0,
@@ -315,7 +317,7 @@ function buildOverviewItems(assets: OverviewAsset[], groups: OverviewGroup[]): O
     const priorityDifference = left.sortPriority - right.sortPriority;
     if (priorityDifference) return priorityDifference;
 
-    if (left.section === 'recent') return right.sortTime - left.sortTime;
+    if (left.section === 'recent' || (left.category === 'note' && right.category === 'note')) return right.sortTime - left.sortTime;
     if (left.sortTime && right.sortTime) return left.sortTime - right.sortTime;
     return left.assetTitle.localeCompare(right.assetTitle);
   });
@@ -351,48 +353,6 @@ function categoryLabel(category: OverviewCategory): string {
   if (category === 'licence') return 'Licensing';
   if (category === 'problem') return 'Problem';
   return 'Note';
-}
-
-function categoryClassName(category: OverviewCategory): string {
-  if (category === 'problem') return styles.categoryProblem;
-  if (category === 'licence') return styles.categoryLicence;
-  if (category === 'note') return styles.categoryNote;
-  return styles.categoryMaintenance;
-}
-
-function categoryIcon(category: OverviewCategory) {
-  if (category === 'maintenance') {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M14.8 6.2a5.2 5.2 0 0 0-6.5 6.5L3.6 17.4a2.1 2.1 0 1 0 3 3l4.7-4.7a5.2 5.2 0 0 0 6.5-6.5l-3 3-3-3 3-3Z" />
-      </svg>
-    );
-  }
-
-  if (category === 'licence') {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="4" y="5" width="16" height="14" rx="2" />
-        <path d="M8 3v4M16 3v4M4 10h16M8 14h3" />
-      </svg>
-    );
-  }
-
-  if (category === 'problem') {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 3 2.8 19h18.4L12 3Z" />
-        <path d="M12 9v4M12 16.5h.01" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 4h14v12H9l-4 4V4Z" />
-      <path d="M8 8h8M8 12h5" />
-    </svg>
-  );
 }
 
 function overviewViewIcon() {
@@ -574,12 +534,12 @@ export default function AssetRegisterOverview() {
     }
   }, [portalHost]);
 
-  const loadOverview = useCallback(async () => {
+  const loadOverview = useCallback(async (background = false) => {
+    if (background && overviewRequest.current) return;
     overviewRequest.current?.abort();
     const controller = new AbortController();
     overviewRequest.current = controller;
-    setLoading(true);
-    setError('');
+    if (!background) setLoading(true);
 
     try {
       const registerUrl = buildAssetRegisterApiUrl(registerIdFromLocation(window.location));
@@ -595,13 +555,14 @@ export default function AssetRegisterOverview() {
       }
 
       if (controller.signal.aborted) return;
+      setError('');
       setAssets(payload.items ?? payload.assets ?? []);
       setGroups(payload.groups ?? []);
     } catch (loadError) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || background) return;
       setError(loadError instanceof Error ? loadError.message : 'The Asset Register overview could not be loaded.');
     } finally {
-      if (!controller.signal.aborted) setLoading(false);
+      if (overviewRequest.current === controller) {overviewRequest.current = null; setLoading(false);}
     }
   }, []);
 
@@ -618,6 +579,14 @@ export default function AssetRegisterOverview() {
       window.removeEventListener('aim4price:asset-register-refreshed', refreshOnFocus);
     };
   }, [loadOverview]);
+
+  useEffect(() => {
+    if (activeView !== 'overview') return;
+    const refresh = () => { if (document.visibilityState === 'visible') void loadOverview(true); };
+    refresh();
+    const interval = window.setInterval(refresh, 60000);
+    return () => window.clearInterval(interval);
+  }, [activeView, loadOverview]);
 
   async function handleClear(item: OverviewItem) {
     if (clearingRef.current) return;
@@ -729,50 +698,11 @@ export default function AssetRegisterOverview() {
             </div>
           ) : (
             <div className={registerStyles.assetList}>
-              {overviewItems.map((item) => {
-                const tone = categoryClassName(item.category);
-                return (
-                  <div key={item.id} className={sharedStyles.frame}>
-                    <article
-                      className={`${sharedStyles.card} ${registerStyles.cardToggleSurface}`}
-                      data-message-banner
-                      onClick={event => {
-                        if ((event.target as Element).closest('button, a, input, select, textarea')) return;
-                        if (window.getSelection()?.toString()) return;
-                        event.currentTarget.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
-                        setClearError('');
-                        setOpenItem(item);
-                      }}
-                    >
-                      <span aria-hidden="true" data-tooltip="Open update" className={`${registerStyles.controlTooltip} ${registerStyles.cardToggleHint}`} />
-                      <span aria-hidden="true" className={`${sharedStyles.icon} ${styles.categoryIcon} ${tone}`}>
-                        {categoryIcon(item.category)}
-                      </span>
-                      <div className={sharedStyles.body}>
-                        <div className={sharedStyles.heading}>
-                          <h2>{item.assetTitle}</h2>
-                        </div>
-                        <div className={sharedStyles.metadata}>
-                          <p className={styles.updatePreview}>{overviewPreview(item)}</p>
-                        </div>
-                      </div>
-                      <div className={sharedStyles.actions}>
-                        <button
-                          type="button"
-                          className={documentStyles.disclosureAction}
-                          aria-label={`Open ${item.headline} for ${item.assetTitle}`}
-                          aria-haspopup="dialog"
-                          data-tooltip="Open update"
-                          onClick={() => { setClearError(''); setOpenItem(item); }}
-                        >
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-                          Open
-                        </button>
-                      </div>
-                    </article>
-                  </div>
-                );
-              })}
+              {overviewItems.map(item => (
+                <RegisterUpdateCard key={item.id} category={item.category} title={item.assetTitle}
+                  preview={overviewPreview(item)} openLabel={`Open ${item.headline} for ${item.assetTitle}`}
+                  onOpen={() => {setClearError(''); setOpenItem(item);}} />
+              ))}
             </div>
           )}
         </section>

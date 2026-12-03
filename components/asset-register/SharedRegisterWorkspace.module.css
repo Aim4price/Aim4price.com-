@@ -7,8 +7,6 @@
 .toolbar { display:flex; align-items:stretch; flex-wrap:wrap; gap:.75rem; }
 .toolbar > label { flex:1 1 20rem; min-width:0; }
 .toolbar input { min-width:0; width:100%; }
-.update { padding:1rem; border:1px solid var(--app-line,#d5e2dc); border-radius:1rem; background:var(--app-surface,#fff); overflow-wrap:anywhere; }
-.update p { margin:.4rem 0; white-space:pre-wrap; }
 .memberActions { display:grid; gap:.65rem; padding:0; margin:0; list-style:none; }
 .memberActions li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem; }
 .memberActions strong { min-width:0; overflow-wrap:anywhere; }
@@ -21,3 +19,7 @@
   :global(:where(html:not(:has([data-website-canvas])))) .layoutSwitch button { min-height:2.75rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .toolbar > label { flex-basis:100%; }
 }
+
+.assetNames { display:grid; gap:0; list-style:none; margin:0; padding:0; }
+.assetNames li { padding:.65rem 0; overflow-wrap:anywhere; font-weight:650; }
+.assetNames li + li { border-top:1px solid var(--app-line, #c9ded4); }

@@ -232,6 +232,27 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    await page.screenshot({path:'/tmp/aim4price-shared-register-'+width+'.png'});
  }
  await page.setViewport({width:1440,height:1100});
+ // Keep a large delivery compact on the card and show every authorised asset in the reader.
+ await page.evaluate(()=>{
+   const names=['Tractor, with loader',...Array.from({length:22},(_,i)=>'Machine '+(i+2))];
+   ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedRegisterWorkspace').default,{
+     key:'message-list',businessName:'Example Farm',assets:[],messages:[
+       {id:'share:one',kind:'share',title:'Assets shared',assetTitle:'',author:'Example Farm',date:'2026-12-03',text:'23 assets shared',sharedAssets:names},
+     ],
+   })));
+ });
+ await click('Messages & Notes');
+ const feed='[aria-label="Shared messages and notes"]';
+ assert.match(await page.$eval(feed,el=>el.innerText),/23 assets shared/);
+ assert.doesNotMatch(await page.$eval(feed,el=>el.innerText),/Machine 23/);
+ await page.screenshot({path:'/tmp/aim4-shared-messages-list.png'});
+ await page.click(feed+' button[aria-haspopup="dialog"]');
+ assert.equal(await page.$$eval('[role="dialog"] li',els=>els.length),23);
+ await page.screenshot({path:'/tmp/aim4-shared-messages-detail.png'});
+ assert.equal(await page.$eval('[role="dialog"] li',el=>el.textContent),'Tractor, with loader');
+ await page.keyboard.press('Escape');
+ await page.waitForSelector('[role="dialog"]',{hidden:true});
+ assert.ok(await page.$eval(feed+' button',el=>el===document.activeElement));
  // A viewed register can still have unread updates.
  for (const unread of [2,1,0]) {
    await page.evaluate(unread=>ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/leads/SharedInboxRow').default,{

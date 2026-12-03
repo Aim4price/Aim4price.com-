@@ -130,11 +130,11 @@
   box-shadow: 0 12px 24px rgba(20, 36, 33, 0.03);
 }
 
-.overview .categoryIcon {
+.categoryIcon.categoryIcon {
   align-self: center;
 }
 
-.overview .categoryIcon svg {
+.categoryIcon.categoryIcon svg {
   width: 62%;
   height: 62%;
   fill: none;
@@ -168,10 +168,18 @@
   --update-border: #e9d5a5;
 }
 
-.overview .categoryIcon {
+.categoryIcon.categoryIcon {
   color: var(--update-ink);
   background: var(--update-surface);
   border-color: var(--update-border);
+}
+
+.categoryIcon.compactIcon {
+  display: inline-grid;
+  vertical-align: middle;
+  width: 2.4rem;
+  margin-right: .65rem;
+  border-radius: .7rem;
 }
 
 .updatePreview {

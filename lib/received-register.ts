@@ -90,17 +90,22 @@ async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,histor
       schedules:tracked ? !!t?.can_create_maintenance_schedules : regular && !!p?.maintenanceSchedules,
       history:tracked ? !!t?.can_view_history : regular && !!p?.history};
   });
-  const deliveries=new Map<string,Grant[]>();
+  const deliveries=new Map<string,Map<string,Grant>>();
   for(const g of history){
     const key=JSON.stringify([g.owner_id,g.batch || g.source,g.message]);
-    const members=deliveries.get(key);
-    if(members)members.push(g);else deliveries.set(key,[g]);
+    const members=deliveries.get(key) ?? new Map<string,Grant>();
+    members.set(g.asset_id,g);
+    deliveries.set(key,members);
   }
-  for(const members of deliveries.values()){
+  for(const delivery of deliveries.values()){
+    const members=[...delivery.values()];
     const g=members[0], register=registers.get(g.owner_id)!;
     const message=g.message?.trim(),hasMessage=message && (g.settings?.hasOpeningMessage===true || !/^please open the shared assets[.!]?$/i.test(message));
     register.messages.push({id:'share:'+createHash('sha256').update(g.batch || g.source).digest('hex'),assetId:members.length===1?g.asset_id:undefined,assetTitle:members.length===1?g.title:'',
-      title:hasMessage?'Sender message':'Assets shared',text:hasMessage?message:members.map(m=>m.title).join(', '),author:g.sender,date:new Date(g.sent_at).toISOString()});
+      ...(hasMessage ? {title:'Sender message',text:message} : {
+        kind:'share' as const,title:'Assets shared',text:members.length===1 ? g.title : `${members.length} assets shared`,
+        sharedAssets:members.map(member=>member.title),
+      }),author:g.sender,date:new Date(g.sent_at).toISOString()});
   }
   const [activity,schedules,changes]=await Promise.all([
     sharedRegisterActivity(permissions),
@@ -119,12 +124,12 @@ async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,histor
     if(byAsset.get(row.asset_register_item_id)?.owner_id!==row.user_id)continue;
     const planned=row.status==='upcoming';
     const due=planned && (row.due || (row.due_usage!=null ? [row.due_usage,row.usage_metric].filter(Boolean).join(' ') : ''));
-    events.push({id:(planned?'schedule:':'service:')+row.id,assetId:row.asset_register_item_id,assetTitle:'',
+    events.push({kind:planned?'schedule':'maintenance',id:(planned?'schedule:':'service:')+row.id,assetId:row.asset_register_item_id,assetTitle:'',
       title:planned?'Maintenance scheduled':'Maintenance completed',text:[row.title || 'Maintenance',due].filter(Boolean).join(' · '),
       author:'',date:new Date(row.event_date).toISOString()});
   }
   for(const row of changes.rows){
-    if(byAsset.get(row.asset_id)?.owner_id===row.owner_id)events.push({id:'activity:'+row.id,assetId:row.asset_id,assetTitle:'',
+    if(byAsset.get(row.asset_id)?.owner_id===row.owner_id)events.push({kind:'update',id:'activity:'+row.id,assetId:row.asset_id,assetTitle:'',
       title:'Asset update',text:'Asset details updated',author:row.actor_name || '',date:new Date(row.created_at).toISOString()});
   }
   for(const n of notes.rows){

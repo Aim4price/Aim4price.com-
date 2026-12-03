@@ -5,6 +5,8 @@ import { ensureSharingFoundation } from './sharing-foundation';
 import { getDb } from './db';
 
 export type SharedRegisterMessage = {
+  kind?: 'share' | 'problem' | 'schedule' | 'maintenance' | 'update';
+  sharedAssets?: string[];
   attention?: 'issue' | 'update'; id: string; assetId?: string; assetTitle: string; title: string; text: string; author: string; date: string;
 };
 type MessageAsset = { id: string; title: string; problems: boolean; maintenance: boolean };
@@ -17,8 +19,8 @@ export async function sharedRegisterActivity(assets: MessageAsset[]): Promise<Sh
     attachLatestMaintenanceStatusToAssets(assets.filter(a => a.maintenance)),
   ]);
   return [
-    ...issues.map(p => ({attention:p.notedAtIso ? undefined : 'issue' as const, id:'issue:'+p.id, assetId:p.assetRegisterItemId, assetTitle:titles.get(p.assetRegisterItemId) || '', title:'Open issue reported', text:p.note, author:p.operatorName, date:p.createdAtIso})),
-    ...maintenance.flatMap(a => a.maintenanceStatuses.map(m => ({attention:m.notedAtIso ? undefined : 'update' as const, id:'maintenance:'+m.id, assetId:a.id, assetTitle:a.title, title:'Maintenance has been done', text:m.summary, author:m.operatorName, date:m.createdAtIso}))),
+    ...issues.map(p => ({kind:'problem' as const,attention:p.notedAtIso ? undefined : 'issue' as const, id:'issue:'+p.id, assetId:p.assetRegisterItemId, assetTitle:titles.get(p.assetRegisterItemId) || '', title:'Open issue reported', text:p.note, author:p.operatorName, date:p.createdAtIso})),
+    ...maintenance.flatMap(a => a.maintenanceStatuses.map(m => ({kind:'maintenance' as const,attention:m.notedAtIso ? undefined : 'update' as const, id:'maintenance:'+m.id, assetId:a.id, assetTitle:a.title, title:'Maintenance has been done', text:m.summary, author:m.operatorName, date:m.createdAtIso}))),
   ];
 }
 

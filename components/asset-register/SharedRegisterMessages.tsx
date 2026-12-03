@@ -1,0 +1,46 @@
+'use client';
+import {useState} from 'react';
+import type {SharedRegisterMessage} from '../../lib/shared-register-messages';
+import {createPortal} from '../WebsitePortal';
+import LeadActionDialog from '../leads/LeadActionDialog';
+import RegisterUpdateCard, {RegisterUpdateIcon} from './RegisterUpdateCard';
+import owner from '../../app/asset-register/page.module.css';
+import overview from '../../app/asset-register/asset-register-overview.module.css';
+import reader from './AssetMessageReader.module.css';
+import styles from './SharedRegisterWorkspace.module.css';
+
+const dateFormat = new Intl.DateTimeFormat('en-ZA',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Johannesburg'});
+
+export default function SharedRegisterMessages({messages,sender}:{messages:SharedRegisterMessage[];sender:string}) {
+  const [openId,setOpenId] = useState<string|null>(null);
+  const opened = messages.find(message=>message.id===openId);
+  return <section className={overview.overview} aria-label="Shared messages and notes">
+    <div className={owner.assetList}>
+      {messages.map(message=>{
+        const kind = message.kind ?? 'note';
+        const author = message.author || sender;
+        const names = message.sharedAssets;
+        const headline = kind==='share' && names?.length
+          ? (names.length===1 ? '1 asset shared' : `${names.length} assets shared`)
+          : kind==='note' ? `Message from ${author}` : message.assetTitle || message.title;
+        const preview = names?.length ? names.slice(0,2).join(' · ')+(names.length>2 ? ` · +${names.length-2} more` : '')
+          : [kind==='note' ? message.assetTitle : message.assetTitle ? message.title : '',message.text].filter(Boolean).join(' · ');
+        return <RegisterUpdateCard key={message.id} category={kind} title={headline} preview={preview}
+          openLabel={`Open message: ${message.title}`} onOpen={()=>setOpenId(message.id)}/>;
+      })}
+      {!messages.length && <p className={owner.emptyState}>No messages or notes have been shared yet.</p>}
+    </div>
+    {opened && createPortal(<LeadActionDialog title={opened.title}
+      titleIcon={<RegisterUpdateIcon category={opened.kind ?? 'note'} compact/>}
+      assetTitle={[opened.assetTitle,opened.author || sender].filter(Boolean).join(' · ')} closeLabel="Close message"
+      className={`${reader.dialog} ${overview.overviewDialog}`} onClose={()=>setOpenId(null)}>
+      <div className={overview.messagePanel}>
+        {opened.sharedAssets?.length ? <>
+          <div className={overview.messageContext}><strong>{opened.sharedAssets.length} {opened.sharedAssets.length===1 ? 'asset' : 'assets'}</strong></div>
+          <ul className={styles.assetNames}>{opened.sharedAssets.map((name,i)=><li key={i}>{name}</li>)}</ul>
+        </> : <p>{opened.text}</p>}
+        {opened.date && <small><time dateTime={opened.date}>{dateFormat.format(new Date(opened.date))}</time></small>}
+      </div>
+    </LeadActionDialog>,document.body)}
+  </section>;
+}
