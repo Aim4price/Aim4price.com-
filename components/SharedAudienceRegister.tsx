@@ -10,10 +10,10 @@ import type {AudienceReport} from '../lib/register-audience-report';
 import SharedAssetCards from './asset-register/SharedAssetCards';
 
 /** Construct the specialist view exclusively from the rows approved for this audience. */
-export default function SharedAudienceRegister({report,ids,token,canDownload,photos,businessName,umbrellaName,groups,messages,readOwner,actions,showFiles,guestReturnTo,readOnly}:{
+export default function SharedAudienceRegister({report,ids,token,canDownload,photos,businessName,umbrellaName,groups,messages,readOwner,actions,showFiles,guestReturnTo,readOnly,identifierSupport}:{
   groups?:SharedRegisterGroups; businessName?:string; umbrellaName?:string; messages?:SharedRegisterMessage[];
   report:AudienceReport; ids:string[]; token:string; canDownload:boolean; photos:string[][];
-  readOwner?:string; actions:string[]; showFiles:boolean; guestReturnTo?:string; readOnly?:boolean;
+  identifierSupport?:boolean[]; readOwner?:string; actions:string[]; showFiles:boolean; guestReturnTo?:string; readOnly?:boolean;
 }) {
   const {audience}=report;
   const valueLabel = audience==='Insurer' ? 'Individual sum insured excl. VAT' : audience==='Accountant' ? 'Carrying amount'
@@ -22,7 +22,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
     assetId:ids[index], title:String(row.Asset), photoUrls:photos[index] ?? [], publicUrl:null,
     serialNumber:savedDetail(row['Serial / VIN']), yearModel:null, usage:'', condition:'', replacementPriceExVat:null, valueExVat:null,
   }));
-  const audienceCards = report.rows.map(row => {
+  const audienceCards = report.rows.map((row,index) => {
     const status = savedDetail(row.Status ?? row['Asset class']);
     const summary = [savedDetail(row['Serial / VIN']), status];
     if (audience==='Licence renewal partner') {
@@ -49,7 +49,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
       }) : audience==='Accountant' && !Object.hasOwn(row,'Carrying amount') ? actions.filter(action=>action!=='books') : undefined,
       summary:summary.filter(Boolean).join(' · '), value, valueLabel,
       date:savedDetail(audience==='Accountant' ? row['Book figure date'] : audience==='Financier' ? row['Balance as at'] : ''),
-      facts:Object.entries(row).filter(([key,cell]) => key!=='Asset' && (savedDetail(cell) || (audience==='Licence renewal partner' && (key==='Serial / VIN' || key==='Status'))))
+      facts:Object.entries(row).filter(([key])=>audience!=='Licence renewal partner' || identifierSupport?.[index]!==false || !['Serial / VIN','Make','Model'].includes(key)).filter(([key,cell]) => key!=='Asset' && (savedDetail(cell) || (audience==='Licence renewal partner' && (key==='Serial / VIN' || key==='Status' || !readOnly && actions.includes('updateAsset') && (key==='Make' || key==='Model')))))
         .map(([key,cell]):[string,string|number]=>[key,audience==='Financier' ? financeDisplayValue(key,cell) : cell]),
     };
   });

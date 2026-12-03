@@ -1,0 +1,68 @@
+import {createHash,randomUUID} from 'node:crypto';
+import type {NextRequest} from 'next/server';
+import {businessBody, businessError, businessJson, requireBusinessOrigin} from '../../../../../../../lib/business-network-api';
+import {licenceIdentityAccess} from '../../../../../../../lib/register-share-access';
+import {ExternalLeadAccessError} from '../../../../../../../lib/external-lead-access';
+import {getAssetRegisterItemById, updateSharedAssetDetails, withAssetInputTransaction, type AssetRegisterItem} from '../../../../../../../lib/asset-register-db';
+import {setAssetHistoryActor} from '../../../../../../../lib/asset-history-schema';
+import {ensureSharedAssetActivity,recordSharedAssetActivity} from '../../../../../../../lib/shared-asset-activity';
+import {ensureSharingFoundation,recordSharingUsage} from '../../../../../../../lib/sharing-foundation';
+import {assetFieldRules} from '../../../../../../../lib/asset-field-rules';
+
+export const dynamic = 'force-dynamic';
+type Context = {params:{token:string; assetId:string}};
+type IdentityPatch = Partial<Record<'title'|'serialNumber'|'brand'|'model',string>>;
+
+function identity(asset: AssetRegisterItem) {
+  const identifiers = assetFieldRules(asset.kind, asset.specsJson).serial;
+  const record = {
+    kind: asset.kind, family: asset.equipmentFamilyLabel,
+    fields: {title:asset.title, ...(identifiers && {serialNumber:asset.serialNumber, brand:asset.brandName, model:asset.modelName})},
+  };
+  return {...record,version:createHash('sha256').update(JSON.stringify(record)).digest('hex')};
+}
+
+async function handle(request: NextRequest, {params}: Context) {
+  try {
+    const writing = request.method === 'PATCH';
+    if (writing) requireBusinessOrigin(request);
+    const scope = await licenceIdentityAccess(params.token, params.assetId, 'updateAsset');
+    const body = writing ? await businessBody(request, 4096) : undefined;
+    if (writing) await Promise.all([ensureSharedAssetActivity(),ensureSharingFoundation()]);
+    return await withAssetInputTransaction(async client => {
+      const asset = await getAssetRegisterItemById(scope.owner, params.assetId, client);
+      if (!asset) throw new ExternalLeadAccessError('Asset unavailable.',404);
+      await scope.lock(client);
+      const current = identity(asset);
+      if (!body) return businessJson(current);
+      if (Object.keys(body).some(key=>key!=='version' && key!=='patch') || typeof body.version!=='string'
+          || !body.patch || typeof body.patch!=='object' || Array.isArray(body.patch) || !Object.keys(body.patch).length) {
+        throw new ExternalLeadAccessError('Choose valid identity fields.',400);
+      }
+      const patch: IdentityPatch = {};
+      for (const [key, value] of Object.entries(body.patch)) {
+        if (!Object.hasOwn(current.fields,key)) throw new ExternalLeadAccessError('This field is outside the shared asset identity.',403);
+        if (typeof value!=='string' || value.length > (key==='serialNumber' ? 200 : 240) || !value.trim()) {
+          throw new ExternalLeadAccessError('Enter a valid '+(key==='serialNumber' ? 'serial / VIN' : key)+'.',400);
+        }
+        if (value.trim()!==current.fields[key as keyof typeof current.fields]) patch[key as keyof IdentityPatch] = value.trim();
+      }
+      if (!Object.keys(patch).length) return businessJson(current);
+      if (body.version !== current.version) throw new ExternalLeadAccessError('The asset changed. Reopen it to review the latest details.',409);
+      const actorName = scope.user.name || scope.user.email;
+      await setAssetHistoryActor(client,scope.user.id,actorName,'Shared link');
+      const saved = await updateSharedAssetDetails(client,scope.owner,params.assetId,patch);
+      const updated = identity(saved.item);
+      const id = randomUUID();
+      const keys = Object.keys(patch) as (keyof IdentityPatch)[];
+      await recordSharedAssetActivity(client,{id,ownerId:scope.owner,assetId:params.assetId,actorId:scope.user.id,actorName,action:'Asset details updated',
+        before:Object.fromEntries(keys.map(key=>[key,current.fields[key]])),after:Object.fromEntries(keys.map(key=>[key,updated.fields[key]]))});
+      await recordSharingUsage({accountId:scope.user.id,actorId:scope.user.id,assetId:params.assetId,token:params.token,metric:'contribution',eventKey:'details:'+id},client);
+      return businessJson(updated);
+    });
+  } catch (error) {
+    return error instanceof ExternalLeadAccessError ? businessJson({error:error.message},error.status) : businessError(error);
+  }
+}
+export const GET = handle;
+export const PATCH = handle;

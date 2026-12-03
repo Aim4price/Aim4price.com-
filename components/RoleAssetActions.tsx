@@ -6,6 +6,8 @@ import ManageActionGrid from './leads/ManageActionGrid';
 import registerActions from './asset-register/RegisterActionButton.module.css';
 import SharedAssetContributionDialog from './leads/SharedAssetContributionDialog';
 import DealerAssetCorrectionEditor from './DealerAssetCorrectionEditor';
+import SharedIdentityDialog from './leads/SharedIdentityDialog';
+import type {FactEditor} from '../lib/shared-fact-editor';
 import SharedLicenceDialog from './leads/SharedLicenceDialog';
 import SharedAssetDocuments from './leads/SharedAssetDocuments';
 import LeadActionDialog from './leads/LeadActionDialog';
@@ -17,6 +19,7 @@ import {specialistSection} from '../lib/register-audience-report';
 import styles from '../app/asset-register/page.module.css';
 
 const licenceCards = {
+  updateAsset: {icon:'updateDetails', description:'Edit the title, serial or VIN, brand and model.'},
   serialNumber: {icon:'serialNumber', description:'Correct the asset identifier.'},
   addPhotos: {icon:'addPhotos', description:'Add photos to the live asset.'},
   licence: {icon:'details', description:'Edit status, registration and expiry.'},
@@ -34,10 +37,10 @@ function LicenceActionCard({action,label,onClick}: {
   </button>;
 }
 
-export default function RoleAssetActions({token,id,title,serialNumber='',assetSubtitle,onDialogChange,audience,actions,contact,guestReturnTo,canUploadDocuments=false,canDownload=false}:{
-  token:string;id:string;title:string;serialNumber?:string;assetSubtitle?:string;onDialogChange?:(open:boolean)=>void;audience:Audience;actions:string[];canUploadDocuments?:boolean;canDownload?:boolean;contact?:string;guestReturnTo?:string;
+export default function RoleAssetActions({token,id,title,serialNumber='',assetSubtitle,onDialogChange,direct,onDirectClose,audience,actions,contact,guestReturnTo,canUploadDocuments=false,canDownload=false}:{
+  direct?:FactEditor;onDirectClose?:()=>void;token:string;id:string;title:string;serialNumber?:string;assetSubtitle?:string;onDialogChange?:(open:boolean)=>void;audience:Audience;actions:string[];canUploadDocuments?:boolean;canDownload?:boolean;contact?:string;guestReturnTo?:string;
 }) {
-  const [view,setView]=useState('');
+  const [view,setView]=useState(direct ? (guestReturnTo ? 'sign-in' : direct.action) : '');
   const [history,setHistory]=useState<{id:string;recorded_at:string;name:string;answers:Record<string,string>}[]>([]);
   const [error,setError]=useState('');
   const router=useRouter();
@@ -55,16 +58,16 @@ export default function RoleAssetActions({token,id,title,serialNumber='',assetSu
     return ()=>c.abort();
   },[view,endpoint]);
   const open = (action:string) => setView(guestReturnTo ? 'sign-in' : action);
-  const close = () => setView('');
+  const close = () => {setView('');onDirectClose?.();};
   const fieldLabels=section ? [...paperworkFields[section].flat(),...bookFields] : [];
   const isLicence = audience==='Licence renewal partner';
   const contactOwner = contact && (guestReturnTo
     ? <button type="button" className={styles.optionActionButton} onClick={()=>open('sign-in')}>Contact owner</button>
     : <a className={styles.optionActionButton} href={'mailto:'+encodeURIComponent(contact)}>Contact owner</a>);
-  return <>{isLicence ? <div className={styles.optionsContent}>
+  return <>{!direct && (isLicence ? <div className={styles.optionsContent}>
     <ManageActionGrid className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${registerActions.menu}`}>
-      {(['licence','history'] as const).filter(action=>actions.includes(action)).map(action=>
-        <LicenceActionCard key={action} action={action} label={options[action]} onClick={()=>open(action)}/>)}
+      {(['updateAsset','licence','history'] as const).filter(action=>actions.includes(action)).map(action=>
+        <LicenceActionCard key={action} action={action} label={action==='updateAsset' ? 'Update asset' : options[action]} onClick={()=>open(action)}/>)}
       {canUploadDocuments && actions.includes('upload') && <SharedAssetDocuments assetId={id} title={title}
         endpoint={endpoint+'/documents'} audience={audience} canAdd guestReturnTo={guestReturnTo}
         renderUploadAction={onClick=><LicenceActionCard action="upload" label={options.upload} onClick={onClick}/>}
@@ -76,7 +79,7 @@ export default function RoleAssetActions({token,id,title,serialNumber='',assetSu
   </div> : section && <div className={styles.optionsGrid}>
     {actions.filter(action=>action!=='upload').map(action=><button type="button" key={action} className={styles.optionActionButton} onClick={()=>open(action)}>{options[action]}</button>)}
     {contactOwner}
-  </div>}
+  </div>)}
   {view && createPortal(<>
     {view==='sign-in' && guestReturnTo && <LeadActionDialog title="Oops, we need you to sign in..." assetTitle={title} onClose={close}><SharedEnquiryAccess embedded access="sign-in" returnTo={guestReturnTo}/></LeadActionDialog>}
     {view==='history' && <LeadActionDialog title="Paperwork history" assetTitle={title} onClose={close}>
@@ -84,6 +87,8 @@ export default function RoleAssetActions({token,id,title,serialNumber='',assetSu
         {fieldLabels.filter(f=>Object.hasOwn(entry.answers,f.key)).map(f=><p key={f.key}>{f.label} · {entry.answers[f.key] || 'Cleared'}</p>)}</details>)}
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>}
+    {isLicence && view==='updateAsset' && actions.includes(view) && <SharedIdentityDialog title={title} endpoint={endpoint+'/identity'}
+      initialField={direct?.field} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
     {isLicence && view==='serialNumber' && actions.includes(view) && <DealerAssetCorrectionEditor
       initialField="serialNumber" assetTitle={title} sourceType="external" sourceId={token+':'+id}
       externalShare={{token,assetId:id,licenceSerial:true}} serialNumber={serialNumber} replacementPriceExVat={null}
@@ -94,7 +99,7 @@ export default function RoleAssetActions({token,id,title,serialNumber='',assetSu
       assetId={id} endpoint={endpoint} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onDialogChange={onDialogChange}
       onClose={saved=>{close();if(saved)router.refresh();}}/>}
     {section && section!=='license' && actions.includes(view) && !['files','history','upload'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} section={section}
-      share={{token,action:view}} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onClose={close} onSaved={()=>{setView('');router.refresh();}}/>}
+      share={{token,action:view}} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
   </>, document.body)}
   </>;
 }

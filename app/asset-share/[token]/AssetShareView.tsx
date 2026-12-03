@@ -84,7 +84,7 @@ export default async function AssetShareView({ params, searchParams, inline = fa
   if (audience && specialist) {
     const scopedIds=visible.map(asset=>asset.assetId!);
     const report=await buildAudienceReport(lead.ownerId,scopedIds,audience,new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'}),{...details,token:params.token,actorId:user?.id,sharedValues:visible});
-    return entry(<SharedAudienceRegister groups={groups} report={report} readOnly={access==='read-only'}
+    return entry(<SharedAudienceRegister groups={groups} report={report} identifierSupport={visible.map(asset=>asset.fieldRules?.serial!==false)} readOnly={access==='read-only'}
       businessName={businessName} umbrellaName={share.umbrellaName} messages={messages} ids={scopedIds} token={params.token} canDownload={canDownload} photos={visible.map(asset=>asset.photoUrls)} readOwner={!embedded && user && access!=='owner'?lead.ownerId:undefined} actions={details?.roleActions || []} showFiles={Boolean(details?.documentIds?.length || report.documents?.length)} guestReturnTo={guestView?returnTo:undefined}/>);
   }
   const dealerDetails:Record<string,Array<[string,string|number]>>={};

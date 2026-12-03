@@ -7,6 +7,7 @@ import type { PublicAssetShare } from "../../lib/asset-share-links";
 import {useReceivedMember} from './ReceivedRegisterMember';
 import SharedRegisterWorkspace, {type WorkspaceAsset} from './SharedRegisterWorkspace';
 import type {SharedRegisterMessage} from '../../lib/shared-register-messages';
+import {sharedFactEditor,type FactEditor} from '../../lib/shared-fact-editor';
 import LicenceAssetFacts from '../leads/LicenceAssetFacts';
 import RoleAssetActions from '../RoleAssetActions';
 import type {Audience} from '../../lib/register-paperwork';
@@ -105,8 +106,8 @@ export default function SharedAssetCards({
     window.addEventListener('pagehide',closeVisit);
     return ()=>{window.removeEventListener('pagehide',closeVisit);closeVisit();};
   },[creditToken]);
-  async function openManage(index:number){
-    if(!creditToken){setManaged(index);return;}
+  async function openManage(index:number,editor?:FactEditor){
+    if(!creditToken){setDirectEditor(editor);setManaged(index);return;}
     if(manageBusy.current || visit.current)return;
     manageBusy.current=true;
     const assetKey=share?.assets[index]?.assetId||String(index);
@@ -114,7 +115,7 @@ export default function SharedAssetCards({
     const current={token:creditToken,...attempt.current};
     try{
       await creditAction(current,'manage','complete',current.requestId);
-      visit.current=current;setManaged(index);
+      visit.current=current;setDirectEditor(editor);setManaged(index);
     }catch(e){setCreditError(e instanceof Error?e.message:'Could not open Manage.');}
     finally{manageBusy.current=false;}
   }
@@ -127,6 +128,7 @@ export default function SharedAssetCards({
     setOpened(null);
   }
   const openedCardRef = useOutsideCardDismiss(opened !== null, closeCard);
+  const [directEditor,setDirectEditor] = useState<FactEditor>();
   const [managed, setManaged] = useState<number | null>(null);
   const [photoIndexes, setPhotoIndexes] = useState<Record<number, number>>({});
   const [photoViewer, setPhotoViewer] = useState<{
@@ -246,11 +248,9 @@ export default function SharedAssetCards({
                   photoIndex: next,
                 });
               }}
-              details={audienceCard && roleAccess?.audience==='Licence renewal partner' ? <LicenceAssetFacts facts={audienceCard.facts}/> : audienceCard ? <div className={assetStyles.assetPrimaryDetails}>
-                {audienceCard.facts.map(([label, value]) => <div className={assetStyles.assetDetailRow} key={label}>
-                  <span>{label}</span><strong>{value}</strong>
-                </div>)}
-              </div> : <>
+              details={audienceCard && roleAccess ? <LicenceAssetFacts facts={audienceCard.facts} licence={roleAccess.audience==='Licence renewal partner'}
+                editorFor={shareToken && item.assetId && !roleAccess.readOnly ? (label,value)=>sharedFactEditor(roleAccess.audience,label,audienceCard.actions ?? roleAccess.actions,value) : undefined}
+                onEdit={(editor,button)=>{trigger.current=button;void openManage(index,editor);}}/> : <>
                 {enquiry && item.assetId && (enquiry.permissions.loggedProblems || enquiry.access === 'owner') && ['owner','active','read-only'].includes(enquiry.access) && <SharedProblems endpoint={`/api/asset-share-links/${enquiry.token}/assets/${item.assetId}/problems`} assetTitle={item.title} notesOnly canWrite={enquiry.access !== 'read-only'}/>}
 
                 {item.assetId && dealerDetails?.[item.assetId]?.map(([label,value])=><div className={assetStyles.assetDetailRow} key={label}><span>{label}</span><strong>{value}</strong></div>)}
@@ -287,6 +287,11 @@ export default function SharedAssetCards({
       manage:() => void openManage(index),
       group:initialAssetId ? undefined : share.umbrellaName ? {...groups?.[item.assetId || ''],key:shareToken || share.umbrellaName,name:share.umbrellaName} : groups?.[item.assetId || '']}];
   }) ?? [];
+  function closeManage() {
+    closeVisit();setManaged(null);setDirectEditor(undefined);setManageSuspended(false);
+    trigger.current?.focus({preventScroll:true});
+  }
+  const roleActions = asset && audienceCards && roleAccess && shareToken && asset.assetId && <RoleAssetActions token={shareToken} id={asset.assetId} title={asset.title} serialNumber={asset.serialNumber} assetSubtitle={audienceCards[managed!]?.editorSubtitle || managedDetails} direct={directEditor} onDirectClose={directEditor ? closeManage : undefined} onDialogChange={directEditor ? undefined : setManageSuspended} {...roleAccess} canUploadDocuments={roleAccess.actions.includes('upload') && !roleAccess.readOnly} actions={audienceCards[managed!]?.actions ?? roleAccess.actions} guestReturnTo={guestReturnTo}/>;
   return (
     <>
 
@@ -336,10 +341,10 @@ export default function SharedAssetCards({
           }}
         />
       )}
-      {asset &&
+      {asset && (directEditor ? roleActions :
         createPortal(
-          <LeadManageDialog suspended={manageSuspended} title={asset.title} description={managedDetails} onClose={() => { closeVisit(); setManaged(null); trigger.current?.focus(); }}>
-              {audienceCards && roleAccess && shareToken && asset.assetId && <RoleAssetActions token={shareToken} id={asset.assetId} title={asset.title} serialNumber={asset.serialNumber} assetSubtitle={audienceCards[managed!]?.editorSubtitle || managedDetails} onDialogChange={setManageSuspended} {...roleAccess} canUploadDocuments={roleAccess.actions.includes('upload') && !roleAccess.readOnly} actions={audienceCards[managed!]?.actions ?? roleAccess.actions} guestReturnTo={guestReturnTo}/>}
+          <LeadManageDialog suspended={manageSuspended} title={asset.title} description={managedDetails} onClose={closeManage}>
+              {roleActions}
               {enquiry ? <ExternalLeadActions key={asset.assetId||managed} {...enquiry} onDialogChange={setManageSuspended} assetSubtitle={managedDetails} assetTitle={asset.title} assetIndex={managed!} assetId={asset.assetId} serialNumber={asset.serialNumber||''} replacementPrice={asset.replacementPriceExVat}/> : actions ? (
                 <section aria-label="Enquiry actions">
                   <p className={styles.note}>
@@ -361,7 +366,7 @@ export default function SharedAssetCards({
               </div>}
           </LeadManageDialog>,
           document.body,
-        )}
+        ))}
     </>
   );
 }
