@@ -1,4 +1,7 @@
 .workspace { min-width:0; }
+.workspace [data-shared-register-group] > section {
+  padding-left: clamp(1rem, 4%, 1.45rem) !important;
+}
 .switcher { margin-bottom:1rem; }
 .workspace h1 { overflow-wrap:anywhere; }
 .toolbar { display:flex; align-items:stretch; flex-wrap:wrap; gap:.75rem; }

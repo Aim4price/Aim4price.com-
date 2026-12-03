@@ -180,6 +180,12 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    const group='[data-shared-register-group]';
    await click('Grouped');
    assert.equal(await page.$('[data-shared-register-card]'),null,'Groups start collapsed');
+   const groupHeader=await page.$eval(group,el=>{
+     const card=el.querySelector('section'), title=card.querySelector('h2');
+     return {icon:!!card.querySelector(':scope > span > svg'), inset:title.getBoundingClientRect().left-card.getBoundingClientRect().left};
+   });
+   assert.equal(groupHeader.icon,false,'Shared group has no decorative icon');
+   assert.ok(groupHeader.inset>0 && groupHeader.inset<=26,'Group title uses the card inset at '+width+'px: '+groupHeader.inset);
    const summary=await page.$eval(group,el=>el.innerText.replace(/\s+/g,' '));
    assert.match(summary,/2 grouped assets · Only primary asset counted · Combined group/);
    assert.match(summary,/2024 Landini Super \+ 1 more/);

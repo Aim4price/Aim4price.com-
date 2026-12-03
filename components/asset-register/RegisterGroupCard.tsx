@@ -17,12 +17,12 @@ export default function RegisterGroupCard({name, subtitle, preview, collapsed, f
   return <section className={`${styles.assetGroupHeader} ${styles.cardToggleSurface} ${flagged ? styles.assetGroupHeaderFlagged : ''} ${tone} ${collapsed ? styles.assetGroupHeaderCollapsed : ''}`} onClick={onClick}>
     <span aria-hidden="true" className={`${styles.controlTooltip} ${styles.cardToggleHint}`} data-tooltip={collapsed ? 'Open group' : 'Close group'}/>
     {dropTarget && <span className={styles.assetGroupDropPrompt} role="status">Drop asset here</span>}
-    {rail ?? <span className={styles.assetGroupUmbrella} aria-hidden="true">
+    {rail === undefined ? <span className={styles.assetGroupUmbrella} aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={styles.assetGroupUmbrellaIcon}>
         <rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/>
         <rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>
       </svg>
-    </span>}
+    </span> : rail}
     <div className={styles.assetGroupIdentity}><div>
       <h2>{name}</h2><p>{subtitle}</p>
       {attention && Boolean(attention.issues || hasUpdates) && <div className={styles.umbrellaAttentionPills} aria-label="Outstanding asset group updates">
