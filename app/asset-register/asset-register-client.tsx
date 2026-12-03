@@ -18788,7 +18788,7 @@ export default function AssetRegisterClient({
           >
             <div className={`${styles.modalHeader} ${styles.assetSettingsHeader}`}>
               <div className={styles.modalHeaderText}>
-                <h3 id="asset-settings-title">{assetSettingsView === 'tracking' ? 'Asset tracking' : isManageMapLocationFlow ? 'Map asset' : assetSettingsView === 'usage' ? assetSettingsUsageHeading(settingsUsageMode) : assetSettingsView === 'average' ? 'Average usage settings' : 'Advanced settings'}</h3>
+                <h3 id="asset-settings-title">{assetSettingsView === 'tracking' ? 'Asset tracking' : isManageMapLocationFlow ? 'Location' : assetSettingsView === 'usage' ? assetSettingsUsageHeading(settingsUsageMode) : assetSettingsView === 'average' ? 'Average usage settings' : 'Advanced settings'}</h3>
                 <p>{editingAsset.title}</p>
               </div>
 
@@ -18796,7 +18796,7 @@ export default function AssetRegisterClient({
                 type="button"
                 className={`${accountStyles.modalCloseButton} ${accountStyles.passwordModalCloseButton}`}
                 onClick={closeAssetSettingsModal}
-                aria-label={assetSettingsView === 'tracking' ? 'Close asset tracking' : isManageMapLocationFlow ? 'Close map asset' : assetSettingsView === 'usage' ? 'Close reading editor' : 'Close advanced settings'}
+                aria-label={assetSettingsView === 'tracking' ? 'Close asset tracking' : isManageMapLocationFlow ? 'Close location' : assetSettingsView === 'usage' ? 'Close reading editor' : 'Close advanced settings'}
                 disabled={isAssetSettingsBusy}
                 data-modal-close="true"
               >
@@ -18831,7 +18831,7 @@ export default function AssetRegisterClient({
                     <MapPinIcon className={styles.assetSettingsOptionIcon} />
                     <span>
                       <strong>Location</strong>
-                      <small>GPS and tracking</small>
+                      <small>Map, storage &amp; tracking</small>
                     </span>
                   </button>
 
@@ -18929,7 +18929,7 @@ export default function AssetRegisterClient({
               ) : null}
 
               {['location','locationManual','locationMap'].includes(assetSettingsView) ? (
-                <AssetLocationEditor modeAssetId={canUseOwnerOnlyAssetActions ? editingAsset.id : undefined} fixedLocation={editingAsset.fixedLocation} onModeChange={item=>setAssets(current=>current.map(asset=>asset.id===editingAsset.id?{...asset,...item}:asset))} onTracking={canUseOwnerOnlyAssetActions ? () => setAssetSettingsView('tracking') : undefined} viewMapHref={buildFocusedAssetMapHref(editingAsset)} key={editingAsset.id} location={{latitude:editingAsset.lastKnownLat,longitude:editingAsset.lastKnownLng,locationText:editingAsset.lastKnownLocationText}}
+                <AssetLocationEditor siteEndpoint={canUseOwnerOnlyAssetActions || desktopAccess?.data.permissions.updateLocation ? desktopUrl(`/api/asset-register/${editingAsset.id}/usual-site`,desktopAccess?.membership) : undefined} modeAssetId={canUseOwnerOnlyAssetActions ? editingAsset.id : undefined} fixedLocation={editingAsset.fixedLocation} onModeChange={item=>setAssets(current=>current.map(asset=>asset.id===editingAsset.id?{...asset,...item}:asset))} onTracking={canUseOwnerOnlyAssetActions ? () => setAssetSettingsView('tracking') : undefined} viewMapHref={buildFocusedAssetMapHref(editingAsset)} key={editingAsset.id} location={{latitude:editingAsset.lastKnownLat,longitude:editingAsset.lastKnownLng,locationText:editingAsset.lastKnownLocationText}}
                   onSave={async input => { await persistAssetSettingsGpsPosition({...input,assetId:editingAsset.id,clientCapturedAt:new Date().toISOString()}); }} />
               ) : null}
 
@@ -19857,10 +19857,8 @@ export default function AssetRegisterClient({
                     >
                       <MapPinIcon className={styles.buttonIcon} />
                       <span>
-                        <strong>{hasAssetGpsCoordinates(activeAsset) ? 'Asset map' : 'Map asset'}</strong>
-                        <small>{hasAssetGpsCoordinates(activeAsset)
-                          ? 'View the saved location.'
-                          : 'Add a GPS location.'}</small>
+                        <strong>Location</strong>
+                        <small>Map, storage &amp; tracking</small>
                       </span>
                     </RegisterActionButton>
                   ) : null}

@@ -1623,7 +1623,7 @@ export default function AssetMapClient() {
       </AssetAccessSettingsDialog>}
       {locationDialog?.view==='history' &&<AssetLocationHistoryDialog savedPinsOnly={locationDialog.asset.fixedLocation && !locationDialog.asset.hasPastRoutes} initialTab={locationDialog.asset.fixedLocation ? (locationDialog.asset.hasSavedPins ? 'observations' : 'movement') : undefined} assetId={locationDialog.asset.id} title={locationDialog.asset.title} onClose={closeLocationDialog}/>}
       {locationDialog?.view==='update'&&<AssetAccessSettingsDialog locationLayout title={hasCoordinates(locationDialog.asset) ? "Update location" : "Set location"} assetTitle={locationDialog.asset.title} onClose={closeLocationDialog}>
-        <AssetLocationEditor showLocationSummary={false} modeAssetId={desktop.workspace ? undefined : locationDialog.asset.id} fixedLocation={locationDialog.asset.fixedLocation} onModeChange={item=>{
+        <AssetLocationEditor siteEndpoint={desktop.url(`/api/asset-register/${locationDialog.asset.id}/usual-site`)} showLocationSummary={false} modeAssetId={desktop.workspace ? undefined : locationDialog.asset.id} fixedLocation={locationDialog.asset.fixedLocation} onModeChange={item=>{
           const id=locationDialog.asset.id;
           const update=(asset:AssetMapItem)=>({...asset,...item,trackingStatus:undefined,lastTrackedAtIso:undefined,lastTrackingContactAtIso:null});
           setAssets(current=>current.map(asset=>asset.id===id?update(asset):asset));

@@ -35,6 +35,7 @@ export function teamWorkspacePermission(path: string, method: string): TeamPermi
   if (/^\/api\/my-invoices\/[^/]+$/.test(path)) return method === 'PATCH' ? 'editCosts' : method === 'DELETE' ? 'deleteCosts' : null;
   if (path === '/api/asset-map') return method === 'GET' ? 'viewMap' : null;
   if (path === '/api/asset-map/report') return method === 'GET' ? 'exportMap' : null;
+  if (/^\/api\/asset-register\/[^/]+\/usual-site$/.test(path)) return method === 'GET' ? 'viewMap' : method === 'PUT' ? 'updateLocation' : null;
   if (path === '/api/asset-register/location') return method === 'POST' ? 'updateLocation' : null;
   return null;
 }

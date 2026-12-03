@@ -1,3 +1,5 @@
+import {siteContext} from './asset-site';
+import {readAssetSite} from './asset-site-db';
 import {specialistTreatment} from './accounting-paperwork';
 import {insuranceCoverProfile,insuranceStatusLabel} from './asset-insurance-cover';
 import {assetFinanceStatus,financeLabels,isGroupFinance} from './asset-finance-status';
@@ -38,8 +40,7 @@ export async function livePaperwork(owner:string,id:string,section:PaperworkSect
   }
   if(section==='insurance') {
     answers.coverProfile=insuranceCoverProfile(asset);
-    answers.savedSite=asset.lastKnownLocationText?.trim() ||
-      (Number.isFinite(asset.lastKnownLat) && Number.isFinite(asset.lastKnownLng) ? asset.lastKnownLat+', '+asset.lastKnownLng : '');
+    Object.assign(answers,siteContext(asset,await readAssetSite(owner,id,client)));
   }
   if(section==='finance'){
     answers.financeStatus=financeLabels[assetFinanceStatus(asset)];

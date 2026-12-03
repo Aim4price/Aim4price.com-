@@ -1,3 +1,4 @@
+import {siteContextKeys} from '../../../../../../../lib/asset-site';
 import {financeQuestionApplies} from '../../../../../../../lib/asset-finance-status';
 import {NextRequest,NextResponse} from 'next/server';
 import {actionFields,validateAnswers,paperworkFields,bookFields,visibleQuestion} from '../../../../../../../lib/register-paperwork';
@@ -36,7 +37,7 @@ async function handle(request:NextRequest,{params}:Context) {
     if(!keys.length)return new Response(null,{status:403});
     if(request.method==='GET'){
       const value=await readPaperwork(owner,params.assetId,section);
-      const readOnlyKeys = section === 'accounting' && action === 'classify' ? ['specialistTreatment'] : section === 'license' && action === 'renew' ? ['licenseStatus', 'licenseRenewalDate'] : section === 'insurance' ? ['coverProfile','savedSite'] : section === 'finance' ? ['financeStatus','sharedFacility','pledged'] : [];
+      const readOnlyKeys = section === 'accounting' && action === 'classify' ? ['specialistTreatment'] : section === 'license' && action === 'renew' ? ['licenseStatus', 'licenseRenewalDate'] : section === 'insurance' ? ['coverProfile',...(keys.includes('usualLocation') && value.answers.insuranceStatus === 'Insured' ? siteContextKeys : [])] : section === 'finance' ? ['financeStatus','sharedFacility','pledged'] : [];
       const fields=[...paperworkFields[section].flat(),...bookFields];
       const answers=Object.fromEntries(Object.entries(value.answers).filter(([key])=>(keys.includes(key) && (!['accounting','insurance','finance'].includes(section) || visibleQuestion(fields.find(field=>field.key===key)!,value.answers)) && (section!=='finance' || financeQuestionApplies(key,value.answers.financeStatus,value.answers.sharedFacility==='Yes',value.answers)) || readOnlyKeys.includes(key) || (action==='books' && key==='treatment')) && !(value.answers.sharedFacility==='Yes' && key==='financeCurrentOutstandingExVat') && !(value.answers.listing==='Under a group' && key==='insuredValueExVat')));
       return NextResponse.json({...value,answers},{headers:{'Cache-Control':'private, no-store'}});

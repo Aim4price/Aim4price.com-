@@ -37,11 +37,13 @@ export async function PUT(request: NextRequest, context: Context) {
   if (scope instanceof Response) return scope;
   const body = await request.json().catch(() => null);
   if (typeof body?.version !== 'string') return reply({error:'Missing revision.'},400);
+  const expectedSite = body.expectedAssetSite;
+  if (expectedSite !== undefined && (scope.section !== 'insurance' || typeof expectedSite !== 'string' || expectedSite.length > 2000)) return reply({error:'Invalid asset location.'},400);
   let answers;
   try { answers = validateAnswers(scope.section,body.answers); }
   catch (error) { return reply({error:(error as Error).message},400); }
   try {
-    await savePaperwork(scope.owner,scope.assetId,scope.owner,scope.section,answers,body.version);
+    await savePaperwork(scope.owner,scope.assetId,scope.owner,scope.section,answers,body.version,undefined,undefined,undefined,expectedSite);
     const [record, item] = await Promise.all([
       readPaperwork(scope.owner, scope.assetId, scope.section),
       getAssetRegisterItemById(scope.owner, scope.assetId),

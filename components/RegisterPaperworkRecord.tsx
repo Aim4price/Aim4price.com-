@@ -21,11 +21,13 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   const [edits, setEdits] = useState<Answers>({});
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const [saveSiteToAsset,setSaveSiteToAsset] = useState(false);
 
   useEffect(() => {
     if (!endpoint) return;
     const controller = new AbortController();
     setRecord(null);
+    setSaveSiteToAsset(false);
     setEdits({});
     setError('');
     async function load(url: string) {
@@ -62,6 +64,8 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     for (const field of [...paperworkFields[section].flat(), ...(section==='accounting' ? bookFields : [])]) {
       if (!visibleQuestion(field,next) || section==='finance' && field.key.startsWith('security') && next.pledged!=='Yes') delete updates[field.key];
     }
+    const updateAssetSite = saveSiteToAsset && (!includeField || includeField('usualLocation')) && section==='insurance' && next.insuranceStatus==='Insured' && Boolean(edits.usualLocation);
+    if (updateAssetSite) updates.usualLocation=edits.usualLocation;
     if (!Object.keys(updates).length) return;
     if (section === 'accounting' && bookFields.some(({ key }) => key in updates)) {
       for (const field of bookFields) {
@@ -73,10 +77,12 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     const response = await fetch(endpoint, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ version: record.version, answers: patch }),
+      body: JSON.stringify({ version: record.version, answers: patch,
+        expectedAssetSite:updateAssetSite ? record.answers.assetSite || '' : undefined }),
     });
     const result = await response.json();
     if (!response.ok) throw Error(result.error || 'Could not save paperwork. Try again.');
+    if (!includeField || includeField('usualLocation')) setSaveSiteToAsset(false);
     setRecord({ version: result.version, answers: result.answers ?? { ...record.answers, ...patch } });
     setEdits(current => Object.fromEntries(Object.entries(current).filter(([key, value]) =>
       (includeField && !includeField(key)) || submitted[key] !== value)));
@@ -84,16 +90,20 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   }
 
   const dirtyKeys = Object.keys(changes);
-  return { loaded: Boolean(record), answers, dirtyKeys, dirty: dirtyKeys.length > 0, error, setError, change, save, retry: () => setAttempt(n => n + 1) };
+  function changeSite(site:string,alsoSave:boolean) {
+    change('usualLocation',site);
+    setSaveSiteToAsset(alsoSave && site !== (record?.answers.assetSite || ''));
+  }
+  return { loaded: Boolean(record), answers, changeSite, dirtyKeys, dirty: dirtyKeys.length > 0 || saveSiteToAsset, error, setError, change, save, retry: () => setAttempt(n => n + 1) };
 }
 
 export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, insurance, disabled, pagedChoices = false }: {
   disabled?: boolean;
-  insurance?: {answers: Answers; change: (key: string, value: string) => void};
+  insurance?: {answers: Answers; change: (key: string, value: string) => void; changeSite?:(site:string,alsoSave:boolean)=>void};
   accounting?: {answers: Answers; change: (key: string, value: string) => void};
   field: PaperworkField; value: string; onChange: (value: string) => void; pagedChoices?: boolean; coverProfile?: string;
 }) {
-  if (insurance && field.key==='usualLocation') return <InsuranceLocationField value={value} saved={insurance.answers.savedSite || ''} onChange={onChange}/>;
+  if (insurance && field.key==='usualLocation') return <InsuranceLocationField value={value} context={insurance.answers} allowAssetUpdate={Boolean(insurance.changeSite)} onChange={insurance.changeSite || onChange}/>;
   if (accounting && field.key === 'treatment') return <AccountingTreatmentField {...accounting} />;
   const moneyRecord = accounting || (['scheduledAmount','assetGroupAmount'].includes(field.key) ? insurance : undefined);
   if (moneyRecord && field.type === 'money') return <PaperworkMoneyField field={field} {...moneyRecord} />;
