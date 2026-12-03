@@ -13,8 +13,8 @@ export default function InsuranceLocationField({value,context,onChange,allowAsse
   const [open,setOpen] = useState(false);
   const question = questionForSite(context.siteProfile || '');
   const suggested = insuranceSiteSuggestion(context);
-  return <div className={ui.siteEntry}>
-    <div className={ui.field}><span>{question}</span>
+  return <>
+    <div className={[ui.field,ui.siteField].join(' ')}><span>{question}</span>
       <button type="button" className={field.trigger} aria-label={question} aria-haspopup="dialog" aria-expanded={open} onClick={()=>setOpen(true)}>
         <span>{isNoBase(value) ? noUsualBase : value || 'Choose a location'}</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
@@ -26,5 +26,5 @@ export default function InsuranceLocationField({value,context,onChange,allowAsse
     </div>}
     {open && <AssetSitePicker target="insurance" value={value} context={context} allowAssetUpdate={allowAssetUpdate}
       onClose={()=>setOpen(false)} onSave={onChange}/>}
-  </div>;
+  </>;
 }

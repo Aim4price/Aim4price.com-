@@ -5,6 +5,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const puppeteer = require('puppeteer-core');
 const chromium = require('@sparticuz/chromium');
+const {siteContext} = require('../tests/helpers/load-ts.cjs')('lib/asset-site.ts');
 const root = path.resolve(__dirname, '..');
 const fixture = path.join(root, 'app/compact-details-validation');
 const output = process.env.REPORT_OUTPUT_DIR || path.join(root, '.next/compact-details-validation');
@@ -144,7 +145,7 @@ async function checkRegisterActionDialogs(page, width) {
       await checkProgress(page, 1, [0], count, paperworkProgress);
       const labels = await checkPaperworkLabels();
       if (section === 'insurance') {
-        assert.ok(labels.includes('Where is it usually kept?'));
+        assert.ok(labels.includes('Where is it usually parked?'));
         await click(page, 'Next');
         assert.ok((await checkPaperworkLabels()).includes('Insurer name'));
         await click(page, 'Back');
@@ -263,9 +264,12 @@ async function click(page, text) {
           return request.respond({contentType:'application/json',body:JSON.stringify({members:['1','2'],version:'test',balance:'0',day:''})});
         }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/paperwork') {
-          const answers = {license: {licenseStatus: 'Licensed'}, insurance: {insuranceStatus: 'Insured'},
+          const answers = {license: {licenseStatus: 'Licensed'}, insurance: {insuranceStatus: 'Insured', ...siteContext(assets[0], '')},
             accounting: {treatment: 'Fixed asset'}, finance: {}}[url.searchParams.get('section')];
           return request.respond({contentType: 'application/json', body: JSON.stringify({answers, version: 'test'})});
+        }
+        if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/usual-site') {
+          return request.respond({contentType:'application/json',body:JSON.stringify(siteContext(assets[0],''))});
         }
         const body = url.pathname.endsWith('/tracking') ? (request.method()==='POST' ? {code:'ABCD-EF01-2345-6789',expiresInMinutes:15} : {device:null,assetTitle:assets[0].title}) : {asset:assets[0],ok:true,signedIn:true,user:{id:'test',accountType:'owner'},
           profile:{userId:'test',accountType:'owner',name:'Test owner'},
