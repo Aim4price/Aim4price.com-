@@ -2427,13 +2427,10 @@ function dealerCorrectionDescription(correction: DealerAssetCorrectionRequest): 
   return `${actor} proposed an update to this asset.`;
 }
 
-function formatMoneyDifference(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return 'No change';
-
-  const roundedValue = Math.round(value);
-  if (roundedValue === 0) return 'No change';
-
-  return `${roundedValue > 0 ? '+' : '-'}${money(Math.abs(roundedValue))}`;
+function describeRecalculatedValue(previous: number, next: number, vatIncluded: boolean): string {
+  const difference = Math.round(pricingVatAmount(next, vatIncluded)) - Math.round(pricingVatAmount(previous, vatIncluded));
+  if (difference === 0) return 'Same as the current value.';
+  return `${formatAssetCardPrice(Math.abs(difference), false)} ${difference > 0 ? 'higher' : 'lower'} than the current value.`;
 }
 
 function formatWholeNumber(value: number | null | undefined): string {
@@ -15603,17 +15600,9 @@ export default function AssetRegisterClient({
   const pricingPreviewNewValueExVat = pricingPreview?.result?.item
     ? pricingPreview.result.newValueExVat ?? pricingPreview.result.item.value
     : null;
-  const pricingPreviewDifferenceExVat =
-    pricingPreviewOldValueExVat !== null && pricingPreviewNewValueExVat !== null
-      ? pricingPreviewNewValueExVat - pricingPreviewOldValueExVat
-      : null;
-  const pricingPreviewReplacementActionLabel = pricingPreview?.method === 'aim4price'
-    ? pricingPreview.replacementMode === 'custom'
-      ? pricingPreviewShouldSaveReplacement
-        ? 'New price will also be saved'
-        : 'Used for this calculation only'
-      : 'Using saved price'
-    : null;
+  const replacementSummaryLabel = pricingPreviewUsesCustomReplacement
+    ? pricingPreviewShouldSaveReplacement ? 'Replacement price to save' : 'Replacement price for this calculation only'
+    : 'Saved replacement price';
   const pricingPreviewUsesPercentUsage = pricingPreview ? assetUsesPercentUsage(pricingPreview.asset) : false;
   const pricingPreviewUsageMetric = pricingPreview ? getAssetUsageMetric(pricingPreview.asset) : 'hours';
   const pricingPreviewLifetimeShortUnit = getLifetimeShortUnit(pricingPreviewUsageMetric);
@@ -15655,9 +15644,14 @@ export default function AssetRegisterClient({
         : 1
     : null;
   const choosingSavedPrice = pricingPreviewWizardStep === 1 && revalueQuestion === 'price';
-  const savedPriceFacts = choosingSavedPrice && pricingPreview
+  const reviewingValuation = pricingPreviewWizardStep === 3 && !isLoadingPricingPreview && !pricingPreview?.error && Boolean(pricingPreview?.result?.item);
+  const showHeaderVat = choosingSavedPrice || reviewingValuation;
+  const priceFacts = showHeaderVat && pricingPreview
     ? registerAssetFacts(pricingPreview.asset).filter(fact => fact.key !== 'year' || !pricingPreview.asset.title.includes(fact.value))
     : [];
+  const valuationDetailLine = reviewingValuation ? priceFacts.map(({ key, value }) =>
+    key === 'condition' && /^(excellent|good|fair|poor)$/i.test(value) ? `${value} condition` : value,
+  ).join(' · ') : '';
   const canSavePricingPreview = Boolean(
     pricingPreview?.result?.item &&
     !pricingPreview.error &&
@@ -20126,14 +20120,15 @@ export default function AssetRegisterClient({
         <div className={`${styles.modalOverlay} ${styles.subModalOverlay} ${styles.pricingPreviewOverlay}`} data-website-overlay data-account-asset-modal>
           <div className={styles.modalBackdrop} data-website-overlay onClick={closePricingPreviewDialog} />
 
-          <div className={`${styles.modalCard} ${revalueStyles.dialog} ${choosingSavedPrice ? revalueStyles.savedStep : ''} ${accountStyles.modalTheme}`} role="dialog" aria-modal="true" aria-labelledby="pricing-preview-title">
+          <div className={`${styles.modalCard} ${revalueStyles.dialog} ${showHeaderVat ? revalueStyles.valueLayout : ''} ${reviewingValuation ? revalueStyles.reviewStep : ''} ${accountStyles.modalTheme}`} role="dialog" aria-modal="true" aria-labelledby="pricing-preview-title">
             <div className={revalueStyles.header}>
               <div className={revalueStyles.heading}>
                 <h3 id="pricing-preview-title">Recalculate value</h3>
                 <p>{pricingPreview.asset.title}</p>
+                {valuationDetailLine && <p className={revalueStyles.detailLine}>{valuationDetailLine}</p>}
               </div>
 
-              {choosingSavedPrice && (
+              {showHeaderVat && (
                 <ValueVatSwitch label="Value display VAT" value={pricingBasis} onChange={setPricingBasis}/>
               )}
               <button
@@ -20151,14 +20146,14 @@ export default function AssetRegisterClient({
             <div ref={revalueQuestionRef} tabIndex={-1} aria-label="Recalculate value" className={revalueStyles.body}>
               <>
                   {choosingSavedPrice ? (
-                    savedPriceFacts.length > 0 && (
+                    priceFacts.length > 0 && (
                       <dl className={revalueStyles.facts}>
-                        {savedPriceFacts.map(({ key, label, value }) => (
+                        {priceFacts.map(({ key, label, value }) => (
                           <div key={key}><dt>{label}</dt><dd>{value}</dd></div>
                         ))}
                       </dl>
                     )
-                  ) : (
+                  ) : !reviewingValuation && (
                     <div className={revalueStyles.context}>
                       <p>{buildAssetMeta(pricingPreview.asset)}</p>
                       <AssetVatPicker label="Value display VAT" value={pricingBasis} onChange={setPricingBasis}/>
@@ -20200,50 +20195,30 @@ export default function AssetRegisterClient({
                         <strong>{pricingPreviewErrorTitle}</strong>
                         <span>{pricingPreview.error}</span>
                       </div>
-                    ) : pricingPreview.result?.item ? (
+                    ) : pricingPreview.result?.item && pricingPreviewNewValueExVat !== null ? (
                       <>
                         <section className={revalueStyles.preview} aria-live="polite">
-                          <div className={revalueStyles.intro}>
-                            <h4>Preview and save</h4>
-                            <p className={pricingPreview.result.warning ? revalueStyles.warning : undefined}>{pricingPreview.result.warning || 'Review the change before updating your asset.'}</p>
+                          <div className={revalueStyles.result}>
+                            <h4>Recalculated value</h4>
+                            <strong>{formatAssetCardPrice(pricingPreviewNewValueExVat, pricingVatIncluded)}</strong>
+                            {pricingPreviewOldValueExVat !== null && (
+                              <p>{describeRecalculatedValue(pricingPreviewOldValueExVat, pricingPreviewNewValueExVat, pricingVatIncluded)}</p>
+                            )}
                           </div>
-
-                          <div className={revalueStyles.comparison}>
-                            <div className={revalueStyles.result}>
-                              <span>New asset value</span>
-                              <strong>{pricingMoney(pricingPreviewNewValueExVat)}</strong>
-                              <span>{pricingVatLabel}</span>
-                            </div>
-                            <dl className={revalueStyles.change}>
-                              <div>
-                                <dt><ProjectionIcon kind="value" />Current value</dt>
-                                <dd>{pricingMoney(pricingPreviewOldValueExVat)}</dd>
-                              </div>
-                              <div>
-                                <dt><ProjectionIcon kind="inflation" />Difference</dt>
-                                <dd>{formatMoneyDifference(pricingVatAmount(pricingPreviewNewValueExVat ?? 0, pricingVatIncluded) - pricingVatAmount(pricingPreviewOldValueExVat ?? 0, pricingVatIncluded))}</dd>
-                              </div>
-                            </dl>
-                          </div>
-
                           <dl className={revalueStyles.summary}>
                             <div>
-                              <dt>Replacement price used</dt>
-                              <dd>{pricingPreviewReplacementPriceExVat !== null ? pricingMoney(pricingPreviewReplacementPriceExVat) : 'Not set'} <span>{pricingVatLabel}</span></dd>
-                            </div>
-                            <div>
-                              <dt>Replacement price action</dt>
-                              <dd>{pricingPreviewReplacementActionLabel}</dd>
+                              <dt>{replacementSummaryLabel}</dt>
+                              <dd>{pricingPreviewReplacementPriceExVat !== null ? formatAssetCardPrice(pricingPreviewReplacementPriceExVat, pricingVatIncluded) : 'Not set'}</dd>
                             </div>
                             {!pricingPreviewUsesPercentUsage ? (
                               <div>
-                                <dt>Expected lifetime used</dt>
+                                <dt>Expected lifetime</dt>
                                 <dd>{pricingPreviewLifetimeValue !== null ? `${formatPlainNumber(pricingPreviewLifetimeValue)} ${pricingPreviewLifetimeShortUnit}` : 'Not set'}</dd>
                               </div>
                             ) : null}
                           </dl>
+                          {pricingPreview.result.warning && <p className={revalueStyles.warning}>{pricingPreview.result.warning}</p>}
                         </section>
-
 
                         {pricingPreviewHasUnpreviewedReplacementInput ? (
                           <p className={revalueStyles.warning}>Calculate the changed replacement price before saving.</p>
@@ -20257,7 +20232,7 @@ export default function AssetRegisterClient({
             <div className={revalueStyles.actions}>
               {pricingPreview.method === 'aim4price' && pricingPreviewWizardStep !== 3 ? (
                 <>
-                  <button type="button" className={revalueStyles.secondary} onClick={choosingSavedPrice ? closePricingPreviewDialog : handlePreviousRevalueStep}>
+                  <button type="button" className={`${revalueStyles.secondary} ${choosingSavedPrice ? revalueStyles.keepCurrent : ''}`} onClick={choosingSavedPrice ? closePricingPreviewDialog : handlePreviousRevalueStep}>
                     {choosingSavedPrice ? 'Keep current value' : 'Back'}
                   </button>
                   {choosingSavedPrice && (
@@ -20280,7 +20255,7 @@ export default function AssetRegisterClient({
                     onClick={() => void handleSavePricingPreview()}
                     disabled={!canSavePricingPreview}
                   >
-                    {isSavingPricingPreview ? 'Saving...' : pricingPreviewShouldSaveReplacement ? 'Save value and replacement price' : 'Save new value'}
+                    {isSavingPricingPreview ? 'Saving...' : pricingPreviewShouldSaveReplacement ? 'Save valuation and price' : 'Save valuation'}
                   </button>
                 </>
               ) : (

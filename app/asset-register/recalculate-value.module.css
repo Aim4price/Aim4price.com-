@@ -58,8 +58,7 @@
 .dialog .context button { min-height: 2.35rem; padding: .5rem .7rem; border-color: transparent; font-size: .85rem; border-radius: .65rem; }
 .dialog .question, .dialog .preview { display: grid; gap: 1rem; }
 .dialog h4 { margin: 0; color: var(--revalue-ink); font-size: 1.2rem; line-height: 1.35; font-weight: 800; letter-spacing: -.025em; }
-.dialog .question > p, .dialog .intro p { margin: 0; font-size: .95rem; line-height: 1.5; font-weight: 550; color: var(--revalue-copy); }
-.dialog .intro { display: grid; gap: .3rem; }
+.dialog .question > p { margin: 0; font-size: .95rem; line-height: 1.5; font-weight: 550; color: var(--revalue-copy); }
 .dialog .price { display: grid; gap: .45rem; padding: 1rem 1.2rem; border: 1px solid var(--revalue-border); border-radius: 1rem; background: var(--app-surface-soft, #eff7f2); }
 .dialog .price > span { color: var(--revalue-copy); font-size: .9rem; font-weight: 650; }
 .dialog .price strong { font-size: 1.65rem; font-weight: 800; line-height: 1.25; }
@@ -97,22 +96,30 @@
 .dialog .field > span { font-size: .95rem; font-weight: 650; color: var(--revalue-copy); }
 .dialog .field input { width: 100%; min-height: 3.3rem; border: 1px solid var(--revalue-border); border-radius: .85rem; padding: .8rem 1rem; background: var(--app-surface, #fff); color: var(--revalue-ink); font: inherit; font-size: 1.1rem; font-weight: 650; }
 .dialog .field input::placeholder { color: var(--revalue-copy); opacity: 1; font-weight: 500; }
-.dialog .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.dialog .result { display: flex; flex-direction: column; justify-content: center; gap: .35rem; padding: 1.1rem 1.3rem; border: 1px solid #afd8c7; border-radius: 1rem; background: linear-gradient(140deg, var(--app-surface-soft, #f1f8f4), var(--app-accent-soft, #e3f1ea)); }
-.dialog .result > span { font-size: .9rem; font-weight: 650; color: var(--revalue-copy); }
-.dialog .result > strong { font-size: 2.3rem; font-weight: 800; line-height: 1.15; letter-spacing: -.045em; overflow-wrap: anywhere; }
-.dialog .change { display: grid; margin: 0; padding: .2rem 1rem; border: 1px solid var(--revalue-border); border-radius: 1rem; background: var(--app-surface, #fff); }
-.dialog .change > div { display: flex; justify-content: space-between; align-items: center; gap: .7rem; padding: .7rem 0; }
-.dialog .change > div + div { border-top: 1px solid var(--revalue-border); }
-.dialog .change dt { display: flex; align-items: center; gap: .55rem; font-size: .9rem; font-weight: 650; color: var(--revalue-copy); }
-.dialog .change [data-kind] { display: grid; place-items: center; flex: 0 0 auto; width: 1.75rem; height: 1.75rem; padding: .35rem; border-radius: .55rem; color: #28684f; background: #e7f3ed; }
-.dialog .change dd { margin: 0; font-size: 1rem; font-weight: 800; white-space: nowrap; }
-.dialog .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; margin: 0; padding: .85rem 1.1rem; border: 1px solid var(--revalue-border); border-radius: 1rem; background: var(--app-surface, #fff); }
-.dialog .summary:has(> div:nth-child(3)) { grid-template-columns: 1fr 1.3fr 1fr; }
-.dialog .summary > div { display: grid; align-content: start; gap: .3rem; }
-.dialog .summary dt { color: var(--revalue-copy); font-size: .85rem; font-weight: 600; line-height: 1.4; }
-.dialog .summary dd { margin: 0; font-size: .9rem; line-height: 1.45; font-weight: 750; }
-.dialog .summary dd span { font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.reviewStep .preview { padding-block: 1.2rem .25rem; gap: .65rem; }
+.reviewStep .heading .detailLine { color: var(--revalue-copy); font-weight: 550; }
+.dialog .result {
+  display: grid;
+  gap: .45rem;
+  padding: 1rem 1.5rem;
+  border: 1px solid var(--value-line);
+  border-radius: 1rem;
+  background: var(--app-accent-soft, #e8f4ed);
+}
+.dialog .result strong {
+  font-size: clamp(2.25rem, 5.4cqi, 3.25rem);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.dialog .result p { margin: 0; color: var(--revalue-copy); font-size: 1rem; font-weight: 600; line-height: 1.45; }
+.dialog .summary { margin: 0; }
+.dialog .summary > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); align-items: baseline; gap: 1rem; padding: .8rem .3rem; }
+.dialog .summary > div + div { border-top: 1px solid var(--revalue-border); }
+.dialog .summary dt { color: var(--revalue-copy); font-weight: 600; }
+.dialog .summary dd { margin: 0; text-align: end; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dialog .actions { display: flex; flex: 0 0 auto; justify-content: space-between; gap: 1rem; padding: 1rem 0 0; border-top: 1px solid var(--revalue-border); }
 .dialog .primary, .dialog .secondary { min-height: 3rem; min-width: 8rem; padding: .75rem 1.15rem; border: 1px solid var(--revalue-border); border-radius: .85rem; font: inherit; font-size: .95rem; font-weight: 750; line-height: 1.3; cursor: pointer; }
 .dialog .primary { margin-left: auto; color: #fff; background: #175f48; border-color: #175f48; box-shadow: 0 5px 14px rgba(23, 95, 72, .12); }
@@ -121,19 +128,17 @@
 .dialog .secondary:hover:not(:disabled) { background: var(--app-surface-soft, #edf6f1); }
 .dialog .status { display: grid; gap: .5rem; padding: 1rem; font-size: 1rem; line-height: 1.5; }
 .dialog .error, .dialog .question .error { color: var(--app-danger, #a52b36); font-size: .95rem; line-height: 1.5; }
-.dialog .warning, .dialog .intro .warning { margin: 0; padding: .7rem 1rem; border: 1px solid #dfbb7e; border-radius: .8rem; color: var(--app-text, #6c4a15); background: var(--app-surface-soft, #fff8eb); font-size: .9rem; line-height: 1.45; font-weight: 600; }
+.dialog .warning { margin: 0; padding: .7rem 1rem; border: 1px solid #dfbb7e; border-radius: .8rem; color: var(--app-text, #6c4a15); background: var(--app-surface-soft, #fff8eb); font-size: .9rem; line-height: 1.45; font-weight: 600; }
 @media (max-width: 650px) {
   :global(:where(html:not(:has([data-website-canvas])))) .dialog { padding: 1rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .context { flex-wrap: wrap; gap: .65rem; }
-  :global(:where(html:not(:has([data-website-canvas])))) .choices,
-  :global(:where(html:not(:has([data-website-canvas])))) .comparison,
-  :global(:where(html:not(:has([data-website-canvas])))) .summary { grid-template-columns: 1fr; }
+  :global(:where(html:not(:has([data-website-canvas])))) .choices { grid-template-columns: 1fr; }
   :global(:where(html:not(:has([data-website-canvas])))) .actions { gap: .65rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .actions button { min-width: 0; }
 }
 
-/* The saved price uses the same row and VAT controls as Manage values. */
-.dialog.savedStep {
+/* Saved price and final review share the Manage values header layout. */
+.dialog.valueLayout {
   --value-ink: var(--revalue-ink);
   --value-line: var(--revalue-border);
   container: value-menu / inline-size;
@@ -141,18 +146,27 @@
   padding: 1.5rem clamp(1.25rem, 2.5%, 2.25rem);
   background: var(--app-surface, #fff);
 }
-.savedStep .header {
+.valueLayout .header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: start;
   padding-bottom: 1.5rem;
 }
 /* Size the outer control so its border stays aligned at every canvas zoom. */
-.savedStep .header > [role='group'] { box-sizing: border-box; height: 2.75rem; }
-.savedStep .header > [role='group'] button { min-height: 0; }
-.savedStep .heading { overflow-wrap: anywhere; }
-.savedStep .body { margin: 0 -.25rem; padding: 0 .25rem; gap: 0; }
-.savedStep .facts {
+.valueLayout .header > [role='group'] { box-sizing: border-box; height: 2.75rem; }
+.valueLayout .header > [role='group'] button { min-height: 0; }
+.valueLayout .heading { overflow-wrap: anywhere; }
+.dialog.reviewStep .heading p:not(.detailLine) { color: var(--revalue-ink); font-size: 1.05rem; font-weight: 700; }
+.dialog.reviewStep .secondary {
+  --app-info-soft: var(--app-surface, #fff);
+  --app-info-line: var(--revalue-border);
+  background: var(--app-surface, #fff);
+  color: var(--revalue-ink);
+  box-shadow: none;
+}
+.dialog.reviewStep .secondary:hover { background: var(--app-surface-soft, #edf6f1); }
+.valueLayout .body { margin: 0 -.25rem; padding: 0 .25rem; gap: 0; }
+.valueLayout .facts {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem 2.5rem;
@@ -163,13 +177,13 @@
 .facts > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: .4rem .8rem; }
 .facts dt { color: var(--revalue-copy); }
 .facts dd { margin: 0; font-weight: 700; }
-.savedStep .actions { align-items: center; flex-wrap: wrap; }
-.savedStep .secondary { min-width: 0; background: transparent; border-color: transparent; box-shadow: none; padding-inline: .5rem; }
+.valueLayout .actions { align-items: center; flex-wrap: wrap; }
+.valueLayout .keepCurrent { min-width: 0; background: transparent; border-color: transparent; box-shadow: none; padding-inline: .5rem; }
 @container value-menu (max-width: 36rem) {
-  .savedStep .header { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; padding-bottom: 1rem; }
-  .savedStep .heading { grid-column: 1 / -1; }
-  .savedStep .header > [role='group'] { grid-area: 2 / 1; justify-self: end; }
-  .savedStep .header > button { grid-area: 2 / 2; }
-  .savedStep .facts { column-gap: 1.25rem; padding-block: 1rem; }
-  .savedStep .actions { gap: .5rem; }
+  .valueLayout .header { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem; padding-bottom: 1rem; }
+  .valueLayout .heading { grid-column: 1 / -1; }
+  .valueLayout .header > [role='group'] { grid-area: 2 / 1; justify-self: end; }
+  .valueLayout .header > button { grid-area: 2 / 2; }
+  .valueLayout .facts { column-gap: 1.25rem; padding-block: 1rem; }
+  .valueLayout .actions { gap: .5rem; }
 }

@@ -130,7 +130,7 @@ async function click(page, text) {
     }
     async function advancePreview() {
       if (mode==='km') {await fill('350000');await click(page,'Continue');}
-      await page.waitForFunction(()=>document.querySelector('[aria-labelledby="pricing-preview-title"]')?.textContent.includes('Preview and save'));
+      await page.waitForFunction(()=>document.querySelector('[aria-labelledby="pricing-preview-title"]')?.querySelector('section h4')?.textContent === 'Recalculated value');
     }
     async function open(width,metric) {
       mode=metric;
@@ -174,7 +174,13 @@ async function click(page, text) {
         await click(page,'Use this price');
         if(mode==='km')await fit('lifetime',width);
         await advancePreview();await fit('saved-preview',width);
-        assert.equal(await page.$$eval(dialog+' strong',nodes=>nodes.filter(n=>n.textContent.replace(/\D/g,'')==='300000').length),1,'New value has one prominent result');
+        await checkVatAlignment();
+        assert.equal(await page.$eval(dialog+' section h4 + strong',n=>n.textContent.replace(/\s/g,' ')), 'R 300 000');
+        assert.equal(await page.$eval(dialog+' section p',n=>n.textContent), 'Same as the current value.');
+        const summaryLabels = await page.$$eval(dialog+' section dt',nodes=>nodes.map(n=>n.textContent));
+        assert.deepEqual(summaryLabels, mode === 'km' ? ['Saved replacement price','Expected lifetime'] : ['Saved replacement price']);
+        assert.equal(await page.$eval(dialog+' > div:last-child > button:last-child',b=>b.textContent),'Save valuation');
+        assert.equal(await page.$eval(dialog+' > div:first-child p:last-child',n=>n.textContent.replace(/[\s,](?=\d{3}\b)/g,' ')), mode==='km' ? '115 739 km · Good condition' : '50% · Fair condition');
         await click(page,'Back');if(mode==='km')await click(page,'Back');
         await click(page,'Edit');await fit('enter-price',width);
         assert.equal(await page.$eval(editor+' h2',e=>e.textContent),'Change replacement price');
@@ -189,8 +195,12 @@ async function click(page, text) {
         await click(page,'Use for this calculation only');await advancePreview();await fit('custom-preview',width);
         assert.equal(writes.at(-1).replacementPriceExVat,600000,'Incl. VAT input is converted once');
         assert.equal(writes.at(-1).previewOnly,true,'Choosing an option only previews');
-        await page.click('button[aria-label^="Value display VAT —"]');
-        await page.click('[role="group"][aria-label="Value display VAT"] button[title="Excluding VAT"]');
+        const requestsBeforeSwitch = writes.length;
+        assert.equal(await page.$eval(dialog+' section p',n=>n.textContent.replace(/\s/g,' ')), 'R 69 000 higher than the current value.');
+        assert.equal(await page.$eval(dialog+' section dt',n=>n.textContent),'Replacement price for this calculation only');
+        await click(page,'Excl. VAT');
+        assert.equal(await page.$eval(dialog+' section p',n=>n.textContent.replace(/\s/g,' ')), 'R 60 000 higher than the current value.');
+        assert.equal(writes.length,requestsBeforeSwitch);
         assert(await page.$eval(dialog,e=>e.textContent.replace(/[ ,\u00a0]/g,'').includes('360000')),'Preview display converts VAT without another request');
         await click(page,'Back');if(mode==='km')await click(page,'Back');await click(page,'Back');
         assert.equal(await page.$eval(visibleDialog+' input',e=>e.value.replace(/\D/g,'')),'600000','Back preserves canonical replacement price');
@@ -207,10 +217,13 @@ async function click(page, text) {
     assert.equal(writes.length,requestsBeforeCancel,'Keeping the current value closes without a request');
     // The longest summary plus a server warning still fits at the user’s zoom.
     warning='This estimate uses the replacement price and lifetime supplied. Review these details before saving.';
-    await open(1536,'km');await click(page,'Edit');await fill('600000');await page.type(editor+' textarea','Updated dealer quote');await click(page,'Preview change');await click(page,'Save with the new value');await advancePreview();await fit('warning-preview',1536);
-    await click(page,'Save value and replacement price');
+    await open(1536,'km');await click(page,'Edit');await fill('400000');await page.type(editor+' textarea','Updated dealer quote');await click(page,'Preview change');await click(page,'Save with the new value');await advancePreview();await fit('warning-preview',1536);
+    assert.equal(await page.$eval(dialog+' section dt',n=>n.textContent),'Replacement price to save');
+    assert.equal(await page.$eval(dialog+' section p',n=>n.textContent.replace(/\s/g,' ')), 'R 60 000 lower than the current value.');
+    assert(await page.$eval(dialog,(modal,warning)=>modal.textContent.includes(warning),warning));
+    await click(page,'Save valuation and price');
     await page.waitForFunction(()=>!document.querySelector('[aria-labelledby="pricing-preview-title"]'));
-    assert.deepEqual(writes.at(-1),{assetId:'1',selectedMethod:'aim4price',replacementPriceExVat:600000,saveReplacementPrice:true,reason:'Updated dealer quote',advancedAssumptions:{maxLifetimeUsage:350000}},'Explicit save keeps the existing persistence payload');
+    assert.deepEqual(writes.at(-1),{assetId:'1',selectedMethod:'aim4price',replacementPriceExVat:400000,saveReplacementPrice:true,reason:'Updated dealer quote',advancedAssumptions:{maxLifetimeUsage:350000}},'Explicit save keeps the existing persistence payload');
     warning=null;
     assets[0].replacementPriceExVat=null;
     await open(1366,'percentage');await click(page,'Edit');
