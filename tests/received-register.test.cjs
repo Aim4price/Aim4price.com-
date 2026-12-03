@@ -5,7 +5,7 @@ const {PGlite} = require('@electric-sql/pglite');
 const load = require('./helpers/load-ts.cjs');
 const fs = require('node:fs');
 
-test('recipient register retains messages while grants, activity and read receipts follow individual assets',async()=>{
+test('recipient register retains messages while grants, activity and read receipts follow individual assets',async(t)=>{
   const pg=new PGlite();
   const query=(sql,params)=>params ? pg.query(sql,params) : pg.exec(sql).then(result=>result.at(-1));
   const db={query,connect:async()=>({query,release(){}})};
@@ -51,6 +51,45 @@ test('recipient register retains messages while grants, activity and read receip
     for(const [id,title] of [[tractor,'Tractor'],[trailer,'Trailer'],[bakkie,'Bakkie']])await query('INSERT INTO asset_register_items VALUES($1,$2,$3,$4)',[id,'owner',title,title+' serial']);
     const invite=(token,date,ids,message,settings={})=>query('INSERT INTO asset_share_links(token,user_id,asset_ids,created_at,lead_details) VALUES($1,$2,$3,$4,$5)',[token,'owner',ids,date,{recipientEmail:viewer.email,request:message,...settings}]);
     const history=load('lib/share-history-messages.ts',{...mocks,'./received-grants':grants});
+    await t.test('bell counts one share per invitation and routes messages to the right account',async()=>{
+      const bell=load('lib/shared-asset-notifications.ts',{...mocks,'./received-register':service});
+      const list=(id,email,type)=>bell.listSharedAssetNotifications({id,email},type);
+      const recipient=()=>list(viewer.id,viewer.email,'business');
+      const owner=()=>list('owner','owner@example.test','owner');
+      const token='protected-invitation';
+      await query('BEGIN');
+      try {
+        await invite(token,new Date(),[tractor,trailer],'Private opening message',{recipientName:'Dealer'});
+        await query('UPDATE asset_share_links SET password_hash=$1 WHERE token=$2',['password-hash',token]);
+        const messageId=randomUUID(), replyId=randomUUID();
+        await query('INSERT INTO asset_share_messages(id,token,recipient_id,body) VALUES($1,$2,$3,$4)',[messageId,token,viewer.id,'Private follow-up']);
+        await query('INSERT INTO asset_partner_notes VALUES($1,$2,$3,$4,$5,now())',[replyId,tractor,'owner',viewer.id,'Private reply']);
+        await query('INSERT INTO sharing_usage_events(account_id,asset_id,token,metric,event_key) VALUES($1,$2,$3,$4,$5)',[viewer.id,tractor,token,'contribution','shared-note:'+replyId]);
+        const received=await recipient();
+        assert.deepEqual(received.map(n=>n.title).sort(),['Assets shared with you','Message sent','New shared asset message']);
+        assert.ok(received.every(n=>n.href==='/business?sender=owner'));
+        assert.doesNotMatch(JSON.stringify(received),/protected-invitation|Private|Tractor|Trailer/);
+        assert.deepEqual(new Set((await recipient()).map(n=>n.id)),new Set(received.map(n=>n.id)));
+        assert.deepEqual((await owner()).map(n=>n.title).sort(),['Assets sent','Message sent']);
+        assert.deepEqual(await list('other','other@example.test','dealer'),[]);
+        const incomingShare = received.find(n=>n.title==='Assets shared with you');
+        await query('INSERT INTO received_update_reads(account_id,owner_id,event_id) VALUES($1,$2,$3),($1,$2,$4)',[viewer.id,'owner','share:'+incomingShare.id.slice('share-received:'.length),'message:'+messageId]);
+        assert.deepEqual((await recipient()).filter(n=>n.readInSource).map(n=>n.title).sort(),['Assets shared with you','New shared asset message']);
+        const specialist = await list(viewer.id,viewer.email,'insurance');
+        const href = specialist.find(n=>n.title==='New shared asset message').href;
+        const fingerprint = new URL(href,'https://example.test').searchParams.get('shareId');
+        assert.equal(await bell.resolveNotificationShare(viewer,fingerprint),token);
+        assert.equal(await bell.resolveNotificationShare({id:'other',email:'other@example.test'},fingerprint),null);
+        await query('UPDATE asset_share_links SET revoked_at=now() WHERE token=$1',[token]);
+        assert.deepEqual(await recipient(),[]);
+        await invite('copy',new Date(),[tractor],'',{recipientEmail:''});
+        assert.deepEqual((await owner()).map(n=>n.title),['Share link created']);
+        assert.deepEqual(await recipient(),[]);
+        const batch={assetGroupShare:{batchId:'batch-a'}};
+        for (const asset of [tractor,trailer]) await query('INSERT INTO asset_leads(id,owner_user_id,partner_user_id,created_at,asset_register_item_id,included_sections_json) VALUES($1,$2,$3,now(),$4,$5)',[randomUUID(),'owner',viewer.id,asset,batch]);
+        assert.equal((await owner()).filter(n=>n.title==='Assets sent').length,1);
+      } finally {await query('ROLLBACK');}
+    });
     await invite('asset-list','2025-12-01',[tractor,trailer],'Please open the shared assets.');
     const [listing]=await service.receivedRegisters(viewer);
     assert.deepEqual(listing.messages[0].sharedAssets.slice().sort(),['Tractor','Trailer']);

@@ -71,6 +71,7 @@ export type HeaderNotificationItem = {
   dealerCostAction?: 'store' | 'delete';
   captureRequestId?: string;
   actionRequired?: boolean;
+  readInSource?: boolean;
   priority?: boolean;
 };
 
@@ -108,6 +109,7 @@ type ListHeaderNotificationsInput = {
   userId: string;
   accountType: AccountRole | string | null | undefined;
   includeCostBudgetNotifications?: boolean;
+  sharedAssetViewerEmail?: string;
 };
 
 const MAX_COMPUTED_NOTIFICATIONS = 120;
@@ -695,7 +697,7 @@ async function listOwnerLeadNotifications(userId: string): Promise<HeaderNotific
   }
 }
 
-async function listPartnerLeadNotifications(userId: string): Promise<HeaderNotificationItem[]> {
+async function listPartnerLeadNotifications(userId: string, inboxPath?: string): Promise<HeaderNotificationItem[]> {
   try {
     const activeStatuses = new Set<AssetLeadStatus>(['sent', 'viewed', 'accepted', 'quoted']);
     const leads = await listAssetLeadsForUser(userId);
@@ -716,7 +718,7 @@ async function listPartnerLeadNotifications(userId: string): Promise<HeaderNotif
           tone: lead.status === 'sent' ? 'info' : leadTone(lead.status),
           title: 'Asset shared with you',
           body: `${owner} has shared ${assetTitle} with you.${bodySuffix}`,
-          href: '/leads',
+          href: inboxPath ? inboxPath + '?sender=' + encodeURIComponent(lead.ownerUserId) : '/leads',
           createdAtIso: isoFallback(lead.updatedAtIso || lead.createdAtIso),
         } satisfies HeaderNotificationItem;
       });
@@ -923,7 +925,7 @@ export async function listComputedHeaderNotifications(input: ListHeaderNotificat
         listFuelNotifications(input.userId),
       ])
     : await Promise.all([
-        listPartnerLeadNotifications(input.userId),
+        listPartnerLeadNotifications(input.userId, input.sharedAssetViewerEmail && accountType === 'dealer' ? '/leads' : undefined),
         accountType === 'dealer'
           ? listDealerProblemNotifications(input.userId).then(items => items.map<HeaderNotificationItem>(item => ({
               id: item.id, category: 'qr_scan' as const, tone: 'warning' as const,
@@ -941,6 +943,14 @@ export async function listComputedHeaderNotifications(input: ListHeaderNotificat
           : Promise.resolve([]),
       ]);
 
+  if (input.sharedAssetViewerEmail) {
+    const {listSharedAssetNotifications} = await import('./shared-asset-notifications');
+    notificationGroups.push(...await Promise.all([
+      listSharedAssetNotifications({id:input.userId,email:input.sharedAssetViewerEmail}, input.accountType || ''),
+      accountType !== 'owner' ? listOpenPartnerNoteNotifications(input.userId) : Promise.resolve([]),
+      input.accountType === 'business' ? listPartnerLeadNotifications(input.userId, '/business') : Promise.resolve([]),
+    ]));
+  }
   notificationGroups.push(await listMaintenanceReminderNotifications(input.userId));
   const valueRequests=await listValueRequests(input.userId);
   notificationGroups.push(valueRequests.filter(r=>r.status==='pending').map(r=>({id:`value-request:${r.id}`,category:'dealer_correction' as const,tone:'info' as const,title:'Value suggestion awaiting review',body:`${r.actor_name} suggested a current value for ${r.title}.`,href:`/value-review/${encodeURIComponent(r.asset_id)}/${encodeURIComponent(r.id)}`,createdAtIso:new Date(r.created_at).toISOString(),assetId:r.asset_id,actionRequired:true})));

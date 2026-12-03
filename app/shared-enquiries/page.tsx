@@ -11,15 +11,20 @@ import { listReceivedSharedEnquiries } from '../../lib/guest-leads';
 import { sharingPlan, sharingUsageSummary } from '../../lib/sharing-foundation';
 import styles from '../business/page.module.css';
 export const dynamic = 'force-dynamic';
-export default async function SharedEnquiries() {
+export default async function SharedEnquiries(props: {searchParams?: {shareId?:string}}) {
     const session = await getServerSession({ requireActive: false });
     if (!session)
         redirect('/auth?returnTo=/shared-enquiries#login');
     const profile = await getAccountProfile(session.user);
-    if (profile.accountType === 'business')
-        redirect('/business');
+    if (profile.accountType === 'business') redirect('/business');
     if (profile.accountStatus === 'suspended')
         redirect('/pending-payment');
+    const shareId = props?.searchParams?.shareId;
+    if (shareId) {
+        const {resolveNotificationShare} = await import('../../lib/shared-asset-notifications');
+        const token = await resolveNotificationShare(session.user, shareId);
+        if (token) redirect('/asset-share/' + encodeURIComponent(token));
+    }
     if (profile.accountType === 'owner')
         redirect('/workspace');
     if (await sharingPlan(session.user.id, profile.accountType) !== 'free') {
