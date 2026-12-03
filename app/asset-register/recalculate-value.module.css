@@ -183,23 +183,14 @@
   gap: .75rem;
 }
 .menuChoice {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.15rem;
-  min-height: 4.75rem;
   border: 1px solid var(--revalue-border);
   border-radius: .85rem;
   background: var(--app-surface, #fff);
   color: var(--revalue-ink);
-  font: inherit;
-  text-align: left;
+  font-family: var(--font-heading, 'Montserrat'), var(--font-body, 'Inter'), sans-serif;
   cursor: pointer;
 }
-.menuChoice > svg { flex: 0 0 1.4rem; width: 1.4rem; height: 1.4rem; color: var(--revalue-copy); }
-.menuChoice > span { display: grid; gap: .25rem; }
-.menuChoice strong { font-size: 1.05rem; line-height: 1.35; }
-.menuChoice small { color: var(--revalue-copy); font-size: .92rem; line-height: 1.45; }
+.menuChoice > svg, .menuChoice small { color: var(--revalue-copy); }
 .menuChoice:hover:not(:disabled), .menuChoice:focus-visible { border-color: var(--app-accent, #237759); background: var(--app-surface-soft, #eff6f2); }
 .dialog:has(.withVat) {
   --value-ink: var(--revalue-ink);

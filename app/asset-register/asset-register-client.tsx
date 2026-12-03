@@ -20092,8 +20092,8 @@ export default function AssetRegisterClient({
                 {activeAsset.registerIncludedInCombinedTotals === false ? <p>This register is excluded from combined totals.</p> : null}
               </> : null}
               <div className={revalueStyles.menuChoices}>
-                <button data-manage-action="suggestValue" type="button" className={revalueStyles.menuChoice} onClick={() => openPricingTool(activeAsset, 'values')}><ManageValuesIcon className={styles.buttonIcon}/><span><strong>Manage values</strong><small>Edit saved values or view their history.</small></span></button>
-                <button data-manage-action="suggestValue"
+                <RegisterActionButton data-manage-action="suggestValue" type="button" className={revalueStyles.menuChoice} onClick={() => openPricingTool(activeAsset, 'values')}><ManageValuesIcon className={styles.buttonIcon}/><span><strong>Manage values</strong><small>Edit saved values or view their history.</small></span></RegisterActionButton>
+                <RegisterActionButton data-manage-action="suggestValue"
                   type="button"
                   className={revalueStyles.menuChoice}
                   disabled={!canRefreshAssetEstimate(activeAsset) || busyRevalueAssetId === activeAsset.id || isLoadingPricingPreview || isSavingPricingPreview}
@@ -20104,9 +20104,9 @@ export default function AssetRegisterClient({
                     <strong>Recalculate value</strong>
                     <small title={getRecalculationUnavailableReason(activeAsset) ?? undefined} aria-label={getRecalculationUnavailableReason(activeAsset) ?? undefined}>{getRecalculationUnavailableReason(activeAsset) ? (activeAsset.selectedMethod === 'manual' ? 'Save an estimate first.' : 'Update asset details.') : 'Preview a new value using a replacement price.'}</small>
                   </span>
-                </button>
+                </RegisterActionButton>
 
-                <button data-manage-action="replacementPrice"
+                <RegisterActionButton data-manage-action="replacementPrice"
                   type="button"
                   className={revalueStyles.menuChoice}
                   disabled={!canProjectFuturePrice(activeAsset) || busyRevalueAssetId === activeAsset.id || isLoadingPricingPreview || isSavingPricingPreview}
@@ -20117,9 +20117,9 @@ export default function AssetRegisterClient({
                     <strong>Calculate future price</strong>
                     <small title={getProjectionUnavailableReason(activeAsset) ?? undefined} aria-label={getProjectionUnavailableReason(activeAsset) ?? undefined}>{getProjectionUnavailableReason(activeAsset) ? (activeAsset.selectedMethod === 'manual' ? 'Save an estimate first.' : 'Update asset details.') : 'Project value using future usage and condition.'}</small>
                   </span>
-                </button>
+                </RegisterActionButton>
 
-                {assetFieldRules(activeAsset.kind, activeAsset.specsJson).market && <button data-manage-action="marketplace"
+                {assetFieldRules(activeAsset.kind, activeAsset.specsJson).market && <RegisterActionButton data-manage-action="marketplace"
                   type="button"
                   className={revalueStyles.menuChoice}
                   disabled={isLoadingPricingPreview || isSavingPricingPreview}
@@ -20130,7 +20130,7 @@ export default function AssetRegisterClient({
                     <strong>Realistic Market Value</strong>
                     <small>Estimate what you could sell this asset for.</small>
                   </span>
-                </button>}
+                </RegisterActionButton>}
               </div>
 
             </div>
