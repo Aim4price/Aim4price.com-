@@ -2,20 +2,25 @@
 
 import { useState } from 'react';
 import AssetAccessSettingsDialog from './AssetAccessSettingsDialog';
+import SpecialistPermissionPicker from './SpecialistPermissionPicker';
+import { licenceShareActions } from '../../lib/register-paperwork';
 import ShareLinkPasswordStep, { type LinkPasswordChoice } from './ShareLinkPasswordStep';
 import { DealerMaintenancePermissionPicker } from '../DealerMaintenanceAccessSettings';
 import { normalizeExternalPermissions, readOnlyAssetLinkPermissions, type ExternalSharePermissions } from '../../lib/external-share-permissions';
 import assetStyles from '../../app/asset-register/page.module.css';
 
-export default function ShareLinkSettings({ token, subject, initialPermissions, initialProtected = false, onClose, onSaved }: {
+export default function ShareLinkSettings({ token, subject, initialPermissions, initialProtected = false, licence, onClose, onSaved }: {
   token: string;
   subject: string;
   initialPermissions: ExternalSharePermissions;
   initialProtected?: boolean;
+  licence?: { roleActions: string[]; downloadReports: boolean };
   onClose: () => void;
   onSaved: (permissions: ExternalSharePermissions, protectedLink: boolean) => void;
 }) {
   const [permissions, setPermissions] = useState(() => normalizeExternalPermissions(initialPermissions));
+  const [roleActions,setRoleActions] = useState(() => licenceShareActions(licence?.roleActions));
+  const [downloadReports,setDownloadReports] = useState(licence?.downloadReports === true);
   const [step, setStep] = useState<'permissions' | 'password'>('permissions');
   const [choice, setChoice] = useState<LinkPasswordChoice | null>(null);
   const [password, setPassword] = useState('');
@@ -34,7 +39,7 @@ export default function ShareLinkSettings({ token, subject, initialPermissions, 
       const response = await fetch('/api/asset-share-links/history', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, permissions, ...passwordUpdate }),
+        body: JSON.stringify({ token, ...(licence ? {roleActions, downloadReports} : {permissions}), ...passwordUpdate }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to update access. Please try again.');
@@ -52,7 +57,9 @@ export default function ShareLinkSettings({ token, subject, initialPermissions, 
     linkSettings
     guideLayout={choosingPassword}
     focusSelector={choosingPassword ? '[data-link-password-choices] button' : 'input'}
-    onViewOnly={choosingPassword || permissions.documents ? undefined : () => setPermissions({
+    onViewOnly={choosingPassword ? undefined : licence ? () => {
+      setRoleActions([]); setDownloadReports(false);
+    } : permissions.documents ? undefined : () => setPermissions({
       ...readOnlyAssetLinkPermissions(permissions),
       reports: permissions.reports,
       allReports: permissions.allReports,
@@ -83,6 +90,9 @@ export default function ShareLinkSettings({ token, subject, initialPermissions, 
         }}
         onPasswordChange={setPassword}
       />
+    ) : licence ? (
+      <SpecialistPermissionPicker audience="Licence renewal partner" actions={roleActions} onActionsChange={setRoleActions}
+        downloadReports={downloadReports} onDownloadReportsChange={setDownloadReports} />
     ) : (
       <DealerMaintenancePermissionPicker
         marketPrice={{

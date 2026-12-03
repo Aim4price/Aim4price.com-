@@ -3,7 +3,7 @@ import { audienceDisplayLabel } from '../../lib/asset-partner-labels';
 import { type ExternalShareFileSource } from '../../lib/external-file-share';
 import AssetAccessSettingsDialog from '../asset-register/AssetAccessSettingsDialog';
 import assetStyles from '../../app/asset-register/page.module.css';
-import { DealerMaintenancePermissionPicker, SharePermissionGrid, type SharePermissionGroup } from '../DealerMaintenanceAccessSettings';
+import { DealerMaintenancePermissionPicker } from '../DealerMaintenanceAccessSettings';
 import ShareDisclaimer from '../asset-register/ShareDisclaimer';
 import ShareDisclosureDialog from '../asset-register/ShareDisclosureDialog';
 
@@ -12,54 +12,9 @@ import ShareLinkPasswordStep from '../asset-register/ShareLinkPasswordStep';
 import ShareLinkDelivery from '../asset-register/ShareLinkDelivery';
 import styles from './BusinessListingInvite.module.css';
 import ShareRecipientDialog from '../asset-register/ShareRecipientDialog';
-import {specialistActions,type Audience} from '../../lib/register-paperwork';
+import SpecialistPermissionPicker from '../asset-register/SpecialistPermissionPicker';
+import {type Audience} from '../../lib/register-paperwork';
 import { EMPTY_EXTERNAL_PERMISSIONS, normalizeExternalPermissions, assetLinkPermissions, readOnlyAssetLinkPermissions, type ExternalSharePermissions } from '../../lib/external-share-permissions';
-
-type SpecialistAudience = Exclude<Audience, 'Dealer' | 'Owner'>;
-
-const specialistSections: Record<SpecialistAudience, {
-  details: string; secondary?: string; secondaryActions: string[]; disclosure?: string;
-}> = {
-  Financier: {details: 'Finance agreement', secondary: 'Balances and settlements',
-    secondaryActions: ['balance', 'settle'], disclosure: 'Include shared facility balances'},
-  Accountant: {details: 'Acquisition and disposal', secondary: 'Book figures', secondaryActions: ['books']},
-  Insurer: {details: 'Insurance details', secondary: 'Group insurance', secondaryActions: [], disclosure: 'Include group insurance limits'},
-  'Licence renewal partner': {details: 'Licence details', secondaryActions: []},
-};
-
-function SpecialistPermissionPicker({ audience, actions, onActionsChange, downloadReports, onDownloadReportsChange,
-  includeGroupFigures, onGroupFiguresChange }: {
-  audience: SpecialistAudience;
-  actions: string[];
-  onActionsChange: (actions: string[]) => void;
-  downloadReports: boolean;
-  onDownloadReportsChange: (enabled: boolean) => void;
-  includeGroupFigures: boolean;
-  onGroupFiguresChange: (enabled: boolean) => void;
-}) {
-  const labels = specialistActions[audience]!;
-  const section = specialistSections[audience];
-  const actionKeys = Object.keys(labels);
-  const detailKeys = actionKeys.filter(key => key !== 'upload' && key !== 'history' && !section.secondaryActions.includes(key));
-  function actionChoice(key: string) {
-    return {
-      label: labels[key], checked: actions.includes(key),
-      onChange: (checked: boolean) => onActionsChange(checked ? [...actions, key] : actions.filter(action => action !== key)),
-    };
-  }
-  const groups: SharePermissionGroup[] = [
-    {title: section.details, choices: detailKeys.map(actionChoice)},
-    ...(section.secondary ? [{title: section.secondary, choices: section.secondaryActions.map(actionChoice),
-      disclosure: section.disclosure ? {label: section.disclosure, checked: includeGroupFigures, onChange: onGroupFiguresChange} : undefined}] : []),
-    {title: 'Documents', choices: [actionChoice('upload')]},
-    {title: 'History and reports', choices: [actionChoice('history'),
-      {label: 'Download reports', checked: downloadReports, onChange: onDownloadReportsChange}]},
-  ];
-  return <SharePermissionGrid groups={groups} onSelectAll={checked => {
-    onActionsChange(checked ? actionKeys : []);
-    onDownloadReportsChange(checked);
-  }} />;
-}
 
 export type BusinessListingInviteProps = { internalRecipient?: {id:string;name:string;audience:Audience}; onShared?: () => void; sendLink?: boolean; onDismiss?: () => void; senderName?: string; umbrellaId?: string; assetIds: string[]; includePhotos?: boolean; reportAssets?: {id:string;title:string}[]; reportUmbrellaName?: string; registerName?: string; onChooseReport?: (assetId:string|null, onComplete:(source:ExternalShareFileSource|null)=>void)=>void };
 export default function BusinessListingInvite(props: BusinessListingInviteProps) {

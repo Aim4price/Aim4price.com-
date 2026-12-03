@@ -1,5 +1,5 @@
 import {currentSourceAssets} from './received-grants';
-import { specialistActions, audiences, type Audience } from './register-paperwork';
+import { licenceShareActions, specialistActions, audiences, type Audience } from './register-paperwork';
 import { EMPTY_EXTERNAL_PERMISSIONS } from './external-share-permissions';
 import { ensureSharingFoundation, recordDeliveredAssets, recordSharingUsage } from './sharing-foundation';
 import { assetLinkPermissions, normalizeExternalPermissions, type ExternalSharePermissions } from './external-share-permissions';
@@ -99,7 +99,9 @@ export async function readLeadPage(token:string){
  const superseded=ids.length!==originalIds.length;
  const share=superseded ? {...original,assets:original.assets.filter(a=>ids.includes(a.assetId || ''))} : original;
  const reports=row.lead_details && !superseded ? (await getDb().query<LeadReport>(`SELECT r.id,r.label FROM asset_share_reports r JOIN asset_share_links s ON s.token=r.token WHERE r.token=$1 AND ${originalReportAssetsLiveSql()} ORDER BY r.label,r.id`,[token])).rows : [];
- return {token,share,details:row.lead_details as LeadDetails|null,reports,ownerId:row.user_id as string,originalIds,indexAssetIds:row.asset_ids as string[],superseded};
+ const details = row.lead_details as LeadDetails | null;
+ if (details?.audience === 'Licence renewal partner') details.roleActions = licenceShareActions(details.roleActions);
+ return {token,share,details,reports,ownerId:row.user_id as string,originalIds,indexAssetIds:row.asset_ids as string[],superseded};
 }
 export async function resolveLeadAccess(ownerId:string,recipientEmail:string):Promise<LeadAccess>{
  const session=await getServerSession({requireActive:true,allowOwnerApp:true,allowDealerApp:true});

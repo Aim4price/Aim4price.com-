@@ -46,7 +46,7 @@ export function partnerSummary(audience:Audience,rows:ReportRow[]) {
     };
   }
   if (audience === 'Licence renewal partner') return {
-    title:'Licence summary',subtitle:'Registration, expiry dates and renewals',empty:'No expired licences, upcoming renewals or submissions to follow up.',
+    title:'Licence summary',subtitle:'Registration, expiry dates and renewals',empty:'No expired licences or upcoming renewals to follow up.',
     highlights:licenceHighlights(rows),
     sections:licenceSections.map(name=>({name,columns:licenceColumns[name],groups:licenceTables(rows,name)})),
   };
