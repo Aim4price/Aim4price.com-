@@ -265,18 +265,42 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.deepEqual(await page.evaluate(()=>window.dismissals),[{method:'DELETE',id:'share:one',owner:'farm'}]);
  assert.match(await page.$eval('[aria-label="Choose Asset Register view"]',el=>el.innerText),/0 updates/);
  // A fresh visit always shows the sender, including visits with an old opened URL.
- for (const key of ['first-visit','new-visit']){
+ for (const [key,width] of [['first-visit',1440],['new-visit',390]]){
+   await page.setViewport({width,height:900});
    await page.evaluate(key=>{
      function Opened(){React.useEffect(()=>{window.entryOpens=(window.entryOpens||0)+1;},[]);return React.createElement('section',{'data-opened-fixture':true},'Shared register');}
      ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/SharedEnquiryLanding').default,{
-       key,returnTo:'/asset-share/example?open=1',access:'active',summary:{senderName:'Example Farm',assetTitles:['Tractor'],assetCount:1,umbrellaName:''},
+       key,returnTo:'/asset-share/example?open=1',access:'active',
+       summary:{senderName:'Skimmelkrans Boerdery',assetTitles:['Genset','Slasher','Tractor','Filler','Mulcher'],assetCount:5,umbrellaName:''},
+       protectedShares:[{token:'protected-example',date:'16 Nov 2026, 09:15'}],
      },React.createElement(Opened))));
    },key);
    assert.equal(await page.$('[data-opened-fixture]'),null);
    assert.equal(await page.evaluate(()=>window.entryOpens||0),key==='first-visit'?0:1);
-   assert.match(await page.$eval('h1',el=>el.textContent),/Example Farm.*has shared assets/);
+   assert.equal(await page.$eval('main',el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+   assert.equal(await page.$eval('h1',el=>el.textContent),'Asset details. Shared with you.');
+   assert.equal(await page.$eval('h1 + p',el=>el.textContent),'Shared by Skimmelkrans Boerdery');
+   assert.match(await page.$eval('section ul',el=>el.innerText),/Tractor[\s\S]*\+2 more/);
+   assert.match(await page.$eval('a[href="/asset-share/protected-example"]',el=>el.innerText),/Open protected share[\s\S]*16 Nov/);
+   const layout=await page.evaluate(()=>{
+     const copy=document.querySelector('main section').getBoundingClientRect();
+     const open=document.querySelector('main button').getBoundingClientRect();
+     return {height:open.height,below:open.top>=copy.bottom,right:open.left>=copy.right,overflow:document.documentElement.scrollWidth>innerWidth};
+   });
+   assert.equal(layout.overflow,false);
+   assert.ok(width===390 ? layout.below && layout.height<110 : layout.right && layout.height<250);
+   await page.screenshot({path:'/tmp/aim4-welcome-'+width+'.png'});
    await page.click('main button');await page.waitForSelector('[data-opened-fixture]');
  }
+ await page.evaluate(()=>ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/SharedAssetPasswordGate').default,{
+   token:'locked-example',senderName:'Example Farm',
+ }))));
+ assert.equal(await page.$eval('h1',el=>el.textContent),'Asset details. Shared with you.');
+ assert.equal(await page.$eval('h1 + p',el=>el.textContent),'Shared by Example Farm');
+ await page.click('main button');
+ await page.waitForSelector('dialog[open] input[type=password]');
+ await page.keyboard.press('Escape');
+ await page.setViewport({width:1440,height:1100});
  // A viewed register can still have unread updates.
  for (const unread of [2,1,0]) {
    await page.evaluate(unread=>ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(require('components/leads/SharedInboxRow').default,{

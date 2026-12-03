@@ -1,26 +1,18 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import landing from '../app/business-network/accept/page.module.css';
+import SharedAssetWelcome from './SharedAssetWelcome';
 import ShareDisclosureDialog from './asset-register/ShareDisclosureDialog';
 import styles from './SharedEnquiryLanding.module.css';
 
 export default function SharedAssetPasswordGate({ token, senderName, onUnlocked }: { token: string; senderName: string; onUnlocked?:()=>void }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  return <main className={`${landing.page} ${styles.page}`}>
-    <div className={`${landing.layout} ${landing.enquiryLayout}`}>
-      <section className={landing.copy}>
-        <h1><span>{senderName || 'An Aim4price business'}</span><span>has shared assets with you.</span></h1>
-        <p className={landing.sender}>Enter the sender’s password to view these assets.</p>
-      </section>
-      <button type="button" ref={trigger} className={`${landing.action} ${styles.openButton}`} onClick={()=>setOpen(true)}>
-        <span className={landing.actionIcon} aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 9a2 2 0 0 1 2-2h7l3 3h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="m12 21 8-8m-7 0h7v7"/></svg></span>
-        <strong>Open</strong><span className={landing.actionHint}>View the shared asset details</span>
-      </button>
-    </div>
+  return <>
+    <SharedAssetWelcome senderName={senderName || ''} buttonRef={trigger} opensDialog onOpen={()=>setOpen(true)}
+      hint="Enter the sender’s password"/>
     {open && <PasswordDialog token={token} onUnlocked={onUnlocked} onClose={()=>{setOpen(false);trigger.current?.focus();}}/>}
-  </main>;
+  </>;
 }
 
 function PasswordDialog({token,onClose,onUnlocked}: {token:string;onClose:()=>void;onUnlocked?:()=>void}) {

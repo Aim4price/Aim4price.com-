@@ -22,7 +22,7 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
   const assets=register?.assets ?? [];
   const summary={senderName:sender,umbrellaName:'',assetCount:assets.length,assetTitles:assets.map(a=>a.title)};
   const returnTo=presented ? '/asset-share/'+presented : '/leads?sender='+encodeURIComponent(owner);
-  const landing={returnTo,summary,access:'active',fullRegister:true,protectedShares};
+  const landing={returnTo,summary,access:'active',protectedShares};
   if (!register) return <SharedEnquiryLanding {...landing}/>;
   const groups=await sharedRegisterGroups(owner,register.assets.map(a=>a.id));
   const sources=new Map<string,React.ReactNode>();
