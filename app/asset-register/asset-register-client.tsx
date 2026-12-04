@@ -3576,7 +3576,7 @@ function normalizeDocuments(value: unknown): AssetDocument[] {
           fileName: `Document ${index + 1}`,
           contentType: 'application/octet-stream',
           byteSize: 0,
-          uploadedAtIso: new Date().toISOString(),
+          uploadedAtIso: '',
           category: 'other',
           documentType: 'other',
         };
@@ -3592,7 +3592,7 @@ function normalizeDocuments(value: unknown): AssetDocument[] {
           fileName: fileName || `Document ${index + 1}`,
           contentType: String(entry.contentType ?? entry.mimeType ?? 'application/octet-stream').trim() || 'application/octet-stream',
           byteSize: Math.max(0, Math.round(Number(entry.byteSize ?? entry.sizeBytes ?? 0) || 0)),
-          uploadedAtIso: String(entry.uploadedAtIso ?? entry.uploadedAt ?? '').trim() || new Date().toISOString(),
+          uploadedAtIso: String(entry.uploadedAtIso ?? entry.uploadedAt ?? '').trim(),
           category: normalizeAssetDocumentCategory(entry.category ?? entry.documentCategory),
           documentType: normalizeAssetDocumentType(entry.documentType ?? entry.type),
         };

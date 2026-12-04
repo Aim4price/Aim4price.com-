@@ -1592,7 +1592,7 @@ function normalizeDocumentArray(value: unknown): AssetRegisterDocument[] {
           fileName: `Document ${index + 1}`,
           contentType: 'application/octet-stream',
           byteSize: 0,
-          uploadedAtIso: new Date().toISOString(),
+          uploadedAtIso: '',
           category: 'other',
           documentType: 'other',
         };
@@ -1607,7 +1607,7 @@ function normalizeDocumentArray(value: unknown): AssetRegisterDocument[] {
           fileName,
           contentType: asText(entry.contentType) || asText(entry.mimeType) || 'application/octet-stream',
           byteSize: Math.max(0, Math.round(asNumber(entry.byteSize) ?? asNumber(entry.sizeBytes) ?? 0)),
-          uploadedAtIso: asText(entry.uploadedAtIso) || asText(entry.uploadedAt) || new Date().toISOString(),
+          uploadedAtIso: asText(entry.uploadedAtIso) || asText(entry.uploadedAt),
           category: normalizeAssetDocumentCategory(entry.category ?? entry.documentCategory),
           documentType: normalizeAssetDocumentType(entry.documentType ?? entry.type),
         };
