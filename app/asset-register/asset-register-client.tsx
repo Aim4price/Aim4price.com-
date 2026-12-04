@@ -21449,7 +21449,11 @@ export default function AssetRegisterClient({
             </div>
             <div className={styles.pricingPreviewActions}>
               <button type="button" className={styles.secondaryButton} onClick={projectionStep === 1 ? closeProjectionModal : goBackProjection}>{projectionStep === 1 ? 'Cancel' : projectionStep === 'result' ? 'Change answers' : 'Back'}</button>
-              {projectionStep !== 'result' && projectionStep !== 4 ? <button type="button" className={styles.primaryButton} onClick={() => advanceProjectionStep()}>Continue</button> : null}
+              {projectionStep !== 'result' ? (
+                <button type="button" className={styles.primaryButton} onClick={() => advanceProjectionStep()}>
+                  {projectionStep === 4 ? 'Next' : 'Continue'}
+                </button>
+              ) : null}
               {projectionStep === 'result' && projectionError ? <button type="button" className={styles.primaryButton} onClick={() => void requestProjection(projectionAsset, projectionForm)} disabled={isLoadingProjection}>Try again</button> : null}
               {projectionStep === 'result' && projectionResult ? <button type="button" className={styles.primaryButton} onClick={closeProjectionModal}>Done</button> : null}
             </div>
