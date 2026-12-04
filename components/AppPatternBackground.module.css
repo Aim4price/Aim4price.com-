@@ -325,6 +325,8 @@
   .background .decoration { display: none; }
 }
 
+:global(body:has([data-valuation-entry='welcome'])) .decoration { display: none; }
+
 /* Keep the tractor underneath three gently crossfading site-wide layers. */
 .homePhoto { display: none; }
 .background .homePhoto {

@@ -1812,7 +1812,7 @@ function normalizeReportEmail(value: unknown): string {
   return cleaned && cleaned.includes('@') ? cleaned : '';
 }
 
-export default function ValuationClient({ dealerAppMode = false, ownerAppMode = false, ownerAppBackHref = '/owner-app', breakdownAccess = false }: { breakdownAccess?: boolean; dealerAppMode?: boolean; ownerAppMode?: boolean; ownerAppBackHref?: string } = {}) {
+export default function ValuationClient({ dealerAppMode = false, ownerAppMode = false, ownerAppBackHref = '/owner-app', breakdownAccess = false, welcomeEnabled = false }: { breakdownAccess?: boolean; dealerAppMode?: boolean; ownerAppMode?: boolean; ownerAppBackHref?: string; welcomeEnabled?: boolean } = {}) {
   const dealerAppRoot = useDealerAppRoot();
   const dealerStyles = useWebsiteStyles(native_dealerStyles, website_dealerStyles);
 
@@ -1821,6 +1821,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   const appHomePath = ownerAppMode ? '/owner-app' : dealerAppMode ? dealerAppRoot : '/';
   const marketplacePath = ownerAppMode ? '/owner-app/marketplace' : dealerAppMode ? `${dealerAppRoot}/marketplace` : '/marketplace';
   const [step, setStep] = useState<Step>(1);
+  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
   const [browseSector, setSelectedSector] = useState<SectorKey | null>(null);
   const [estimateExperience, setEstimateExperience] = useState<EstimateExperience>('');
   const [basicSpecLevel, setBasicSpecLevel] = useState<BasicSpecificationLevel | ''>('');
@@ -5524,6 +5525,10 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         const wizard = document.getElementById('valuation-wizard-card');
         if (!wizard) return;
         wizard.focus({ preventScroll: true });
+        if (wizard.closest('[data-website-canvas]') && ['welcome', 'sector'].includes(wizard.dataset.valuationEntry ?? '')) {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          return;
+        }
         wizard.scrollIntoView({ behavior: 'instant', block: 'start' });
       });
     });
@@ -6120,6 +6125,11 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       }
 
       if (changeAssetType) return returnToEditedAsset();
+      if (welcomeEnabled && welcomeDismissed) {
+        setWelcomeDismissed(false);
+        scrollWizardToStart();
+        return;
+      }
       router.push(ownerAppMode ? ownerAppBackHref : appHomePath);
       return;
     }
@@ -6153,12 +6163,44 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }
 
   function renderMachineStep() {
+    if (showWelcome) {
+      return (
+        <section className={styles.welcomeStep} aria-labelledby="valuation-welcome-title">
+          <div className={styles.sectorIntro}>
+            <p className={styles.welcomeIntro}>Welcome to Aim4price Value</p>
+            <h1 id="valuation-welcome-title" className={styles.stepTitle}>Find out what <span>your asset is worth</span></h1>
+            <p className={styles.stepText}>Aim4price uses a standard valuation method based on age, usage, condition and replacement price.</p>
+          </div>
+          <button
+            type="button"
+            className={`${styles.sectorBigCard} ${styles.sectorBigCardLive} ${styles.welcomeStart}`}
+            onClick={() => {
+              setWelcomeDismissed(true);
+              scrollWizardToStart();
+            }}
+          >
+            <ContourCardSurface />
+            <span className={styles.welcomeCardBody}>
+              <span className={styles.estimateChoiceIcon}>{renderEstimateChoiceIcon('basic')}</span>
+              <span className={styles.welcomeCardLabel}>
+                <strong className={styles.sectorLabel}>Start here</strong>
+                <span className={styles.welcomeArrow} aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+                    <path d="M4 12h15m-6-6 6 6-6 6" />
+                  </svg>
+                </span>
+              </span>
+            </span>
+          </button>
+        </section>
+      );
+    }
+
     if (!selectedSector) {
       return (
         <div className={styles.sectorStart}>
           <div className={styles.sectorIntro}>
-            <PageHelpHeading topic="valuation"><h2 className={styles.stepTitle}>What is your asset worth?</h2></PageHelpHeading>
-            {!compactAppMode ? <p className={styles.stepText}>Choose a sector your asset belongs to.</p> : null}
+            <PageHelpHeading topic="valuation"><h2 className={styles.stepTitle}>Which sector does your asset belong to?</h2></PageHelpHeading>
           </div>
 
           <div className={styles.sectorLargeGrid}>
@@ -6212,7 +6254,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
                     <span className={styles.sectorLabelWrap}>
                       <strong className={styles.sectorLabel}>{sector.label}</strong>
-                      {isAvailable && !compactAppMode ? <span className={styles.sectorCardHint}>Start estimate</span> : null}
                     </span>
                   </span>
                 </button>
@@ -9719,6 +9760,10 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     ? 'Save and continue'
     : 'Save asset';
   const isSectorIntroStep = step === 1 && (!selectedSector || !estimateExperience);
+  const showWelcome = welcomeEnabled && !welcomeDismissed && step === 1 && !selectedSector;
+  const entryStage = selectedSector
+    ? (estimateExperience ? 'family' : 'mode')
+    : (showWelcome ? 'welcome' : 'sector');
   const compactPathChoicePage = compactAppMode && step === 3 && !flowMode;
 
   return (
@@ -9746,7 +9791,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       ) : null}
       <div className={styles.container}>
         <section className={`${styles.wizardShell} ${styles.sectorWizardShell}`}>
-          <div id="valuation-wizard-card" data-valuation-entry={step === 1 ? !selectedSector ? 'sector' : !estimateExperience ? 'mode' : 'family' : undefined} tabIndex={-1} className={`${styles.wizardCard} ${styles.sectorWizardCard}`}>
+          <div id="valuation-wizard-card" data-valuation-entry={step === 1 ? entryStage : undefined} tabIndex={-1} className={`${styles.wizardCard} ${styles.sectorWizardCard}`}>
             {step > 1 || (compactAppMode && selectedSector && estimateExperience) ? (
               <div className={styles.wizardHeader}>
                 {compactAppMode ? (
@@ -9788,45 +9833,47 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               {message ? <div className={styles.message}>{message}</div> : null}
             </div>
 
-            <div
-              onPointerDownCapture={() => setRequiredFeedback(true)}
-              onFocusCapture={() => setRequiredFeedback(true)}
-              className={`${styles.wizardFooter} ${step === 1 || compactPathChoicePage ? styles.wizardFooterSingle : ''}`}
-            >
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                data-valuation-action="back"
-                onClick={handleBack}
-                disabled={preparingIdentity || valuationLoading || saveLoading}
+            {!showWelcome && (
+              <div
+                onPointerDownCapture={() => setRequiredFeedback(true)}
+                onFocusCapture={() => setRequiredFeedback(true)}
+                className={`${styles.wizardFooter} ${step === 1 || compactPathChoicePage ? styles.wizardFooterSingle : ''}`}
               >
-                Back
-              </button>
-              {step === 1 || compactPathChoicePage || (changeAssetType && step === 6) ? null : step === 6 ? (
                 <button
                   type="button"
                   className={styles.secondaryButton}
-                  data-valuation-action="next"
-                  onClick={resetToSectorSelection}
-                  disabled={saveLoading || isPublishingMarketplace || replacementRecalculateLoading || advancedRecalculateLoading}
+                  data-valuation-action="back"
+                  onClick={handleBack}
+                  disabled={preparingIdentity || valuationLoading || saveLoading}
                 >
-                  New estimate
+                  Back
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  className={styles.primaryButton}
-                  data-valuation-action="next"
-                  onClick={handleNext}
-                  disabled={
-                    preparingIdentity || valuationLoading || Boolean(nextRequiredMessage())
-                    || (!basicEstimateActive && step === 2 && (isMotorSector(selectedSector) ? motorCanonicalLoading : brandsLoading || !selectedBrand))
-                  }
-                >
-                  {preparingIdentity ? <span className={styles.identityProgress} role="status"><span className={styles.identitySpinner} aria-hidden="true" />Preparing next step…</span> : valuationLoading ? 'Calculating...' : basicEstimateActive ? step === 5 ? 'Get my estimate' : 'Continue' : step === 4 ? 'Get my estimate' : 'Continue'}
-                </button>
-              )}
-            </div>
+                {step === 1 || compactPathChoicePage || (changeAssetType && step === 6) ? null : step === 6 ? (
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    data-valuation-action="next"
+                    onClick={resetToSectorSelection}
+                    disabled={saveLoading || isPublishingMarketplace || replacementRecalculateLoading || advancedRecalculateLoading}
+                  >
+                    New estimate
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    data-valuation-action="next"
+                    onClick={handleNext}
+                    disabled={
+                      preparingIdentity || valuationLoading || Boolean(nextRequiredMessage())
+                      || (!basicEstimateActive && step === 2 && (isMotorSector(selectedSector) ? motorCanonicalLoading : brandsLoading || !selectedBrand))
+                    }
+                  >
+                    {preparingIdentity ? <span className={styles.identityProgress} role="status"><span className={styles.identitySpinner} aria-hidden="true" />Preparing next step…</span> : valuationLoading ? 'Calculating...' : basicEstimateActive ? step === 5 ? 'Get my estimate' : 'Continue' : step === 4 ? 'Get my estimate' : 'Continue'}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </section>
       </div>
