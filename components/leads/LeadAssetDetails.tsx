@@ -61,7 +61,7 @@ export default function LeadAssetDetails({
   const gallery = (
       <div className={`${assetStyles.previewWrap} ${styles.leadPreviewWrap}`}>
         <div
-          className={`${assetStyles.previewStage} ${styles.leadPreviewStage}`}
+          className={`${assetStyles.previewStage} ${styles.leadPreviewStage} ${financeDetails ? financeLayout.photoStage : ""}`}
         >
           {photo ? (
             <>
@@ -127,7 +127,7 @@ export default function LeadAssetDetails({
           )}
         </div>
 
-        {hasMultiplePhotos ? (
+        {hasMultiplePhotos && !financeDetails ? (
           <div
             className={`${assetStyles.previewThumbRow} ${styles.leadPreviewThumbRow}`}
           >
@@ -161,10 +161,14 @@ export default function LeadAssetDetails({
   );
   if (financeDetails) return <div id={id} className={financeLayout.container}>
     <div className={financeLayout.grid}>
-      <div className={financeLayout.photo} data-finance-photo>{photo ? gallery : <div className={financeLayout.emptyPhoto}>{familyLabel}</div>}</div>
-      <section aria-label="Asset details" className={financeLayout.panel}>{details}</section>
-      <section aria-label="Finance details" className={financeLayout.financePanel}>
-        {financeDetails}
+      <div className={financeLayout.column}>
+        <div className={financeLayout.photo} data-finance-photo>
+          {photo ? gallery : <div className={financeLayout.emptyPhoto}>{familyLabel}</div>}
+        </div>
+        <section aria-label="Finance details">{financeDetails}</section>
+      </div>
+      <section aria-label="Asset details" className={financeLayout.column}>
+        {details}
         {children}
       </section>
     </div>

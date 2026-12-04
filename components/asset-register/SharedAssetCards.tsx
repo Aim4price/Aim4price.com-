@@ -8,6 +8,7 @@ import {useReceivedMember} from './ReceivedRegisterMember';
 import SharedRegisterWorkspace, {type WorkspaceAsset} from './SharedRegisterWorkspace';
 import type {SharedRegisterMessage} from '../../lib/shared-register-messages';
 import {sharedFactEditor,type FactEditor} from '../../lib/shared-fact-editor';
+import FinanceAssetFacts from "../leads/FinanceAssetFacts";
 import LicenceAssetFacts from '../leads/LicenceAssetFacts';
 import RoleAssetActions from '../RoleAssetActions';
 import type {Audience} from '../../lib/register-paperwork';
@@ -44,6 +45,8 @@ export type AudienceCardDetails = {
   editorSubtitle?: string;
   summary: string;
   position?:string;
+  expandedSummary?:string;
+  balanceAsAt?:string;
   gap?:{field:string;prompt:string;caption:string};
   value: string;
   valueLabel: string;
@@ -165,17 +168,22 @@ export default function SharedAssetCards({
     if (!share || (member && item.assetId!==member) || (initialAssetId && item.assetId !== initialAssetId)) return [];
     const audienceCard = audienceCards?.[index];
     const finance = roleAccess?.audience==='Financier' && !!audienceCard;
-    const audienceFacts = (section?:'asset'|'finance') => audienceCard && roleAccess &&
-      <LicenceAssetFacts facts={audienceCard.facts} section={section} licence={roleAccess.audience==='Licence renewal partner'}
-        editorFor={shareToken && item.assetId && !roleAccess.readOnly ? (label,value)=>sharedFactEditor(roleAccess.audience,label,audienceCard.actions ?? roleAccess.actions,value) : undefined}
-        onEdit={(editor,button)=>{trigger.current=button;void openManage(index,editor);}}/>;
-    const gap = finance ? audienceCard.gap : undefined;
+    const isOpen = opened === index;
+    const audienceFacts = (section?:'asset'|'finance') => {
+      if (!audienceCard || !roleAccess) return null;
+      const editorFor = shareToken && item.assetId && !roleAccess.readOnly
+        ? (label:string,value:string|number)=>sharedFactEditor(roleAccess.audience,label,audienceCard.actions ?? roleAccess.actions,value)
+        : undefined;
+      const onEdit = (editor:FactEditor,button:HTMLButtonElement)=>{trigger.current=button;void openManage(index,editor);};
+      return section ? <FinanceAssetFacts facts={audienceCard.facts} section={section} editorFor={editorFor} onEdit={onEdit}/>
+        : <LicenceAssetFacts facts={audienceCard.facts} licence={roleAccess.audience==='Licence renewal partner'} editorFor={editorFor} onEdit={onEdit}/>;
+    };
+    const gap = finance && !(isOpen && ['Financier','Agreement'].includes(audienceCard.gap?.field ?? '')) ? audienceCard.gap : undefined;
     const gapEditor = gap && shareToken && item.assetId && !roleAccess?.readOnly
       ? sharedFactEditor('Financier',gap.field,audienceCard?.actions ?? roleAccess?.actions ?? [],gap.field==='Status' ? 'Unknown' : '') : undefined;
     const details = audienceCard?.summary ?? assetDetailLine(assetDisplayFacts(item));
     const updated = item.updatedAtIso ? new Date(item.updatedAtIso) : undefined;
     const dated = updated && Number.isFinite(updated.getTime()) ? updated : new Date(share.createdAt);
-    const isOpen = opened === index;
     const showDetails = isOpen;
     const photoIndex = Math.min(photoIndexes[index] ?? 0, Math.max(0,item.photoUrls.length - 1));
     const shareControl = <SharedAssetExport disabled={Boolean(roleAccess && !roleAccess.canDownload && !guestReturnTo)}
@@ -191,8 +199,13 @@ export default function SharedAssetCards({
             identity={
               <>
                 <h2>{item.title}</h2>
-                {details && <p>{details}</p>}
-                {audienceCard?.position && <p className={styles.financePosition}><AssetDetailIcon kind="finance"/>{audienceCard.position}</p>}
+                {finance && isOpen ? <>
+                  <p className={styles.financePosition}><AssetDetailIcon kind="finance"/>{audienceCard.expandedSummary}</p>
+                  {audienceCard.balanceAsAt && <p>Balance as at {audienceCard.balanceAsAt}</p>}
+                </> : <>
+                  {details && <p>{details}</p>}
+                  {audienceCard?.position && <p className={styles.financePosition}><AssetDetailIcon kind="finance"/>{audienceCard.position}</p>}
+                </>}
                 {gap && (gapEditor ? <button type="button" className={styles.financeGap}
                   onClick={e=>{trigger.current=e.currentTarget;void openManage(index,gapEditor);}}><span aria-hidden="true">＋</span>{gap.prompt}</button>
                   : gap.caption && <p>{gap.caption}</p>)}

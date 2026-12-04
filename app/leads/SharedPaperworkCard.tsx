@@ -2,7 +2,6 @@ import HistoricalLicenceDetails from '../../components/leads/HistoricalLicenceDe
 import {sharedAssetPhotoUrls} from '../../lib/asset-share-snapshot';
 import LeadAssetCard from '../../components/leads/LeadAssetCard';
 import type {AssetLead} from '../../lib/partner-access';
-import {FinanceCardValue} from '../../components/leads/SharedCardValue';
 import {financeAmount,financeCardDetails} from '../../lib/finance-summary';
 import type {ReportRow} from '../../lib/register-audience-report';
 import {assetFinanceStatus, financeLabels,isGroupFinance} from '../../lib/asset-finance-status';
@@ -56,14 +55,14 @@ export function savedPaperwork(lead:AssetLead, id:string, serial:string) {
   const status = assetFinanceStatus(asset);
   const row:ReportRow={Asset:text(snapshot.title),Status:financeLabels[status],'Serial / VIN':serial || text(snapshot.serialNumber)};
   for (const [label,value] of Object.entries({Make:snapshot.brandName,Model:snapshot.modelName || snapshot.typedModelName,
-    Year:snapshot.yearModel,Registration:snapshot.licenseRegistrationNumber})) {
-    if (typeof value==='number' || text(value)) row[label]=String(value);
+    Year:snapshot.yearModel,Registration:snapshot.licenseRegistrationNumber || specs.licenseRegistrationNumber || specs.registrationNumber})) {
+    row[label]=typeof value==='number' ? value : text(value) || 'Not available';
   }
   const sharesValue=lead.includedSections.valuationSummary!==false;
   const assetValue=sharesValue ? financeAmount(snapshot.value ?? snapshot.valueExVat ?? snapshot.selectedValueExVat) : null;
   if (assetValue!==null) row['Asset valuation excl. VAT']=assetValue;
   const replacement=financeAmount(specs.replacementPriceExVat ?? specs.replacement_price_ex_vat ?? specs.replacementPriceUsedExVat);
-  if (sharesValue && lead.includedSections.replacementPrice!==false && replacement!==null) row['Replacement price excl. VAT']=replacement;
+  if (sharesValue && lead.includedSections.replacementPrice!==false) row['Replacement price excl. VAT']=replacement ?? 'Not available';
   const showFigures=lead.includedSections.includeFinanceFigures!==false;
   if (status==='yes' || status==='paid') {
     row.Financier=text(specs.financierName || specs.financier_name);
@@ -92,17 +91,18 @@ export function savedPaperwork(lead:AssetLead, id:string, serial:string) {
 export default function SharedPaperworkCard({id,title,unavailable,details}:{
   id:string; title:string; unavailable?:string; details?:ReturnType<typeof savedPaperwork>;
 }) {
+  const documents=!!details?.files.length && <details><summary>Shared documents ({details.files.length})</summary>
+    <ul>{details.files.map((file,index)=><li key={index}><a href={file.url} target="_blank" rel="noreferrer">{file.label}</a></li>)}</ul>
+  </details>;
   return <article id={'asset-'+id} className={owner.assetCardRow+' '+shared.registerRow}>
-    <LeadAssetCard registerLayout expanded={false} identity={<><h2>{title}</h2><p>{unavailable || details?.summary}</p>
-      {details?.finance?.position && <p>{details.finance.position}</p>}
-      {details?.finance?.gap?.caption && <p>{details.finance.gap.caption}</p>}</>}
-      aside={details?.finance ? <FinanceCardValue value={details.finance.assetValue}/> : details?.expiry && <div className={owner.valueBlock}><div className={owner.assetValueVatText}>
+    {details?.finance ? <HistoricalLicenceDetails title={title} photos={details.finance.photos} facts={details.finance.facts} finance={details.finance}>
+      {documents}
+    </HistoricalLicenceDetails> : <LeadAssetCard registerLayout expanded={false} identity={<><h2>{title}</h2><p>{unavailable || details?.summary}</p></>}
+      aside={details?.expiry && <div className={owner.valueBlock}><div className={owner.assetValueVatText}>
         <strong>{details.expiry}</strong><span>Expiry</span>
       </div></div>}>
       {details?.licence && <HistoricalLicenceDetails title={title} {...details.licence}/>}
-      {details?.finance && <HistoricalLicenceDetails finance title={title} {...details.finance}/>}
-      {!!details?.files.length && <details><summary>Shared documents ({details.files.length})</summary>
-        <ul>{details.files.map((file,index)=><li key={index}><a href={file.url} target="_blank" rel="noreferrer">{file.label}</a></li>)}</ul></details>}
-    </LeadAssetCard>
+      {documents}
+    </LeadAssetCard>}
   </article>;
 }

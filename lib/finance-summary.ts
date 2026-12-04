@@ -1,3 +1,4 @@
+import {formatAssetCardPrice} from './pricing-vat';
 import {savedDetail} from './asset-display-details';
 import { financeLabels } from './asset-finance-status';
 import { licenceDisplayDate as displayDate, reportDay } from './licence-summary';
@@ -35,21 +36,33 @@ export function financeCardDetails(row:ReportRow, facilities:FacilityBalance[] =
   const settled=savedDetail(row[settlementField]);
   const balance=financeAmount(row[balanceField]);
   const balanceDate=savedDetail(row['Balance as at']);
-  const summary=[status==='Unknown' ? 'Finance status to confirm' : status,
+  const statusLabel=status==='Unknown' ? 'Finance status to confirm' : status;
+  const summary=[statusLabel,
     savedDetail(row.Financier),savedDetail(row['Serial / VIN'])].filter(Boolean).join(' · ');
   let position='';
+  let expandedSummary=statusLabel;
+  let balanceAsAt='';
   let gap:FinanceGap|undefined;
   if (status==='Unknown') {
     gap={field:'Status',prompt:'Confirm finance status',caption:''};
   } else if (status==='Paid off') {
-    if (settled) position='Paid off on '+displayDate(settled);
-    else gap={field:settlementField,prompt:'Add paid-off date',caption:'Paid-off date to confirm'};
+    if (settled) {
+      const date=displayDate(settled);
+      position='Paid off on '+date;
+      expandedSummary+=' · '+date;
+    } else gap={field:settlementField,prompt:'Add paid-off date',caption:'Paid-off date to confirm'};
   } else if (status==='Financed' && grouped) {
     const facility=facilities.length===1 ? facilities[0] : undefined;
-    position=facility ? 'Shared facility balance '+currency.format(facility.balance)+(facility.date ? ' · As at '+displayDate(facility.date) : '') : 'Shared facility';
+    position=facility ? 'Shared facility balance '+currency.format(facility.balance) : 'Shared facility';
+    expandedSummary+=' · '+position;
+    if (facility?.date) balanceAsAt=displayDate(facility.date);
   } else if (status==='Financed' && Object.hasOwn(row,balanceField)) {
     if (balance!==null) {
-      position='Outstanding '+currency.format(balance)+' excl. VAT'+(balanceDate ? ' · As at '+displayDate(balanceDate) : '');
+      const amount=currency.format(balance);
+      position='Outstanding '+amount+' excl. VAT';
+      const cardAmount=Number.isInteger(balance) ? formatAssetCardPrice(balance,false) : amount;
+      expandedSummary+=' · '+cardAmount+' outstanding excl. VAT';
+      if (balanceDate) balanceAsAt=displayDate(balanceDate);
       if (!balanceDate) gap={field:'Balance as at',prompt:'Add statement date',caption:'Statement date to confirm'};
     } else gap={field:balanceField,prompt:'Add outstanding balance',caption:'Outstanding balance to confirm'};
   }
@@ -57,11 +70,12 @@ export function financeCardDetails(row:ReportRow, facilities:FacilityBalance[] =
     if (Object.hasOwn(row,'Financier') && !savedDetail(row.Financier)) gap={field:'Financier',prompt:'Add financier',caption:''};
     else if (Object.hasOwn(row,'Agreement') && !savedDetail(row.Agreement)) gap={field:'Agreement',prompt:'Add agreement reference',caption:''};
   }
+  if (balanceAsAt) position+=' · As at '+balanceAsAt;
   position=[position,pledgeCaption(row)].filter(Boolean).join(' · ');
   const ordered=['Asset valuation excl. VAT','Replacement price excl. VAT','Valuation date','Serial / VIN','Status','Financier','Agreement',settlementField,'Finance type',balanceField,'Balance as at',
     'Monthly instalment excl. VAT','Instalment excl. VAT','Payment frequency','Payment schedule','Agreement end date',
     'Settlement quote amount','Settlement quote expiry'];
-  const essentials=new Set(['Replacement price excl. VAT','Financier','Agreement',...(status==='Paid off' ? [settlementField] : []),
+  const essentials=new Set(['Make','Model','Year','Registration','Finance type','Pledged as security?','Replacement price excl. VAT','Financier','Agreement',...(status==='Paid off' ? [settlementField] : []),
     ...(status==='Financed' && !grouped ? [balanceField,'Balance as at'] : [])]);
   const facts:[string,string|number][]=[];
   for (const key of new Set([...ordered,...Object.keys(row)])) {
@@ -69,7 +83,8 @@ export function financeCardDetails(row:ReportRow, facilities:FacilityBalance[] =
     if (grouped && key==='Outstanding balance excl. VAT') continue;
     const cell=row[key];
     if (cell===undefined || (key!=='Status' && !savedDetail(cell) && !essentials.has(key))) continue;
-    let value=financeDisplayValue(key,cell);
+    const replacement=key==='Replacement price excl. VAT' ? financeAmount(cell) : null;
+    let value=replacement!==null && Number.isInteger(replacement) ? formatAssetCardPrice(replacement,false) : financeDisplayValue(key,cell);
     if (key==='Valuation date' && typeof cell==='string' && /^\d{4}-\d{2}-\d{2}T/.test(cell) && Number.isFinite(Date.parse(cell))) {
       value=valuationDateFormat.format(new Date(cell));
     } else if (/date|as at|expiry|payment due/i.test(key) && reportDay(cell)!==null) value=displayDate(cell);
@@ -77,7 +92,7 @@ export function financeCardDetails(row:ReportRow, facilities:FacilityBalance[] =
   }
   const additionalFacilities=facilities.map(f=>['Facility · '+f.name,currency.format(f.balance)+(f.date ? ' · '+displayDate(f.date) : '')] as [string,string]);
   facts.splice(Math.min(5,facts.length),0,...additionalFacilities);
-  return {summary,position,gap,facts};
+  return {summary,position,expandedSummary,balanceAsAt,gap,facts};
 }
 
 export function pledgeFollowUp(row:ReportRow) {
@@ -89,13 +104,18 @@ export function pledgeFollowUp(row:ReportRow) {
   }
 }
 
-export function pledgeCaption(row:ReportRow) {
+export function pledgeCaption(row:ReportRow, describePurpose=false) {
   if (row['Pledged as security?'] !== 'Yes') return '';
   const holder = row['Security holder'];
   const purpose = row['What does it secure?'] === 'Other' ? row['Describe the facility'] : row['What does it secure?'];
-  return [holder && holder !== missing ? 'Pledged to '+holder : 'Pledged',
-    purpose && purpose !== missing && purpose !== 'Unknown' ? purpose : '',
-    pledgeFollowUp(row)].filter(Boolean).join(' · ');
+  const pledge=holder && holder !== missing ? 'Pledged to '+holder : 'Pledged';
+  const detail=savedDetail(purpose);
+  const followUp=pledgeFollowUp(row);
+  if (describePurpose && detail && pledge==='Pledged') {
+    const subject=row['What does it secure?']==='Other' ? detail : detail.toLowerCase();
+    return ['Pledged for '+subject,followUp].filter(Boolean).join(' · ');
+  }
+  return [pledge,detail,followUp].filter(Boolean).join(' · ');
 }
 
 export function financeSummaryRows(rows:ReportRow[], date:string, facilities:FacilityBalance[] = [],showIndividualFigures=true):ReportRow[] {
