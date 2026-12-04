@@ -165,6 +165,10 @@ export default function SharedAssetCards({
     if (!share || (member && item.assetId!==member) || (initialAssetId && item.assetId !== initialAssetId)) return [];
     const audienceCard = audienceCards?.[index];
     const finance = roleAccess?.audience==='Financier' && !!audienceCard;
+    const audienceFacts = (section?:'asset'|'finance') => audienceCard && roleAccess &&
+      <LicenceAssetFacts facts={audienceCard.facts} section={section} licence={roleAccess.audience==='Licence renewal partner'}
+        editorFor={shareToken && item.assetId && !roleAccess.readOnly ? (label,value)=>sharedFactEditor(roleAccess.audience,label,audienceCard.actions ?? roleAccess.actions,value) : undefined}
+        onEdit={(editor,button)=>{trigger.current=button;void openManage(index,editor);}}/>;
     const gap = finance ? audienceCard.gap : undefined;
     const gapEditor = gap && shareToken && item.assetId && !roleAccess?.readOnly
       ? sharedFactEditor('Financier',gap.field,audienceCard?.actions ?? roleAccess?.actions ?? [],gap.field==='Status' ? 'Unknown' : '') : undefined;
@@ -260,9 +264,8 @@ export default function SharedAssetCards({
                   photoIndex: next,
                 });
               }}
-              details={audienceCard && roleAccess ? <LicenceAssetFacts facts={audienceCard.facts} finance={roleAccess.audience==='Financier'} licence={roleAccess.audience==='Licence renewal partner'}
-                editorFor={shareToken && item.assetId && !roleAccess.readOnly ? (label,value)=>sharedFactEditor(roleAccess.audience,label,audienceCard.actions ?? roleAccess.actions,value) : undefined}
-                onEdit={(editor,button)=>{trigger.current=button;void openManage(index,editor);}}/> : <>
+              financeDetails={finance && audienceFacts("finance")}
+              details={audienceCard && roleAccess ? audienceFacts(finance ? "asset" : undefined) : <>
                 {enquiry && item.assetId && (enquiry.permissions.loggedProblems || enquiry.access === 'owner') && ['owner','active','read-only'].includes(enquiry.access) && <SharedProblems endpoint={`/api/asset-share-links/${enquiry.token}/assets/${item.assetId}/problems`} assetTitle={item.title} notesOnly canWrite={enquiry.access !== 'read-only'}/>}
 
                 {item.assetId && dealerDetails?.[item.assetId]?.map(([label,value])=><div className={assetStyles.assetDetailRow} key={label}><span>{label}</span><strong>{value}</strong></div>)}

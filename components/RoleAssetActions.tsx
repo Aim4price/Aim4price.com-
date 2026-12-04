@@ -7,7 +7,7 @@ import registerActions from './asset-register/RegisterActionButton.module.css';
 import SharedAssetContributionDialog from './leads/SharedAssetContributionDialog';
 import SharedIdentityDialog from './leads/SharedIdentityDialog';
 import type {FactEditor} from '../lib/shared-fact-editor';
-import SharedLicenceDialog from './leads/SharedLicenceDialog';
+import SharedPaperworkDialog from './leads/SharedPaperworkDialog';
 import SharedAssetDocuments from './leads/SharedAssetDocuments';
 import LeadActionDialog from './leads/LeadActionDialog';
 import {createPortal} from './WebsitePortal';
@@ -114,10 +114,10 @@ export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogC
       initialField={identityField} onDialogChange={onDialogChange} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
     {(isLicence || isFinance) && view==='addPhotos' && actions.includes(view) && <SharedAssetContributionDialog
       kind="photos" endpoint={endpoint+(isFinance ? '/photos?specialist=1' : '/photos?licence=1')} assetTitle={title} onClose={close}/>}
-    {section==='license' && view==='licence' && actions.includes(view) && <SharedLicenceDialog title={title} subtitle={assetSubtitle}
+    {section==='license' && view==='licence' && actions.includes(view) && <SharedPaperworkDialog title={title} subtitle={assetSubtitle}
       assetId={id} endpoint={endpoint} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onDialogChange={onDialogChange}
       onClose={saved=>{close();if(saved)router.refresh();}}/>}
-    {section && section!=='license' && actions.includes(view) && !['files','history','upload','assetIdentity','yearModel','serialNumber','addPhotos','viewDocuments'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} section={section}
+    {section && section!=='license' && actions.includes(view) && !['files','history','upload','assetIdentity','yearModel','serialNumber','addPhotos','viewDocuments'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} subtitle={assetSubtitle} section={section}
       share={{token,action:view,field:direct?.paperworkKey}} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
   </>, document.body)}
   </>;

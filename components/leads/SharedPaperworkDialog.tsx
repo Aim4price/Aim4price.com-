@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect, useRef, useState} from 'react';
-import {SharedLicencePaperworkFields} from '../AssetPaperworkFields';
+import {SharedPaperworkFields} from '../AssetPaperworkFields';
 import SharedPaperworkDocuments from '../documents/SharedPaperworkDocuments';
 import {useLeadDialog} from './useLeadDialog';
 import styles from '../../app/asset-register/page.module.css';
@@ -10,11 +10,12 @@ import account from '../../app/account/page.module.css';
 
 type Props = {
   title:string; subtitle?:string; assetId:string; endpoint:string;
+  finance?:{action:string;field?:string};
   canUploadDocuments:boolean; canDownload:boolean;
   onDialogChange?:(open:boolean)=>void; onClose:(saved:boolean)=>void;
 };
 
-export default function SharedLicenceDialog({title,subtitle,assetId,endpoint,canUploadDocuments,canDownload,onDialogChange,onClose}:Props) {
+export default function SharedPaperworkDialog({title,subtitle,assetId,endpoint,finance,canUploadDocuments,canDownload,onDialogChange,onClose}:Props) {
   const exit = useRef<(()=>void)|null>(null);
   const saved = useRef(false);
   const [busy,setBusy] = useState(false);
@@ -27,25 +28,27 @@ export default function SharedLicenceDialog({title,subtitle,assetId,endpoint,can
     return ()=>onDialogChange?.(false);
   },[onDialogChange]);
 
-  const documents = canUploadDocuments && <SharedPaperworkDocuments section="license" assetId={assetId} assetTitle={title}
+  const section = finance ? 'finance' : 'license';
+  const name = finance ? 'finance' : 'licence';
+  const documents = canUploadDocuments && <SharedPaperworkDocuments section={section} assetId={assetId} assetTitle={title}
     endpoint={endpoint+'/documents'} specialist canView allowDownload={canDownload}/>;
   return <div className={styles.modalOverlay} data-website-overlay data-account-asset-modal>
     <div className={styles.modalBackdrop} data-website-overlay onClick={close}/>
-    <section ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Update licence details"
+    <section ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={'Update '+name+' details'}
       className={`${styles.modalCard} ${styles.assetFormModal} ${layout.pagedDialog} ${styles.managementAccountModal} ${account.modalTheme} ${styles.assetUpdateModal}`}>
       <div className={`${styles.modalHeader} ${styles.assetFormModalHeader} ${styles.manualWizardHeader} ${styles.assetFormModalChromeHeader}`}>
         <div className={styles.assetUpdateHeaderContent}><div className={styles.assetUpdateIdentity}>
           <h3>{title}</h3>{subtitle && <p>{subtitle}</p>}
         </div></div>
         <button type="button" className={`${account.modalCloseButton} ${account.passwordModalCloseButton}`}
-          onClick={close} disabled={busy} aria-label="Back to licence management" data-modal-close="true"><span aria-hidden="true">×</span></button>
+          onClick={close} disabled={busy} aria-label={'Back to '+name+' management'} data-modal-close="true"><span aria-hidden="true">×</span></button>
         <div ref={setProgress} className={layout.progressSlot}/>
       </div>
       <div className={`${styles.modalScrollBody} ${styles.manualStepScrollBody} ${layout.pagedBody}`}>
         <form className={`${styles.modalForm} ${styles.manualAssetForm} ${styles.manualStepForm}`} onSubmit={e=>e.preventDefault()}>
-          <SharedLicencePaperworkFields sharedRecord={{endpoint:endpoint+'/role-paperwork?action=licence',
+          <SharedPaperworkFields section={section} sharedRecord={{finance,endpoint:endpoint+'/role-paperwork?action='+encodeURIComponent(finance?.action ?? 'licence'),
             setSaving:setBusy,returnToPaperwork:()=>onClose(saved.current),onPersisted:()=>{saved.current=true;}}}
-            documentControls={{license:documents}} exitRef={exit} isSavingAssetStatus={busy} footerHost={footer} progressHost={progress}/>
+            documentControls={{[section]:documents}} exitRef={exit} isSavingAssetStatus={busy} footerHost={footer} progressHost={progress}/>
         </form>
       </div>
       <div className={styles.assetUpdateFooter}>

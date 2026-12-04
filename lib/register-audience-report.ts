@@ -94,7 +94,7 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
   const comparable=!shared && balance!=null && balance!=='' && Number.isFinite(Number(balance)) && asset.value>0 &&
     typeof valuationDate==='string' && answers.balanceDate===valuationDate.slice(0,10);
   if (audience === 'Financier') {
-    Object.assign(row,{Status:financeStatus,Make:display(asset.brandName),Model:display(asset.modelName),Year:display(asset.yearModel),
+    Object.assign(row,{Status:financeStatus,Make:display(asset.brandName),Model:display(asset.modelName || asset.typedModelName),Year:display(asset.yearModel),
       Registration:display(asset.licenseRegistrationNumber || spec(asset,'licenseRegistrationNumber') || spec(asset,'registrationNumber')),'Asset valuation excl. VAT':display(asset.value),'Valuation date':valuationDate});
     if (financeStatus === financeLabels.outright) row['Acquisition method'] = financeLabels.outright;
     if (financeStatus === financeLabels.outright || financeQuestionApplies('acquired',financeStatus,shared)) Object.assign(row,{

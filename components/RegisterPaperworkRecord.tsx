@@ -16,9 +16,9 @@ import GroupedCurrencyInput from './GroupedCurrencyInput';
 import styles from '../app/asset-register/page.module.css';
 import ui from './AssetPaperworkFields.module.css';
 
-type RecordVersion = { answers: Answers; version: string };
+type RecordVersion = { answers: Answers; version: string; allowedFields?:string[] };
 
-export function usePaperworkRecord(endpoint: string | undefined, section: PaperworkSection) {
+export function usePaperworkRecord(endpoint: string | undefined, section: PaperworkSection, sharedFinance=false) {
   const [record, setRecord] = useState<RecordVersion | null>(null);
   const [edits, setEdits] = useState<Answers>({});
   const [error, setError] = useState('');
@@ -83,6 +83,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ version: record.version, answers: patch,
+        expected:sharedFinance ? Object.fromEntries(Object.keys(patch).map(key=>[key,record.answers[key] ?? ''])) : undefined,
         expectedGroupLimit:section==='insurance' && Object.hasOwn(patch,'groupLimit') ?
           (JSON.stringify(insuranceGroupScope('',record.answers))===JSON.stringify(insuranceGroupScope('',next)) ? record.answers.groupLimit || '' : '') : undefined,
         expectedAssetSite:updateAssetSite ? record.answers.assetSite || '' : undefined }),
@@ -101,7 +102,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     }
     if (!response.ok) throw Error(result.error || 'Could not save paperwork. Try again.');
     if (!includeField || includeField('usualLocation')) setSaveSiteToAsset(false);
-    setRecord({ version: result.version, answers: result.answers ?? { ...record.answers, ...patch } });
+    setRecord({ allowedFields:result.allowedFields ?? record.allowedFields, version: result.version, answers: result.answers ?? { ...record.answers, ...patch } });
     setEdits(current => Object.fromEntries(Object.entries(current).filter(([key, value]) =>
       (includeField && !includeField(key)) || submitted[key] !== value)));
     return result.item;
@@ -117,7 +118,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     setConflicts([]);
     setError('');
   }
-  return { conflicts,resolveConflicts,saved:record?.answers || {}, loaded: Boolean(record), answers, changeSite, dirtyKeys, dirty: dirtyKeys.length > 0 || saveSiteToAsset, error, setError, change, save, retry: () => setAttempt(n => n + 1) };
+  return { allowedFields:record?.allowedFields,conflicts,resolveConflicts,saved:record?.answers || {}, loaded: Boolean(record), answers, changeSite, dirtyKeys, dirty: dirtyKeys.length > 0 || saveSiteToAsset, error, setError, change, save, retry: () => setAttempt(n => n + 1) };
 }
 
 export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, insurance, disabled, pagedChoices = false }: {

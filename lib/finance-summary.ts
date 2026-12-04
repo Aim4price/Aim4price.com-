@@ -10,6 +10,7 @@ export const financeColumns = {
   'Asset list':['Asset','Finance status','Financier','Agreement','Balance excl. VAT'],
 };
 const missing = 'Not available';
+const valuationDateFormat = new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Africa/Johannesburg'});
 const currency = new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR',maximumFractionDigits:2});
 export function financeDisplayValue(field:string,value:string|number) {
   const monetary = /excl\. VAT$|amount as stated \(R\)$|^Settlement quote amount$|^Facility · /.test(field);
@@ -67,7 +68,12 @@ export function financeCardDetails(row:ReportRow, facilities:FacilityBalance[] =
     if (key==='Asset' || key==='Documents' || key.startsWith('Facility · ') || key.startsWith('Facility balance date · ')) continue;
     if (grouped && key==='Outstanding balance excl. VAT') continue;
     const cell=row[key];
-    if (cell!==undefined && (key==='Status' || savedDetail(cell) || essentials.has(key))) facts.push([key,/^\d{4}-\d{2}-\d{2}$/.test(String(cell)) ? displayDate(cell) : financeDisplayValue(key,cell)]);
+    if (cell===undefined || (key!=='Status' && !savedDetail(cell) && !essentials.has(key))) continue;
+    let value=financeDisplayValue(key,cell);
+    if (key==='Valuation date' && typeof cell==='string' && /^\d{4}-\d{2}-\d{2}T/.test(cell) && Number.isFinite(Date.parse(cell))) {
+      value=valuationDateFormat.format(new Date(cell));
+    } else if (/date|as at|expiry|payment due/i.test(key) && reportDay(cell)!==null) value=displayDate(cell);
+    facts.push([key,value]);
   }
   const additionalFacilities=facilities.map(f=>['Facility · '+f.name,currency.format(f.balance)+(f.date ? ' · '+displayDate(f.date) : '')] as [string,string]);
   facts.splice(Math.min(5,facts.length),0,...additionalFacilities);

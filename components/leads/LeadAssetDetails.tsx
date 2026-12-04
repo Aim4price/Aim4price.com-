@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import financeLayout from "./FinanceDetails.module.css";
 import assetStyles from "../../app/asset-register/page.module.css";
 import styles from "../../app/leads/page.module.css";
 
@@ -41,6 +42,7 @@ export default function LeadAssetDetails({
   onPhotoIndexChange,
   onOpenPhoto,
   details,
+  financeDetails,
   children,
 }: {
   id: string;
@@ -51,12 +53,12 @@ export default function LeadAssetDetails({
   onPhotoIndexChange: (index: number) => void;
   onOpenPhoto: (index: number) => void;
   details: ReactNode;
+  financeDetails?: ReactNode;
   children?: ReactNode;
 }) {
   const photo = photos[photoIndex] ?? "";
   const hasMultiplePhotos = photos.length > 1;
-  return (
-    <div className={`${assetStyles.assetBody} ${styles.leadAssetBody}`} id={id}>
+  const gallery = (
       <div className={`${assetStyles.previewWrap} ${styles.leadPreviewWrap}`}>
         <div
           className={`${assetStyles.previewStage} ${styles.leadPreviewStage}`}
@@ -156,6 +158,20 @@ export default function LeadAssetDetails({
         ) : null}
       </div>
 
+  );
+  if (financeDetails) return <div id={id} className={financeLayout.container}>
+    <div className={financeLayout.grid}>
+      <div className={financeLayout.photo} data-finance-photo>{photo ? gallery : <div className={financeLayout.emptyPhoto}>{familyLabel}</div>}</div>
+      <section aria-label="Asset details" className={financeLayout.panel}>{details}</section>
+      <section aria-label="Finance details" className={financeLayout.financePanel}>
+        {financeDetails}
+        {children}
+      </section>
+    </div>
+  </div>;
+  return (
+    <div className={`${assetStyles.assetBody} ${styles.leadAssetBody}`} id={id}>
+      {gallery}
       <div className={assetStyles.assetDetailDivider} aria-hidden="true" />
 
       <div className={assetStyles.assetDetailsPanel}>
