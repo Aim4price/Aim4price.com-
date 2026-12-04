@@ -59,8 +59,8 @@ export function financeCardDetails(row:ReportRow, facilities:FacilityBalance[] =
   } else if (status==='Financed' && Object.hasOwn(row,balanceField)) {
     if (balance!==null) {
       const amount=currency.format(balance);
-      position='Outstanding '+amount+' excl. VAT';
       const cardAmount=Number.isInteger(balance) ? formatAssetCardPrice(balance,false) : amount;
+      position='Outstanding balance · '+cardAmount+' excl. VAT';
       expandedSummary+=' · '+cardAmount+' outstanding excl. VAT';
       if (balanceDate) balanceAsAt=displayDate(balanceDate);
       if (!balanceDate) gap={field:'Balance as at',prompt:'Add statement date',caption:'Statement date to confirm'};
@@ -71,7 +71,6 @@ export function financeCardDetails(row:ReportRow, facilities:FacilityBalance[] =
     else if (Object.hasOwn(row,'Agreement') && !savedDetail(row.Agreement)) gap={field:'Agreement',prompt:'Add agreement reference',caption:''};
   }
   if (balanceAsAt) position+=' · As at '+balanceAsAt;
-  position=[position,pledgeCaption(row)].filter(Boolean).join(' · ');
   const ordered=['Asset valuation excl. VAT','Replacement price excl. VAT','Valuation date','Serial / VIN','Status','Financier','Agreement',settlementField,'Finance type',balanceField,'Balance as at',
     'Monthly instalment excl. VAT','Instalment excl. VAT','Payment frequency','Payment schedule','Agreement end date',
     'Settlement quote amount','Settlement quote expiry'];
@@ -92,7 +91,7 @@ export function financeCardDetails(row:ReportRow, facilities:FacilityBalance[] =
   }
   const additionalFacilities=facilities.map(f=>['Facility · '+f.name,currency.format(f.balance)+(f.date ? ' · '+displayDate(f.date) : '')] as [string,string]);
   facts.splice(Math.min(5,facts.length),0,...additionalFacilities);
-  return {summary,position,expandedSummary,balanceAsAt,gap,facts};
+  return {summary,pledge:pledgeCaption(row),position,expandedSummary,balanceAsAt,gap,facts};
 }
 
 export function pledgeFollowUp(row:ReportRow) {

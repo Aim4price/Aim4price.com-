@@ -48,6 +48,7 @@ export type AudienceCardDetails = {
   editorSubtitle?: string;
   summary: string;
   position?:string;
+  pledge?:string;
   expandedSummary?:string;
   balanceAsAt?:string;
   gap?:{field:string;prompt:string;caption:string};
@@ -194,6 +195,12 @@ export default function SharedAssetCards({
     const gap = finance && !(isOpen && ['Financier','Agreement'].includes(audienceCard.gap?.field ?? '')) ? audienceCard.gap : undefined;
     const gapEditor = gap && shareToken && item.assetId && !roleAccess?.readOnly
       ? sharedFactEditor('Financier',gap.field,audienceCard?.actions ?? roleAccess?.actions ?? [],gap.field==='Status' ? 'Unknown' : '') : undefined;
+    const balanceGap = gap?.field==='Outstanding balance excl. VAT';
+    const gapAction = gap && gapEditor && <button type="button" className={balanceGap ? styles.inlineBalance : styles.financeGap}
+      aria-label={balanceGap ? `${gap.caption}. ${gap.prompt}` : undefined}
+      onClick={e=>{trigger.current=e.currentTarget;void openManage(index,gapEditor);}}>
+      {balanceGap ? gap.caption : <><span aria-hidden="true">＋</span>{gap.prompt}</>}
+    </button>;
     const details = audienceCard?.summary ?? assetDetailLine(assetDisplayFacts(item));
     const updated = item.updatedAtIso ? new Date(item.updatedAtIso) : undefined;
     const dated = updated && Number.isFinite(updated.getTime()) ? updated : new Date(share.createdAt);
@@ -217,11 +224,10 @@ export default function SharedAssetCards({
                   {audienceCard.balanceAsAt && <p>Balance as at {audienceCard.balanceAsAt}</p>}
                 </> : <>
                   {details && <p className={accounting ? styles.financePosition : undefined}>{accounting && <AssetDetailIcon kind="replacement"/>}{details}</p>}
-                  {audienceCard?.position && <p className={styles.financePosition}><AssetDetailIcon kind="finance"/>{audienceCard.position}</p>}
+                  {audienceCard?.pledge && <p>{audienceCard.pledge}</p>}
+                  {audienceCard?.position && <p>{audienceCard.position}</p>}
                 </>}
-                {gap && (gapEditor ? <button type="button" className={styles.financeGap}
-                  onClick={e=>{trigger.current=e.currentTarget;void openManage(index,gapEditor);}}><span aria-hidden="true">＋</span>{gap.prompt}</button>
-                  : gap.caption && <p>{gap.caption}</p>)}
+                {gapAction && !balanceGap ? gapAction : gap?.caption && <p>{gapAction || gap.caption}</p>}
                 {!audienceCard && <div className={assetStyles.assetMetaRow}>
                   <span className={assetStyles.assetValueMethodLabel}>
                     {assetValueMethodLabel(item.selectedMethod)} value
