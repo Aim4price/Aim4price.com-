@@ -82,12 +82,14 @@ export function licenceShareMissingDetails(asset: LicenceAsset): string[] {
   return missing;
 }
 
-export function reportedLicenceStatus(asset:LicenceAsset, date = new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'})):LicenceStatus {
-  const recorded=assetLicenceStatus(asset);
-  const expiry=licenceShareRenewalDate(asset);
-  const parsed=new Date(expiry+'T00:00:00Z');
-  return recorded==='yes' && Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10)===expiry &&
-    expiry<date ? 'expired' : recorded;
+export function licenceDiscExpired(expiry: string, date = new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'})) {
+  const parsed = new Date(expiry+'T00:00:00Z');
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10) === expiry && expiry < date;
+}
+
+export function reportedLicenceStatus(asset:LicenceAsset, date?:string):LicenceStatus {
+  const recorded = assetLicenceStatus(asset);
+  return recorded === 'yes' && licenceDiscExpired(licenceShareRenewalDate(asset), date) ? 'expired' : recorded;
 }
 
 export function licenceStatusCounts(assets: readonly LicenceAsset[], date?:string) {

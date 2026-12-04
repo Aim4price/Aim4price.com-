@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import {insuranceGroupScope} from '../lib/insurance-group-scope';
-import { depreciationMethods, bookFields, paperworkFields, visibleQuestion, validateAnswers, type Answers, type PaperworkSection, type PaperworkField } from '../lib/register-paperwork';
+import { depreciationMethods, bookFields, paperworkFields, visibleQuestion, validateAnswers, validateDeregistrationDates, type Answers, type PaperworkSection, type PaperworkField } from '../lib/register-paperwork';
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetVatPicker from './asset-register/AssetVatPicker';
 import AssetNetAmountField from './asset-register/AssetNetAmountField';
@@ -79,6 +79,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     }
     setError('');
     const patch = validateAnswers(section, updates);
+    if (section === 'license') validateDeregistrationDates(next, patch);
     const response = await fetch(endpoint, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },

@@ -1,4 +1,4 @@
-import { normalizeFinanceStatusChoice, type AssetFinanceStatus } from './asset-finance-status';
+import { parseFinanceMoney, normalizeFinanceStatusChoice, type AssetFinanceStatus } from './asset-finance-status';
 import { licenceApplies, parseLicenceStatus, licenceCanRenew, licenceShowsRegistration } from './licence-share-readiness';
 type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered' | 'deregistration_pending';
 type FinanceStatusChoice = AssetFinanceStatus;
@@ -163,15 +163,21 @@ function applyPair(target: Record<string, unknown>, camelKey: string, snakeKey: 
   target[snakeKey] = value;
 }
 
-function buildFinanceSpecsUpdate(body: StatusRequestBody, financeStatus: FinanceStatusChoice): Record<string, unknown> {
+function financeMoney(value: unknown, label: string): number | null {
+  const amount = parseFinanceMoney(value == null ? null : String(value));
+  if (amount !== null && !Number.isFinite(amount)) throw new Error(`${label} must be a valid amount.`);
+  return amount;
+}
+
+export function buildFinanceSpecsUpdate(body: StatusRequestBody, financeStatus: FinanceStatusChoice): Record<string, unknown> {
   const isFinanced = financeStatus === 'yes';
   const hasFinanceHistory = isFinanced || financeStatus === 'paid';
   const financeType = hasFinanceHistory ? normalizeFinanceType(body.financeType) : null;
-  const currentOutstanding = isFinanced ? normalizeOptionalMoney(body.financeCurrentOutstandingExVat, 'Current outstanding amount') : null;
-  const boughtFor = normalizeOptionalMoney(body.financeBoughtForExVat, 'Acquisition amount');
-  const originalAmount = hasFinanceHistory ? normalizeOptionalMoney(body.financeOriginalAmountExVat, 'Original financed amount') : null;
-  const monthlyPayment = hasFinanceHistory ? normalizeOptionalMoney(body.financeMonthlyPaymentExVat, 'Monthly payment') : null;
-  const balloonPayment = hasFinanceHistory ? normalizeOptionalMoney(body.financeBalloonPaymentExVat, 'Balloon / residual amount') : null;
+  const currentOutstanding = isFinanced ? financeMoney(body.financeCurrentOutstandingExVat, 'Current outstanding amount') : null;
+  const boughtFor = financeMoney(body.financeBoughtForExVat, 'Acquisition amount');
+  const originalAmount = hasFinanceHistory ? financeMoney(body.financeOriginalAmountExVat, 'Original financed amount') : null;
+  const monthlyPayment = hasFinanceHistory ? financeMoney(body.financeMonthlyPaymentExVat, 'Monthly payment') : null;
+  const balloonPayment = hasFinanceHistory ? financeMoney(body.financeBalloonPaymentExVat, 'Balloon / residual amount') : null;
   const interestRate = hasFinanceHistory ? normalizeOptionalNumber(body.financeInterestRatePercent, 'Interest rate') : null;
   const termMonths = hasFinanceHistory ? normalizeOptionalWholeNumber(body.financeTermMonths, 'Finance term months') : null;
   const financierName = hasFinanceHistory ? normalizeOptionalText(body.financierName) : '';
@@ -184,7 +190,9 @@ function buildFinanceSpecsUpdate(body: StatusRequestBody, financeStatus: Finance
 
   applyPair(specs, 'financeStatus', 'finance_status', financeStatus);
   applyPair(specs, 'financeType', 'finance_type', financeType);
-  applyPair(specs, 'financeCurrentOutstandingExVat', 'finance_current_outstanding_ex_vat', currentOutstanding);
+  if (!isFinanced || Object.hasOwn(body, 'financeCurrentOutstandingExVat')) {
+    applyPair(specs, 'financeCurrentOutstandingExVat', 'finance_current_outstanding_ex_vat', currentOutstanding);
+  }
   applyPair(specs, 'financierName', 'financier_name', financierName);
   applyPair(specs, 'financeNote', 'finance_note', financeNote);
   applyPair(specs, 'financeBoughtWhen', 'finance_bought_when', boughtWhen);

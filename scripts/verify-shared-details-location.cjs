@@ -257,15 +257,15 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await page.waitForFunction(()=>document.querySelector('[data-asset-paperwork] [role=alert]')?.textContent==='Retry pledge save');
  assert.deepEqual(pledgeWrites,[]);
  await choose('Pledged as security?','Yes','Save choice');
+ await choose('What is this asset pledged against?','An overdraft','Save choice');
+
  await fill('Security holder','Example bank');
- await click('Next');
- await choose('Which agreement does it secure?','Another facility','Save choice');
- await page.waitForSelector('button[aria-label="Which agreement does it secure? — Another facility"]:enabled');
+ await fill('Facility reference','OD-12');
  await click('Back');
- await page.waitForSelector('button[aria-label^="What does it secure? —"]:enabled');
+ await page.waitForSelector('button[aria-label^="What is this asset pledged against? —"]:enabled');
  await click('Back');
  await page.waitForSelector(date,{visible:true});
- assert.deepEqual(pledgeWrites,[{pledged:'Yes'},{securityHolder:'Example bank'},{securityAgreement:'Another facility'}]);
+ assert.deepEqual(pledgeWrites,[{pledged:'Yes'},{securityPurpose:'An overdraft'},{securityHolder:'Example bank',facility:'OD-12'}]);
  // A pledge choice must leave an outstanding settlement edit in the form.
  await page.type(date,'01/12');
  await choose('Pledged as security?','Yes','Save choice');

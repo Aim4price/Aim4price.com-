@@ -20,12 +20,13 @@ type Props<T extends string> = {
   className?: string;
   hideLabel?: boolean;
   compactLabel?: string;
+  labelNote?: string;
   singleLine?: boolean;
   confirmLabel?: string;
   disabled?: boolean;
 };
 
-export default function AssetChoiceCards<T extends string>({ label, value, options, onChange, placeholder, className, hideLabel, compactLabel, confirmLabel, singleLine, disabled }: Props<T>) {
+export default function AssetChoiceCards<T extends string>({ label, value, options, onChange, placeholder, className, hideLabel, compactLabel, labelNote, confirmLabel, singleLine, disabled }: Props<T>) {
   const [pending, setPending] = useState<T | ''>(value);
   const [open, setOpen] = useState(false);
   const [confirmedValue, setConfirmedValue] = useState<T | null>(null);
@@ -35,7 +36,7 @@ export default function AssetChoiceCards<T extends string>({ label, value, optio
   const display = selected?.label || placeholder || 'Choose an option';
 
   return <div className={className || styles.field}>
-    {!hideLabel && <span>{label}</span>}
+    {!hideLabel && <span>{label}{labelNote && <small> · {labelNote}</small>}</span>}
     <button type="button" disabled={disabled} className={compactLabel ? field.trigger : `${field.trigger} ${styles.questionTrigger}`} data-answered={answered} aria-label={`${question} — ${display}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => { setPending(value); setOpen(true); }}>
       <span>{compactLabel ?? display}</span>
       {!compactLabel && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>}

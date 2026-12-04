@@ -502,10 +502,12 @@ test('an expired Landini retains its plate and history through deregistration an
     assert.equal(live.licenseRegistrationNumber,'CAW 35092');
     assert.equal(live.licenseRenewalDate,'2026-10-01');
     const noted=await save({licenseNote:'Plate checked'},expired,'partner','licence');
-    const pending=await save({licenseStatus:'Deregistration pending',deregistrationReason:'Scrapped'},noted);
+    const pending=await save({licenseStatus:'Deregistration pending',deregistrationReason:'Scrapped',deregistrationSubmitted:'2026-10-06'},noted);
     await assert.rejects(save({licenseNote:'Stale'},expired,'partner','licence'),/Another user/);
     await assert.rejects(save({deregistrationDate:'2026-10-06'},pending),/does not apply/);
+    await assert.rejects(save({licenseStatus:'Deregistered',deregistrationDate:'2026-10-05'},pending),/confirmation date/);
     const confirmed=await save({licenseStatus:'Deregistered',deregistrationDate:'2026-10-06'},pending);
+    await assert.rejects(save({deregistrationSubmitted:'2026-10-07'},confirmed,'partner','licence'),/confirmation date/);
     await save({licenseStatus:'Not applicable'},confirmed);
     assert.equal(live.licenseRegistrationNumber,'CAW 35092');
     const history=await db.query("SELECT answers FROM asset_paperwork_revisions ORDER BY id");
@@ -585,6 +587,22 @@ test('finance status controls the partner action fields and the reported balance
   }
   assert.equal(projection('no','asset_specific')['Security release date'],'2026-11-15');
   assert.equal(projection('unknown','asset_specific')['Security release date'],undefined);
+});
+
+test('finance saves preserve cents and distinguish untouched, cleared and zero balances',()=>{
+  const {buildFinanceSpecsUpdate}=load('lib/shared-asset-status-input.ts');
+  const {parseFinanceMoney}=load('lib/asset-finance-status.ts');
+  for (const input of [12345.67,'12 345,67','12345.67']) {
+    assert.equal(parseFinanceMoney(input),12345.67);
+    const specs=buildFinanceSpecsUpdate({financeCurrentOutstandingExVat:input,financeMonthlyPaymentExVat:'999.95'},'yes');
+    assert.equal(specs.finance_current_outstanding_ex_vat,12345.67);
+    assert.equal(specs.financeMonthlyPaymentExVat,999.95);
+  }
+  const unchanged=buildFinanceSpecsUpdate({financierName:'Updated lender'},'yes');
+  assert.ok(!('financeCurrentOutstandingExVat' in unchanged || 'finance_current_outstanding_ex_vat' in unchanged));
+  assert.equal(buildFinanceSpecsUpdate({financeCurrentOutstandingExVat:'0'},'yes').financeCurrentOutstandingExVat,0);
+  assert.equal(buildFinanceSpecsUpdate({financeCurrentOutstandingExVat:''},'yes').financeCurrentOutstandingExVat,null);
+  assert.equal(buildFinanceSpecsUpdate({},'paid').financeCurrentOutstandingExVat,null);
 });
 
 test('an outright purchase has purchase and security facts without a loan or settlement',()=>{
@@ -703,7 +721,7 @@ test('pledges survive reopening, release independently, and start fresh when ple
     const read=async()=>(await store.readPaperwork('owner',id,'finance',client)).answers;
     let version=await save({pledged:'Yes'},'');
     assert.equal((await read()).pledged,'Yes');
-    version=await save({securityHolder:'Bank A',securityPurpose:'Other',securityPurposeOther:'Seasonal credit',facility:'F42',
+    version=await save({securityHolder:'Bank A',securityPurpose:'Another loan or facility',securityPurposeOther:'Seasonal credit',facility:'F42',
       securityAmountBasis:'Amount stated',securityAmount:'10000',financeNote:'Check in March',financeMonthlyPaymentExVat:'350'},version,'agreement');
     assert.equal(asset.financeNote,'Check in March');assert.equal(asset.specsJson.financeMonthlyPaymentExVat,350);
     await assert.rejects(save({financeNote:'Old screen'},version,'agreement',{financeNote:'Original note'}),/Another user/);
@@ -713,7 +731,7 @@ test('pledges survive reopening, release independently, and start fresh when ple
     assert.equal((await read()).scheduledInstalment,'3500');
     await assert.rejects(save({agreementEnd:'2025-11-30'},version,'agreement'),/Agreement end/);
     await assert.rejects(save({pledged:'No'},version,'agreement'),/security release/);
-    version=await save({securityAmountBasis:'No separate amount stated',securityPurpose:'Overdraft'},version,'agreement');
+    version=await save({securityAmountBasis:'No separate amount stated',securityPurpose:'An overdraft'},version,'agreement');
     let record=await read();assert.equal(record.securityAmount,'');assert.equal(record.securityPurposeOther,'');
     version=await save({released:'2026-12-02'},version,'settle');
     record=await read();assert.equal(record.pledged,'No');assert.equal(record.financeStatus,'Financed');assert.equal(record.released,'2026-12-02');
@@ -768,11 +786,16 @@ test('named recipient downloads keep the report name and the selected audience i
 test('a settled agreement and a separate live pledge are reported independently',()=>{
   const {financeSummaryRows,pledgeCaption}=load('lib/finance-summary.ts');
   const asset={...item,specsJson:{financeStatus:'paid'}};
-  for(const [link,action] of [['This agreement','Awaiting security release'],['Another facility',''],['Unknown',''],['','']]){
-    const row=audienceRow(asset,'Financier',{pledged:'Yes',securityHolder:'Farm Bank',securityPurpose:'Overdraft',securityAgreement:link});
-    const actions=financeSummaryRows([row],'2026-12-02').filter(r=>['Items to review'].includes(r.Section)).map(r=>r.Action);
-    assert.deepEqual(actions,action?[action]:[]);
-    assert.match(pledgeCaption(row),/Pledged to Farm Bank · Overdraft/);
+  for (const [purpose,link,followUp] of [
+    ['An overdraft','',''],['Overdraft','This agreement',''],['Other loan','This agreement',''],
+    ['Asset finance agreement','Another facility',''],['Asset finance agreement','Unknown',''],
+    ['This asset’s finance agreement','','Awaiting security release'],['','This agreement','Awaiting security release'],
+  ]) {
+    const row=audienceRow(asset,'Financier',{pledged:'Yes',securityHolder:'Farm Bank',securityPurpose:purpose,securityAgreement:link});
+    const actions=financeSummaryRows([row],'2026-12-02').filter(r=>r.Section==='Items to review').map(r=>r.Action);
+    assert.deepEqual(actions,followUp?[followUp]:[]);
+    assert.ok(!Object.hasOwn(row,'Which agreement does it secure?'));
+    if (purpose.toLowerCase().includes('overdraft')) assert.match(pledgeCaption(row),/Pledged to Farm Bank · Overdraft/);
   }
 });
 

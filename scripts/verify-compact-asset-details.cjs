@@ -255,16 +255,24 @@ async function click(page, text) {
       {id:'transport',businessName:'Transport',assetCount:8,totalValue:1200000},
     ];
     const mutations = [];
+    const financeWrites = [];
+    const {buildFinanceSpecsUpdate} = require('../tests/helpers/load-ts.cjs')('lib/shared-asset-status-input.ts');
     await page.setRequestInterception(true);
     page.on('request', request => {
       const url = new URL(request.url());
       if (url.pathname.startsWith('/api/')) {
         if(request.method() !== 'GET') mutations.push(request.method()+' '+url.pathname);
+        if (request.method() === 'PATCH' && url.pathname === '/api/asset-register/status') {
+          const patch = JSON.parse(request.postData());
+          financeWrites.push(patch);
+          Object.assign(assets[0].specsJson, buildFinanceSpecsUpdate(patch, patch.financeStatus));
+          return request.respond({contentType:'application/json',body:JSON.stringify({ok:true,item:assets[0]})});
+        }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/status') {
           return request.respond({contentType:'application/json',body:JSON.stringify({members:['1','2'],version:'test',balance:'0',day:''})});
         }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/paperwork') {
-          const answers = {license: {licenseStatus: 'Licensed'}, insurance: {insuranceStatus: 'Insured', ...siteContext(assets[0], '')},
+          const answers = {license: {licenseStatus: 'Licensed',licenseRenewalDate:assets[0].specsJson.licenseRenewalDate}, insurance: {insuranceStatus: 'Insured', ...siteContext(assets[0], '')},
             accounting: {treatment: 'Fixed asset'}, finance: {}}[url.searchParams.get('section')];
           return request.respond({contentType: 'application/json', body: JSON.stringify({answers, version: 'test'})});
         }
@@ -543,6 +551,46 @@ async function click(page, text) {
     await click(page,'Back');
     assert.match(await page.$eval('[data-finance-slide]',e=>e.textContent),/25 selected/);
     assert.deepEqual(mutations,Array(4).fill('POST /api/asset-register/1/tracking'),'Only explicit pairing requests mutate data');
+    assets[0].kind = 'tractor';
+    assets[0].specsJson = {financeStatus:'yes', financeType:'asset_specific',financeCurrentOutstandingExVat:12345.67,
+      licenseStatus:'yes',licenseRenewalDate:'2001-11-30'};
+    await page.setViewport({width:1920,height:1080});
+    async function openPaperwork(section) {
+      await page.goto('http://localhost:3036/compact-details-validation?registerId=farm',{waitUntil:'networkidle2',timeout:120000});
+      for (const selector of ['#asset-card-1 [data-tooltip="Manage asset"]','[data-manage-action="details"]',
+        '[data-asset-update-section="3"]','[data-asset-paperwork] [data-manage-action="'+section+'"]']) {
+        await page.waitForSelector(selector,{visible:true});
+        await page.$eval(selector,button=>button.click());
+      }
+      await page.waitForSelector(paperworkProgress,{visible:true});
+    }
+    async function financeInput(label) {
+      const field=await page.waitForFunction(text=>Array.from(document.querySelectorAll('[data-finance-slide] label'))
+        .find(node=>node.textContent.trim().startsWith(text) && node.control?.matches('input'))?.control,{},label);
+      return field.asElement();
+    }
+    await openPaperwork('license');
+    assert.match(await page.$eval('[data-asset-paperwork]',section=>section.textContent),/Disc expired 30 Nov 2001/);
+    await openPaperwork('finance');
+    await click(page,'Next');
+    const balance=await financeInput('Outstanding balance');
+    assert.equal(await balance.evaluate(input=>input.value),'12 345.67');
+    // A lender updates the balance after the owner has opened this form.
+    assets[0].specsJson.financeCurrentOutstandingExVat=12654.32;
+    const response=()=>page.waitForResponse(r=>r.url().endsWith('/api/asset-register/status') && r.request().method()==='PATCH');
+    const lender=await financeInput('Financier');
+    await Promise.all([response(),lender.type('Example bank')]);
+    assert.ok(!Object.hasOwn(financeWrites.at(-1),'financeCurrentOutstandingExVat'));
+    assert.equal(assets[0].specsJson.financeCurrentOutstandingExVat,12654.32);
+    await page.waitForFunction(()=>document.querySelector('[data-finance-slide] input[inputmode="decimal"]')?.value==='12 654.32');
+    const editedBalance=await financeInput('Outstanding balance');
+    await editedBalance.click({clickCount:3});
+    await Promise.all([response(),editedBalance.type('12345,67')]);
+    assert.equal(financeWrites.at(-1).financeCurrentOutstandingExVat,12345.67);
+    await openPaperwork('finance');
+    await click(page,'Next');
+    assert.equal(await (await financeInput('Outstanding balance')).evaluate(input=>input.value),'12 345.67');
+    console.log('PASS owner finance balance round trip, concurrent lender update and licence expiry notice');
     assert.deepEqual(errors,[]);
     console.log('PASS details pages, visible controls, no scrolling at 1920/1366/430, back navigation, 106% tracking setup including 125% browser sizing, visible pairing headings, app sharing, back navigation and no accidental mutations');
   } finally {

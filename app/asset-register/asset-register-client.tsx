@@ -1,7 +1,7 @@
 'use client';
 import { partnerDirectoryCopy } from '../../lib/partner-directory-copy';
 import { audienceDisplayLabel, dealerOrSupplier } from '../../lib/asset-partner-labels';
-import { assetFinanceStatus, financeLabels, financeCardLabel, withoutActiveFinance } from '../../lib/asset-finance-status';
+import { assetFinanceStatus, parseFinanceMoney, financeLabels, financeCardLabel, withoutActiveFinance } from '../../lib/asset-finance-status';
 import RegisterGroupCard, {RegisterGroupList} from '../../components/asset-register/RegisterGroupCard';
 import AssetPriceRow from '../../components/asset-register/AssetPriceRow';
 import AssetUpdateSectionIcon from '../../components/asset-register/AssetUpdateSectionIcon';
@@ -79,6 +79,7 @@ import AssetDocumentsRow,{AddDocumentButton} from '../../components/asset-regist
 import AssetAccessSettingsDialog from '../../components/asset-register/AssetAccessSettingsDialog';
 import LicenceShareReview from '../../components/asset-register/LicenceShareReview';
 import { loadOwnerLicenceFacts } from '../../lib/licence-report';
+import { licenceExpiryNotice } from '../../lib/licence-summary';
 import { licenceStatusCounts, assetLicenceStatus, licenceApplies, licenceCanRenew, licenceLabels, licenceShareMissingDetails, licenceShowsRegistration, type LicenceStatus } from '../../lib/licence-share-readiness';
 import ShareModalCloseButton from '../../components/asset-register/ShareModalCloseButton';
 import DateInput from '../../components/DateInput';
@@ -3190,17 +3191,17 @@ function buildAssetStatusDraftFromAsset(asset: RegisterAsset): AssetStatusDraft 
     financeStatus,
     financeType: hasFinanceHistory ? readFinanceType(asset) : '',
     financeCurrentOutstandingExVat: financeStatus === 'yes'
-      ? formatStatusMoneyInput(readSpecsNumber(asset, ['financeCurrentOutstandingExVat', 'finance_current_outstanding_ex_vat']))
+      ? formatStatusNumberInput(readSpecsNumber(asset, ['financeCurrentOutstandingExVat', 'finance_current_outstanding_ex_vat']))
       : '',
     financierName: hasFinanceHistory ? readSpecsText(asset, ['financierName', 'financier_name']) : '',
     financeNote: hasFinanceHistory ? readAssetFinanceNote(asset) : '',
     financeBoughtWhen: readSpecsText(asset, ['financeBoughtWhen', 'finance_bought_when']),
-    financeBoughtForExVat: formatStatusMoneyInput(readSpecsNumber(asset, ['financeBoughtForExVat', 'finance_bought_for_ex_vat'])),
+    financeBoughtForExVat: formatStatusNumberInput(readSpecsNumber(asset, ['financeBoughtForExVat', 'finance_bought_for_ex_vat'])),
     financeOriginalAmountExVat: hasFinanceHistory
-      ? formatStatusMoneyInput(readSpecsNumber(asset, ['financeOriginalAmountExVat', 'finance_original_amount_ex_vat']))
+      ? formatStatusNumberInput(readSpecsNumber(asset, ['financeOriginalAmountExVat', 'finance_original_amount_ex_vat']))
       : '',
     financeMonthlyPaymentExVat: hasFinanceHistory
-      ? formatStatusMoneyInput(readSpecsNumber(asset, ['financeMonthlyPaymentExVat', 'finance_monthly_payment_ex_vat']))
+      ? formatStatusNumberInput(readSpecsNumber(asset, ['financeMonthlyPaymentExVat', 'finance_monthly_payment_ex_vat']))
       : '',
     financeInterestRatePercent: hasFinanceHistory
       ? formatStatusNumberInput(readSpecsNumber(asset, ['financeInterestRatePercent', 'finance_interest_rate_percent']))
@@ -3209,7 +3210,7 @@ function buildAssetStatusDraftFromAsset(asset: RegisterAsset): AssetStatusDraft 
       ? formatStatusNumberInput(readSpecsNumber(asset, ['financeTermMonths', 'finance_term_months']))
       : '',
     financeBalloonPaymentExVat: hasFinanceHistory
-      ? formatStatusMoneyInput(readSpecsNumber(asset, ['financeBalloonPaymentExVat', 'finance_balloon_payment_ex_vat']))
+      ? formatStatusNumberInput(readSpecsNumber(asset, ['financeBalloonPaymentExVat', 'finance_balloon_payment_ex_vat']))
       : '',
     financeSettlementDate: hasFinanceHistory ? readSpecsText(asset, ['financeSettlementDate', 'finance_settlement_date']) : '',
     financeReferenceNumber: hasFinanceHistory ? readSpecsText(asset, ['financeReferenceNumber', 'finance_reference_number']) : '',
@@ -3260,7 +3261,8 @@ function insuranceStatusSummary(draft: AssetStatusDraft): string {
 function licenseStatusSummary(draft: AssetStatusDraft): string {
   const label = licenceLabels[draft.licenseStatus];
   const plate = normalizeLicenseRegistrationText(draft.licenseRegistrationNumber);
-  return licenceShowsRegistration(draft.licenseStatus) && plate ? `${label} · ${plate}` : label;
+  return [label, licenceShowsRegistration(draft.licenseStatus) && plate,
+    licenceExpiryNotice(draft.licenseStatus, draft.licenseRenewalDate)].filter(Boolean).join(' · ');
 }
 
 function optionalMoneyForStatusPayload(value: string): number | null {
@@ -3285,13 +3287,13 @@ function buildStatusSpecsFragment(draft: AssetStatusDraft, licenseApplicable: bo
   const licenseStatus: AssetStatusChoice = licenseApplicable ? draft.licenseStatus : 'not_applicable';
   const insuredValueExVat = insuranceStatus === 'yes' ? optionalMoneyForStatusPayload(draft.insuredValueExVat) : null;
   const licenseRegistrationNumber = normalizeLicenseRegistrationText(draft.licenseRegistrationNumber);
-  const financeCurrentOutstandingExVat = financeStatus === 'yes' ? optionalMoneyForStatusPayload(draft.financeCurrentOutstandingExVat) : null;
-  const financeBoughtForExVat = optionalMoneyForStatusPayload(draft.financeBoughtForExVat);
-  const financeOriginalAmountExVat = hasFinanceHistory ? optionalMoneyForStatusPayload(draft.financeOriginalAmountExVat) : null;
-  const financeMonthlyPaymentExVat = hasFinanceHistory ? optionalMoneyForStatusPayload(draft.financeMonthlyPaymentExVat) : null;
+  const financeCurrentOutstandingExVat = financeStatus === 'yes' ? parseFinanceMoney(draft.financeCurrentOutstandingExVat) : null;
+  const financeBoughtForExVat = parseFinanceMoney(draft.financeBoughtForExVat);
+  const financeOriginalAmountExVat = hasFinanceHistory ? parseFinanceMoney(draft.financeOriginalAmountExVat) : null;
+  const financeMonthlyPaymentExVat = hasFinanceHistory ? parseFinanceMoney(draft.financeMonthlyPaymentExVat) : null;
   const financeInterestRatePercent = hasFinanceHistory ? optionalNumberForStatusPayload(draft.financeInterestRatePercent) : null;
   const financeTermMonths = hasFinanceHistory ? optionalNumberForStatusPayload(draft.financeTermMonths) : null;
-  const financeBalloonPaymentExVat = hasFinanceHistory ? optionalMoneyForStatusPayload(draft.financeBalloonPaymentExVat) : null;
+  const financeBalloonPaymentExVat = hasFinanceHistory ? parseFinanceMoney(draft.financeBalloonPaymentExVat) : null;
 
   return {
     financeStatus,
@@ -10205,7 +10207,7 @@ export default function AssetRegisterClient({
 
   function statusMoneyInputIsValid(value: string): boolean {
     if (!value.trim()) return true;
-    const parsed = parseRegisterValueInput(value);
+    const parsed = parseFinanceMoney(value);
     return parsed !== null && Number.isFinite(parsed) && parsed >= 0;
   }
 
@@ -10262,24 +10264,27 @@ export default function AssetRegisterClient({
 
     if (section === 'finance') {
       const hasFinanceHistory = draft.financeStatus === 'yes' || draft.financeStatus === 'paid';
+      const balance = parseFinanceMoney(draft.financeCurrentOutstandingExVat);
+      const savedBalance = readSpecsNumber(asset, ['financeCurrentOutstandingExVat', 'finance_current_outstanding_ex_vat']);
+      const balanceChanged = draft.financeStatus === 'yes' && (balance !== savedBalance || readFinanceStatusChoice(asset) !== 'yes');
       return {
         assetId: asset.id,
         section,
         financeStatus: draft.financeStatus,
         financeType: hasFinanceHistory ? draft.financeType || null : null,
-        financeCurrentOutstandingExVat: draft.financeStatus === 'yes' ? optionalMoneyForStatusPayload(draft.financeCurrentOutstandingExVat) : null,
+        ...(balanceChanged ? {financeCurrentOutstandingExVat: balance} : {}),
         financierName: hasFinanceHistory ? statusOptionalText(draft.financierName) : '',
         financeNote: hasFinanceHistory ? statusOptionalText(draft.financeNote) : '',
         financeBoughtWhen: statusOptionalText(draft.financeBoughtWhen),
-        financeBoughtForExVat: optionalMoneyForStatusPayload(draft.financeBoughtForExVat),
-        financeOriginalAmountExVat: hasFinanceHistory ? optionalMoneyForStatusPayload(draft.financeOriginalAmountExVat) : null,
-        financeMonthlyPaymentExVat: hasFinanceHistory ? optionalMoneyForStatusPayload(draft.financeMonthlyPaymentExVat) : null,
+        financeBoughtForExVat: parseFinanceMoney(draft.financeBoughtForExVat),
+        financeOriginalAmountExVat: hasFinanceHistory ? parseFinanceMoney(draft.financeOriginalAmountExVat) : null,
+        financeMonthlyPaymentExVat: hasFinanceHistory ? parseFinanceMoney(draft.financeMonthlyPaymentExVat) : null,
         financeInterestRatePercent: hasFinanceHistory ? optionalNumberForStatusPayload(draft.financeInterestRatePercent) : null,
         financeTermMonths: hasFinanceHistory ? optionalNumberForStatusPayload(draft.financeTermMonths) : null,
-        financeBalloonPaymentExVat: hasFinanceHistory ? optionalMoneyForStatusPayload(draft.financeBalloonPaymentExVat) : null,
+        financeBalloonPaymentExVat: hasFinanceHistory ? parseFinanceMoney(draft.financeBalloonPaymentExVat) : null,
         financeSettlementDate: hasFinanceHistory ? statusOptionalText(draft.financeSettlementDate) : '',
         financeReferenceNumber: hasFinanceHistory ? statusOptionalText(draft.financeReferenceNumber) : '',
-        specsJson: statusSpecsJson,
+
       };
     }
 

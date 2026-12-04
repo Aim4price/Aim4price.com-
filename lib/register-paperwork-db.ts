@@ -5,13 +5,13 @@ import {isNoBase, siteContextKeys} from './asset-site';
 import {writeAssetSite} from './asset-site-db';
 import {insuranceSchedule, scheduledAmountExVat} from './insurance-schedule';
 import {purchaseExVat} from './accounting-paperwork';
-import {financeQuestionApplies} from './asset-finance-status';
+import {financeQuestionApplies, ownFinancePledge, pledgePurpose} from './asset-finance-status';
 import { licenceApplies } from './licence-share-readiness';
 import type { PoolClient } from 'pg';
 import { getDb } from './db';
 import {applyLivePaperwork,livePaperwork} from './register-paperwork-live';
 import {setAssetHistoryActor} from './asset-history-schema';
-import { isRetiredPaperworkField, paperworkFields, visibleQuestion, bookFields, type Answers, type PaperworkSection } from './register-paperwork';
+import { PaperworkValidationError, validateDeregistrationDates, isRetiredPaperworkField, paperworkFields, visibleQuestion, bookFields, type Answers, type PaperworkSection } from './register-paperwork';
 
 export async function readBookFigures(owner: string, assetId: string, asAt?: string, db: Pick<PoolClient,'query'> = getDb()): Promise<Answers> {
   const {rows} = await db.query(`SELECT amount::text, depreciation::text, day::text, carrying_vat_basis, depreciation_vat_basis FROM (
@@ -36,6 +36,10 @@ export async function readPaperwork(owner: string, assetId: string, section: Pap
   if (section === 'insurance') {
     delete answers.requested;
     Object.assign(answers, insuranceSchedule(saved, live.insuredValueExVat));
+  }
+  if (section === 'finance' && (answers.securityPurpose || answers.securityAgreement)) {
+    answers.securityPurpose = pledgePurpose(answers.securityPurpose, answers.securityAgreement);
+    delete answers.securityAgreement;
   }
   if(section==='finance' && !answers.paymentFrequency && answers.financeMonthlyPaymentExVat) answers.paymentFrequency='Monthly';
   if(section==='insurance' && answers.insuranceStatus==='Insured' && answers.group && answers.listing==='Under a group'){
@@ -137,6 +141,7 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
         // Retain the asset identifier when its licence status changes.
         if (field.key !== 'licenseRegistrationNumber') next[field.key] = '';
       }
+      validateDeregistrationDates(next, answers);
       if (!current.version && current.answers.licenseStatus && next.licenseStatus !== current.answers.licenseStatus &&
           Object.entries(current.answers).some(([key,value]) => key !== 'licenseStatus' && value)) {
         await db.query('INSERT INTO asset_paperwork_revisions(owner_id,asset_id,section,answers,actor_id) VALUES($1,$2,$3,$4,$5)',
@@ -145,6 +150,9 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       answers = next;
     } else if (section === 'finance') {
       const next = {...current.answers,...answers};
+      if (answers.securityPurpose === ownFinancePledge && !['Financed', 'Paid off'].includes(next.financeStatus)) {
+        throw new PaperworkValidationError('Choose a pledge that applies to the current finance status.');
+      }
       if (answers.paymentFrequency!==undefined) {
         if (!current.answers.paymentFrequency && next.paymentFrequency==='Monthly' && !next.financeMonthlyPaymentExVat)
           next.financeMonthlyPaymentExVat=current.answers.scheduledInstalment || '';
@@ -162,7 +170,7 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
       if (renewedPledge) next.released='';
       for (const field of paperworkFields.finance.flat()) {
         if (!field.key.startsWith('security')) continue;
-        if (next.pledged!=='Yes' || (field.key==='securityAgreement' && !financeQuestionApplies(field.key,next.financeStatus,next.sharedFacility==='Yes',next)) || !visibleQuestion(field,next)) {
+        if (next.pledged!=='Yes' || !visibleQuestion(field,next)) {
           if (answers[field.key]) throw Error('This field does not apply to the current pledge.');
           next[field.key]='';
         } else if (renewedPledge && !Object.hasOwn(answers,field.key)) next[field.key]='';

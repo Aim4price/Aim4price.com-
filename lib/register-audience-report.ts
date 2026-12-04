@@ -3,7 +3,7 @@ import {pledgeFollowUp} from './finance-summary';
 import {insuranceSchedule, scheduledAmountExVat} from './insurance-schedule';
 import {bookVatLabel, purchaseInclVat, treatmentLabel} from './accounting-paperwork';
 import {insuranceStatusLabel,insuranceCoverProfile,liabilityOnly} from './asset-insurance-cover';
-import {assetFinanceStatus,financeLabels,financeQuestionApplies,isGroupFinance} from './asset-finance-status';
+import {pledgePurpose, assetFinanceStatus,financeLabels,financeQuestionApplies,isGroupFinance} from './asset-finance-status';
 import { reportedLicenceStatus, licenceLabels } from './licence-share-readiness';
 import { licenceReportRow } from './licence-report';
 import {readContextAnswers} from './asset-context';
@@ -43,6 +43,9 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
   const section = specialistSection[audience];
   const financeStatus = financeLabels[assetFinanceStatus(asset)];
   const shared = isGroupFinance(spec(asset,'financeType'));
+  if (section === 'finance' && (answers.securityPurpose || answers.securityAgreement)) {
+    answers = {...answers, securityPurpose: pledgePurpose(answers.securityPurpose, answers.securityAgreement)};
+  }
   if (section==='finance' && !answers.paymentFrequency && spec(asset,'financeMonthlyPaymentExVat')!=null && spec(asset,'financeMonthlyPaymentExVat')!=='')
     answers={...answers,paymentFrequency:'Monthly'};
   if (section === 'insurance') answers={...answers,...insuranceSchedule(answers,asset.insuredValueExVat),insuranceStatus:insuranceStatusLabel(asset),coverProfile:insuranceCoverProfile(asset)};

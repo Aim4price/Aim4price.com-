@@ -3,6 +3,14 @@ export const financeLabels = {
 } as const;
 export type AssetFinanceStatus = keyof typeof financeLabels;
 
+// Accept the decimal and grouped amounts used by owner and partner paperwork.
+export function parseFinanceMoney(input: string | number | null | undefined): number | null {
+  if (input == null || String(input).trim() === '') return null;
+  const text = String(input).trim().replace(/^R\s*/i, '').replace(/\s/g, '');
+  const normalized = /^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(text) ? text.replace(/,/g, '') : text.replace(',', '.');
+  return /^\d+(\.\d{1,2})?$/.test(normalized) ? Number(normalized) : NaN;
+}
+
 export function assetFinanceStatus(asset:{isFinanced?:boolean; specsJson?:Record<string,unknown> | null}):AssetFinanceStatus {
   const specs = asset.specsJson ?? {};
   return normalizeFinanceStatusChoice(specs.financeStatus ?? specs.finance_status ?? specs.financedStatus ?? specs.financed_status,
@@ -35,6 +43,19 @@ export function isGroupFinance(value:unknown) {
   return ['bulk_group','bulk','group','group_finance'].includes(key);
 }
 
+export const ownFinancePledge = 'This asset’s finance agreement';
+export const pledgeQuestion = 'What is this asset pledged against?';
+export const pledgePurposes = [ownFinancePledge, 'An overdraft', 'Another loan or facility', 'Unsure'];
+
+// Older revisions stored a facility type and a separate, sometimes contradictory, agreement link.
+export function pledgePurpose(purpose = '', legacyAgreement = ''): string {
+  if (pledgePurposes.includes(purpose)) return purpose;
+  if (purpose === 'Overdraft') return 'An overdraft';
+  if (purpose === 'Other' || purpose === 'Other loan' || legacyAgreement === 'Another facility') return 'Another loan or facility';
+  if (legacyAgreement === 'This agreement') return ownFinancePledge;
+  return purpose || legacyAgreement ? 'Unsure' : '';
+}
+
 export function financeQuestionApplies(key:string, status:string, group:boolean, security?:{pledged?:string;released?:string}) {
   const active = status === 'Financed';
   const history = active || status === 'Paid off';
@@ -42,7 +63,6 @@ export function financeQuestionApplies(key:string, status:string, group:boolean,
   switch (key) {
     case 'financeStatus': return status==='Unknown' && !group;
     case 'acquired': return acquisition && status !== financeLabels.outright;
-    case 'securityAgreement': return history && (!security || security.pledged==='Yes');
     case 'pledged': return acquisition;
     case 'securityHolder': case 'securityPurpose': case 'securityPurposeOther': case 'securityAmountBasis': case 'securityAmount':
       return acquisition && (!security || security.pledged==='Yes');

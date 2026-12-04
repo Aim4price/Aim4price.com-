@@ -1,5 +1,6 @@
 'use client';
-import { assetFinanceStatus, normalizeFinanceStatusChoice, financeLabels, financeQuestionApplies } from '../lib/asset-finance-status';
+import { assetFinanceStatus, normalizeFinanceStatusChoice, ownFinancePledge, financeLabels, financeQuestionApplies } from '../lib/asset-finance-status';
+import { licenceExpiryNotice } from '../lib/licence-summary';
 import { licenceLabels, licenceCanRenew, licenceShowsRegistration, parseLicenceStatus } from '../lib/licence-share-readiness';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {treatmentLabel} from '../lib/accounting-paperwork';
@@ -229,7 +230,7 @@ function PaperworkEditor(props: EditorProps) {
     const value = partner ? record.answers[key] ?? '' : draft?.[key] ?? '';
     const update = form?.updateAssetStatusDraftField ?? record.change;
     if (kind === 'amount') {
-      return <AssetNetAmountField wholeRand={!partner} key={key} label={label.replace(/ (excl\.|excluding) VAT$/i,'')} value={value} className={ui.field}
+      return <AssetNetAmountField wholeRand={section === 'insurance'} key={key} label={label.replace(/ (excl\.|excluding) VAT$/i,'')} value={value} className={ui.field}
         onChange={value=>key === 'insuredValueExVat' ? form?.handleInsuredValueChange(value) : update(key,value)}/>;
     }
     const numeric = kind === 'percent' || kind === 'months';
@@ -273,7 +274,8 @@ function PaperworkEditor(props: EditorProps) {
       if (section === 'finance' && !financeApplies(key)) return [];
       if (accounting && !record.allowedFields?.includes(key)) return [];
       if (!field || !visibleQuestion(field, record.answers)) return [];
-      return <RegisterPaperworkField disabled={section==='finance' && Boolean(field.options) && (isSavingAssetStatus || (ownerContext?.assetSavePending && !isSecurityField(key)) || Boolean(partner && key==='pledged' && record.saved.pledged==='Yes'))} insurance={section==='insurance' ? record : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
+      return <RegisterPaperworkField disabled={section==='finance' && Boolean(field.options) && (isSavingAssetStatus || (ownerContext?.assetSavePending && !isSecurityField(key)) || Boolean(partner && key==='pledged' && record.saved.pledged==='Yes'))} insurance={section==='insurance' ? record : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={key === 'securityPurpose' && !['yes','paid'].includes(statusChoice)
+        ? {...field, options: field.options?.filter(option => option !== ownFinancePledge)} : field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
         onChange={value => {
           record.change(key,value);
           if (section !== 'finance' || !field.options) return;
@@ -284,6 +286,8 @@ function PaperworkEditor(props: EditorProps) {
             if (key==='pledged') {
               setReleaseOpen(false);
               if (openSecurity) setPageTitle('Security details');
+            } else if (key === 'securityPurpose' && pages.some(page => page.title === 'Secured facility')) {
+              setPageTitle('Secured facility');
             }
           },{[key]:value});
         }} />;
@@ -351,9 +355,8 @@ function PaperworkEditor(props: EditorProps) {
     if (partner) financePage('Acquisition','acquired');
     if (partner || (!roomy && (active || paid))) financePage('Security','pledged');
     if (securityApplies && pledged) {
-      financePage('Security details','securityHolder','securityPurpose');
-      financePage('Secured agreement','securityAgreement');
-      financePage('Secured facility','securityPurposeOther','facility');
+      financePage('Security details','securityPurpose');
+      financePage('Secured facility','securityHolder','facility','securityPurposeOther');
       financePage('Secured amount','securityAmountBasis','securityAmount');
       if (!partner) {
         if (releaseOpen) financePage('Confirm release','released');
@@ -437,6 +440,7 @@ function PaperworkEditor(props: EditorProps) {
       title: 'Licence',
       fields: <>
         <AssetChoiceCards confirmLabel="Save status" className={ui.field} label="Licence status" value={licenceStatus}
+          labelNote={licenceExpiryNotice(licenceStatus, (ownerPaperwork ? record.answers.licenseRenewalDate : draft?.licenseRenewalDate) || '')}
           options={QUICK_LICENSE_STATUS_OPTIONS} onChange={value => {
             if (!ownerPaperwork) { form?.setAssetLicenseStatus(value); return; }
             const label = licenceLabels[value];
@@ -450,8 +454,8 @@ function PaperworkEditor(props: EditorProps) {
     });
     if (!roomy) questions('Licence details','type');
     questions('First licence application', 'firstApplication','applicationDate','applicationReference');
-    questions('Deregistration', 'deregistrationReason','deregistrationDate');
-    questions('Deregistration application','deregistrationSubmitted','deregistrationReference');
+    questions('Deregistration dates','deregistrationSubmitted','deregistrationDate');
+    questions('Deregistration details','deregistrationReference','deregistrationReason');
   } else {
     questions('Classification','treatment','assetClass');
     questions('Acquisition','acquisitionDate','acquisitionCost');
