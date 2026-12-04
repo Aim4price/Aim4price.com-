@@ -37,6 +37,8 @@ import {
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import AppHeader from '../../components/AppHeader';
+import AppHomeIcon from '../../components/AppHomeIcon';
+import welcomeStyles from '../business-network/accept/page.module.css';
 import ValuationResultTour from '../../components/ValuationResultTour';
 import SaleabilityModal from '../../components/SaleabilityModal';
 import styles from './page.module.css';
@@ -6164,33 +6166,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }
 
   function renderMachineStep() {
-    if (showWelcome) {
-      return (
-        <section className={styles.welcomeSlide} aria-labelledby="valuation-welcome-title">
-          <div className={styles.welcomeContent}>
-            <p className={styles.welcomeIntro}>Welcome to Aim4price Value</p>
-            <h1 id="valuation-welcome-title">What is your <span>asset worth?</span></h1>
-            <p className={styles.welcomeDescription}>
-              Get an estimate from your asset’s age, usage, condition and replacement price.
-            </p>
-            <div className={styles.welcomeActions}>
-              <button
-                type="button"
-                className={styles.welcomeButton}
-                onClick={() => {
-                  setWelcomeDismissed(true);
-                  scrollWizardToStart();
-                }}
-              >
-                Start here <span aria-hidden="true">→</span>
-              </button>
-              <Link className={styles.welcomeBack} data-valuation-action="back" href={appHomePath}>Back to home</Link>
-            </div>
-          </div>
-        </section>
-      );
-    }
-
     if (!selectedSector) {
       return (
         <div className={styles.sectorStart}>
@@ -9758,7 +9733,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   const showWelcome = welcomeEnabled && !welcomeDismissed && step === 1 && !selectedSector;
   const entryStage = selectedSector
     ? (estimateExperience ? 'family' : 'mode')
-    : (showWelcome ? 'welcome' : 'sector');
+    : 'sector';
   const compactPathChoicePage = compactAppMode && step === 3 && !flowMode;
 
   return (
@@ -9784,51 +9759,78 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           Required questions completed. You can now get the estimate.
         </div>
       ) : null}
-      <div className={styles.container}>
-        <section className={`${styles.wizardShell} ${styles.sectorWizardShell}`}>
-          <div id="valuation-wizard-card" data-valuation-entry={step === 1 ? entryStage : undefined} tabIndex={-1} className={`${styles.wizardCard} ${styles.sectorWizardCard}`}>
-            {step > 1 || (compactAppMode && selectedSector && estimateExperience) ? (
-              <div className={styles.wizardHeader}>
-                {compactAppMode ? (
-                  <div className={styles.mobileStepSummary} aria-live="polite">
-                    <span>Step {step} of {WIZARD_STEPS.length}</span>
-                  </div>
-                ) : null}
-                <div className={styles.stepper}>
-                  {WIZARD_STEPS.map((item) => {
-                    const active = item.step === step;
-                    const complete = item.step < step;
-                    const canJumpBack = complete && item.step <= 5;
-                    const stepLabel = getWizardStepLabel(item.step, selectedSector);
-                    return (
-                      <button
-                        key={item.step}
-                        type="button"
-                        className={`${styles.stepperItem} ${canJumpBack ? styles.stepperItemClickable : ''} ${active ? styles.stepperItemActive : ''} ${complete ? styles.stepperItemComplete : ''}`}
-                        onClick={() => handleWizardStepJump(item.step)}
-                        disabled={!canJumpBack}
-                        aria-current={active ? 'step' : undefined}
-                        aria-label={canJumpBack ? `Go back to ${stepLabel}` : stepLabel}
-                      >
-                        <span className={`${styles.stepperBullet} ${active ? styles.stepperBulletActive : ''} ${complete ? styles.stepperBulletComplete : ''}`}>
-                          {compactAppMode ? item.step : complete ? '✓' : item.step}
-                        </span>
-                        {!compactAppMode ? (
-                          <span className={`${styles.stepperLabel} ${active ? styles.stepperLabelActive : ''} ${complete ? styles.stepperLabelComplete : ''}`}>{stepLabel}</span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            <div onBlurCapture={(event) => { if (!activeDetailsModal && event.target instanceof HTMLInputElement && !event.target.validity.valid) setRequiredFeedback(true); }} data-required-feedback={(!activeDetailsModal && requiredFeedback) || undefined} className={`${styles.stepContent} ${isSectorIntroStep ? styles.sectorStepContent : ''}`}>
-              {changeAssetType && !conversionSourceAsset ? (!message && <p role="status">Loading asset…</p>) : renderStepBody()}
-              {message ? <div className={styles.message}>{message}</div> : null}
+      {showWelcome ? (
+        <section
+          id="valuation-wizard-card"
+          data-valuation-entry="welcome"
+          tabIndex={-1}
+          aria-labelledby="valuation-welcome-title"
+          className={`${welcomeStyles.page} ${welcomeStyles.welcome}`}
+        >
+          <div className={`${welcomeStyles.layout} ${welcomeStyles.enquiryLayout}`}>
+            <div className={welcomeStyles.copy}>
+              <h1 id="valuation-welcome-title"><span>What is your</span>{' '}<span>asset worth?</span></h1>
+              <p className={welcomeStyles.sender}>Welcome to <strong>Aim4price Value</strong></p>
+              <Link href={appHomePath} className={styles.welcomeBack} data-valuation-action="back">Back to home</Link>
             </div>
+            <button
+              type="button"
+              className={welcomeStyles.action}
+              onClick={() => {
+                setWelcomeDismissed(true);
+                scrollWizardToStart();
+              }}
+            >
+              <span className={welcomeStyles.actionIcon}><AppHomeIcon name="valuation" /></span>
+              <strong>Start here</strong>
+            </button>
+          </div>
+        </section>
+      ) : (
+        <div className={styles.container}>
+          <section className={`${styles.wizardShell} ${styles.sectorWizardShell}`}>
+            <div id="valuation-wizard-card" data-valuation-entry={step === 1 ? entryStage : undefined} tabIndex={-1} className={`${styles.wizardCard} ${styles.sectorWizardCard}`}>
+              {step > 1 || (compactAppMode && selectedSector && estimateExperience) ? (
+                <div className={styles.wizardHeader}>
+                  {compactAppMode ? (
+                    <div className={styles.mobileStepSummary} aria-live="polite">
+                      <span>Step {step} of {WIZARD_STEPS.length}</span>
+                    </div>
+                  ) : null}
+                  <div className={styles.stepper}>
+                    {WIZARD_STEPS.map((item) => {
+                      const active = item.step === step;
+                      const complete = item.step < step;
+                      const canJumpBack = complete && item.step <= 5;
+                      const stepLabel = getWizardStepLabel(item.step, selectedSector);
+                      return (
+                        <button
+                          key={item.step}
+                          type="button"
+                          className={`${styles.stepperItem} ${canJumpBack ? styles.stepperItemClickable : ''} ${active ? styles.stepperItemActive : ''} ${complete ? styles.stepperItemComplete : ''}`}
+                          onClick={() => handleWizardStepJump(item.step)}
+                          disabled={!canJumpBack}
+                          aria-current={active ? 'step' : undefined}
+                          aria-label={canJumpBack ? `Go back to ${stepLabel}` : stepLabel}
+                        >
+                          <span className={`${styles.stepperBullet} ${active ? styles.stepperBulletActive : ''} ${complete ? styles.stepperBulletComplete : ''}`}>
+                            {compactAppMode ? item.step : complete ? '✓' : item.step}
+                          </span>
+                          {!compactAppMode ? (
+                            <span className={`${styles.stepperLabel} ${active ? styles.stepperLabelActive : ''} ${complete ? styles.stepperLabelComplete : ''}`}>{stepLabel}</span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
 
-            {!showWelcome && (
+              <div onBlurCapture={(event) => { if (!activeDetailsModal && event.target instanceof HTMLInputElement && !event.target.validity.valid) setRequiredFeedback(true); }} data-required-feedback={(!activeDetailsModal && requiredFeedback) || undefined} className={`${styles.stepContent} ${isSectorIntroStep ? styles.sectorStepContent : ''}`}>
+                {changeAssetType && !conversionSourceAsset ? (!message && <p role="status">Loading asset…</p>) : renderStepBody()}
+                {message ? <div className={styles.message}>{message}</div> : null}
+              </div>
+
               <div
                 onPointerDownCapture={() => setRequiredFeedback(true)}
                 onFocusCapture={() => setRequiredFeedback(true)}
@@ -9868,10 +9870,10 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                   </button>
                 )}
               </div>
-            )}
-          </div>
-        </section>
-      </div>
+            </div>
+          </section>
+        </div>
+      )}
 
       {replacementNoticeOpen ? (
         <div className={styles.replacementNoticeOverlay} data-website-overlay onClick={closeReplacementPriceNotice}>
