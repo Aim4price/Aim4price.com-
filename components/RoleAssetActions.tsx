@@ -118,7 +118,7 @@ export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogC
       assetId={id} endpoint={endpoint} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onDialogChange={onDialogChange}
       onClose={saved=>{close();if(saved)router.refresh();}}/>}
     {section && section!=='license' && actions.includes(view) && !['files','history','upload','assetIdentity','yearModel','serialNumber','addPhotos','viewDocuments'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} section={section}
-      share={{token,action:view}} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
+      share={{token,action:view,field:direct?.paperworkKey}} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
   </>, document.body)}
   </>;
 }

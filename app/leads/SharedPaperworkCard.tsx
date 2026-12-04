@@ -2,7 +2,8 @@ import HistoricalLicenceDetails from '../../components/leads/HistoricalLicenceDe
 import {sharedAssetPhotoUrls} from '../../lib/asset-share-snapshot';
 import LeadAssetCard from '../../components/leads/LeadAssetCard';
 import type {AssetLead} from '../../lib/partner-access';
-import {financeCardDetails} from '../../lib/finance-summary';
+import {FinanceCardValue} from '../../components/leads/SharedCardValue';
+import {financeAmount,financeCardDetails} from '../../lib/finance-summary';
 import type {ReportRow} from '../../lib/register-audience-report';
 import {assetFinanceStatus, financeLabels,isGroupFinance} from '../../lib/asset-finance-status';
 import {insuranceStatusLabel} from '../../lib/asset-insurance-cover';
@@ -19,8 +20,8 @@ function text(value:unknown) {
 }
 
 // Historical direct shares contain the fields and files provided at the time of sharing.
-function savedPaperwork(lead:AssetLead, id:string, serial:string) {
-  const members = record(lead.includedSections.registerSnapshot).assets;
+export function savedPaperwork(lead:AssetLead, id:string, serial:string) {
+  const members = record(lead.includedSections.registerSnapshot ?? lead.assetSnapshot.registerSnapshot).assets;
   const snapshot = Array.isArray(members) ? record(members.find(member => record(member).id === id))
     : lead.assetRegisterItemId === id ? lead.assetSnapshot : {};
   const specs = {...snapshot,...record(snapshot.specsJson)};
@@ -54,29 +55,48 @@ function savedPaperwork(lead:AssetLead, id:string, serial:string) {
   }
   const status = assetFinanceStatus(asset);
   const row:ReportRow={Asset:text(snapshot.title),Status:financeLabels[status],'Serial / VIN':serial || text(snapshot.serialNumber)};
+  for (const [label,value] of Object.entries({Make:snapshot.brandName,Model:snapshot.modelName || snapshot.typedModelName,
+    Year:snapshot.yearModel,Registration:snapshot.licenseRegistrationNumber})) {
+    if (typeof value==='number' || text(value)) row[label]=String(value);
+  }
+  const sharesValue=lead.includedSections.valuationSummary!==false;
+  const assetValue=sharesValue ? financeAmount(snapshot.value ?? snapshot.valueExVat ?? snapshot.selectedValueExVat) : null;
+  if (assetValue!==null) row['Asset valuation excl. VAT']=assetValue;
+  const replacement=financeAmount(specs.replacementPriceExVat ?? specs.replacement_price_ex_vat ?? specs.replacementPriceUsedExVat);
+  if (sharesValue && lead.includedSections.replacementPrice!==false && replacement!==null) row['Replacement price excl. VAT']=replacement;
+  const showFigures=lead.includedSections.includeFinanceFigures!==false;
   if (status==='yes' || status==='paid') {
     row.Financier=text(specs.financierName || specs.financier_name);
+    if (status==='paid' && text(specs.settled)) row['Confirmed settlement date']=text(specs.settled);
     row.Agreement=text(specs.financeReferenceNumber || specs.finance_reference_number);
     if (isGroupFinance(specs.financeType ?? specs.finance_type)) row['Finance type']='Shared facility';
-    else if (status==='yes') {
+    else if (showFigures) {
+      for (const [field,key] of [
+        ['Original amount excl. VAT','financeOriginalAmountExVat'],['Monthly instalment excl. VAT','financeMonthlyPaymentExVat'],
+        ['Interest rate %','financeInterestRatePercent'],['Term in months','financeTermMonths'],['Balloon excl. VAT','financeBalloonPaymentExVat'],
+      ]) {
+        const amount=financeAmount(specs[key] ?? specs[key.replace(/[A-Z]/g,c=>'_'+c.toLowerCase())]);
+        if (amount!==null) row[field]=amount;
+      }
+    }
+    if (status==='yes' && showFigures && row['Finance type']!=='Shared facility') {
       const balance=specs.financeCurrentOutstandingExVat ?? specs.finance_current_outstanding_ex_vat;
       if (typeof balance==='string' || typeof balance==='number') row['Outstanding balance excl. VAT']=balance;
       row['Balance as at']=text(specs.balanceDate);
     }
   }
   const finance=financeCardDetails(row);
-  return {finance:{...finance,photos},summary:finance.summary,files};
+  return {finance:{...finance,assetValue,photos},summary:finance.summary,files};
 }
 
-export default function SharedPaperworkCard({id,title,unavailable,lead,serial=''}:{
-  id:string; title:string; unavailable?:string; lead?:AssetLead; serial?:string;
+export default function SharedPaperworkCard({id,title,unavailable,details}:{
+  id:string; title:string; unavailable?:string; details?:ReturnType<typeof savedPaperwork>;
 }) {
-  const details = !unavailable && lead ? savedPaperwork(lead,id,serial) : undefined;
   return <article id={'asset-'+id} className={owner.assetCardRow+' '+shared.registerRow}>
-    <LeadAssetCard registerLayout expanded={false} identity={<><h2>{title}</h2><p>{unavailable || details?.summary}</p></>}
-      aside={details?.finance ? <div className={owner.valueBlock}><div className={owner.assetValueVatText}>
-        <strong>{details.finance.value}</strong><span>{details.finance.valueLabel}</span>{details.finance.date && <span>{details.finance.date}</span>}
-      </div></div> : details?.expiry && <div className={owner.valueBlock}><div className={owner.assetValueVatText}>
+    <LeadAssetCard registerLayout expanded={false} identity={<><h2>{title}</h2><p>{unavailable || details?.summary}</p>
+      {details?.finance?.position && <p>{details.finance.position}</p>}
+      {details?.finance?.gap?.caption && <p>{details.finance.gap.caption}</p>}</>}
+      aside={details?.finance ? <FinanceCardValue value={details.finance.assetValue}/> : details?.expiry && <div className={owner.valueBlock}><div className={owner.assetValueVatText}>
         <strong>{details.expiry}</strong><span>Expiry</span>
       </div></div>}>
       {details?.licence && <HistoricalLicenceDetails title={title} {...details.licence}/>}

@@ -6,10 +6,11 @@ import type {ShareViewer} from '../../lib/received-grants';
 import {listAssetLeadsForUser} from '../../lib/partner-access';
 import {getAccountProfile} from '../../lib/account-profile';
 import {sharedRegisterGroups} from '../../lib/shared-register-groups';
-import AssetShareView from '../asset-share/[token]/AssetShareView';
+import {unsharedBusinessDetails} from '../../lib/register-paperwork';
+import AssetShareView, {resolveAssetShare} from '../asset-share/[token]/AssetShareView';
 import LeadsClient from './leads-client';
 import SharedRegisterWorkspace from '../../components/asset-register/SharedRegisterWorkspace';
-import SharedPaperworkCard from './SharedPaperworkCard';
+import SharedPaperworkCard, {savedPaperwork} from './SharedPaperworkCard';
 import ReceivedRegisterMember from '../../components/asset-register/ReceivedRegisterMember';
 import ownerStyles from '../asset-register/page.module.css';
 import sharedStyles from './shared-assets.module.css';
@@ -29,7 +30,19 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
   const linkIds=new Map<string,string[]>();
   const available = register.assets.filter(asset => !asset.unavailable);
   for(const asset of available)if(!asset.lead)linkIds.set(asset.source,[...(linkIds.get(asset.source)||[]),asset.id]);
-  for(const [token,visibleIds] of linkIds)sources.set(token,<AssetShareView inline embedded params={{token}} visibleIds={visibleIds}/>);
+  const financeValues=new Map<string,number|null>();
+  await Promise.all(Array.from(linkIds,async ([token,visibleIds])=>{
+    const resolved=await resolveAssetShare(token);
+    if (resolved && resolved.lead.ownerId===owner && resolved.viewer.user?.id===viewer.id &&
+        ['active','read-only'].includes(resolved.viewer.access) && resolved.lead.details?.audience==='Financier' &&
+        !unsharedBusinessDetails(resolved.viewer.recipientProfile,'Financier')) {
+      const selected=new Set(visibleIds);
+      for (const asset of resolved.lead.share.assets) {
+        if (asset.assetId && selected.has(asset.assetId)) financeValues.set(asset.assetId,asset.valueExVat);
+      }
+    }
+    sources.set(token,<AssetShareView inline embedded params={{token}} visibleIds={visibleIds} resolved={resolved}/>);
+  }));
   const paperworkCards = new Map<string,React.ReactElement>();
   const leadIds = available.filter(asset => asset.lead).map(asset => asset.id);
   if(leadIds.length){
@@ -37,7 +50,9 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
     for(const lead of leads.filter(l=>l.ownerUserId===owner && l.partnerUserId===viewer.id)){
       if (lead.leadType !== 'replacement_quote') {
         for (const asset of available.filter(a=>a.source===lead.id)) {
-          paperworkCards.set(asset.id,<SharedPaperworkCard id={asset.id} title={asset.title} serial={asset.serial} lead={lead}/>);
+          const details=savedPaperwork(lead,asset.id,asset.serial);
+          if (details.finance) financeValues.set(asset.id,details.finance.assetValue);
+          paperworkCards.set(asset.id,<SharedPaperworkCard id={asset.id} title={asset.title} details={details}/>);
         }
         continue;
       }
@@ -45,7 +60,7 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
         meterBusinessCredits={profile.accountType==='business'} allowDealerCosts={profile.accountType!=='business'} dealerWorkspaceMode/>);
     }
   }
-  const rows=register.assets.filter(a=>a.unavailable || paperworkCards.has(a.id) || sources.has(a.source)).map(a=>({id:a.id,title:a.title,search:a.serial,group:groups[a.id],licenceExportToken:a.licenceExportToken,financeExportToken:a.financeExportToken,
+  const rows=register.assets.filter(a=>a.unavailable || paperworkCards.has(a.id) || sources.has(a.source)).map(a=>({id:a.id,title:a.title,search:a.serial,group:groups[a.id],finance:financeValues.has(a.id),value:financeValues.get(a.id),licenceExportToken:a.licenceExportToken,financeExportToken:a.financeExportToken,
     card:a.unavailable ? <SharedPaperworkCard id={a.id} title={a.title} unavailable={a.unavailable}/>
       : paperworkCards.get(a.id) ?? <ReceivedRegisterMember id={a.id}>{sources.get(a.source)}</ReceivedRegisterMember>}));
   return <SharedEnquiryLanding key={JSON.stringify([viewer.id,owner,presented,ids])} {...landing}>

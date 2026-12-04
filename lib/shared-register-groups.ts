@@ -12,8 +12,8 @@ export type SharedRegisterGroup = {
 export type SharedRegisterGroups = Record<string, SharedRegisterGroup>;
 
 /** Project owner group membership onto the assets this recipient can actually open. */
-export async function sharedRegisterGroups(ownerId: string, ids: string[]): Promise<SharedRegisterGroups> {
-  if (ids.length < 2) return {};
+export async function sharedRegisterGroups(ownerId: string, ids: string[], includeSingle = false): Promise<SharedRegisterGroups> {
+  if (!ids.length || (ids.length < 2 && !includeSingle)) return {};
   const result = await getDb().query<{
     asset_id: string; group_id: string; name: string; position: number; primary_member: boolean;
     combined: boolean; counted: boolean;
@@ -30,8 +30,8 @@ export async function sharedRegisterGroups(ownerId: string, ids: string[]): Prom
       LEFT JOIN asset_registers r ON r.id = a.register_id AND r.user_id = g.user_id
       WHERE g.user_id = $1 AND m.asset_id = ANY($2::uuid[])
     )
-    SELECT * FROM selected WHERE member_count > 1
-    ORDER BY group_id,primary_member DESC,position,asset_id`, [ownerId,ids]);
+    SELECT * FROM selected WHERE member_count > 1 OR $3::boolean
+    ORDER BY group_id,primary_member DESC,position,asset_id`, [ownerId,ids,includeSingle]);
   return Object.fromEntries(result.rows.map(row => [row.asset_id,{
     key:row.group_id, name:row.name, position:row.position, primary:row.primary_member,
     combined:row.combined, counted:row.counted,

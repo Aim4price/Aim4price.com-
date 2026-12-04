@@ -30,7 +30,7 @@ export async function accountingDisposals(owner:string,registerIds:string[],date
   return getAssetRegisterItemsByRefs(result.rows.map(row=>({userId:owner,assetId:row.id})));
 }
 
-export async function buildAudienceReport(owner:string,ids:string[],audience:Audience,date:string,scope?:{permissions?:ExternalSharePermissions;includeGroupFigures?:boolean;includeFinanceFigures?:boolean;roleActions?:string[];documentIds?:string[];token:string;actorId?:string;sharedValues?:ReadonlyArray<{assetId?:string;valueExVat?:number|null;replacementPriceExVat?:number|null;photoUrls?:string[]}>}) {
+export async function buildAudienceReport(owner:string,ids:string[],audience:Audience,date:string,scope?:{permissions?:ExternalSharePermissions;includeGroupFigures?:boolean;includeFinanceFigures?:boolean;roleActions?:string[];documentIds?:string[];token:string;actorId?:string;sharedValues?:ReadonlyArray<{assetId?:string;valueExVat?:number|null;replacementPriceExVat?:number|null;sharesReplacementPrice?:boolean;photoUrls?:string[]}>}) {
   const db = getDb();
   const assets = await getAssetRegisterItemsByRefs(ids.map(assetId => ({userId:owner,assetId})),Boolean(scope) || audience!=='Accountant');
   if (assets.length !== ids.length) throw Error('Asset selection changed.');
@@ -111,10 +111,21 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
     });
   }
   const rows = rowsFor(audience);
+  if (audience==='Financier' && scope && !historical) {
+    const shared = new Map(scope.sharedValues?.map(asset=>[asset.assetId,asset]));
+    for (const [i,id] of ids.entries()) {
+      const asset=shared.get(id);
+      if (asset?.valueExVat!=null) rows[i]['Asset valuation excl. VAT']=asset.valueExVat;
+      else for (const key of ['Asset valuation excl. VAT','Valuation date','Indicative loan-to-value %']) delete rows[i][key];
+      if (asset?.replacementPriceExVat!=null) rows[i]['Replacement price excl. VAT']=asset.replacementPriceExVat;
+      else if (!asset?.sharesReplacementPrice) delete rows[i]['Replacement price excl. VAT'];
+      else rows[i]['Replacement price excl. VAT']='Not available';
+    }
+  }
   // Legacy finance links showed individual figures. New links store an explicit choice.
   if (audience==='Financier' && scope?.includeFinanceFigures===false) {
     const privateLabels = [...paperworkFields.finance.flat().filter(f=>financeFigureField(f.key)).map(f=>f.label),
-      'Purchase amount excl. VAT','Asset valuation excl. VAT','Indicative loan-to-value %','Valuation date'];
+      'Purchase amount excl. VAT','Indicative loan-to-value %'];
     for (const row of rows) for (const label of privateLabels) delete row[label];
   }
   const topics: ReportTopic[] = [];

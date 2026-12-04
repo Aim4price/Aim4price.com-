@@ -38,10 +38,10 @@ export function RegisterGroupList<T extends {id: string}>({entries, expandedIds,
 }
 
 export default function RegisterGroupCard({name, subtitle, preview, additionalAssetCount, collapsed, flagged, attention, rail, flagStatus, dropTarget,
-  value, vatIncluded, onToggleVat, actions, onClick}: {
+  value, valueLabel='Combined value', titleId, vatIncluded, onToggleVat, actions, onClick}: {
   name: string; subtitle: string; preview?: string; additionalAssetCount: number; collapsed: boolean; flagged?: boolean;
   attention?: GroupAttention; rail?: ReactNode; flagStatus?: ReactNode; dropTarget?: boolean;
-  value?: ReactNode; vatIncluded: boolean; onToggleVat: () => void; actions: ReactNode;
+  titleId?:string; valueLabel?:string; value?: ReactNode; vatIncluded: boolean; onToggleVat: () => void; actions: ReactNode;
   onClick: MouseEventHandler<HTMLElement>;
 }) {
   return <section className={styles.ownerGroupSummary} onClick={onClick}>
@@ -55,13 +55,13 @@ export default function RegisterGroupCard({name, subtitle, preview, additionalAs
         </svg>
       </span> : rail}
       <div className={styles.assetGroupIdentity}><div>
-        <h2>{name}</h2><p>{subtitle}</p>
+        <h2 id={titleId}>{name}</h2><p>{subtitle}</p>
         {attention && <GroupAttentionPills attention={attention}/>}
         {flagStatus}
       </div></div>
       <div className={styles.assetGroupSummary}>
         {value !== undefined && <div className={styles.valueBlock}><div className={styles.assetValueVatDisplay}><div className={styles.assetValueVatText}>
-          <span className={styles.assetGroupValueLabel}>Combined value</span>
+          <span className={styles.assetGroupValueLabel}>{valueLabel}</span>
           <div className={styles.assetValueVatAmountRow}><strong className={styles.assetGroupCombinedValue}>{value}</strong>
             <CardVatToggle included={vatIncluded} onToggle={onToggleVat}/>
           </div>

@@ -10,7 +10,11 @@ import { financeExportVersion, readLeadPage, readProtectedShareSenderName } from
 import { externalLeadAccess, leadAllows } from '../../../lib/external-lead-access';
 import SharedAssetCards from '../../../components/asset-register/SharedAssetCards';
 import { getAssetSharePasswordState } from '../../../lib/asset-share-links';
-export default async function AssetShareView({ params, searchParams, inline = false, embedded = false, visibleIds }: { visibleIds?:string[]; embedded?:boolean; backHref?:string; inline?: boolean; params: { token: string }; searchParams?: { from?: string | string[]; open?: string | string[]; asset?: string } }) {
+export async function resolveAssetShare(token:string) {
+  const lead=await readLeadPage(token);
+  return lead ? {lead,viewer:await externalLeadAccess(lead)} : null;
+}
+export default async function AssetShareView({ resolved,params, searchParams, inline = false, embedded = false, visibleIds }: { resolved?:Awaited<ReturnType<typeof resolveAssetShare>>; visibleIds?:string[]; embedded?:boolean; backHref?:string; inline?: boolean; params: { token: string }; searchParams?: { from?: string | string[]; open?: string | string[]; asset?: string } }) {
   const header = inline ? null : <Suspense fallback={null}><AppHeader active="none" /></Suspense>;
   if (!/^[A-Za-z0-9_-]{43}$/.test(params.token)) return <>{header}<SharedAssetCards share={null}/></>;
   const selected = typeof searchParams?.asset === 'string' && /^[0-9a-f-]{36}$/i.test(searchParams.asset) ? searchParams.asset : undefined;
@@ -24,10 +28,10 @@ export default async function AssetShareView({ params, searchParams, inline = fa
     return <>{header}<SharedEnquiryLanding key={entryKey} returnTo={returnTo} access="locked" passwordToken={params.token}
       summary={{senderName,assetCount:passwordState.assetCount ?? 0}}/></>;
   }
-  const lead = await readLeadPage(params.token);
-  if (!lead) return <>{header}<SharedAssetCards share={null}/></>;
+  const opened=resolved===undefined ? await resolveAssetShare(params.token) : resolved;
+  if (!opened) return <>{header}<SharedAssetCards share={null}/></>;
+  const {lead,viewer:{access,user,business,recipientProfile}}=opened;
   const {share,details,reports}=lead;
-  const {access,user,business,recipientProfile}=await externalLeadAccess(lead);
   // Standard links share the asset page. Identity checks still govern every protected action.
   const standardLink = !details || (details.accessMode === 'signed-in' &&
     !details.recipientUserId && !details.recipientEmail && !details.recipientWhatsApp && !details.recipientName);
@@ -79,8 +83,8 @@ export default async function AssetShareView({ params, searchParams, inline = fa
       messages.push(...activity,...notes);
     }
   }
-  const groups = ids.length > 1
-    ? await (await import('../../../lib/shared-register-groups')).sharedRegisterGroups(lead.ownerId,ids) : {};
+  const groups = ids.length > 1 || share.umbrellaName
+    ? await (await import('../../../lib/shared-register-groups')).sharedRegisterGroups(lead.ownerId,ids,Boolean(share.umbrellaName)) : {};
   if (audience && specialist) {
     const scopedIds=visible.map(asset=>asset.assetId!);
     const report=await buildAudienceReport(lead.ownerId,scopedIds,audience,new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'}),{...details,token:params.token,actorId:user?.id,sharedValues:visible});

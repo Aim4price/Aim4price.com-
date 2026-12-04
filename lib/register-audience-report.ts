@@ -101,6 +101,7 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
       'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),'Purchase amount excl. VAT':display(answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat')),
     });
     if (historical) delete row['Asset valuation excl. VAT'];
+    else row['Replacement price excl. VAT']=display(asset.replacementPriceExVat);
     if (financeStatus !== 'Financed' && financeStatus !== 'Paid off') return row;
     Object.assign(row,{
       'Finance note':display(asset.financeNote),Financier:display(spec(asset,'financierName')),Agreement:display(spec(asset,'financeReferenceNumber')),

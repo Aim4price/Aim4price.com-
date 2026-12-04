@@ -34,7 +34,7 @@ const financePages = [
 ];
 
 export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,share,canUploadDocuments=false,canDownload=false}: {
-  asset:{id:string;title:string}; section:Exclude<PaperworkSection,'license'>; canUploadDocuments?:boolean; canDownload?:boolean; onClose:()=>void; onSaved:(asset?:RegisterAsset)=>void; share:{token:string;action:string};
+  asset:{id:string;title:string}; section:Exclude<PaperworkSection,'license'>; canUploadDocuments?:boolean; canDownload?:boolean; onClose:()=>void; onSaved:(asset?:RegisterAsset)=>void; share:{token:string;action:string;field?:string};
 }) {
   const [record,setRecord] = useState<{answers:Answers;version:string;allowedFields?:string[]} | null>(null);
   const initial=useRef<Answers>({});
@@ -123,12 +123,14 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     finally {saving.current=false;setBusy(false);}
   }
   const fields = [...paperworkFields[section].flat(),...(section === 'accounting' ? bookFields : [])];
-  const applicable = record ? fields.filter(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)) : [];
   const topics = section==='finance' ? financePages : sectionPages[section];
-  const pages = topics.map(keys=>({id:keys[0],fields:keys.flatMap(key=>applicable.filter(field=>field.key===key))})).filter(topic=>topic.fields.length>0);
-  if (canUploadDocuments && pages.length && share.action !== 'settle') pages.push({id:'documents',fields:[]});
+  const focusedTopic = share.field ? topics.find(keys=>keys.includes(share.field!)) : undefined;
+  const applicable = record ? fields.filter(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)
+    && (!share.field || (permitted.includes(share.field) && focusedTopic?.includes(field.key)))) : [];
+  const pages = (focusedTopic ? [focusedTopic] : topics).map(keys=>({id:keys[0],fields:keys.flatMap(key=>applicable.filter(field=>field.key===key))})).filter(topic=>topic.fields.length>0);
+  if (!share.field && canUploadDocuments && pages.length && share.action !== 'settle') pages.push({id:'documents',fields:[]});
   const page = Math.max(0,Math.min(pageIndex,pages.length-1));
-  const chooseEvent = section==='finance' && share.action==='settle' && applicable.length>1;
+  const chooseEvent = !share.field && section==='finance' && share.action==='settle' && applicable.length>1;
   const visibleFields = chooseEvent ? applicable.filter(field=>field.key===settleField) : pages[page]?.fields ?? [];
   function advancePage() {
     const id=pages[page]?.id;
@@ -164,6 +166,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
         {section==='finance' && share.action!=='confirmStatus' && record.answers.financeStatus==='Unknown' && <p>The owner or an authorised financier can confirm the finance status in Paperwork.</p>}
         {section==='finance' && record.answers.sharedFacility==='Yes' && share.action==='balance' && <p>The owner records the balance on the shared finance agreement.</p>}
         {share.action==='confirmStatus' && !permitted.length && <p>Finance status is already recorded. The owner can change it in Paperwork.</p>}
+        {share.field && permitted.length>0 && !applicable.length && <p>This detail is no longer available to edit.</p>}
         {section==='finance' && share.action!=='confirmStatus' && !permitted.length && record.answers.financeStatus!=='Unknown' && record.answers.sharedFacility!=='Yes' && <p>This action does not apply to the current finance status.</p>}
         {chooseEvent && !settleField && <>
           <button type="button" className={styles.secondaryButton} onClick={()=>setSettleField('settled')}>Record settlement</button>
