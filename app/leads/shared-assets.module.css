@@ -155,25 +155,30 @@
   .registerRow .registerActions { justify-content: flex-start; }
 }
 
-button.inboxRefresh {
+.inboxSearch { align-self: stretch; }
+.inboxSearch input { flex: 1 1 0%; min-width: 0; }
+.refreshEnd {
   flex: none;
-  min-inline-size: 11.75rem;
-  min-block-size: 3.25rem;
-  gap: .65rem;
-  padding-inline: .85rem;
+  display: flex;
+  align-items: center;
+  padding-inline-start: .75rem;
+  border-inline-start: 1px solid var(--app-line, #b9cfc5);
 }
-.refreshIcon {
+button.inboxRefresh {
   display: grid;
   place-items: center;
-  flex: none;
-  inline-size: 2rem;
-  block-size: 2rem;
-  border-radius: .65rem;
-  background: #245d80;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #145840;
   color: #fff;
+  cursor: pointer;
 }
-.refreshIcon svg { width: 1.15rem; height: 1.15rem; }
-.inboxRefresh:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.inboxRefresh svg { width: 1.3rem; height: 1.3rem; }
+.inboxRefresh:hover { background: #0b4431; }
+.inboxRefresh:focus-visible { outline: 2px solid var(--app-accent, #197454); outline-offset: 3px; }
 .inboxRefresh[aria-busy="true"] { cursor: progress; opacity: .8; }
 @media (prefers-reduced-motion: no-preference) {
   .inboxRefresh[aria-busy="true"] svg { animation: inboxRefreshSpin 1s linear infinite; }
@@ -216,4 +221,18 @@ button.inboxRefresh {
   font-variant-numeric: tabular-nums;
   line-height: 1;
   pointer-events: none;
+}
+
+.card[data-unread="true"] {
+  border-color: var(--app-danger-line, #e5a6ae);
+  background: var(--app-danger-soft, #fff1f2);
+}
+.card[data-unread="false"] { background: var(--app-surface, #fff); }
+.newTag {
+  border-radius: 999px;
+  padding: .2rem .6rem;
+  background: #b62539;
+  color: white;
+  font-size: .8rem;
+  font-weight: 750;
 }

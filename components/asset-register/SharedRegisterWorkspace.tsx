@@ -66,6 +66,7 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
     return ()=>{window.clearInterval(timer);window.removeEventListener('focus',refresh);};
   },[live,router]);
   const [removedIds,setRemovedIds]=useState<string[]>([]);
+  const [acknowledged,setAcknowledged] = useState<Set<string>>(() => new Set());
   const [view, setView] = useState<'assets' | 'messages'>('assets');
   const [grouped, setGrouped] = useState(() => assets.some(a => a.group));
   const [query, setQuery] = useState('');
@@ -102,29 +103,40 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
   }
   const assetIds = new Set(assets.map(asset => asset.id));
   const updates = messages.filter(m => !removedIds.includes(m.id) && (!m.assetId || assetIds.has(m.assetId))).sort((a,b) => b.date.localeCompare(a.date));
+  const unreadIds = new Set(updates.filter(m => readOwner && m.unread && !acknowledged.has(m.id)).map(m => m.id));
+  const messageStatus = unreadIds.size ? plural(unreadIds.size,'new update')
+    : readOwner && updates.length ? 'Up to date' : plural(updates.length,'update');
+  async function readMessage(id:string) {
+    if (!readOwner || !unreadIds.has(id)) return;
+    const response = await fetch('/api/received-register/read', {method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({owner:readOwner,presented,ids:[id]})});
+    if (!response.ok) throw new Error('Could not mark this update as read.');
+    setAcknowledged(previous => new Set(previous).add(id));
+    window.dispatchEvent(new Event('aim4price-notifications-updated'));
+    router.refresh();
+  }
   const title = businessName.trim() || 'Shared Assets';
   function clearFilters() { setSelected([]); setSort('shared'); }
-  const readIds = JSON.stringify(updates.map(m => m.id));
   const sourceIds = JSON.stringify(openedLinks ?? []);
   const recordedOpening = useRef('');
   useEffect(() => {
     if (!readOwner) return;
     const mark = () => {
       if (document.visibilityState !== 'visible') return;
-      const openingKey = JSON.stringify([readOwner,sourceIds]);
-      const recordOpening = sourceIds !== '[]' && recordedOpening.current !== openingKey;
-      if (recordOpening) recordedOpening.current = openingKey;
+      const openingKey = JSON.stringify([readOwner,presented,sourceIds]);
+      if (recordedOpening.current === openingKey) return;
+      recordedOpening.current = openingKey;
       const retryOpening = () => {
-        if (recordOpening && recordedOpening.current === openingKey) recordedOpening.current = '';
+        if (recordedOpening.current === openingKey) recordedOpening.current = '';
       };
       void fetch('/api/received-register/read', {method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({owner:readOwner,presented,...(recordOpening ? {openedLinks:JSON.parse(sourceIds)} : {}),ids:view==='messages' ? JSON.parse(readIds) : []})}).then(response=>{if (!response.ok) retryOpening();},retryOpening);
+        body:JSON.stringify({owner:readOwner,presented,openedLinks:JSON.parse(sourceIds),ids:[]})}).then(response=>{if (!response.ok) retryOpening();},retryOpening);
     };
     mark();
     window.addEventListener('focus',mark);
     document.addEventListener('visibilitychange',mark);
     return () => {window.removeEventListener('focus',mark);document.removeEventListener('visibilitychange',mark);};
-  },[view,readOwner,readIds,presented,sourceIds]);
+  },[readOwner,presented,sourceIds]);
   return <div className={ui.workspace} data-shared-register-workspace>
     <header className={owner.registerHeader}>
     <div className={owner.registerTitleBlock+' '+owner.businessRegisterTitleBlock}><div className={owner.businessRegisterTitleCard}><h1>{title}</h1></div></div>
@@ -139,15 +151,15 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
     </div>
     </header>
     <div className={overview.viewSwitch+' '+ui.switcher} role="group" aria-label="Choose Asset Register view">
-      {(['messages','assets'] as const).map(key => <button key={key} type="button" aria-pressed={view===key}
+      {(['messages','assets'] as const).map(key => <button key={key} type="button" aria-pressed={view===key} data-unread={key === 'messages' && unreadIds.size > 0}
         className={overview.viewSwitchButton+' '+(view===key ? overview.viewSwitchButtonActive : '')} onClick={() => setView(key)}>
         <span className={overview.viewSwitchIcon}><Icon kind={key}/></span>
         <span className={overview.viewSwitchCopy}><strong>{key === 'assets' ? 'Assets' : 'Messages & Notes'}</strong>
-          <small>{key === 'assets' ? plural(assets.length,'asset') : plural(updates.length,'update')}</small></span>
+          <small aria-live={key === 'messages' ? 'polite' : undefined}>{key === 'assets' ? plural(assets.length,'asset') : messageStatus}</small></span>
         <span className={overview.viewSwitchChevron}><Icon kind="next"/></span>
       </button>)}
     </div>
-    {view === 'messages' ? <SharedRegisterMessages messages={updates} sender={title}
+    {view === 'messages' ? <SharedRegisterMessages messages={updates} sender={title} unreadIds={unreadIds} onRead={readMessage}
       removal={readOwner ? {owner:readOwner,presented,onRemoved:id=>{setRemovedIds(previous=>[...previous,id]);router.refresh();}} : undefined}/> : <>
       <div className={owner.toolbar+' '+ui.toolbar}>
         <label className={owner.searchWrap}><Icon kind="search"/><input type="search" className={owner.searchInput} aria-label="Search shared assets"

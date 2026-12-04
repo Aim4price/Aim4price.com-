@@ -26,11 +26,11 @@ export function RegisterUpdateIcon({category, count, compact = false}: {category
   </span>;
 }
 
-export default function RegisterUpdateCard({category,count,title,preview,openLabel,onOpen,removal}: {
-  category:UpdateCategory; count?:number; title:string; preview:string; openLabel:string; onOpen:()=>void; removal?:ReactNode;
+export default function RegisterUpdateCard({category,count,title,preview,openLabel,onOpen,removal,unread}: {
+  category:UpdateCategory; count?:number; title:string; preview:string; openLabel:string; onOpen:()=>void; removal?:ReactNode; unread?:boolean;
 }) {
   return <div className={shared.frame}>
-    <article className={`${shared.card} ${register.cardToggleSurface}`} data-message-banner onClick={event => {
+    <article className={`${shared.card} ${register.cardToggleSurface}`} data-message-banner data-unread={unread} onClick={event => {
       if ((event.target as Element).closest('button') || window.getSelection()?.toString()) return;
       event.currentTarget.querySelector('button')?.focus({preventScroll:true});
       onOpen();
@@ -38,7 +38,7 @@ export default function RegisterUpdateCard({category,count,title,preview,openLab
       <span aria-hidden="true" data-tooltip="Open update" className={`${register.controlTooltip} ${register.cardToggleHint}`}/>
       <RegisterUpdateIcon category={category} count={count}/>
       <div className={shared.body}>
-        <div className={shared.heading}><h2>{title}</h2></div>
+        <div className={shared.heading}><h2>{title}</h2>{unread && <span className={shared.newTag}>New</span>}</div>
         <div className={shared.metadata}><p className={overview.updatePreview}>{preview}</p></div>
       </div>
       <div className={shared.actions}>
