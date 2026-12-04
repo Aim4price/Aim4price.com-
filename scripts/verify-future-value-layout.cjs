@@ -94,6 +94,14 @@ if(step==='result'){
 }
 const g=await page.$eval('[role="dialog"]',e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:innerHeight,wide:e.scrollWidth-e.clientWidth,scroll:[...e.querySelectorAll('*')].filter(x=>['auto','scroll'].includes(getComputedStyle(x).overflowY)&&x.scrollHeight>x.clientHeight+1).map(x=>x.className)}});assert.ok(g.top>=-1&&g.bottom<=g.height+1,JSON.stringify({width,step,g}));assert.equal(g.wide,0);assert.equal(g.scroll.length,0,JSON.stringify({width,step,g}));
 await page.screenshot({path:'/tmp/future-'+width+'-'+step+'.png'});
+  if(step===4){
+    const selected=await page.$eval('button[aria-pressed="true"] strong',el=>el.textContent);
+    assert.equal(selected,'Used');
+    const next=await page.waitForSelector('button::-p-text(Next)');
+    assert.equal(await next.evaluate(button=>button.previousElementSibling?.textContent),'Back');
+    await next.click();
+    await page.waitForSelector('[aria-label="Future value VAT display"]');
+  }
 }console.log('PASS future value all steps at '+width+'x'+height);
 }
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -82,6 +82,7 @@ test('the future price wizard validates inputs and submits the final condition w
   assert.equal(run({...base,projectionStep:3,patch:{extraHours:'0'}}).step,4);
   assert.ok(run({...base,projectionAsset:{percent:true,worked:40},projectionStep:3,patch:{targetLifeWorkedPercent:'39'}}).error);
   assert.equal(run({...base,projectionAsset:{percent:true,worked:40},projectionStep:3,patch:{targetLifeWorkedPercent:'60'}}).step,4);
+  assert.deepEqual(run({...base,projectionStep:4}).request,base.projectionForm);
   const final = run({...base,projectionStep:4,patch:{targetCondition:'fair'}});
   assert.equal(final.step,'result');
   assert.equal(final.request.targetCondition,'fair');
