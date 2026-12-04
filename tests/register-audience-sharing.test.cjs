@@ -810,7 +810,7 @@ test('licence identity editors restrict reads and writes to the granted fields',
   let permitted=true,writes=0,activities=0,charges=0,grant='updateAsset';
   class AccessError extends Error {constructor(message,status){super(message);this.status=status;}}
   const handler=load('app/api/asset-share-links/[token]/assets/[assetId]/identity/route.ts',{
-    [root+'register-share-access']:{licenceIdentityAccess:async(token,assetId,action)=>{
+    [root+'register-share-access']:{specialistIdentityAccess:async(token,assetId,action)=>{
       assert.deepEqual([token,assetId,action],['token',id,grant]);
       return {owner:'owner',user:{id:'partner',name:'Licence partner'},lock:async()=>{if(!permitted)throw new AccessError('Permission changed.',403);}};
     }},
@@ -885,4 +885,63 @@ test('licence identity editors restrict reads and writes to the granted fields',
   assert.equal((await update(property.version,{yearModel:'2024'})).status,403);
   assert.deepEqual(property.fields,{title:'Landini'});
   assert.equal((await update(property.version,{serialNumber:'VIN'})).status,403);
+});
+
+test('finance cards keep individual balances, facility balances and status-only shares distinct',()=>{
+  const {financeCardDetails}=load('lib/finance-summary.ts');
+  const row={Asset:'Landini','Serial / VIN':'SKB 17',Status:'Financed',Financier:'Farm Bank',
+    'Outstanding balance excl. VAT':0,'Balance as at':'2026-11-30','Settlement quote amount':19500};
+  const card=financeCardDetails(row);
+  assert.equal(card.summary,'SKB 17 · Financed · Farm Bank');
+  assert.equal(card.valueLabel,'Outstanding balance excl. VAT');
+  assert.match(card.value,/0/);
+  assert.match(card.date,/30.*2026/);
+  assert.ok(card.facts.some(([label])=>label==='Settlement quote amount'));
+  assert.equal(financeCardDetails({Asset:'Landini',Status:'Unknown'}).value,'To confirm');
+  assert.equal(financeCardDetails({Asset:'Landini',Status:'Paid off'}).value,'Paid off');
+  assert.equal(financeCardDetails({Asset:'Landini',Status:'Financed'}).valueLabel,'Finance status');
+  const group={...row,'Finance type':'Shared facility','Outstanding balance excl. VAT':'Shared facility'};
+  assert.equal(financeCardDetails(group).value,'Shared facility');
+  const visible=financeCardDetails(group,[{name:'Fleet',balance:400,date:'2026-11-01'}]);
+  assert.equal(visible.valueLabel,'Facility balance');
+  assert.ok(visible.facts.every(([field])=>field!=='Outstanding balance excl. VAT'));
+});
+
+test('finance disclosure filters report rows, summaries, editable fields and revision history on the server',async()=>{
+  const answers={financeStatus:'Financed',financierName:'Farm Bank',financeCurrentOutstandingExVat:'987654',
+    financeOriginalAmountExVat:'987654',financeMonthlyPaymentExVat:'987654',acquisitionCost:'987654',quote:'987654',
+    balanceDate:'2026-12-01',quoteExpiry:'2026-12-31'};
+  const asset={...item,isFinanced:true,specsJson:{...answers,financeType:'asset_specific'}};
+  const db={query:async sql=>({rows:sql.includes('asset_paperwork_revisions') ? [{id:'1',asset_id:id,section:'finance',answers}] : []})};
+  const data=load('lib/register-audience-data.ts',{'./db':{getDb:()=>db},
+    './asset-register-db':{getAssetRegisterItemsByRefs:async()=>[asset]}});
+  const report=flags=>data.buildAudienceReport('owner',[id],'Financier','2099-12-01',{token:'link',...flags});
+  const hidden=await report({includeFinanceFigures:false});
+  assert.ok(!JSON.stringify(hidden).includes('987654'));
+  assert.ok(hidden.summary.every(row=>row.Metric!=='Assets with a recorded individual balance'));
+  assert.equal(hidden.rows[0].Financier,'Farm Bank');
+  for (const flags of [{},{includeFinanceFigures:true}]) {
+    assert.equal((await report(flags)).rows[0]['Outstanding balance excl. VAT'],'987654');
+  }
+  const root='../../../../../../../lib/';
+  const handler=load('app/api/asset-share-links/[token]/assets/[assetId]/role-paperwork/route.ts',{
+    [root+'register-share-access']:{registerShareAccess:async()=>({owner:'owner',user:{id:'recipient'},section:'finance',
+      lead:{details:{includeFinanceFigures:false}}})},
+    [root+'register-paperwork-db']:{readPaperwork:async()=>({answers,version:'1'})},
+    [root+'db']:{getDb:()=>db},[root+'business-network-api']:{requireBusinessOrigin:()=>{}},
+    [root+'external-lead-access']:{ExternalLeadAccessError:class extends Error{}},
+  });
+  const call=(action,patch)=>{
+    const url='https://aim4price.test/role-paperwork?action='+action;
+    const req=new Request(url,patch ? {method:'PUT',body:JSON.stringify({answers:patch,version:'1'})} : {});
+    req.nextUrl=new URL(url);
+    return handler[patch ? 'PUT' : 'GET'](req,{params:{assetId:id,token:'link'}});
+  };
+  const editor=await (await call('agreement')).json();
+  assert.equal(editor.answers.financierName,'Farm Bank');
+  assert.ok(!editor.allowedFields.includes('financeOriginalAmountExVat'));
+  assert.ok(!JSON.stringify(editor).includes('987654'));
+  assert.ok(!JSON.stringify(await (await call('history')).json()).includes('987654'));
+  assert.equal((await call('balance')).status,403);
+  assert.equal((await call('agreement',{financeOriginalAmountExVat:'1'})).status,403);
 });

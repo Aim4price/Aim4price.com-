@@ -11,8 +11,8 @@ import {ensureDealerMaintenanceTrackerTables} from './dealer-maintenance-tracker
 import {ensureAssetMaintenanceTables} from './asset-maintenance';
 import {ensureAssetHistorySchema} from './asset-history-schema';
 
-export type RegisterAsset = {id:string;title:string;source:string;lead:boolean;serial:string;unavailable?:string;licenceExportToken?:string};
-export type ReceivedRegister = {licensing?:boolean;owner:string;sender:string;date:string;assets:RegisterAsset[];viewed:boolean;unread:number;messages:SharedRegisterMessage[]};
+export type RegisterAsset = {id:string;title:string;source:string;lead:boolean;serial:string;unavailable?:string;licenceExportToken?:string;financeExportToken?:string};
+export type ReceivedRegister = {licensing?:boolean;financing?:boolean;owner:string;sender:string;date:string;assets:RegisterAsset[];viewed:boolean;unread:number;messages:SharedRegisterMessage[]};
 
 export async function receivedRegisters(viewer:ShareViewer,owner?:string,presented?:string,ids?:string[]):Promise<ReceivedRegister[]> {
   const cards = await registerCards(viewer, await receivedGrants(viewer,owner,presented,ids));
@@ -82,14 +82,16 @@ async function registerCards(viewer:ShareViewer, history:Grant[]):Promise<Regist
   ]);
   const opened = new Set(opens.rows.map(row => row.owner_id));
   for (const grant of permittedHistory) if (grant.viewed) opened.add(grant.owner_id);
+  const viewerAudience=accountAudience(profile.accountType,profile.accountSubtype);
   for(const g of current){
     let register=registers.get(g.owner_id);
-    if(!register){register={...(accountAudience(profile.accountType,profile.accountSubtype)==='Licence renewal partner' ? {licensing:true} : {}),owner:g.owner_id,sender:g.sender,date:new Date(g.sent_at).toISOString(),assets:[],viewed:opened.has(g.owner_id),unread:0,messages:[]};registers.set(g.owner_id,register);}
+    if(!register){register={...(viewerAudience==='Licence renewal partner' ? {licensing:true} : viewerAudience==='Financier' ? {financing:true} : {}),owner:g.owner_id,sender:g.sender,date:new Date(g.sent_at).toISOString(),assets:[],viewed:opened.has(g.owner_id),unread:0,messages:[]};registers.set(g.owner_id,register);}
     const unavailable = unsharedBusinessDetails(profile, g.settings?.audience);
     register.assets.push({id:g.asset_id,title:g.title || 'Shared asset',source:g.source,lead:g.lead,
       serial:unavailable ? '' : g.serial || '', unavailable,
       ...(!unavailable && !g.lead && g.settings?.audience === 'Licence renewal partner' && g.settings.downloadReports === true
-        ? {licenceExportToken:g.source} : {})});
+        ? {licenceExportToken:g.source} : {}),
+      ...(!unavailable && !g.lead && g.settings?.audience==='Financier' && g.settings.downloadReports===true ? {financeExportToken:g.source} : {})});
   }
   return {registers,current,history:permittedHistory,protectedGrants};
 }

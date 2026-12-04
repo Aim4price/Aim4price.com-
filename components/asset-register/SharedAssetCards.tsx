@@ -69,7 +69,7 @@ export default function SharedAssetCards({
   senderName?: string;
   allowBusinessDetails?: boolean;
   audienceCards?: AudienceCardDetails[]; initialAssetId?: string; trackViews?: boolean;
-  roleAccess?:{audience:Audience;canDownload:boolean;actions:string[];showFiles:boolean;contact?:string;readOnly?:boolean};
+  roleAccess?:{financeExportVersions?:Record<string,string>;audience:Audience;canDownload:boolean;actions:string[];showFiles:boolean;contact?:string;readOnly?:boolean};
   guestReturnTo?: string; creditToken?: string; shareToken?: string;
 }) {
   const member=useReceivedMember();
@@ -79,6 +79,7 @@ export default function SharedAssetCards({
     if (!shareToken || !assetId) return undefined;
     const query = new URLSearchParams({asset:assetId});
     if (includeReports && roleAccess?.audience === 'Licence renewal partner') query.set('licenceExport','1');
+    if (includeReports && roleAccess?.audience === 'Financier') query.set('financeExport',roleAccess.financeExportVersions?.[assetId] || 'unavailable');
     if (includeReports && enquiry?.permissions.reports) {
       for (const report of enquiry.reports) query.append('report', report.id);
     }
@@ -232,7 +233,7 @@ export default function SharedAssetCards({
               id={`${panelPrefix}-${index}`}
               title={item.title}
               photos={item.photoUrls}
-              familyLabel={roleAccess?.audience==='Licence renewal partner' ? 'No shared photos' : undefined}
+              familyLabel={roleAccess?.audience==='Licence renewal partner' || roleAccess?.audience==='Financier' ? 'No shared photos' : undefined}
               photoIndex={photoIndex}
               onPhotoIndexChange={(next) =>
                 setPhotoIndexes((current) => ({
@@ -248,7 +249,7 @@ export default function SharedAssetCards({
                   photoIndex: next,
                 });
               }}
-              details={audienceCard && roleAccess ? <LicenceAssetFacts facts={audienceCard.facts} licence={roleAccess.audience==='Licence renewal partner'}
+              details={audienceCard && roleAccess ? <LicenceAssetFacts facts={audienceCard.facts} finance={roleAccess.audience==='Financier'} licence={roleAccess.audience==='Licence renewal partner'}
                 editorFor={shareToken && item.assetId && !roleAccess.readOnly ? (label,value)=>sharedFactEditor(roleAccess.audience,label,audienceCard.actions ?? roleAccess.actions,value) : undefined}
                 onEdit={(editor,button)=>{trigger.current=button;void openManage(index,editor);}}/> : <>
                 {enquiry && item.assetId && (enquiry.permissions.loggedProblems || enquiry.access === 'owner') && ['owner','active','read-only'].includes(enquiry.access) && <SharedProblems endpoint={`/api/asset-share-links/${enquiry.token}/assets/${item.assetId}/problems`} assetTitle={item.title} notesOnly canWrite={enquiry.access !== 'read-only'}/>}
@@ -285,6 +286,7 @@ export default function SharedAssetCards({
       search:[item.brandName,item.modelName,serial].join(' '), value:item.valueExVat,card,
       shareControl:roleAccess && !roleAccess.canDownload && !guestReturnTo ? undefined : shareControl,
       licenceExportToken:roleAccess?.audience === 'Licence renewal partner' && roleAccess.canDownload && !guestReturnTo ? shareToken : undefined,
+      financeExportToken:roleAccess?.audience==='Financier' && roleAccess.canDownload && !guestReturnTo ? shareToken : undefined,
       manage:() => void openManage(index),
       group:initialAssetId ? undefined : share.umbrellaName ? {...groups?.[item.assetId || ''],key:shareToken || share.umbrellaName,name:share.umbrellaName} : groups?.[item.assetId || '']}];
   }) ?? [];
@@ -292,6 +294,7 @@ export default function SharedAssetCards({
     closeVisit();setManaged(null);setDirectEditor(undefined);setManageSuspended(false);
     trigger.current?.focus({preventScroll:true});
   }
+  const uploadInManage = !roleAccess?.readOnly && (roleAccess?.audience==='Licence renewal partner' || roleAccess?.audience==='Financier');
   const roleActions = asset && audienceCards && roleAccess && shareToken && asset.assetId && <RoleAssetActions token={shareToken} id={asset.assetId} title={asset.title} assetSubtitle={audienceCards[managed!]?.editorSubtitle || managedDetails} direct={directEditor} onDirectClose={directEditor ? closeManage : undefined} onDialogChange={directEditor ? undefined : setManageSuspended} {...roleAccess} canUploadDocuments={roleAccess.actions.includes('upload') && !roleAccess.readOnly} actions={audienceCards[managed!]?.actions ?? roleAccess.actions} guestReturnTo={guestReturnTo}/>;
   return (
     <>
@@ -354,7 +357,7 @@ export default function SharedAssetCards({
                   {actions}
                 </section>
               ) : audienceCards ? (
-                !((audienceCards[managed!]?.actions ?? roleAccess?.actions)?.some(action=>action!=='upload' || roleAccess?.audience==='Licence renewal partner' && !roleAccess.readOnly)) &&
+                !((audienceCards[managed!]?.actions ?? roleAccess?.actions)?.some(action=>action!=='upload' || uploadInManage)) &&
                   <p className={styles.note}>No management actions were shared for this asset.</p>
               ) : (
                 <p className={styles.note}>

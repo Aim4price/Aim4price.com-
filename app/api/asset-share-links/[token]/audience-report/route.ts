@@ -1,4 +1,5 @@
 import {NextRequest,NextResponse} from 'next/server';
+import {unsharedBusinessDetails} from '../../../../../lib/register-paperwork';
 import {readLeadPage} from '../../../../../lib/guest-leads';
 import {externalLeadAccess} from '../../../../../lib/external-lead-access';
 import {buildAudienceReport} from '../../../../../lib/register-audience-data';
@@ -10,7 +11,8 @@ export async function POST(request:NextRequest,{params}:{params:{token:string}})
   const lead=await readLeadPage(params.token);
   const audience=lead?.details?.audience;
   if (!lead || !audience) return new Response(null,{status:404});
-  const {access,user}=await externalLeadAccess(lead);
+  const {access,user,recipientProfile}=await externalLeadAccess(lead);
+  if(audience==='Financier' && unsharedBusinessDetails(recipientProfile,audience))return new Response(null,{status:403});
   const guest=!user && access==='sign-in' && lead.details?.accessMode==='signed-in' && !lead.details.recipientEmail && !lead.details.recipientUserId && !lead.details.recipientWhatsApp && !lead.details.recipientName;
   if (!guest && !['active','owner','read-only'].includes(access)) return new Response(null,{status:403});
   const body=await request.json().catch(()=>null);

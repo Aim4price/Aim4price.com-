@@ -49,6 +49,18 @@ test('owner can edit a live link in place, preserving recipient and non-editable
   assert.deepEqual(Object.fromEntries(['addPhotos','addCosts','reports','documents','directUpdates','allReports'].map(k=>[k,saved.lead_details.permissions[k]])),{addPhotos:false,addCosts:true,reports:true,documents:true,directUpdates:false,allReports:false});
   assert.equal((await response.json()).permissions.addCosts,true);
   const licence='l'.repeat(43);
+  const finance='f'.repeat(43);
+  await pg.query('INSERT INTO asset_share_links(token,user_id,lead_details) VALUES($1,$2,$3)',[finance,'owner',{...details,audience:'Financier',roleActions:['agreement']}]);
+  const financeSettings={token:finance,audience:'Financier',roleActions:['agreement','addPhotos','viewDocuments'],includePhotos:true,
+    includeFinanceFigures:false,includeGroupFigures:true,downloadReports:true};
+  assert.equal((await call(financeSettings)).status,200);
+  const financeRow=(await pg.query('SELECT lead_details,include_photos FROM asset_share_links WHERE token=$1',[finance])).rows[0];
+  assert.equal(financeRow.include_photos,true);
+  assert.equal(financeRow.lead_details.includeFinanceFigures,false);
+  assert.equal(financeRow.lead_details.includeGroupFigures,true);
+  assert.deepEqual(new Set(financeRow.lead_details.roleActions),new Set(financeSettings.roleActions));
+  assert.equal((await call({...financeSettings,roleActions:['balance']})).status,400);
+  assert.equal((await call({...financeSettings,token})).status,409);
   const licenceDetails={...details,audience:'Licence renewal partner',roleActions:['renew','licence','upload'],downloadReports:true};
   await pg.query('INSERT INTO asset_share_links(token,user_id,lead_details) VALUES($1,$2,$3)',[licence,'owner',licenceDetails]);
   const changeLicence={token:licence,roleActions:['upload','history'],downloadReports:false};

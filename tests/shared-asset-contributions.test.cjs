@@ -22,7 +22,7 @@ async function setup(){
  const upload={ALLOWED_ASSET_REGISTER_IMAGE_TYPES:new Set(['image/jpeg','image/png','image/webp']),MAX_ASSET_REGISTER_UPLOAD_BYTES:5242880,buildAssetRegisterUploadUrl:id=>`/uploads/${id}`,normalizeUploadId:v=>v,createAssetRegisterUpload:async({file})=>{state.uploads++;return{id:randomUUID(),url:`photo-${state.uploads}.jpg`,fileName:file.name,contentType:file.type,byteSize:file.size};}};
  const foundation=load('lib/sharing-foundation.ts',{'./business-credits':{spendBusinessCredit:async()=>{}},'./db':{getDb:()=>db}});
  const invoices=load('lib/my-invoices.ts',{'./asset-display-details':require('./helpers/load-ts.cjs')('lib/asset-display-details.ts'),'./cost-categories':load('lib/cost-categories.ts'),'./db':{getDb:()=>db},'./asset-register-db':assetDb,'./asset-registers':{listAssetRegisters:async()=>[]},'./asset-register-uploads':upload});
- const service=load('lib/shared-asset-contributions.ts',{'./register-share-access':{licenceIdentityAccess:async(_token,id,action)=>{
+ const service=load('lib/shared-asset-contributions.ts',{'./register-share-access':{specialistIdentityAccess:async(_token,id,action)=>{
    if(!state.allow || id!==A || action!=='addPhotos')throw new AccessError('not allowed',403);
    return {owner:'owner',user:state.user,lock:async()=>{if(!state.active)throw new AccessError('revoked',403);}};
  }},'./received-grants':{currentSourceAssets:async(_user,_owner,_source,ids)=>ids},'./db':{getDb:()=>db},'./auth-session':{getServerSession:async()=>({user:state.user})},'./account-profile':{getAccountProfile:async()=>({accountType:'business',accountStatus:'active'})},'./dealer-maintenance-tracker':{ensureDealerMaintenanceTrackerTables:async()=>{}},'./live-shared-asset-access':{requireLiveSharedAsset:async(token,assetId)=>{if(!state.allow&&state.user.id!=='owner')throw new AccessError('not allowed',403);return{lead:{ownerId:'owner'},assetId,user:state.user};},lockLiveSharedAsset:async()=>{if(!state.active)throw new AccessError('revoked',403);}},'./external-lead-access':{ExternalLeadAccessError:AccessError},'./partner-access':{ensurePartnerAccessTables:async()=>{},getAssetLeadForPartner:async()=>({ownerUserId:'owner',assetRegisterItemId:A})},'./asset-register-db':assetDb,'./asset-register-uploads':upload,'./my-invoices':invoices,'./sharing-foundation':foundation});
@@ -82,7 +82,7 @@ test('shared manual form preserves the category and grouped total through the AP
 test('licence photo upload appends once, grants only photos, and rechecks revoked access',async()=>{
  const x=await setup();
  try {
-   const target={token:'licence',assetId:A,licencePhotos:true}, key=randomUUID();
+   const target={token:'licence',assetId:A,specialistPhotos:true}, key=randomUUID();
    await assert.rejects(x.service.contributionScope(target,'updateDetails'),/Photo permission/);
    await x.service.addSharedPhotos(target,[photo()],key);
    await x.service.addSharedPhotos(target,[photo()],key);

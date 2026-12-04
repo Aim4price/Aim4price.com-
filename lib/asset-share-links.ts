@@ -196,7 +196,7 @@ export async function readPublicAssetShare(token: string): Promise<PublicAssetSh
     assets: ids.map(id => {
       const asset = byId.get(id)!;
       const item = assetShareSnapshot(asset, includePhotos);
-      if (specialist) return {assetId:id,title:item.title,serialNumber:item.serialNumber,yearModel:null,usage:'',condition:'',
+      if (specialist) return {assetId:id,title:item.title,fieldRules:item.fieldRules,serialNumber:item.serialNumber,yearModel:null,usage:'',condition:'',
         replacementPriceExVat:null,valueExVat:null,photoUrls:row.display_options?.mainPhotoOnly ? item.photoUrls.slice(0,1) : item.photoUrls,publicUrl:null};
       if (marketAssessments[id]) item.marketAssessment = marketAssessments[id];
       if (row.display_options?.valuation === false) { item.valueExVat = null; item.replacementPriceExVat = null; }

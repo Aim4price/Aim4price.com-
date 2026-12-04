@@ -5,8 +5,10 @@ import AssetUpdateSectionIcon from './AssetUpdateSectionIcon';
 type IconProps = { className?: string };
 
 /** Owner-style icons shared by the owner, Leads and external asset actions. */
-export default function AssetActionIcon({ action, className }: IconProps & { action: ExternalSharePermission | 'details' | 'history' | 'access' | 'qr' }) {
+export default function AssetActionIcon({ action, className }: IconProps & { action: ExternalSharePermission | 'details' | 'history' | 'access' | 'qr' | 'status' | 'finance' | 'release' }) {
   switch (action) {
+    case 'status': case 'finance': return <AssetDetailIcon kind={action} className={className}/>;
+    case 'release': return <AssetDetailIcon kind="insurance" className={className}/>;
     case 'qr': return <QrIcon className={className} />;
     case 'details': return <AssetUpdateSectionIcon section="details" className={className} />;
     case 'yearModel': return <AssetDetailIcon kind="year" className={className} />;

@@ -42,6 +42,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
   const descriptionId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [roleActions,setRoleActions]=useState<string[]>([]);
+  const [includeFinanceFigures,setIncludeFinanceFigures]=useState(false);
   const [includeGroupFigures,setIncludeGroupFigures]=useState(false);
   const [downloadReports,setDownloadReports] = useState(false);
   const specialist = audience !== 'Owner' && audience !== 'Dealer' ? audience : null;
@@ -104,7 +105,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
         form.set('includePhotos', String(selection.includePhotos));
         if (selection.umbrellaId) form.set('umbrellaId', selection.umbrellaId);
         if (internalRecipient) form.set('internalRecipientId',internalRecipient.id);
-        form.set('details', JSON.stringify({ accessMode: 'signed-in', recipientName: '', recipientEmail: '', hasOpeningMessage: Boolean(message.trim()), request: message.trim() || 'Please open the shared assets.', replyPhone: '', allowReply: Boolean(audience), ...(audience ? {audience,registerName,downloadReports,roleActions,includeGroupFigures} : {}), permissions }));
+        form.set('details', JSON.stringify({ accessMode: 'signed-in', recipientName: '', recipientEmail: '', hasOpeningMessage: Boolean(message.trim()), request: message.trim() || 'Please open the shared assets.', replyPhone: '', allowReply: Boolean(audience), ...(audience ? {audience,registerName,downloadReports,roleActions,includeGroupFigures,includeFinanceFigures} : {}), permissions }));
         form.set('password', protectLink ? password : '');
         response = await fetch('/api/asset-share-links/leads', { method: 'POST', body: form });
       }
@@ -120,7 +121,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
 
   function viewOnly() {
     setPermissions(sendLink ? EMPTY_EXTERNAL_PERMISSIONS : readOnlyAssetLinkPermissions(permissions));
-    setRoleActions([]);setDownloadReports(false);setAccepted(false);setStep(internalRecipient?'message':'password');
+    setRoleActions(roleActions.filter(action=>action==='viewDocuments'));setDownloadReports(false);setAccepted(false);setStep(internalRecipient?'message':'password');
   }
   if(internalRecipient && link) return <AssetAccessSettingsDialog shareLayout title="Assets shared" assetTitle={internalRecipient.name} onClose={close}
     footer={<button type="button" className={assetStyles.primaryButton} onClick={close}>Done</button>}>
@@ -152,7 +153,8 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
             actions={roleActions} onActionsChange={setRoleActions}
             downloadReports={downloadReports} onDownloadReportsChange={setDownloadReports}
             includePhotos={selection?.includePhotos}
-            onPhotosChange={specialist==='Licence renewal partner' ? enabled=>setSelection(current=>current && {...current,includePhotos:enabled}) : undefined}
+            includeFinanceFigures={includeFinanceFigures} onFinanceFiguresChange={setIncludeFinanceFigures}
+            onPhotosChange={specialist==='Licence renewal partner' || specialist==='Financier' ? enabled=>setSelection(current=>current && {...current,includePhotos:enabled}) : undefined}
             includeGroupFigures={includeGroupFigures} onGroupFiguresChange={setIncludeGroupFigures} />}
         </>}
         {!link && step === 'password' && <ShareLinkPasswordStep

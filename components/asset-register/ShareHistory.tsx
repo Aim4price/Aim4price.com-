@@ -9,6 +9,7 @@ type Entry = {
     permissions: ExternalSharePermissions;
     audience: string | null;
     include_photos: boolean;
+    include_finance_figures?:boolean; include_group_figures?:boolean;
     role_actions: string[] | null;
     download_reports: boolean | null;
     created_at: string;
@@ -86,6 +87,6 @@ export default function ShareHistory({ assetIds, umbrellaId, subject, onBack }: 
   </article>)}</div>}
   <footer><button type="button" className={styles.backButton} onClick={onBack}>Share options</button><span className={styles.page}>Page {offset / 5 + 1}</span>{offset > 0 && <button type="button" disabled={busy} onClick={() => setOffset(offset - 5)}>Previous</button>}{more && <button type="button" disabled={busy} onClick={() => setOffset(offset + 5)}>Next</button>}</footer>
   {editing && <ShareLinkSettings token={editing.token} subject={subject} initialPermissions={editing.permissions} initialProtected={editing.protected}
-    licence={editing.audience === 'Licence renewal partner' ? {includePhotos:editing.include_photos, roleActions: editing.role_actions ?? [], downloadReports: editing.download_reports === true} : undefined} onClose={()=>setEditing(null)} onSaved={(permissions,protectedLink)=>{setRows(current=>current.map(row=>row.token===editing.token?{...row,permissions,protected:protectedLink}:row));setRevision(current=>current+1);setEditing(null);setNotice('Link settings updated.');}}/>}
+    specialist={editing.audience === 'Licence renewal partner' || editing.audience==='Financier' ? {audience:editing.audience,includeFinanceFigures:editing.include_finance_figures!==false,includeGroupFigures:editing.include_group_figures===true,includePhotos:editing.include_photos, roleActions: editing.role_actions ?? [], downloadReports: editing.download_reports === true} : undefined} onClose={()=>setEditing(null)} onSaved={(permissions,protectedLink)=>{setRows(current=>current.map(row=>row.token===editing.token?{...row,permissions,protected:protectedLink}:row));setRevision(current=>current+1);setEditing(null);setNotice('Link settings updated.');}}/>}
  </div>;
 }

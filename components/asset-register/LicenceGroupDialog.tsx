@@ -15,7 +15,7 @@ import accountStyles from '../../app/account/page.module.css';
 import styles from './AssetGroupManagerModal.module.css';
 import registerActions from './RegisterActionButton.module.css';
 
-const endpoint = '/api/received-register/licence-group';
+
 type Preview = {name:string; version:string; entries:{row:ReportRow; photos:string[]}[]};
 
 type Selection = {key:string; members:{id:string; token:string}[]};
@@ -27,8 +27,8 @@ function request(selection:Selection, action:'preview'|'check'|'pdf', version?:s
   };
 }
 
-function LicenceGroupManageMenu({name, count, scope, selection, fileName, onClose}:{
-  name:string; count:string; scope?:string; selection:Selection; fileName:string; onClose:()=>void;
+function GroupManageMenu({name, count, scope, selection, fileName, endpoint, subject, onClose}:{
+  name:string; count:string; scope?:string; selection:Selection; fileName:string; endpoint:string; subject:string; onClose:()=>void;
 }) {
   const titleId = useId();
   const [busy, setBusy] = useState(false);
@@ -72,7 +72,7 @@ function LicenceGroupManageMenu({name, count, scope, selection, fileName, onClos
                 </i>
                 <span>
                   <strong>{busy ? 'Downloading…' : 'Download group report'}</strong>
-                  <small className={styles.menuOptionSubtitle}>Licence details for this group · PDF</small>
+                  <small className={styles.menuOptionSubtitle}>{subject} details for this group · PDF</small>
                 </span>
               </button>
             </div>
@@ -84,14 +84,19 @@ function LicenceGroupManageMenu({name, count, scope, selection, fileName, onClos
   );
 }
 
-export default function LicenceGroupDialog({action, members, guestReturnTo, onClose}:{
-  action:'share'|'manage'; members:WorkspaceAsset[]; guestReturnTo?:string; onClose:()=>void;
+export default function LicenceGroupDialog({action, members, finance=false, guestReturnTo, onClose}:{
+  action:'share'|'manage'; members:WorkspaceAsset[]; finance?:boolean; guestReturnTo?:string; onClose:()=>void;
 }) {
+  const endpoint=finance ? '/api/received-register/finance-group' : '/api/received-register/licence-group';
+  const subject=finance ? 'Finance' : 'Licence';
   const group = members[0].group!;
   const selection = useMemo(() => ({
     key:group.key,
-    members:members.flatMap(asset => asset.licenceExportToken ? [{id:asset.id,token:asset.licenceExportToken}] : []),
-  }), [group.key,members]);
+    members:members.flatMap(asset=>{
+      const token=finance ? asset.financeExportToken : asset.licenceExportToken;
+      return token ? [{id:asset.id,token}] : [];
+    }),
+  }), [group.key,members,finance]);
   const allowedCount = selection.members.length;
   const [preview,setPreview] = useState<Preview>();
   const [attempt,setAttempt] = useState(0);
@@ -117,9 +122,9 @@ export default function LicenceGroupDialog({action, members, guestReturnTo, onCl
     }
     void loadPreview();
     return ()=>controller.abort();
-  },[action,selection,allowedCount,guestReturnTo,attempt]);
+  },[action,selection,allowedCount,guestReturnTo,attempt,endpoint]);
 
-  const fileName = (preview?.name || group.name).replace(/[\\/:*?"<>|]/g,'-')+' - licence report.pdf';
+  const fileName = (preview?.name || group.name).replace(/[\\/:*?"<>|]/g,'-')+' - '+subject.toLowerCase()+' report.pdf';
   if (action === 'share' && preview) {
     const assets:ExternalAssetShareItem[] = preview.entries.map(({row,photos})=>({
       title:String(row.Asset),photoUrls:photos,publicUrl:null,serialNumber:savedDetail(row['Serial / VIN']),
@@ -133,12 +138,12 @@ export default function LicenceGroupDialog({action, members, guestReturnTo, onCl
         .map(([key,value])=>`${key}: ${value}`)].join('\n')), 'Shared from Aim4price.'].join('\n\n').trim();
     return <OutsideShareDialog title={preview.name} photos={[]} availabilityUrl={endpoint} onClose={onClose} group={{
       assets,message,scopeLabel:scope,check:request(selection,'check',preview.version),
-      report:{id:'licence-group-report',kind:'report',label:'Group licence report',description:'Licence details for the selected group',
+      report:{id:subject.toLowerCase()+'-group-report',kind:'report',label:'Group '+subject.toLowerCase()+' report',description:subject+' details for the selected group',
         fileName,url:endpoint,request:request(selection,'pdf',preview.version),contentType:'application/pdf'},
     }}/>;
   }
   if (action === 'manage' && !guestReturnTo) {
-    return <LicenceGroupManageMenu name={group.name} count={count} scope={scope} selection={selection} fileName={fileName} onClose={onClose} />;
+    return <GroupManageMenu endpoint={endpoint} subject={subject} name={group.name} count={count} scope={scope} selection={selection} fileName={fileName} onClose={onClose} />;
   }
   return <LeadActionDialog title={action==='manage' ? group.name : 'Share outside Aim4price'} assetTitle={action==='manage' ? count : group.name}
     assetSubtitle={guestReturnTo ? undefined : scope} onClose={onClose}>

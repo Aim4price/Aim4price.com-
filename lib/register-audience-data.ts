@@ -16,7 +16,7 @@ import { getDb } from './db';
 import { audienceRow, audienceSummary, specialistSection } from './register-audience-report';
 import {ownerAssetDetails, ownerOverview} from './register-owner-report';
 import type {ReportTopic} from './register-audience-report';
-import type { Answers, Audience, PaperworkSection } from './register-paperwork';
+import {financeFigureField,paperworkFields,type Answers,type Audience,type PaperworkSection} from './register-paperwork';
 
 export async function accountingDisposals(owner:string,registerIds:string[],date:string) {
   await ensureAssetRegisterTables();
@@ -30,7 +30,7 @@ export async function accountingDisposals(owner:string,registerIds:string[],date
   return getAssetRegisterItemsByRefs(result.rows.map(row=>({userId:owner,assetId:row.id})));
 }
 
-export async function buildAudienceReport(owner:string,ids:string[],audience:Audience,date:string,scope?:{permissions?:ExternalSharePermissions;includeGroupFigures?:boolean;documentIds?:string[];token:string;actorId?:string;sharedValues?:ReadonlyArray<{assetId?:string;valueExVat?:number|null;replacementPriceExVat?:number|null;photoUrls?:string[]}>}) {
+export async function buildAudienceReport(owner:string,ids:string[],audience:Audience,date:string,scope?:{permissions?:ExternalSharePermissions;includeGroupFigures?:boolean;includeFinanceFigures?:boolean;roleActions?:string[];documentIds?:string[];token:string;actorId?:string;sharedValues?:ReadonlyArray<{assetId?:string;valueExVat?:number|null;replacementPriceExVat?:number|null;photoUrls?:string[]}>}) {
   const db = getDb();
   const assets = await getAssetRegisterItemsByRefs(ids.map(assetId => ({userId:owner,assetId})),Boolean(scope) || audience!=='Accountant');
   if (assets.length !== ids.length) throw Error('Asset selection changed.');
@@ -111,6 +111,12 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
     });
   }
   const rows = rowsFor(audience);
+  // Legacy finance links showed individual figures. New links store an explicit choice.
+  if (audience==='Financier' && scope?.includeFinanceFigures===false) {
+    const privateLabels = [...paperworkFields.finance.flat().filter(f=>financeFigureField(f.key)).map(f=>f.label),
+      'Purchase amount excl. VAT','Asset valuation excl. VAT','Indicative loan-to-value %','Valuation date'];
+    for (const row of rows) for (const label of privateLabels) delete row[label];
+  }
   const topics: ReportTopic[] = [];
   const insuranceRows = fullOwner ? rowsFor('Insurer') : rows;
   const financeRows = fullOwner ? rowsFor('Financier') : rows;
@@ -169,6 +175,7 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
     }
   }
   const facilities:FacilityBalance[]=[];
+  const facilitiesByAsset:Record<string,FacilityBalance[]>={};
   const summary = audience === 'Licence renewal partner' ? licenceSummaryRows(rows,date) : audience === 'Financier' ? [] : audienceSummary(audience,rows,date);
   if ((audience==='Insurer' || fullOwner) && includeGroupFigures) {
     const groups=new Map<string,{scope:string[];row:typeof rows[number]}>();
@@ -209,7 +216,11 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       const row=financeRows[index.get(scoped[0].assetId)!];
       row['Facility · '+facility.agreementName]=facility.outstandingBalance;
       if (facility.latestBalanceDate) row['Facility balance date · '+facility.agreementName]=facility.latestBalanceDate;
-      if (audience==='Financier') facilities.push({name:facility.agreementName,balance:Number(facility.outstandingBalance),date:facility.latestBalanceDate});
+      if (audience==='Financier') {
+        const entry={id:facility.id,name:facility.agreementName,balance:Number(facility.outstandingBalance),date:facility.latestBalanceDate};
+        facilities.push(entry);
+        for (const link of scoped) (facilitiesByAsset[link.assetId] ??= []).push(entry);
+      }
       else summary.push({Section:'Finance',Metric:'Facility · '+facility.agreementName+' · '+(facility.latestBalanceDate || 'Date not available'),Count:'R '+facility.outstandingBalance});
     }
   }
@@ -223,10 +234,11 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
     const own=await db.query('SELECT document_id FROM asset_share_uploaded_documents WHERE token=$1 AND actor_id=$2 AND asset_id=ANY($3::uuid[])',[scope.token,scope.actorId,ids]);
     for(const item of own.rows)selected.add(item.document_id);
   }
-  if(!scope || selected.size){
+  const showFinanceFiles=audience==='Financier' && scope?.roleActions?.includes('viewDocuments');
+  if(!scope || selected.size || showFinanceFiles){
     const index=new Map(ids.map((id,i)=>[id,i]));
     for(const doc of await eligibleShareDocuments(owner,ids,audience,historical ? date : undefined)){
-      if(scope && !selected.has(doc.id))continue;
+      if(scope && !showFinanceFiles && !selected.has(doc.id))continue;
       const assetIndex=index.get(doc.assetId)!;
       const row=rows[assetIndex];
       if(scope)documents.push({assetIndex,assetId:doc.assetId,id:doc.id,title:doc.title});
@@ -245,5 +257,5 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       audienceSummary(roleByTopic[topic.name],topic.rows,date).map(row=>({...row,Section:topic.name})));
     return {audience,date,rows,businessName,documents,topics,summary:[...overview,...topicMetrics,...summary.filter(row=>row.Section!=='Values')]};
   }
-  return {audience,date,rows,businessName,documents,summary:audience==='Financier' ? financeSummaryRows(rows,date,facilities) : audience==='Insurer' || audience==='Accountant' ? recordSummaryRows(audience,summary,rows) : summary};
+  return {audience,date,rows,businessName,documents,facilitiesByAsset,summary:audience==='Financier' ? financeSummaryRows(rows,date,facilities,scope?.includeFinanceFigures!==false) : audience==='Insurer' || audience==='Accountant' ? recordSummaryRows(audience,summary,rows) : summary};
 }

@@ -18,19 +18,29 @@ import {specialistSection} from '../lib/register-audience-report';
 import styles from '../app/asset-register/page.module.css';
 
 const licenceCards = {
-  yearModel: {icon:'yearModel', description:'Edit the model year.'},
   assetIdentity: {icon:'updateDetails', description:'Edit asset identity.'},
-  serialNumber: {icon:'serialNumber', description:'Edit the identifier.'},
-  addPhotos: {icon:'addPhotos', description:'Add asset photos.'},
+  yearModel: {icon:'yearModel', description:'Edit the model year.'},
   licence: {icon:'details', description:'Set status and expiry.'},
   history: {icon:'history', description:'See past changes.'},
   upload: {icon:'documents', description:'Attach licence files.'},
+  serialNumber: {icon:'serialNumber', description:'Edit the identifier.'},
+  addPhotos: {icon:'addPhotos', description:'Add asset photos.'},
 } as const;
 
-function LicenceActionCard({action,label,onClick}: {
-  action:keyof typeof licenceCards; label:string; onClick:()=>void;
+const financeCards = {
+  assetIdentity:licenceCards.assetIdentity,serialNumber:licenceCards.serialNumber,addPhotos:licenceCards.addPhotos,
+  confirmStatus:{icon:'status',description:'Confirm the finance status.'},
+  agreement:{icon:'details',description:'Edit lender, reference and terms.'},
+  balance:{icon:'finance',description:'Record a dated balance or quote.'},
+  settle:{icon:'release',description:'Confirm a settlement or release.'},
+  history:{icon:'history',description:'See who updated the record.'},
+  upload:{icon:'documents',description:'Attach finance files.'},
+} as const;
+
+function SpecialistActionCard({card,label,onClick}: {
+  card:(typeof licenceCards)[keyof typeof licenceCards] | (typeof financeCards)[keyof typeof financeCards]; label:string; onClick:()=>void;
 }) {
-  const {icon,description} = licenceCards[action];
+  const {icon,description} = card;
   return <button type="button" data-manage-action={icon} className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={onClick}>
     <AssetActionIcon action={icon} className={styles.buttonIcon}/>
     <span><strong>{label}</strong><small className={registerActions.singleLineCaption}>{description}</small></span>
@@ -42,6 +52,7 @@ export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogC
 }) {
   const [view,setView]=useState(direct ? (guestReturnTo ? 'sign-in' : direct.action) : '');
   const [history,setHistory]=useState<{id:string;recorded_at:string;name:string;answers:Record<string,string>}[]>([]);
+  const [loadingHistory,setLoadingHistory]=useState(false);
   const [error,setError]=useState('');
   const router=useRouter();
   const section=specialistSection[audience];
@@ -50,32 +61,39 @@ export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogC
   useEffect(()=>{
     if(view!=='history')return;
     const c=new AbortController();
-    setError('');
+    setError('');setHistory([]);setLoadingHistory(true);
     fetch(endpoint+'/role-paperwork?action=history',{signal:c.signal,cache:'no-store'})
       .then(async r=>{if(!r.ok)throw Error('Could not load history.');return r.json();})
       .then(data=>{if(!c.signal.aborted)setHistory(data.history);})
-      .catch(e=>{if(!c.signal.aborted)setError(e.message);});
+      .catch(e=>{if(!c.signal.aborted)setError(e.message);})
+      .finally(()=>{if(!c.signal.aborted)setLoadingHistory(false);});
     return ()=>c.abort();
   },[view,endpoint]);
   const open = (action:string) => setView(guestReturnTo ? 'sign-in' : action);
   const close = () => {setView('');onDirectClose?.();};
   const fieldLabels=section ? [...paperworkFields[section].flat(),...bookFields] : [];
   const isLicence = audience==='Licence renewal partner';
+  const isFinance = audience==='Financier';
+  const cards = isFinance ? financeCards : licenceCards;
+  const menuActions=Object.entries(cards).filter(([key])=>actions.includes(key));
+  useEffect(()=>{
+    if (!isFinance || !view || !onDialogChange) return;
+    onDialogChange(true);
+    return ()=>onDialogChange(false);
+  },[isFinance,view,onDialogChange]);
   const identityScope = view==='serialNumber' && actions.includes('assetIdentity') ? 'assetIdentity' : view;
   const identityField = view==='serialNumber' || view==='yearModel' ? view : direct?.field;
   const contactOwner = contact && (guestReturnTo
     ? <button type="button" className={styles.optionActionButton} onClick={()=>open('sign-in')}>Contact owner</button>
     : <a className={styles.optionActionButton} href={'mailto:'+encodeURIComponent(contact)}>Contact owner</a>);
-  return <>{!direct && (isLicence ? <div className={styles.optionsContent}>
+  return <>{!direct && (isLicence || isFinance ? <div className={styles.optionsContent}>
     <ManageActionGrid className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${registerActions.menu}`}>
-      {(['assetIdentity','yearModel','licence','history'] as const).filter(action=>actions.includes(action)).map(action=>
-        <LicenceActionCard key={action} action={action} label={action==='assetIdentity' ? 'Update asset' : options[action]} onClick={()=>open(action)}/>)}
-      {canUploadDocuments && actions.includes('upload') && <SharedAssetDocuments assetId={id} title={title}
-        endpoint={endpoint+'/documents'} audience={audience} canAdd guestReturnTo={guestReturnTo}
-        renderUploadAction={onClick=><LicenceActionCard action="upload" label={options.upload} onClick={onClick}/>}
-        onSaved={()=>router.refresh()}/>}
-      {(['serialNumber','addPhotos'] as const).filter(action=>actions.includes(action)).map(action=>
-        <LicenceActionCard key={action} action={action} label={options[action]} onClick={()=>open(action)}/>)}
+      {menuActions.map(([action,card])=>action==='upload'
+        ? canUploadDocuments && <SharedAssetDocuments key={action} assetId={id} title={title}
+          endpoint={endpoint+'/documents'} audience={audience} canAdd guestReturnTo={guestReturnTo}
+          renderUploadAction={onClick=><SpecialistActionCard card={card} label={options.upload} onClick={onClick}/>}
+          onSaved={()=>router.refresh()}/>
+        : <SpecialistActionCard key={action} card={card} label={action==='assetIdentity' ? 'Update asset' : options[action]} onClick={()=>open(action)}/>)}
       {contactOwner}
     </ManageActionGrid>
   </div> : section && <div className={styles.optionsGrid}>
@@ -84,20 +102,22 @@ export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogC
   </div>)}
   {view && createPortal(<>
     {view==='sign-in' && guestReturnTo && <LeadActionDialog title="Oops, we need you to sign in..." assetTitle={title} onClose={close}><SharedEnquiryAccess embedded access="sign-in" returnTo={guestReturnTo}/></LeadActionDialog>}
-    {view==='history' && <LeadActionDialog title="Paperwork history" assetTitle={title} onClose={close}>
+    {view==='history' && <LeadActionDialog title={isFinance ? 'Finance history' : 'Paperwork history'} assetTitle={title} onClose={close}>
+      {loadingHistory && <p role="status">Loading history…</p>}
+      {!loadingHistory && !error && !history.length && <p>No changes recorded yet.</p>}
       {history.map(entry=><details key={entry.id}><summary>{new Date(entry.recorded_at).toLocaleString('en-ZA')} · {entry.name}</summary>
         {fieldLabels.filter(f=>Object.hasOwn(entry.answers,f.key)).map(f=><p key={f.key}>{f.label} · {entry.answers[f.key] || 'Cleared'}</p>)}</details>)}
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>}
-    {isLicence && ['assetIdentity','yearModel','serialNumber'].includes(view) && actions.includes(view) && <SharedIdentityDialog title={title}
+    {(isLicence || isFinance) && ['assetIdentity','yearModel','serialNumber'].includes(view) && actions.includes(view) && <SharedIdentityDialog title={title}
       endpoint={endpoint+'/identity'+(identityScope==='assetIdentity' && actions.includes('yearModel') ? '' : '?scope='+identityScope)}
       initialField={identityField} onDialogChange={onDialogChange} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
-    {isLicence && view==='addPhotos' && actions.includes(view) && <SharedAssetContributionDialog
-      kind="photos" endpoint={endpoint+'/photos?licence=1'} assetTitle={title} onClose={close}/>}
+    {(isLicence || isFinance) && view==='addPhotos' && actions.includes(view) && <SharedAssetContributionDialog
+      kind="photos" endpoint={endpoint+(isFinance ? '/photos?specialist=1' : '/photos?licence=1')} assetTitle={title} onClose={close}/>}
     {section==='license' && view==='licence' && actions.includes(view) && <SharedLicenceDialog title={title} subtitle={assetSubtitle}
       assetId={id} endpoint={endpoint} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onDialogChange={onDialogChange}
       onClose={saved=>{close();if(saved)router.refresh();}}/>}
-    {section && section!=='license' && actions.includes(view) && !['files','history','upload'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} section={section}
+    {section && section!=='license' && actions.includes(view) && !['files','history','upload','assetIdentity','yearModel','serialNumber','addPhotos','viewDocuments'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} section={section}
       share={{token,action:view}} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
   </>, document.body)}
   </>;

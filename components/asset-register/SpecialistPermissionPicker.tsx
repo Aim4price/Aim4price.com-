@@ -15,12 +15,14 @@ const specialistSections: Record<SpecialistAudience, {
 };
 
 export default function SpecialistPermissionPicker({ audience, actions, onActionsChange, downloadReports, onDownloadReportsChange,
-  includeGroupFigures, onGroupFiguresChange, includePhotos, onPhotosChange }: {
+  includeGroupFigures, onGroupFiguresChange, includeFinanceFigures, onFinanceFiguresChange, includePhotos, onPhotosChange }: {
   audience: SpecialistAudience;
   actions: string[];
   onActionsChange: (actions: string[]) => void;
   downloadReports: boolean;
   onDownloadReportsChange: (enabled: boolean) => void;
+  includeFinanceFigures?:boolean;
+  onFinanceFiguresChange?:(enabled:boolean)=>void;
   includePhotos?: boolean;
   onPhotosChange?: (enabled:boolean) => void;
   includeGroupFigures?: boolean;
@@ -38,6 +40,27 @@ export default function SpecialistPermissionPicker({ audience, actions, onAction
   }
   const history = actionChoice('history');
   const download = {label: 'Download reports', checked: downloadReports, onChange: onDownloadReportsChange};
+  if (audience==='Financier') {
+    const balance=actionChoice('balance');
+    const groups:SharePermissionGroup[]=[
+      {title:'Agreement and identity',choices:['confirmStatus','agreement','assetIdentity','serialNumber'].map(actionChoice)},
+      {title:'Balances and settlement',choices:[
+        {label:'View finance figures',checked:!!includeFinanceFigures,onChange:checked=>{
+          onFinanceFiguresChange?.(checked);
+          if (!checked) onActionsChange(actions.filter(key=>key!=='balance'));
+        }},
+        {...balance,onChange:checked=>{if (checked) onFinanceFiguresChange?.(true);balance.onChange(checked);}},
+        actionChoice('settle')],
+        disclosure:{label:'Include shared facility balances',checked:!!includeGroupFigures,onChange:checked=>onGroupFiguresChange?.(checked)}},
+      {title:'Documents and photos',choices:[actionChoice('viewDocuments'),actionChoice('upload'),
+        {label:'Show asset photos',checked:!!includePhotos,onChange:checked=>onPhotosChange?.(checked)},actionChoice('addPhotos')]},
+      {title:'History and reports',choices:[history,download]},
+    ];
+    return <SharePermissionGrid groups={groups} onSelectAll={checked=>{
+      onActionsChange(checked ? actionKeys : []);onFinanceFiguresChange?.(checked);
+      onDownloadReportsChange(checked);onPhotosChange?.(checked);
+    }}/>;
+  }
   const groups: SharePermissionGroup[] = [
     {title: section.details, choices: detailKeys.map(actionChoice)},
     ...(section.secondary ? [{title: section.secondary, choices: section.secondaryActions.map(actionChoice),

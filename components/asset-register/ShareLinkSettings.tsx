@@ -9,19 +9,21 @@ import { DealerMaintenancePermissionPicker } from '../DealerMaintenanceAccessSet
 import { normalizeExternalPermissions, readOnlyAssetLinkPermissions, type ExternalSharePermissions } from '../../lib/external-share-permissions';
 import assetStyles from '../../app/asset-register/page.module.css';
 
-export default function ShareLinkSettings({ token, subject, initialPermissions, initialProtected = false, licence, onClose, onSaved }: {
+export default function ShareLinkSettings({ token, subject, initialPermissions, initialProtected = false, specialist, onClose, onSaved }: {
   token: string;
   subject: string;
   initialPermissions: ExternalSharePermissions;
   initialProtected?: boolean;
-  licence?: { roleActions: string[]; downloadReports: boolean; includePhotos:boolean };
+  specialist?: { audience:'Licence renewal partner'|'Financier';includeFinanceFigures:boolean;includeGroupFigures:boolean;roleActions: string[]; downloadReports: boolean; includePhotos:boolean };
   onClose: () => void;
   onSaved: (permissions: ExternalSharePermissions, protectedLink: boolean) => void;
 }) {
   const [permissions, setPermissions] = useState(() => normalizeExternalPermissions(initialPermissions));
-  const [roleActions,setRoleActions] = useState(() => licenceShareActions(licence?.roleActions));
-  const [downloadReports,setDownloadReports] = useState(licence?.downloadReports === true);
-  const [includePhotos,setIncludePhotos] = useState(licence?.includePhotos === true);
+  const [roleActions,setRoleActions] = useState(() => specialist?.audience==='Financier' ? specialist.roleActions : licenceShareActions(specialist?.roleActions));
+  const [downloadReports,setDownloadReports] = useState(specialist?.downloadReports === true);
+  const [includePhotos,setIncludePhotos] = useState(specialist?.includePhotos === true);
+  const [includeFinanceFigures,setIncludeFinanceFigures]=useState(specialist?.includeFinanceFigures===true);
+  const [includeGroupFigures,setIncludeGroupFigures]=useState(specialist?.includeGroupFigures===true);
   const [step, setStep] = useState<'permissions' | 'password'>('permissions');
   const [choice, setChoice] = useState<LinkPasswordChoice | null>(null);
   const [password, setPassword] = useState('');
@@ -40,7 +42,7 @@ export default function ShareLinkSettings({ token, subject, initialPermissions, 
       const response = await fetch('/api/asset-share-links/history', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, ...(licence ? {roleActions, downloadReports,includePhotos} : {permissions}), ...passwordUpdate }),
+        body: JSON.stringify({ token, ...(specialist ? {roleActions,downloadReports,includePhotos,...(specialist.audience==='Financier' ? {audience:specialist.audience,includeFinanceFigures,includeGroupFigures} : {})} : {permissions}), ...passwordUpdate }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to update access. Please try again.');
@@ -58,8 +60,8 @@ export default function ShareLinkSettings({ token, subject, initialPermissions, 
     linkSettings
     guideLayout={choosingPassword}
     focusSelector={choosingPassword ? '[data-link-password-choices] button' : 'input'}
-    onViewOnly={choosingPassword ? undefined : licence ? () => {
-      setRoleActions([]); setDownloadReports(false);
+    onViewOnly={choosingPassword ? undefined : specialist ? () => {
+      setRoleActions(roleActions.filter(action=>action==='viewDocuments')); setDownloadReports(false);
     } : permissions.documents ? undefined : () => setPermissions({
       ...readOnlyAssetLinkPermissions(permissions),
       reports: permissions.reports,
@@ -91,8 +93,9 @@ export default function ShareLinkSettings({ token, subject, initialPermissions, 
         }}
         onPasswordChange={setPassword}
       />
-    ) : licence ? (
-      <SpecialistPermissionPicker audience="Licence renewal partner" actions={roleActions} onActionsChange={setRoleActions}
+    ) : specialist ? (
+      <SpecialistPermissionPicker audience={specialist.audience} includeFinanceFigures={includeFinanceFigures} onFinanceFiguresChange={setIncludeFinanceFigures}
+        includeGroupFigures={includeGroupFigures} onGroupFiguresChange={setIncludeGroupFigures} actions={roleActions} onActionsChange={setRoleActions}
         downloadReports={downloadReports} onDownloadReportsChange={setDownloadReports}
         includePhotos={includePhotos} onPhotosChange={setIncludePhotos} />
     ) : (

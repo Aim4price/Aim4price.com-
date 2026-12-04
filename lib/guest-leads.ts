@@ -4,7 +4,7 @@ import { EMPTY_EXTERNAL_PERMISSIONS } from './external-share-permissions';
 import { ensureSharingFoundation, recordDeliveredAssets, recordSharingUsage } from './sharing-foundation';
 import { assetLinkPermissions, normalizeExternalPermissions, type ExternalSharePermissions } from './external-share-permissions';
 import { canBusinessRead } from './business-accounts';
-import { randomBytes,randomUUID } from 'node:crypto';
+import {createHash, randomBytes,randomUUID } from 'node:crypto';
 import { getDb } from './db';
 import { ensureGuestLeadSchema } from './guest-lead-schema';
 import { businessEmail,businessText } from './business-network-shared';
@@ -13,7 +13,13 @@ import { assetShareSnapshot,parseShareAssetIds } from './asset-share-snapshot';
 import { readPublicAssetShare, liveShareOwnershipSql, originalReportAssetsLiveSql, hashAssetSharePassword, assetSharePasswordIsUnlocked } from './asset-share-links';
 import { getServerSession } from './auth-session';
 import { getAssetRegisterAccountAccess } from './asset-register-account-access';
-export type LeadDetails={hasOpeningMessage?:boolean;audience?:Audience;registerName?:string;roleActions?:string[];documentIds?:string[];includeGroupFigures?:boolean;downloadReports?:boolean;accessMode?:'owner-approval'|'signed-in';recipientUserId?:string;permissions?:ExternalSharePermissions;recipientName:string;recipientEmail:string;recipientWhatsApp?:string;allowSubmissions?:boolean;request:string;replyName:string;replyEmail:string;replyPhone:string;allowReply:boolean};
+export type LeadDetails={hasOpeningMessage?:boolean;audience?:Audience;registerName?:string;roleActions?:string[];documentIds?:string[];includeGroupFigures?:boolean;includeFinanceFigures?:boolean;downloadReports?:boolean;accessMode?:'owner-approval'|'signed-in';recipientUserId?:string;permissions?:ExternalSharePermissions;recipientName:string;recipientEmail:string;recipientWhatsApp?:string;allowSubmissions?:boolean;request:string;replyName:string;replyEmail:string;replyPhone:string;allowReply:boolean};
+// Recheck the original disclosure before forwarding cached finance figures or photos.
+export function financeExportVersion(details:LeadDetails, photos:string[]) {
+  return createHash('sha256').update(JSON.stringify([details.includeFinanceFigures!==false,
+    details.includeGroupFigures===true,photos])).digest('hex');
+}
+
 export type LeadReport={id:string;label:string};
 export type LeadAccess='owner'|'active'|'sign-in'|'wrong-recipient'|'payment-required';
 export function validateLeadDetails(input:Record<string,unknown>):LeadDetails{
@@ -22,8 +28,10 @@ export function validateLeadDetails(input:Record<string,unknown>):LeadDetails{
  if(input.audience && !audience) throw Error('Invalid share audience.');
  const allowedActions = audience ? specialistActions[audience] ?? {upload:'Upload documents'} : {};
  const roleActions = audience==='Licence renewal partner' ? licenceShareActions(input.roleActions) : Array.isArray(input.roleActions) ? Object.keys(allowedActions).filter(key=>(input.roleActions as unknown[]).includes(key)) : [];
+ if(audience==='Financier' && input.includeFinanceFigures===false && roleActions.includes('balance'))
+   throw Error('Enable finance figures to record a balance or quote.');
  const registerName=typeof input.registerName==='string' ? input.registerName.trim().slice(0,200) : '';
- const details={...(input.hasOpeningMessage===true ? {hasOpeningMessage:true} : {}),...(audience?{audience,...(registerName ? {registerName} : {}),roleActions,includeGroupFigures:input.includeGroupFigures===true,downloadReports:input.downloadReports===true}:{}),...(ownerApproval?{accessMode:input.accessMode as 'owner-approval'|'signed-in'}:{}),recipientName:businessText(input.recipientName),recipientEmail:businessText(input.recipientEmail)?businessEmail(input.recipientEmail):'',recipientWhatsApp:businessText(input.recipientWhatsApp).replace(/[\s()-]/g,''),allowSubmissions:input.allowSubmissions===true,request:String(input.request||'').trim(),replyName:businessText(input.replyName),replyEmail:businessEmail(input.replyEmail),replyPhone:businessText(input.replyPhone),allowReply:input.allowReply===true};
+ const details={...(input.hasOpeningMessage===true ? {hasOpeningMessage:true} : {}),...(audience?{audience,...(registerName ? {registerName} : {}),roleActions,...(audience==='Financier' ? {includeFinanceFigures:input.includeFinanceFigures===true || roleActions.includes('balance')} : {}),includeGroupFigures:input.includeGroupFigures===true,downloadReports:input.downloadReports===true}:{}),...(ownerApproval?{accessMode:input.accessMode as 'owner-approval'|'signed-in'}:{}),recipientName:businessText(input.recipientName),recipientEmail:businessText(input.recipientEmail)?businessEmail(input.recipientEmail):'',recipientWhatsApp:businessText(input.recipientWhatsApp).replace(/[\s()-]/g,''),allowSubmissions:input.allowSubmissions===true,request:String(input.request||'').trim(),replyName:businessText(input.replyName),replyEmail:businessEmail(input.replyEmail),replyPhone:businessText(input.replyPhone),allowReply:input.allowReply===true};
  if(!details.request||details.request.length>3000||!details.replyName||details.replyName.length>150||details.recipientName.length>200||details.replyPhone.length>40)throw new Error('Enter your request, name and valid contact details.');
  if(!ownerApproval&&!details.recipientEmail&&!details.recipientWhatsApp)throw new Error('Enter a recipient email or confirmed WhatsApp number.');
  if(details.recipientWhatsApp&&!/^\+[1-9]\d{7,14}$/.test(details.recipientWhatsApp))throw new Error('Enter the confirmed WhatsApp number with country code, for example +27821234567.');

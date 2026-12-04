@@ -8,7 +8,7 @@ import SettlementConfirmation from './SettlementConfirmation';
 import LeadActionDialog from './leads/LeadActionDialog';
 import { RegisterPaperworkField } from './RegisterPaperworkRecord';
 import type {RegisterAsset} from '../app/asset-register/asset-register-client';
-import { actionFields,bookFields, paperworkFields, validateAnswers, visibleQuestion, type Answers, type PaperworkSection } from '../lib/register-paperwork';
+import { specialistActions,actionFields,bookFields, paperworkFields, validateAnswers, visibleQuestion, type Answers, type PaperworkSection } from '../lib/register-paperwork';
 import ui from './AssetPaperworkFields.module.css';
 import styles from '../app/asset-register/page.module.css';
 
@@ -36,7 +36,7 @@ const financePages = [
 export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,share,canUploadDocuments=false,canDownload=false}: {
   asset:{id:string;title:string}; section:Exclude<PaperworkSection,'license'>; canUploadDocuments?:boolean; canDownload?:boolean; onClose:()=>void; onSaved:(asset?:RegisterAsset)=>void; share:{token:string;action:string};
 }) {
-  const [record,setRecord] = useState<{answers:Answers;version:string} | null>(null);
+  const [record,setRecord] = useState<{answers:Answers;version:string;allowedFields?:string[]} | null>(null);
   const initial=useRef<Answers>({});
   const saving=useRef(false);
   const savedOnPage=useRef(false);
@@ -49,7 +49,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
   const [attempt,setAttempt] = useState(0);
   const [reviewedPages,setReviewedPages] = useState<string[]>([]);
   const [pageIndex,setPageIndex] = useState(0);
-  const permitted=actionFields(section,share.action).filter(key=>section!=='finance' || (record && financeQuestionApplies(key,key==='financeStatus' ? initial.current.financeStatus : record.answers.financeStatus,record.answers.sharedFacility==='Yes',record.answers)));
+  const permitted=actionFields(section,share.action).filter(key=>section!=='finance' || (record && (!record.allowedFields || record.allowedFields.includes(key)) && financeQuestionApplies(key,key==='financeStatus' ? initial.current.financeStatus : record.answers.financeStatus,record.answers.sharedFacility==='Yes',record.answers)));
   const endpoint = '/api/asset-share-links/'+share.token+'/assets/'+asset.id+'/role-paperwork?action='+encodeURIComponent(share.action);
   useEffect(() => {
     const controller = new AbortController();
@@ -135,7 +135,7 @@ export default function RegisterPaperworkDialog({asset,section,onClose,onSaved,s
     setReviewedPages(previous=>previous.includes(id) ? previous : [...previous,id]);
     setPageIndex(page+1);
   }
-  const title = share.action==='confirmStatus' ? 'Confirm finance status' : section === 'accounting' && share.action === 'dispose' ? 'Disposal details' :
+  const title = section==='finance' ? specialistActions.Financier?.[share.action] || titles.finance : section === 'accounting' && share.action === 'dispose' ? 'Disposal details' :
     section === 'accounting' && share.action === 'books' ? 'Book figures' : titles[section];
   return createPortal(<LeadActionDialog className={ui.partnerFinance} title={title} assetTitle={asset.title} onClose={exit} busy={busy}
     progress={!chooseEvent && <AssetFlowProgress label="Paperwork progress" current={page} reviewed={reviewedPages}
