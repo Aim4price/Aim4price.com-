@@ -20,6 +20,7 @@ type Props<T extends string> = {
   className?: string;
   hideLabel?: boolean;
   compactLabel?: string;
+  subtitle?: string;
   labelNote?: string;
   singleLine?: boolean;
   wrapDescriptions?: boolean;
@@ -27,7 +28,7 @@ type Props<T extends string> = {
   disabled?: boolean;
 };
 
-export default function AssetChoiceCards<T extends string>({ label, value, options, onChange, placeholder, className, hideLabel, compactLabel, labelNote, confirmLabel, singleLine, wrapDescriptions, disabled }: Props<T>) {
+export default function AssetChoiceCards<T extends string>({ label, value, options, onChange, placeholder, className, hideLabel, compactLabel, subtitle, labelNote, confirmLabel, singleLine, wrapDescriptions, disabled }: Props<T>) {
   const [pending, setPending] = useState<T | ''>(value);
   const [open, setOpen] = useState(false);
   const [confirmedValue, setConfirmedValue] = useState<T | null>(null);
@@ -42,7 +43,7 @@ export default function AssetChoiceCards<T extends string>({ label, value, optio
       <span>{compactLabel ?? display}</span>
       {!compactLabel && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>}
     </button>
-    {open && <AssetChoiceDialog singleLine={singleLine} wrapDescriptions={wrapDescriptions} title={question} value={confirmLabel ? pending : value} options={options}
+    {open && <AssetChoiceDialog singleLine={singleLine} wrapDescriptions={wrapDescriptions} title={question} subtitle={subtitle} value={confirmLabel ? pending : value} options={options}
       onClose={() => setOpen(false)} onBack={() => setOpen(false)}
       confirmAction={confirmLabel && <button type="button" className={styles.confirmButton} disabled={disabled || !options.some(option => option.value === pending)} onClick={() => { setConfirmedValue(pending as T); onChange(pending as T); setOpen(false); }}>{confirmLabel}</button>}
       onSelect={next => { if (confirmLabel) { setPending(next); return; } setConfirmedValue(next); onChange(next); setOpen(false); }} />}
@@ -65,7 +66,7 @@ export function AssetChoiceDialog<T extends string>({ title, subtitle = '', sing
   error?: string;
   renderOptionAction?: (option: ModalSelectOption<T>) => ReactNode;
 }) {
-  const {ref, size} = useDialogPageSize(Boolean(singleLine), 78, 216, 5, 273);
+  const {ref, size} = useDialogPageSize(Boolean(singleLine), 78, subtitle ? 260 : 216, 5, 273);
   const [first, setFirst] = useState(() => Math.max(0, options.findIndex(option => option.value === value)));
   const pageSize = singleLine ? size : Math.max(1, options.length);
   const page = Math.min(Math.floor(first / pageSize), Math.max(0, Math.ceil(options.length / pageSize) - 1));

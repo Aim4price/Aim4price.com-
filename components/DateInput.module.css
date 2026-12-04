@@ -94,3 +94,5 @@
   :global(:where(html:not(:has([data-website-canvas])))) .days button, :global(:where(html:not(:has([data-website-canvas])))) .outsideDay, :global(:where(html:not(:has([data-website-canvas])))) .days button > span { min-height: 1.875rem; height: 1.875rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .summary { margin-top: .25rem; padding-top: .25rem; }
 }
+
+.calendarHint { margin: .2rem 0 0; font-size: .85rem; line-height: 1.3; }

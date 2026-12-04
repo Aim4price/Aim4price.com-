@@ -160,7 +160,7 @@ async function checkRegisterActionDialogs(page, width) {
       }
       await click(page, 'Next');
     }
-    const uploadTitle = section === 'accounting' ? 'Documents' : 'Choose files';
+    const uploadTitle = section === 'accounting' || section === 'finance' ? 'Documents' : 'Choose files';
     const uploadSlide = `[data-asset-paperwork] fieldset[aria-label="${uploadTitle}"]`;
     await page.waitForSelector(uploadSlide, {visible:true});
     assert.deepEqual(await page.$$eval(uploadSlide + ' :is(input,textarea,select)', fields => fields.map(field => field.type)), ['file']);
@@ -260,6 +260,7 @@ async function click(page, text) {
     ];
     const mutations = [];
     const financeWrites = [];
+    const financeAnswers = {};
     const accountingAnswers = {available:'2026-12-01',treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',disposition:'Held'};
     const {buildFinanceSpecsUpdate} = require('../tests/helpers/load-ts.cjs')('lib/shared-asset-status-input.ts');
     await page.setRequestInterception(true);
@@ -280,9 +281,15 @@ async function click(page, text) {
           Object.assign(accountingAnswers,JSON.parse(request.postData()).answers);
           return request.respond({contentType:'application/json',body:JSON.stringify({answers:accountingAnswers,version:'updated'})});
         }
+        if (request.method() === 'PUT' && url.pathname === '/api/asset-register/1/paperwork' && url.searchParams.get('section') === 'finance') {
+          const patch = JSON.parse(request.postData()).answers;
+          Object.assign(financeAnswers,patch);
+          if (patch.released) financeAnswers.pledged = 'No';
+          return request.respond({contentType:'application/json',body:JSON.stringify({answers:financeAnswers,version:'updated'})});
+        }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/paperwork') {
           const answers = {license: {licenseStatus: 'Licensed',licenseRenewalDate:assets[0].specsJson.licenseRenewalDate}, insurance: {insuranceStatus: 'Insured', ...siteContext(assets[0], '')},
-            accounting: accountingAnswers, finance: {}}[url.searchParams.get('section')];
+            accounting: accountingAnswers, finance: financeAnswers}[url.searchParams.get('section')];
           return request.respond({contentType: 'application/json', body: JSON.stringify({answers, version: 'test'})});
         }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/usual-site') {
@@ -529,13 +536,13 @@ async function click(page, text) {
     await page.$eval('[data-asset-update-section="3"]',e=>e.click());
     await page.$eval('[data-asset-paperwork] [data-manage-action="finance"]',e=>e.click());
     const financeDialog = '[role="dialog"][aria-label="Update asset"]';
-    for (const title of ['Finance','Agreement','Group assets']) {
+    for (const title of ['Finance status','Agreement','Shared facility']) {
       await page.waitForFunction(t=>document.querySelector('[data-finance-slide] h4')?.textContent===t,{},title);
-      const index = ['Finance', 'Agreement', 'Group assets'].indexOf(title);
+      const index = ['Finance status', 'Agreement', 'Shared facility'].indexOf(title);
       const count = await page.$eval(paperworkProgress, element => element.children.length);
       await checkProgress(page, index, Array.from({length: index}, (_, i) => i), count, paperworkProgress);
       await assertFinancePageFits(page,financeDialog);
-      if(title!=='Group assets') await click(page,'Next');
+      if(title!=='Shared facility') await click(page,'Next');
     }
     await page.waitForSelector('[data-finance-slide] button:not(:disabled) > strong');
     await page.$eval('[data-finance-slide] button > strong',e=>e.click());
@@ -656,6 +663,41 @@ async function click(page, text) {
     await click(page,'Next');
     assert.equal(await (await financeInput('Outstanding balance')).evaluate(input=>input.value),'12 345.67');
     console.log('PASS owner finance balance round trip, concurrent lender update and licence expiry notice');
+    Object.assign(financeAnswers,{pledged:'Yes',securityPurpose:'An overdraft',securityAmountBasis:'No separate amount stated',
+      showPaymentTerms:'Yes',showSettlementQuote:'Yes',paymentFrequency:'Seasonal',scheduledInstalment:'4500'});
+    const financeSlide = '[data-finance-slide] fieldset';
+    const slides = ['Finance status','Agreement','Security','Agreement terms','Repayments','Settlement quote','Finance notes','Documents'];
+    const visitedFinance = new Set();
+    for (const width of [1920,390]) {
+      await page.setViewport({width,height:width===1920 ? 1080 : 844});
+      await openPaperwork('finance');
+      const count = await page.$eval(paperworkProgress,el=>el.children.length);
+      if (width===1920) assert.equal(count,slides.length,'Full desktop single-asset flow');
+      const seen = [];
+      for (let i=0;i<count;i++) {
+        const title = await page.$eval(financeSlide,el=>el.getAttribute('aria-label'));
+        const topic = title.replace(/ \(continued(?: \d+)?\)$/,'');
+        if (seen.at(-1)!==topic) seen.push(topic);
+        await assertFinancePageFits(page,financeDialog);
+        for (const trigger of await page.$$(financeSlide+' button[aria-haspopup="dialog"]')) {
+          const label = await trigger.evaluate(el=>el.getAttribute('aria-label')?.split(' —')[0]);
+          if (!label || label==='Open calendar' || visitedFinance.has(label) || width!==1920) continue;
+          await trigger.click();
+          const options = '[role=dialog] [role=group][aria-label="'+label+'"] button';
+          await page.waitForSelector(options,{visible:true});
+          assert.ok(await page.$$eval(options,els=>els.every(el=>el.querySelector('small')?.textContent.trim())),label+' option captions');
+          assert.ok(await page.$eval(options,el=>el.closest('[role=dialog]').querySelector('header p')?.textContent.trim()),label+' dialog subheader');
+          await page.$eval(options,el=>Array.from(el.closest('[role=dialog]').querySelectorAll('button')).find(b=>b.textContent.trim()==='Back').click());
+          await page.waitForSelector(options,{hidden:true});
+          visitedFinance.add(label);
+        }
+        if (i<count-1) await click(page,'Next');
+      }
+      assert.deepEqual(seen,slides);
+    }
+    for (const label of ['Finance status','What does this agreement cover?','Pledged as security?',
+      'What is this asset pledged against?','Amount secured by this asset','Payment frequency','Outstanding balance VAT']) assert.ok(visitedFinance.has(label),label);
+    console.log('PASS eight finance topics, mobile pagination, separate notes and documents, and finance option captions');
     assert.deepEqual(errors,[]);
     console.log('PASS details pages, visible controls, no scrolling at 1920/1366/430, back navigation, 106% tracking setup including 125% browser sizing, visible pairing headings, app sharing, back navigation and no accidental mutations');
   } finally {
