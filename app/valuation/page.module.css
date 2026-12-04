@@ -9962,59 +9962,144 @@
 
 
 /* === Valuation first page spacing pass === */
+.wizardCard[data-valuation-entry='welcome'] {
+  border: 0;
+  background: #10372e;
+}
+
+.wizardCard[data-valuation-entry='welcome'] > .stepContent { padding: 0; }
+
 .welcomeSlide {
-  position: relative;
   display: grid;
+  position: relative;
+  isolation: isolate;
   align-items: center;
-  min-height: 22rem;
-  padding: clamp(1.75rem, 6%, 5rem);
-  border-radius: 1.5rem;
-  background: #183e32;
+  min-height: 32rem;
+  padding: clamp(2rem, 5.6%, 4.75rem);
+  background: #10372e;
   color: #fff;
+}
+
+.welcomeSlide::before,
+.welcomeSlide::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  pointer-events: none;
+}
+
+.welcomeSlide::before {
+  left: 28%;
+  background: url('/brand/asset-enquiry-hero.webp') center 54% / cover no-repeat;
+}
+
+.welcomeSlide::after {
+  background: linear-gradient(90deg, #10372e 0%, #10372e 28%, rgb(16 55 46 / 96%) 37%,
+    rgb(16 55 46 / 68%) 47%, rgb(16 55 46 / 15%) 64%, transparent 78%);
 }
 
 .welcomeContent {
-  position: relative;
-  display: grid;
-  justify-items: start;
-  gap: 1rem;
+  width: min(48%, 36rem);
+  text-align: left;
 }
 
-.welcomeContent p {
-  margin: 0;
-  color: #d4eddf;
-  font-size: 1.05rem;
+.welcomeIntro {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin: 0 0 1.45rem;
+  color: #e0f1e6;
+  font-size: 1rem;
   font-weight: 650;
+  line-height: 1.4;
+}
+
+.welcomeIntro::before {
+  content: '';
+  flex: 0 0 1.75rem;
+  height: 2px;
+  background: #a6dabc;
 }
 
 .welcomeContent h1 {
-  max-width: 13ch;
   margin: 0;
   color: #fff;
-  font-size: clamp(2.75rem, calc(var(--website-design-vw, 1vw) * 5), 5rem);
-  line-height: 1;
-  letter-spacing: -.055em;
-  text-wrap: balance;
+  font-size: clamp(2.8rem, calc(var(--website-design-vw, 1vw) * 5.25), 4.75rem);
+  font-weight: 750;
+  line-height: 1.04;
+  letter-spacing: -.052em;
+}
+
+.welcomeContent h1 span {
+  display: block;
+  color: #c6ebd2;
+}
+
+.welcomeDescription {
+  max-width: 29rem;
+  margin: 1.2rem 0 0;
+  color: #f0f5f1;
+  font-size: 1.15rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.welcomeActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.1rem;
+  margin-top: 2rem;
+}
+
+.welcomeButton,
+.welcomeBack {
+  min-height: 3.3rem;
+  border: 1px solid transparent;
+  border-radius: .85rem;
+  font-size: 1.05rem;
+  font-weight: 750;
+  cursor: pointer;
 }
 
 .welcomeButton {
   display: inline-flex;
   align-items: center;
-  gap: 1rem;
-  min-height: 3rem;
-  margin-top: .75rem;
-  padding: .7rem 1.4rem;
-  border: 1px solid transparent;
-  border-radius: .85rem;
-  background: #fff;
-  color: #173e30;
-  font-size: 1rem;
-  font-weight: 750;
-  cursor: pointer;
+  gap: 1.4rem;
+  padding: .7rem 1.45rem;
+  background: #eef9ef;
+  color: #12382c;
 }
 
-.welcomeButton:hover { background: #e1f1e6; }
-.welcomeButton:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.welcomeButton span { font-size: 1.3em; line-height: 1; }
+.welcomeButton:hover { background: #d5efdd; }
+
+.welcomeBack {
+  display: inline-flex;
+  align-items: center;
+  padding: .65rem .5rem;
+  color: #f0f5f1;
+  font-size: 1rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.welcomeBack:hover { color: #c6ebd2; }
+.welcomeActions > :focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+@media (max-width: 640px) {
+  :global(:where(html:not(:has([data-website-canvas])))) .welcomeSlide {
+    align-items: end;
+    padding: 2rem 1.5rem;
+  }
+  :global(:where(html:not(:has([data-website-canvas])))) .welcomeSlide::before { left: 0; }
+  :global(:where(html:not(:has([data-website-canvas])))) .welcomeSlide::after {
+    background: linear-gradient(0deg, #10372e 0%, rgb(16 55 46 / 93%) 45%, rgb(16 55 46 / 28%) 100%);
+  }
+  :global(:where(html:not(:has([data-website-canvas])))) .welcomeContent { width: 100%; }
+}
 
 .sectorWizardShell {
   width: min(100%, 1088px);
