@@ -698,6 +698,23 @@ async function click(page, text) {
     for (const label of ['Finance status','What does this agreement cover?','Pledged as security?',
       'What is this asset pledged against?','Amount secured by this asset','Payment frequency','Outstanding balance VAT']) assert.ok(visitedFinance.has(label),label);
     console.log('PASS eight finance topics, mobile pagination, separate notes and documents, and finance option captions');
+    await page.setViewport({width:1920,height:1080});
+    await openPaperwork('finance');
+    await click(page,'Next'); await click(page,'Next');
+    const releaseDialog = '[role=dialog]:has(> header h2)';
+    await click(page,'Record security release');
+    await click(page,'Cancel');
+    assert.equal(financeAnswers.pledged,'Yes');
+    assert.equal(financeAnswers.released,undefined);
+    await click(page,'Record security release');
+    await page.type(releaseDialog+' input[placeholder="DD/MM/YYYY"]','02/12/2026');
+    await click(page,'Confirm release');
+    await page.waitForFunction(()=>document.querySelector('[data-finance-slide] fieldset')?.textContent.includes('Security release date'));
+    assert.equal(financeAnswers.pledged,'No');
+    assert.equal(financeAnswers.released,'2026-12-02');
+    assert.equal(assets[0].specsJson.financeStatus,'yes');
+    assert.equal(assets[0].specsJson.financeCurrentOutstandingExVat,12345.67);
+    console.log('PASS cancelling and confirming a collateral release independently of settlement');
     assert.deepEqual(errors,[]);
     console.log('PASS details pages, visible controls, no scrolling at 1920/1366/430, back navigation, 106% tracking setup including 125% browser sizing, visible pairing headings, app sharing, back navigation and no accidental mutations');
   } finally {
