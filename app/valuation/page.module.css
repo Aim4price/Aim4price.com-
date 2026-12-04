@@ -9962,6 +9962,20 @@
 
 
 /* === Valuation first page spacing pass === */
+.page:has([data-valuation-entry='welcome']) {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--website-visible-height, 100dvh);
+  padding-bottom: 0;
+}
+
+.page:has([data-valuation-entry='welcome']) > .container {
+  flex: 1 0 auto;
+  display: grid;
+  align-content: center;
+  padding-block: 1.5rem;
+}
+
 .wizardCard[data-valuation-entry='welcome'] > .stepContent { padding: 0; }
 
 .welcomeStep {
@@ -9992,6 +10006,29 @@
   text-wrap: pretty;
 }
 .welcomeStep .welcomeStart { width: 100%; padding: 0; }
+
+.welcomeStart [data-contour-surface]::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1;
+  background:
+    linear-gradient(0deg, rgb(7 34 27 / 55%), transparent 52%),
+    url('/valuation/sector-collage.webp') center / cover;
+  mask-image: linear-gradient(to right, transparent, #000 20%);
+  opacity: 0;
+  transition: opacity 240ms ease-in-out;
+}
+
+.welcomeStart:hover [data-contour-surface]::after,
+.welcomeStart:focus-visible [data-contour-surface]::after { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .welcomeStart [data-contour-surface]::after { transition: none; }
+}
+
 .welcomeStart .estimateChoiceIcon {
   color: #fff;
   background: rgb(255 255 255 / 12%);
