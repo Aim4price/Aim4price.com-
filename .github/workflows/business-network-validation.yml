@@ -25,6 +25,8 @@ on:
       - 'scripts/verify-asset-values.cjs'
       - 'components/SignupFlow*'
       - 'components/leads/SharedAssetFacts.tsx'
+      - 'components/asset-register/LicenceGroupDialog.tsx'
+      - 'scripts/verify-shared-asset-export.cjs'
       - 'app/api/asset-leads/*/facts/route.ts'
       - 'tests/shared-asset-facts.test.cjs'
       - 'lib/shared-market-price.ts'
