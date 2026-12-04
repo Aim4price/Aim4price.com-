@@ -12,6 +12,7 @@ import ValuationPdfOptions from '../../components/ValuationPdfOptions';
 import EstimateSavePhotos from '../../components/EstimateSavePhotos';
 import { splitReplacementTotal } from '../../lib/estimate-replacement';
 import EstimatePriceInput from './EstimatePriceInput';
+import ManufacturingYearDialog from './ManufacturingYearDialog';
 import AddAssetRegisterPicker from '../../components/asset-register/AddAssetRegisterPicker';
 import type { RegisterDetailsDraft } from '../../components/asset-register/CreateAssetRegisterModal';
 import modalStyles from '../../components/estimate-modal.module.css';
@@ -7660,14 +7661,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     setMessage('');
   }
 
-  function saveYearFromInput() {
-    const parsedYear = Number(year);
-    if (!Number.isInteger(parsedYear) || parsedYear < 1950 || parsedYear > CURRENT_YEAR) {
-      setMessage(`Choose a year between 1950 and ${CURRENT_YEAR}.`);
-      return;
-    }
-
-    setYear(String(parsedYear));
+  function saveYearFromInput(selectedYear: number) {
+    setYear(String(selectedYear));
     setYearModelUnknown(false);
     setYearStepComplete(true);
     if (basicUsageNotRequired) {
@@ -7738,122 +7733,15 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }
 
   function renderYearModal() {
-    const parsedYear = Number(year);
-    const sliderYear = !yearModelUnknown && Number.isInteger(parsedYear) && parsedYear >= 1950 && parsedYear <= CURRENT_YEAR
-      ? parsedYear
-      : CURRENT_YEAR;
-    const machineAge = Math.max(0, CURRENT_YEAR - sliderYear);
-    const yearSliderProgress = ((sliderYear - 1950) / Math.max(1, CURRENT_YEAR - 1950)) * 100;
-    const yearSliderStyle = { '--year-progress': `${yearSliderProgress}%` } as CSSProperties;
-
     return (
-      <div className={styles.detailsModalOverlay} data-website-overlay role="dialog" aria-modal="true" aria-label={`Choose ${getAssetNounLabel(selectedSector)} manufacturing year`}>
-        <button type="button" className={styles.detailsModalBackdrop} aria-label="Close" onClick={() => setActiveDetailsModal(null)} />
-        <div className={`${styles.detailsModal} ${modalStyles.surface} ${styles.yearDetailsModal}`}>
-          <div className={`${styles.detailsModalHeader} ${compactAppMode ? dealerStyles.dealerCompactModalHeader : ''}`}>
-            <div>
-              {(
-                <>
-                  <h3 data-estimate-modal-title className={styles.detailsModalTitle}>{renderDetailIcon('year')}<span>{compactAppMode ? 'Manufacturing year' : `${getAssetNounTitle(selectedSector)} manufacturing year`}</span></h3>
-                  <p className={`${styles.detailsModalText} ${modalStyles.description}`}>Select the manufacturing year.</p>
-                </>
-              )}
-            </div>
-            <button type="button" className={`${styles.saveModalClose} ${modalStyles.close}`} onClick={() => setActiveDetailsModal(null)} aria-label="Close" data-modal-close="true">
-              ×
-            </button>
-          </div>
-
-          <div className={styles.yearSliderPanel}>
-            <label className={`${styles.yearSliderReadout} ${styles.inlineSliderReadout}`}>
-              <span>{compactAppMode ? 'Year' : 'Selected year'}</span>
-              <span className={styles.inlineSliderAmount}>
-              <input
-                aria-label="Manufacturing year"
-                onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } }}
-                type="text"
-                inputMode="numeric"
-                {...requiredProps(!Number.isInteger(Number(year)) || Number(year) < 1950 || Number(year) > CURRENT_YEAR)}
-                value={yearModelUnknown ? '' : year}
-                onChange={(event) => {
-                  setYear(event.target.value);
-                  setYearModelUnknown(false);
-                  setMessage('');
-                }}
-                placeholder={`e.g. ${CURRENT_YEAR}`}
-              />
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 6Z" /></svg>
-              </span>
-              <small>{!yearModelUnknown && year !== '' && Number.isInteger(parsedYear) && parsedYear >= 1950 && parsedYear <= CURRENT_YEAR ? (machineAge === 0 ? 'Current model year' : `${machineAge} year${machineAge === 1 ? '' : 's'} old`) : 'Enter a valid year'} · Click to edit</small>
-            </label>
-
-            <label className={styles.yearSliderControl}>
-              <span className={styles.fieldLabel}>Slide to year</span>
-              <input
-                className={styles.yearRangeInput}
-                style={yearSliderStyle}
-                type="range"
-                min="1950"
-                max={CURRENT_YEAR}
-                step="1"
-                value={sliderYear}
-                onChange={(event) => {
-                  setYear(event.target.value);
-                  setYearModelUnknown(false);
-                  setMessage('');
-                }}
-              />
-              <span className={styles.yearSliderMeta}>
-                <span>1950</span>
-                <span>{CURRENT_YEAR}</span>
-              </span>
-            </label>
-
-            <div className={styles.yearFineTuneRow}>
-              <button
-                type="button"
-                className={styles.yearFineTuneButton}
-                onClick={() => {
-                  setYear(String(Math.max(1950, sliderYear - 1)));
-                  setYearModelUnknown(false);
-                  setMessage('');
-                }}
-              >
-                − 1 year
-              </button>
-              <button
-                type="button"
-                className={styles.yearFineTuneButton}
-                onClick={() => {
-                  setYear(String(Math.min(CURRENT_YEAR, sliderYear + 1)));
-                  setYearModelUnknown(false);
-                  setMessage('');
-                }}
-              >
-                + 1 year
-              </button>
-            </div>
-          </div>
-
-          <div className={`${styles.yearSecondaryControls} ${styles.inlineSliderSecondary}`}>
-            <button type="button" className={`${styles.unknownAnswerButton} ${styles.unknownDangerButton}`} onClick={saveUnknownYear}>
-              I do not know the year
-            </button>
-          </div>
-
-          {requiredHint(!Number.isInteger(Number(year)) || Number(year) < 1950 || Number(year) > CURRENT_YEAR)}
-          {message ? <p className={styles.modalMessage}>{message}</p> : null}
-
-          <div onPointerDownCapture={() => setRequiredFeedback(true)} onFocusCapture={() => setRequiredFeedback(true)} className={`${styles.detailsModalActions} ${modalStyles.actions}`}>
-            <button type="button" className={styles.secondaryButton} onClick={() => setActiveDetailsModal(null)}>
-              Back
-            </button>
-            <button type="button" className={styles.primaryButton} onClick={saveYearFromInput} disabled={!Number.isInteger(Number(year)) || Number(year) < 1950 || Number(year) > CURRENT_YEAR}>
-              Continue
-            </button>
-          </div>
-        </div>
-      </div>
+      <ManufacturingYearDialog
+        initialYear={yearModelUnknown ? '' : year}
+        currentYear={CURRENT_YEAR}
+        calendarIcon={renderDetailIcon('year')}
+        onBack={() => setActiveDetailsModal(null)}
+        onContinue={saveYearFromInput}
+        onUnknown={saveUnknownYear}
+      />
     );
   }
 

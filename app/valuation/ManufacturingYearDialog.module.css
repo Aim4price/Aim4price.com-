@@ -1,0 +1,117 @@
+.dialog.dialog {
+  --estimate-modal-width: 54rem;
+  width: min(var(--estimate-modal-width), calc(var(--website-design-width, 100%) - 2rem));
+  max-height: calc(var(--website-visible-height, 100dvh) - 2rem);
+  margin: auto;
+  padding: clamp(1.25rem, 4%, 2rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--app-text, #163f32);
+}
+
+.dialog[open][data-website-overlay] { justify-items: stretch; text-align: start; }
+
+.dialog::backdrop {
+  background: var(--modal-backdrop-color, #142d2580);
+  backdrop-filter: var(--modal-backdrop-filter, blur(5px));
+}
+
+.header, .header h3, .unknown, .actions, .actions button, .endpoints {
+  display: flex;
+  align-items: center;
+}
+
+.header, .actions, .endpoints { justify-content: space-between; }
+.header { gap: .75rem; }
+.dialog .header [data-estimate-modal-title] {
+  gap: .85rem;
+  color: inherit;
+  font-size: clamp(1.45rem, calc(var(--website-design-vw, 1vw) * 3), 2.2rem);
+}
+.header h3:focus { outline: none; }
+.hint { margin: .7rem 0 1.35rem; font-weight: 550; }
+
+.panel {
+  padding: clamp(1rem, 4%, 1.75rem);
+  background: var(--app-surface-soft, #edf6f0);
+  border-radius: 1.25rem;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 16rem) auto;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(.5rem, 3%, 1.25rem);
+}
+.stepper button, .actions button {
+  border: 1px solid var(--app-line, #9cb7aa);
+  border-radius: .75rem;
+  background: var(--app-surface, white);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.stepper button { width: 2.9rem; height: 2.9rem; padding: 0; font-size: 1.65rem; }
+.dialog button:disabled { opacity: .42; cursor: default; }
+.field {
+  --typing-field-surface: var(--app-surface, #fff);
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1.5px solid var(--app-accent, #25644b);
+  border-radius: .8rem;
+  background: var(--typing-field-surface);
+  cursor: text;
+}
+.dialog[open] .stepper .field input[type='text'] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: .35rem 1.75rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: center;
+  font-size: clamp(1.8rem, calc(var(--website-design-vw, 1vw) * 4), 3.25rem) !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1.2;
+}
+.field:focus-within { outline: 2px solid var(--app-accent, #25644b); outline-offset: 2px; }
+.field svg { position: absolute; right: .55rem; width: 1.1rem; pointer-events: none; }
+.error { margin: .75rem 0 0; color: var(--app-danger, #963327); text-align: center; font-size: .95rem; }
+.range {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 2.75rem;
+  margin: .85rem 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  --track: linear-gradient(to right, #1d634b 0 var(--year-progress), #cfdfd6 var(--year-progress) 100%);
+}
+.range::-webkit-slider-runnable-track { height: .45rem; border-radius: 1rem; background: var(--track); }
+.range::-moz-range-track { height: .45rem; border-radius: 1rem; background: var(--track); }
+.range::-webkit-slider-thumb {
+  appearance: none; width: 1.6rem; height: 1.6rem; margin-top: -.575rem;
+  border: 3px solid #fff; border-radius: 50%; background: #186345; box-shadow: 0 0 0 1px #a3bcad;
+}
+.range::-moz-range-thumb {
+  width: 1.25rem; height: 1.25rem; border: 3px solid #fff;
+  border-radius: 50%; background: #186345; box-shadow: 0 0 0 1px #a3bcad;
+}
+.endpoints { font-size: .95rem; font-weight: 700; }
+.unknown {
+  gap: .55rem; width: fit-content; min-height: 44px; margin: .7rem 0; padding: .4rem 0;
+  border: 0; background: transparent; color: inherit; font: inherit; font-weight: 650; cursor: pointer;
+}
+.unknown:hover { text-decoration: underline; }
+.unknown svg, .actions svg { width: 1.25rem; height: 1.25rem; flex: none; }
+.actions { gap: 1rem; border-top: 1px solid var(--app-line, #d5e2da); padding-top: 1rem; }
+.actions button { gap: .55rem; justify-content: center; min-height: 46px; padding: .65rem 1.2rem; }
+.actions svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.actions .continue { background: #17523e; color: #fff; border-color: #17523e; }
