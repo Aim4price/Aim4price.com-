@@ -27,6 +27,7 @@ export type WorkspaceAsset = {
   card: ReactElement<{className?: string}>;
   shareControl?: ReactNode;
   licenceExportToken?: string;
+  finance?:boolean;
   financeExportToken?:string;
   manage?: () => void;
 };
@@ -163,7 +164,7 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
         const ids = new Set(members.map(a => a.id));
         const fullGroup = groupAssets.get(members[0].group.key)!;
         const licenceGroup = licensing || report?.audience === 'Licence renewal partner' || fullGroup.some(asset => asset.licenceExportToken);
-        const financeGroup = financing || report?.audience==='Financier' || fullGroup.some(asset=>asset.financeExportToken);
+        const financeGroup = financing || report?.audience==='Financier' || fullGroup.some(asset=>asset.finance || asset.financeExportToken);
         return <SharedRegisterGroupCard key={key} members={members} finance={financeGroup} specialistGroup={licenceGroup || financeGroup ? fullGroup : undefined}
           guestReturnTo={guestReturnTo} messages={updates.filter(m => m.assetId && ids.has(m.assetId))}/>;
       })}

@@ -12,7 +12,8 @@ import LicenceAssetFacts from '../leads/LicenceAssetFacts';
 import RoleAssetActions from '../RoleAssetActions';
 import type {Audience} from '../../lib/register-paperwork';
 import SharedAssetValueDialog from "../leads/SharedAssetValueDialog";
-import SharedCardValue from "../leads/SharedCardValue";
+import AssetDetailIcon from "./AssetDetailIcon";
+import SharedCardValue, {FinanceCardValue} from "../leads/SharedCardValue";
 import SharedProblems from "../leads/SharedProblems";
 import ExternalLeadActions, { type ExternalLeadActionData } from "./ExternalLeadActions";
 import LeadManageDialog from "../leads/LeadManageDialog";
@@ -42,6 +43,8 @@ export type AudienceCardDetails = {
   actions?: string[];
   editorSubtitle?: string;
   summary: string;
+  position?:string;
+  gap?:{field:string;prompt:string;caption:string};
   value: string;
   valueLabel: string;
   date: string;
@@ -161,6 +164,10 @@ export default function SharedAssetCards({
   const rows: WorkspaceAsset[] = share?.assets.flatMap((item,index) => {
     if (!share || (member && item.assetId!==member) || (initialAssetId && item.assetId !== initialAssetId)) return [];
     const audienceCard = audienceCards?.[index];
+    const finance = roleAccess?.audience==='Financier' && !!audienceCard;
+    const gap = finance ? audienceCard.gap : undefined;
+    const gapEditor = gap && shareToken && item.assetId && !roleAccess?.readOnly
+      ? sharedFactEditor('Financier',gap.field,audienceCard?.actions ?? roleAccess?.actions ?? [],gap.field==='Status' ? 'Unknown' : '') : undefined;
     const details = audienceCard?.summary ?? assetDetailLine(assetDisplayFacts(item));
     const updated = item.updatedAtIso ? new Date(item.updatedAtIso) : undefined;
     const dated = updated && Number.isFinite(updated.getTime()) ? updated : new Date(share.createdAt);
@@ -181,6 +188,10 @@ export default function SharedAssetCards({
               <>
                 <h2>{item.title}</h2>
                 {details && <p>{details}</p>}
+                {audienceCard?.position && <p className={styles.financePosition}><AssetDetailIcon kind="finance"/>{audienceCard.position}</p>}
+                {gap && (gapEditor ? <button type="button" className={styles.financeGap}
+                  onClick={e=>{trigger.current=e.currentTarget;void openManage(index,gapEditor);}}><span aria-hidden="true">＋</span>{gap.prompt}</button>
+                  : gap.caption && <p>{gap.caption}</p>)}
                 {!audienceCard && <div className={assetStyles.assetMetaRow}>
                   <span className={assetStyles.assetValueMethodLabel}>
                     {assetValueMethodLabel(item.selectedMethod)} value
@@ -193,7 +204,7 @@ export default function SharedAssetCards({
             }
             aside={
               <>
-                {audienceCard ? <div className={assetStyles.valueBlock}>
+                {finance ? <FinanceCardValue value={item.valueExVat}/> : audienceCard ? <div className={assetStyles.valueBlock}>
                   <div className={assetStyles.assetValueVatText}>
                     {audienceCard.value && <><strong>{audienceCard.value}</strong><span>{audienceCard.valueLabel}</span></>}
                     {audienceCard.date && <span>{audienceCard.date}</span>}

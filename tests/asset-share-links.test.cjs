@@ -61,6 +61,15 @@ test('SQL reuses live links, enforces owner scope, revocation and asset lifecycl
     const hidden=(await mod.readPublicAssetShare(first.token)).assets[0];
     assert.equal(hidden.marketAssessment,undefined);assert.equal(hidden.valueExVat,null);
     await pg.query('UPDATE asset_share_links SET display_options=NULL WHERE token=$1',[first.token]);
+    await pg.exec('ALTER TABLE asset_share_links ADD COLUMN IF NOT EXISTS lead_details jsonb');
+    await pg.query('UPDATE asset_share_links SET lead_details=$1 WHERE token=$2',[{audience:'Financier',includeFinanceFigures:false},first.token]);
+    const finance=(await mod.readPublicAssetShare(first.token)).assets[0];
+    assert.equal(finance.valueExVat,asset.value);assert.equal(finance.replacementPriceExVat,asset.replacementPriceExVat);
+    await pg.query('UPDATE asset_share_links SET display_options=$1 WHERE token=$2',[{replacementPrice:false},first.token]);
+    assert.equal((await mod.readPublicAssetShare(first.token)).assets[0].replacementPriceExVat,null);
+    await pg.query('UPDATE asset_share_links SET display_options=NULL,lead_details=$1 WHERE token=$2',[{audience:'Licence renewal partner'},first.token]);
+    assert.equal((await mod.readPublicAssetShare(first.token)).assets[0].valueExVat,null);
+    await pg.query('UPDATE asset_share_links SET lead_details=NULL WHERE token=$1',[first.token]);
     assert.equal((await mod.readPublicAssetShare(first.token)).senderName, 'Alice Farming');
     await pg.query('UPDATE account_profiles SET business_name=$1 WHERE user_id=$2', ['Alice & Co', 'alice']);
     assert.equal((await mod.readPublicAssetShare(first.token)).senderName, 'Alice & Co');

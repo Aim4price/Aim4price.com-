@@ -447,10 +447,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.deepEqual(await page.$$eval('[data-shared-register-workspace] header button',buttons=>buttons.map(b=>b.innerText.trim())),['Summary','Filters']);
  // A licensing register can contain a historical renewal and an asset shared only for dealer work.
  await page.evaluate(()=>{
-   const Card=require('app/leads/SharedPaperworkCard').default;
+   const {default:Card,savedPaperwork}=require('app/leads/SharedPaperworkCard');
    const snapshot={id:'tractor',serialNumber:'VIN-456',photos:['/api/asset-register/uploads/first','/api/asset-register/uploads/second'],specsJson:{licenseStatus:'yes',licenseRenewalDate:'2099-12-17'},licenseRegistrationNumber:'CAW 001 001',value:220400};
    ReactDOM.flushSync(()=>window.fixtureRoot.render(React.createElement(React.Fragment,null,
-     React.createElement(Card,{id:'tractor',title:'John Deere 6135B',lead:{leadType:'license_renewal',assetRegisterItemId:'tractor',assetSnapshot:snapshot,includedSections:{}}}),
+     React.createElement(Card,{id:'tractor',title:'John Deere 6135B',details:savedPaperwork({leadType:'license_renewal',assetRegisterItemId:'tractor',assetSnapshot:snapshot,includedSections:{}},'tractor','')}),
      React.createElement(Card,{id:'hilux',title:'Toyota Hilux',unavailable:'Licence details not shared'}))));
  });
  assert.match(await page.$eval('#asset-tractor',card=>card.innerText),/Licensed · CAW 001 001/);
@@ -678,7 +678,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  // Finance uses the licence card layout with finance-specific facts and permission-scoped icon tiles.
  await page.evaluate(()=>{
    const row={Asset:'Landini Super 110',Status:'Financed',Financier:'Farm Bank',Agreement:'AGR-17',
-     'Serial / VIN':'SKB 17','Outstanding balance excl. VAT':285000,'Balance as at':'2026-11-30',
+     'Asset valuation excl. VAT':470000,'Replacement price excl. VAT':650000,'Serial / VIN':'SKB 17','Outstanding balance excl. VAT':285000,'Balance as at':'2026-11-30',
      'Settlement quote amount':280000,'Settlement quote expiry':'2026-12-15'};
    window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
      key:'finance-menu',ids:['a1'],token:'fixture',report:{audience:'Financier',rows:[row],date:'2026-12-01'},
@@ -687,8 +687,12 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  });
  await page.waitForFunction(()=>document.querySelector('[data-shared-register-card]')?.textContent.includes('Farm Bank'));
  assert.match(await page.$eval('[data-shared-register-card]',el=>el.innerText),/As at.*2026/);
+ const collapsedFinance=await page.$eval('[data-shared-register-card]',el=>el.innerText);
+ assert.match(collapsedFinance,/Asset value/);assert.match(collapsedFinance,/470\s?000/);
+ assert.match(collapsedFinance,/Outstanding.*285.000/);assert.doesNotMatch(collapsedFinance,/650.000|Replacement price/);
  await click('View details');
  await page.waitForSelector('[data-detail-icon="finance"]');
+ assert.match(await page.$eval('[data-shared-register-card]',el=>el.innerText),/Replacement price excl. VAT/);
  assert.match(await page.$eval('[data-shared-register-card]',el=>el.innerText),/Settlement quote expiry/);
  await click('Manage');
  await page.waitForSelector(licenceGrid);
@@ -697,11 +701,11 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.equal(await page.$$eval(licenceGrid+' button svg',els=>els.length),4);
  // Each specialist amount or expiry must retain its visible meaning on the collapsed card.
  for (const [audience,label,value] of [
-   ['Insurer','Individual sum insured excl. VAT',0],['Financier','Outstanding balance excl. VAT',400],
+   ['Insurer','Individual sum insured excl. VAT',0],['Financier','Asset value',400],
    ['Accountant','Carrying amount',700],['Licence renewal partner','Expiry','2027-01-31'],
  ]) {
    await page.evaluate(({audience,label,value})=>{
-     const row={Asset:'Fixture asset',[label]:value,...(audience==='Financier' ? {Status:'Financed'} : {})};
+     const row={Asset:'Fixture asset',[label]:value,...(audience==='Financier' ? {Status:'Financed','Asset valuation excl. VAT':value} : {})};
      window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
        key:audience,ids:['a1'],token:'fixture',report:{audience,rows:[row],date:'2026-12-01'},
        photos:[[]],actions:[],canDownload:false,showFiles:false,
@@ -721,6 +725,38 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForSelector('[data-shared-register-group]');
  assert.doesNotMatch(await page.$eval('[data-shared-register-group]',el=>el.innerText),/Combined value|Share(?:$|\n)|R 800/);
  await click('Open');assert.match(await page.$eval('[data-shared-register-card]',el=>el.innerText),/Carrying amount/);
+ // The finance group keeps the full authorised value when filtered. Its debt is never added to collateral.
+ await page.evaluate(()=>{
+   const originalFetch=window.fetch;
+   const answers={financeStatus:'Financed',sharedFacility:'No',balanceDate:'2026-12-01'};
+   window.fetch=async(url,options)=>{
+     if (!String(url).endsWith('/role-paperwork?action=balance')) return originalFetch(url,options);
+     if (options?.method==='PUT') window.savedFinanceBalance=JSON.parse(options.body).answers;
+     return Response.json({version:'1',answers,allowedFields:['financeCurrentOutstandingExVat','balanceDate','quote','quoteExpiry']});
+   };
+   const assets=[{Asset:'Tractor',Status:'Financed','Asset valuation excl. VAT':410000,'Outstanding balance excl. VAT':'Not available'},
+     {Asset:'Loader',Status:'Paid off','Confirmed settlement date':'2026-10-20','Asset valuation excl. VAT':90000},
+     {Asset:'Attachment',Status:'Bought outright','Asset valuation excl. VAT':21000}];
+   window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
+     key:'finance-group',ids:['t','l','a'],token:'fixture',report:{audience:'Financier',rows:assets,date:'2026-12-01'},
+     groups:Object.fromEntries(['t','l','a'].map((id,i)=>[id,{key:'g',name:'Equipment',counted:i!==2,primary:i===0}])),
+     photos:[[],[],[]],actions:['balance'],canDownload:false,showFiles:false,
+   }));
+ });
+ await page.waitForFunction(()=>document.querySelector('[data-shared-register-group]')?.innerText.includes('Combined value'));
+ const groupText=()=>page.$eval('[data-shared-register-group]',el=>el.innerText);
+ assert.match(await groupText(),/500\s?000/);
+ await page.type('input[type=search]','Tractor');assert.match(await groupText(),/500\s?000/);
+ await click('Open');
+ const gapButton=await page.waitForFunction(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add outstanding balance')));
+ await gapButton.asElement().click();
+ await page.waitForFunction(()=>[...document.querySelectorAll('[role=dialog]')].some(d=>d.textContent.includes('Balance or quote')));
+ const balanceInput='[data-finance-slide] input[inputmode=decimal]';
+ await page.waitForSelector(balanceInput,{visible:true});
+ assert.doesNotMatch(await page.$eval('[data-finance-slide]',el=>el.innerText),/Settlement quote amount/);
+ await page.type(balanceInput,'125000');
+ await click('Done');
+ await page.waitForFunction(()=>window.savedFinanceBalance?.financeCurrentOutstandingExVat==='125000');
  // A long register message must scroll within its editor while both share actions stay visible.
  await page.setViewport({width: 1440, height: 650});
  await page.evaluate(() => {

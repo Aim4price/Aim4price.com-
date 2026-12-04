@@ -45,7 +45,7 @@ export default function SpecialistPermissionPicker({ audience, actions, onAction
     const groups:SharePermissionGroup[]=[
       {title:'Agreement and identity',choices:['confirmStatus','agreement','assetIdentity','serialNumber'].map(actionChoice)},
       {title:'Balances and settlement',choices:[
-        {label:'View finance figures',checked:!!includeFinanceFigures,onChange:checked=>{
+        {label:'View balances and agreement amounts',checked:!!includeFinanceFigures,onChange:checked=>{
           onFinanceFiguresChange?.(checked);
           if (!checked) onActionsChange(actions.filter(key=>key!=='balance'));
         }},
@@ -56,10 +56,11 @@ export default function SpecialistPermissionPicker({ audience, actions, onAction
         {label:'Show asset photos',checked:!!includePhotos,onChange:checked=>onPhotosChange?.(checked)},actionChoice('addPhotos')]},
       {title:'History and reports',choices:[history,download]},
     ];
-    return <SharePermissionGrid groups={groups} onSelectAll={checked=>{
+    return <><p>Finance partners can see the asset values and available replacement prices. Choose what else to share below.</p>
+      <SharePermissionGrid groups={groups} onSelectAll={checked=>{
       onActionsChange(checked ? actionKeys : []);onFinanceFiguresChange?.(checked);
       onDownloadReportsChange(checked);onPhotosChange?.(checked);
-    }}/>;
+    }}/></>;
   }
   const groups: SharePermissionGroup[] = [
     {title: section.details, choices: detailKeys.map(actionChoice)},

@@ -12,6 +12,8 @@ const icons: Record<string, string> = {
 };
 
 function financeIcon(label:string) {
+  if (label==='Replacement price excl. VAT') return 'replacement';
+  if (label==='Asset valuation excl. VAT') return 'market';
   if (label==='Status') return 'status';
   if (label==='Financier' || label==='Security holder') return 'sharedBy';
   if (label==='Agreement' || label.endsWith('reference')) return 'registration';
@@ -22,7 +24,7 @@ function financeIcon(label:string) {
   return icons[label] || 'info';
 }
 
-const primaryFinanceFacts=new Set(['Serial / VIN','Status','Financier','Agreement','Finance type','Outstanding balance excl. VAT',
+const primaryFinanceFacts=new Set(['Asset valuation excl. VAT','Replacement price excl. VAT','Valuation date','Confirmed settlement date','Serial / VIN','Status','Financier','Agreement','Finance type','Outstanding balance excl. VAT',
   'Balance as at','Monthly instalment excl. VAT','Instalment excl. VAT','Payment frequency','Payment schedule','Agreement end date',
   'Settlement quote amount','Settlement quote expiry']);
 
@@ -33,11 +35,13 @@ export default function LicenceAssetFacts({facts, licence=true, finance=false, e
   function factRow([label,value]:[string,string|number]) {
     const editor = editorFor?.(label,value);
     const editable = editor && onEdit;
+    const missing=finance && (value==='Not available' || value==='Unknown');
+    const editLabel=missing ? (label==='Status' ? 'Confirm' : 'Add') : 'Edit';
     const content = <>
       {licence || finance ? <span className={layout.detailLabel}><AssetDetailIcon kind={finance ? financeIcon(label) : icons[label] || 'info'}/>{label}</span> : <span>{label}</span>}
-      <strong>{value}{editable && <span className={layout.factEdit} aria-hidden="true"><AssetActionIcon action="details"/> Edit</span>}</strong>
+      <strong>{value}{editable && <span className={layout.factEdit} aria-hidden="true"><AssetActionIcon action="details"/> {editLabel}</span>}</strong>
     </>;
-    return editable ? <button key={label} type="button" aria-label={`Edit ${label}: ${value}`}
+    return editable ? <button key={label} type="button" aria-label={`${editLabel} ${label}: ${value}`}
       className={`${styles.assetDetailRow} ${styles.assetDetailRowButton} ${layout.editableFact}`}
       onClick={e=>onEdit(editor,e.currentTarget)}>{content}</button>
       : <div key={label} className={styles.assetDetailRow}>{content}</div>;

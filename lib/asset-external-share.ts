@@ -6,6 +6,7 @@ export type ExternalAssetShareItem = {
   selectedMethod?: string;
   updatedAtIso?: string;
   fieldRules?: ReturnType<typeof import('./asset-field-rules').assetFieldRules>;
+  sharesReplacementPrice?: boolean;
   marketAssessment?: SharedMarketAssessment;
   financeStatus?: string;
   insuranceStatus?: string;

@@ -892,18 +892,19 @@ test('finance cards keep individual balances, facility balances and status-only 
   const row={Asset:'Landini','Serial / VIN':'SKB 17',Status:'Financed',Financier:'Farm Bank',
     'Outstanding balance excl. VAT':0,'Balance as at':'2026-11-30','Settlement quote amount':19500};
   const card=financeCardDetails(row);
-  assert.equal(card.summary,'SKB 17 · Financed · Farm Bank');
-  assert.equal(card.valueLabel,'Outstanding balance excl. VAT');
-  assert.match(card.value,/0/);
-  assert.match(card.date,/30.*2026/);
+  assert.equal(card.summary,'Financed · Farm Bank · SKB 17');
+  assert.match(card.position,/Outstanding.*0.*excl. VAT.*30.*2026/);
+  assert.equal(card.gap,undefined);
   assert.ok(card.facts.some(([label])=>label==='Settlement quote amount'));
-  assert.equal(financeCardDetails({Asset:'Landini',Status:'Unknown'}).value,'To confirm');
-  assert.equal(financeCardDetails({Asset:'Landini',Status:'Paid off'}).value,'Paid off');
-  assert.equal(financeCardDetails({Asset:'Landini',Status:'Financed'}).valueLabel,'Finance status');
+  assert.equal(financeCardDetails({Asset:'Landini',Status:'Unknown'}).gap.field,'Status');
+  assert.equal(financeCardDetails({Asset:'Landini',Status:'Paid off','Recorded settlement / expiry date':'2026-12-01'}).gap.field,'Confirmed settlement date');
+  assert.match(financeCardDetails({Asset:'Landini',Status:'Paid off','Confirmed settlement date':'2026-11-12'}).position,/Paid off on 12.*2026/);
+  assert.equal(financeCardDetails({Asset:'Landini',Status:'Financed'}).gap,undefined);
+  assert.equal(financeCardDetails({...row,'Outstanding balance excl. VAT':'Not available'}).gap.prompt,'Add outstanding balance');
   const group={...row,'Finance type':'Shared facility','Outstanding balance excl. VAT':'Shared facility'};
-  assert.equal(financeCardDetails(group).value,'Shared facility');
+  assert.equal(financeCardDetails(group).position,'Shared facility');
   const visible=financeCardDetails(group,[{name:'Fleet',balance:400,date:'2026-11-01'}]);
-  assert.equal(visible.valueLabel,'Facility balance');
+  assert.match(visible.position,/Shared facility balance.*400/);
   assert.ok(visible.facts.every(([field])=>field!=='Outstanding balance excl. VAT'));
 });
 
@@ -920,6 +921,14 @@ test('finance disclosure filters report rows, summaries, editable fields and rev
   assert.ok(!JSON.stringify(hidden).includes('987654'));
   assert.ok(hidden.summary.every(row=>row.Metric!=='Assets with a recorded individual balance'));
   assert.equal(hidden.rows[0].Financier,'Farm Bank');
+  assert.equal(hidden.rows[0]['Asset valuation excl. VAT'],undefined);
+  const priced=await report({includeFinanceFigures:false,sharedValues:[{assetId:id,valueExVat:600000,replacementPriceExVat:840000}]});
+  assert.equal(priced.rows[0]['Asset valuation excl. VAT'],600000);
+  assert.equal(priced.rows[0]['Replacement price excl. VAT'],840000);
+  assert.equal(priced.rows[0]['Outstanding balance excl. VAT'],undefined);
+  const noReplacement=await report({sharedValues:[{assetId:id,valueExVat:0,replacementPriceExVat:null}]});
+  assert.equal(noReplacement.rows[0]['Asset valuation excl. VAT'],0);
+  assert.equal(noReplacement.rows[0]['Replacement price excl. VAT'],undefined);
   for (const flags of [{},{includeFinanceFigures:true}]) {
     assert.equal((await report(flags)).rows[0]['Outstanding balance excl. VAT'],'987654');
   }

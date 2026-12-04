@@ -1,6 +1,6 @@
 'use client';
 import type {SharedRegisterGroups} from '../lib/shared-register-groups';
-import {financeCardDetails} from '../lib/finance-summary';
+import {financeAmount,financeCardDetails} from '../lib/finance-summary';
 import {financeQuestionApplies} from '../lib/asset-finance-status';
 import {actionFields} from '../lib/register-paperwork';
 import { savedDetail } from '../lib/asset-display-details';
@@ -17,10 +17,11 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
 }) {
   const {audience}=report;
   const valueLabel = audience==='Insurer' ? 'Individual sum insured excl. VAT' : audience==='Accountant' ? 'Carrying amount'
-    : audience==='Financier' ? 'Outstanding balance excl. VAT' : 'Expiry';
+    : audience==='Financier' ? 'Asset valuation excl. VAT' : 'Expiry';
   const assets = report.rows.map((row,index) => ({
     assetId:ids[index], title:String(row.Asset), photoUrls:photos[index] ?? [], publicUrl:null,
-    serialNumber:savedDetail(row['Serial / VIN']), yearModel:null, usage:'', condition:'', replacementPriceExVat:null, valueExVat:null,
+    serialNumber:savedDetail(row['Serial / VIN']), yearModel:null, usage:'', condition:'', replacementPriceExVat:audience==='Financier' ? financeAmount(row['Replacement price excl. VAT']) : null,
+    valueExVat:audience==='Financier' ? financeAmount(row['Asset valuation excl. VAT']) : null,
   }));
   const audienceCards = report.rows.map((row,index) => {
     const status = savedDetail(row.Status ?? row['Asset class']);
@@ -47,8 +48,8 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
         const keys=actionFields('finance',action);
         return !keys.length || keys.some(key=>financeQuestionApplies(key,String(row.Status),row['Finance type']==='Shared facility',{pledged:pledged?'Yes':'No',released:released || ''}));
       }) : audience==='Accountant' && !Object.hasOwn(row,'Carrying amount') ? actions.filter(action=>action!=='books') : undefined,
-      summary:finance?.summary ?? summary.filter(Boolean).join(' · '), value:finance?.value ?? value, valueLabel:finance?.valueLabel ?? valueLabel,
-      date:finance?.date ?? savedDetail(audience==='Accountant' ? row['Book figure date'] : ''),
+      summary:finance?.summary ?? summary.filter(Boolean).join(' · '), position:finance?.position,gap:finance?.gap,value,valueLabel,
+      date:savedDetail(audience==='Accountant' ? row['Book figure date'] : ''),
       facts:finance?.facts ?? Object.entries(row).filter(([key,cell])=>{
         if (key==='Asset') return false;
         if (audience!=='Licence renewal partner') return Boolean(savedDetail(cell));
