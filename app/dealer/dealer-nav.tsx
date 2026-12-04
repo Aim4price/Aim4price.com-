@@ -12,6 +12,7 @@ import styles from './dealer.module.css';
 type DealerNavProps = {
   backHref?: string;
   backLabel?: string;
+  showBackIcon?: boolean;
   showBack?: boolean;
   onBack?: () => void;
   backDisabled?: boolean;
@@ -20,6 +21,7 @@ type DealerNavProps = {
 export default function DealerNav({
   backHref,
   backLabel = 'Back',
+  showBackIcon = true,
   onBack,
   backDisabled = false,
 }: DealerNavProps) {
@@ -60,7 +62,7 @@ export default function DealerNav({
     <header className={`${styles.nav} ${styles.navPair} ${workspaceSurfaceClass} ${onBack ? styles.estimateNav : ''}`} aria-label={`${appName} App navigation`}>
       <nav className={styles.topNavigation} aria-label="Page navigation">
         <button type="button" className={styles.navButton} onClick={goBack} disabled={backDisabled} aria-label="Back" title={backLabel === 'Back' ? undefined : backLabel}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
+          {showBackIcon && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>}
           <span>Back</span>
         </button>
         <Link className={`${styles.navButton} ${styles.homeButton}`} href={appRoot} prefetch={false} aria-label={appRoot === '/middleman' ? 'Middleman App home' : 'Dealer or Supplier App home'}>

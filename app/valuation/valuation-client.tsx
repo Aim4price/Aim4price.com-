@@ -14,7 +14,7 @@ import { splitReplacementTotal } from '../../lib/estimate-replacement';
 import EstimatePriceInput from './EstimatePriceInput';
 import { BuyerDemandChoices, BuyerDemandDialog, demandHint, demandQuestion, demandSummary } from './BuyerDemand';
 import ManufacturingYearDialog from './ManufacturingYearDialog';
-import ValuationNumberDialog, { DialogAlternative, EditPencil, NumberRange } from './ValuationNumberDialog';
+import ValuationNumberDialog, { DialogAlternative, NumberRange } from './ValuationNumberDialog';
 import numberStyles from './ValuationNumberDialog.module.css';
 import AddAssetRegisterPicker from '../../components/asset-register/AddAssetRegisterPicker';
 import type { RegisterDetailsDraft } from '../../components/asset-register/CreateAssetRegisterModal';
@@ -1924,7 +1924,9 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
   const [usageInputFocused, setUsageInputFocused] = useState(false);
   const [usageModalMode, setUsageModalMode] = useState<UsageModalMode>('hours');
-  useEffect(() => { setUsageInputFocused(false); }, [activeDetailsModal, usageModalMode]);
+  useEffect(() => {
+    if (activeDetailsModal !== 'usage' || usageModalMode !== 'hours') setUsageInputFocused(false);
+  }, [activeDetailsModal, usageModalMode]);
   const [usageLifetimeOverride, setUsageLifetimeOverride] = useState<number | null>(null);
   const [usageLifetimeDraft, setUsageLifetimeDraft] = useState('');
   const previousUsage = useRef({ amount: '', percent: '' });
@@ -6688,7 +6690,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } }}
                 onChange={event => { handleReplacementPriceInput(event, setEditorPrice); setMessage(''); if (!editingResult) resetResult(); }}
                 placeholder="Enter price" />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6L16 3Z M13 6l5 5" /></svg>
             </label>
             {requiredHint(!(editorBaseExVat && editorBaseExVat > 0))}
             <div className={styles.priceRange}>
@@ -7792,7 +7793,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                   onChange={event => { setUsageLifetimeDraft(event.target.value.replace(/\s/g, '')); setMessage(''); }}
                   onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
                   aria-invalid={!valid || undefined} aria-describedby={valid ? undefined : 'lifetime-validation'} />
-                <span aria-hidden="true">{unit}</span><EditPencil />
+                <span aria-hidden="true">{unit}</span>
               </label>
               <button type="button" disabled={sliderValue >= maximum} aria-label={`Increase by ${format(increment)} ${unit}`}
                 onClick={() => update(sliderValue + increment)}>+ {format(increment)}</button>
@@ -7850,7 +7851,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               <input id="usage-percent-input" type="text" inputMode="decimal" aria-label="Estimated use in percent"
                 value={lifeWorkedPercent} onChange={event => setLifeWorkedPercent(event.target.value)}
                 aria-invalid={!validPercent || undefined} aria-describedby={validPercent ? undefined : 'usage-percent-error'} />
-              <span aria-hidden="true">%</span><EditPencil />
+              <span aria-hidden="true">%</span>
             </label>
             {!validPercent && <p id="usage-percent-error" className={numberStyles.error}>Enter a percentage from 0 to 100.</p>}
             <NumberRange label="Adjust working life used" value={toPercentOrNull(lifeWorkedPercent) ?? 50} min={0} max={100} unit="percent"
@@ -9490,6 +9491,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       {dealerAppMode ? (
         <DealerNav
           backLabel="Back"
+          showBackIcon={false}
           onBack={handleBack}
           backDisabled={preparingIdentity || valuationLoading || saveLoading}
         />
@@ -9497,6 +9499,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       {ownerAppMode ? (
         <OwnerAppNav
           backLabel="Back"
+          showBackIcon={false}
           backAction={handleBack}
           backDisabled={preparingIdentity || valuationLoading || saveLoading}
           className={styles.appEstimateNav}
@@ -9833,7 +9836,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               <strong>Values</strong>
               <div className={styles.finalSaveToolbarActions}>
               <button type="button" className={styles.finalSaveEditButton} aria-expanded={finalSaveEditing || finalSaveHasPendingReplacementPrice} aria-controls="final-save-edit-values" onClick={() => setFinalSaveEditing(value => !value)}>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 6Z" /></svg>Edit values
+                Edit values
               </button>
               <div className={styles.resultVatToggle} role="group" aria-label="Save values VAT basis">
                 {(['excl', 'incl'] as const).map(mode => <button key={mode} type="button" className={`${styles.resultVatToggleButton} ${vatDisplayMode === mode ? styles.resultVatToggleButtonActive : ''}`} aria-pressed={vatDisplayMode === mode} onClick={() => setVatDisplayMode(mode)}>{getVatDisplayLabel(mode)}</button>)}
