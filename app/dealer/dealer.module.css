@@ -3142,18 +3142,6 @@
     border-radius: 12px !important;
   }
 
-  .dealerValuationSurface [class*='popularityStars'] {
-    display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-    gap: 7px !important;
-  }
-
-  .dealerValuationSurface [class*='popularityStars'] > button {
-    width: 100% !important;
-    min-width: 0 !important;
-    min-height: 48px !important;
-  }
-
   .dealerValuationSurface [class*='tractorExtrasGrid'] {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 9px !important;
@@ -3483,8 +3471,7 @@
   }
 
   .dealerValuationSurface [class*='yearSliderPanel'],
-  .dealerValuationSurface [class*='yearSecondaryControls'],
-  .dealerValuationSurface [class*='popularityModalPanel'] {
+  .dealerValuationSurface [class*='yearSecondaryControls'] {
     margin-top: 0 !important;
     padding: 16px !important;
     border-radius: 16px !important;
@@ -3540,22 +3527,6 @@
   .dealerValuationSurface [class*='basicConditionOptionGrid'] > button:last-child:nth-child(odd),
   .dealerValuationSurface [class*='conditionQuestionCard'] [class*='dealerAssessmentOption']:last-child:nth-child(odd) {
     grid-column: 1 / -1;
-  }
-
-  .dealerValuationSurface [class*='popularityModalStars'] {
-    gap: 8px !important;
-    margin-top: 20px !important;
-  }
-
-  .dealerValuationSurface [class*='popularityModalStarButton'] {
-    min-height: 60px !important;
-    min-width: 0 !important;
-    padding: 8px 0 !important;
-  }
-
-  .dealerValuationSurface [class*='popularityScaleLabels'] {
-    font-size: 0.7rem !important;
-    line-height: 1.4 !important;
   }
 
   .dealerValuationSurface [class*='replacementNoticeModal'] {

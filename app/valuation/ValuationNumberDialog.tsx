@@ -8,7 +8,7 @@ type DialogProps = {
   titleId: string;
   title: string;
   icon: ReactNode;
-  hint: string;
+  hint: ReactNode;
   children: ReactNode;
   onBack: () => void;
   onClose?: () => void;

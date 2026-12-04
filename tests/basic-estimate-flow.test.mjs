@@ -212,12 +212,11 @@ test('Basic Specs uses modal cards for condition, popularity and extras', () => 
   assert.match(client, /activeDetailsModal === 'extras' \? renderBasicExtrasModal\(\)/);
   assert.match(client, /styles\.conditionRouteModal/);
   assert.match(client, /styles\.conditionOptionsModal/);
-  assert.match(client, /styles\.popularityModalPanel/);
-  assert.match(client, /styles\.popularityModalStarButton/);
+  assert.match(client, /<BuyerDemandDialog savedRating=\{popularityStars\}/);
+  assert.match(client, /<BuyerDemandChoices value=\{popularityStars\}/);
   assert.match(valuationStyles, /\.conditionRouteGrid[^\{]*\{[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(valuationStyles, /\.conditionAdvancedPanel[^\{]*\{[\s\S]*?overflow-y: auto/);
   assert.match(valuationStyles, /\.specChoiceModal[^\{]*\{[\s\S]*?scrollbar-width: thin/);
-  assert.match(valuationStyles, /\.popularityModalStars[^\{]*\{[\s\S]*?grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
 });
 test('Condition modal explains both routes and shows Advanced questions one at a time', () => {
   const conditionStart = client.indexOf('function renderBasicConditionModal()');
@@ -255,7 +254,7 @@ test('year_condition remains inside the shared generic engine and does not fabri
 });
 
 test('popularity, explicit extras and replacement-price confirmation are mandatory before Basic calculation', () => {
-  assert.match(client, /if \(!popularityStepComplete\) return 'Choose a popularity rating from 1 to 5 stars\.'/);
+  assert.match(client, /if \(!popularityStepComplete\) return 'Choose a buyer demand rating from 1 to 5\.'/);
   assert.match(client, /if \(!basicExtraChoice\) return 'Confirm whether extras are fitted\.'/);
   assert.match(client, /None fitted/);
   assert.match(client, /Other extra/);
