@@ -48,7 +48,7 @@ async function handle(request:NextRequest,{params}:Context) {
         answers.coverTerms=JSON.stringify(terms.filter(term=>term.scope!=='Group'));
         answers.ownerManagedCovers=JSON.stringify(terms.filter(term=>term.scope==='Group').map(term=>term.cover));
       }
-      return NextResponse.json({...value,answers,...(scope==='finance' ? {allowedFields:keys} : {})},{headers:{'Cache-Control':'private, no-store'}});
+      return NextResponse.json({...value,answers,...((scope==='finance' || scope==='accounting') ? {allowedFields:keys} : {})},{headers:{'Cache-Control':'private, no-store'}});
     }
     if(request.method==='GET')return await projectedRecord(section);
     const body=await request.json();
@@ -59,7 +59,7 @@ async function handle(request:NextRequest,{params}:Context) {
       return new Response(null,{status:400});
     const version=await savePaperwork(owner,params.assetId,user.id,section,answers,body.version,lock,action,expected);
     // Dependent answers can change on save. Return the same scoped view as a fresh read.
-    if(section==='finance' || (section==='license' && action==='licence'))return await projectedRecord(section);
+    if(section==='finance' || section==='accounting' || (section==='license' && action==='licence'))return await projectedRecord(section);
     return NextResponse.json({version});
   }catch(error){
     if(error instanceof ExternalLeadAccessError)return NextResponse.json({error:error.message},{status:error.status});

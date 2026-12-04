@@ -1215,6 +1215,20 @@ export default function AssetRegistersClient({
       ),
     [managedAssetSearchTerm, managedAssets],
   );
+  const allVisibleAssetsSelected = visibleManagedAssets.length > 0
+    && visibleManagedAssets.every((asset) => selectedAssetIds.has(asset.id));
+
+  function toggleVisibleAssetSelection() {
+    setSelectedAssetIds((current) => {
+      const next = new Set(current);
+      for (const { id } of visibleManagedAssets) {
+        if (allVisibleAssetsSelected) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
+
   const visibleRegisters = useMemo(
     () =>
       registers.filter((register) =>
@@ -3273,6 +3287,14 @@ export default function AssetRegistersClient({
               </div>
               {managedAssets.length > 0 ? (
                 <div className={styles.moveSelectionBar}>
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    disabled={isMoving || !visibleManagedAssets.length}
+                    onClick={toggleVisibleAssetSelection}
+                  >
+                    {allVisibleAssetsSelected ? "Deselect all" : "Select all"}{managedAssetSearchTerm.trim() && " results"}
+                  </button>
                   <strong aria-live="polite">{selectedAssetIds.size} selected</strong>
                   <button type="button" ref={moveTriggerRef} className={styles.primaryButton}
                     disabled={!selectedAssetIds.size}

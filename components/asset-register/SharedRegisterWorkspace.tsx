@@ -45,11 +45,12 @@ function Icon({kind}: {kind: 'messages' | 'assets' | 'next' | 'search'}) {
   </svg>;
 }
 
-export default function SharedRegisterWorkspace({businessName, assets, messages = [], report, licensing=false, financing=false, readOwner, presented, guestReturnTo, openedLinks, live=false}: {
+export default function SharedRegisterWorkspace({businessName, assets, messages = [], report, accountingReports=[], licensing=false, financing=false, readOwner, presented, guestReturnTo, openedLinks, live=false}: {
   businessName: string;
   assets: WorkspaceAsset[];
   messages?: SharedRegisterMessage[];
   report?: {audience: Audience; token: string; canDownload: boolean};
+  accountingReports?: {token:string;ids:string[];canDownload:boolean;label:string}[];
   licensing?: boolean;
   financing?:boolean;
   readOwner?: string;
@@ -74,7 +75,9 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
   const [selected, setSelected] = useState<string[]>([]);
   const [sort, setSort] = useState('shared');
   const [dialog, setDialog] = useState<'summary' | 'filters' | null>(null);
-  const close = () => setDialog(null);
+  const [summaryToken,setSummaryToken]=useState('');
+  const accountingReport=accountingReports.length===1 ? accountingReports[0] : accountingReports.find(source=>source.token===summaryToken);
+  const close=()=>{setDialog(null);setSummaryToken('');};
   const groups: FilterGroup<string>[] = [];
   for (const [field, label] of [['year','Year'], ['condition','Condition']] as const) {
     const values = [...new Set(assets.map(asset => asset[field]).filter((v): v is string => Boolean(v)))].sort();
@@ -188,6 +191,12 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
           onGroupChange={(choices,value) => setSelected(current => replaceFilterGroup(current,choices,value))}
           onSortChange={value => {setSort(value);setView('assets');}} onClear={clearFilters} onClose={close}/>
       : report ? <RegisterAudienceReport ids={assets.map(a => a.id)} {...report} mode={dialog} onClose={close}/>
+      : accountingReport ? <RegisterAudienceReport audience="Accountant" ids={accountingReport.ids} token={accountingReport.token}
+          canDownload={accountingReport.canDownload} mode="summary" onClose={close}/>
+      : accountingReports.length ? <LeadActionDialog title="Accounting summary" assetTitle={title} onClose={close}>
+          {accountingReports.map(source=><button type="button" className={owner.secondaryButton} key={source.token}
+            onClick={()=>setSummaryToken(source.token)}>{source.label}</button>)}
+        </LeadActionDialog>
       : <LeadActionDialog title="Register summary" assetTitle={title+' · '+plural(assets.length,'asset')} onClose={close}>
           <ul className={ui.summary}>{assets.map(a => <li key={a.id}><strong>{a.title}</strong>
             {a.value != null && <span>{money.format(a.value)} excl. VAT</span>}</li>)}</ul>

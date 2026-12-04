@@ -1,5 +1,6 @@
 'use client';
 import type {SharedRegisterGroups} from '../lib/shared-register-groups';
+import {accountantCard} from '../lib/accountant-card';
 import {financeAmount,financeCardDetails} from '../lib/finance-summary';
 import {financeQuestionApplies} from '../lib/asset-finance-status';
 import {actionFields} from '../lib/register-paperwork';
@@ -33,7 +34,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
     const pledged = row['Pledged as security?']==='Yes';
     const released = savedDetail(row['Security release date']);
     if (audience==='Insurer' && savedDetail(row.Renewal)) summary.push('Renews ' + row.Renewal);
-    if (audience==='Accountant' && row['Fully depreciated?']==='Yes' && row['Still in use?']==='Yes') summary.push('Fully depreciated · Still in use');
+    const accounting=audience==='Accountant' ? accountantCard(row) : undefined;
     const finance=audience==='Financier' ? financeCardDetails(row,report.facilitiesByAsset?.[ids[index]]) : undefined;
     const rawValue=row[valueLabel];
     const value = savedDetail(rawValue) && audience!=='Licence renewal partner' && Number.isFinite(Number(rawValue))
@@ -48,9 +49,10 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
         const keys=actionFields('finance',action);
         return !keys.length || keys.some(key=>financeQuestionApplies(key,String(row.Status),row['Finance type']==='Shared facility',{pledged:pledged?'Yes':'No',released:released || ''}));
       }) : audience==='Accountant' && !Object.hasOwn(row,'Carrying amount') ? actions.filter(action=>action!=='books') : undefined,
-      summary:finance?.summary ?? summary.filter(Boolean).join(' · '), position:finance?.position,pledge:finance?.pledge,
-      expandedSummary:finance?.expandedSummary,balanceAsAt:finance?.balanceAsAt,gap:finance?.gap,value,valueLabel,
-      date:savedDetail(audience==='Accountant' ? row['Book figure date'] : ''),
+      accounting:accounting && {row,needsBooks:accounting.needsBooks},
+      summary:accounting?.summary ?? finance?.summary ?? summary.filter(Boolean).join(' · '), position:finance?.position,pledge:finance?.pledge,
+      expandedSummary:finance?.expandedSummary,balanceAsAt:finance?.balanceAsAt,gap:finance?.gap,value:accounting?.value ?? value,valueLabel:accounting?.valueLabel ?? valueLabel,
+      date:accounting?.date || '',
       facts:finance?.facts ?? Object.entries(row).filter(([key,cell])=>{
         if (key==='Asset') return false;
         if (audience!=='Licence renewal partner') return Boolean(savedDetail(cell));

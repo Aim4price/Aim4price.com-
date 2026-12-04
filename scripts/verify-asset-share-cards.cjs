@@ -48,7 +48,7 @@ sheets.push(fs.readFileSync(path.join(root,'app/asset-register-view-tuning.css')
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
 const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
- 'function require(name){if(name==="react")return React;if(name==="next/dynamic")return ()=>()=>null;if(name==="react-dom")return ReactDOM;if(name==="next/link")return ({prefetch,...props})=>React.createElement("a",props);if(name==="next/navigation")return {useRouter:()=>({prefetch:()=>{},refresh:()=>{},push:()=>{}}),usePathname:()=>"/admin"};if(name==="react/jsx-runtime")return {jsx:(type,props,key)=>React.createElement(type,{...props,key}),jsxs:(type,props,key)=>React.createElement(type,{...props,key}),Fragment:React.Fragment};if(cache[name])return cache[name].exports;const module={exports:{}};cache[name]=module;if(!sources[name])throw Error("Missing module "+name);new Function("require","module","exports",sources[name])(require,module,module.exports);return module.exports;}';
+ 'function require(name){if(name==="react")return React;if(name==="next/dynamic")return ()=>()=>null;if(name==="react-dom")return ReactDOM;if(name==="next/link")return ({prefetch,...props})=>React.createElement("a",props);if(name==="next/navigation")return {useRouter:()=>({prefetch:()=>{},refresh:()=>window.refreshFixture?.(),push:()=>{}}),usePathname:()=>"/admin"};if(name==="react/jsx-runtime")return {jsx:(type,props,key)=>React.createElement(type,{...props,key}),jsxs:(type,props,key)=>React.createElement(type,{...props,key}),Fragment:React.Fragment};if(cache[name])return cache[name].exports;const module={exports:{}};cache[name]=module;if(!sources[name])throw Error("Missing module "+name);new Function("require","module","exports",sources[name])(require,module,module.exports);return module.exports;}';
 
 
 (async()=>{
@@ -860,6 +860,94 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.type(balanceInput,'125000');
  await click('Done');
  await page.waitForFunction(()=>window.savedFinanceBalance?.financeCurrentOutstandingExVat==='125000');
+ // Accountant cards share the same report and owner controls in the register and link.
+ for (const width of [1440,390]) {
+   await page.setViewport({width,height:width===390 ? 844 : 1024});
+   await page.evaluate(width=>{
+     const fixed={Asset:'John Deere 6135B','Accounting treatment':'Fixed asset','Asset class':'Tractors','Still in use?':'Yes',
+       'Serial / VIN':'JD6135B-024','Acquisition date':'2023-12-01',Supplier:'Example Agri','Accounting reference':'Not available',
+       'Acquisition cost excl. VAT':'800000','Purchase VAT basis':'Excluding VAT','Accumulated depreciation':'240000','Depreciation VAT basis':'Excluding VAT',
+       'Depreciation method':'Diminishing balance','Annual rate (%)':'10','Useful life in years':10,
+       'Carrying amount':'560000','Carrying amount VAT basis':'Excluding VAT','Book figure date':'2026-11-30'};
+     const rows=[fixed,{...fixed,Asset:'Landini','Carrying amount':0,'Fully depreciated?':'Yes'},
+       {Asset:'Parts stock','Accounting treatment':'Inventory','Carrying amount':'Not available'},
+       {Asset:'Draft tractor','Accounting treatment':'Fixed asset','Carrying amount':'Not available','Draft carrying amount':1200,'Draft carrying amount VAT basis':'Including VAT'},
+       {Asset:'Disposed equipment','Accounting treatment':'Expensed','Disposal status':'Disposed','Disposal date':'2026-11-15','Disposal proceeds':0,'Disposal proceeds VAT basis':'No VAT','Disposal reference':'SALE-09'}];
+     const ids=['jd','landini','stock','draft','disposed'];
+     const answers={supplier:'Example Agri',reference:''};
+     const previous=window.fetch;
+     const render=(readOnly=false,actions=['classify','books','dispose','history','upload'])=>window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
+       key:'accounting-'+width,ids,token:'accounting',report:{audience:'Accountant',date:'2026-12-04',rows},photos:[['https://photo.test/red.png']],
+       actions,readOnly,canDownload:false,showFiles:true,
+     }));
+     window.fetch=async(url,options)=>{
+       if (String(url).endsWith('/role-paperwork?action=classify')) {
+         if (options?.method==='PUT') {
+           Object.assign(answers,JSON.parse(options.body).answers);
+           fixed['Accounting reference']=answers.reference;
+         }
+         return Response.json({version:answers.reference?'2':'1',answers,allowedFields:['reference','supplier','assetClass','treatment','acquisitionDate','acquisitionCost','vatBasis']});
+       }
+       if (String(url).endsWith('/role-paperwork?action=books')) return Response.json({version:'1',answers:{treatment:'Inventory'},allowedFields:['bookDate','carrying','carryingVat']});
+       return previous(url,options);
+     };
+     window.refreshFixture=()=>render();
+     window.readOnlyAccountant=actions=>render(true,actions);
+     render();
+   },width);
+   const card=id=>'#asset-'+id;
+   const body=id=>page.$eval(card(id),el=>el.innerText);
+   const open=async id=>{
+     await page.click(card(id)+' button[aria-expanded=false]');
+     await page.waitForSelector(card(id)+' [aria-label="Acquisition details"]');
+   };
+   await page.waitForSelector(card('landini'));
+   assert.match(await body('landini'),/Fully depreciated · Still in use/);
+   assert.match(await body('landini'),/R 0/);
+   assert.match(await body('jd'),/560\s?000/);
+   assert.match(await body('jd'),/Excl\. VAT · 30 Nov 2026/);
+   assert.match(await body('draft'),/Draft carrying amount/);
+   assert.match(await body('draft'),/Incl\. VAT/);
+   await open('jd');
+   const columns=await page.$eval(card('jd'),el=>[...el.querySelectorAll('[aria-label="Acquisition details"],[aria-label="Asset details"]')].map(s=>s.getBoundingClientRect().left));
+   assert.equal(Math.abs(columns[0]-columns[1])<2,width===390);
+   await page.click(card('jd')+' summary');
+   assert.match(await body('jd'),/10%/);
+   await page.click('button[aria-label="Add reference"]');
+   const purchase='[role=dialog] fieldset[aria-label="Purchase details"]';
+   await page.waitForSelector(purchase+' input');
+   await page.type(purchase+' label:last-child input','INV-42');
+   await click('Done');
+   await page.waitForSelector('button[aria-label="Edit accounting reference"]');
+   await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Edit accounting reference');
+   await page.click('button[aria-label="Edit accounting reference"]');
+   await page.waitForSelector(purchase+' input');
+   assert.equal(await page.$eval(purchase+' label:last-child input',el=>el.value),'INV-42');
+   await click('Done');
+   await open('stock');
+   assert.doesNotMatch(await body('stock'),/Accumulated depreciation|Useful life/);
+   await page.click(card('stock')+' button[aria-label="Add book figures"]');
+   await page.waitForSelector('[role=dialog] fieldset[aria-label="Book figures"]');
+   assert.match(await page.$eval('[role=dialog] fieldset',el=>el.innerText),/Reporting date[\s\S]*Carrying amount/i);
+   await click('Done');
+   await open('disposed');
+   await page.click(card('disposed')+' summary');
+   assert.match(await body('disposed'),/Not applicable/);
+   assert.match(await body('disposed'),/SALE-09/);
+   assert.doesNotMatch(await body('disposed'),/Add book figures|Depreciation method/);
+   await page.evaluate(()=>window.readOnlyAccountant());
+   await page.waitForFunction(()=>!document.querySelector('[aria-label="Add book figures"]'));
+   assert.doesNotMatch(await body('disposed'),/Add reference|Add document|Edit book figures/);
+   assert.ok(await page.$eval(card('disposed')+' [data-finance-photo]',el=>el.clientHeight<100));
+   await page.click(card('disposed')+' button[aria-label^="Manage"]');
+   await page.waitForSelector('[role=dialog]');
+   assert.match(await page.$eval('[role=dialog]',el=>el.innerText),/View accounting history/);
+   assert.doesNotMatch(await page.$eval('[role=dialog]',el=>el.innerText),/Record disposal|Upload accounting|Update acquisition|Update book/);
+   await page.keyboard.press('Escape');
+   await page.evaluate(()=>window.readOnlyAccountant([]));
+   await page.waitForFunction(()=>!document.querySelector('#asset-disposed button[aria-label^="Manage"]'));
+   assert.ok(await page.$(card('disposed')+' [aria-label="Acquisition details"]'));
+ }
  // A long register message must scroll within its editor while both share actions stay visible.
  await page.setViewport({width: 1440, height: 650});
  await page.evaluate(() => {

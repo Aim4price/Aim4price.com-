@@ -9,7 +9,7 @@ export async function registerShareAccess(token:string,id:string,action:string) 
   const audience=lead?.details?.audience;
   if(!lead || !audience || !lead.share.assets.some(asset=>asset.assetId===id))throw new ExternalLeadAccessError('Share unavailable.',404);
   const {user,access,recipientProfile}=await externalLeadAccess(lead);
-  if (['Licence renewal partner','Financier'].includes(audience) && unsharedBusinessDetails(recipientProfile,audience)) throw new ExternalLeadAccessError('These asset details were not shared.',403);
+  if (['Licence renewal partner','Financier','Accountant'].includes(audience) && unsharedBusinessDetails(recipientProfile,audience)) throw new ExternalLeadAccessError('These asset details were not shared.',403);
   if(!user || !['active','owner','read-only'].includes(access) || (access==='read-only' && !['history','files'].includes(action)))throw new ExternalLeadAccessError('Sign in to use this action.',403);
   const required = audience==='Licence renewal partner' && action==='updateAsset' ? ['assetIdentity','yearModel'] : [action];
   const granted = audience==='Licence renewal partner' ? licenceShareActions(lead.details?.roleActions) : lead.details?.roleActions;

@@ -184,12 +184,12 @@ function FinanceOption({title, caption, checked, onChange}: {
 
 type EditorControls = Pick<Props,'documentControls'|'isSavingAssetStatus'|'footerHost'|'progressHost'|'exitRef'|'onReturn'>;
 type SharedPaperworkRecord = Pick<NonNullable<Props['ownerPaperwork']>, 'returnToPaperwork'|'setSaving'> & {
-  endpoint:string; onPersisted:()=>void; finance?:{action:string; field?:string};
+  endpoint:string; onPersisted:()=>void; accounting?:{action:string;field?:string}; finance?:{action:string; field?:string};
 };
 type EditorProps = {section:PaperworkSection; form:Props} |
-  (EditorControls & {section:'license'|'finance'; sharedRecord:SharedPaperworkRecord});
+  (EditorControls & {section:'license'|'finance'|'accounting'; sharedRecord:SharedPaperworkRecord});
 
-export function SharedPaperworkFields(props: EditorControls & {section:'license'|'finance'; sharedRecord:SharedPaperworkRecord}) {
+export function SharedPaperworkFields(props: EditorControls & {section:'license'|'finance'|'accounting'; sharedRecord:SharedPaperworkRecord}) {
   return <PaperworkPanel section={props.section}><PaperworkEditor {...props}/></PaperworkPanel>;
 }
 
@@ -203,6 +203,7 @@ function PaperworkEditor(props: EditorProps) {
   const ownerContext = form?.ownerPaperwork;
   const endpoint = sharedRecord?.endpoint ?? (ownerContext && `/api/asset-register/${encodeURIComponent(ownerContext.assetId)}/paperwork?section=${section}`);
   const partner = sharedRecord?.finance;
+  const accounting = sharedRecord?.accounting;
   const record = usePaperworkRecord(endpoint, section, Boolean(partner));
   const ownerPaperwork = sharedRecord ?? ownerContext;
   const [reviewedPages, setReviewedPages] = useState<string[]>([]);
@@ -270,6 +271,7 @@ function PaperworkEditor(props: EditorProps) {
     return keys.flatMap(key => {
       const field = definitions.find(field => field.key === key);
       if (section === 'finance' && !financeApplies(key)) return [];
+      if (accounting && !record.allowedFields?.includes(key)) return [];
       if (!field || !visibleQuestion(field, record.answers)) return [];
       return <RegisterPaperworkField disabled={section==='finance' && Boolean(field.options) && (isSavingAssetStatus || (ownerContext?.assetSavePending && !isSecurityField(key)) || Boolean(partner && key==='pledged' && record.saved.pledged==='Yes'))} insurance={section==='insurance' ? record : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
         onChange={value => {
@@ -289,6 +291,7 @@ function PaperworkEditor(props: EditorProps) {
   }
 
   function questions(title: string, ...keys: string[]) {
+    if (accounting?.field && !keys.includes(accounting.field)) return;
     const fields = questionFields(...keys);
     const limit = section === 'insurance' || section === 'accounting' ? Math.max(2,Math.min(3,layout.size)) : Math.max(1,fields.length);
     for (let start=0; start<fields.length; start+=limit) {
@@ -460,7 +463,10 @@ function PaperworkEditor(props: EditorProps) {
     questions('Production units','estimatedUnits','unitName');
     questions('Depreciation status','fullyDepreciated');
     const includeBooks = selected('showBookFigures',Boolean(record.answers.bookDate || record.answers.carrying));
-    if ((record.answers.treatment || record.answers.bookDate) && visibleQuestion(bookFields[0],record.answers)) {
+    if (accounting) {
+      questions('Book figures','bookDate','carrying');
+      questions('Accumulated depreciation','accumulated');
+    } else if ((record.answers.treatment || record.answers.bookDate) && visibleQuestion(bookFields[0],record.answers)) {
       pages.push({title:'Book value',fields:<div className={ui.financeOptions}>
         <FinanceOption title="Book figures" caption="Value at a reporting date" checked={includeBooks} onChange={checked=>record.change('showBookFigures',checked?'Yes':'No')}/>
       </div>});
@@ -492,10 +498,11 @@ function PaperworkEditor(props: EditorProps) {
     </label>});
   }
 
-  if (documentControls?.[section] && (!partner || (pages.length>0 && !partner.field && partner.action!=='settle'))) {
+  if (documentControls?.[section] && (!accounting || (!accounting.field && pages.length>0)) && (!partner || (pages.length>0 && !partner.field && partner.action!=='settle'))) {
     pages.push({title:'Choose files', fields:<div className={ui.wide}>{documentControls[section]}</div>});
   }
 
+  if (accounting && !pages.length) pages.push({title:'Accounting',fields:<p>This question does not apply to this asset.</p>});
   if (partner && !pages.length) pages.push({title:'Finance',fields:<p>{
     partner.field ? 'This detail is no longer available to edit.' :
     partner.action==='confirmStatus' ? 'Finance status is already recorded. The owner can change it in Paperwork.' :
