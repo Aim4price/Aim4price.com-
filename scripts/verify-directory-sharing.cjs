@@ -16,8 +16,8 @@ async function check(browser, url) {
   const page=await browser.newPage(); const errors=[]; const requests=[];
   const roleActions = {
     Dealer: ['upload'], Accountant: ['classify','books','dispose','upload','history'],
-    Financier: ['confirmStatus','agreement','balance','settle','upload','history'], Insurer: ['cover','upload','history'],
-    'Licence renewal partner': ['licence','upload','history'],
+    Financier: ['confirmStatus','agreement','balance','settle','assetIdentity','serialNumber','viewDocuments','upload','addPhotos','history'], Insurer: ['cover','upload','history'],
+    'Licence renewal partner': ['assetIdentity','yearModel','licence','upload','history','serialNumber','addPhotos'],
   };
   let expectedAudience, expectedScope;page.on('pageerror',e=>errors.push(e.message));
   const make=(id,title,value,extra={})=>({id,userId:user.id,registerId:'canvas-register',title,kind:'tractor',value,selectedValueExVat:value,aim4priceValueExVat:value,replacementPriceExVat:500000,selectedMethod:'aim4price',specsJson:{},brandName:'New Holland',modelName:'TT4.90',equipmentFamilyKey:'tractor',equipmentFamilyLabel:'Tractors',yearModel:2022,hours:1276,condition:'good',note:'',serialNumber:'',marketplaceStatus:'draft',photos:[],documents:[],createdAtIso:'2026-09-13T00:00:00Z',updatedAtIso:'2026-09-13T00:00:00Z',...extra});
@@ -187,11 +187,13 @@ async function check(browser, url) {
         Math.round((below.getBoundingClientRect().top - above.getBoundingClientRect().bottom) / scale);
       return {
         titleToSubject: gap(header.querySelector('h3'), header.querySelector('p')),
-        dividerToGroups: gap(header, groups.querySelector('legend')),
+        dividerToBody: groups.previousElementSibling
+          ? Math.round(parseFloat(getComputedStyle(groups.parentElement).paddingTop))
+          : gap(header, groups.querySelector('legend')),
         selectAllToFooter: gap(groups.querySelector('[data-permission-toolbar] label'), dialog.querySelector('[data-access-footer]')),
       };
     });
-    assert.deepEqual(spacing, {titleToSubject: 8, dividerToGroups: 16, selectAllToFooter: 16},
+    assert.deepEqual(spacing, {titleToSubject: 8, dividerToBody: 16, selectAllToFooter: 16},
       role + ' must use the shared desktop permission spacing');
   }
   const categories = ['Finance & accounting', 'Insurance', 'Dealer or Supplier', 'Licence renewal'];
@@ -255,16 +257,21 @@ async function check(browser, url) {
         const rect=await page.$eval('[role="dialog"]',e=>e.getBoundingClientRect().toJSON());
         assert.ok(rect.left>=-1 && rect.right<=width+1);
         await assertSingleLineOptions(role);
-        if(width===1440 && (scope==='asset' || (scope==='register' && role==='Dealer'))) {
+        const checkReceipt = width === 1440
+          ? scope === 'asset' || (scope === 'register' && role === 'Dealer')
+          : scope === 'asset' && role === 'Financier';
+        if (checkReceipt) {
           const consent = 'dialog[open] [data-share-consent]';
           const selectAll = '[data-permission-toolbar] input';
-          await page.keyboard.press('Tab');
-          await page.focus(selectAll);
-          assert.ok(await page.$eval(selectAll, el => {
-            const ring = getComputedStyle(el.closest('label'));
-            return el.matches(':focus-visible') && parseFloat(ring.outlineWidth) > 0 &&
-              parseFloat(ring.outlineOffset) + parseFloat(ring.outlineWidth) <= 0;
-          }), role + ' select-all focus should fit inside its label');
+          if (width === 1440) {
+            await page.keyboard.press('Tab');
+            await page.focus(selectAll);
+            assert.ok(await page.$eval(selectAll, el => {
+              const ring = getComputedStyle(el.closest('label'));
+              return el.matches(':focus-visible') && parseFloat(ring.outlineWidth) > 0 &&
+                parseFloat(ring.outlineOffset) + parseFloat(ring.outlineWidth) <= 0;
+            }), role + ' select-all focus should fit inside its label');
+          }
           await page.click(selectAll);
           if (role === 'Financier' || role === 'Insurer') {
             await page.$$eval('[data-permission-grid] label', labels => {
@@ -278,13 +285,21 @@ async function check(browser, url) {
           await page.type('dialog[open] textarea','Please review the selected assets.');
           await clickText('Continue');
           await page.waitForSelector(consent, {visible:true});
-          await assertDesktopShareHeader(consent);
+          if (width === 1440) await assertDesktopShareHeader(consent);
           assert.equal(await page.$$eval('dialog[open] input[type="checkbox"]', inputs=>inputs.length), 1);
           assert.equal(await page.$eval('dialog[open] button[type="submit"]', button=>button.disabled), true);
           await page.click(consent);
           await clickText('Share assets');
-          await page.waitForFunction(()=>document.body.innerText.includes('Assets shared'));
-          await clickText('Done');
+          const receipt = 'dialog[open]:has([aria-label="Close share confirmation"])';
+          await page.waitForSelector(receipt, {visible:true});
+          assert.equal(await page.$eval(receipt+' h2', el=>el.textContent), scope==='asset' ? 'Asset shared' : assets.length+' assets shared');
+          assert.deepEqual(await page.$$eval(receipt+' dd', rows=>rows.map(el=>el.textContent)), ['Test '+role, role==='Dealer' ? 'Dealer or Supplier' : role]);
+          assert.ok(await page.$eval(receipt, el=>el.clientWidth <= 560 && el.scrollWidth === el.clientWidth));
+          if (scope === 'asset' && role === 'Financier') {
+            await (await page.$(receipt)).screenshot({path:path.join(output, 'share-confirmation-' + width + '.png')});
+          }
+          if (width === 390) await page.keyboard.press('Escape');
+          else await clickText('Done');
           if (scope==='register') await click('Share');
           else await page.$eval('#asset-card-normal',card =>
             [...card.querySelectorAll('button')].find(b=>b.textContent.trim()==='Share').click());
@@ -353,12 +368,12 @@ async function check(browser, url) {
           await assertPermissionSpacing(role);
           if (role === 'Licence renewal partner') {
             const fillsRow = await page.$eval(grid, element => {
-              const cards = [...element.querySelectorAll('[data-permission-grid] > label')]
+              const cards = [...element.querySelectorAll('fieldset')]
                 .map(card => card.getBoundingClientRect());
               return cards.length === 4 && cards.every(card => Math.abs(card.top - cards[0].top) <= 1)
                 && Math.abs(cards[3].right - element.getBoundingClientRect().right) <= 1;
             });
-            assert.ok(fillsRow, 'All four Licence permissions fill the desktop row');
+            assert.ok(fillsRow, 'All four Licence permission groups fill the desktop row');
           }
           await page.screenshot({path:path.join(output, role.replaceAll(' ', '-') + '.png')});
           const dialog = await page.$('[data-asset-link-dialog]');
