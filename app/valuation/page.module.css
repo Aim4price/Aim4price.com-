@@ -103,10 +103,6 @@
   font-weight: 800;
 }
 
-.popularityStepCard .popularityStars {
-  margin-top: 0.85rem;
-}
-
 .dealerAssessmentGroup {
   margin: 0;
   padding: 0.9rem 0;
@@ -150,29 +146,6 @@
   border-color: var(--app-accent, #0b7a5c);
   background: var(--app-surface-soft, #e8f6f0);
   color: var(--app-text, #07513f);
-}
-
-.popularityStars {
-  display: flex;
-  gap: 0.4rem;
-  margin-bottom: 0.45rem;
-}
-
-.popularityStars button {
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--app-line, rgba(5, 94, 74, 0.16));
-  border-radius: 10px;
-  background: var(--app-surface, #fff);
-  color: var(--app-text, #b8c4bf);
-  font-size: 1.35rem;
-  cursor: pointer;
-}
-
-.popularityStars button.popularityStarActive {
-  border-color: var(--app-warning-line, #d49b22);
-  background: var(--app-warning-soft, #fff8dc);
-  color: var(--app-warning, #d49b22);
 }
 
 .replacementNoticeOverlay {
@@ -4701,18 +4674,6 @@
   :global(:where(html:not(:has([data-website-canvas])))) .appValuation .detailedAssessmentSummary > span:last-child {
     font-size: 0.74rem;
     font-weight: 850;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .appValuation .popularityStars {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.42rem;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .appValuation .popularityStars button {
-    width: 100%;
-    min-width: 0;
-    min-height: 3rem;
   }
 
   :global(:where(html:not(:has([data-website-canvas])))) .appValuation .tractorExtrasGrid {
@@ -13958,144 +13919,6 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, var(--app-surface, #ffffff) 22%, var(--app-surface, #ffffff) 100%);
 }
 
-.popularityModal {
-  width: min(720px, calc(calc(var(--website-design-vw, 1vw) * 100) - 2rem));
-}
-
-.popularityModalPanel {
-  margin-top: 1rem;
-  padding: 1.15rem;
-  border: 1px solid var(--app-line, rgba(13, 73, 57, 0.11));
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at top left, var(--app-surface-soft, rgba(26, 118, 88, 0.07)), transparent 42%),
-    linear-gradient(180deg, var(--app-surface, #fbfdfc) 0%, var(--app-surface, #f5f9f7) 100%);
-}
-
-.popularityModalSummary {
-  display: grid;
-  gap: 0.08rem;
-}
-
-.popularityModalSummary > span {
-  color: var(--app-muted, #72817a);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.popularityModalSummary > strong {
-  margin-top: 0.1rem;
-  color: var(--app-text, #123f34);
-  font-size: 2.2rem;
-  line-height: 1;
-  letter-spacing: -0.04em;
-}
-
-.popularityModalSummary > strong small {
-  color: var(--app-muted, #7a8982);
-  font-size: 0.95rem;
-  font-weight: 750;
-  letter-spacing: 0;
-}
-
-.popularityModalSummary > p {
-  margin: 0.28rem 0 0;
-  color: var(--app-muted, #5f746d);
-  font-size: 0.88rem;
-  line-height: 1.45;
-}
-
-.popularityModalStars {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.62rem;
-  margin-top: 1.65rem;
-}
-
-.popularityModalStarButton {
-  display: grid;
-  grid-template-rows: auto auto;
-  place-items: center;
-  align-content: center;
-  justify-items: center;
-  gap: 0.18rem;
-  min-height: 76px;
-  padding: 0.55rem 0.5rem;
-  box-sizing: border-box;
-  border: 1px solid var(--app-line, rgba(13, 73, 57, 0.13));
-  border-radius: 14px;
-  background: var(--app-surface, #ffffff);
-  color: var(--app-text, #bdc8c3);
-  font: inherit;
-  cursor: pointer;
-  box-shadow: 0 7px 16px var(--app-shadow-colour, rgba(14, 54, 42, 0.035));
-  transition: transform 150ms ease, border-color 150ms ease, background 150ms ease, box-shadow 150ms ease, color 150ms ease;
-}
-
-.popularityModalStarButton:hover,
-.popularityModalStarButton:focus-visible {
-  transform: translateY(-2px);
-  border-color: var(--app-warning-line, rgba(212, 155, 34, 0.58));
-  outline: none;
-}
-
-.popularityModalStarButtonActive {
-  border-color: var(--app-warning-line, rgba(212, 155, 34, 0.62));
-  background: linear-gradient(180deg, var(--app-warning-soft, #fffdf5) 0%, var(--app-warning-soft, #fff7d9) 100%);
-  color: var(--app-warning, #d49b22);
-}
-
-.popularityModalStarButtonSelected {
-  border-color: var(--app-warning-line, #cf9419);
-  box-shadow: 0 0 0 3px var(--app-shadow-colour, rgba(212, 155, 34, 0.12)), 0 10px 22px var(--app-shadow-colour, rgba(109, 77, 13, 0.08));
-}
-
-.popularityModalStarGlyph {
-  display: block;
-  font-size: 1.7rem;
-  line-height: 1;
-  transform: none;
-}
-
-.popularityModalStarButton small {
-  display: block;
-  margin: 0;
-  color: currentColor;
-  font-size: 0.72rem;
-  font-weight: 850;
-  line-height: 1;
-  text-align: center;
-}
-
-.popularityScaleLabels {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-top: 0.7rem;
-  color: var(--app-muted, #798780);
-  font-size: 0.7rem;
-  line-height: 1.35;
-}
-
-.popularityScaleLabels span:nth-child(2) {
-  text-align: center;
-}
-
-.popularityScaleLabels span:last-child {
-  text-align: right;
-}
-
-.popularityModalActions {
-  margin-top: 1rem;
-}
-
-.popularityModal .primaryButton:disabled {
-  cursor: not-allowed;
-  opacity: 0.52;
-}
-
 @media (max-width: 700px) {
   :global(:where(html:not(:has([data-website-canvas])))) .conditionRouteGrid {
     grid-template-columns: 1fr;
@@ -14110,26 +13933,8 @@
   }
 
   :global(:where(html:not(:has([data-website-canvas])))) .conditionOptionsModal,
-  :global(:where(html:not(:has([data-website-canvas])))) .conditionRouteModal,
-  :global(:where(html:not(:has([data-website-canvas])))) .popularityModal {
+  :global(:where(html:not(:has([data-website-canvas])))) .conditionRouteModal {
     width: 100%;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .popularityModalPanel {
-    padding: 0.9rem;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .popularityModalStars {
-    gap: 0.4rem;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .popularityModalStarButton {
-    min-height: 64px;
-    border-radius: 12px;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .popularityModalStarGlyph {
-    font-size: 1.45rem;
   }
 }
 
@@ -14146,18 +13951,6 @@
   :global(:where(html:not(:has([data-website-canvas])))) .conditionRouteNumber {
     width: 2.7rem;
     height: 2.7rem;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .popularityModalStars {
-    gap: 0.28rem;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .popularityModalStarButton {
-    min-height: 58px;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .popularityScaleLabels {
-    font-size: 0.64rem;
   }
 }
 
@@ -14794,13 +14587,6 @@
   white-space: normal;
 }
 
-.popularityGuidance {
-  margin: 0.35rem 0 0.8rem;
-  color: var(--app-muted, #536d63);
-  font-size: 0.86rem;
-  line-height: 1.45;
-}
-
 
 /* Keep category guidance readable without forcing extra line breaks. */
 .familyGuideNote {
@@ -14817,11 +14603,7 @@
 .conditionRouteModal .conditionRouteCard { padding: 1.35rem; min-height: 132px; }
 .conditionRouteModal .conditionRouteCopy strong { font-size: 1.4rem; }
 .conditionRouteModal .conditionRouteCopy small { font-size: 1.05rem; line-height: 1.5; }
-.detailsModal .detailsModalText,
-.popularityModal .popularityGuidance,
-.popularityModal .popularityModalSummary > p { font-size: 1.05rem; line-height: 1.5; }
-.popularityModal .popularityModalSummary > span,
-.popularityModal .popularityModalScale { font-size: 0.95rem; }
+.detailsModal .detailsModalText { font-size: 1.05rem; line-height: 1.5; }
 .replacementPriceDialog .replacementFieldHint,
 .replacementPriceDialog .replacementSavedLink { font-size: 0.95rem; }
 .replacementPriceDialog .replacementInputActions button { font-size: 1rem; min-height: 50px; }
@@ -15161,25 +14943,6 @@
   :global(:where(html:not(:has([data-website-canvas])))) .conditionProgressiveModal .conditionQuestionCard .dealerAssessmentOptions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :global(:where(html:not(:has([data-website-canvas])))) .conditionProgressiveModal .conditionQuestionCard .dealerAssessmentOption { flex-direction: column; align-items: flex-start; gap: .5rem; padding: .85rem; font-size: 1rem; }
   :global(:where(html:not(:has([data-website-canvas])))) .conditionProgressiveModal .conditionQuestionProgressTop { flex-wrap: wrap; }
-}
-
-/* Separate rating cards: each shows its actual number of stars. */
-.popularityModal .popularityGuidance { margin: .25rem 0 .75rem; }
-.popularityModal .popularityModalPanel { margin-top: 0; padding: 1.25rem; }
-.popularityModal .popularityModalSummary { gap: .4rem; }
-.popularityModal .popularityModalSummary > p { margin: 0; }
-.popularityModal .popularityModalStars { gap: .75rem; margin-top: 1.15rem; }
-.popularityModal .popularityModalStarButton { min-height: 6rem; gap: .65rem; padding: 1rem .5rem; background: #fff; color: #173e30; box-shadow: none; }
-.popularityModal .popularityModalStarGlyph { color: #a77516; font-size: 1.35rem; letter-spacing: .06em; white-space: nowrap; }
-.popularityModal .popularityModalStarButton small { font-size: 1rem; }
-.popularityModal .popularityModalStarButtonSelected { background: #fff5d9; border-color: #b18326; box-shadow: inset 0 0 0 1px #b18326; }
-.popularityModal .popularityModalStarButton:hover { background: #fff9e9; transform: none; }
-.popularityModal .popularityModalStarButton:focus-visible { outline: 2px solid #237454; outline-offset: 3px; transform: none; }
-.popularityModal .popularityScaleLabels { margin-top: .85rem; color: #536c60; font-size: .85rem; }
-.popularityModal .popularityModalActions { margin-top: 1rem; justify-content: space-between; }
-@media (max-width: 640px) {
-  :global(:where(html:not(:has([data-website-canvas])))) .popularityModal .popularityModalStars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  :global(:where(html:not(:has([data-website-canvas])))) .popularityModal .popularityModalStarButton:last-child { grid-column: 1 / -1; }
 }
 
 /* Extras use recognisable add/remove actions and a compact details editor. */

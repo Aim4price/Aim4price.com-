@@ -12,6 +12,7 @@ import ValuationPdfOptions from '../../components/ValuationPdfOptions';
 import EstimateSavePhotos from '../../components/EstimateSavePhotos';
 import { splitReplacementTotal } from '../../lib/estimate-replacement';
 import EstimatePriceInput from './EstimatePriceInput';
+import { BuyerDemandChoices, BuyerDemandDialog, demandHint, demandQuestion, demandSummary } from './BuyerDemand';
 import ManufacturingYearDialog from './ManufacturingYearDialog';
 import ValuationNumberDialog, { DialogAlternative, EditPencil, NumberRange } from './ValuationNumberDialog';
 import numberStyles from './ValuationNumberDialog.module.css';
@@ -3831,7 +3832,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     if (detailedAssessmentOpen && !detailedAssessmentComplete) {
       return 'Complete all five detailed asset assessment questions or use the simple condition.';
     }
-    if (!popularityStepComplete) return 'Choose a popularity rating from 1 to 5 stars.';
+    if (!popularityStepComplete) return 'Choose a buyer demand rating from 1 to 5.';
 
     if (basicEstimateActive) {
       if (!basicExtraChoice) return 'Confirm whether extras are fitted.';
@@ -4538,7 +4539,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       { label: 'Year', value: yearSummary },
       { label: 'Usage', value: usageSummary },
       { label: 'Condition', value: appliedDealerAssessment ? 'Detailed' : conditionLabel(resultCondition) },
-      { label: 'Popularity', value: `${appliedAdvancedAssumptions?.popularityStars ?? 3} / 5 stars` },
+      { label: 'Buyer demand', value: demandSummary(appliedAdvancedAssumptions?.popularityStars ?? 3) },
       { label: 'Replacement Price', value: moneyExVat(replacementPriceExVat) },
       { label: 'Estimate Path', value: valuationPath },
       ...(tractorResult?.frontPtoValueExVat
@@ -7877,7 +7878,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       return (
         <div className={`${styles.currentCard} ${styles.specProgressCard}`}>
           <h3 className={styles.currentTitle}>Answer a few simple questions</h3>
-          <p className={styles.message}>No further family-specific questions are needed. Aim4price will use the selected type, year, usage, condition, popularity, brand and replacement bands if available.</p>
+          <p className={styles.message}>No further family-specific questions are needed. Aim4price will use the selected type, year, usage, condition, buyer demand, brand and replacement bands if available.</p>
         </div>
       );
     }
@@ -7940,8 +7941,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         : 'Work through each detail to see what affects your estimate.'
       : genericExactModelPath
         ? compactAppMode
-          ? `Add year, ${usageTitle.toLowerCase()}, condition and popularity.`
-          : `Aim4price will use the selected catalogue model replacement price. Add year, ${usageTitle.toLowerCase()}, condition and popularity to calculate the estimate.`
+          ? `Add year, ${usageTitle.toLowerCase()}, condition and buyer demand.`
+          : `Aim4price will use the selected catalogue model replacement price. Add year, ${usageTitle.toLowerCase()}, condition and buyer demand to calculate the estimate.`
         : compactAppMode
           ? 'Answer each step.'
           : 'Answer one step at a time. Aim4price only reveals the next question after the current one is saved.';
@@ -8243,91 +8244,18 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     }
 
     function renderBasicPopularityModal() {
-      const popularityLabels = [
-        '',
-        'Very low popularity',
-        'Below-average popularity',
-        'Average popularity',
-        'Popular',
-        'Highly sought-after',
-      ];
-      const popularityLabel = popularityStepComplete ? popularityLabels[popularityStars] : 'Choose a rating to continue';
-
       return (
-        <div className={styles.detailsModalOverlay} data-website-overlay role="dialog" aria-modal="true" aria-label="Choose popularity">
-          <button type="button" className={styles.detailsModalBackdrop} aria-label="Close" onClick={() => setActiveDetailsModal(null)} />
-          <div className={`${styles.detailsModal} ${modalStyles.surface} ${styles.specChoiceModal} ${styles.popularityModal}`}>
-            <div className={`${styles.detailsModalHeader} ${compactAppMode ? dealerStyles.dealerCompactModalHeader : ''}`}>
-              <div>
-                {(
-                  <>
-                    <h3 data-estimate-modal-title className={styles.detailsModalTitle}>{renderDetailIcon('popularity')}<span>Popularity</span></h3>
-                  </>
-                )}
-              </div>
-              <button type="button" className={`${styles.saveModalClose} ${modalStyles.close}`} onClick={() => setActiveDetailsModal(null)} aria-label="Close" data-modal-close="true">×</button>
-            </div>
-
-            <p className={styles.popularityGuidance}>How popular are this brand and model? Age and condition are assessed separately.</p>
-
-            <div className={styles.popularityModalPanel}>
-              <div className={styles.popularityModalSummary}>
-                <span>Selected rating</span>
-                <strong>{popularityStepComplete ? popularityStars : 'Not set'} <small>/ 5</small></strong>
-                <p>{popularityLabel}</p>
-              </div>
-
-              <div className={styles.popularityModalStars} role="group" aria-label="Popularity from 1 to 5 stars">
-                {[1, 2, 3, 4, 5].map((star) => {
-                  const active = star === popularityStars;
-                  const selected = popularityStars === star;
-                  return (
-                    <button
-                      key={star}
-                      type="button"
-                      className={`${styles.popularityModalStarButton} ${active ? styles.popularityModalStarButtonActive : ''} ${selected ? styles.popularityModalStarButtonSelected : ''}`}
-                      onClick={() => {
-                        setPopularityStars(star);
-                        setMessage('');
-                        resetResult();
-                      }}
-                      aria-label={`${star} star${star === 1 ? '' : 's'}`}
-                      aria-pressed={selected}
-                    >
-                      <span className={styles.popularityModalStarGlyph} aria-hidden="true">{'★'.repeat(star)}</span>
-                      <small>{star}</small>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className={styles.popularityScaleLabels} aria-hidden="true">
-                <span>Low popularity</span>
-                <span>Average</span>
-                <span>Highly sought-after</span>
-              </div>
-            </div>
-
-            {message ? <p className={styles.modalMessage}>{message}</p> : null}
-
-            <div className={`${styles.detailsModalActions} ${modalStyles.actions} ${styles.popularityModalActions}`}>
-              <button type="button" className={styles.secondaryButton} onClick={() => setActiveDetailsModal(null)}>Cancel</button>
-              <button
-                type="button"
-                className={styles.primaryButton}
-                disabled={!popularityStepComplete}
-                onClick={() => {
-                  if (!popularityStepComplete) return;
-                  setMessage('');
-                  setActiveDetailsModal(null);
-                  scrollToDetailsCard('valuation-extras-step');
-                }}
-              >
-                Continue
-              </button>
-            </div>
-          </div>
-        </div>
+        <BuyerDemandDialog savedRating={popularityStars} icon={renderDetailIcon('popularity')}
+          onBack={() => setActiveDetailsModal(null)}
+          onSave={rating => {
+            if (rating !== popularityStars) {
+              setPopularityStars(rating);
+              resetResult();
+            }
+            setMessage('');
+            setActiveDetailsModal(null);
+            scrollToDetailsCard('valuation-extras-step');
+          }} />
       );
     }
 
@@ -8801,8 +8729,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
             >
               {renderDetailIcon('popularity', popularityStepComplete)}
               <span className={styles.specStepContent}>
-                <strong>Popularity</strong>
-                <small>{popularityStepComplete ? `${popularityStars} / 5 stars` : 'How sought-after are this brand and model among buyers?'}</small>
+                <strong>Buyer demand</strong>
+                <small>{popularityStepComplete ? demandSummary(popularityStars) : demandQuestion}</small>
               </span>
               <span className={styles.specStepAction}>{popularityStepComplete ? 'Edit' : 'Add rating'}</span>
             </button>
@@ -8817,31 +8745,16 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                   ) : (
                     <span className={styles.currentEyebrow}>Step 4</span>
                   )}
-                  <h3 className={styles.currentTitle}>Popularity</h3>
-                  <p className={styles.currentHint}>How sought-after are this brand and model among buyers?</p>
+                  <h3 className={styles.currentTitle}>Buyer demand</h3>
+                  <p className={styles.currentHint}>{demandQuestion}</p>
+                  <p className={styles.currentHint}>{demandHint}</p>
                 </div>
-                <span className={styles.selectedSummaryPill} data-selection-status={popularityStepComplete ? 'selected' : 'pending'}>
-                  {popularityStepComplete ? `${popularityStars} / 5 stars` : 'Choose rating'}
-                </span>
               </div>
-              <div className={styles.popularityStars} role="group" aria-label="Popularity from 1 to 5 stars">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    className={star <= popularityStars ? styles.popularityStarActive : ''}
-                    onClick={() => {
-                      setPopularityStars(star);
-                      resetResult();
-                    }}
-                    aria-label={`${star} star${star === 1 ? '' : 's'}`}
-                    aria-pressed={popularityStars === star}
-                  >
-                    ★
-                  </button>
-                ))}
-              </div>
-              <small className={styles.advancedFieldHelp}>1 = low popularity · 3 = average · 5 = highly sought-after. Rate the brand and model, not this asset’s condition.</small>
+              <BuyerDemandChoices value={popularityStars} onChange={rating => {
+                setPopularityStars(rating);
+                setMessage('');
+                resetResult();
+              }} />
             </div>
           ) : null}
 
@@ -9279,7 +9192,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 {appliedDealerAssessment ? <small className={styles.resultConditionNote}>Detailed assessment</small> : null}
               </div>
               <div className={styles.resultFactCard}>
-                {renderDetailIcon('popularity')}<span>Popularity</span>
+                {renderDetailIcon('popularity')}<span>Buyer demand</span>
                 <strong className={styles.resultStars} aria-label={`${appliedAdvancedAssumptions?.popularityStars ?? 3} out of 5 stars`}>
                   {Array.from({ length: 5 }, (_, index) => <svg key={index} aria-hidden="true" viewBox="0 0 24 24" fill={index < (appliedAdvancedAssumptions?.popularityStars ?? 3) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" /></svg>)}
                 </strong>

@@ -85,7 +85,23 @@ if(extended){
  }
  await click('Continue');
 }
-await page.click('#valuation-popularity-step');await shot('popularity');await click('4 stars');await click('Continue');
+const demandDialog='dialog[aria-labelledby="buyer-demand-title"]';
+const demandOptions=demandDialog+' input[type="radio"]';
+const chooseDemand=async rating=>page.click(demandDialog+' label:has(input[value="'+rating+'"])');
+await page.click('#valuation-popularity-step');
+await page.waitForSelector(demandDialog+'[open]');
+assert.deepEqual(await page.$$eval(demandOptions,rs=>rs.map(r=>r.getAttribute('aria-label'))),['1 of 5, Very low','2 of 5, Low','3 of 5, Average','4 of 5, High','5 of 5, Very high']);
+assert.equal(await page.$(demandOptions+':checked'),null);
+assert(await page.$eval(demandDialog+' footer button:last-child',b=>b.disabled && b.textContent.trim()==='Continue' && !b.querySelector('svg')));
+await chooseDemand(3);await page.keyboard.press('ArrowRight');
+assert.equal(await page.$eval(demandOptions+':checked',r=>r.value),'4');
+await shot('popularity');await page.click(demandDialog+' footer button:last-child');
+await page.waitForFunction(()=>document.querySelector('#valuation-popularity-step').innerText.includes('4 / 5 · High'));
+await page.click('#valuation-popularity-step');await page.waitForSelector(demandOptions+':checked');
+assert.equal(await page.$eval(demandOptions+':checked',r=>r.value),'4');
+await chooseDemand(1);await page.keyboard.press('Escape');
+await page.waitForSelector(demandDialog,{hidden:true});
+assert((await page.$eval('#valuation-popularity-step',b=>b.innerText)).includes('4 / 5 · High'));
 await page.click('#valuation-extras-step');await click('Choose fitted extras');await shot('extras');await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Other extra')).click());await shot('extras-fields');
 await page.type('input[placeholder="e.g. Weight set"]','Weight set');await page.type('input[placeholder="e.g. 25 000"]','25000');await click('Continue');await shot('details-ready');await click('Continue');await shot('replacement');
 await page.type('input[placeholder="Enter price"]','460000');await click('Get my estimate');await shot('confirmation');if(process.env.DETAILS_ONLY==='1'){assert.deepEqual(errors,[]);console.log('PASS all valuation detail screens');return;}await click('I understand, get my estimate');await page.waitForSelector('dialog[open]');await shot('tour-value');await click('Next');await shot('tour-replacement');await click('Next');await shot('tour-market');await click('Next');await shot('tour-details');if(extended){await click('Next');await shot('tour-assumptions');}await click('Done');await shot('result');

@@ -380,7 +380,7 @@ test('path availability is checked with one model before the full list is reques
   assert.match(source, /event\.key === 'Escape'/);
   assert.match(source, /aria-describedby="replacement-notice-description replacement-notice-disclaimer"/);
   assert.match(source, /Add detailed condition/);
-  assert.match(source, /<h3 className=\{styles\.currentTitle\}>Popularity<\/h3>/);
+  assert.match(source, /<h3 className=\{styles\.currentTitle\}>Buyer demand<\/h3>/);
   assert.match(source, /<span className=\{styles\.currentEyebrow\}>Step 4<\/span>/);
 });
 

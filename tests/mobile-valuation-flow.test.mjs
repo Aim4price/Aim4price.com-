@@ -109,7 +109,7 @@ test('result facts remain visible as a compact two-column mobile summary', () =>
   assert.match(client, /<span>Year model<\/span>/);
   assert.match(client, /<span>Usage<\/span>/);
   assert.match(client, /<span>Condition<\/span>/);
-  assert.match(client, /<span>Popularity<\/span>/);
+  assert.match(client, /<span>Buyer demand<\/span>/);
   assert.match(client, /role="group" aria-label="VAT display mode"/);
   assert.match(valuationStyles, /\.appValuation \.resultHeroTopline[^\{]*\{[\s\S]*?flex-direction: row;[\s\S]*?flex-wrap: wrap;[\s\S]*?justify-content: flex-start;/);
   assert.match(valuationStyles, /\.appValuation \.resultValueLine \.resultValue[^\{]*\{[\s\S]*?font-size: clamp\(2\.85rem, 13\.2vw, 3\.3rem\)/);
