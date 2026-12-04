@@ -5525,6 +5525,10 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         const wizard = document.getElementById('valuation-wizard-card');
         if (!wizard) return;
         wizard.focus({ preventScroll: true });
+        if (wizard.closest('[data-website-canvas]') && ['welcome', 'sector'].includes(wizard.dataset.valuationEntry ?? '')) {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          return;
+        }
         wizard.scrollIntoView({ behavior: 'instant', block: 'start' });
       });
     });
