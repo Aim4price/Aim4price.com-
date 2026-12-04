@@ -266,9 +266,9 @@ test('popularity, explicit extras and replacement-price confirmation are mandato
   assert.match(client, /basicTotalReplacementPriceExVat/);
 });
 
-test('replacement styling reuses the year slider visual language and does not introduce a new font', () => {
-  assert.match(client, /styles\.yearSliderPanel/);
-  assert.match(client, /styles\.yearSliderReadout/);
+test('replacement styling pairs price entry with the breakdown and uses the shared slider and typeface', () => {
+  assert.match(client, /styles\.replacementColumns/);
+  assert.match(client, /<h3>Price breakdown<\/h3>/);
   assert.match(client, /styles\.yearRangeInput/);
   assert.match(client, /styles\.yearSliderMeta/);
   assert.match(valuationStyles, /\.stepper \{\s*grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);/);
@@ -326,26 +326,18 @@ test('Basic replacement VAT selector preserves an ex-VAT valuation basis and sho
   const replacementBlock = client.slice(replacementStart, replacementEnd);
   assert.ok(replacementStart >= 0 && replacementEnd > replacementStart);
   assert.match(replacementBlock, /role="group" aria-label="Replacement price VAT basis"/);
-  assert.match(replacementBlock, /styles\.replacementPriceStack[\s\S]*?styles\.replacementSliderReadout[\s\S]*?styles\.replacementVatToggle[\s\S]*?<label className=\{styles\.yearSliderControl\}>/);
-  assert.match(valuationStyles, /\.replacementPriceStack/);
-  assert.match(valuationStyles, /\.replacementPriceStack[^\{]*\{[\s\S]*?grid-row: 1 \/ span 2;[\s\S]*?grid-template-rows: minmax\(0, 1fr\) auto;[\s\S]*?align-self: stretch;/);
-  assert.match(valuationStyles, /\.replacementSliderPanel[^\{]*\{[\s\S]*?grid-template-columns: minmax\(20rem, 21\.5rem\) minmax\(0, 1fr\);[\s\S]*?grid-template-rows: minmax\(9\.75rem, 1fr\) auto;[\s\S]*?align-items: stretch;/);
-  assert.match(valuationStyles, /\.replacementSliderPanel \.yearFineTuneButton[^\{]*\{[\s\S]*?min-height: 3\.45rem;/);
-  assert.match(valuationStyles, /@media \(max-width: 900px\) \{[\s\S]*?\.replacementSliderPanel[^\{]*\{[\s\S]*?grid-template-columns: minmax\(0, 1fr\);/);
-  assert.match(replacementBlock, />\s*Excluding VAT\s*<\/button>/);
-  assert.match(replacementBlock, />\s*Including VAT\s*<\/button>/);
+  assert.match(replacementBlock, />\s*Excl\. VAT\s*<\/button>/);
+  assert.match(replacementBlock, />\s*Incl\. VAT\s*<\/button>/);
   assert.match(replacementBlock, /setEditorVatModePreservingPrice\('excl'\)/);
   assert.match(replacementBlock, /setEditorVatModePreservingPrice\('incl'\)/);
   assert.match(replacementBlock, /currentDisplayPrice \* \(1 \+ VAT_RATE\)/);
   assert.match(replacementBlock, /currentDisplayPrice \/ \(1 \+ VAT_RATE\)/);
-  assert.match(replacementBlock, /replacementVatLabel/);
-  assert.match(replacementBlock, /Asset replacement/);
+  assert.match(replacementBlock, /aria-label="Asset price"/);
   assert.doesNotMatch(replacementBlock, /Configured asset replacement/);
   assert.match(replacementBlock, /renderReplacementBreakdown/);
 
   assert.match(valuationStyles, /\.replacementVatToggle/);
   assert.match(valuationStyles, /\.replacementVatToggle button\.replacementVatToggleActive/);
-  assert.match(valuationStyles, /\.replacementSliderReadout strong[^\{]*\{[\s\S]*?font-size: clamp\(1\.6rem, calc\(var\(--website-design-vw(?:, 1vw)?\) \* 2\.2\), 2\.2rem\);[\s\S]*?white-space: nowrap;/);
 });
 
 test('the final result renderer and save destinations remain shared with the existing valuation flow', () => {

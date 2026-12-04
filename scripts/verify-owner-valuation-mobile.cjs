@@ -123,6 +123,16 @@ await page.click('#valuation-extras-step');await click('Choose fitted extras');a
 await checkSubheaders('[class*="detailsModalText"], [class*="basicExtrasGrid"] [class*="choiceCardNote"]');
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Other extra')).click());await shot('extras-fields');
 await page.type('input[placeholder="e.g. Weight set"]','Weight set');await page.type('input[placeholder="e.g. 25 000"]','25000');await click('Continue');await shot('details-ready');await click('Continue');await shot('replacement');
+const priceLayout = await page.evaluate(() => {
+  const editor = document.querySelector('[aria-label="Asset price"]').getBoundingClientRect();
+  const summary = document.querySelector('[aria-label="Replacement price breakdown"]').getBoundingClientRect();
+  return {fits: summary.right <= innerWidth + 1, stacked: summary.top >= editor.bottom,
+    sideBySide: summary.left >= editor.right && Math.abs(summary.top - editor.top) < 1};
+});
+assert(priceLayout.fits);
+if (Number(process.env.VIEWPORT_WIDTH || 393) <= 430) assert(priceLayout.stacked, 'Breakdown follows price controls on phones');
+if (Number(process.env.VIEWPORT_WIDTH || 393) >= 1280) assert(priceLayout.sideBySide, 'Desktop shows the breakdown beside the price');
+
 await page.type('input[placeholder="Enter price"]','460000');await click('Get my estimate');await shot('confirmation');if(process.env.DETAILS_ONLY==='1'){assert.deepEqual(errors,[]);console.log('PASS all valuation detail screens');return;}await click('I understand, get my estimate');await page.waitForSelector('dialog[open]');await shot('tour-value');await click('Next');await shot('tour-replacement');await click('Next');await shot('tour-market');await click('Next');await shot('tour-details');if(extended){await click('Next');await shot('tour-assumptions');}await click('Done');await shot('result');
 await page.click('[data-value-tour="replacement"] > button');await shot('replacement-edit');await click('Cancel');
 assert(await page.$$eval('[class*=resultPriceParts] dd',els=>els.length===3&&els.every(e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().height<35)),'Replacement amounts stay on one line');

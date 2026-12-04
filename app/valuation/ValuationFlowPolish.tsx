@@ -85,7 +85,6 @@ function CategoryMenu({value, groups, counts, total, pulseKey, onChange}: {value
 
 const WIZARD_CARD_ID = 'valuation-wizard-card';
 const FAMILY_SEARCH_LABEL = /^Search (asset type|vehicle type)$/i;
-const REPLACEMENT_SLIDER_LABEL = /Slide to replacement price/i;
 const FAMILY_MODAL_TITLE_ID = 'valuation-family-modal-title';
 const FAMILY_MODAL_DESCRIPTION_ID = 'valuation-family-modal-description';
 
@@ -128,13 +127,7 @@ function findFamilyPicker(): FamilyPickerNodes | null {
 }
 
 function findReplacementPriceSlider(): HTMLInputElement | null {
-  const wizard = document.getElementById(WIZARD_CARD_ID);
-  if (!wizard) return null;
-
-  return Array.from(wizard.querySelectorAll<HTMLInputElement>('input[type="range"]')).find((input) => {
-    const label = input.closest('label');
-    return Boolean(label && REPLACEMENT_SLIDER_LABEL.test(label.textContent ?? ''));
-  }) ?? null;
+  return document.getElementById(WIZARD_CARD_ID)?.querySelector<HTMLInputElement>('input[data-replacement-price-slider]') ?? null;
 }
 
 function focusableElements(container: HTMLElement): HTMLElement[] {

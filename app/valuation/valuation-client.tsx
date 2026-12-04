@@ -4315,14 +4315,16 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }
 
   function renderReplacementBreakdown(base: number | null, extra: number, total: number | null, mode: VatDisplayMode) {
-    return <section className={styles.replacementCostSummary} aria-label="Replacement price breakdown">
-      <dl className={styles.replacementCostParts}>
+    return <section className={styles.priceBreakdown} aria-label="Replacement price breakdown">
+      <h3>Price breakdown</h3>
+      <dl className={styles.priceBreakdownRows}>
         <div><dt>Asset price</dt><dd>{money(getVatDisplayValue(base, mode))}</dd></div>
         <div><dt>Selected extras</dt><dd>{money(getVatDisplayValue(extra, mode))}</dd></div>
       </dl>
-      <div className={styles.replacementCostTotal}>
-        <span>Total replacement price<small>{getVatDisplayLabel(mode)}</small></span>
+      <div className={styles.priceBreakdownTotal}>
+        <span>Total replacement price</span>
         <strong>{money(getVatDisplayValue(total, mode))}</strong>
+        <small>{mode === 'incl' ? 'Incl. VAT' : 'Excl. VAT'}</small>
       </div>
     </section>;
   }
@@ -6556,7 +6558,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     );
     const progress = ((sliderValue - replacementSliderMin) / Math.max(1, replacementSliderMax - replacementSliderMin)) * 100;
     const sliderStyle = { '--year-progress': `${Math.min(100, Math.max(0, progress))}%` } as CSSProperties;
-    const replacementVatLabel = editorVatMode === 'incl' ? 'Including VAT' : 'Excluding VAT';
 
     function setEditorVatModePreservingPrice(nextMode: VatDisplayMode) {
       if (nextMode === editorVatMode) return;
@@ -6577,11 +6578,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         <div className={styles.replacementHeading}>
           <div>
             {!editingResult ? <h2 className={styles.stepTitle}>Replacement price</h2> : null}
-            <p className={styles.stepText}>What would a comparable new asset cost today?<br />Enter the asset price only; your selected extras are added below.</p>
-            <button type="button" className={styles.replacementHelpButton} aria-haspopup="dialog" onClick={() => replacementHelpDialogRef.current?.showModal()}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7v1" /></svg>
-              How is this price used?
-            </button>
+            <p className={styles.stepText}>What would a comparable new asset cost today?<br />Enter the asset price before extras.</p>
           </div>
           {!editingResult ? <button
             type="button"
@@ -6658,98 +6655,99 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           </div>
         </dialog>
 
-        <div className={`${styles.yearSliderPanel} ${styles.replacementSliderPanel}`}>
-          <div className={styles.replacementPriceStack}>
-            <label className={`${styles.yearSliderReadout} ${styles.replacementSliderReadout} ${styles.replacementEditableReadout}`}>
-              <span>Asset replacement price</span>
-              <span className={styles.replacementEditableAmount}>
-                <span aria-hidden="true">R</span>
-                <input type="text" inputMode="decimal" aria-label={`Enter the asset replacement price (${editorVatMode === 'incl' ? 'incl. VAT' : 'excl. VAT'})`}
-                  {...requiredProps(!(editorBaseExVat && editorBaseExVat > 0))}
-                  value={formatReplacementPriceInput(editorPrice)}
-                  onFocus={() => setReplacementRangeAnchor({key: rangeKey, amount: anchorExVat})}
-                  onBlur={commitManualPrice}
-                  onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } }}
-                  onChange={event => { handleReplacementPriceInput(event, setEditorPrice); setMessage(''); if (!editingResult) resetResult(); }}
-                  placeholder="Enter price" />
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6L16 3Z M13 6l5 5" /></svg>
-              </span>
-              <small>{replacementVatLabel} · Click to edit</small>
-              {requiredHint(!(editorBaseExVat && editorBaseExVat > 0))}
+        <div className={styles.replacementColumns}>
+          <section className={styles.assetPricePanel} aria-label="Asset price">
+            <div className={styles.assetPriceHeading}>
+              <h3>Asset price</h3>
+              <div className={styles.replacementVatToggle} role="group" aria-label="Replacement price VAT basis">
+                <button
+                  type="button"
+                  className={editorVatMode === 'excl' ? styles.replacementVatToggleActive : ''}
+                  aria-pressed={editorVatMode === 'excl'}
+                  onClick={() => setEditorVatModePreservingPrice('excl')}
+                >
+                  Excl. VAT
+                </button>
+                <button
+                  type="button"
+                  className={editorVatMode === 'incl' ? styles.replacementVatToggleActive : ''}
+                  aria-pressed={editorVatMode === 'incl'}
+                  onClick={() => setEditorVatModePreservingPrice('incl')}
+                >
+                  Incl. VAT
+                </button>
+              </div>
+            </div>
+            <label className={styles.replacementEditableAmount} data-value-input-surface>
+              <span aria-hidden="true">R</span>
+              <input type="text" inputMode="decimal" aria-label={`Enter the asset replacement price (${editorVatMode === 'incl' ? 'incl. VAT' : 'excl. VAT'})`}
+                {...requiredProps(!(editorBaseExVat && editorBaseExVat > 0))}
+                value={formatReplacementPriceInput(editorPrice)}
+                onFocus={() => setReplacementRangeAnchor({key: rangeKey, amount: anchorExVat})}
+                onBlur={commitManualPrice}
+                onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } }}
+                onChange={event => { handleReplacementPriceInput(event, setEditorPrice); setMessage(''); if (!editingResult) resetResult(); }}
+                placeholder="Enter price" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6L16 3Z M13 6l5 5" /></svg>
             </label>
-
-            <div className={styles.replacementVatToggle} role="group" aria-label="Replacement price VAT basis">
+            {requiredHint(!(editorBaseExVat && editorBaseExVat > 0))}
+            <div className={styles.priceRange}>
+              <input
+                className={styles.yearRangeInput}
+                style={sliderStyle}
+                type="range"
+                data-replacement-price-slider
+                aria-label="Adjust asset price"
+                aria-valuetext={money(sliderValue)}
+                min={replacementSliderMin}
+                max={replacementSliderMax}
+                step="any"
+                onFocus={holdSliderRange}
+                value={sliderValue}
+                onChange={(event) => {
+                  setEditorPrice(catalogueGuide ? String(Math.round(Number(event.target.value))) : event.target.value);
+                  setMessage('');
+                  if (!editingResult) resetResult();
+                }}
+              />
+              <span className={styles.yearSliderMeta}>
+                <span>{money(replacementSliderMin)}</span>
+                <span>{money(replacementSliderMax)}</span>
+              </span>
+            </div>
+            <div className={styles.yearFineTuneRow}>
               <button
                 type="button"
-                className={editorVatMode === 'excl' ? styles.replacementVatToggleActive : ''}
-                aria-pressed={editorVatMode === 'excl'}
-                onClick={() => setEditorVatModePreservingPrice('excl')}
+                className={styles.yearFineTuneButton}
+                onClick={() => {
+                  holdSliderRange();
+                  setEditorPrice(String(Math.max(replacementSliderMin, sliderValue - replacementSliderStep)));
+                  setMessage('');
+                  if (!editingResult) resetResult();
+                }}
               >
-                Excluding VAT
+                − {money(replacementSliderStep)}
               </button>
               <button
                 type="button"
-                className={editorVatMode === 'incl' ? styles.replacementVatToggleActive : ''}
-                aria-pressed={editorVatMode === 'incl'}
-                onClick={() => setEditorVatModePreservingPrice('incl')}
+                className={styles.yearFineTuneButton}
+                onClick={() => {
+                  holdSliderRange();
+                  setEditorPrice(String(Math.min(replacementSliderMax, sliderValue + replacementSliderStep)));
+                  setMessage('');
+                  if (!editingResult) resetResult();
+                }}
               >
-                Including VAT
+                + {money(replacementSliderStep)}
               </button>
             </div>
-          </div>
-
-          <label className={styles.yearSliderControl}>
-            <span className={styles.fieldLabel}>{compactAppMode ? 'Adjust price' : 'Slide to replacement price'}</span>
-            <input
-              className={styles.yearRangeInput}
-              style={sliderStyle}
-              type="range"
-              min={replacementSliderMin}
-              max={replacementSliderMax}
-              step="any"
-              onFocus={holdSliderRange}
-              value={sliderValue}
-              onChange={(event) => {
-                setEditorPrice(catalogueGuide ? String(Math.round(Number(event.target.value))) : event.target.value);
-                setMessage('');
-                if (!editingResult) resetResult();
-              }}
-            />
-            <span className={styles.yearSliderMeta}>
-              <span>{money(replacementSliderMin)}</span>
-              <span>{money(replacementSliderMax)}</span>
-            </span>
-          </label>
-
-          <div className={styles.yearFineTuneRow}>
-            <button
-              type="button"
-              className={styles.yearFineTuneButton}
-              onClick={() => {
-                holdSliderRange();
-                setEditorPrice(String(Math.max(replacementSliderMin, sliderValue - replacementSliderStep)));
-                setMessage('');
-                if (!editingResult) resetResult();
-              }}
-            >
-              − {money(replacementSliderStep)}
-            </button>
-            <button
-              type="button"
-              className={styles.yearFineTuneButton}
-              onClick={() => {
-                holdSliderRange();
-                setEditorPrice(String(Math.min(replacementSliderMax, sliderValue + replacementSliderStep)));
-                setMessage('');
-                if (!editingResult) resetResult();
-              }}
-            >
-              + {money(replacementSliderStep)}
-            </button>
-          </div>
+          </section>
+          {renderReplacementBreakdown(editorBaseExVat, editorExtrasExVat ?? 0, editorTotalExVat, editorVatMode)}
         </div>
-
-        {renderReplacementBreakdown(editorBaseExVat, editorExtrasExVat ?? 0, editorTotalExVat, editorVatMode)}
+        <button type="button" className={styles.replacementHelpButton} aria-haspopup="dialog" onClick={() => replacementHelpDialogRef.current?.showModal()}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7v1" /></svg>
+          How is this price used?
+        </button>
       </div>
     );
   }
@@ -9584,6 +9582,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                     type="button"
                     className={styles.primaryButton}
                     data-valuation-action="next"
+                    data-replacement-submit={basicEstimateActive && step === 5 || undefined}
                     onClick={handleNext}
                     disabled={
                       preparingIdentity || valuationLoading || Boolean(nextRequiredMessage())
