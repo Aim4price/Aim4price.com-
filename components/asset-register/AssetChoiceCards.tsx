@@ -22,11 +22,12 @@ type Props<T extends string> = {
   compactLabel?: string;
   labelNote?: string;
   singleLine?: boolean;
+  wrapDescriptions?: boolean;
   confirmLabel?: string;
   disabled?: boolean;
 };
 
-export default function AssetChoiceCards<T extends string>({ label, value, options, onChange, placeholder, className, hideLabel, compactLabel, labelNote, confirmLabel, singleLine, disabled }: Props<T>) {
+export default function AssetChoiceCards<T extends string>({ label, value, options, onChange, placeholder, className, hideLabel, compactLabel, labelNote, confirmLabel, singleLine, wrapDescriptions, disabled }: Props<T>) {
   const [pending, setPending] = useState<T | ''>(value);
   const [open, setOpen] = useState(false);
   const [confirmedValue, setConfirmedValue] = useState<T | null>(null);
@@ -41,18 +42,19 @@ export default function AssetChoiceCards<T extends string>({ label, value, optio
       <span>{compactLabel ?? display}</span>
       {!compactLabel && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>}
     </button>
-    {open && <AssetChoiceDialog singleLine={singleLine} title={question} value={confirmLabel ? pending : value} options={options}
+    {open && <AssetChoiceDialog singleLine={singleLine} wrapDescriptions={wrapDescriptions} title={question} value={confirmLabel ? pending : value} options={options}
       onClose={() => setOpen(false)} onBack={() => setOpen(false)}
       confirmAction={confirmLabel && <button type="button" className={styles.confirmButton} disabled={disabled || !options.some(option => option.value === pending)} onClick={() => { setConfirmedValue(pending as T); onChange(pending as T); setOpen(false); }}>{confirmLabel}</button>}
       onSelect={next => { if (confirmLabel) { setPending(next); return; } setConfirmedValue(next); onChange(next); setOpen(false); }} />}
   </div>;
 }
 
-export function AssetChoiceDialog<T extends string>({ title, subtitle = '', singleLine, value, selectedValues, options, busy = false, onClose, onBack, onSelect, renderOptionAction, confirmAction, error }: {
+export function AssetChoiceDialog<T extends string>({ title, subtitle = '', singleLine, wrapDescriptions, value, selectedValues, options, busy = false, onClose, onBack, onSelect, renderOptionAction, confirmAction, error }: {
   title: string;
   subtitle?: string;
   selectedValues?: readonly string[];
   singleLine?: boolean;
+  wrapDescriptions?: boolean;
   value: T | '';
   options: ModalSelectOption<T>[];
   busy?: boolean;
@@ -80,7 +82,7 @@ export function AssetChoiceDialog<T extends string>({ title, subtitle = '', sing
           data-category={['storage', 'rental', 'insurance', 'service'][(start + index) % 4]} aria-pressed={selected}
           disabled={busy} onClick={event => onSelect(option.value, event.currentTarget)}>
           <span className={cards.icon} aria-hidden="true">{selectedValues ? <span className={styles.check} /> : <AssetOptionIcon value={option.value} />}</span>
-          <span className={`${cards.copy} ${styles.copy} ${singleLine ? styles.singleLine : ''}`}><strong>{option.label}</strong>{option.description && <small>{option.description}</small>}</span>
+          <span className={`${cards.copy} ${styles.copy} ${singleLine && !wrapDescriptions ? styles.singleLine : ''}`}><strong>{option.label}</strong>{option.description && <small>{option.description}</small>}</span>
           </button>;
           return action ? <div key={option.value} className={styles.actionCard}>{card}{action}</div> : card;
         })}

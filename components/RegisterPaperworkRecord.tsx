@@ -7,7 +7,7 @@ import type { RegisterAsset } from '../app/asset-register/asset-register-client'
 import AssetVatPicker from './asset-register/AssetVatPicker';
 import AssetNetAmountField from './asset-register/AssetNetAmountField';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
-import {PaperworkMoneyField, AccountingTreatmentField} from './AccountingPaperworkField';
+import {PaperworkMoneyField, AccountingTreatmentField, accountingChoiceCaption} from './AccountingPaperworkField';
 import InsuranceCoverTermsField from './InsuranceCoverTermsField';
 import InsuranceCoverField from './InsuranceCoverField';
 import InsuranceLocationField from './InsuranceLocationField';
@@ -74,7 +74,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     if (!Object.keys(updates).length) return;
     if (section === 'accounting' && bookFields.some(({ key }) => key in updates)) {
       for (const field of bookFields) {
-        if (visibleQuestion(field,next)) updates[field.key] = next[field.key] ?? '';
+        if ((!record.allowedFields || record.allowedFields.includes(field.key)) && visibleQuestion(field,next)) updates[field.key] = next[field.key] ?? '';
       }
     }
     setError('');
@@ -132,15 +132,22 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
   if (accounting && field.key === 'treatment') return <AccountingTreatmentField {...accounting} />;
   const moneyRecord = accounting || (['scheduledAmount','assetGroupAmount'].includes(field.key) ? insurance : undefined);
   if (moneyRecord && field.type === 'money') return <PaperworkMoneyField field={field} {...moneyRecord} />;
+  if (accounting && field.key === 'start') return <div className={ui.field}>
+    <span>{field.label}</span>
+    <DateInput aria-label={field.label} value={value} onValueChange={onChange}/>
+    {accounting.answers.available && accounting.answers.available !== value && <div>
+      <button type="button" className={ui.textAction} onClick={()=>onChange(accounting.answers.available)}>Use ready-for-use date</button>
+    </div>}
+  </div>;
   if (field.key==='coverTerms' && insurance) return <InsuranceCoverTermsField covers={(insurance.answers.cover || '').split('\n').filter(name=>!(JSON.parse(insurance.answers.ownerManagedCovers || '[]') as string[]).includes(name)).join('\n')} value={value} onChange={onChange} allowGroup={Boolean(insurance.changeSite)}/>;
   if (field.key === 'cover') return <InsuranceCoverField label={field.label} value={value} profile={coverProfile} onChange={onChange} />;
   if (field.basisFor || field.key==='vatBasis') return <div className={ui.field}><span>{field.label}</span>
     <AssetVatPicker label={field.label} value={value} disabled={disabled} onChange={onChange}/></div>;
-  if (field.key==='method') return <AssetChoiceCards singleLine className={ui.field} label={field.label} value={value}
-    options={[...depreciationMethods,...(value && !depreciationMethods.includes(value) ? [value] : [])].map(name=>({value:name,label:name}))}
+  if (field.key==='method') return <AssetChoiceCards singleLine wrapDescriptions className={ui.field} label={field.label} value={value}
+    options={[...depreciationMethods,...(value && !depreciationMethods.includes(value) ? [value] : [])].map(name=>({value:name,label:name,description:accountingChoiceCaption('method',name)}))}
     confirmLabel="Save method" onChange={onChange}/>;
-  if (field.options) return <AssetChoiceCards disabled={disabled} singleLine={pagedChoices} className={ui.field} label={field.label} value={value}
-    options={field.options.map(value => ({ value, label: value }))} confirmLabel="Save choice" onChange={onChange} />;
+  if (field.options) return <AssetChoiceCards disabled={disabled} singleLine={pagedChoices} wrapDescriptions={Boolean(accounting)} className={ui.field} label={field.label} value={value}
+    options={field.options.map(value => ({ value, label: value, description:accounting ? accountingChoiceCaption(field.key,value) : undefined }))} confirmLabel="Save choice" onChange={onChange} />;
   if (field.type === 'money' && (field.key.endsWith('ExVat') || field.key === 'scheduledInstalment')) {
     return <AssetNetAmountField label={field.label.replace(/ (excl\.|excluding) VAT$/i,'')} value={value}
       className={ui.field} disabled={disabled} onChange={onChange}/>;
@@ -150,12 +157,12 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
   </label>;
   const note = field.key === 'financeNote' || field.key === 'note' || field.key === 'licenseNote' || field.key === 'insuranceNote';
   const shortLabels: Record<string,string> = {
-    insuranceRenewalDate:'Renewal date',section:'Schedule item'};
+    insuranceRenewalDate:'Renewal date',section:'Schedule item',available:'Date ready for use'};
   return <label className={`${styles.field} ${ui.field} ${note ? ui.wide : ''}`}>
     <span>{shortLabels[field.key] || field.label}</span>
     {field.type === 'date' ? <DateInput value={value} onValueChange={onChange} /> : note
       ? <textarea rows={3} value={value} maxLength={2000} placeholder="Optional" onChange={event => onChange(event.target.value)} />
       : <input value={value} inputMode={field.type ? 'decimal' : 'text'} maxLength={2000}
-        placeholder="Optional" onChange={event => onChange(field.key === 'licenseRegistrationNumber' ? event.target.value.toUpperCase() : event.target.value)} />}
+        placeholder={field.key === 'assetClass' ? 'e.g. Plant and machinery' : 'Optional'} onChange={event => onChange(field.key === 'licenseRegistrationNumber' ? event.target.value.toUpperCase() : event.target.value)} />}
   </label>;
 }
