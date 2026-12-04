@@ -123,9 +123,23 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
     setPermissions(sendLink ? EMPTY_EXTERNAL_PERMISSIONS : readOnlyAssetLinkPermissions(permissions));
     setRoleActions(roleActions.filter(action=>action==='viewDocuments'));setDownloadReports(false);setAccepted(false);setStep(internalRecipient?'message':'password');
   }
-  if(internalRecipient && link) return <AssetAccessSettingsDialog shareLayout title="Assets shared" assetTitle={internalRecipient.name} onClose={close}
-    footer={<button type="button" className={assetStyles.primaryButton} onClick={close}>Done</button>}>
-    <p>The {audienceDisplayLabel(internalRecipient.audience)} view is available in the recipient’s Shared Assets.</p></AssetAccessSettingsDialog>;
+  if (internalRecipient && link && selection) {
+    const count = new Set(selection.assetIds.map(id => id.toLowerCase())).size;
+    return (
+      <ShareDisclosureDialog className={styles.shareReceipt}
+        title={count === 1 ? 'Asset shared' : `${count} assets shared`}
+        titleId={titleId} descriptionId={descriptionId} closeLabel="Close share confirmation" onClose={close}>
+        <p id={descriptionId} className={styles.receiptMessage}>Ready to open in the recipient’s <strong>Shared Assets</strong>.</p>
+        <dl className={styles.receiptDetails}>
+          <div><dt>Shared with</dt><dd>{internalRecipient.name}</dd></div>
+          <div><dt>Shared view</dt><dd>{audienceDisplayLabel(internalRecipient.audience)}</dd></div>
+        </dl>
+        <footer className={styles.receiptFooter}>
+          <button type="button" className={assetStyles.primaryButton} autoFocus onClick={close}>Done</button>
+        </footer>
+      </ShareDisclosureDialog>
+    );
+  }
   const assetTitle = reportUmbrellaName || (selection?.assetIds.length === 1
     ? reportAssets.find(asset => asset.id === selection.assetIds[0])?.title || 'Selected asset'
     : `${selection?.assetIds.length ?? 0} selected assets`);

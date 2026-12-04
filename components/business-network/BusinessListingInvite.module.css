@@ -102,3 +102,52 @@
   padding:.85rem 1rem; background:var(--app-surface,#fff); color:var(--app-text,#15392f); font:inherit; font-weight:500; resize:vertical;
 }
 .messagePreview { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* The delivered share needs only a recipient, a view and a way back. */
+dialog.shareReceipt {
+  width: min(33rem, calc(100% - 2rem));
+  max-width: calc(100% - 2rem);
+  padding: 1.5rem;
+}
+.shareReceipt > header { align-items: center; border: 0; padding: 0; }
+.shareReceipt > header h2 {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-width: 0;
+  font-size: 1.65rem;
+  line-height: 1.2;
+}
+.shareReceipt > header h2::before {
+  content: "";
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  background: var(--app-success, #197052);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='black' stroke-width='2'/%3E%3Cpath d='m9 16 5 5 9-10' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.receiptMessage {
+  margin: .875rem 0 1.125rem;
+  color: var(--app-text, #173f31);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.receiptDetails {
+  margin: 0;
+  padding: 0 1rem;
+  border: 1px solid var(--app-line, #cadecf);
+  border-radius: .875rem;
+  background: var(--app-surface-soft, #eff7f2);
+}
+.receiptDetails > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: .75rem;
+  padding: .75rem 0;
+}
+.receiptDetails > div + div { border-top: 1px solid var(--app-line, #cadecf); }
+.receiptDetails dt { color: var(--app-muted, #53675d); font-weight: 600; }
+.receiptDetails dd { margin: 0; color: var(--app-text, #173f31); font-weight: 750; overflow-wrap: anywhere; }
+.receiptFooter { display: flex; justify-content: flex-end; margin-top: 1.25rem; }
+.receiptFooter button { min-width: 6rem; }
