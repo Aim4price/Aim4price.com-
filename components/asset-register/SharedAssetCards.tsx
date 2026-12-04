@@ -174,10 +174,13 @@ export default function SharedAssetCards({
     const finance = roleAccess?.audience==='Financier' && !!audienceCard;
     const accounting=audienceCard?.accounting;
     const assetActions=audienceCard?.actions ?? roleAccess?.actions ?? [];
+    const canManage=!accounting || assetActions.length>0;
     const canEdit=Boolean(shareToken && item.assetId && !roleAccess?.readOnly);
     const editFact=(editor:FactEditor,button:HTMLButtonElement)=>{trigger.current=button;void openManage(index,editor);};
     const accountingFacts=(purchase:boolean)=>accounting && <AccountantAssetFacts row={accounting.row} purchase={purchase}
       canClassify={canEdit && assetActions.includes('classify')} onEdit={editFact}/>;
+    const bookValue=accounting && audienceCard && <><strong>{audienceCard.value}</strong>
+      {audienceCard.date && <span className={styles.bookBasis}>{audienceCard.date}</span>}</>;
     const isOpen = opened === index;
     const audienceFacts = (section?:'asset'|'finance') => {
       if (!audienceCard || !roleAccess) return null;
@@ -236,10 +239,9 @@ export default function SharedAssetCards({
                   {canEdit && assetActions.includes('books') ? <button type="button" className={styles.bookEdit}
                     aria-label={accounting.needsBooks ? 'Add book figures' : 'Edit book figures'}
                     onClick={e=>editFact({action:'books',paperworkKey:'carrying'},e.currentTarget)}>
-                    <strong>{audienceCard.value}</strong>
+                    {bookValue}
                     {accounting.needsBooks && <span>+ Add book figures</span>}
-                  </button> : <strong>{audienceCard.value}</strong>}
-                  {audienceCard.date && <span>{audienceCard.date}</span>}
+                  </button> : bookValue}
                 </div> : finance ? <FinanceCardValue value={item.valueExVat}/> : audienceCard ? <div className={assetStyles.valueBlock}>
                   <div className={assetStyles.assetValueVatText}>
                     {audienceCard.value && <><strong>{audienceCard.value}</strong><span>{audienceCard.valueLabel}</span></>}
@@ -265,13 +267,13 @@ export default function SharedAssetCards({
                     </svg>
                     <span>{showDetails ? 'Hide details' : 'View details'}</span>
                   </button>
-                  <LeadManageButton
+                  {canManage && <LeadManageButton
                     label={`Manage ${item.title}`}
                     onClick={(event) => {
                       trigger.current = event.currentTarget;
                       void openManage(index);
                     }}
-                  />
+                  />}
                 </div>
               </>
             }
@@ -334,7 +336,7 @@ export default function SharedAssetCards({
       shareControl:roleAccess && !roleAccess.canDownload && !guestReturnTo ? undefined : shareControl,
       licenceExportToken:roleAccess?.audience === 'Licence renewal partner' && roleAccess.canDownload && !guestReturnTo ? shareToken : undefined,
       financeExportToken:roleAccess?.audience==='Financier' && roleAccess.canDownload && !guestReturnTo ? shareToken : undefined,
-      manage:() => void openManage(index),
+      manage:canManage ? () => void openManage(index) : undefined,
       group:initialAssetId ? undefined : share.umbrellaName ? {...groups?.[item.assetId || ''],key:shareToken || share.umbrellaName,name:share.umbrellaName} : groups?.[item.assetId || '']}];
   }) ?? [];
   function closeManage() {

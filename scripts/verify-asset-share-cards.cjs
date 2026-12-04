@@ -856,9 +856,9 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      const ids=['jd','landini','stock','draft','disposed'];
      const answers={supplier:'Example Agri',reference:''};
      const previous=window.fetch;
-     const render=(readOnly=false)=>window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
+     const render=(readOnly=false,actions=['classify','books','dispose','history','upload'])=>window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
        key:'accounting-'+width,ids,token:'accounting',report:{audience:'Accountant',date:'2026-12-04',rows},photos:[['https://photo.test/red.png']],
-       actions:['classify','books','dispose','history','upload'],readOnly,canDownload:false,showFiles:true,
+       actions,readOnly,canDownload:false,showFiles:true,
      }));
      window.fetch=async(url,options)=>{
        if (String(url).endsWith('/role-paperwork?action=classify')) {
@@ -872,7 +872,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
        return previous(url,options);
      };
      window.refreshFixture=()=>render();
-     window.readOnlyAccountant=()=>render(true);
+     window.readOnlyAccountant=actions=>render(true,actions);
      render();
    },width);
    const card=id=>'#asset-'+id;
@@ -924,6 +924,9 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    assert.match(await page.$eval('[role=dialog]',el=>el.innerText),/View accounting history/);
    assert.doesNotMatch(await page.$eval('[role=dialog]',el=>el.innerText),/Record disposal|Upload accounting|Update acquisition|Update book/);
    await page.keyboard.press('Escape');
+   await page.evaluate(()=>window.readOnlyAccountant([]));
+   await page.waitForFunction(()=>!document.querySelector('#asset-disposed button[aria-label^="Manage"]'));
+   assert.ok(await page.$(card('disposed')+' [aria-label="Acquisition details"]'));
  }
  // A long register message must scroll within its editor while both share actions stay visible.
  await page.setViewport({width: 1440, height: 650});
