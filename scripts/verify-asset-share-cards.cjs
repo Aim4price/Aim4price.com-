@@ -690,6 +690,14 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  const collapsedFinance=await page.$eval('[data-shared-register-card]',el=>el.innerText);
  assert.match(collapsedFinance,/Asset value/);assert.match(collapsedFinance,/470\s?000/);
  assert.match(collapsedFinance,/Outstanding.*285.000/);assert.doesNotMatch(collapsedFinance,/650.000|Replacement price/);
+ await page.setViewport({width:390,height:844});
+ const valueFits=await page.$eval('[data-shared-register-card]',card=>{
+   const bounds=card.getBoundingClientRect();
+   return [...card.querySelectorAll('span,button')].filter(el=>el.textContent==='Asset value' || el.getAttribute('aria-label')==='Show incl. VAT')
+     .every(el=>{const box=el.getBoundingClientRect();return box.top>=bounds.top && box.right<=bounds.right+1;});
+ });
+ assert.ok(valueFits,'The asset value label and VAT control fit inside the folded mobile card');
+ await page.setViewport({width:1440,height:1100});
  await click('View details');
  await page.waitForSelector('[data-detail-icon="finance"]');
  assert.match(await page.$eval('[data-shared-register-card]',el=>el.innerText),/Replacement price excl. VAT/);

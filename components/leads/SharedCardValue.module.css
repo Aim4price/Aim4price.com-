@@ -9,3 +9,18 @@
   margin-inline-start:.25rem;
   transform:none;
 }
+
+.value.financePrice button[aria-pressed] {
+  position:static;
+  flex:none;
+  width:1.5rem;
+  min-width:1.5rem;
+  height:1.65rem;
+  min-height:1.65rem;
+  margin-inline-start:.25rem;
+  transform:none;
+}
+
+@media(max-width:760px) {
+  .value.financePrice strong { font-size:1.35rem !important; }
+}
