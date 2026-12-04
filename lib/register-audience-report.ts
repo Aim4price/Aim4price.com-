@@ -61,9 +61,17 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
     const net = answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat');
     if (net != null && net !== '') row['Purchase amount incl. VAT'] = purchaseInclVat(String(net), answers.acquisitionGross);
   }
-  if (audience==='Accountant' && answers.bookDraft==='Yes') {
-    if (answers.provisionalCarrying) row['Draft carrying amount']=answers.provisionalCarrying;
-    if (answers.provisionalDepreciation) row['Draft accumulated depreciation']=answers.provisionalDepreciation;
+  if (audience==='Accountant' && answers.bookDraft==='Yes' && visibleQuestion(bookFields[0],answers)) {
+    if (answers.provisionalBookStatus) row['Book figure status']='Draft';
+    if (answers.provisionalDate) row['Draft reporting date']=answers.provisionalDate;
+    if (answers.provisionalCarrying) {
+      row['Draft carrying amount']=answers.provisionalCarrying;
+      row['Draft carrying amount VAT basis']=bookVatLabel(answers.provisionalCarryingVat);
+    }
+    if (answers.provisionalDepreciation && visibleQuestion(bookFields[2],answers)) {
+      row['Draft accumulated depreciation']=answers.provisionalDepreciation;
+      row['Draft depreciation VAT basis']=bookVatLabel(answers.provisionalDepreciationVat);
+    }
   }
   if (audience==='Accountant' && answers.acquisitionCost && !answers.acquisitionDate) row['Purchase figure']='Provisional · acquisition date to confirm';
   if (audience === 'Accountant') return {...row,'Accounting treatment':display(treatmentLabel(answers.treatment,answers.customTreatment)),'Acquisition date':display(answers.acquisitionDate ?? spec(asset,'financeBoughtWhen')),

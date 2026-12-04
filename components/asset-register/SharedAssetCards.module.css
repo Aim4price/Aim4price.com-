@@ -112,3 +112,11 @@
 }
 .financeGap:hover { border-color:currentColor; }
 .financeGap:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+
+.accountingValue { display: grid; justify-items: end; gap: .15rem; text-align: end; }
+.accountingValue > span { font-weight: 650; color: var(--app-muted, #52645c); }
+.accountingValue strong { font-size: clamp(1.45rem, 3.6cqi, 2.6rem); color: var(--app-text, #123b2e); line-height: 1.1; }
+.bookEdit { display: grid; justify-items: inherit; border: 0; padding: .25rem 0; background: transparent; color: var(--app-accent, #146443); font: inherit; font-weight: 650; cursor: pointer; }
+@container dealer-lead (max-width: 40rem) {
+  .accountingValue { justify-items: start; text-align: start; }
+}

@@ -43,6 +43,7 @@ export default function LeadAssetDetails({
   onOpenPhoto,
   details,
   financeDetails,
+  photoDetailsLabel="Finance details",
   children,
 }: {
   id: string;
@@ -54,6 +55,7 @@ export default function LeadAssetDetails({
   onOpenPhoto: (index: number) => void;
   details: ReactNode;
   financeDetails?: ReactNode;
+  photoDetailsLabel?: string;
   children?: ReactNode;
 }) {
   const photo = photos[photoIndex] ?? "";
@@ -165,7 +167,7 @@ export default function LeadAssetDetails({
         <div className={financeLayout.photo} data-finance-photo>
           {photo ? gallery : <div className={financeLayout.emptyPhoto}>{familyLabel}</div>}
         </div>
-        <section aria-label="Finance details">{financeDetails}</section>
+        <section aria-label={photoDetailsLabel}>{financeDetails}</section>
       </div>
       <section aria-label="Asset details" className={financeLayout.column}>
         {details}

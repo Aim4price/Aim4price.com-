@@ -57,7 +57,11 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       ORDER BY asset_id,section,id DESC`,[owner,ids,sections,date]);
     for (const row of revisions.rows) {
       const {bookDate,carrying,accumulated,carryingVat,accumulatedVat,...answers} = row.answers;
-      if (row.section==='accounting' && answers.bookDraft==='Yes') {
+      if (row.section==='accounting' && answers.bookDraft==='Yes' && (!bookDate || bookDate<=date)) {
+        answers.provisionalBookStatus='Draft';
+        answers.provisionalDate=bookDate;
+        answers.provisionalCarryingVat=carryingVat;
+        answers.provisionalDepreciationVat=accumulatedVat;
         if (carrying) answers.provisionalCarrying=carrying;
         if (accumulated) answers.provisionalDepreciation=accumulated;
       }
