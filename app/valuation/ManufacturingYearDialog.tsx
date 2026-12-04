@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import ValuationNumberDialog, { DialogAlternative, EditPencil, NumberRange } from './ValuationNumberDialog';
+import ValuationNumberDialog, { DialogAlternative, NumberRange } from './ValuationNumberDialog';
 import styles from './ValuationNumberDialog.module.css';
 
 const FIRST_YEAR = 1950;
@@ -31,12 +31,11 @@ export default function ManufacturingYearDialog({ initialYear, currentYear, cale
           <label className={styles.field} data-value-input-surface>
             <input type="text" inputMode="numeric" aria-label="Manufacturing year"
               value={draft} placeholder="YYYY" onChange={event => setDraft(event.target.value)}
-              onFocus={event => event.target.select()} onBlur={() => setTouched(true)}
+              onBlur={() => setTouched(true)}
               onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
               aria-invalid={touched && !valid || undefined}
               aria-describedby={touched && !valid ? 'manufacturing-year-error' : undefined}
             />
-            <EditPencil />
           </label>
           <button type="button" aria-label="Increase year" disabled={valid && year >= currentYear}
             onClick={() => setDraft(String(Math.min(currentYear, sliderYear + 1)))}>+</button>

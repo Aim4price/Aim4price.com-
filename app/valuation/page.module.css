@@ -7,6 +7,13 @@
   color: var(--app-text, var(--text-strong));
 }
 
+/* Include valuation dialogs that render in a portal outside the page. */
+body:has(.page) :is(input, textarea, [contenteditable='true']):read-write,
+body:has(.page) [data-value-input-surface]:has(> input:read-write) {
+  cursor: text;
+  caret-color: currentColor;
+}
+
 .salvageNotice,
 .marketabilityNotice {
   margin-top: 0.85rem;
@@ -15007,7 +15014,6 @@
   font-variant-numeric: tabular-nums;
 }
 .replacementEditableAmount input::placeholder { font-size: 1.1rem; }
-.replacementEditableAmount svg { width: 1.2rem; height: 1.2rem; flex: none; }
 
 .priceRange { margin-top: auto; }
 .priceRange .yearRangeInput { display: block; }
@@ -15575,7 +15581,7 @@
 .finalSaveReview .finalSaveHeader p { margin:8px 0 0; font-size:.95rem; line-height:1.4; }
 .finalSaveReview .finalSaveToolbarActions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 .finalSaveReview .finalSaveEditButton { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px; padding:8px 14px; border:1px solid var(--app-line,#b9d1c4); border-radius:12px; background:var(--app-surface,#fff); color:var(--app-text,#174f3e); font:inherit; font-size:.82rem; font-weight:800; cursor:pointer; }
-.finalSaveEditButton svg,.finalSaveActions svg { width:20px; height:20px; flex-shrink:0; }
+.finalSaveActions svg { width:20px; height:20px; flex-shrink:0; }
 .finalSaveReview .finalSaveSummaryCard { padding:16px 18px; gap:6px; border-color:var(--app-line,#c6dcd0); background:var(--app-success-soft,#f1f7f4); }
 .finalSaveReview .finalSaveSummaryCard strong { font-size:1.65rem; line-height:1.2; }
 .finalSaveDetailsGrid { display:grid; grid-template-columns:1fr 1fr; gap:22px; align-items:start; }

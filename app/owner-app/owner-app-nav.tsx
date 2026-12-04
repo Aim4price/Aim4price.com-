@@ -8,11 +8,12 @@ import { useState, type ReactNode } from 'react';
 import { clearCachedHeaderSession } from '../../lib/header-session-cache';
 import styles from './owner-app.module.css';
 
-export default function OwnerAppNav({ showBack = true, showSignOut = false, backHref, backLabel = 'Back', backAction, backDisabled = false, className = '', trailingAction }: {
+export default function OwnerAppNav({ showBack = true, showSignOut = false, backHref, backLabel = 'Back', showBackIcon = true, backAction, backDisabled = false, className = '', trailingAction }: {
   showBack?: boolean;
   showSignOut?: boolean;
   backHref?: string;
   backLabel?: string;
+  showBackIcon?: boolean;
   backAction?: () => void;
   backDisabled?: boolean;
   className?: string;
@@ -44,12 +45,12 @@ export default function OwnerAppNav({ showBack = true, showSignOut = false, back
       <nav className={styles.topNavigation} aria-label="Page navigation">
         {backHref && !backAction ? (
           <Link className={styles.navButton} href={backHref} prefetch={false} aria-label="Back" title={backLabel === 'Back' ? undefined : `Back to ${backLabel}`}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
+            {showBackIcon && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>}
             <span>Back</span>
           </Link>
         ) : (
           <button type="button" className={styles.navButton} onClick={goBack} disabled={backDisabled} aria-label="Back">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>
+            {showBackIcon && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7" /></svg>}
             <span>Back</span>
           </button>
         )}

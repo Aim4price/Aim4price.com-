@@ -69,7 +69,7 @@
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  padding: .35rem 1.75rem;
+  padding: .35rem .65rem;
   border: 0;
   background: transparent;
   color: inherit;
@@ -80,7 +80,6 @@
   line-height: 1.2;
 }
 .field:focus-within { outline: 2px solid var(--app-accent, #25644b); outline-offset: 2px; }
-.field svg { position: absolute; right: .55rem; width: 1.1rem; pointer-events: none; }
 .error { margin: .75rem 0 0; color: var(--app-danger, #963327); text-align: center; font-size: .95rem; }
 .range {
   display: block;
@@ -110,10 +109,9 @@
   border: 0; background: transparent; color: inherit; font: inherit; font-weight: 650; cursor: pointer;
 }
 .unknown:hover { text-decoration: underline; }
-.unknown svg, .actions svg { width: 1.25rem; height: 1.25rem; flex: none; }
+.unknown svg { width: 1.25rem; height: 1.25rem; flex: none; }
 .actions { margin-top: 1rem; gap: 1rem; border-top: 1px solid var(--app-line, #d5e2da); padding-top: 1rem; }
 .actions button { gap: .55rem; justify-content: center; min-height: 46px; padding: .65rem 1.2rem; }
-.actions svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .actions .continue { background: #17523e; color: #fff; border-color: #17523e; }
 
 .controls { min-inline-size: 0; padding: 0; margin: 0; border: 0; }
@@ -133,8 +131,10 @@
   font-size: clamp(1.7rem, calc(var(--website-design-vw, 1vw) * 3.4), 2.65rem) !important;
   font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.25; text-align: center;
 }
+.meterPanel .unitField input {
+  --typing-field-placeholder: color-mix(in srgb, var(--typing-field-text, #173e33) 57%, var(--typing-field-surface, #fff));
+}
 .unitField > span { font-size: 1.14rem; font-weight: 700; }
-.unitField > svg { width: 1rem; height: 1rem; flex: none; }
 .percentField { max-width: 12.8rem; }
 .dialog[open] .panel .percentField input[type='text'] { flex: 0 1 3ch; text-align: right; }
 .percentField > span { font-size: 1.85rem; }

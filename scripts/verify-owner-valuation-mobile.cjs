@@ -76,7 +76,10 @@ const shot=async name=>{await page.evaluate(()=>new Promise(r=>requestAnimationF
 }
 await page.screenshot({path:'/tmp/value-real-'+appMode+'-'+(process.env.VIEWPORT_WIDTH||393)+'-'+name+'.png',fullPage:false});console.log('PASS screen',name);};
 const click=async label=>{await page.waitForFunction(t=>[...document.querySelectorAll('button')].some(b=>!b.disabled&&b.getClientRects().length&&(b.innerText.trim()===t||b.getAttribute('aria-label')===t)),{},label);await page.evaluate(t=>[...document.querySelectorAll('button')].find(b=>!b.disabled&&b.getClientRects().length&&(b.innerText.trim()===t||b.getAttribute('aria-label')===t)).click(),label);};
-await shot('sector');await click('Choose Agricultural');await shot('modes');await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Basic')).click());await shot('family');if(process.env.ENTRY_ONLY==='1'){assert.deepEqual(errors,[]);console.log('PASS opening valuation screens');return;}await page.type('input[placeholder="e.g. tractor, baler, spreader"]',extended?'Tractor':'Round');await click(extended?'Small Field Tractor':'Round Baler');await shot('brand');
+await shot('sector');
+assert.equal(await page.$$eval('nav [aria-label="Back"] svg', icons => icons.length), 0);
+await click('Choose Agricultural');await shot('modes');await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Basic')).click());await shot('family');if(process.env.ENTRY_ONLY==='1'){assert.deepEqual(errors,[]);console.log('PASS opening valuation screens');return;}await page.type('input[placeholder="e.g. tractor, baler, spreader"]',extended?'Tractor':'Round');await click(extended?'Small Field Tractor':'Round Baler');await shot('brand');
+assert.equal(await page.$eval('input[placeholder="Enter the manufacturer"]', input => getComputedStyle(input).cursor), 'text');
 [referenceSubheader] = await readSubheaders('[class*="basicIdentityIntro"]');
 assert(referenceSubheader && referenceSubheader[2] === '600', 'Use the step subtitle as the reference');
 await page.type('input[placeholder="Enter the manufacturer"]','Krone');await page.type('input[placeholder="Model name or number"]','Fortima 1250MC');await click('Continue');await page.waitForFunction(()=>document.body.innerText.includes('Specification level'));await shot('level');

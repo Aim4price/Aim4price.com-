@@ -45,7 +45,7 @@ add('app/valuation/page.module.css');add('components/estimate-modal.module.css')
 add('app/valuation/ValuationNumberDialog');
 const fixture=`
 import React, {useState,useRef} from 'react';
-import ValuationNumberDialog, { DialogAlternative, EditPencil, NumberRange } from 'app/valuation/ValuationNumberDialog';
+import ValuationNumberDialog, { DialogAlternative, NumberRange } from 'app/valuation/ValuationNumberDialog';
 import numberStyles from 'app/valuation/ValuationNumberDialog.module.css';
 import styles from 'app/valuation/page.module.css';
 import modalStyles from 'components/estimate-modal.module.css';
@@ -88,11 +88,30 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.addScriptTag({content:runtime+"window.root=ReactDOM.createRoot(document.getElementById('app'));window.mount=(unit='hours',showHoursInput=true)=>root.render(React.createElement(require('fixture').default,{unit,showHoursInput,key:Math.random()}));mount();"});
  const click=async text=>{await page.waitForFunction(t=>[...document.querySelectorAll('button')].some(b=>b.textContent.trim()===t),{},text);for (const button of await page.$$('button')) { if (await button.evaluate(b=>b.textContent.trim())===text) {await button.click();break;} }};
  const fill=async(selector,value)=>{await page.click(selector,{clickCount:3});await page.keyboard.press('Backspace');await page.type(selector,value);};
- const checkContinue=async()=>assert(await page.$eval('dialog[open] footer button:last-child',button=>
-   button.textContent.trim()==='Continue' && button.childElementCount===0));
- await page.waitForSelector('#usage-meter-input');await checkContinue();await fill('#usage-meter-input','3500');await click('Continue');
- await page.waitForSelector('#usage-lifetime-title');await checkContinue();assert.equal(await page.$eval('input[type=text]',e=>e.value),'12 000');
- await click('Back');assert.equal(await page.$eval('input[type=text]',e=>e.value),'3 500');await click('Continue');
+ const checkControls = async () => {
+   const buttons = await page.$$eval('dialog[open] footer button', nodes =>
+     nodes.map(button => [button.textContent.trim(), button.childElementCount]));
+   assert.deepEqual(buttons, [['Back', 0], ['Continue', 0]]);
+   assert.equal(await page.$$eval('[data-value-input-surface] svg', icons => icons.length), 0);
+ };
+ await page.waitForSelector('#usage-meter-input');await checkControls();
+ await page.addStyleTag({content:fs.readFileSync(path.join(root,'public/app-theme.css'),'utf8')});
+ await page.waitForFunction(() => document.activeElement?.id === 'usage-meter-input');
+ const meter = await page.$eval('#usage-meter-input', input => ({
+   value: input.value, example: input.placeholder, caret: getComputedStyle(input).caretColor,
+   ink: getComputedStyle(input).color, placeholder: getComputedStyle(input, '::placeholder').color,
+ }));
+ assert.equal(meter.value, '');
+ assert.equal(meter.example, '3 500');
+ assert.equal(meter.caret, meter.ink);
+ assert.notEqual(meter.placeholder, meter.ink);
+ await fill('#usage-meter-input','3500');await click('Continue');
+ await page.waitForSelector('#usage-lifetime-title');await checkControls();assert.equal(await page.$eval('input[type=text]',e=>e.value),'12 000');
+ await click('Back');
+ assert.equal(await page.$eval('#usage-meter-input', input => input.value), '3500');
+ await page.keyboard.press('Tab');
+ assert.equal(await page.$eval('#usage-meter-input', input => input.value), '3 500');
+ await click('Continue');
  await fill('input[type=text]','16000');await page.screenshot({path:'/tmp/lifetime-modal-desktop.png'});
  const overflow=await page.$eval('dialog[open]',e=>({scroll:e.scrollHeight,client:e.clientHeight,width:e.scrollWidth,clientWidth:e.clientWidth}));
  assert(overflow.scroll<=overflow.client+2,JSON.stringify(overflow));assert(overflow.width<=overflow.clientWidth+2,JSON.stringify(overflow));
@@ -104,7 +123,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert(await page.$eval('[data-value-input-surface]',e=>e.scrollWidth<=e.clientWidth+2));
  await page.setViewport({width:390,height:650});await page.screenshot({path:'/tmp/lifetime-modal-mobile.png'});
  assert(await page.$eval('dialog[open]',e=>e.scrollWidth<=e.clientWidth+2));await click('Continue');
- await page.evaluate(()=>mount());await page.waitForSelector('input[type=text]');await click('I don’t know the hours');await checkContinue();
+ await page.evaluate(()=>mount());await page.waitForSelector('input[type=text]');await click('I don’t know the hours');await checkControls();
  await page.waitForSelector('#usage-percent-input');
  assert.equal(await page.$eval('#usage-percent-input',e=>e.value),'50');
  await fill('#usage-percent-input','101');assert(await page.$eval('dialog footer button:last-child',b=>b.disabled));
@@ -113,6 +132,13 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await click('Enter machine hours instead');await page.waitForSelector('#usage-meter-input');await click('I don’t know the hours');
  await fill('#usage-percent-input','40');await click('Continue');await page.waitForSelector('#usage-lifetime-title');await click('Continue');await page.waitForSelector('output');value=JSON.parse(await page.$eval('output',e=>e.textContent));assert.equal(value.usageAmount,'');assert.equal(value.lifeWorkedPercent,'40');assert.equal(value.usageLifetimeOverride,12000);
  await page.evaluate(()=>mount('hours',false));await page.waitForSelector('input[type=text]');await fill('input[type=text]','50');await click('Continue');await page.waitForSelector('output');value=JSON.parse(await page.$eval('output',e=>e.textContent));assert.equal(value.usageLifetimeOverride,null);
+ const session = await page.createCDPSession();
+ await session.send('Emulation.setTouchEmulationEnabled', {enabled:true, maxTouchPoints:1});
+ assert(await page.evaluate(() => matchMedia('(pointer: coarse)').matches));
+ await page.evaluate(()=>mount());await page.waitForSelector('#usage-meter-input');
+ assert.equal(await page.$eval('#usage-meter-input', input => input === document.activeElement), false);
+ await page.tap('#usage-meter-input');
+ assert(await page.$eval('#usage-meter-input', input => input === document.activeElement));
  assert.deepEqual(errors,[]);console.log('PASS: usage → lifetime, Back, exact entry, validation, reset, hours/km, unknown reading, percentage-only assets, desktop/mobile sizing');
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

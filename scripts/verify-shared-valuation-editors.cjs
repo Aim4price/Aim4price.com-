@@ -52,7 +52,7 @@ add('app/valuation/ValuationNumberDialog');
 const fixture=`import React,{useState,useRef,useEffect} from 'react';
 import {replacementSliderRange} from 'lib/replacement-slider';
 import ManufacturingYearDialog from 'app/valuation/ManufacturingYearDialog';
-import ValuationNumberDialog, { DialogAlternative, EditPencil, NumberRange } from 'app/valuation/ValuationNumberDialog';
+import ValuationNumberDialog, { DialogAlternative, NumberRange } from 'app/valuation/ValuationNumberDialog';
 import numberStyles from 'app/valuation/ValuationNumberDialog.module.css';
 import styles from 'app/valuation/page.module.css';import modalStyles from 'components/estimate-modal.module.css';
 export default function Fixture(){

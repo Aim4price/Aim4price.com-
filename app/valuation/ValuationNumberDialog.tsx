@@ -27,8 +27,12 @@ export default function ValuationNumberDialog({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
+    if (!dialog) return;
+    dialog.showModal();
+    if (!window.matchMedia('(pointer: coarse)').matches) {
+      dialog.querySelector<HTMLInputElement>('[data-value-input-surface] > input:read-write')?.focus({ preventScroll: true });
+    }
+    return () => dialog.close();
   }, []);
 
   return (
@@ -49,17 +53,12 @@ export default function ValuationNumberDialog({
       {children}
       <footer className={styles.actions}>
         <button type="button" onClick={onBack} disabled={busy}>
-          {backLabel === 'Back' && <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></svg>}
           {backLabel}
         </button>
         <button type="button" className={styles.continue} disabled={!canContinue || busy} onClick={onContinue}>{continueLabel}</button>
       </footer>
     </dialog>
   );
-}
-
-export function EditPencil() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 6Z" /></svg>;
 }
 
 export function NumberRange({ label, value, min, max, unit = '', minLabel, maxLabel, onChange }: {
