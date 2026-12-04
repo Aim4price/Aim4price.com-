@@ -901,6 +901,9 @@ test('finance cards keep individual balances, facility balances and status-only 
   assert.match(financeCardDetails({Asset:'Landini',Status:'Paid off','Confirmed settlement date':'2026-11-12'}).position,/Paid off on 12.*2026/);
   assert.equal(financeCardDetails({Asset:'Landini',Status:'Financed'}).gap,undefined);
   assert.equal(financeCardDetails({...row,'Outstanding balance excl. VAT':'Not available'}).gap.prompt,'Add outstanding balance');
+  const dated=financeCardDetails({...row,'Valuation date':'2026-11-02T23:30:00.000Z','Serial / VIN':'2026-11-02'});
+  assert.equal(Object.fromEntries(dated.facts)['Valuation date'],'3 Nov 2026');
+  assert.equal(Object.fromEntries(dated.facts)['Serial / VIN'],'2026-11-02');
   const group={...row,'Finance type':'Shared facility','Outstanding balance excl. VAT':'Shared facility'};
   assert.equal(financeCardDetails(group).position,'Shared facility');
   const visible=financeCardDetails(group,[{name:'Fleet',balance:400,date:'2026-11-01'}]);
@@ -936,7 +939,9 @@ test('finance disclosure filters report rows, summaries, editable fields and rev
   const handler=load('app/api/asset-share-links/[token]/assets/[assetId]/role-paperwork/route.ts',{
     [root+'register-share-access']:{registerShareAccess:async()=>({owner:'owner',user:{id:'recipient'},section:'finance',
       lead:{details:{includeFinanceFigures:false}}})},
-    [root+'register-paperwork-db']:{readPaperwork:async()=>({answers,version:'1'})},
+    [root+'register-paperwork-db']:{readPaperwork:async()=>({answers,version:'1'}),savePaperwork:async(_owner,_id,_user,_section,patch)=>{
+      Object.assign(answers,patch);return '1';
+    }},
     [root+'db']:{getDb:()=>db},[root+'business-network-api']:{requireBusinessOrigin:()=>{}},
     [root+'external-lead-access']:{ExternalLeadAccessError:class extends Error{}},
   });
@@ -953,4 +958,8 @@ test('finance disclosure filters report rows, summaries, editable fields and rev
   assert.ok(!JSON.stringify(await (await call('history')).json()).includes('987654'));
   assert.equal((await call('balance')).status,403);
   assert.equal((await call('agreement',{financeOriginalAmountExVat:'1'})).status,403);
+  const saved=await (await call('agreement',{financierName:'Updated bank'})).json();
+  assert.equal(saved.answers.financierName,'Updated bank');
+  assert.deepEqual(saved.allowedFields,editor.allowedFields);
+  assert.ok(!JSON.stringify(saved).includes('987654'));
 });

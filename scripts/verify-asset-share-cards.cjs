@@ -706,7 +706,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  // Finance uses the licence card layout with finance-specific facts and permission-scoped icon tiles.
  await page.evaluate(()=>{
    const row={Asset:'Landini Super 110',Status:'Financed',Financier:'Farm Bank',Agreement:'AGR-17',
-     'Asset valuation excl. VAT':470000,'Replacement price excl. VAT':650000,'Serial / VIN':'SKB 17','Outstanding balance excl. VAT':285000,'Balance as at':'2026-11-30',
+     'Asset valuation excl. VAT':470000,'Replacement price excl. VAT':650000,'Valuation date':'2026-11-02T16:32:57.262Z',Make:'Landini','Serial / VIN':'SKB 17','Outstanding balance excl. VAT':285000,'Balance as at':'2026-11-30',
      'Settlement quote amount':280000,'Settlement quote expiry':'2026-12-15'};
    window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
      key:'finance-menu',ids:['a1'],token:'fixture',report:{audience:'Financier',rows:[row],date:'2026-12-01'},
@@ -716,19 +716,36 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForFunction(()=>document.querySelector('[data-shared-register-card]')?.textContent.includes('Farm Bank'));
  assert.match(await page.$eval('[data-shared-register-card]',el=>el.innerText),/As at.*2026/);
  const collapsedFinance=await page.$eval('[data-shared-register-card]',el=>el.innerText);
- assert.match(collapsedFinance,/Asset value/);assert.match(collapsedFinance,/470\s?000/);
+ assert.doesNotMatch(collapsedFinance,/Asset value/);assert.match(collapsedFinance,/470\s?000/);
  assert.match(collapsedFinance,/Outstanding.*285.000/);assert.doesNotMatch(collapsedFinance,/650.000|Replacement price/);
  await page.setViewport({width:390,height:844});
  const valueFits=await page.$eval('[data-shared-register-card]',card=>{
    const bounds=card.getBoundingClientRect();
-   return [...card.querySelectorAll('span,button')].filter(el=>el.textContent==='Asset value' || el.getAttribute('aria-label')==='Show incl. VAT')
+   return [...card.querySelectorAll('span,button')].filter(el=>el.closest('[aria-label="Asset value"]') || el.getAttribute('aria-label')==='Show incl. VAT')
      .every(el=>{const box=el.getBoundingClientRect();return box.top>=bounds.top && box.right<=bounds.right+1;});
  });
- assert.ok(valueFits,'The asset value label and VAT control fit inside the folded mobile card');
+ assert.ok(valueFits,'The asset price and VAT control fit inside the folded mobile card');
  await page.setViewport({width:1440,height:1100});
  await click('View details');
  await page.waitForSelector('[data-detail-icon="finance"]');
- assert.match(await page.$eval('[data-shared-register-card]',el=>el.innerText),/Replacement price excl. VAT/);
+ const assetPanel='section[aria-label="Asset details"]', financePanel='section[aria-label="Finance details"]';
+ assert.match(await page.$eval(assetPanel,el=>el.innerText),/Replacement price/);
+ assert.match(await page.$eval(assetPanel,el=>el.innerText),/2 Nov 2026/);
+ assert.doesNotMatch(await page.$eval(assetPanel,el=>el.innerText),/Outstanding balance|Financier/);
+ for (const width of [1440,390]) {
+   await page.setViewport({width,height:950});
+   const bounds=await page.evaluate(({assetPanel,financePanel})=>{
+     const rect=sel=>document.querySelector(sel).getBoundingClientRect().toJSON();
+     return {photo:rect('[data-finance-photo]'),asset:rect(assetPanel),finance:rect(financePanel),card:rect('[data-shared-register-card]')};
+   },{assetPanel,financePanel});
+   assert.ok(bounds.finance.top>=Math.max(bounds.photo.bottom,bounds.asset.bottom)-1);
+   assert.ok(bounds.finance.right<=bounds.card.right+1);
+   if(width===1440) {
+     assert.ok(Math.abs(bounds.photo.top-bounds.asset.top)<3 && bounds.asset.left>=bounds.photo.right-1);
+     assert.ok(bounds.finance.width>bounds.asset.width && Math.abs(bounds.finance.left-bounds.photo.left)<3);
+   } else assert.ok(bounds.asset.top>=bounds.photo.bottom-1);
+ }
+ await page.setViewport({width:1440,height:1100});
  assert.match(await page.$eval('[data-shared-register-card]',el=>el.innerText),/Settlement quote expiry/);
  await click('Manage');
  await page.waitForSelector(licenceGrid);
@@ -737,7 +754,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.equal(await page.$$eval(licenceGrid+' button svg',els=>els.length),4);
  // Each specialist amount or expiry must retain its visible meaning on the collapsed card.
  for (const [audience,label,value] of [
-   ['Insurer','Individual sum insured excl. VAT',0],['Financier','Asset value',400],
+   ['Insurer','Individual sum insured excl. VAT',0],['Financier','Excl. VAT',400],
    ['Accountant','Carrying amount',700],['Licence renewal partner','Expiry','2027-01-31'],
  ]) {
    await page.evaluate(({audience,label,value})=>{
@@ -786,7 +803,8 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await click('Open');
  const gapButton=await page.waitForFunction(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add outstanding balance')));
  await gapButton.asElement().click();
- await page.waitForFunction(()=>[...document.querySelectorAll('[role=dialog]')].some(d=>d.textContent.includes('Balance or quote')));
+ await page.waitForFunction(()=>[...document.querySelectorAll('[role=dialog]')].some(d=>d.getAttribute('aria-label')==='Update finance details' && d.querySelector('fieldset[aria-label="Balance"]')));
+ assert.ok(await page.$('[data-account-asset-modal] [role=dialog] [data-asset-paperwork]'));
  const balanceInput='[data-finance-slide] input[inputmode=decimal]';
  await page.waitForSelector(balanceInput,{visible:true});
  assert.doesNotMatch(await page.$eval('[data-finance-slide]',el=>el.innerText),/Settlement quote amount/);

@@ -17,9 +17,10 @@ function OwnerFinance(){
   } as React.ComponentProps<typeof OwnerPaperwork>}/>;
 }
 export default function Page(){const [action,setAction]=useState('');return <><button onClick={()=>setAction('balance')}>Partner balance</button>
+  <button onClick={()=>setAction('settle')}>Partner settlement</button>
   <button onClick={()=>setAction('owner-finance')}>Owner finance</button>
   {action==='owner-finance' && <OwnerFinance/>}
-  {action==='balance' && <PartnerFinance section="finance" asset={{id:'sample',title:'Sample tractor'}} share={{token:'example',action:'balance'}} onSaved={()=>setAction('')} onClose={()=>setAction('')}/>}
+  {['balance','settle'].includes(action) && <PartnerFinance section="finance" asset={{id:'sample',title:'Sample tractor'}} share={{token:'example',action}} onSaved={()=>setAction('')} onClose={()=>setAction('')}/>}
   <button onClick={()=>setAction('details')}>Details</button><button onClick={()=>setAction('location')}>Location</button>{action==='details'&&<Work endpoint="/api/fixture-settings" assetTitle="2023 Toyota Hilux" action="details" onClose={()=>setAction('')}/>} {action==='location'&&<Location endpoint="/api/fixture-settings" assetTitle="2023 Toyota Hilux" onClose={()=>setAction('')}/>}</>}`);
  server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-p','3043'],{cwd:root,env:{...process.env,PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'fixture',PGPASSWORD:'fixture-only',PGDATABASE:'fixture',BETTER_AUTH_SECRET:'fixture-only-shared-cost'},stdio:['ignore','pipe','pipe']});
  await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Next startup timed out')),90000);server.stdout.on('data',d=>{if(d.toString().includes('Ready')){clearTimeout(timeout);resolve();}});server.stderr.on('data',d=>process.stderr.write(d));server.once('exit',code=>{clearTimeout(timeout);reject(Error('Next exited '+code));});});
@@ -29,7 +30,7 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  page.on('pageerror',e=>errors.push(e.message));await page.setRequestInterception(true);
  const draft=Object.fromEntries(['financeType','financeCurrentOutstandingExVat','financierName','financeNote','financeBoughtWhen','financeBoughtForExVat','financeOriginalAmountExVat','financeMonthlyPaymentExVat','financeInterestRatePercent','financeTermMonths','financeBalloonPaymentExVat','financeSettlementDate','financeReferenceNumber','insuredValueExVat','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate','insuranceNote','licenseRegistrationNumber','licenseRenewalDate','licenseNote'].map(k=>[k,'']));Object.assign(draft,{financeStatus:'unknown',insuranceStatus:'unknown',licenseStatus:'unknown'});
  const pledgeWrites=[],ownerAnswers={financeStatus:'Paid off'};
- const balanceAnswers={financeStatus:'Financed',sharedFacility:'No'};
+ const balanceAnswers={financeStatus:'Financed',sharedFacility:'No',pledged:'Yes'};
  let balanceVersion=0;
  let failPledgeOnce=true;
  page.on('request',r=>{const u=new URL(r.url());if(!u.pathname.startsWith('/api/'))return r.continue();
@@ -53,7 +54,8 @@ export default function Page(){const [action,setAction]=useState('');return <><b
      Object.assign(balanceAnswers,body.answers);
      balanceVersion++;
    }
-   return r.respond({contentType:'application/json',body:JSON.stringify({answers:balanceAnswers,version:String(balanceVersion)})});
+   const allowedFields=u.searchParams.get('action')==='settle' ? ['released','settled'] : ['financeCurrentOutstandingExVat','balanceDate','quote','quoteExpiry'];
+   return r.respond({contentType:'application/json',body:JSON.stringify({answers:balanceAnswers,version:String(balanceVersion),allowedFields})});
  }
  if(r.method()==='POST')writes.push({path:u.pathname,body:JSON.parse(r.postData()||'{}')});let data={ok:true};if(u.pathname.endsWith('/paperwork')&&r.method()==='GET')data={ok:true,draft,kind:'vehicle'};else if(u.pathname.endsWith('/location')&&r.method()==='GET')data={ok:true,location:{latitude:null,longitude:null,locationText:''}};else if(u.pathname.endsWith('/details'))data={asset:{id:'10000000-0000-4000-8000-000000000001',title:'2023 Toyota Hilux',kind:'vehicle',yearModel:2023,usageReading:100,usageMetric:'km',condition:'good'},permissions:{yearModel:true,usage:true,condition:true,updateDetails:canDetails}};return r.respond({status:200,contentType:'application/json',body:JSON.stringify(data)});});
  await page.evaluateOnNewDocument(()=>{Object.defineProperty(window,'outerWidth',{configurable:true,get:()=>innerWidth});localStorage.setItem('aim4price.website-canvas.v2.intro','seen');navigator.geolocation.getCurrentPosition=success=>success({coords:{latitude:-34,longitude:19,accuracy:5}});window.mapLayers=[];window.mapZoom=5;window.L={
@@ -215,7 +217,7 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await checkProgress(1,1);
  const balance=await page.$eval('[data-finance-slide] fieldset input',el=>el.value);
  assert.equal(balance,'12 500','Reopened money fields keep the thousands separator');
- assert.equal(writes.length,7,'Next saves the balance and Back preserves the quote draft');
+ assert.equal(writes.length,8,'Owner Paperwork saves each changed slide on Next or Back');
  assert.deepEqual(writes[6].body.answers,{financeCurrentOutstandingExVat:'12500'});
  await click('Next');
  await checkProgress(2,1);
@@ -229,7 +231,22 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await click('Next');
  await checkProgress(2,1);
  assert.equal(await page.$eval('[data-finance-slide] fieldset input',el=>el.value),'11 500');
- await click('Save and exit');
+ await click('Exit');
+ for (const [choice,key,confirmation] of [['Record security release','released','Confirm release'],['Record settlement','settled','Confirm paid off']]) {
+   await click('Partner settlement');
+   await click(choice);
+   const when='[data-finance-slide] fieldset input[placeholder="DD/MM/YYYY"]';
+   await page.waitForSelector(when,{visible:true});
+   await page.type(when,'02/12/2026');
+   const before=writes.length;
+   await click('Done');
+   const button=await page.waitForFunction(label=>[...document.querySelectorAll('[role=dialog] button')].find(b=>b.textContent===label),{},confirmation);
+   assert.equal(writes.length,before,'Settlement and release require confirmation before saving');
+   await button.asElement().click();
+   await page.waitForSelector('[aria-label="Update finance details"]',{hidden:true});
+   assert.deepEqual(writes.at(-1).body.answers,{[key]:'2026-12-02'});
+   assert.deepEqual(writes.at(-1).body.expected,{[key]:''});
+ }
  await page.setViewport({width:1920,height:1080});
  await click('Owner finance');
  const pledge='button[aria-label^="Pledged as security? —"]';

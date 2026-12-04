@@ -18,7 +18,8 @@ export default function HistoricalLicenceDetails({title,photos,facts,finance=fal
       onClick={()=>setExpanded(!expanded)}>{expanded ? 'Hide details' : 'View details'}</button>
     {expanded && <LeadAssetDetails id={id} title={title} photos={photos} photoIndex={Math.min(index,Math.max(0,photos.length-1))}
       familyLabel="No shared photos" onPhotoIndexChange={setIndex} onOpenPhoto={i=>{trigger.current=document.activeElement as HTMLElement;setOpened(i);}}
-      details={<LicenceAssetFacts facts={facts} finance={finance}/>}/>}
+      details={<LicenceAssetFacts facts={facts} section={finance ? 'asset' : undefined}/>}
+      financeDetails={finance && <LicenceAssetFacts facts={facts} section="finance"/>}/>}
     {opened!==null && <LeadPhotoViewerModal assetKey={id} title={title} urls={photos} initialIndex={opened}
       onClose={()=>{setOpened(null);trigger.current?.focus();}}/>}
   </>;
