@@ -208,13 +208,14 @@ export default function AssetExternalShare({
   shareName,
   messageBody,
   assets,
-  recipient,onConfirmedShare,availabilityUrl,
+  recipient,onConfirmedShare,availabilityUrl,availabilityRequest,
   reportFiles = EMPTY_REPORT_FILES,
   onAddAim4priceReport,
   onRemoveAim4priceReport,
 }: {
   shareName: string;
   availabilityUrl?: string;
+  availabilityRequest?: RequestInit;
   onConfirmedShare?:()=>Promise<void>;
   messageBody?: string;
   recipient?: {name:string;email:string;phone:string};
@@ -395,7 +396,7 @@ export default function AssetExternalShare({
   }
 
   async function checkAvailability() {
-    const response = await fetch(availabilityUrl!, {method:'HEAD',cache:'no-store'}).catch(() => null);
+    const response = await fetch(availabilityUrl!, {method:'HEAD', ...availabilityRequest, cache:'no-store'}).catch(() => null);
     if (response?.ok) return true;
     setShareStatus(response?.status === 404 ? 'This asset is no longer available.' : 'Could not verify access. Please try again.');
     return false;
@@ -575,7 +576,12 @@ export default function AssetExternalShare({
               if (!await checkAvailability()) return;
               const link=document.createElement('a'); link.href=url; link.download=file.name; link.click();
             }}>Download {usePdf ? 'PDF' : `${index + 1}: ${file.name}`}</a>)}
-          <a onClick={()=>{if(onConfirmedShare)setAwaitingConfirmation(true);}} className={styles.messagePartLink} href={pendingShare.target === 'email' ? emailHref : whatsappHref} target={pendingShare.target === 'whatsapp' ? '_blank' : undefined} rel="noopener noreferrer">Open {pendingShare.target === 'email' ? 'email draft' : 'WhatsApp'} · attach downloaded files</a>
+          {availabilityRequest ? <button type="button" className={styles.messagePartLink} onClick={async () => {
+            if (!await checkAvailability()) return;
+            if (pendingShare.target === 'email') window.location.assign(emailHref);
+            else window.open(whatsappHref,'_blank','noopener,noreferrer');
+          }}>Open {pendingShare.target === 'email' ? 'email draft' : 'WhatsApp'} · attach downloaded files</button>
+          : <a onClick={()=>{if(onConfirmedShare)setAwaitingConfirmation(true);}} className={styles.messagePartLink} href={pendingShare.target === 'email' ? emailHref : whatsappHref} target={pendingShare.target === 'whatsapp' ? '_blank' : undefined} rel="noopener noreferrer">Open {pendingShare.target === 'email' ? 'email draft' : 'WhatsApp'} · attach downloaded files</a>}
           <p>The message is included. Downloaded files are not attached automatically.</p>
         </div>}
         <div className={disclosureStyles.actions}>

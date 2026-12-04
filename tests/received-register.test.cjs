@@ -306,3 +306,69 @@ test('replacing a direct register retires tracking for its members atomically', 
     await pg.close();
   }
 });
+
+test('licensing group shares and PDFs follow the current grants for this umbrella', async t => {
+  const groupId = randomUUID(), owner = 'owner';
+  const ids = Array.from({length:3}, () => randomUUID());
+  const first = 'a'.repeat(43), second = 'b'.repeat(43);
+  const audience = 'Licence renewal partner';
+  const sources = new Map([[first,[ids[0]]], [second,[ids[1],ids[2]]]]);
+  const grants = new Map([[first,true],[second,true]]);
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec('CREATE TABLE asset_groups(id uuid PRIMARY KEY,user_id text,name text); CREATE TABLE asset_group_members(group_id uuid,asset_id uuid)');
+  await db.query('INSERT INTO asset_groups VALUES($1,$2,$3)',[groupId,owner,'Tractors']);
+  for (const id of ids.slice(0,2)) await db.query('INSERT INTO asset_group_members VALUES($1,$2)',[groupId,id]);
+  let accountSubtype='licensing-services', access='active', onRender;
+  const {POST} = load('app/api/received-register/licence-group/route.ts',{
+    '../../../../lib/db':{getDb:()=>db},
+    '../../../../lib/guest-leads':{readLeadPage:async token => sources.has(token) ? {
+      ownerId:owner,details:{audience,downloadReports:grants.get(token)},
+      share:{umbrellaName:token===first?'Tractors':null,assets:sources.get(token).map(id => ({assetId:id,photoUrls:['/photo/'+id]}))},
+    } : null},
+    '../../../../lib/external-lead-access':{externalLeadAccess:async()=>({
+      access,user:{id:'recipient'},recipientProfile:{accountType:'business',accountSubtype},
+    })},
+    '../../../../lib/register-audience-data':{buildAudienceReport:async (ownerId,selected,role,date,scope)=>{
+      assert.equal(ownerId,owner);
+      assert.equal(role,audience);
+      assert.equal(scope.actorId,'recipient');
+      assert.deepEqual(scope.sharedValues.map(a=>a.assetId),selected);
+      return {rows:selected.map(id=>({Asset:id,Status:'Licensed'}))};
+    }},
+    '../../../../lib/register-audience-export':{audienceExport:async(report,format,summary,name)=>{
+      assert.equal(format,'pdf');
+      assert.equal(summary,false);
+      assert.equal(name,'Tractors');
+      onRender?.();
+      return Response.json(report.rows.map(row=>row.Asset));
+    }},
+  });
+  const members = [{id:ids[1],token:second},{id:ids[0],token:first}];
+  const call = (action,overrides={}) => POST({headers:new Headers({Origin:'https://www.aim4price.com'}),
+    nextUrl:new URL('https://www.aim4price.com'),json:async()=>({key:groupId,members,action,...overrides})});
+  const preview = await call('preview');
+  assert.equal(preview.status,200);
+  const {name,entries,version} = await preview.json();
+  assert.equal(name,'Tractors');
+  assert.deepEqual(entries.map(e=>[e.row.Asset,e.photos]),members.map(m=>[m.id,['/photo/'+m.id]]));
+  assert.equal((await call('check',{version})).status,204);
+  assert.deepEqual(await (await call('pdf',{version})).json(),members.map(m=>m.id));
+
+  // A share belonging to the sender does not authorize other assets or groups.
+  assert.equal((await call('pdf',{members:[{id:ids[2],token:second}]})).status,403);
+  assert.equal((await call('pdf',{members:[{id:ids[0],token:second}]})).status,403);
+  assert.equal((await call('preview',{key:first})).status,403);
+  assert.equal((await call('preview',{key:first,members:[members[1]]})).status,200);
+  accountSubtype='insurance-services';
+  assert.equal((await call('preview')).status,403);
+  accountSubtype='licensing-services';
+  access='wrong-recipient';
+  assert.equal((await call('pdf')).status,403);
+  access='active';
+  assert.equal((await call('check',{version:'stale'})).status,409);
+  onRender = () => grants.set(second,false);
+  assert.equal((await call('pdf',{version})).status,409);
+  assert.equal((await call('check',{version})).status,403);
+  assert.equal((await call('preview',{members:[members[1]]})).status,200);
+});

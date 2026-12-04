@@ -26,6 +26,7 @@ export type WorkspaceAsset = {
   group?: SharedRegisterGroup;
   card: ReactElement<{className?: string}>;
   shareControl?: ReactNode;
+  licenceExportToken?: string;
   manage?: () => void;
 };
 
@@ -42,13 +43,15 @@ function Icon({kind}: {kind: 'messages' | 'assets' | 'next' | 'search'}) {
   </svg>;
 }
 
-export default function SharedRegisterWorkspace({businessName, assets, messages = [], report, readOwner, presented, openedLinks, live=false}: {
+export default function SharedRegisterWorkspace({businessName, assets, messages = [], report, licensing=false, readOwner, presented, guestReturnTo, openedLinks, live=false}: {
   businessName: string;
   assets: WorkspaceAsset[];
   messages?: SharedRegisterMessage[];
   report?: {audience: Audience; token: string; canDownload: boolean};
+  licensing?: boolean;
   readOwner?: string;
   presented?:string;
+  guestReturnTo?:string;
   openedLinks?:string[];
   live?:boolean;
 }) {
@@ -83,6 +86,12 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
   });
   if (sort !== 'shared') visible.sort((a,b) => (sort === 'az' ? 1 : -1) * a.title.localeCompare(b.title));
   const buckets = new Map<string, WorkspaceAsset[]>();
+  const groupAssets = new Map<string, WorkspaceAsset[]>();
+  for (const asset of assets) {
+    if (!grouped || !asset.group) continue;
+    const bucket = groupAssets.get(asset.group.key);
+    if (bucket) bucket.push(asset); else groupAssets.set(asset.group.key,[asset]);
+  }
   for (const asset of visible) {
     const key = grouped && asset.group ? 'group:'+asset.group.key : 'asset:'+asset.id;
     const bucket = buckets.get(key);
@@ -150,7 +159,10 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
         if (sort === 'shared') members.sort((a,b) => Number(!!b.group?.primary)-Number(!!a.group?.primary) ||
           (a.group?.position ?? 0)-(b.group?.position ?? 0));
         const ids = new Set(members.map(a => a.id));
-        return <SharedRegisterGroupCard key={key} members={members} messages={updates.filter(m => m.assetId && ids.has(m.assetId))}/>;
+        const fullGroup = groupAssets.get(members[0].group.key)!;
+        const licenceGroup = licensing || report?.audience === 'Licence renewal partner' || fullGroup.some(asset => asset.licenceExportToken);
+        return <SharedRegisterGroupCard key={key} members={members} licenceGroup={licenceGroup ? fullGroup : undefined}
+          guestReturnTo={guestReturnTo} messages={updates.filter(m => m.assetId && ids.has(m.assetId))}/>;
       })}
         {!visible.length && <p className={owner.emptyState}>No shared assets match your search or filters.</p>}
       </div>

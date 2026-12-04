@@ -45,14 +45,14 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
         meterBusinessCredits={profile.accountType==='business'} allowDealerCosts={profile.accountType!=='business'} dealerWorkspaceMode/>);
     }
   }
-  const rows=register.assets.filter(a=>a.unavailable || paperworkCards.has(a.id) || sources.has(a.source)).map(a=>({id:a.id,title:a.title,search:a.serial,group:groups[a.id],
+  const rows=register.assets.filter(a=>a.unavailable || paperworkCards.has(a.id) || sources.has(a.source)).map(a=>({id:a.id,title:a.title,search:a.serial,group:groups[a.id],licenceExportToken:a.licenceExportToken,
     card:a.unavailable ? <SharedPaperworkCard id={a.id} title={a.title} unavailable={a.unavailable}/>
       : paperworkCards.get(a.id) ?? <ReceivedRegisterMember id={a.id}>{sources.get(a.source)}</ReceivedRegisterMember>}));
   return <SharedEnquiryLanding key={JSON.stringify([viewer.id,owner,presented,ids])} {...landing}>
     {presented && <SharedEnquiryLive token={presented}/>}
     <main className={ownerStyles.page+' '+leadStyles.leadsPage+' '+leadStyles.dealerOwnerParity+' '+leadStyles.dealerDesktopLeads}>
     <section className={ownerStyles.shell}><section className={ownerStyles.registerPanel+' '+sharedStyles.openedPanel}>
-      <SharedRegisterWorkspace businessName={register.sender} assets={rows} messages={register.messages} readOwner={owner} openedLinks={[...new Set(register.assets.filter(a=>!a.lead).map(a=>a.source))]} presented={presented} live={!presented}/>
+      <SharedRegisterWorkspace businessName={register.sender} licensing={register.licensing} assets={rows} messages={register.messages} readOwner={owner} openedLinks={[...new Set(register.assets.filter(a=>!a.lead).map(a=>a.source))]} presented={presented} live={!presented}/>
     </section></section></main>
   </SharedEnquiryLanding>;
 }
