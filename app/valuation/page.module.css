@@ -9962,23 +9962,66 @@
 
 
 /* === Valuation first page spacing pass === */
-.page:has([data-valuation-entry='welcome']) { padding-bottom: 0; }
-.page [data-valuation-entry='welcome']:focus { outline: none; }
-.page [data-valuation-entry='welcome'] button svg { color: inherit; }
-.welcomeBack {
-  align-self: flex-start;
-  display: inline-flex;
+.welcomeStep {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
   align-items: center;
-  min-height: 2.75rem;
-  margin-top: .55rem;
-  color: var(--app-muted, #476354);
-  font-size: 1rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: .2em;
+  column-gap: clamp(2rem, 5%, 4rem);
+  padding: clamp(1rem, 2.5%, 2.25rem);
 }
-.welcomeBack:hover { color: var(--app-text, #123b2e); }
-.welcomeBack:focus-visible { outline: 3px solid var(--app-accent, #228663); outline-offset: 3px; }
+
+.welcomeStep .sectorIntro { gap: 1rem; }
+.welcomeIntro {
+  margin: 0;
+  color: var(--app-accent, #27674f);
+  font-weight: 750;
+  font-size: 1rem;
+}
+.welcomeStep .stepTitle span { display: block; }
+.welcomeStep .stepText { max-width: 32rem; text-wrap: balance; }
+.welcomeStep .welcomeStart { width: 100%; padding: 0; }
+.welcomeStart .estimateChoiceIcon {
+  color: #fff;
+  background: rgb(255 255 255 / 12%);
+  border: 1px solid rgb(255 255 255 / 35%);
+}
+.welcomeCardBody {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  box-sizing: border-box;
+  min-height: 15rem;
+  gap: 2.75rem;
+  padding: 2rem;
+}
+.welcomeCardLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+}
+.welcomeArrow {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid rgb(255 255 255 / 50%);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+@media (max-width: 700px) {
+  :global(:where(html:not(:has([data-website-canvas])))) .welcomeStep {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding: .5rem;
+  }
+}
 
 .sectorWizardShell {
   width: min(100%, 1088px);
