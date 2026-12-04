@@ -48,7 +48,7 @@ export default function SharedAudienceRegister({report,ids,token,canDownload,pho
         const keys=actionFields('finance',action);
         return !keys.length || keys.some(key=>financeQuestionApplies(key,String(row.Status),row['Finance type']==='Shared facility',{pledged:pledged?'Yes':'No',released:released || ''}));
       }) : audience==='Accountant' && !Object.hasOwn(row,'Carrying amount') ? actions.filter(action=>action!=='books') : undefined,
-      summary:finance?.summary ?? summary.filter(Boolean).join(' · '), position:finance?.position,
+      summary:finance?.summary ?? summary.filter(Boolean).join(' · '), position:finance?.position,pledge:finance?.pledge,
       expandedSummary:finance?.expandedSummary,balanceAsAt:finance?.balanceAsAt,gap:finance?.gap,value,valueLabel,
       date:savedDetail(audience==='Accountant' ? row['Book figure date'] : ''),
       facts:finance?.facts ?? Object.entries(row).filter(([key,cell])=>{

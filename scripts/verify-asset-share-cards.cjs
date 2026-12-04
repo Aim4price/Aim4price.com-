@@ -719,13 +719,27 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  const collapsedFinance=await page.$eval('[data-shared-register-card]',el=>el.innerText);
  assert.doesNotMatch(collapsedFinance,/Asset value/);assert.match(collapsedFinance,/470\s?000/);
  assert.match(collapsedFinance,/Outstanding.*285.000/);assert.doesNotMatch(collapsedFinance,/650.000|Replacement price/);
- await page.setViewport({width:390,height:844});
- const valueFits=await page.$eval('[data-shared-register-card]',card=>{
-   const bounds=card.getBoundingClientRect();
-   return [...card.querySelectorAll('span,button')].filter(el=>el.closest('[aria-label="Asset value"]') || el.getAttribute('aria-label')==='Show incl. VAT')
-     .every(el=>{const box=el.getBoundingClientRect();return box.top>=bounds.top && box.right<=bounds.right+1;});
- });
- assert.ok(valueFits,'The asset price and VAT control fit inside the folded mobile card');
+ const metadata = await page.$$eval('[data-shared-register-card] h2 ~ p',els=>els.map(el=>[el.innerText,!!el.querySelector('svg')]));
+ assert.deepEqual(metadata[1],['Pledged · Overdraft',false]);
+ assert.match(metadata[2][0],/^Outstanding balance · .*285.000/);
+ assert.equal(metadata[2][1],false);
+ for(const width of [390,1440]) {
+   await page.setViewport({width,height:950});
+   const price='[data-shared-register-card] [aria-label="Asset value"]';
+   for(const basis of ['Excl. VAT','Incl. VAT']) {
+     const aligned=await page.$eval(price,(el,basis)=>{
+       const amount=el.querySelector('strong');
+       const label=[...el.querySelectorAll('span')].find(span=>span.textContent===basis);
+       const textBox=node=>{const range=document.createRange();range.selectNodeContents(node);return range.getBoundingClientRect();};
+       const bounds=el.closest('[data-shared-register-card]').getBoundingClientRect();
+       const digits=textBox(amount),vat=textBox(label),arrow=el.querySelector('button').getBoundingClientRect();
+       return Math.abs(digits.right-vat.right)<2 && vat.top>=digits.bottom-2 &&
+         digits.left>=bounds.left && arrow.left>=digits.right-1 && arrow.right<=bounds.right+1;
+     },basis);
+     assert.ok(aligned,'VAT caption aligns under the price at '+width+' px ('+basis+')');
+     await page.click(price+' button');
+   }
+ }
  await page.setViewport({width:1440,height:1100});
  await click('View details');
  await page.waitForSelector('[data-detail-icon="finance"]');
@@ -830,8 +844,14 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.match(await groupText(),/500\s?000/);
  await page.type('input[type=search]','Tractor');assert.match(await groupText(),/500\s?000/);
  await click('Open');
- const gapButton=await page.waitForFunction(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Add outstanding balance')));
- await gapButton.asElement().click();
+ const gapButton=await page.waitForSelector('p > button[aria-label="Outstanding balance to confirm. Add outstanding balance"]');
+ assert.equal(await gapButton.evaluate(el=>el.textContent),'Outstanding balance to confirm');
+ assert.ok(await gapButton.evaluate(el=>{
+   const style=getComputedStyle(el),line=getComputedStyle(el.parentElement);
+   return style.backgroundColor==='rgba(0, 0, 0, 0)' && style.borderTopWidth==='0px' && style.paddingLeft==='0px' &&
+     style.color===line.color && style.fontSize===line.fontSize && style.fontWeight===line.fontWeight;
+ }));
+ await gapButton.click();
  await page.waitForFunction(()=>[...document.querySelectorAll('[role=dialog]')].some(d=>d.getAttribute('aria-label')==='Update finance details' && d.querySelector('fieldset[aria-label="Balance"]')));
  assert.ok(await page.$('[data-account-asset-modal] [role=dialog] [data-asset-paperwork]'));
  const balanceInput='[data-finance-slide] input[inputmode=decimal]';

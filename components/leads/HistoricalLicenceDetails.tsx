@@ -9,7 +9,7 @@ import {FinanceCardValue} from './SharedCardValue';
 import styles from '../../app/asset-register/page.module.css';
 
 type FinanceHeader = {
-  assetValue:number|null; summary:string; position:string; expandedSummary:string;
+  assetValue:number|null; summary:string; position:string; pledge:string; expandedSummary:string;
   balanceAsAt:string; gap?:{caption:string};
 };
 
@@ -31,6 +31,7 @@ export default function HistoricalLicenceDetails({title,photos,facts,finance,chi
     {finance ? <LeadAssetCard registerLayout expanded={expanded} identity={<>
       <h2>{title}</h2>
       <p>{expanded ? finance.expandedSummary : finance.summary}</p>
+      {!expanded && finance.pledge && <p>{finance.pledge}</p>}
       {expanded ? finance.balanceAsAt && <p>Balance as at {finance.balanceAsAt}</p> : finance.position && <p>{finance.position}</p>}
       {finance.gap?.caption && <p>{finance.gap.caption}</p>}
     </>} aside={<><FinanceCardValue value={finance.assetValue}/>{toggle}</>}>{body}</LeadAssetCard> : <>{toggle}{body}</>}

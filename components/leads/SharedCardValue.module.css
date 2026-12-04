@@ -10,6 +10,13 @@
   transform:none;
 }
 
+.financePrice .financeColumns {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.financePrice .financeAmount { display: contents; }
+.financeColumns > span { grid-column: 1; grid-row: 2; justify-self: end; }
+
 .value.financePrice button[aria-pressed] {
   position:static;
   flex:none;

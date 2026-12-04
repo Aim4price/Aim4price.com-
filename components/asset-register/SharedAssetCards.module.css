@@ -112,3 +112,17 @@
 }
 .financeGap:hover { border-color:currentColor; }
 .financeGap:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+
+.inlineBalance {
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  border: 0;
+  padding: 0;
+  text-align: start;
+  cursor: pointer;
+}
+.inlineBalance:hover, .inlineBalance:focus-visible { text-decoration: underline; }
+.inlineBalance:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

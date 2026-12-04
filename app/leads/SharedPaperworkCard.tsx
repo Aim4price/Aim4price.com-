@@ -80,7 +80,7 @@ export function savedPaperwork(lead:AssetLead, id:string, serial:string) {
     }
     if (status==='yes' && showFigures && row['Finance type']!=='Shared facility') {
       const balance=specs.financeCurrentOutstandingExVat ?? specs.finance_current_outstanding_ex_vat;
-      if (typeof balance==='string' || typeof balance==='number') row['Outstanding balance excl. VAT']=balance;
+      row['Outstanding balance excl. VAT']=typeof balance==='string' || typeof balance==='number' ? balance : 'Not available';
       row['Balance as at']=text(specs.balanceDate);
     }
   }

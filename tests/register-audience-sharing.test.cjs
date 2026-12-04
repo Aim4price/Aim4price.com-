@@ -901,7 +901,15 @@ test('finance cards keep individual balances, facility balances and status-only 
   assert.equal(financeCardDetails({Asset:'Landini',Status:'Unknown'}).gap.field,'Status');
   assert.equal(financeCardDetails({Asset:'Landini',Status:'Paid off','Recorded settlement / expiry date':'2026-12-01'}).gap.field,'Confirmed settlement date');
   assert.match(financeCardDetails({Asset:'Landini',Status:'Paid off','Confirmed settlement date':'2026-11-12'}).position,/Paid off on 12.*2026/);
-  assert.equal(financeCardDetails({Asset:'Landini',Status:'Financed'}).gap,undefined);
+  const restricted=financeCardDetails({Asset:'Landini',Status:'Financed','Pledged as security?':'Yes','What does it secure?':'Overdraft'});
+  assert.equal(restricted.gap,undefined);
+  assert.equal(restricted.position,'');
+  assert.equal(restricted.pledge,'Pledged · Overdraft');
+  for (const status of ['Paid off','Not financed','Bought outright']) {
+    const inactive=financeCardDetails({...row,Status:status});
+    assert.doesNotMatch(inactive.position,/outstanding/i);
+    assert.notEqual(inactive.gap?.field,'Outstanding balance excl. VAT');
+  }
   assert.equal(financeCardDetails({...row,'Outstanding balance excl. VAT':'Not available'}).gap.prompt,'Add outstanding balance');
   const dated=financeCardDetails({...row,'Valuation date':'2026-11-02T23:30:00.000Z','Serial / VIN':'2026-11-02'});
   assert.equal(Object.fromEntries(dated.facts)['Valuation date'],'3 Nov 2026');
