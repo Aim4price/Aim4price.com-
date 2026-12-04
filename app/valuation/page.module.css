@@ -13308,15 +13308,6 @@
   gap: 1rem;
 }
 
-.replacementPriceStack {
-  display: grid;
-  grid-row: 1 / span 2;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 0.82rem;
-  min-width: 0;
-  align-self: stretch;
-}
-
 .replacementVatToggle {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -13372,65 +13363,9 @@
     inset 0 1px 0 var(--app-shadow-colour, rgba(255, 255, 255, 0.12));
 }
 
-.replacementSliderPanel {
-  grid-template-columns: minmax(20rem, 21.5rem) minmax(0, 1fr);
-  grid-template-rows: minmax(9.75rem, 1fr) auto;
-  column-gap: 1.55rem;
-  row-gap: 0.82rem;
-  align-items: stretch;
-  margin-top: 0.25rem;
-  padding: 1.08rem 1.15rem;
-}
-
-.replacementSliderReadout {
-  display: grid;
-  min-height: 0;
-  height: 100%;
-  align-content: center;
-  gap: 0.36rem;
-  padding: 1.2rem 1.25rem;
-}
-
-.replacementSliderReadout span,
-.replacementSliderReadout small {
-  margin: 0;
-}
-
-.replacementSliderPanel .yearSliderControl {
-  align-self: stretch;
-  display: grid;
-  align-content: center;
-  gap: 0.9rem;
-  min-width: 0;
-  padding: 0 0.3rem;
-}
-
-.replacementSliderPanel .yearSliderControl .fieldLabel,
-.replacementSliderPanel .yearSliderMeta {
-  margin: 0;
-}
-
-.replacementSliderPanel .yearFineTuneRow {
-  grid-column: 2;
-  align-self: stretch;
-  gap: 0.9rem;
-  margin: 0 0.3rem;
-}
-
-.replacementSliderPanel .yearFineTuneButton {
-  min-height: 3.45rem;
-}
-
 .replacementManualCard {
   margin-top: 0.08rem;
   padding: 1.05rem 1.15rem;
-}
-
-.replacementSliderReadout strong {
-  font-size: clamp(1.6rem, calc(var(--website-design-vw, 1vw) * 2.2), 2.2rem);
-  white-space: nowrap;
-  letter-spacing: -0.05em;
-  overflow-wrap: anywhere;
 }
 
 .replacementNoRange {
@@ -13501,38 +13436,6 @@
   }
 }
 
-@media (max-width: 900px) {
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementSliderPanel {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-    gap: 1rem;
-    padding: 1rem;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementPriceStack {
-    grid-row: auto;
-    grid-template-rows: auto auto;
-    width: min(100%, 29rem);
-    justify-self: center;
-    align-self: auto;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementSliderPanel .yearSliderControl,
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementSliderPanel .yearFineTuneRow {
-    grid-column: 1;
-    width: 100%;
-    margin-inline: 0;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementSliderPanel .yearSliderControl {
-    padding-inline: 0.15rem;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementSliderPanel .yearFineTuneRow {
-    gap: 0.75rem;
-  }
-}
-
 @media (max-width: 760px) {
   :global(:where(html:not(:has([data-website-canvas])))) .estimateModeGrid {
     grid-template-columns: minmax(0, 1fr);
@@ -13545,14 +13448,6 @@
 
   :global(:where(html:not(:has([data-website-canvas])))) .replacementBreakdownSymbol {
     display: none;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementSliderReadout strong {
-    font-size: clamp(1.5rem, 7vw, 2rem);
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementPriceStack {
-    gap: 0.6rem;
   }
 
   :global(:where(html:not(:has([data-website-canvas])))) .replacementVatToggle button {
@@ -15016,51 +14911,162 @@
   :global(:where(html:not(:has([data-website-canvas])))) .replacementCostTotal { padding: 1.2rem; }
 }
 
-/* Consistent rhythm across the replacement-price slide. */
-.replacementStage { gap: 1.25rem; }
-.replacementStage .replacementHeading { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem; align-items: start; }
-.replacementStage .replacementHeading .stepTitle { margin: 0 0 .6rem; }
-.replacementStage .replacementHeading .stepText { margin: 0; font-size: 1.1rem; line-height: 1.5; max-width: 48rem; }
-.replacementStage .changeSpecificationButton { font-size: 1rem; min-height: 3rem; padding: .75rem 1rem; }
-.replacementStage .replacementSliderPanel { padding: 1.5rem; margin: 0; gap: 1rem 1.5rem; border-radius: 1.25rem; }
-.replacementStage .replacementPriceStack { gap: .75rem; }
-.replacementStage .replacementSliderReadout { padding: 1.25rem; gap: .6rem; text-align: left; box-shadow: none; }
-.replacementStage .replacementSliderReadout span { font-size: 1.05rem; line-height: 1.4; font-weight: 650; text-transform: none; letter-spacing: normal; color: #e5f6ed; }
-.replacementStage .replacementSliderReadout strong { margin: 0; font-size: 2rem; line-height: 1.25; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
-.replacementStage .replacementSliderReadout small { margin: 0; font-size: 1rem; font-weight: 500; color: #e5f6ed; }
-.replacementStage .replacementVatToggle { box-shadow: none; }
-.replacementStage .replacementVatToggle button { font-size: 1rem; font-weight: 650; min-height: 3rem; }
-.replacementStage .yearSliderControl .fieldLabel,
-.replacementStage .replacementManualCard .fieldLabel,
-.replacementStage .replacementCostParts dt,
-.replacementStage .replacementCostTotal > span { font-size: 1.1rem; line-height: 1.4; font-weight: 650; text-transform: none; letter-spacing: normal; }
-.replacementStage .yearSliderMeta,
-.replacementStage .yearFineTuneButton { font-size: 1rem; }
-.replacementStage .yearSliderControl { padding: 0; }
-.replacementStage .yearFineTuneRow { margin: 0; gap: 1rem; }
-.replacementStage .replacementManualCard { margin: 0; padding: 1.5rem; border-radius: 1.25rem; }
-.replacementStage .replacementManualCard .field { gap: .75rem; }
-.replacementStage .replacementManualCard input { font-size: 2rem; line-height: 1.25; font-weight: 700; padding: .8rem 1rem; }
-.replacementStage .replacementCostParts,
-.replacementStage .replacementCostTotal { padding: 1.5rem; }
-.replacementStage .replacementCostParts > div { gap: .6rem; }
-.replacementStage .replacementCostParts dd,
-.replacementStage .replacementCostTotal > strong { font-size: 2rem; line-height: 1.25; font-weight: 750; letter-spacing: -.025em; }
-.replacementStage .replacementCostTotal { align-items: center; }
-.replacementStage .replacementCostTotal small { font-size: 1rem; }
-@media (max-width: 900px) {
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementStage .replacementHeading { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementStage .changeSpecificationButton { justify-self: start; }
+/* The replacement editor responds to its own width in the wizard and result dialog. */
+.replacementStage {
+  container-type: inline-size;
+  min-width: 0;
+  gap: 1.25rem;
 }
-@media (max-width: 540px) {
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementStage .replacementSliderPanel,
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementStage .replacementManualCard,
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementStage .replacementCostParts,
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementStage .replacementCostTotal { padding: 1rem; }
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementStage .replacementCostParts dd,
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementStage .replacementCostTotal > strong,
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementStage .replacementSliderReadout strong,
-  :global(:where(html:not(:has([data-website-canvas])))) .replacementStage .replacementManualCard input { font-size: 1.75rem; }
+
+.replacementStage .replacementHeading {
+  align-items: flex-start;
+  gap: 1rem;
+}
+.replacementHeading .stepTitle { margin: 0 0 .5rem; }
+.replacementHeading .stepText { margin: 0; text-align: left; }
+
+.replacementColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+}
+.assetPricePanel,
+.priceBreakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+  padding: clamp(1rem, 2cqi, 1.65rem);
+  border: 1px solid var(--app-line, #c7dacd);
+  border-radius: 1.2rem;
+  color: var(--app-text, #173e32);
+  text-align: left;
+}
+.assetPricePanel,
+.priceBreakdownTotal {
+  background: var(--app-surface-soft, #eef6f1);
+}
+.priceBreakdown { background: var(--app-surface, #fff); }
+
+.assetPriceHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+}
+.assetPriceHeading h3,
+.priceBreakdown h3 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2cqi, 1.7rem);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+.assetPriceHeading .replacementVatToggle {
+  width: auto;
+  padding: .2rem;
+  gap: .2rem;
+  box-shadow: none;
+}
+.assetPriceHeading .replacementVatToggle button {
+  padding: .5rem .9rem;
+  min-height: 2.75rem;
+  font-size: .9rem;
+  white-space: nowrap;
+}
+
+.assetPricePanel .replacementEditableAmount {
+  --typing-field-surface: var(--app-surface, #fff);
+  --typing-field-focus: var(--app-surface, #fff);
+  display: flex;
+  align-items: center;
+  gap: .35em;
+  min-width: 0;
+  padding: .6rem 1rem;
+  border: 1px solid var(--app-accent, #85a496);
+  border-radius: .8rem;
+  background: var(--typing-field-surface);
+  font-size: clamp(1.6rem, 3.4cqi, 2.6rem);
+  font-weight: 750;
+  cursor: text;
+}
+.replacementEditableAmount:focus-within { outline: 2px solid var(--app-accent, #247252); outline-offset: 2px; }
+.assetPricePanel .replacementEditableAmount input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.replacementEditableAmount input::placeholder { font-size: 1.1rem; }
+.replacementEditableAmount svg { width: 1.2rem; height: 1.2rem; flex: none; }
+
+.priceRange { margin-top: auto; }
+.priceRange .yearRangeInput { display: block; }
+.priceRange .yearSliderMeta {
+  gap: .5rem;
+  font-size: .95rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.assetPricePanel .yearFineTuneRow { gap: .75rem; }
+.assetPricePanel .yearFineTuneButton {
+  min-height: 2.75rem;
+  border: 1px solid var(--app-line, #acc4b6);
+  border-radius: .7rem;
+  font-size: 1rem;
+}
+.priceBreakdownRows {
+  display: grid;
+  gap: .85rem;
+  margin: 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--app-line, #d7e3da);
+}
+.priceBreakdownRows > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+}
+.priceBreakdownRows dd {
+  margin: 0 0 0 auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.priceBreakdownTotal {
+  display: grid;
+  gap: .35rem;
+  margin-top: auto;
+  padding: 1rem;
+  border-radius: .8rem;
+  font-weight: 700;
+}
+.priceBreakdownTotal strong {
+  font-size: clamp(1.55rem, 3cqi, 2.4rem);
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.priceBreakdownTotal small { color: var(--app-muted, #475f54); font-size: .9rem; }
+.replacementStage .replacementHelpButton { justify-self: start; margin: 0; }
+.wizardFooter [data-replacement-submit]:enabled {
+  background: #15533f;
+  border-color: #15533f;
+  color: #fff;
+}
+@container (max-width: 45rem) {
+  .replacementColumns { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Short, scannable guidance for the replacement-price input. */
@@ -15243,7 +15249,6 @@
   border-color: #ced8d1;
   box-shadow: none;
 }
-.replacementStage .replacementSliderPanel,
 .replacementStage .replacementManualCard,
 .replacementStage .replacementCostParts,
 .replacementStage .replacementCostTotal { padding: 1rem 1.25rem; }
@@ -15408,25 +15413,6 @@
 
 
 .sharedLifetimeFields { display: grid; gap: 16px; min-width: 0; border: 0; margin: 0; padding: 0; }
-
-.replacementStage .replacementEditableReadout { cursor: text; }
-.replacementStage .replacementEditableAmount { display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; }
-.replacementStage .replacementEditableAmount > span { font-size: 2rem; font-weight: 800; color: #fff; }
-.replacementStage .replacementEditableAmount > input {
-  width: 100%; min-width: 0; min-height: 52px; padding: 4px 2px; border: 0; border-bottom: 1px solid #ffffff75; border-radius: 0;
-  background: transparent; color: #fff; font: inherit; font-size: clamp(1.4rem, calc(var(--website-design-vw, 1vw) * 2), 2rem) !important; font-weight: 800;
-  line-height: 1.25; font-variant-numeric: tabular-nums; box-shadow: none;
-}
-.replacementStage .replacementEditableAmount > input:focus { outline: 2px solid #b6e6cf; outline-offset: 3px; border-radius: 4px; }
-.replacementStage .replacementEditableAmount > input::placeholder { color: #d2e7dd; font-size: 1.1rem; }
-.replacementEditableAmount > svg { flex: 0 0 18px; width: 18px; height: 18px; color: #d2e7dd; }
-.replacementStage .replacementEditableReadout > small { font-size: .85rem; }
-.replacementEditableReadout {
-  --typing-field-surface: transparent;
-  --typing-field-focus: #ffffff0d;
-  --typing-field-text: #ffffff;
-  --typing-field-placeholder: #d2e7dd;
-}
 .extrasVatBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; color: var(--app-muted, #526b60); font-weight: 650; }
 .extrasVatBar .replacementVatToggle { margin: 0; width: min(100%, 300px); }
 

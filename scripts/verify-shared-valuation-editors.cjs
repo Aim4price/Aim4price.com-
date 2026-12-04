@@ -40,6 +40,7 @@ function add(file){
 
 
 const client=fs.readFileSync(path.join(root,'app/valuation/valuation-client.tsx'),'utf8');
+const breakdown=client.slice(client.indexOf('  function renderReplacementBreakdown('),client.indexOf('  function renderResultReplacementBreakdown('));
 const replacement=client.slice(client.indexOf('  function renderBasicReplacementStep('),client.indexOf('  function renderMotorSubtypeSelection'));
 const yearModal=client.slice(client.indexOf('  function renderYearModal('),client.indexOf('  function getUsageLifetimeDefault('));
 const lifetime=client.slice(client.indexOf('  function renderLifetimeModal('),client.indexOf('  function renderUsageModal('));
@@ -86,7 +87,7 @@ const replacementHelpDialogRef=useRef(null),specificationDialogRef=useRef(null),
 const renderSpecificationChoices=()=>null,applyReplacementSpecification=()=>{},renderDetailIcon=()=>null,requiredProps=bad=>({'aria-invalid':bad}),requiredHint=bad=>bad?<small>Required</small>:null;
 ${priceFormatter}
 
-const renderReplacementBreakdown=(base,extra,total,vat)=><output data-total={total}>{money(getVatDisplayValue(total,vat))}</output>;
+${breakdown}
 ${replacement}
 ${lifetime}
 ${yearModal}
@@ -136,11 +137,15 @@ await page.screenshot({path:'/tmp/shared-lifetime.png'});
 await click('Use Aim4price default');await click('Recalculate estimate');
 applied=JSON.parse(await page.$eval('#applied',el=>el.textContent));assert.equal(applied.lifetimeUsage,350000);
 await click('Replacement');await page.waitForSelector('[aria-label="Replacement price VAT basis"]');
-assert.equal(await page.$eval('output',el=>el.dataset.total),'125000');
-await click('Including VAT');assert.equal(await page.$eval('output',el=>el.dataset.total),'125000');
+const summary = '[aria-label="Replacement price breakdown"]';
+const readBreakdown = () => page.$$eval(summary + ' :is(dd, strong)', nodes =>
+  nodes.map(node => Number(node.textContent.replace(/[^0-9]/g, ''))));
+assert.deepEqual(await readBreakdown(), [100000, 25000, 125000]);
+await click('Incl. VAT');
+assert.deepEqual(await readBreakdown(), [115000, 28750, 143750]);
 await page.$eval('input[inputmode="decimal"]',el=>{const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(el,'230000');el.dispatchEvent(new Event('input',{bubbles:true}));});
-await page.waitForFunction(()=>Math.abs(Number(document.querySelector('output').dataset.total)-225000)<.01);
-await click('Excluding VAT');assert.equal(await page.$eval('input[inputmode="decimal"]',el=>Math.round(Number(el.value.replaceAll(' ','')))),200000);
+assert.deepEqual(await readBreakdown(), [230000, 28750, 258750]);
+await click('Excl. VAT');assert.equal(await page.$eval('input[inputmode="decimal"]',el=>Math.round(Number(el.value.replaceAll(' ','')))),200000);
 assert.equal(await page.$$eval('input[inputmode="decimal"]',els=>els.length),1,'Only one price input');
 await page.focus('input[inputmode="decimal"]');
 const oldBounds=await page.$eval('input[type="range"]',el=>[el.min,el.max]);
@@ -150,7 +155,7 @@ assert.deepEqual(await page.$eval('input[type="range"]',el=>[el.min,el.max]),old
 await page.keyboard.press('Enter');
 await page.waitForFunction(()=>Number(document.querySelector('input[type="range"]').max)>8000123.45);
 assert.equal(await page.$eval('input[type="range"]',el=>Number(el.value)),8000123.45,'Exact typed price is not snapped');
-await click('Including VAT');await click('Excluding VAT');
+await click('Incl. VAT');await click('Excl. VAT');
 assert(Math.abs(await page.$eval('input[inputmode="decimal"]',el=>Number(el.value.replaceAll(' ','')))-8000123.45)<.01);
 await page.click('input[inputmode="decimal"]',{clickCount:3});await page.keyboard.press('Backspace');await page.type('input[inputmode="decimal"]','200000');await page.keyboard.press('Enter');
 await page.addStyleTag({content:fs.readFileSync(path.join(root,'public/app-theme.css'),'utf8')});
