@@ -8556,7 +8556,7 @@ export default function AssetRegisterClient({
 
   const bulkFinanceAssetIdSet = useMemo(() => new Set(bulkFinanceAssetIds), [bulkFinanceAssetIds]);
   const [bulkFinancePage, setBulkFinancePage] = useState(0);
-  const financeList = useDialogPageSize(bulkFinanceAssetPickerOpen, 82, 352, 6);
+  const financeList = useDialogPageSize(bulkFinanceAssetPickerOpen, 82, 385, 6);
   const visibleBulkFinanceAssets = useMemo(() => {
     const query = normalizeRegisterSearchText(bulkFinanceAssetSearch);
     if (!query) return assets;
@@ -17630,7 +17630,7 @@ export default function AssetRegisterClient({
                       {assetDraft.title.trim() ||
                         (editingAsset ? editingAsset.title : `Add ${selectedManualAssetType.label.toLowerCase()}`)}
                     </h3>
-                    {manualAssetStep === 3 && assetStatusEditView === 'finance' ? <p>Paperwork</p> : isPagedAssetForm ? (assetFormSummary && <p>{assetFormSummary}</p>) : isMediaStep && editingAsset ? <p>Documents &amp; photos</p> : !editingAsset ? <p>Adding to <strong>{addAssetTargetRegisterName}</strong></p> : assetUpdateMenuEnabled ? <p>{ASSET_FORM_SECTION_TABS.find((section) => section.step === manualAssetStep)?.label}</p> : null}
+                    {isPagedAssetForm ? (assetFormSummary && <p>{assetFormSummary}</p>) : isMediaStep && editingAsset ? <p>Documents &amp; photos</p> : !editingAsset ? <p>Adding to <strong>{addAssetTargetRegisterName}</strong></p> : assetUpdateMenuEnabled ? <p>{ASSET_FORM_SECTION_TABS.find((section) => section.step === manualAssetStep)?.label}</p> : null}
                   </div>
                 </div>
               )}
@@ -18315,10 +18315,10 @@ export default function AssetRegisterClient({
                           : <p role="status">Loading facility…</p>)}
                       </div>
                     ) : null}
-                    facilityBalanceControl={facility && <AssetNetAmountField className={financeLayout.field} label="Facility balance"
+                    facilityBalanceControl={facility && <AssetNetAmountField explainBasis className={financeLayout.field} label="Facility balance"
                       value={facility.balance} onChange={balance=>setFacility({...facility,balance})}/>}
                     facilityDateControl={facility && <label className={financeLayout.field}><span>Statement date</span>
-                      <DateInput value={facility.day} onValueChange={day=>setFacility({...facility,day})}/></label>}
+                      <DateInput calendarHint="Use the date on the shared facility statement." value={facility.day} onValueChange={day=>setFacility({...facility,day})}/></label>}
                   />
                 ) : null}
 
@@ -20431,10 +20431,11 @@ export default function AssetRegisterClient({
       {bulkFinanceAssetPickerOpen && editingAsset ? (
         <div className={`${styles.modalOverlay} ${styles.bulkFinancePickerOverlay}`} data-website-overlay>
           <div className={styles.modalBackdrop} data-website-overlay onClick={() => setBulkFinanceAssetPickerOpen(false)} />
-          <div className={`${financeLayout.groupPicker} ${styles.modalCard} ${styles.exportModal} ${styles.exportAssetPickerModal} ${styles.bulkFinanceAssetPickerModal} ${pickerStyles.modal}`} data-asset-choice-modal="true" role="dialog" aria-modal="true" aria-labelledby="bulk-finance-assets-title">
+          <div className={`${financeLayout.groupPicker} ${styles.modalCard} ${styles.exportModal} ${styles.exportAssetPickerModal} ${styles.bulkFinanceAssetPickerModal} ${pickerStyles.modal}`} data-asset-choice-modal="true" role="dialog" aria-modal="true" aria-labelledby="bulk-finance-assets-title" aria-describedby="bulk-finance-assets-help">
             <div className={`${styles.modalHeader} ${styles.exportModalHeader}`} data-asset-choice-header="true">
               <div className={styles.modalHeaderText}>
                 <h3 id="bulk-finance-assets-title">Choose assets</h3>
+                <p id="bulk-finance-assets-help">Choose the assets covered by this finance agreement.</p>
 
               </div>
               <button type="button" className={styles.modalCloseButton} onClick={() => setBulkFinanceAssetPickerOpen(false)} aria-label="Close bulk finance asset picker" data-modal-close="true">

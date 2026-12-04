@@ -12,6 +12,7 @@ import InsuranceCoverTermsField from './InsuranceCoverTermsField';
 import InsuranceCoverField from './InsuranceCoverField';
 import InsuranceLocationField from './InsuranceLocationField';
 import DateInput from './DateInput';
+import { financeChoiceCopy, financeDateHints } from './finance-paperwork-copy';
 import GroupedCurrencyInput from './GroupedCurrencyInput';
 import styles from '../app/asset-register/page.module.css';
 import ui from './AssetPaperworkFields.module.css';
@@ -122,8 +123,9 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   return { allowedFields:record?.allowedFields,conflicts,resolveConflicts,saved:record?.answers || {}, loaded: Boolean(record), answers, changeSite, dirtyKeys, dirty: dirtyKeys.length > 0 || saveSiteToAsset, error, setError, change, save, retry: () => setAttempt(n => n + 1) };
 }
 
-export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, insurance, disabled, pagedChoices = false }: {
+export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, finance, insurance, disabled, pagedChoices = false }: {
   disabled?: boolean;
+  finance?: boolean;
   insurance?: {answers: Answers; change: (key: string, value: string) => void; changeSite?:(site:string,alsoSave:boolean)=>void};
   accounting?: {answers: Answers; change: (key: string, value: string) => void};
   field: PaperworkField; value: string; onChange: (value: string) => void; pagedChoices?: boolean; coverProfile?: string;
@@ -146,10 +148,11 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
   if (field.key==='method') return <AssetChoiceCards singleLine wrapDescriptions className={ui.field} label={field.label} value={value}
     options={[...depreciationMethods,...(value && !depreciationMethods.includes(value) ? [value] : [])].map(name=>({value:name,label:name,description:accountingChoiceCaption('method',name)}))}
     confirmLabel="Save method" onChange={onChange}/>;
-  if (field.options) return <AssetChoiceCards disabled={disabled} singleLine={pagedChoices} wrapDescriptions={Boolean(accounting)} className={ui.field} label={field.label} value={value}
-    options={field.options.map(value => ({ value, label: value, description:accounting ? accountingChoiceCaption(field.key,value) : undefined }))} confirmLabel="Save choice" onChange={onChange} />;
+  const choiceCopy = finance ? financeChoiceCopy[field.key] : undefined;
+  if (field.options) return <AssetChoiceCards disabled={disabled} singleLine={pagedChoices} subtitle={choiceCopy?.subtitle} wrapDescriptions={Boolean(accounting || choiceCopy)} className={ui.field} label={field.label} value={value}
+    options={field.options.map(value => ({ value, label: value, description:accounting ? accountingChoiceCaption(field.key,value) : choiceCopy?.captions[value] }))} confirmLabel="Save choice" onChange={onChange} />;
   if (field.type === 'money' && (field.key.endsWith('ExVat') || field.key === 'scheduledInstalment')) {
-    return <AssetNetAmountField label={field.label.replace(/ (excl\.|excluding) VAT$/i,'')} value={value}
+    return <AssetNetAmountField explainBasis={finance} label={field.label.replace(/ (excl\.|excluding) VAT$/i,'')} value={value}
       className={ui.field} disabled={disabled} onChange={onChange}/>;
   }
   if (field.type === 'money') return <label className={`${styles.field} ${ui.field}`}>
@@ -160,7 +163,7 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
     insuranceRenewalDate:'Renewal date',section:'Schedule item',available:'Date ready for use'};
   return <label className={`${styles.field} ${ui.field} ${note ? ui.wide : ''}`}>
     <span>{shortLabels[field.key] || field.label}</span>
-    {field.type === 'date' ? <DateInput value={value} onValueChange={onChange} /> : note
+    {field.type === 'date' ? <DateInput calendarHint={finance ? financeDateHints[field.key] : undefined} value={value} onValueChange={onChange} /> : note
       ? <textarea rows={3} value={value} maxLength={2000} placeholder="Optional" onChange={event => onChange(event.target.value)} />
       : <input value={value} inputMode={field.type ? 'decimal' : 'text'} maxLength={2000}
         placeholder={field.key === 'assetClass' ? 'e.g. Plant and machinery' : 'Optional'} onChange={event => onChange(field.key === 'licenseRegistrationNumber' ? event.target.value.toUpperCase() : event.target.value)} />}

@@ -211,3 +211,10 @@
   .editor > .heading:has(+ .textAction) { grid-area: 1 / 1; align-self: center; justify-self: start; }
   .editor > .heading + .textAction { grid-area: 1 / 1; justify-self: end; }
 }
+
+/* Match the number of controls per row to the space measured for finance pages. */
+.fields.financeFields.financeFields:not(:has(> :only-child)) {
+  grid-template-columns: repeat(var(--finance-columns, 1), minmax(0, 1fr));
+}
+.financeFields .financeOption small { white-space: normal; }
+.financeFields > button { align-self: center; justify-self: start; }

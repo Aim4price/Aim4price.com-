@@ -9,8 +9,8 @@ import layout from '../../app/asset-register/asset-update-refinements.module.css
 
 // Finance amounts in these fields are stored excluding VAT. Switching the entry
 // basis changes their representation without rewriting the saved amount.
-export default function AssetNetAmountField({label, value, onChange, className, disabled, wholeRand=false}: {
-  label: string; value: string; onChange: (net: string) => void; className: string; disabled?: boolean; wholeRand?: boolean;
+export default function AssetNetAmountField({label, value, onChange, className, disabled, explainBasis=false, wholeRand=false}: {
+  label: string; value: string; onChange: (net: string) => void; className: string; disabled?: boolean; wholeRand?: boolean; explainBasis?: boolean;
 }) {
   const id = useId();
   const [basis,setBasis] = useState<AssetVatBasis>('Excluding VAT');
@@ -22,7 +22,7 @@ export default function AssetNetAmountField({label, value, onChange, className, 
   return <div className={`${className} ${layout.vatValueField}`}>
     <label htmlFor={id}>{label}</label>
     <div className={layout.vatValueRow}>
-      <AssetVatPicker label={label+' VAT'} value={basis} disabled={disabled} onChange={next=>{setBasis(next);setEntry(undefined);}}/>
+      <AssetVatPicker explainBasis={explainBasis} label={label+' VAT'} value={basis} disabled={disabled} onChange={next=>{setBasis(next);setEntry(undefined);}}/>
       <div className={layout.currencyControl}><span aria-hidden="true">R</span>
         <GroupedCurrencyInput id={id} value={display} disabled={disabled} placeholder="Optional" maxLength={22}
           onValueChange={text=>{

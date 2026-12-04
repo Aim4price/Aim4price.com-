@@ -126,10 +126,9 @@ export default function Page(){const [action,setAction]=useState('');return <><b
 
  await click('Finance');
  await choose('Finance status','Financed');
- await choose('Finance type','Asset-specific finance');
+ await choose('What does this agreement cover?','This asset only','Save type');
  await click('Next');
  await fill('Financier','Example bank');
- await click('Next'); // Optional details
  const terms='[data-asset-paperwork] input[type="checkbox"]';
  await page.waitForSelector(terms);
  const basicCount = await page.$eval(progress,e=>e.children.length);
@@ -140,10 +139,10 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await page.keyboard.press('Space');
  assert.equal(await page.$eval(terms,box=>box.checked),false);
  await page.keyboard.press('Space');
- await click('Next'); // Payments
+ await click('Next'); // Agreement terms
  await fill('Interest rate','8.5');
- await click('Next'); // End of agreement
  await fill('Finance term','48');
+ await click('Next'); // Repayments
  await click('Next'); // Notes
  await click('Done');
  await page.waitForFunction(()=>document.body.textContent.includes('Saved to the owner'));
@@ -262,7 +261,7 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await fill('Security holder','Example bank');
  await fill('Facility reference','OD-12');
  await click('Back');
- await page.waitForSelector('button[aria-label^="What is this asset pledged against? —"]:enabled');
+ await page.waitForSelector('fieldset[aria-label="Agreement"]');
  await click('Back');
  await page.waitForSelector(date,{visible:true});
  assert.deepEqual(pledgeWrites,[{pledged:'Yes'},{securityPurpose:'An overdraft'},{securityHolder:'Example bank',facility:'OD-12'}]);
