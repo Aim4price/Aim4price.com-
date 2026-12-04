@@ -10,7 +10,7 @@ export default function MarketplacePublishReview({ draft, price, vatIncluded, id
   draft: Draft; price: number; vatIncluded: boolean; idealValue?: number | null;
   assessment?: { priceExVat: number; needsReview: boolean } | null;
   saved?: SavedSaleability; stale: boolean; loading: boolean; loadError: boolean; busy: boolean;
-  onRatingChange: (show: boolean) => void; onCalculate: () => void;
+  onRatingChange: (show: boolean) => void; onCalculate?: () => void;
 }) {
   const comparison = loading || loadError ? null : marketplaceDealComparison({ askingPriceExVat: price, aim4priceValueExVat: idealValue, realisticSellingPriceExVat: assessment?.priceExVat, sellingPriceNeedsReview: assessment?.needsReview });
   const ease = !loading && !loadError && !stale && validSaleabilityEase(saved?.ease) ? saved!.ease! : null;
@@ -42,7 +42,7 @@ export default function MarketplacePublishReview({ draft, price, vatIncluded, id
           <p>{[answers && demand[answers.currentDemand], answers && buyers[answers.realisticBuyerPool]].filter(Boolean).join(' · ')}</p>
           <small>{ease.provisional ? 'Provisional assessment. ' : ''}Based on your saved answers and selling plan. Not a guarantee of sale.</small>
         </> : <p>{loading ? 'Loading your assessment…' : loadError ? 'Your assessment could not be loaded.' : stale ? 'Your asset has changed. Calculate a fresh realistic price.' : 'Calculate a realistic price to see your selling assessment.'}</p>}
-        <button type="button" className={styles.calculate} disabled={busy || loading} onClick={onCalculate}><StudioIcon name="price" />Calculate realistic price</button>
+        {onCalculate && <button type="button" className={styles.calculate} disabled={busy || loading} onClick={onCalculate}><StudioIcon name="price" />Calculate realistic price</button>}
       </section>
       <p className={styles.help}>Use Back to adjust your asking price or listing details before publishing.</p>
     </aside>

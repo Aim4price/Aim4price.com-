@@ -1,7 +1,7 @@
 import 'server-only';
 import type { SaleabilityRefinementAnswers } from '../saleability';
 import {
-  saleabilityBasis, saleabilityContext, validCurrentSaleabilityAnswers,
+  saleabilityBasis, saleabilityContext, validCurrentSaleabilityAnswers, validSaleabilityValue,
   type SaleabilityAsset, type SaleabilityContext, type SaleabilityQuote, type SavedSaleability,
 } from '../asset-saleability';
 
@@ -63,7 +63,7 @@ function calculatePrivatePolicy(rawPolicy: string | undefined, value: number, an
 }
 
 export function quoteSaleability(valueExVat: number, answers: SaleabilityRefinementAnswers, context: SaleabilityContext = {}): SaleabilityQuote {
-  if (!validCurrentSaleabilityAnswers(answers) || !Number.isFinite(valueExVat) || valueExVat <= 0 || valueExVat > 1e12) {
+  if (!validCurrentSaleabilityAnswers(answers) || !validSaleabilityValue(valueExVat)) {
     throw new Error('Complete the selling questions and enter a valid asset value.');
   }
   const {raw, version} = calculatePrivatePolicy(process.env.SALEABILITY_POLICY_JSON, valueExVat, answers, context);

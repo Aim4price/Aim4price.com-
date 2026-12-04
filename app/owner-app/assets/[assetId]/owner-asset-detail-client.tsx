@@ -12,7 +12,7 @@ import PhotoViewerActions from '../../../../components/PhotoViewerActions';
 import DateInput from '../../../../components/DateInput';
 import { assetLocationDraft, hasLocationChanges, validLocationCoordinates, type LocationDraft } from '../../../../lib/owner-asset-location';
 
-import { legacyValuationRecoveryReason } from '../../../../lib/asset-register-legacy-valuation';
+import { canCalculateMarketPrice, canProjectFuturePrice, canRefreshAssetEstimate, type PricingAsset } from '../../../../lib/asset-pricing-eligibility';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode, type ChangeEvent, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import DealerMaintenanceAccessSettings from '../../../../components/DealerMaintenanceAccessSettings';
@@ -47,9 +47,9 @@ declare global {
 }
 
 type Document = { id: string; url: string; fileName: string; contentType: string; byteSize: number; uploadedAtIso: string };
-type Asset = {
+type Asset = PricingAsset & {
   valuesRestricted?: boolean;
-  id: string; registerId: string | null; kind: string; title: string; value: number; replacementPriceExVat: number | null;
+  id: string; registerId: string | null; title: string; value: number; replacementPriceExVat: number | null;
   valuationRunId: number | null; selectedMethod: string;
   brandName: string; modelName: string; typedModelName: string; yearModel: number | null; hours: number | null;
   lifeWorkedPercent: number | null; maxLifetimeHours: number | null; condition: string; note: string; serialNumber: string; isFinanced: boolean;
@@ -935,7 +935,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
   const usageMetric = resolvedUsage.metric;
   const usageText = resolvedUsage.metric === 'not_applicable' ? 'Not applicable' : `${formatResolvedAssetUsage(resolvedUsage, 'Not saved')}${resolvedUsage.metric === 'percentage' && resolvedUsage.value !== null ? ' worked' : ''}`;
   const estimateNeedsUpdate = estimateNeedsAutomaticUpdate(draft);
-  const renderEstimateUpdateAction = () => estimateNeedsUpdate ? (
+  const renderEstimateUpdateAction = () => estimateNeedsUpdate && canRefreshAssetEstimate(draft) ? (
     <div>
     <p role="status" title={AUTOMATIC_VALUATION_NOTICE}>{automaticValuationLabel(draft.specsJson)} · Previous value shown</p>
     <button
@@ -1477,7 +1477,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
         <div className={styles.formGrid}>
           <label className={`${styles.field} ${styles.fieldFull}`}><span>Asset name</span><input value={draft.title} onChange={(event) => update('title', event.target.value)} /></label>
           {isOwner ? <label className={styles.field}><span>Register</span><select value={draft.registerId ?? ''} onChange={(event) => update('registerId', event.target.value)}>{registers.map((register) => <option key={register.id} value={register.id}>{register.businessName}</option>)}</select></label> : null}
-          {isOwner ? <label className={styles.field}><span>Asset type</span><select value={draft.kind} onChange={(event) => update('kind', event.target.value)}><option value="tractor">Tractor</option><option value="equipment">Equipment</option><option value="vehicle">Vehicle</option><option value="boat">Boat</option><option value="property">Property / Land / Building</option><option value="tools">Tools</option><option value="stock">Stock</option><option value="manual">Furniture, appliances &amp; electronics</option><option value="other">Other</option></select></label> : null}
+          {isOwner ? <label className={styles.field}><span>Asset type</span><select value={draft.kind} onChange={(event) => update('kind', event.target.value as Asset['kind'])}><option value="tractor">Tractor</option><option value="equipment">Equipment</option><option value="vehicle">Vehicle</option><option value="boat">Boat</option><option value="property">Property / Land / Building</option><option value="tools">Tools</option><option value="stock">Stock</option><option value="manual">Furniture, appliances &amp; electronics</option><option value="other">Other</option></select></label> : null}
           {isOwner && <MobileClassificationFields kind={draft.kind} specs={draft.specsJson} className={styles.field} onChange={updateSpec} />}
           {isOwner && <AssetContextFields kind={draft.kind} subtype={readClassification(draft.specsJson,subtypeKey(draft.kind))} answers={readContextAnswers(draft.specsJson.contextAnswers)} className={styles.field} onChange={answers=>updateSpec('contextAnswers',answers)} />}
           {rules.serial && (<label className={styles.field}><span>Make</span><input value={draft.brandName} onChange={(event) => update('brandName', event.target.value)} /></label>)}
@@ -1699,7 +1699,9 @@ function PricingSection({ assetId, mode, draft, reload, setNotice }: {
   setNotice: Dispatch<SetStateAction<{ tone: 'success' | 'error'; message: string } | null>>;
 }) {
   const usage = resolveAssetUsage({ kind: draft.kind, hours: draft.hours, lifeWorkedPercent: draft.lifeWorkedPercent, specsJson: draft.specsJson });
-  const canRecalculate = legacyValuationRecoveryReason(draft) === null;
+  const canRecalculate = canRefreshAssetEstimate(draft);
+  const canProject = canProjectFuturePrice(draft);
+  const canAssessMarket = canCalculateMarketPrice(draft);
   const usesPercentUsage = usage.metric === 'percentage';
   const lifetimeUnit = usage.metric === 'km' ? 'km' : 'hours';
   const [replacementMode, setReplacementMode] = useState<'saved' | 'custom'>('saved');
@@ -1717,27 +1719,28 @@ function PricingSection({ assetId, mode, draft, reload, setNotice }: {
   const [saleabilityOpen, setSaleabilityOpen] = useState(mode === 'saleability');
   const [savedSaleability, setSavedSaleability] = useState<SavedSaleability | undefined>();
   useEffect(() => {
-    if (mode !== 'saleability') return;
+    if (mode !== 'saleability' || !canAssessMarket) return;
     const controller = new AbortController();
     void fetch('/api/asset-register/saleability', { credentials: 'include', signal: controller.signal })
       .then(async response => { if (!response.ok) return; const data = await response.json();
         if (!controller.signal.aborted) setSavedSaleability(data.items?.find((item: {asset_id: string}) => item.asset_id === assetId)?.assessment);
       }).catch(() => { /* Existing answers are optional; the user can calculate again. */ });
     return () => controller.abort();
-  }, [mode, assetId]);
+  }, [mode, assetId, canAssessMarket]);
 
 
   if (mode === 'landing') {
+    if (!canRecalculate && !canProject && !canAssessMarket) return <p>This asset has no available pricing calculations.</p>;
     const pricingBase = `/owner-app/assets/${encodeURIComponent(assetId)}/manage/pricing`;
     return (
       <section className={`${styles.addChoiceGrid} ${styles.pricingChoiceGrid}`} aria-label="Pricing options">
-        <Link className={`${styles.addChoiceCard} ${styles.addChoiceCardValue}`} href={`${pricingBase}/recalculate`} prefetch={false}>
+        {canRecalculate && <Link className={`${styles.addChoiceCard} ${styles.addChoiceCardValue}`} href={`${pricingBase}/recalculate`} prefetch={false}>
           <strong>Recalculate Value</strong>
-        </Link>
-        <Link className={`${styles.addChoiceCard} ${styles.addChoiceCardManual}`} href={`${pricingBase}/future`} prefetch={false}>
+        </Link>}
+        {canProject && <Link className={`${styles.addChoiceCard} ${styles.addChoiceCardManual}`} href={`${pricingBase}/future`} prefetch={false}>
           <strong>Future Price</strong>
-        </Link>
-        {assetFieldRules(draft.kind,draft.specsJson).market && <Link className={`${styles.addChoiceCard} ${styles.addChoiceCardValue}`} href={`${pricingBase}/saleability`} prefetch={false}>
+        </Link>}
+        {canAssessMarket && <Link className={`${styles.addChoiceCard} ${styles.addChoiceCardValue}`} href={`${pricingBase}/saleability`} prefetch={false}>
           <strong>Saleability</strong>
         </Link>}
       </section>
@@ -1859,7 +1862,7 @@ function PricingSection({ assetId, mode, draft, reload, setNotice }: {
     </section>
   );
 
-  if (mode === 'saleability' && !assetFieldRules(draft.kind,draft.specsJson).market) return <p>Selling estimates are unavailable for this asset type.</p>;
+  if (mode === 'saleability' && !canAssessMarket) return <p>A selling estimate is unavailable for this asset.</p>;
   if (mode === 'saleability') return (
     <section className={`${styles.section} ${styles.editorSection}`}>
       <p className={styles.editorIntro}>See how easily this asset may sell, then build a separate selling-price plan.</p>
@@ -1894,6 +1897,8 @@ function PricingSection({ assetId, mode, draft, reload, setNotice }: {
       />
     </section>
   );
+
+  if (!canProject) return <p>Future pricing is unavailable for this asset.</p>;
 
   return (
     <section className={`${styles.section} ${styles.editorSection}`}>
