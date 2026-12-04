@@ -1812,7 +1812,7 @@ function normalizeReportEmail(value: unknown): string {
   return cleaned && cleaned.includes('@') ? cleaned : '';
 }
 
-export default function ValuationClient({ dealerAppMode = false, ownerAppMode = false, ownerAppBackHref = '/owner-app', breakdownAccess = false }: { breakdownAccess?: boolean; dealerAppMode?: boolean; ownerAppMode?: boolean; ownerAppBackHref?: string } = {}) {
+export default function ValuationClient({ dealerAppMode = false, ownerAppMode = false, ownerAppBackHref = '/owner-app', breakdownAccess = false, welcomeEnabled = false }: { breakdownAccess?: boolean; dealerAppMode?: boolean; ownerAppMode?: boolean; ownerAppBackHref?: string; welcomeEnabled?: boolean } = {}) {
   const dealerAppRoot = useDealerAppRoot();
   const dealerStyles = useWebsiteStyles(native_dealerStyles, website_dealerStyles);
 
@@ -1821,6 +1821,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   const appHomePath = ownerAppMode ? '/owner-app' : dealerAppMode ? dealerAppRoot : '/';
   const marketplacePath = ownerAppMode ? '/owner-app/marketplace' : dealerAppMode ? `${dealerAppRoot}/marketplace` : '/marketplace';
   const [step, setStep] = useState<Step>(1);
+  const [welcomeDismissed, setWelcomeDismissed] = useState(false);
   const [browseSector, setSelectedSector] = useState<SectorKey | null>(null);
   const [estimateExperience, setEstimateExperience] = useState<EstimateExperience>('');
   const [basicSpecLevel, setBasicSpecLevel] = useState<BasicSpecificationLevel | ''>('');
@@ -6120,6 +6121,11 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       }
 
       if (changeAssetType) return returnToEditedAsset();
+      if (welcomeEnabled && welcomeDismissed) {
+        setWelcomeDismissed(false);
+        scrollWizardToStart();
+        return;
+      }
       router.push(ownerAppMode ? ownerAppBackHref : appHomePath);
       return;
     }
@@ -6153,12 +6159,33 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }
 
   function renderMachineStep() {
+    if (showWelcome) {
+      return (
+        <section className={styles.welcomeSlide} aria-labelledby="valuation-welcome-title">
+          <ContourCardSurface />
+          <div className={styles.welcomeContent}>
+            <p>Welcome to Aim4price Value</p>
+            <h1 id="valuation-welcome-title">What is your asset worth?</h1>
+            <button
+              type="button"
+              className={styles.welcomeButton}
+              onClick={() => {
+                setWelcomeDismissed(true);
+                scrollWizardToStart();
+              }}
+            >
+              Start here <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </section>
+      );
+    }
+
     if (!selectedSector) {
       return (
         <div className={styles.sectorStart}>
           <div className={styles.sectorIntro}>
-            <PageHelpHeading topic="valuation"><h2 className={styles.stepTitle}>What is your asset worth?</h2></PageHelpHeading>
-            {!compactAppMode ? <p className={styles.stepText}>Choose a sector your asset belongs to.</p> : null}
+            <PageHelpHeading topic="valuation"><h2 className={styles.stepTitle}>Which sector does your asset belong to?</h2></PageHelpHeading>
           </div>
 
           <div className={styles.sectorLargeGrid}>
@@ -6212,7 +6239,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
                     <span className={styles.sectorLabelWrap}>
                       <strong className={styles.sectorLabel}>{sector.label}</strong>
-                      {isAvailable && !compactAppMode ? <span className={styles.sectorCardHint}>Start estimate</span> : null}
                     </span>
                   </span>
                 </button>
@@ -9719,6 +9745,10 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     ? 'Save and continue'
     : 'Save asset';
   const isSectorIntroStep = step === 1 && (!selectedSector || !estimateExperience);
+  const showWelcome = welcomeEnabled && !welcomeDismissed && step === 1 && !selectedSector;
+  const entryStage = selectedSector
+    ? (estimateExperience ? 'family' : 'mode')
+    : (showWelcome ? 'welcome' : 'sector');
   const compactPathChoicePage = compactAppMode && step === 3 && !flowMode;
 
   return (
@@ -9746,7 +9776,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       ) : null}
       <div className={styles.container}>
         <section className={`${styles.wizardShell} ${styles.sectorWizardShell}`}>
-          <div id="valuation-wizard-card" data-valuation-entry={step === 1 ? !selectedSector ? 'sector' : !estimateExperience ? 'mode' : 'family' : undefined} tabIndex={-1} className={`${styles.wizardCard} ${styles.sectorWizardCard}`}>
+          <div id="valuation-wizard-card" data-valuation-entry={step === 1 ? entryStage : undefined} tabIndex={-1} className={`${styles.wizardCard} ${styles.sectorWizardCard}`}>
             {step > 1 || (compactAppMode && selectedSector && estimateExperience) ? (
               <div className={styles.wizardHeader}>
                 {compactAppMode ? (

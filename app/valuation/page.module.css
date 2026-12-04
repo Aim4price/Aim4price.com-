@@ -9962,6 +9962,60 @@
 
 
 /* === Valuation first page spacing pass === */
+.welcomeSlide {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 22rem;
+  padding: clamp(1.75rem, 6%, 5rem);
+  border-radius: 1.5rem;
+  background: #183e32;
+  color: #fff;
+}
+
+.welcomeContent {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+}
+
+.welcomeContent p {
+  margin: 0;
+  color: #d4eddf;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.welcomeContent h1 {
+  max-width: 13ch;
+  margin: 0;
+  color: #fff;
+  font-size: clamp(2.75rem, calc(var(--website-design-vw, 1vw) * 5), 5rem);
+  line-height: 1;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+
+.welcomeButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3rem;
+  margin-top: .75rem;
+  padding: .7rem 1.4rem;
+  border: 1px solid transparent;
+  border-radius: .85rem;
+  background: #fff;
+  color: #173e30;
+  font-size: 1rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.welcomeButton:hover { background: #e1f1e6; }
+.welcomeButton:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
 .sectorWizardShell {
   width: min(100%, 1088px);
 }
