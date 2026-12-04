@@ -10019,10 +10019,7 @@
   transition: opacity 240ms ease-in-out;
 }
 
-@media (hover: hover) {
-  .welcomeStart:hover [data-contour-surface]::after { opacity: 1; }
-}
-
+.welcomeStart:hover [data-contour-surface]::after,
 .welcomeStart:focus-visible [data-contour-surface]::after { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
