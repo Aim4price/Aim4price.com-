@@ -27,6 +27,7 @@ export type WorkspaceAsset = {
   card: ReactElement<{className?: string}>;
   shareControl?: ReactNode;
   licenceExportToken?: string;
+  financeExportToken?:string;
   manage?: () => void;
 };
 
@@ -43,12 +44,13 @@ function Icon({kind}: {kind: 'messages' | 'assets' | 'next' | 'search'}) {
   </svg>;
 }
 
-export default function SharedRegisterWorkspace({businessName, assets, messages = [], report, licensing=false, readOwner, presented, guestReturnTo, openedLinks, live=false}: {
+export default function SharedRegisterWorkspace({businessName, assets, messages = [], report, licensing=false, financing=false, readOwner, presented, guestReturnTo, openedLinks, live=false}: {
   businessName: string;
   assets: WorkspaceAsset[];
   messages?: SharedRegisterMessage[];
   report?: {audience: Audience; token: string; canDownload: boolean};
   licensing?: boolean;
+  financing?:boolean;
   readOwner?: string;
   presented?:string;
   guestReturnTo?:string;
@@ -161,7 +163,8 @@ export default function SharedRegisterWorkspace({businessName, assets, messages 
         const ids = new Set(members.map(a => a.id));
         const fullGroup = groupAssets.get(members[0].group.key)!;
         const licenceGroup = licensing || report?.audience === 'Licence renewal partner' || fullGroup.some(asset => asset.licenceExportToken);
-        return <SharedRegisterGroupCard key={key} members={members} licenceGroup={licenceGroup ? fullGroup : undefined}
+        const financeGroup = financing || report?.audience==='Financier' || fullGroup.some(asset=>asset.financeExportToken);
+        return <SharedRegisterGroupCard key={key} members={members} finance={financeGroup} specialistGroup={licenceGroup || financeGroup ? fullGroup : undefined}
           guestReturnTo={guestReturnTo} messages={updates.filter(m => m.assetId && ids.has(m.assetId))}/>;
       })}
         {!visible.length && <p className={owner.emptyState}>No shared assets match your search or filters.</p>}

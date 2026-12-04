@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { markSharedAssetViewed, readLeadPage, recordReceivedLinkOpen } from '../../../../../lib/guest-leads';
+import { financeExportVersion, markSharedAssetViewed, readLeadPage, recordReceivedLinkOpen } from '../../../../../lib/guest-leads';
 import { externalLeadAccess } from '../../../../../lib/external-lead-access';
 import { getServerSession } from '../../../../../lib/auth-session';
 import { isTrustedRequestOrigin } from '../../../../../lib/trusted-request-origin';
@@ -81,6 +81,11 @@ export async function HEAD(request: NextRequest, { params }: { params: { token: 
     if (reports.some(id => !lead.reports.some(report => report.id === id))) return new NextResponse(null, {status:404});
     const { access, user } = await externalLeadAccess(lead);
     const details = lead.details;
+    const financeVersion=request.nextUrl.searchParams.get('financeExport');
+    if (financeVersion!==null && (!user || details?.audience!=='Financier' || !details.downloadReports ||
+        financeVersion!==financeExportVersion(details,lead.share.assets.find(asset=>asset.assetId===assetId)!.photoUrls))) {
+        return new NextResponse(null,{status:403,headers:{'Cache-Control':'private, no-store'}});
+    }
     if (request.nextUrl.searchParams.get('licenceExport') === '1' &&
         (!user || details?.audience !== 'Licence renewal partner' || !details.downloadReports)) {
         return new NextResponse(null, {status:403, headers:{'Cache-Control':'private, no-store'}});

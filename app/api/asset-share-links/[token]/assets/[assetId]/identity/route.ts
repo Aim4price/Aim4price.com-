@@ -1,7 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import type {NextRequest} from 'next/server';
 import {businessBody, businessError, businessJson, requireBusinessOrigin} from '../../../../../../../lib/business-network-api';
-import {licenceIdentityAccess} from '../../../../../../../lib/register-share-access';
+import {specialistIdentityAccess} from '../../../../../../../lib/register-share-access';
 import {ExternalLeadAccessError} from '../../../../../../../lib/external-lead-access';
 import {getAssetRegisterItemById, updateSharedAssetDetails, withAssetInputTransaction, type AssetRegisterItem} from '../../../../../../../lib/asset-register-db';
 import {setAssetHistoryActor} from '../../../../../../../lib/asset-history-schema';
@@ -38,7 +38,7 @@ async function handle(request: NextRequest, {params}: Context) {
     if (writing) requireBusinessOrigin(request);
     const editor = new URL(request.url).searchParams.get('scope') ?? 'updateAsset';
     if (editor!=='assetIdentity' && editor!=='yearModel' && editor!=='updateAsset' && editor!=='serialNumber') throw new ExternalLeadAccessError('Unknown editor.',400);
-    const scope = await licenceIdentityAccess(params.token, params.assetId, editor);
+    const scope = await specialistIdentityAccess(params.token, params.assetId, editor);
     const body = writing ? await businessBody(request, 4096) : undefined;
     if (writing) await Promise.all([ensureSharedAssetActivity(),ensureSharingFoundation()]);
     return await withAssetInputTransaction(async client => {

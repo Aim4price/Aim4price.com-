@@ -2,7 +2,7 @@ import {coverTerms} from '../../../../../../../lib/insurance-cover-terms';
 import {siteContextKeys} from '../../../../../../../lib/asset-site';
 import {financeQuestionApplies} from '../../../../../../../lib/asset-finance-status';
 import {NextRequest,NextResponse} from 'next/server';
-import {actionFields,isRetiredPaperworkField,validateAnswers,paperworkFields,bookFields,visibleQuestion} from '../../../../../../../lib/register-paperwork';
+import {actionFields,financeFigureField,isRetiredPaperworkField,validateAnswers,paperworkFields,bookFields,visibleQuestion} from '../../../../../../../lib/register-paperwork';
 import {readPaperwork,savePaperwork} from '../../../../../../../lib/register-paperwork-db';
 import {registerShareAccess} from '../../../../../../../lib/register-share-access';
 import {ExternalLeadAccessError} from '../../../../../../../lib/external-lead-access';
@@ -15,8 +15,9 @@ async function handle(request:NextRequest,{params}:Context) {
   try{
     if(request.method!=='GET')requireBusinessOrigin(request);
     const action=request.nextUrl.searchParams.get('action') || '';
-    const {owner,user,section,lock}=await registerShareAccess(params.token,params.assetId,action);
+    const {owner,user,section,lock,lead}=await registerShareAccess(params.token,params.assetId,action);
     if(!section)return new Response(null,{status:403});
+    const showFigures=section!=='finance' || lead?.details?.includeFinanceFigures!==false;
     if(action==='history' && request.method==='GET'){
       const rows=await getDb().query(`SELECT r.id::text,r.recorded_at,coalesce(u.name,r.actor_id) AS name,r.answers,
         lag(r.answers) OVER (ORDER BY r.id) AS previous FROM asset_paperwork_revisions r LEFT JOIN "user" u ON u.id=r.actor_id
@@ -24,7 +25,7 @@ async function handle(request:NextRequest,{params}:Context) {
       const history=rows.rows.map(row=>{
         const {previous,answers,...event}=row;
         const changes=Object.fromEntries(Object.entries(answers).filter(([key,value])=>{
-          if(isRetiredPaperworkField(section,key))return false;
+          if((!showFigures && financeFigureField(key)) || isRetiredPaperworkField(section,key))return false;
           if(section==='insurance' && (key==='requested' || key==='coverTerms'))return false;
           if(['bookDraft','groupLimit','sharedFacility','showBookFigures','showPaymentTerms','showSettlementQuote'].includes(key))return false;
           if(key==='financeCurrentOutstandingExVat' && answers.sharedFacility==='Yes')return false;
@@ -35,7 +36,7 @@ async function handle(request:NextRequest,{params}:Context) {
       }).filter(event=>Object.keys(event.answers).length);
       return NextResponse.json({history},{headers:{'Cache-Control':'private, no-store'}});
     }
-    const keys=actionFields(section,action);
+    const keys=actionFields(section,action).filter(key=>showFigures || !financeFigureField(key));
     if(!keys.length)return new Response(null,{status:403});
     if(request.method==='GET'){
       const value=await readPaperwork(owner,params.assetId,section);
@@ -47,7 +48,7 @@ async function handle(request:NextRequest,{params}:Context) {
         answers.coverTerms=JSON.stringify(terms.filter(term=>term.scope!=='Group'));
         answers.ownerManagedCovers=JSON.stringify(terms.filter(term=>term.scope==='Group').map(term=>term.cover));
       }
-      return NextResponse.json({...value,answers},{headers:{'Cache-Control':'private, no-store'}});
+      return NextResponse.json({...value,answers,...(section==='finance' ? {allowedFields:keys} : {})},{headers:{'Cache-Control':'private, no-store'}});
     }
     const body=await request.json();
     const answers=validateAnswers(section,body.answers);

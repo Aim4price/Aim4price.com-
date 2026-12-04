@@ -6,7 +6,7 @@ import SharedEnquiryLanding from '../../../components/SharedEnquiryLanding';
 import type {SharedRegisterMessage} from '../../../lib/shared-register-messages';
 import { Suspense, type ReactElement } from 'react';
 import AppHeader from '../../../components/AppHeader';
-import { readLeadPage, readProtectedShareSenderName } from '../../../lib/guest-leads';
+import { financeExportVersion, readLeadPage, readProtectedShareSenderName } from '../../../lib/guest-leads';
 import { externalLeadAccess, leadAllows } from '../../../lib/external-lead-access';
 import SharedAssetCards from '../../../components/asset-register/SharedAssetCards';
 import { getAssetSharePasswordState } from '../../../lib/asset-share-links';
@@ -84,8 +84,9 @@ export default async function AssetShareView({ params, searchParams, inline = fa
   if (audience && specialist) {
     const scopedIds=visible.map(asset=>asset.assetId!);
     const report=await buildAudienceReport(lead.ownerId,scopedIds,audience,new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'}),{...details,token:params.token,actorId:user?.id,sharedValues:visible});
-    return entry(<SharedAudienceRegister groups={groups} report={report} fieldRules={visible.map(asset=>asset.fieldRules)} readOnly={access==='read-only'}
-      businessName={businessName} umbrellaName={share.umbrellaName} messages={messages} ids={scopedIds} token={params.token} canDownload={canDownload} photos={visible.map(asset=>asset.photoUrls)} readOwner={!embedded && user && access!=='owner'?lead.ownerId:undefined} actions={details?.roleActions || []} showFiles={Boolean(details?.documentIds?.length || report.documents?.length)} guestReturnTo={guestView?returnTo:undefined}/>);
+    return entry(<SharedAudienceRegister financeExportVersions={audience==='Financier' && details && canDownload
+      ? Object.fromEntries(visible.map(asset=>[asset.assetId!,financeExportVersion(details,asset.photoUrls)])) : undefined} groups={groups} report={report} fieldRules={visible.map(asset=>asset.fieldRules)} readOnly={access==='read-only'}
+      businessName={businessName} umbrellaName={share.umbrellaName} messages={messages} ids={scopedIds} token={params.token} canDownload={canDownload} photos={visible.map(asset=>asset.photoUrls)} readOwner={!embedded && user && access!=='owner'?lead.ownerId:undefined} actions={details?.roleActions || []} showFiles={Boolean(details?.roleActions?.includes('viewDocuments') || details?.documentIds?.length || report.documents?.length)} guestReturnTo={guestView?returnTo:undefined}/>);
   }
   const dealerDetails:Record<string,Array<[string,string|number]>>={};
   if(audience==='Dealer' && !guestView) {

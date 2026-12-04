@@ -307,11 +307,11 @@ test('replacing a direct register retires tracking for its members atomically', 
   }
 });
 
-test('licensing group shares and PDFs follow the current grants for this umbrella', async t => {
+for (const [audience,subtype] of [['Licence renewal partner','licensing-services'],['Financier','finance-services']])
+test(audience+' group shares and PDFs follow the current grants for this umbrella', async t => {
   const groupId = randomUUID(), owner = 'owner';
   const ids = Array.from({length:3}, () => randomUUID());
   const first = 'a'.repeat(43), second = 'b'.repeat(43);
-  const audience = 'Licence renewal partner';
   const sources = new Map([[first,[ids[0]]], [second,[ids[1],ids[2]]]]);
   const grants = new Map([[first,true],[second,true]]);
   const db = new PGlite();
@@ -319,24 +319,26 @@ test('licensing group shares and PDFs follow the current grants for this umbrell
   await db.exec('CREATE TABLE asset_groups(id uuid PRIMARY KEY,user_id text,name text); CREATE TABLE asset_group_members(group_id uuid,asset_id uuid)');
   await db.query('INSERT INTO asset_groups VALUES($1,$2,$3)',[groupId,owner,'Tractors']);
   for (const id of ids.slice(0,2)) await db.query('INSERT INTO asset_group_members VALUES($1,$2)',[groupId,id]);
-  let accountSubtype='licensing-services', access='active', onRender;
-  const {POST} = load('app/api/received-register/licence-group/route.ts',{
-    '../../../../lib/db':{getDb:()=>db},
-    '../../../../lib/guest-leads':{readLeadPage:async token => sources.has(token) ? {
+  let accountSubtype=subtype, access='active', onRender;
+  const {groupReport} = load('app/api/received-register/group-report.ts',{
+    '../../../lib/db':{getDb:()=>db},
+    '../../../lib/guest-leads':{readLeadPage:async token => sources.has(token) ? {
       ownerId:owner,details:{audience,downloadReports:grants.get(token)},
       share:{umbrellaName:token===first?'Tractors':null,assets:sources.get(token).map(id => ({assetId:id,photoUrls:['/photo/'+id]}))},
     } : null},
-    '../../../../lib/external-lead-access':{externalLeadAccess:async()=>({
+    '../../../lib/external-lead-access':{externalLeadAccess:async()=>({
       access,user:{id:'recipient'},recipientProfile:{accountType:'business',accountSubtype},
     })},
-    '../../../../lib/register-audience-data':{buildAudienceReport:async (ownerId,selected,role,date,scope)=>{
+    '../../../lib/register-audience-data':{buildAudienceReport:async (ownerId,selected,role,date,scope)=>{
       assert.equal(ownerId,owner);
       assert.equal(role,audience);
       assert.equal(scope.actorId,'recipient');
       assert.deepEqual(scope.sharedValues.map(a=>a.assetId),selected);
+      if (role==='Financier') return {rows:selected.map(id=>({Asset:id,Status:'Financed','Facility · Fleet':40000})),
+        facilitiesByAsset:Object.fromEntries(selected.map(id=>[id,[{id:'one-agreement',name:'Fleet',balance:40000}]]))};
       return {rows:selected.map(id=>({Asset:id,Status:'Licensed'}))};
     }},
-    '../../../../lib/register-audience-export':{audienceExport:async(report,format,summary,name)=>{
+    '../../../lib/register-audience-export':{audienceExport:async(report,format,summary,name)=>{
       assert.equal(format,'pdf');
       assert.equal(summary,false);
       assert.equal(name,'Tractors');
@@ -344,6 +346,7 @@ test('licensing group shares and PDFs follow the current grants for this umbrell
       return Response.json(report.rows.map(row=>row.Asset));
     }},
   });
+  const POST=request=>groupReport(request,audience);
   const members = [{id:ids[1],token:second},{id:ids[0],token:first}];
   const call = (action,overrides={}) => POST({headers:new Headers({Origin:'https://www.aim4price.com'}),
     nextUrl:new URL('https://www.aim4price.com'),json:async()=>({key:groupId,members,action,...overrides})});
@@ -351,6 +354,7 @@ test('licensing group shares and PDFs follow the current grants for this umbrell
   assert.equal(preview.status,200);
   const {name,entries,version} = await preview.json();
   assert.equal(name,'Tractors');
+  if (audience==='Financier') assert.equal(entries.filter(entry=>entry.row['Facility · Fleet']===40000).length,1);
   assert.deepEqual(entries.map(e=>[e.row.Asset,e.photos]),members.map(m=>[m.id,['/photo/'+m.id]]));
   assert.equal((await call('check',{version})).status,204);
   assert.deepEqual(await (await call('pdf',{version})).json(),members.map(m=>m.id));
@@ -362,7 +366,7 @@ test('licensing group shares and PDFs follow the current grants for this umbrell
   assert.equal((await call('preview',{key:first,members:[members[1]]})).status,200);
   accountSubtype='insurance-services';
   assert.equal((await call('preview')).status,403);
-  accountSubtype='licensing-services';
+  accountSubtype=subtype;
   access='wrong-recipient';
   assert.equal((await call('pdf')).status,403);
   access='active';

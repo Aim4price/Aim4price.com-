@@ -16,7 +16,7 @@ const reportKeys: Partial<Record<Audience,Record<string,string>>> = {
 export function sharedFactEditor(audience:Audience, label:string, actions:string[], value:string|number):FactEditor | undefined {
   const section = specialistSection[audience];
   if (!section || (section==='finance' && label==='Status' && value!=='Unknown')) return;
-  if (section==='license') {
+  if (section==='license' || section==='finance') {
     const field = ({'Serial / VIN':'serialNumber',Make:'brand',Model:'model',Year:'yearModel'} as Record<string,IdentityField>)[label];
     const action = field==='yearModel' ? 'yearModel' : 'assetIdentity';
     if (field && actions.includes(action)) return {action,field};

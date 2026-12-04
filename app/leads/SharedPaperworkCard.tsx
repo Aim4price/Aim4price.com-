@@ -2,7 +2,9 @@ import HistoricalLicenceDetails from '../../components/leads/HistoricalLicenceDe
 import {sharedAssetPhotoUrls} from '../../lib/asset-share-snapshot';
 import LeadAssetCard from '../../components/leads/LeadAssetCard';
 import type {AssetLead} from '../../lib/partner-access';
-import {assetFinanceStatus, financeLabels} from '../../lib/asset-finance-status';
+import {financeCardDetails} from '../../lib/finance-summary';
+import type {ReportRow} from '../../lib/register-audience-report';
+import {assetFinanceStatus, financeLabels,isGroupFinance} from '../../lib/asset-finance-status';
 import {insuranceStatusLabel} from '../../lib/asset-insurance-cover';
 import {licenceCanRenew, licenceLabels, licenceShareRenewalDate, licenceShowsRegistration, reportedLicenceStatus} from '../../lib/licence-share-readiness';
 import owner from '../asset-register/page.module.css';
@@ -29,6 +31,8 @@ function savedPaperwork(lead:AssetLead, id:string, serial:string) {
     const url = text(file.url);
     return /^(?:https?:\/\/|\/(?!\/))/i.test(url) ? [{url,label:text(file.fileName) || 'Shared document'}] : [];
   }) : [];
+  const photos = sharedAssetPhotoUrls([...(Array.isArray(snapshot.photos) ? snapshot.photos : []),
+    ...(Array.isArray(snapshot.photoUrls) ? snapshot.photoUrls : []),snapshot.photoUrl,snapshot.photo_url,snapshot.mainPhotoUrl,snapshot.main_photo_url]);
   if (lead.leadType === 'license_renewal') {
     const status = reportedLicenceStatus(asset);
     const registration = text(specs.licenseRegistrationNumber || specs.licenceRegistrationNumber || specs.license_registration_number || specs.licence_registration_number);
@@ -40,8 +44,6 @@ function savedPaperwork(lead:AssetLead, id:string, serial:string) {
     if (registration && licenceShowsRegistration(status)) facts.push(['Registration',registration]);
     const expiry = licenceCanRenew(status) ? licenceShareRenewalDate(asset) : '';
     if (expiry) facts.push(['Expiry',expiry]);
-    const photos = sharedAssetPhotoUrls([...(Array.isArray(snapshot.photos) ? snapshot.photos : []),
-      ...(Array.isArray(snapshot.photoUrls) ? snapshot.photoUrls : []),snapshot.photoUrl,snapshot.photo_url,snapshot.mainPhotoUrl,snapshot.main_photo_url]);
     return {licence:{facts,photos},summary:[status === 'unknown' ? 'Licence status not available' : licenceLabels[status],
       licenceShowsRegistration(status) && registration].filter(Boolean).join(' · '),
       expiry, files};
@@ -51,7 +53,19 @@ function savedPaperwork(lead:AssetLead, id:string, serial:string) {
     return {summary:[status === 'Unknown' ? 'Insurance status not available' : status,text(specs.insurancePolicyNumber)].filter(Boolean).join(' · '), files};
   }
   const status = assetFinanceStatus(asset);
-  return {summary:[status === 'unknown' ? 'Finance status not available' : financeLabels[status],text(specs.financeReferenceNumber)].filter(Boolean).join(' · '), files};
+  const row:ReportRow={Asset:text(snapshot.title),Status:financeLabels[status],'Serial / VIN':serial || text(snapshot.serialNumber)};
+  if (status==='yes' || status==='paid') {
+    row.Financier=text(specs.financierName || specs.financier_name);
+    row.Agreement=text(specs.financeReferenceNumber || specs.finance_reference_number);
+    if (isGroupFinance(specs.financeType ?? specs.finance_type)) row['Finance type']='Shared facility';
+    else if (status==='yes') {
+      const balance=specs.financeCurrentOutstandingExVat ?? specs.finance_current_outstanding_ex_vat;
+      if (typeof balance==='string' || typeof balance==='number') row['Outstanding balance excl. VAT']=balance;
+      row['Balance as at']=text(specs.balanceDate);
+    }
+  }
+  const finance=financeCardDetails(row);
+  return {finance:{...finance,photos},summary:finance.summary,files};
 }
 
 export default function SharedPaperworkCard({id,title,unavailable,lead,serial=''}:{
@@ -60,10 +74,13 @@ export default function SharedPaperworkCard({id,title,unavailable,lead,serial=''
   const details = !unavailable && lead ? savedPaperwork(lead,id,serial) : undefined;
   return <article id={'asset-'+id} className={owner.assetCardRow+' '+shared.registerRow}>
     <LeadAssetCard registerLayout expanded={false} identity={<><h2>{title}</h2><p>{unavailable || details?.summary}</p></>}
-      aside={details?.expiry && <div className={owner.valueBlock}><div className={owner.assetValueVatText}>
+      aside={details?.finance ? <div className={owner.valueBlock}><div className={owner.assetValueVatText}>
+        <strong>{details.finance.value}</strong><span>{details.finance.valueLabel}</span>{details.finance.date && <span>{details.finance.date}</span>}
+      </div></div> : details?.expiry && <div className={owner.valueBlock}><div className={owner.assetValueVatText}>
         <strong>{details.expiry}</strong><span>Expiry</span>
       </div></div>}>
       {details?.licence && <HistoricalLicenceDetails title={title} {...details.licence}/>}
+      {details?.finance && <HistoricalLicenceDetails finance title={title} {...details.finance}/>}
       {!!details?.files.length && <details><summary>Shared documents ({details.files.length})</summary>
         <ul>{details.files.map((file,index)=><li key={index}><a href={file.url} target="_blank" rel="noreferrer">{file.label}</a></li>)}</ul></details>}
     </LeadAssetCard>

@@ -11,22 +11,44 @@ const icons: Record<string, string> = {
   'Confirmed deregistration date': 'year', 'Deregistration reference': 'registration',
 };
 
-export default function LicenceAssetFacts({facts, licence=true, editorFor, onEdit}: {
-  facts:[string,string|number][]; licence?:boolean; editorFor?:(label:string,value:string|number)=>FactEditor|undefined;
+function financeIcon(label:string) {
+  if (label==='Status') return 'status';
+  if (label==='Financier' || label==='Security holder') return 'sharedBy';
+  if (label==='Agreement' || label.endsWith('reference')) return 'registration';
+  if (/date|expiry|due|as at/i.test(label)) return 'year';
+  if (/frequency|schedule/i.test(label)) return 'recurring';
+  if (/pledged|secure/i.test(label)) return 'insurance';
+  if (/amount|value|instalment|balance|quote|balloon|facility ·/i.test(label)) return 'finance';
+  return icons[label] || 'info';
+}
+
+const primaryFinanceFacts=new Set(['Serial / VIN','Status','Financier','Agreement','Finance type','Outstanding balance excl. VAT',
+  'Balance as at','Monthly instalment excl. VAT','Instalment excl. VAT','Payment frequency','Payment schedule','Agreement end date',
+  'Settlement quote amount','Settlement quote expiry']);
+
+export default function LicenceAssetFacts({facts, licence=true, finance=false, editorFor, onEdit}: {
+  facts:[string,string|number][]; licence?:boolean; finance?:boolean; editorFor?:(label:string,value:string|number)=>FactEditor|undefined;
   onEdit?:(editor:FactEditor, trigger:HTMLButtonElement)=>void;
 }) {
+  function factRow([label,value]:[string,string|number]) {
+    const editor = editorFor?.(label,value);
+    const editable = editor && onEdit;
+    const content = <>
+      {licence || finance ? <span className={layout.detailLabel}><AssetDetailIcon kind={finance ? financeIcon(label) : icons[label] || 'info'}/>{label}</span> : <span>{label}</span>}
+      <strong>{value}{editable && <span className={layout.factEdit} aria-hidden="true"><AssetActionIcon action="details"/> Edit</span>}</strong>
+    </>;
+    return editable ? <button key={label} type="button" aria-label={`Edit ${label}: ${value}`}
+      className={`${styles.assetDetailRow} ${styles.assetDetailRowButton} ${layout.editableFact}`}
+      onClick={e=>onEdit(editor,e.currentTarget)}>{content}</button>
+      : <div key={label} className={styles.assetDetailRow}>{content}</div>;
+  }
+  const primary=([label]:[string,string|number])=>primaryFinanceFacts.has(label) || label.startsWith('Facility · ');
+  const more=finance ? facts.filter(fact=>!primary(fact)) : [];
   return <div className={styles.assetPrimaryDetails}>
-    {facts.map(([label,value])=>{
-      const editor = editorFor?.(label,value);
-      const editable = editor && onEdit;
-      const content = <>
-        {licence ? <span className={layout.detailLabel}><AssetDetailIcon kind={icons[label] || 'info'}/>{label}</span> : <span>{label}</span>}
-        <strong>{value}{editable && <span className={layout.factEdit} aria-hidden="true"><AssetActionIcon action="details"/> Edit</span>}</strong>
-      </>;
-      return editable ? <button key={label} type="button" aria-label={`Edit ${label}: ${value}`}
-        className={`${styles.assetDetailRow} ${styles.assetDetailRowButton} ${layout.editableFact}`}
-        onClick={e=>onEdit(editor,e.currentTarget)}>{content}</button>
-        : <div key={label} className={styles.assetDetailRow}>{content}</div>;
-    })}
+    {(finance ? facts.filter(primary) : facts).map(factRow)}
+    {more.length>0 && <details className={layout.moreFinanceFacts}>
+      <summary>More finance details</summary>
+      <div className={styles.assetPrimaryDetails}>{more.map(factRow)}</div>
+    </details>}
   </div>;
 }

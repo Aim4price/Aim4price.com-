@@ -624,6 +624,8 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    ['Update licence details','View licence history','Upload licence documents']);
  for (const width of [1440,390]) {
    await page.setViewport({width,height:820});
+   await page.mouse.move(0,0);
+   await page.evaluate(async()=>{await Promise.all(document.getAnimations().filter(a=>a.playState==='running' && a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));});
    const cards=await page.$$eval(licenceGrid+' > button',buttons=>buttons.map(button=>{
      const rect=button.getBoundingClientRect(), caption=button.querySelector('small');
      const text=document.createRange();text.selectNodeContents(caption);
@@ -673,13 +675,33 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.equal(await page.$$eval(licenceGrid+' > button',nodes=>nodes.length),1);
  await page.click(licenceGrid+' [data-manage-action="documents"]');
  await page.waitForFunction(()=>document.body.innerText.includes('Sign in to access asset documents'));
+ // Finance uses the licence card layout with finance-specific facts and permission-scoped icon tiles.
+ await page.evaluate(()=>{
+   const row={Asset:'Landini Super 110',Status:'Financed',Financier:'Farm Bank',Agreement:'AGR-17',
+     'Serial / VIN':'SKB 17','Outstanding balance excl. VAT':285000,'Balance as at':'2026-11-30',
+     'Settlement quote amount':280000,'Settlement quote expiry':'2026-12-15'};
+   window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
+     key:'finance-menu',ids:['a1'],token:'fixture',report:{audience:'Financier',rows:[row],date:'2026-12-01'},
+     photos:[['https://photo.test/red.png']],actions:['agreement','balance','history','serialNumber'],canDownload:true,showFiles:false,
+   }));
+ });
+ await page.waitForFunction(()=>document.querySelector('[data-shared-register-card]')?.textContent.includes('Farm Bank'));
+ assert.match(await page.$eval('[data-shared-register-card]',el=>el.innerText),/As at.*2026/);
+ await click('View details');
+ await page.waitForSelector('[data-detail-icon="finance"]');
+ assert.match(await page.$eval('[data-shared-register-card]',el=>el.innerText),/Settlement quote expiry/);
+ await click('Manage');
+ await page.waitForSelector(licenceGrid);
+ assert.deepEqual(await page.$$eval(licenceGrid+' button strong',els=>els.map(e=>e.textContent).sort()),
+   ['Balance or quote','Update agreement','Update serial / VIN','View finance history']);
+ assert.equal(await page.$$eval(licenceGrid+' button svg',els=>els.length),4);
  // Each specialist amount or expiry must retain its visible meaning on the collapsed card.
  for (const [audience,label,value] of [
    ['Insurer','Individual sum insured excl. VAT',0],['Financier','Outstanding balance excl. VAT',400],
    ['Accountant','Carrying amount',700],['Licence renewal partner','Expiry','2027-01-31'],
  ]) {
    await page.evaluate(({audience,label,value})=>{
-     const row={Asset:'Fixture asset',[label]:value};
+     const row={Asset:'Fixture asset',[label]:value,...(audience==='Financier' ? {Status:'Financed'} : {})};
      window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
        key:audience,ids:['a1'],token:'fixture',report:{audience,rows:[row],date:'2026-12-01'},
        photos:[[]],actions:[],canDownload:false,showFiles:false,

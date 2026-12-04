@@ -135,3 +135,13 @@ button.priceRow:focus-visible { outline:2px solid var(--app-accent,#197458); out
 .factEdit svg { width:1rem; height:1rem; }
 .editableFact:is(:hover,:focus-visible) .factEdit { opacity:1; }
 @media (hover:none) { .editableFact .factEdit { opacity:1; } }
+
+.moreFinanceFacts > summary {
+  cursor: pointer;
+  padding: .8rem 1rem;
+  border-radius: .8rem;
+  color: var(--app-text, #174c3c);
+  background: var(--app-surface-soft, #edf4f1);
+  font-weight: 750;
+}
+.moreFinanceFacts[open] > summary { margin-bottom: .6rem; }
