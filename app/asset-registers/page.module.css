@@ -4370,10 +4370,12 @@
 .moveSelectionBar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: .65rem;
   flex-shrink: 0;
+}
+.moveSelectionBar .primaryButton {
+  margin-inline-start: auto;
 }
 .assetSelectionCheck {
   display: grid;
