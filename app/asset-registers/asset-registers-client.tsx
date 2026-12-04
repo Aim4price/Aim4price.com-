@@ -3280,7 +3280,7 @@ export default function AssetRegistersClient({
                       setMoveError("");
                       setIsChoosingDestination(true);
                     }}>
-                    Choose destination
+                    Move assets
                   </button>
                 </div>
               ) : null}
@@ -3494,6 +3494,7 @@ export default function AssetRegistersClient({
           className={`${styles.modalOverlay} ${styles.editDetailsOverlay}`} data-website-overlay
           role="dialog"
           aria-modal="true"
+          data-hide-scrollbars
           aria-labelledby="edit-register-title"
         >
           <form
