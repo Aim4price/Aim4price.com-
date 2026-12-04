@@ -14586,9 +14586,6 @@
 
 .specificationModalHint {
   margin: 12px 0 20px;
-  color: var(--app-muted, #64746a);
-  font-size: 0.9rem;
-  line-height: 1.5;
 }
 
 .changeSpecificationButton:focus-visible {
@@ -14817,7 +14814,6 @@
 
 /* Readable choices throughout Get Estimate, including the result adjustment dialogs. */
 .basicLevelCard.basicLevelCard strong { font-size: 1.5rem; line-height: 1.25; }
-.basicLevelCard.basicLevelCard .choiceCardNote { font-size: 1.08rem; line-height: 1.5; }
 .conditionRouteModal .conditionRouteCard { padding: 1.35rem; min-height: 132px; }
 .conditionRouteModal .conditionRouteCopy strong { font-size: 1.4rem; }
 .conditionRouteModal .conditionRouteCopy small { font-size: 1.05rem; line-height: 1.5; }
@@ -14880,7 +14876,7 @@
   background: #175440;
   border-color: #175440;
 }
-.basicLevelGrid .basicLevelCard .choiceCardNote { max-width: 22rem; min-height: 3em; margin: 0; }
+.basicLevelGrid .basicLevelCard .choiceCardNote { max-width: 22rem; min-height: 3em; margin: 0; text-align: center; white-space: normal; }
 
 /* Match the asset register's light condition picker throughout estimate choices. */
 .estimateModeGrid .sectorBigCard,
@@ -14941,9 +14937,7 @@
   border-radius: .9rem;
   margin: 0;
 }
-.estimateModeAdvancedCard .estimateChoiceIcon,
-.specificationLevelIcon[data-level='standard'] { color: #136d63; background: #e0f3ee; }
-.specificationLevelIcon[data-level='premium'] { color: #906111; background: #fff3d8; }
+.estimateModeAdvancedCard .estimateChoiceIcon { color: #136d63; background: #e0f3ee; }
 .basicLevelGrid .basicLevelCard,
 .conditionRouteModal .conditionRouteCard {
   border: 1px solid #cddfd5;
@@ -14958,7 +14952,6 @@
 .basicLevelGrid .basicLevelCard.choiceCardActive { background: #edf7f1; border-color: #237454; box-shadow: inset 0 0 0 1px #237454; }
 .basicLevelGrid .basicLevelCard strong,
 .conditionRouteModal .conditionRouteCopy strong { color: #173e30; }
-.basicLevelGrid .basicLevelCard .choiceCardNote,
 .conditionRouteModal .conditionRouteCopy small { color: #63796e; }
 .basicLevelGrid .basicLevelCard::after {
   display: grid; place-items: center; width: 1.3rem; height: 1.3rem;
@@ -15069,10 +15062,16 @@
 .specFlowStack .specStepContent { padding: 0; }
 
 /* Final picker refinements: clear colour coding and centred condition routes. */
-.basicLevelCard .specificationLevelIcon[data-level='standard'],
-.basicLevelCard.choiceCardActive .specificationLevelIcon[data-level='standard'] {
+.basicLevelCard[data-level='standard'] .specificationLevelIcon {
   color: #25648c;
   background: #e8f2fb;
+}
+.basicLevelCard[data-level='premium'] > strong,
+.basicLevelCard[data-level='premium'] .specificationLevelIcon {
+  color: #69418a;
+}
+.basicLevelCard[data-level='premium'] .specificationLevelIcon {
+  background: #f0e9f7;
 }
 .conditionRouteModal .conditionRouteCard {
   display: flex;
