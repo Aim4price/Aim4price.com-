@@ -10,7 +10,7 @@ import type {SharedRegisterMessage} from '../../lib/shared-register-messages';
 import {sharedFactEditor,type FactEditor} from '../../lib/shared-fact-editor';
 import AccountantAssetFacts from '../leads/AccountantAssetFacts';
 import type {ReportRow} from '../../lib/register-audience-report';
-import FinanceAssetFacts from "../leads/FinanceAssetFacts";
+import FinanceAssetFacts, {type FinanceFactSection} from "../leads/FinanceAssetFacts";
 import LicenceAssetFacts from '../leads/LicenceAssetFacts';
 import RoleAssetActions from '../RoleAssetActions';
 import type {Audience} from '../../lib/register-paperwork';
@@ -184,7 +184,7 @@ export default function SharedAssetCards({
     const bookValue=accounting && audienceCard && <><strong>{audienceCard.value}</strong>
       {audienceCard.date && <span className={styles.bookBasis}>{audienceCard.date}</span>}</>;
     const isOpen = opened === index;
-    const audienceFacts = (section?:'asset'|'finance') => {
+    const audienceFacts = (section?:FinanceFactSection) => {
       if (!audienceCard || !roleAccess) return null;
       const editorFor = shareToken && item.assetId && !roleAccess.readOnly
         ? (label:string,value:string|number)=>sharedFactEditor(roleAccess.audience,label,audienceCard.actions ?? roleAccess.actions,value)
@@ -193,7 +193,7 @@ export default function SharedAssetCards({
       return section ? <FinanceAssetFacts facts={audienceCard.facts} section={section} editorFor={editorFor} onEdit={onEdit}/>
         : <LicenceAssetFacts facts={audienceCard.facts} licence={roleAccess.audience==='Licence renewal partner'} editorFor={editorFor} onEdit={onEdit}/>;
     };
-    const gap = finance && !(isOpen && ['Financier','Agreement'].includes(audienceCard.gap?.field ?? '')) ? audienceCard.gap : undefined;
+    const gap = finance && !(isOpen && ['Financier','Agreement','Outstanding balance excl. VAT'].includes(audienceCard.gap?.field ?? '')) ? audienceCard.gap : undefined;
     const gapEditor = gap && shareToken && item.assetId && !roleAccess?.readOnly
       ? sharedFactEditor('Financier',gap.field,audienceCard?.actions ?? roleAccess?.actions ?? [],gap.field==='Status' ? 'Unknown' : '') : undefined;
     const balanceGap = gap?.field==='Outstanding balance excl. VAT';
@@ -309,6 +309,7 @@ export default function SharedAssetCards({
                 });
               }}
               financeDetails={accounting ? accountingFacts(true) : finance && audienceFacts("finance")}
+              positionDetails={finance && audienceFacts("position")}
               photoDetailsLabel={accounting ? "Acquisition details" : undefined}
               details={accounting ? accountingFacts(false) : audienceCard && roleAccess ? audienceFacts(finance ? "asset" : undefined) : <>
                 {enquiry && item.assetId && (enquiry.permissions.loggedProblems || enquiry.access === 'owner') && ['owner','active','read-only'].includes(enquiry.access) && <SharedProblems endpoint={`/api/asset-share-links/${enquiry.token}/assets/${item.assetId}/problems`} assetTitle={item.title} notesOnly canWrite={enquiry.access !== 'read-only'}/>}

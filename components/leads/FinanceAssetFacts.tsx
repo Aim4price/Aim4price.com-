@@ -6,8 +6,9 @@ import owner from '../asset-register/AssetCardDetails.module.css';
 import styles from './FinanceDetails.module.css';
 
 const assetFields = ['Make','Model','Year','Registration','Replacement price excl. VAT'];
+const balanceField = 'Outstanding balance excl. VAT';
 const securityField = 'Pledged as security?';
-const primaryFields = new Set([...assetFields,'Status','Financier','Agreement',securityField,'Finance type',
+const primaryFields = new Set([...assetFields,'Status','Financier','Agreement',securityField,'Finance type',balanceField,
   'Valuation date','Asset valuation excl. VAT']);
 const icons:Record<string,string> = {
   Make:'replacement', Model:'replacement', Year:'year', Registration:'registration',
@@ -23,8 +24,10 @@ function fieldIcon(label:string) {
   return 'info';
 }
 
+export type FinanceFactSection = 'asset' | 'finance' | 'position';
+
 export default function FinanceAssetFacts({facts,section,editorFor,onEdit}: {
-  facts:[string,string|number][]; section:'asset'|'finance';
+  facts:[string,string|number][]; section:FinanceFactSection;
   editorFor?:(label:string,value:string|number)=>FactEditor|undefined;
   onEdit?:(editor:FactEditor,trigger:HTMLButtonElement)=>void;
 }) {
@@ -36,11 +39,12 @@ export default function FinanceAssetFacts({facts,section,editorFor,onEdit}: {
     const raw = values[key];
     const value = savedDetail(display ?? raw);
     const editor = editorFor?.(key,raw);
+    const missing = key === balanceField ? 'To confirm' : undefined;
     const action = value ? 'Edit' : key==='Agreement' ? 'Add reference' : 'Add '+label.toLowerCase();
     const content = <>
       <span className={owner.detailLabel}><AssetDetailIcon kind={fieldIcon(key)}/>{label}</span>
       <strong>{value ? <span>{value}{key.endsWith(' excl. VAT') && <small className={styles.unit}> excl. VAT</small>}</span>
-        : editor && onEdit ? <span className={styles.gapAction}>+ {action}</span> : 'Not recorded'}</strong>
+        : missing ?? (editor && onEdit ? <span className={styles.gapAction}>+ {action}</span> : 'Not recorded')}</strong>
     </>;
     return editor && onEdit
       ? <button key={key} type="button" className={styles.row} aria-label={value ? `Edit ${label}: ${value}` : action}
@@ -48,19 +52,21 @@ export default function FinanceAssetFacts({facts,section,editorFor,onEdit}: {
       : <div key={key} className={styles.row}>{content}</div>;
   }
 
+  if (section==='asset') {
+    return <div className={styles.facts}>{assetFields.map(key=>row(key))}</div>;
+  }
   if (section==='finance') {
-    const pledged = pledgeCaption(values,true);
-    const released = savedDetail(values['Security release date']);
-    let security = pledged;
-    if (!pledged && released) security='Released · '+released;
-    else if (!pledged && values[securityField]==='No') security='Not pledged';
+    if (!agreement) return null;
     return <div className={styles.facts}>
-      {agreement && row('Financier')}
-      {agreement && row('Agreement')}
-      {row(securityField,'Security',security)}
+      {row('Finance type')}
+      {row('Financier')}
+      {row('Agreement')}
     </div>;
   }
 
+  const pledged = pledgeCaption(values,true);
+  const released = savedDetail(values['Security release date']);
+  const security = pledged || (released ? 'Released · '+released : values[securityField]==='No' ? 'Not pledged' : '');
   const more = facts.filter(([key])=>!primaryFields.has(key));
   const frequency = savedDetail(values['Payment frequency']);
   const months = savedDetail(values['Term in months']);
@@ -68,8 +74,7 @@ export default function FinanceAssetFacts({facts,section,editorFor,onEdit}: {
     months && `${months} ${months==='1' ? 'month' : 'months'}`].filter(Boolean).join(' · ');
   const showTerms = agreement && values['Finance type']!=='Shared facility';
   return <div className={styles.facts}>
-    {assetFields.map(key=>row(key))}
-    {agreement && row('Finance type')}
+    {values.Status==='Financed' && values['Finance type']!=='Shared facility' && row(balanceField)}
     {more.length>0 && <details className={styles.disclosure}>
       <summary className={styles.row}>
         <span className={owner.detailLabel}><AssetDetailIcon kind={showTerms ? 'year' : 'info'}/>{showTerms ? 'Payment terms' : 'More details'}</span>
@@ -77,5 +82,6 @@ export default function FinanceAssetFacts({facts,section,editorFor,onEdit}: {
       </summary>
       <div className={styles.facts}>{more.map(([key])=>row(key))}</div>
     </details>}
+    {row(securityField,'Security',security)}
   </div>;
 }
