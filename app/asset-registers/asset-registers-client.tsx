@@ -53,7 +53,6 @@ type AssetRegisterSummary = {
   addressLine1: string;
   logoUrls: string[];
   showLogosOnRegister: boolean;
-  financialYearEnd?: string;
   includeInCombinedTotals?: boolean;
   isPrimary: boolean;
   isSelected: boolean;
@@ -173,7 +172,6 @@ type RegisterDraft = {
   addressLine1: string;
   logoUrls: string[];
   showLogosOnRegister: boolean;
-  financialYearEnd?: string;
   includeInCombinedTotals?: boolean;
 };
 
@@ -363,7 +361,6 @@ function formatUploadSize(bytes: number): string {
 
 function draftFromRegister(register: AssetRegisterSummary): RegisterDraft {
   return {
-    financialYearEnd: register.financialYearEnd || '12-end',
     includeInCombinedTotals: register.includeInCombinedTotals !== false,
     businessName: register.businessName,
     email: register.email,
@@ -3849,19 +3846,6 @@ export default function AssetRegistersClient({
                     placeholder="Address"
                   />
                 </span>
-              </label>
-              <label className={styles.field}><span>Financial year-end month</span>
-                <select value={(editDraft.financialYearEnd || '12-end').split('-')[0]} disabled={isSavingDetails}
-                  onChange={e=>applyEditDraftChange(current=>({...current,financialYearEnd:e.target.value+'-end'}))}>
-                  {Array.from({length:12},(_,i)=><option key={i} value={String(i+1).padStart(2,'0')}>{new Date(2000,i,1).toLocaleString('en-ZA',{month:'long'})}</option>)}
-                </select>
-              </label>
-              <label className={styles.field}><span>Closing day</span>
-                <select value={(editDraft.financialYearEnd || '12-end').split('-')[1]} disabled={isSavingDetails}
-                  onChange={e=>applyEditDraftChange(current=>({...current,financialYearEnd:(current.financialYearEnd || '12-end').split('-')[0]+'-'+e.target.value}))}>
-                  <option value="end">Last day of month</option>
-                  {Array.from({length:new Date(2000,Number((editDraft.financialYearEnd || '12-end').slice(0,2)),0).getDate()},(_,i)=><option key={i} value={String(i+1).padStart(2,'0')}>{i+1}</option>)}
-                </select>
               </label>
               <ValueInclusionControl
                 combined

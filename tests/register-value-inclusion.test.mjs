@@ -125,6 +125,14 @@ test('register create/edit persists inclusion and SQL totals match umbrella and 
     const revised = await api.updateAssetRegister('owner',created.id,{businessName:'Renamed',financialYearEnd:'06-15'});
     assert.equal(revised.financialYearEnd,'06-15');
     assert.equal((await api.getAssetRegisterForUser('owner',created.id)).financialYearEnd,'06-15');
+    assert.equal(await api.setRegisterFinancialYearEnd('owner',created.id,'03-15'),'03-15');
+    assert.equal(await api.setRegisterFinancialYearEnd('owner',created.id,'03-15'),'03-15', 'a retry keeps the saved date');
+    await assert.rejects(api.setRegisterFinancialYearEnd('other-owner',created.id,'09-end'), /ASSET_REGISTER_NOT_FOUND/);
+    const afterYearEnd = await api.getAssetRegisterForUser('owner',created.id);
+    assert.equal(afterYearEnd.businessName,'Renamed');
+    assert.equal(afterYearEnd.financialYearEnd,'03-15');
+    assert.equal(afterYearEnd.includeInCombinedTotals,false);
+    assert.equal((await api.getAssetRegisterForUser('owner',registerId)).financialYearEnd,'12-end');
     assert.equal(updated.includeInCombinedTotals,false, 'unrelated edits preserve the flag');
     assert.equal((await api.updateAssetRegister('owner',created.id,{businessName:'Renamed',includeInCombinedTotals:true})).includeInCombinedTotals,true);
     assert.equal(await api.getAssetRegisterForUser('other-owner',created.id).catch(()=>null),null);

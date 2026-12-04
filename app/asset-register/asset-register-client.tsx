@@ -53,6 +53,7 @@ import AssetLocationEditor from '../../components/AssetLocationEditor';
 import ModalSelect, {type ModalSelectOption} from '../../components/AssetModalSelect';
 import ShareRecipientDialog from '../../components/asset-register/ShareRecipientDialog';
 import { DocumentIcon, MoneyBagIcon, renderQuoteOptionIcon, type AssetLeadType } from '../../components/asset-register/ShareRecipientIcons';
+import AccountantYearEnd from '../../components/asset-register/AccountantYearEnd';
 import RegisterAudienceReport, {AudiencePicker} from '../../components/RegisterAudienceReport';
 import type { Audience, FinanceAudience, PaperworkSection } from '../../lib/register-paperwork';
 import AssetFlowProgress from '../../components/asset-register/AssetFlowProgress';
@@ -939,6 +940,7 @@ type RegisterSummaryDisplaySection = {
 };
 
 type AssetRegisterSummary = {
+  financialYearEnd?: string;
   id: string;
   userId: string;
   businessName: string;
@@ -6102,6 +6104,7 @@ export default function AssetRegisterClient({
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [exportAudience, setExportAudience] = useState<Audience>('Owner');
   const [exportDate, setExportDate] = useState('');
+  const [editingExportYearEnd, setEditingExportYearEnd] = useState(false);
   const [exportError, setExportError] = useState('');
   const [recipientPdfAssets, setRecipientPdfAssets] = useState<RegisterAsset[]>([]);
   const [exportFormat, setExportFormat] = useState<ExportFormat>('pdf');
@@ -6964,6 +6967,9 @@ export default function AssetRegisterClient({
     ? registerSwitcherOptions.length > 0
     : registerSwitcherOptions.length > 1;
   const isCombinedRegisterView = activeRegister?.id === COMBINED_REGISTER_ID || activeRegisterId === COMBINED_REGISTER_ID;
+  const reportRegisterScope = isCombinedRegisterView
+    ? assetRegisters.filter(register => register.id !== COMBINED_REGISTER_ID)
+    : activeRegister ? [activeRegister] : assetRegisters.filter(register => register.id === activeRegisterId);
   const canUseOwnerOnlyAssetActions = !desktopAccess;
   const canManageRegisterStructure = canUseOwnerOnlyAssetActions;
   const canManageAssetGroups =
@@ -14339,6 +14345,20 @@ export default function AssetRegisterClient({
     setAssetSort('all');
   }
 
+  async function saveReportYearEnd(registerId: string, financialYearEnd: string) {
+    const response = await ownerFetch('/api/asset-registers', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'set-year-end', registerId, financialYearEnd }),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || 'Could not save the year-end.');
+    const update = (register: AssetRegisterSummary) => register.id === registerId
+      ? { ...register, financialYearEnd: data.financialYearEnd } : register;
+    setAssetRegisters(current => current.map(update));
+    setActiveRegister(current => current && update(current));
+  }
+
   function openExportModal(audience: Audience = 'Owner') {
     if (desktopAccess && !desktopAccess.data.permissions.exportAssets) return;
     if (!assets.length) {
@@ -14347,6 +14367,7 @@ export default function AssetRegisterClient({
 
     setExportFormat('pdf');
     setExportAudience(audience);
+    setEditingExportYearEnd(false);
     setExportDate(new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Johannesburg' }));
     setExportError('');
     setRecipientPdfAssets([]);
@@ -14623,9 +14644,7 @@ export default function AssetRegisterClient({
 
   async function getRecipientExportAssets(): Promise<RegisterAsset[]> {
     if (exportAudience !== 'Accountant') return filteredAssets;
-    const registerIds = isCombinedRegisterView
-      ? assetRegisters.filter(register => register.id !== COMBINED_REGISTER_ID).map(register => register.id)
-      : [activeRegister?.id || activeRegisterId].filter(Boolean);
+    const registerIds = reportRegisterScope.map(register => register.id);
     const response = await ownerFetch('/api/asset-register/audience-report', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -17437,7 +17456,8 @@ export default function AssetRegisterClient({
       ) : null}
 
       {reportRequest && (reportRequest.audience ? <RegisterAudienceReport mode={reportRequest.mode}
-        audience={reportRequest.audience} registerIds={isCombinedRegisterView?assetRegisters.filter(r=>r.id!==COMBINED_REGISTER_ID).map(r=>r.id):[activeRegister?.id || activeRegisterId].filter(Boolean)} filterDisposals={filterAccountingDisposals} ids={filteredAssets.map(asset=>asset.id)} onClose={()=>setReportRequest(null)}/> :
+        audience={reportRequest.audience} registerIds={reportRegisterScope.map(register => register.id)}
+        yearEndRegisters={reportRegisterScope} onSaveYearEnd={canManageRegisterStructure ? saveReportYearEnd : undefined} filterDisposals={filterAccountingDisposals} ids={filteredAssets.map(asset=>asset.id)} onClose={()=>setReportRequest(null)}/> :
         <AudiencePicker mode={reportRequest.mode} onClose={()=>setReportRequest(null)} onSelect={audience=>{
           if (reportRequest.mode === 'download') {
             setReportRequest(null);
@@ -20654,12 +20674,14 @@ export default function AssetRegisterClient({
                       />
                     </label>
 
-                    {exportAudience === 'Accountant' && (
+                    {exportAudience === 'Accountant' && <>
                       <label className={accountStyles.modalField}>
                         <span>Reporting date</span>
                         <DateInput value={exportDate} onValueChange={setExportDate} disabled={isExporting} required />
                       </label>
-                    )}
+                      {canManageRegisterStructure && <AccountantYearEnd registers={reportRegisterScope} date={exportDate}
+                        onSave={saveReportYearEnd} onEditingChange={setEditingExportYearEnd} disabled={isExporting} />}
+                    </>}
 
                     <div className={styles.exportChoices} data-download-grid="true">
                       <button
@@ -20848,7 +20870,7 @@ export default function AssetRegisterClient({
                   Cancel
                 </button>
 
-                <button type="button" className={accountStyles.primaryButton} onClick={handleConfirmExport} disabled={isExporting || (exportAudience === 'Accountant' && !exportDate)} data-download-primary="true">
+                <button type="button" className={accountStyles.primaryButton} onClick={handleConfirmExport} disabled={isExporting || (exportAudience === 'Accountant' && (!exportDate || editingExportYearEnd))} data-download-primary="true">
                   {exportFormat === 'pdf' ? <ChevronRightIcon className={styles.buttonIcon} /> : <DownloadIcon className={styles.buttonIcon} />}
                   <span>{exportFormat === 'pdf' ? 'Next' : isExporting ? 'Preparing report...' : isAttachingExternalReport ? 'Add Excel report' : 'Download XLSX'}</span>
                 </button>
