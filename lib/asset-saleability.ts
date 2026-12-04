@@ -5,6 +5,9 @@ export type SavedSaleability = {priceExVat:number; lowExVat:number; highExVat:nu
 const options = {
  saleArea:['local','province','south_africa'], similarAssetsAvailable:['none','one_to_three','four_to_ten','more_than_ten','unknown'], realisticBuyerPool:['many','moderate','few','specialist','unknown'], currentDemand:['strong','normal','weak','unknown'], modelFamiliarity:['common','less_common','rare','unknown'], desiredTimeline:['14','30','60','90','flexible'], sellingPriority:['best_price','balanced','fast_cashflow'],
 };
+export function validSaleabilityValue(value: number): boolean {
+ return Number.isFinite(value) && value > 0 && value <= 1e12;
+}
 export function validSaleabilityAnswers(value:unknown): value is SaleabilityRefinementAnswers {
  return !!value && typeof value==='object' && Object.entries(options).every(([key,values])=>values.includes((value as Record<string,string>)[key]));
 }

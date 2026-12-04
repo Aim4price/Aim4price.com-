@@ -95,7 +95,17 @@ import ListPagination from '../../components/ListPagination';
 import AssetReportTypeIcon from '../../components/asset-register/AssetReportTypeIcon';
 
 import { valuationKind } from '../../lib/valued-asset-type';
-import { legacyValuationRecoveryReason, isLegacyHourProjectionAsset } from '../../lib/asset-register-legacy-valuation';
+import {
+  getAssetUsageMetric,
+  assetUsesPercentUsage,
+  isTractorAsset,
+  readAssetReplacementPriceExVat,
+  readNumberFromSpecs,
+  getAssetLifeWorkedPercent,
+  canProjectFuturePrice,
+  canRefreshAssetEstimate,
+  canCalculateMarketPrice,
+} from '../../lib/asset-pricing-eligibility';
 import { openAssetQrLabel } from '../../lib/asset-qr-label';
 import { downloadAssetMapReport } from '../../lib/asset-map-download';
 
@@ -2847,96 +2857,6 @@ function assetKindSupportsLicensing(kind: AssetKind): boolean {
   return licenceApplies(kind);
 }
 
-function normalizeUsageMetric(value: unknown, kind?: AssetKind): UsageMetric {
-  const normalized = String(value ?? '').trim().toLowerCase();
-
-  if (normalized === 'km' || normalized === 'kms' || normalized === 'kilometres' || normalized === 'kilometers') {
-    return 'km';
-  }
-
-  if (normalized === 'hours' || normalized === 'hour' || normalized === 'hrs') {
-    return 'hours';
-  }
-
-  return kind === 'vehicle' ? 'km' : 'hours';
-}
-
-function getAssetUsageMetric(asset: Pick<RegisterAsset, 'kind' | 'specsJson'>): UsageMetric {
-  const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
-
-  return normalizeUsageMetric(
-    specs.usageMetric ?? specs.usage_metric ?? specs.usageUnit ?? specs.usage_unit ?? specs.usage_measure,
-    valuationKind(asset),
-  );
-}
-
-function isPercentUsageModeValue(value: unknown): boolean {
-  const normalized = String(value ?? '').trim().toLowerCase();
-  return (
-    normalized === 'percent' ||
-    normalized === 'percentage' ||
-    normalized === 'percent_used' ||
-    normalized === 'percentage_used' ||
-    normalized === 'percentage_depreciation' ||
-    normalized === 'life_worked_percent' ||
-    normalized === 'worked_percent' ||
-    normalized === 'lifetime_percent' ||
-    normalized === 'wear_class'
-  );
-}
-
-function assetUsesPercentUsage(asset: RegisterAsset): boolean {
-  if (asset.specsJson?.usageTypeConfirmed) return resolveAssetUsage(asset).metric === 'percentage';
-  if (resolveAssetUsage(asset).metric === 'percentage') return true;
-  const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
-  const percent = getAssetLifeWorkedPercent(asset);
-  const hours = Number(asset.hours);
-  const hasPositiveHours = Number.isFinite(hours) && hours > 0;
-  const depreciationMethod = String(
-    asset.depreciationMethodUsed ??
-      specs.depreciationMethodUsed ??
-      specs.depreciation_method_used ??
-      specs.selectedDepreciationMethod ??
-      specs.selected_depreciation_method ??
-      '',
-  )
-    .trim()
-    .toLowerCase();
-
-  const usageModeValues = [
-    specs.usageMode,
-    specs.usage_mode,
-    specs.usageBasis,
-    specs.usage_basis,
-    specs.usageMetricType,
-    specs.usage_metric_type,
-    specs.valuationMode,
-    specs.valuation_mode,
-    specs.selectedUsageMode,
-    specs.selected_usage_mode,
-    specs.selectedUsageBasis,
-    specs.selected_usage_basis,
-    specs.depreciationMethodUsed,
-    specs.depreciation_method_used,
-    specs.selectedDepreciationMethod,
-    specs.selected_depreciation_method,
-  ];
-
-  if (usageModeValues.some(isPercentUsageModeValue)) {
-    return true;
-  }
-
-  if (depreciationMethod === 'percentage_depreciation') {
-    return true;
-  }
-
-  if (valuationKind(asset) === 'vehicle') {
-    return false;
-  }
-
-  return percent !== null && (!hasPositiveHours || depreciationMethod === 'semi_depreciation');
-}
-
 function assetUsesNotApplicableUsage(asset: RegisterAsset): boolean {
   const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
   const usageValues = [
@@ -3810,10 +3730,6 @@ function buildBasicSpecParts(asset: RegisterAsset): string[] {
   return [...directParts, ...specParts];
 }
 
-function isTractorAsset(asset: RegisterAsset): boolean {
-  return valuationKind(asset) === 'tractor' || Boolean(asset.tractorType || asset.drive || asset.cab);
-}
-
 function isValuedEquipmentAsset(asset: RegisterAsset): boolean {
   return asset.kind !== 'property' && Boolean(asset.valuationRunId !== null || asset.brandName || asset.modelName || asset.selectedMethod !== 'manual');
 }
@@ -4265,82 +4181,6 @@ function getManualAssetNote(value: string | null | undefined): string {
   return isQrOperationalAssetNote(note) ? '' : note;
 }
 
-function isMotorProjectionAsset(asset: Pick<RegisterAsset, 'kind' | 'specsJson'>): boolean {
-  const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
-  const sectorKey = String(specs.sectorKey ?? specs.sector_key ?? '').trim().toLowerCase();
-
-  const kind = valuationKind(asset);
-  return kind !== 'boat' && (kind === 'vehicle' || sectorKey === 'motor' || getAssetUsageMetric(asset) === 'km');
-}
-
-function getRecalculationUnavailableReason(asset: RegisterAsset): string | null {
-  if (asset.selectedMethod === 'manual') return 'Save an Aim4price estimate to replace the manual value.';
-  return legacyValuationRecoveryReason(asset);
-}
-
-function getProjectionUnavailableReason(asset: RegisterAsset): string | null {
-  const valuationReason = getRecalculationUnavailableReason(asset);
-  if (valuationReason) return valuationReason;
-
-  if (assetUsesPercentUsage(asset)) {
-    if (readAssetReplacementPriceExVat(asset) === null) return 'Add a replacement price.';
-    if (getAssetLifeWorkedPercent(asset) === null) return 'Add the lifetime worked percentage.';
-    if (!asset.condition) return 'Add the asset condition.';
-    return null;
-  }
-
-  const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
-  // The server uses the shared usage calculation for Basic hours AND kilometres.
-  // Check this before tractor specifications: Basic does not require kW or type.
-  if (specs.basic_catalogue_release || specs.basic_recovery || isMotorProjectionAsset(asset) || isLegacyHourProjectionAsset(asset)) {
-    if (readAssetReplacementPriceExVat(asset) === null) return 'Add a replacement price.';
-    if (!asset.yearModel) return 'Add the year model.';
-    return null;
-  }
-
-  if (isTractorAsset(asset)) {
-    if (!asset.yearModel) return 'Add the year model.';
-    if (!asset.powerKw || asset.powerKw <= 0) return 'Add the tractor power in kW.';
-    if (!asset.tractorType) return 'Add the tractor type.';
-    return null;
-  }
-
-  return 'Future pricing is not yet supported for this valuation type.';
-}
-
-function canProjectFuturePrice(asset: RegisterAsset): boolean {
-  return getProjectionUnavailableReason(asset) === null;
-}
-
-function canRefreshAssetEstimate(asset: RegisterAsset): boolean {
-  return getRecalculationUnavailableReason(asset) === null;
-}
-
-const REPLACEMENT_PRICE_SPEC_KEYS = [
-  'replacementPriceExVat',
-  'replacement_price_ex_vat',
-  'replacementPriceUsedExVat',
-  'replacement_price_used_ex_vat',
-  'userReplacementPriceExVat',
-  'user_replacement_price_ex_vat',
-  'officialReplacementPriceExVat',
-  'official_replacement_price_ex_vat',
-  'replacementPrice',
-  'replacement_price',
-] as const;
-
-function readAssetReplacementPriceExVat(asset: Pick<RegisterAsset, 'replacementPriceExVat' | 'specsJson'>): number | null {
-  const direct = Number(asset.replacementPriceExVat);
-  if (Number.isFinite(direct) && direct > 0) {
-    return Math.round(direct);
-  }
-
-  const specs = isPlainRecord(asset.specsJson) ? asset.specsJson : {};
-  const fromSpecs = readNumberFromSpecs(specs, [...REPLACEMENT_PRICE_SPEC_KEYS]);
-
-  return fromSpecs !== null && fromSpecs > 0 ? Math.round(fromSpecs) : null;
-}
-
 function readReplacementParts(asset: RegisterAsset): {asset:number;extras:number}|null {
   const total=readAssetReplacementPriceExVat(asset);
   const base=readNumberFromSpecs(asset.specsJson,['basic_asset_replacement_price_ex_vat']);
@@ -4714,41 +4554,6 @@ function deriveAssetReportBrandName(asset: RegisterAsset, reportModelName = ''):
   inferred = removeTrailingFamilyWords(inferred, assetFamilyLabel(asset));
 
   return isMeaningfulReportValue(inferred) ? inferred : '—';
-}
-
-function readNumberFromSpecs(specs: Record<string, unknown>, keys: string[]): number | null {
-  for (const key of keys) {
-    const value = specs[key];
-    if (value === null || typeof value === 'undefined' || value === '') {
-      continue;
-    }
-
-    const numeric = Number(value);
-    if (Number.isFinite(numeric)) {
-      return numeric;
-    }
-  }
-
-  return null;
-}
-
-function getAssetLifeWorkedPercent(asset: RegisterAsset): number | null {
-  if (asset.lifeWorkedPercent !== null && typeof asset.lifeWorkedPercent !== 'undefined') {
-    const direct = Number(asset.lifeWorkedPercent);
-    if (Number.isFinite(direct)) {
-      return Math.min(100, Math.max(0, direct));
-    }
-  }
-
-  const fromSpecs = readNumberFromSpecs(asset.specsJson, [
-    'life_worked_percent',
-    'worked_percent',
-    'lifetime_worked_percent',
-    'percent_worked',
-    'lifetime_used_percent',
-  ]);
-
-  return fromSpecs === null ? null : Math.min(100, Math.max(0, fromSpecs));
 }
 
 function buildRegisterAssetSaleabilityInput(asset: RegisterAsset): GeneralSaleabilityInput {
@@ -12319,7 +12124,7 @@ export default function AssetRegisterClient({
           });
         }
 
-        if (shouldPromptReplacementPriceRevalue && nextReplacementPriceExVat !== null) {
+        if (shouldPromptReplacementPriceRevalue && nextReplacementPriceExVat !== null && canRefreshAssetEstimate(data.item)) {
           setReplacementPriceRevaluePrompt({
             asset: data.item,
             oldReplacementPriceExVat: previousReplacementPriceExVat,
@@ -16921,7 +16726,7 @@ export default function AssetRegisterClient({
                                         included={assetValueVatMode === 'included'}
                                         loading={saleabilityLoading}
                                         error={desktopAccess ? false : saleabilityLoadError}
-                                        canCalculate={canUseOwnerOnlyAssetActions}
+                                        canCalculate={canUseOwnerOnlyAssetActions && canCalculateMarketPrice(asset)}
                                         onCalculate={() => { pricingReturnAssetRef.current = null; setSaleabilityAsset(asset); }}
                                       />}
 
@@ -19946,33 +19751,37 @@ export default function AssetRegisterClient({
               </> : null}
               <div className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${actionColours.grid} ${actionColours.pricing} ${actionColours.ownerPricing}`} data-manage-actions>
                 <RegisterActionButton data-manage-action="suggestValue" type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction}`} onClick={()=>setValueReviewAsset(activeAsset)}><ManageValuesIcon className={styles.buttonIcon}/><span><strong>Manage values</strong><small>Values and price history.</small></span></RegisterActionButton>
-                <RegisterActionButton data-manage-action="suggestValue"
-                  type="button"
-                  className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
-                  disabled={!canRefreshAssetEstimate(activeAsset) || busyRevalueAssetId === activeAsset.id || isLoadingPricingPreview || isSavingPricingPreview}
-                  onClick={() => openPricingTool(activeAsset, 'recalculate')}
-                >
-                  <RecalculateIcon className={styles.buttonIcon} />
-                  <span>
-                    <strong>Recalculate value</strong>
-                    <small title={getRecalculationUnavailableReason(activeAsset) ?? undefined} aria-label={getRecalculationUnavailableReason(activeAsset) ?? undefined}>{getRecalculationUnavailableReason(activeAsset) ? (activeAsset.selectedMethod === 'manual' ? 'Save an estimate first.' : 'Update asset details.') : 'Refresh saved value.'}</small>
-                  </span>
-                </RegisterActionButton>
+                {canRefreshAssetEstimate(activeAsset) && (
+                  <RegisterActionButton data-manage-action="suggestValue"
+                    type="button"
+                    className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
+                    disabled={busyRevalueAssetId === activeAsset.id || isLoadingPricingPreview || isSavingPricingPreview}
+                    onClick={() => openPricingTool(activeAsset, 'recalculate')}
+                  >
+                    <RecalculateIcon className={styles.buttonIcon} />
+                    <span>
+                      <strong>Recalculate value</strong>
+                      <small>Refresh saved value.</small>
+                    </span>
+                  </RegisterActionButton>
+                )}
 
-                <RegisterActionButton data-manage-action="replacementPrice"
-                  type="button"
-                  className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
-                  disabled={!canProjectFuturePrice(activeAsset) || busyRevalueAssetId === activeAsset.id || isLoadingPricingPreview || isSavingPricingPreview}
-                  onClick={() => openPricingTool(activeAsset, 'future')}
-                >
-                  <TrendIcon className={styles.buttonIcon} />
-                  <span>
-                    <strong>Calculate future price</strong>
-                    <small title={getProjectionUnavailableReason(activeAsset) ?? undefined} aria-label={getProjectionUnavailableReason(activeAsset) ?? undefined}>{getProjectionUnavailableReason(activeAsset) ? (activeAsset.selectedMethod === 'manual' ? 'Save an estimate first.' : 'Update asset details.') : 'Choose a future valuation year.'}</small>
-                  </span>
-                </RegisterActionButton>
+                {canProjectFuturePrice(activeAsset) && (
+                  <RegisterActionButton data-manage-action="replacementPrice"
+                    type="button"
+                    className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
+                    disabled={busyRevalueAssetId === activeAsset.id || isLoadingPricingPreview || isSavingPricingPreview}
+                    onClick={() => openPricingTool(activeAsset, 'future')}
+                  >
+                    <TrendIcon className={styles.buttonIcon} />
+                    <span>
+                      <strong>Calculate future price</strong>
+                      <small>Choose a future valuation year.</small>
+                    </span>
+                  </RegisterActionButton>
+                )}
 
-                {assetFieldRules(activeAsset.kind, activeAsset.specsJson).market && <RegisterActionButton data-manage-action="marketplace"
+                {canCalculateMarketPrice(activeAsset) && <RegisterActionButton data-manage-action="marketplace"
                   type="button"
                   className={`${styles.optionActionButton} ${styles.ownerCommandAction}`}
                   disabled={isLoadingPricingPreview || isSavingPricingPreview}
@@ -21084,7 +20893,7 @@ export default function AssetRegisterClient({
 
             <div data-marketplace-scroll className={`${styles.modalScrollBody} ${styles.marketplaceModalScrollBody}`}>
               <form className={styles.marketplaceForm} onSubmit={handleConfirmMarketplacePublish}>
-                {marketplaceReview ? <MarketplacePublishReview onCalculate={() => { pricingReturnAssetRef.current = null; setSaleabilityAsset(marketplaceAsset); }} draft={marketplaceDraft} price={parseMoneyInput(marketplaceDraft.askingPriceExVat) ?? 0} vatIncluded={marketplaceVatIncluded} idealValue={marketplaceAsset.aim4priceValueExVat} assessment={realisticSellingAssessment(marketplaceAsset, savedSaleability[marketplaceAsset.id])} saved={savedSaleability[marketplaceAsset.id]} stale={!!savedSaleability[marketplaceAsset.id] && savedSaleability[marketplaceAsset.id].basis !== saleabilityBasis(marketplaceAsset)} loading={saleabilityLoading} loadError={saleabilityLoadError} busy={isPublishingMarketplace} onRatingChange={showDealRating => setMarketplaceDraft(current => current ? {...current, showDealRating} : current)} /> : <>
+                {marketplaceReview ? <MarketplacePublishReview onCalculate={canCalculateMarketPrice(marketplaceAsset) ? () => { pricingReturnAssetRef.current = null; setSaleabilityAsset(marketplaceAsset); } : undefined} draft={marketplaceDraft} price={parseMoneyInput(marketplaceDraft.askingPriceExVat) ?? 0} vatIncluded={marketplaceVatIncluded} idealValue={marketplaceAsset.aim4priceValueExVat} assessment={realisticSellingAssessment(marketplaceAsset, savedSaleability[marketplaceAsset.id])} saved={savedSaleability[marketplaceAsset.id]} stale={!!savedSaleability[marketplaceAsset.id] && savedSaleability[marketplaceAsset.id].basis !== saleabilityBasis(marketplaceAsset)} loading={saleabilityLoading} loadError={saleabilityLoadError} busy={isPublishingMarketplace} onRatingChange={showDealRating => setMarketplaceDraft(current => current ? {...current, showDealRating} : current)} /> : <>
                 <section className={styles.marketplaceAssetSummary}>
                   <label className={styles.marketplaceTitlePreview}>
                     <span>Listing title</span>

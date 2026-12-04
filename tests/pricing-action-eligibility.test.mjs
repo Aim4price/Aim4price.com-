@@ -1,21 +1,9 @@
-import { legacyValuationRecoveryReason, isLegacyHourProjectionAsset } from '../lib/asset-register-legacy-valuation.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import ts from 'typescript';
-const source = readFileSync(new URL('../app/asset-register/asset-register-client.tsx', import.meta.url), 'utf8');
-const start = source.indexOf('function getRecalculationUnavailableReason(');
-const end = source.indexOf('const REPLACEMENT_PRICE_SPEC_KEYS', start);
-const js = ts.transpileModule(source.slice(start, end), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
-const { refresh, project, reason } = Function('legacyValuationRecoveryReason', 'isLegacyHourProjectionAsset', 'assetUsesPercentUsage', 'readAssetReplacementPriceExVat', 'getAssetLifeWorkedPercent', 'isPlainRecord', 'isMotorProjectionAsset', 'isTractorAsset', `${js}; return {refresh: canRefreshAssetEstimate, project: canProjectFuturePrice, reason: getProjectionUnavailableReason};`)(
-  legacyValuationRecoveryReason, isLegacyHourProjectionAsset,
-  a => a.specsJson.basic_usage_basis === 'percent',
-  a => a.replacementPriceExVat > 0 ? a.replacementPriceExVat : null,
-  a => a.lifeWorkedPercent ?? null,
-  value => value !== null && typeof value === 'object' && !Array.isArray(value),
-  a => a.kind === 'vehicle' || a.specsJson.sector_key === 'motor',
-  a => a.kind === 'tractor' || Boolean(a.tractorType || a.drive || a.cab),
-);
+import loadTs from './helpers/load-ts.cjs';
+
+const { canRefreshAssetEstimate: refresh, canProjectFuturePrice: project, getProjectionUnavailableReason: reason, canCalculateMarketPrice: market } = loadTs('lib/asset-pricing-eligibility.ts');
 const asset = (overrides = {}) => ({ valuationRunId: 12, selectedMethod: 'aim4price', kind: 'equipment', yearModel: 2022, condition: 'good', replacementPriceExVat: 500000, powerKw: null, tractorType: '', specsJson: {}, ...overrides });
 test('Basic hours and km use the supported usage calculation without Advanced tractor details', () => {
   for (const kind of ['equipment', 'tractor', 'vehicle']) {
@@ -26,7 +14,7 @@ test('Basic hours and km use the supported usage calculation without Advanced tr
     }
   }
 });
-test('manual and unlinked values remain disabled with actionable reasons', () => {
+test('manual and unlinked values are ineligible when the estimate cannot be recovered', () => {
   for (const overrides of [{ selectedMethod: 'manual' }, { valuationRunId: null }, { valuationRunId: undefined }, { valuationRunId: 0 }]) {
     const a = asset(overrides);
     assert.equal(refresh(a), false);
@@ -58,7 +46,29 @@ test('unsupported Advanced equipment remains clearly identified', () => {
   assert.match(reason(asset()), /not yet supported/);
   assert.equal(refresh(asset()), true);
 });
-test('the disabled buttons expose their own reasons in visible helper text', () => {
-  assert.match(source, /<small>\{getRecalculationUnavailableReason\(activeAsset\) \?\?/);
-  assert.match(source, /<small>\{getProjectionUnavailableReason\(activeAsset\) \?\?/);
+test('manual buildings have no pricing calculations, while valued tractors have all three', () => {
+  const building = asset({ kind: 'property', selectedMethod: 'manual', value: 300000, specsJson: { propertyAssetSubtype: 'building_structure' } });
+  const tractor = asset({ kind: 'tractor', tractorType: 'utility', powerKw: 80, value: 350000 });
+  assert.deepEqual([refresh(building), project(building), market(building)], [false, false, false]);
+  assert.deepEqual([refresh(tractor), project(tractor), market(tractor)], [true, true, true]);
+});
+
+test('market pricing uses its own asset type and value requirements', () => {
+  const manual = asset({ selectedMethod: 'manual', value: 80000 });
+  assert.deepEqual([refresh(manual), project(manual), market(manual)], [false, false, true]);
+  for (const value of [0, -1, NaN, Infinity, 1e12 + 1]) {
+    assert.equal(market({ ...manual, value }), false);
+  }
+  for (const kind of ['property', 'stock']) assert.equal(market({ ...manual, kind }), false);
+  assert.equal(market({ ...manual, specsJson: { insuranceMobility: 'fixed' } }), false);
+});
+
+test('Manage Pricing renders each action only when eligible and keeps manual value management available', () => {
+  const source = readFileSync(new URL('../app/asset-register/asset-register-client.tsx', import.meta.url), 'utf8');
+  const menu = source.slice(source.indexOf('{activeAsset && isPricingModalOpen ? ('), source.indexOf('{saleabilityAsset ? ('));
+  assert.match(menu, /<strong>Manage values<\/strong>/);
+  for (const [check, tool] of [['canRefreshAssetEstimate', 'recalculate'], ['canProjectFuturePrice', 'future'], ['canCalculateMarketPrice', 'saleability']]) {
+    assert.match(menu, new RegExp(check + "\\(activeAsset\\) && \\(?\\s*<RegisterActionButton[^>]*?onClick=\\{\\(\\) => openPricingTool\\(activeAsset, '" + tool + "'"));
+  }
+  assert.doesNotMatch(menu, /Save an estimate first|Update asset details/);
 });
