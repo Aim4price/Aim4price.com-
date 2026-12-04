@@ -6495,13 +6495,14 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               <button
                 key={option.key}
                 type="button"
+                data-level={option.key}
                 className={`${styles.choiceCard} ${styles.pathChoiceCard} ${styles.basicLevelCard} ${selected ? styles.choiceCardActive : ''}`}
                 aria-pressed={selected}
                 onClick={() => onSelect(option.key)}
               >
-                <span className={styles.specificationLevelIcon} data-level={option.key}>{renderEstimateChoiceIcon(option.key)}</span>
+                <span className={styles.specificationLevelIcon}>{renderEstimateChoiceIcon(option.key)}</span>
                 <strong>{option.label}</strong>
-                <span className={styles.choiceCardNote}>{option.description}</span>
+                <span className={`${styles.choiceCardNote} ${styles.stepText}`}>{option.description}</span>
               </button>
             );
           })}
@@ -6676,7 +6677,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
             <h3 data-estimate-modal-title id="replacement-specification-title">Change specification</h3>
             <button type="button" className={`${styles.saveModalClose} ${modalStyles.close}`} onClick={() => specificationDialogRef.current?.close()} aria-label="Close specification options" data-modal-close="true">×</button>
           </div>
-          <p className={`${styles.specificationModalHint} ${modalStyles.description}`}>What would you say is the specification level of your asset?</p>
+          <p className={`${styles.specificationModalHint} ${styles.stepText}`}>What would you say is the specification level of your asset?</p>
           {renderSpecificationChoices(specificationDraft, setSpecificationDraft)}
           <div className={styles.specificationModalFooter}>
             <p>Changing the level resets the replacement price to its suggested value.</p>
