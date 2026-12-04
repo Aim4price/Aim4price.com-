@@ -258,7 +258,7 @@ async function click(page, text) {
     ];
     const mutations = [];
     const financeWrites = [];
-    const accountingAnswers = {treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',disposition:'Held'};
+    const accountingAnswers = {available:'2026-12-01',treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',disposition:'Held'};
     const {buildFinanceSpecsUpdate} = require('../tests/helpers/load-ts.cjs')('lib/shared-asset-status-input.ts');
     await page.setRequestInterception(true);
     page.on('request', request => {
@@ -603,12 +603,20 @@ async function click(page, text) {
     await click(page,'Back'); await expectAccountingStep('Acquisition details');
     await click(page,'Next'); await expectAccountingStep('Asset status');
     await click(page,'Next'); await expectAccountingStep('Depreciation details');
+    const startDate = accountingFields+' input[aria-label="Depreciation start date"]';
+    assert.equal(await page.$eval(startDate,input=>input.value),'');
+    await click(page,'Use ready-for-use date');
+    assert.equal(await page.$eval(startDate,input=>input.value),'01/12/2026');
     await page.click('button[aria-label^="Depreciation method"]');
     const methods = '[role=group][aria-label="Depreciation method"] button';
     await page.waitForSelector(methods);
-    assert.ok(await page.$$eval(methods,nodes=>nodes.length===5 && nodes.every(n=>n.querySelector('small')?.textContent)));
+    assert.ok(await page.$$eval(methods,nodes=>nodes.length===5 && nodes.every(node=>{
+      const caption = node.querySelector('small');
+      return caption?.textContent && caption.scrollWidth <= caption.clientWidth + 1;
+    })));
     await click(page,'Units of production'); await click(page,'Save method');
     await click(page,'Next'); await expectAccountingStep('Depreciation terms');
+    assert.equal(accountingAnswers.start,accountingAnswers.available);
     const terms = await page.$eval(accountingFields,el=>el.textContent);
     assert.match(terms,/Expected lifetime units/i);
     assert.match(terms,/Unit of measure/i);

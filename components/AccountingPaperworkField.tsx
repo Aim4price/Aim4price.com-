@@ -75,7 +75,7 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
     <label htmlFor={id}>{label}</label>
     <div className={layout.vatValueRow}>
       {insurance ? <AssetVatPicker label={label+' VAT'} value={basis} onChange={setBasis}/> :
-        <AssetChoiceCards label={label+' VAT'} hideLabel singleLine confirmLabel="Save basis" className={layout.vatValueSelect}
+        <AssetChoiceCards label={label+' VAT'} hideLabel singleLine wrapDescriptions confirmLabel="Save basis" className={layout.vatValueSelect}
           value={basis} compactLabel={basis === 'Including VAT' ? 'Incl. VAT' : basis === 'Excluding VAT' ? 'Excl. VAT' : basis || 'Choose VAT'}
           options={accountingVatOptions.map(value=>({value,label:value,description:vatCaptions[value]}))} onChange={setBasis}/>}
       <div className={layout.currencyControl}><span aria-hidden="true">R</span>
@@ -113,10 +113,10 @@ export function AccountingTreatmentField({answers, change}: Omit<Props,'field'>)
       aria-label={'Accounting treatment — '+(shown || 'Choose an option')} onClick={()=>{setPending(current);setName(answers.customTreatment || '');setStage('choice');}}>
       <span>{shown || 'Choose an option'}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
     </button>
-    {stage==='choice' && <AssetChoiceDialog title={title} singleLine value={pending} options={options} onClose={()=>setStage('')} onBack={()=>setStage('')}
+    {stage==='choice' && <AssetChoiceDialog title={title} singleLine wrapDescriptions value={pending} options={options} onClose={()=>setStage('')} onBack={()=>setStage('')}
       onSelect={value=>{setPending(value);if(value==='Other')setStage('other');}}
       confirmAction={<button type="button" className={choice.confirmButton} disabled={!pending} onClick={()=>pending==='Other' ? setStage('other') : save(pending)}>Save choice</button>}/>}
-    {stage==='other' && <AssetChoiceDialog title="Other treatment" singleLine value="" options={[
+    {stage==='other' && <AssetChoiceDialog title="Other treatment" singleLine wrapDescriptions value="" options={[
       ...(answers.customTreatment ? [{value:'saved',label:answers.customTreatment,description:'Current treatment'}] : []),
       {value:'manual',label:'Enter manually',description:'Treatment name'},
     ]} onSelect={value=>value==='saved' ? save('Other',answers.customTreatment) : setStage('manual')} onBack={()=>setStage('choice')} onClose={()=>setStage('')}/>}

@@ -143,10 +143,10 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
   if (field.key === 'cover') return <InsuranceCoverField label={field.label} value={value} profile={coverProfile} onChange={onChange} />;
   if (field.basisFor || field.key==='vatBasis') return <div className={ui.field}><span>{field.label}</span>
     <AssetVatPicker label={field.label} value={value} disabled={disabled} onChange={onChange}/></div>;
-  if (field.key==='method') return <AssetChoiceCards singleLine className={ui.field} label={field.label} value={value}
+  if (field.key==='method') return <AssetChoiceCards singleLine wrapDescriptions className={ui.field} label={field.label} value={value}
     options={[...depreciationMethods,...(value && !depreciationMethods.includes(value) ? [value] : [])].map(name=>({value:name,label:name,description:accountingChoiceCaption('method',name)}))}
     confirmLabel="Save method" onChange={onChange}/>;
-  if (field.options) return <AssetChoiceCards disabled={disabled} singleLine={pagedChoices} className={ui.field} label={field.label} value={value}
+  if (field.options) return <AssetChoiceCards disabled={disabled} singleLine={pagedChoices} wrapDescriptions={Boolean(accounting)} className={ui.field} label={field.label} value={value}
     options={field.options.map(value => ({ value, label: value, description:accounting ? accountingChoiceCaption(field.key,value) : undefined }))} confirmLabel="Save choice" onChange={onChange} />;
   if (field.type === 'money' && (field.key.endsWith('ExVat') || field.key === 'scheduledInstalment')) {
     return <AssetNetAmountField label={field.label.replace(/ (excl\.|excluding) VAT$/i,'')} value={value}
