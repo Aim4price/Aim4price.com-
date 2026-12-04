@@ -187,11 +187,31 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await click('Manage');
  await page.waitForSelector('[role="dialog"]');
  assert.deepEqual(await page.$$eval('[role="dialog"] button',buttons=>buttons.map(b=>b.querySelector('strong')?.textContent||b.getAttribute('aria-label'))),
-   ['Close action form','Download group report']);
+   ['Close group manager','Download group report']);
+ for (const width of [1440,390,320]) {
+   await page.setViewport({width,height:900});
+   const layout=await page.$eval('[role="dialog"]',dialog=>{
+     const header=dialog.querySelector('header').getBoundingClientRect();
+     const report=dialog.querySelector('[data-download-option]');
+     const card=report.getBoundingClientRect(), grid=report.parentElement.getBoundingClientRect();
+     const bounds=dialog.getBoundingClientRect();
+     return {
+       width:bounds.width, left:bounds.left, right:bounds.right, headerLeft:header.left, cardLeft:card.left, cardWidth:card.width, gridWidth:grid.width,
+       fits:dialog.scrollWidth<=dialog.clientWidth && report.scrollWidth<=report.clientWidth,
+       aligned:Math.abs(header.left-card.left)<=2 && Math.abs(card.width-grid.width)<=2,
+       hasIcon:!!report.querySelector('[aria-hidden="true"] svg'),
+     };
+   });
+   assert(layout.fits && layout.aligned && layout.hasIcon,JSON.stringify({width,...layout}));
+   assert(layout.left>=0 && layout.right<=width);
+   if (width===1440) assert(layout.width>=900,'Use the wider owner group menu');
+ }
  await click('Download group report');
  await page.waitForFunction(()=>window.groupRequests.at(-1).action==='pdf' && !window.groupRequests.at(-1).version);
  const groupRequests=await page.evaluate(()=>window.groupRequests);
  for(const request of groupRequests)assert.deepEqual(request.members,[{id:'0',token:'shared-0'},{id:'1',token:'shared-1'}]);
+ await page.keyboard.press('Escape');
+ await page.waitForSelector('[role="dialog"]',{hidden:true});
  assert.deepEqual(errors,[]);
  console.log('PASS direct outside-share modal, original asset copy, photo toggle, permitted report selection, return flow, consent and mobile layout');
  }finally{await browser.close();}

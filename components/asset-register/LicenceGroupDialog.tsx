@@ -1,5 +1,5 @@
 'use client';
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useId, useMemo, useState} from 'react';
 import {OutsideShareDialog} from '../leads/SharedAssetExport';
 import LeadActionDialog from '../leads/LeadActionDialog';
 import SharedEnquiryAccess from '../SharedEnquiryAccess';
@@ -8,7 +8,12 @@ import type {ExternalShareFileRequest} from '../../lib/external-file-share';
 import type {ExternalAssetShareItem} from '../../lib/asset-external-share';
 import type {ReportRow} from '../../lib/register-audience-report';
 import type {WorkspaceAsset} from './SharedRegisterWorkspace';
-import styles from '../../app/asset-register/page.module.css';
+import {useLeadDialog} from '../leads/useLeadDialog';
+import {DownloadIcon} from './AssetActionIcon';
+import registerStyles from '../../app/asset-register/page.module.css';
+import accountStyles from '../../app/account/page.module.css';
+import styles from './AssetGroupManagerModal.module.css';
+import registerActions from './RegisterActionButton.module.css';
 
 const endpoint = '/api/received-register/licence-group';
 type Preview = {name:string; version:string; entries:{row:ReportRow; photos:string[]}[]};
@@ -20,6 +25,63 @@ function request(selection:Selection, action:'preview'|'check'|'pdf', version?:s
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({...selection,action,version}),
   };
+}
+
+function LicenceGroupManageMenu({name, count, scope, selection, fileName, onClose}:{
+  name:string; count:string; scope?:string; selection:Selection; fileName:string; onClose:()=>void;
+}) {
+  const titleId = useId();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const dialogRef = useLeadDialog(onClose, busy);
+  async function download() {
+    if (busy || !selection.members.length) return;
+    setBusy(true); setError('');
+    try {
+      const response = await fetch(endpoint,request(selection,'pdf'));
+      if (!response.ok) throw Error();
+      const url = URL.createObjectURL(await response.blob());
+      const a = document.createElement('a'); a.href=url; a.download=fileName; a.click();
+      window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    } catch {setError('Could not download the group report. Check your access and try again.');}
+    finally {setBusy(false);}
+  }
+
+  return (
+    <div className={`${registerStyles.modalOverlay} ${styles.accountBackdrop}`} data-website-overlay role="presentation"
+      onMouseDown={event => { if (event.target === event.currentTarget && !busy) onClose(); }}>
+      <div className={registerStyles.modalBackdrop} data-website-overlay onClick={() => { if (!busy) onClose(); }} />
+      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}
+        className={`${styles.accountModal} ${accountStyles.modalTheme} ${registerStyles.umbrellaAccountModal} ${registerStyles.optionsModal} ${styles.manageModal}`}>
+        <header className={`${registerStyles.modalHeader} ${registerStyles.optionsModalHeader} ${styles.manageHeader}`} data-download-header="true">
+          <div className={registerStyles.modalHeaderText}>
+            <h3 id={titleId}>{name}</h3>
+            <p>{count}</p>
+            {scope && <p>{scope}</p>}
+          </div>
+          <button type="button" className={`${accountStyles.modalCloseButton} ${accountStyles.passwordModalCloseButton}`}
+            aria-label="Close group manager" data-modal-close="true" onClick={onClose} disabled={busy}>×</button>
+        </header>
+        <div className={`${registerStyles.modalScrollBody} ${registerStyles.optionsScrollBody} ${styles.manageMenuBody}`} data-download-body="true">
+          <div className={`${registerStyles.optionsContent} ${styles.manageMenuContent}`} data-download-body="true">
+            <div className={`${registerStyles.optionsGrid} ${registerStyles.assetOptionsGrid} ${styles.manageMenuGrid} ${registerActions.menu}`} data-download-grid="true">
+              <button type="button" className={`${registerStyles.optionActionButton} ${styles.manageMenuAction}`}
+                data-download-option="true" disabled={busy || !selection.members.length} onClick={download}>
+                <i className={`${styles.manageMenuIconTile} ${styles.manageMenuReportIcon}`} aria-hidden="true">
+                  <DownloadIcon className={styles.manageMenuIconGlyph} />
+                </i>
+                <span>
+                  <strong>{busy ? 'Downloading…' : 'Download group report'}</strong>
+                  <small className={styles.menuOptionSubtitle}>Licence details for this group · PDF</small>
+                </span>
+              </button>
+            </div>
+          </div>
+          {error && <p className={styles.error} role="alert">{error}</p>}
+        </div>
+      </section>
+    </div>
+  );
 }
 
 export default function LicenceGroupDialog({action, members, guestReturnTo, onClose}:{
@@ -34,7 +96,6 @@ export default function LicenceGroupDialog({action, members, guestReturnTo, onCl
   const [preview,setPreview] = useState<Preview>();
   const [attempt,setAttempt] = useState(0);
   const [error,setError] = useState('');
-  const [busy,setBusy] = useState(false);
   const scope = allowedCount < members.length
     ? `${allowedCount} of ${members.length} assets have download permission.`
     : undefined;
@@ -59,18 +120,6 @@ export default function LicenceGroupDialog({action, members, guestReturnTo, onCl
   },[action,selection,allowedCount,guestReturnTo,attempt]);
 
   const fileName = (preview?.name || group.name).replace(/[\\/:*?"<>|]/g,'-')+' - licence report.pdf';
-  async function download() {
-    if (busy) return;
-    setBusy(true); setError('');
-    try {
-      const response = await fetch(endpoint,request(selection,'pdf'));
-      if (!response.ok) throw Error();
-      const url = URL.createObjectURL(await response.blob());
-      const a = document.createElement('a'); a.href=url; a.download=fileName; a.click();
-      window.setTimeout(()=>URL.revokeObjectURL(url),1000);
-    } catch {setError('Could not download the group report. Check your access and try again.');}
-    finally {setBusy(false);}
-  }
   if (action === 'share' && preview) {
     const assets:ExternalAssetShareItem[] = preview.entries.map(({row,photos})=>({
       title:String(row.Asset),photoUrls:photos,publicUrl:null,serialNumber:savedDetail(row['Serial / VIN']),
@@ -88,13 +137,13 @@ export default function LicenceGroupDialog({action, members, guestReturnTo, onCl
         fileName,url:endpoint,request:request(selection,'pdf',preview.version),contentType:'application/pdf'},
     }}/>;
   }
+  if (action === 'manage' && !guestReturnTo) {
+    return <LicenceGroupManageMenu name={group.name} count={count} scope={scope} selection={selection} fileName={fileName} onClose={onClose} />;
+  }
   return <LeadActionDialog title={action==='manage' ? group.name : 'Share outside Aim4price'} assetTitle={action==='manage' ? count : group.name}
-    assetSubtitle={guestReturnTo ? undefined : scope} onClose={onClose} busy={busy}>
+    assetSubtitle={guestReturnTo ? undefined : scope} onClose={onClose}>
     {guestReturnTo ? <SharedEnquiryAccess returnTo={guestReturnTo} access="sign-in" embedded/>
-      : action==='manage' ? <button type="button" className={styles.assetReportOptionButton} disabled={busy || !allowedCount} onClick={()=>void download()}>
-          <span><strong>{busy ? 'Downloading…' : 'Download group report'}</strong><small>Licence details for this group · PDF</small></span>
-        </button>
       : !error && <p role="status">Loading shared assets…</p>}
-    {error && <p role="alert">{error} {action==='share' && <button type="button" onClick={()=>setAttempt(n=>n+1)}>Retry</button>}</p>}
+    {error && <p role="alert">{error} <button type="button" onClick={()=>setAttempt(n=>n+1)}>Retry</button></p>}
   </LeadActionDialog>;
 }

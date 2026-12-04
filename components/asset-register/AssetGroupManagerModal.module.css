@@ -1536,6 +1536,9 @@
 .accountModal.manageModal .manageMenuGrid {
   gap: 1.25rem !important;
 }
+.accountModal.manageModal .manageMenuGrid:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
 .accountModal.manageModal .manageMenuGrid .manageMenuAction {
   min-height: 8rem !important;
   padding: 1.4rem 1.5rem !important;
