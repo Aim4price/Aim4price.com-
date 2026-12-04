@@ -155,13 +155,15 @@ async function checkRegisterActionDialogs(page, width) {
     }
     for (let step = 1; step < count; step++) {
       assert.equal(await page.$('[data-asset-paperwork] input[type=file]'), null, section + ' offers uploads on the final slide');
+      if (section === 'accounting' && step === count - 1) {
+        await page.waitForSelector('[data-asset-paperwork] fieldset[aria-label="Accounting notes"] textarea', {visible:true});
+      }
       await click(page, 'Next');
     }
-    const uploadSlide = '[data-asset-paperwork] fieldset:is([aria-label="Choose files"],[aria-label="Notes and documents"])';
+    const uploadTitle = section === 'accounting' ? 'Documents' : 'Choose files';
+    const uploadSlide = `[data-asset-paperwork] fieldset[aria-label="${uploadTitle}"]`;
     await page.waitForSelector(uploadSlide, {visible:true});
-    const combinedNotes = await page.$eval(uploadSlide, fieldset => fieldset.getAttribute('aria-label') === 'Notes and documents');
-    assert.deepEqual(await page.$$eval(uploadSlide + ' :is(input,textarea,select)', fields => fields.map(field => field.type)),
-      combinedNotes ? ['textarea','file'] : ['file']);
+    assert.deepEqual(await page.$$eval(uploadSlide + ' :is(input,textarea,select)', fields => fields.map(field => field.type)), ['file']);
     assert.equal(await page.$eval(uploadSlide + ' button', button => button.textContent), 'Browse files');
     if (section === 'finance' || section === 'accounting') await click(page, 'Done');
     else if (section === 'insurance') await page.click('[aria-label="Back to paperwork"]');
@@ -580,11 +582,11 @@ async function click(page, text) {
     const accountingFields = '[data-asset-paperwork] fieldset';
     const expectAccountingStep = title=>page.waitForSelector(accountingFields+'[aria-label="'+title+'"]');
     await expectAccountingStep('Classification');
-    assert.equal(await page.$eval(paperworkProgress,el=>el.children.length),6);
+    assert.equal(await page.$eval(paperworkProgress,el=>el.children.length),7);
     await page.click(accountingFields+' input[type=checkbox]');
     await click(page,'Next');
     await expectAccountingStep('Book figures');
-    assert.equal(await page.$eval(paperworkProgress,el=>el.children.length),7);
+    assert.equal(await page.$eval(paperworkProgress,el=>el.children.length),8);
     await page.click('button[aria-label^="Carrying amount VAT"]');
     const vatOptions = '[role=group][aria-label="Carrying amount VAT"] button';
     await page.waitForSelector(vatOptions);
@@ -599,7 +601,7 @@ async function click(page, text) {
     assert.equal(accountingAnswers.carryingVat,'No VAT');
     assert.equal(await page.$$eval(accountingFields+' > *',els=>els.length),4);
     await click(page,'Attach a purchase document');
-    await expectAccountingStep('Notes and documents');
+    await expectAccountingStep('Documents');
     await click(page,'Back'); await expectAccountingStep('Acquisition details');
     await click(page,'Next'); await expectAccountingStep('Asset status');
     await click(page,'Next'); await expectAccountingStep('Depreciation details');
@@ -621,6 +623,12 @@ async function click(page, text) {
     assert.match(terms,/Expected lifetime units/i);
     assert.match(terms,/Unit of measure/i);
     assert.doesNotMatch(terms,/Useful life in years/i);
+    await click(page,'Next'); await expectAccountingStep('Accounting notes');
+    await page.type(accountingFields+' textarea','Reviewed with accountant');
+    await click(page,'Next'); await expectAccountingStep('Documents');
+    assert.equal(accountingAnswers.note,'Reviewed with accountant');
+    await click(page,'Back'); await expectAccountingStep('Accounting notes');
+    assert.equal(await page.$eval(accountingFields+' textarea',el=>el.value),'Reviewed with accountant');
     await click(page,'Exit');
     await openPaperwork('accounting');
     await click(page,'Next'); await expectAccountingStep('Book figures');

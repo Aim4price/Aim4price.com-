@@ -504,14 +504,7 @@ function PaperworkEditor(props: EditorProps) {
   }
 
   if (documentControls?.[section] && (!accounting || (!accounting.field && pages.length>0)) && (!partner || (pages.length>0 && !partner.field && partner.action!=='settle'))) {
-    const files = <div className={ui.wide}>{documentControls[section]}</div>;
-    const notes = pages[pages.length - 1];
-    if (section === 'accounting' && roomy && notes?.title === 'Accounting notes') {
-      notes.title = 'Notes and documents';
-      notes.fields = <>{notes.fields}{files}</>;
-    } else {
-      pages.push({title:'Choose files', fields:files});
-    }
+    pages.push({title:section === 'accounting' ? 'Documents' : 'Choose files', fields:<div className={ui.wide}>{documentControls[section]}</div>});
   }
 
   if (accounting && !pages.length) pages.push({title:'Accounting',fields:<p>This question does not apply to this asset.</p>});
@@ -527,16 +520,11 @@ function PaperworkEditor(props: EditorProps) {
   const groupedPage: Record<string,string> = {
     Balance:'Agreement', 'Rate and term':'Payments', Security:'Finance', 'Licence details':'Licence',
   };
-  if (section === 'accounting') {
-    groupedPage['Notes and documents'] = 'Accounting notes';
-    groupedPage['Choose files'] = 'Notes and documents';
-    groupedPage['Accounting notes'] = 'Notes and documents';
-  }
   const title = pages.some(p=>p.title===pageTitle) ? pageTitle : groupedPage[pageTitle] ?? pageTitle.replace(/ \(continued\)$/, '');
   const current = Math.max(0, pages.findIndex(p=>p.title===title));
   const page = pages[current];
   const uploadPage = section === 'accounting' && page?.title.startsWith('Acquisition details')
-    ? pages.find(item=>item.title === 'Notes and documents' || item.title === 'Choose files') : undefined;
+    ? pages.find(item=>item.title === 'Documents') : undefined;
   const loading = Boolean(ownerPaperwork && !record.loaded);
   const onlySecurityEdits = section === 'finance' && record.dirty && record.dirtyKeys.every(isSecurityField);
   const waitingForAsset = Boolean(ownerContext?.assetSavePending && record.dirty && !onlySecurityEdits);
@@ -594,7 +582,7 @@ function PaperworkEditor(props: EditorProps) {
   });
 
   function previousPage() {
-    if (purchaseDocumentReturn.current && (page.title === 'Notes and documents' || page.title === 'Choose files')) {
+    if (purchaseDocumentReturn.current && page.title === 'Documents') {
       setPageTitle(purchaseDocumentReturn.current);
       purchaseDocumentReturn.current = '';
     } else {
