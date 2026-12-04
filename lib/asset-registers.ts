@@ -1370,6 +1370,24 @@ export async function updateAssetRegister(userId: string, registerId: string, in
   return refreshed ?? mapAssetRegisterRow(result.rows[0]);
 }
 
+export async function setRegisterFinancialYearEnd(userId: string, registerId: string, yearEnd: string) {
+  await ensureAssetRegisterTables();
+  const { saveBusinessResult } = await import('./business-credits');
+  const result = await saveBusinessResult(userId, 'Updated a register', writer => writer.query(
+    `UPDATE public.asset_registers SET financial_year_end = $3, updated_at = now()
+     WHERE user_id = $1 AND id::text = $2 AND financial_year_end IS DISTINCT FROM $3
+     RETURNING id`,
+    [userId, registerId, yearEnd],
+  ), saved => saved.rows.length ? 'register-edit:' + crypto.randomUUID() : null);
+  if (result.rows.length) return yearEnd;
+  const existing = await getDb().query<{ financial_year_end: string }>(
+    'SELECT financial_year_end FROM public.asset_registers WHERE user_id = $1 AND id::text = $2',
+    [userId, registerId],
+  );
+  if (!existing.rows[0]) throw new Error('ASSET_REGISTER_NOT_FOUND');
+  return existing.rows[0].financial_year_end;
+}
+
 export async function updateAssetRegisterLogo(input: {
   userId: string;
   registerId: string;

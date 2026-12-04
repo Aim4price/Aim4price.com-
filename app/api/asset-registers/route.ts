@@ -9,6 +9,7 @@ import {
   getSelectedAssetRegister,
   listAssetRegisters,
   selectAssetRegister,
+  setRegisterFinancialYearEnd,
   updateAssetRegister,
 } from '../../../lib/asset-registers';
 
@@ -199,6 +200,11 @@ export async function PUT(request: NextRequest) {
     }
 
     const action = String(body.action ?? '').trim().toLowerCase();
+    if (action === 'set-year-end') {
+      if (!validYearEnd(body.financialYearEnd)) return NextResponse.json({ ok: false, error: 'Choose a valid financial year-end.' }, { status: 400 });
+      const financialYearEnd = await setRegisterFinancialYearEnd(session.user.id, registerId, body.financialYearEnd);
+      return NextResponse.json({ ok: true, financialYearEnd });
+    }
     const register = action === 'select'
       ? await selectAssetRegister(session.user.id, registerId)
       : await updateAssetRegister(session.user.id, registerId, readRegisterInput(body));
