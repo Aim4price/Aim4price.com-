@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import modalStyles from '../../components/estimate-modal.module.css';
+import valuationStyles from './page.module.css';
 import styles from './ValuationNumberDialog.module.css';
 
 type DialogProps = {
@@ -44,7 +45,7 @@ export default function ValuationNumberDialog({
         <h3 id={titleId} data-estimate-modal-title tabIndex={-1} autoFocus>{icon} {title}</h3>
         <button type="button" data-modal-close="true" aria-label={`Close ${title.toLowerCase()}`} disabled={busy} onClick={onClose}>×</button>
       </header>
-      <p id={`${titleId}-hint`} className={styles.hint}>{hint}</p>
+      <p id={`${titleId}-hint`} className={`${styles.hint} ${valuationStyles.subheader}`}>{hint}</p>
       {children}
       <footer className={styles.actions}>
         <button type="button" onClick={onBack} disabled={busy}>

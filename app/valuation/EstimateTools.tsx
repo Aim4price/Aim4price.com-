@@ -5,6 +5,7 @@ import type { EstimateBreakdown } from '../../lib/estimate-breakdown';
 import { ANNUAL_DEPRECIATION_FIELDS, FACTOR_SETTING_GROUPS, PRIVATE_ESTIMATE_FIELDS, type PrivateEstimateSettings } from '../../lib/private-estimate-settings';
 import styles from './estimate-tools.module.css';
 import modalStyles from '../../components/estimate-modal.module.css';
+import valuationStyles from './page.module.css';
 
 const money = (value: number) => `R ${value.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -69,12 +70,12 @@ export default function EstimateTools({ report, busy, error, onApply }: {
       aria-labelledby="estimate-settings-title">
       <form onSubmit={(event) => { event.preventDefault(); void apply(); }}>
         <header className={styles.modalHeader}><div><h2 data-estimate-modal-title id="estimate-settings-title">Estimate settings</h2>
-          <p>Tweak this estimate, then apply your changes to recalculate.</p></div>
+          <p className={valuationStyles.subheader}>Tweak this estimate, then apply your changes to recalculate.</p></div>
           <button type="button" className={`${styles.close} ${modalStyles.close}`} onClick={() => setOpen(false)} disabled={busy} aria-label="Close estimate settings" data-modal-close="true">×</button>
         </header>
         <fieldset className={styles.settingGroup} disabled={busy}>
           <legend>Depreciation per year</legend>
-          <p>Each rate deducts a percentage of the starting replacement price. Rates add up, capped at 100%. Year 6 onward repeats each year.</p>
+          <p className={valuationStyles.subheader}>Each rate deducts a percentage of the starting replacement price. Rates add up, capped at 100%. Year 6 onward repeats each year.</p>
           <div className={styles.yearFields}>
             {ANNUAL_DEPRECIATION_FIELDS.map(field => <label key={field.key}>
               <span>{field.label} (%)</span>
@@ -93,11 +94,11 @@ export default function EstimateTools({ report, busy, error, onApply }: {
               aria-valuetext={`Age ${draft.ageWeightPercent || 50}%, usage ${100 - Number(draft.ageWeightPercent || 50)}%`}
               onChange={event => setDraft({ ...draft, ageWeightPercent: event.target.value })} />
           </label>
-          <p>Move right to give age more weight; left to give usage more weight. When only one is available, that measure determines depreciation.</p>
+          <p className={valuationStyles.subheader}>Move right to give age more weight; left to give usage more weight. When only one is available, that measure determines depreciation.</p>
         </fieldset>
         {FACTOR_SETTING_GROUPS.map(group => <details className={styles.factorGroup} key={group.label}>
           <summary>{group.label}</summary>
-          <p>{group.help}</p>
+          <p className={valuationStyles.subheader}>{group.help}</p>
           <div className={styles.yearFields}>
             {group.fields.map(field => <label key={field.key}>
               <span>{field.label}</span>

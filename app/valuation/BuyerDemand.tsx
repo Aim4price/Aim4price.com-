@@ -42,7 +42,7 @@ export function BuyerDemandDialog({ savedRating, icon, onBack, onSave }: {
   const [draft, setDraft] = useState(savedRating);
   return (
     <ValuationNumberDialog titleId="buyer-demand-title" title="Buyer demand" icon={icon}
-      hint={<><strong className={styles.question}>{demandQuestion}</strong><span className={styles.explanation}>{demandHint}</span></>}
+      hint={<><span className={styles.question}>{demandQuestion}</span><span className={styles.explanation}>{demandHint}</span></>}
       onBack={onBack} canContinue={Number.isInteger(draft) && draft >= 1 && draft <= ratings.length} onContinue={() => onSave(draft)}>
       <BuyerDemandChoices value={draft} onChange={setDraft} />
     </ValuationNumberDialog>

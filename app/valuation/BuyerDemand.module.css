@@ -1,6 +1,5 @@
 .question, .explanation { display: block; }
-.question { font-size: 1.25rem; line-height: 1.35; font-weight: 700; }
-.explanation { margin-top: .4rem; color: var(--app-muted, #486759); font-weight: 500; }
+.explanation { margin-top: .4rem; }
 
 .panel {
   container-type: inline-size;
