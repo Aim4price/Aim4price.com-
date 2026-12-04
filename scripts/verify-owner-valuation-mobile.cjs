@@ -70,7 +70,7 @@ await page.type('input[placeholder="Enter the manufacturer"]','Krone');await pag
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Standard')).click());await click('Continue');await shot('specs');
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Choose year')).click());await shot('year');await click('Continue');
 await page.click('#valuation-usage-step');await shot('usage');
-if(extended)await page.type('input[placeholder="e.g. 3 500"]','4000');
+if(extended)await page.type('#usage-meter-input','4000');
 await click('Continue');
 if(extended){await page.waitForSelector('#usage-lifetime-title');await shot('lifetime');await click('Continue');}
 await page.click('#valuation-condition-step');await click('Use Basic condition');await shot('condition');await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Good')).click());await click('Continue');

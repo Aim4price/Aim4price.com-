@@ -47,9 +47,12 @@ add('lib/replacement-slider');add('app/valuation/page.module.css');add('componen
 add('app/valuation/ManufacturingYearDialog');
 const replacementDialog=client.slice(client.indexOf('              <dialog ref={replacementPriceDialogRef}'),client.indexOf('              </dialog>',client.indexOf('              <dialog ref={replacementPriceDialogRef}'))+'              </dialog>'.length);
 const priceFormatter=client.slice(client.indexOf('function formatReplacementPriceInput('),client.indexOf('function normalizeAccountType('));
+add('app/valuation/ValuationNumberDialog');
 const fixture=`import React,{useState,useRef,useEffect} from 'react';
 import {replacementSliderRange} from 'lib/replacement-slider';
 import ManufacturingYearDialog from 'app/valuation/ManufacturingYearDialog';
+import ValuationNumberDialog, { DialogAlternative, EditPencil, NumberRange } from 'app/valuation/ValuationNumberDialog';
+import numberStyles from 'app/valuation/ValuationNumberDialog.module.css';
 import styles from 'app/valuation/page.module.css';import modalStyles from 'components/estimate-modal.module.css';
 export default function Fixture(){
 const [mode,setMode]=useState('lifetime'),[unit,setUnit]=useState('hours'),[usageLifetimeDraft,setUsageLifetimeDraft]=useState('16000');
@@ -72,7 +75,7 @@ const resultState={kind:'generic'},compactAppMode=false,ownerAppMode=false,deale
 const getResultUsageMetricType=()=>unit,getUsageLifetimeDefault=()=>unit==='km'?350000:16000;
 const ADVANCED_LIFETIME_KM_MIN=1,ADVANCED_LIFETIME_HOURS_MIN=1,ADVANCED_LIFETIME_KM_MAX=2000000,ADVANCED_LIFETIME_HOURS_MAX=50000;
 const advancedRecalculateLoading=false,replacementRecalculateLoading=false,advancedError='',setMessage=()=>{},setActiveDetailsModal=setMode,usageNumber=5000,usageAmount='5000',setUsageModalMode=()=>{},setUsageLifetimeOverride=()=>{},saveUsageAnswer=()=>{};
-const lifetimeTitleRef=useRef(null),getAppliedAdvancedAssumptionsFromState=()=>({}),breakdownAccess=true;
+const cancelUsageEdit=()=>setMode(''),getAppliedAdvancedAssumptionsFromState=()=>({}),breakdownAccess=true;
 const activeBreakdown={report:{settings:{conditionPercent:80,popularityPercent:90}}};
 const applyPrivateEstimateSettings=async settings=>{setApplied(settings);return true;},updateAdvancedAssumptionsAndRecalculate=async()=>false;
 const basicEstimateActive=true,basicExtraReplacementPriceExVat=25000,basicReplacementGuide={minExVat:50000,maxExVat:200000,sliderStep:5000,suggestedExVat:100000},selectedFamily={basicCatalogue:{}};
@@ -118,19 +121,19 @@ assert.equal(await page.$$eval('input[type="text"]',els=>els.length),1);
 await page.click('input[type="text"]',{clickCount:3});await page.keyboard.press('Backspace');await page.type('input[type="text"]','40123');await page.keyboard.press('Enter');
 assert.equal(await page.$eval('input[type="text"]',el=>el.value),'40 123');
 assert.equal(await page.$eval('input[type="range"]',el=>el.value),'40123');
-await click('Reset to default');
-await click('+ 500 hours');await click('Recalculate estimate');
+await click('Use Aim4price default');
+await click('+ 500');await click('Recalculate estimate');
 await page.waitForSelector('#applied');
 let applied=JSON.parse(await page.$eval('#applied',el=>el.textContent));assert.equal(applied.lifetimeUsage,16500);assert.equal(applied.conditionPercent,80);assert.equal(applied.popularityPercent,90);
 await click('Kilometres');
 await page.click('input[type="text"]',{clickCount:3});await page.keyboard.press('Backspace');await page.type('input[type="text"]','2000001');
 assert(await page.$$eval('button',els=>els.find(el=>el.textContent.trim()==='Recalculate estimate').disabled));
 assert(await page.$('#lifetime-validation'));
-await click('Reset to default');await click('+ 10 000 km');
+await click('Use Aim4price default');await click('+ 10 000');
 assert.equal(await page.$('#lifetime-validation'),null);
 
 await page.screenshot({path:'/tmp/shared-lifetime.png'});
-await click('Reset to default');await click('Recalculate estimate');
+await click('Use Aim4price default');await click('Recalculate estimate');
 applied=JSON.parse(await page.$eval('#applied',el=>el.textContent));assert.equal(applied.lifetimeUsage,350000);
 await click('Replacement');await page.waitForSelector('[aria-label="Replacement price VAT basis"]');
 assert.equal(await page.$eval('output',el=>el.dataset.total),'125000');

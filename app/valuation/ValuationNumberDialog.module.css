@@ -43,7 +43,7 @@
   align-items: center;
   gap: clamp(.5rem, 3%, 1.25rem);
 }
-.stepper button, .actions button {
+.stepper button, .lifetimeStepper button, .actions button {
   border: 1px solid var(--app-line, #9cb7aa);
   border-radius: .75rem;
   background: var(--app-surface, white);
@@ -92,7 +92,7 @@
   border: 0;
   background: transparent;
   cursor: pointer;
-  --track: linear-gradient(to right, #1d634b 0 var(--year-progress), #cfdfd6 var(--year-progress) 100%);
+  --track: linear-gradient(to right, #1d634b 0 var(--range-progress), #cfdfd6 var(--range-progress) 100%);
 }
 .range::-webkit-slider-runnable-track { height: .45rem; border-radius: 1rem; background: var(--track); }
 .range::-moz-range-track { height: .45rem; border-radius: 1rem; background: var(--track); }
@@ -111,7 +111,42 @@
 }
 .unknown:hover { text-decoration: underline; }
 .unknown svg, .actions svg { width: 1.25rem; height: 1.25rem; flex: none; }
-.actions { gap: 1rem; border-top: 1px solid var(--app-line, #d5e2da); padding-top: 1rem; }
+.actions { margin-top: 1rem; gap: 1rem; border-top: 1px solid var(--app-line, #d5e2da); padding-top: 1rem; }
 .actions button { gap: .55rem; justify-content: center; min-height: 46px; padding: .65rem 1.2rem; }
 .actions svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .actions .continue { background: #17523e; color: #fff; border-color: #17523e; }
+
+.controls { min-inline-size: 0; padding: 0; margin: 0; border: 0; }
+.fieldHeading { display: block; margin: 0 0 .9rem; font-weight: 700; }
+.meterPanel { text-align: center; }
+.unitField {
+  --typing-field-surface: var(--app-surface, #fff);
+  display: flex; align-items: center; justify-content: center; gap: .35rem;
+  box-sizing: border-box; width: min(100%, 22rem); min-width: 0; margin-inline: auto;
+  padding: .35rem .85rem; border: 1.5px solid var(--app-accent, #25644b);
+  border-radius: .8rem; background: var(--typing-field-surface); cursor: text;
+}
+.unitField:focus-within { outline: 2px solid var(--app-accent, #25644b); outline-offset: 2px; }
+.dialog[open] .panel .unitField input[type='text'] {
+  flex: 1 1 0; min-width: 0; width: 100%; margin: 0; padding: 0;
+  border: 0; outline: 0; background: transparent; box-shadow: none; color: inherit;
+  font-size: clamp(1.7rem, calc(var(--website-design-vw, 1vw) * 3.4), 2.65rem) !important;
+  font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.25; text-align: center;
+}
+.unitField > span { font-size: 1.14rem; font-weight: 700; }
+.unitField > svg { width: 1rem; height: 1rem; flex: none; }
+.percentField { max-width: 12.8rem; }
+.dialog[open] .panel .percentField input[type='text'] { flex: 0 1 3ch; text-align: right; }
+.percentField > span { font-size: 1.85rem; }
+.lifetimeStepper {
+  display: grid; grid-template-columns: auto minmax(0, 21rem) auto; align-items: center; justify-content: center; gap: .8rem;
+}
+.lifetimeStepper button { min-height: 44px; padding: .4rem .85rem; white-space: nowrap; }
+.panel { container-type: inline-size; }
+.endpoints { gap: .8rem; align-items: baseline; }
+.endpoints > :last-child { text-align: right; }
+@container (max-width: 30rem) {
+  .lifetimeStepper { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .lifetimeStepper .unitField { grid-column: 1 / -1; grid-row: 1; }
+  .endpoints { font-size: .9rem; }
+}
