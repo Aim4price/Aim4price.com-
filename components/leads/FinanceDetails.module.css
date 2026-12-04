@@ -19,8 +19,19 @@
 }
 .column { container: finance-column / inline-size; }
 .photo { min-width: 0; }
-.photo > div { margin: 0; width: 100%; box-sizing: border-box; padding: .25rem !important; }
+.photo > div { margin: 0; width: 100%; box-sizing: border-box; }
+.photo > div:not(.emptyGallery) { padding: .25rem !important; }
 .photo .photoStage { aspect-ratio: 1.56 !important; }
+.emptyGallery .emptyStage {
+  display: grid;
+  aspect-ratio: 1;
+}
+.emptyStage .ownerPlaceholder {
+  width: 100%;
+  height: 100% !important;
+  min-height: 0 !important;
+  box-sizing: border-box;
+}
 .photo > .emptyPhoto {
   display: grid;
   place-content: center;

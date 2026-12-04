@@ -45,6 +45,7 @@ const cardDate = new Intl.DateTimeFormat('en-ZA', {
 export type AudienceCardDetails = {
   actions?: string[];
   accounting?: {row:ReportRow;needsBooks:boolean};
+  photoCategory?: string;
   editorSubtitle?: string;
   summary: string;
   position?:string;
@@ -288,7 +289,10 @@ export default function SharedAssetCards({
               id={`${panelPrefix}-${index}`}
               title={item.title}
               photos={item.photoUrls}
-              familyLabel={accounting || roleAccess?.audience==='Licence renewal partner' || roleAccess?.audience==='Financier' ? 'No shared photos' : undefined}
+              familyLabel={finance ? audienceCard.photoCategory : accounting || roleAccess?.audience==='Licence renewal partner' ? 'No shared photos' : undefined}
+              ownerEmptyPhoto={finance}
+              onUploadPhotos={finance && canEdit && assetActions.includes('addPhotos')
+                ? button => editFact({action:'addPhotos'}, button) : undefined}
               photoIndex={photoIndex}
               onPhotoIndexChange={(next) =>
                 setPhotoIndexes((current) => ({

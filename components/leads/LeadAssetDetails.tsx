@@ -39,6 +39,8 @@ export default function LeadAssetDetails({
   photos,
   photoIndex,
   familyLabel = "Asset",
+  ownerEmptyPhoto = false,
+  onUploadPhotos,
   onPhotoIndexChange,
   onOpenPhoto,
   details,
@@ -51,6 +53,8 @@ export default function LeadAssetDetails({
   photos: string[];
   photoIndex: number;
   familyLabel?: string;
+  ownerEmptyPhoto?: boolean;
+  onUploadPhotos?: (button: HTMLButtonElement) => void;
   onPhotoIndexChange: (index: number) => void;
   onOpenPhoto: (index: number) => void;
   details: ReactNode;
@@ -60,10 +64,11 @@ export default function LeadAssetDetails({
 }) {
   const photo = photos[photoIndex] ?? "";
   const hasMultiplePhotos = photos.length > 1;
+  const showOwnerPlaceholder = ownerEmptyPhoto && !photo;
   const gallery = (
-      <div className={`${assetStyles.previewWrap} ${styles.leadPreviewWrap}`}>
+      <div className={`${assetStyles.previewWrap} ${showOwnerPlaceholder ? financeLayout.emptyGallery : styles.leadPreviewWrap}`}>
         <div
-          className={`${assetStyles.previewStage} ${styles.leadPreviewStage} ${financeDetails ? financeLayout.photoStage : ""}`}
+          className={`${assetStyles.previewStage} ${showOwnerPlaceholder ? financeLayout.emptyStage : styles.leadPreviewStage} ${photo && financeDetails ? financeLayout.photoStage : ""}`}
         >
           {photo ? (
             <>
@@ -116,7 +121,9 @@ export default function LeadAssetDetails({
             </>
           ) : (
             <div
-              className={`${assetStyles.previewPlaceholder} ${styles.leadPreviewPlaceholder}`}
+              role={showOwnerPlaceholder ? "img" : undefined}
+              aria-label={showOwnerPlaceholder ? `No shared photos for ${title}. ${familyLabel}` : undefined}
+              className={`${assetStyles.previewPlaceholder} ${showOwnerPlaceholder ? financeLayout.ownerPlaceholder : styles.leadPreviewPlaceholder}`}
             >
               <div className={assetStyles.previewPlaceholderBadges}>
                 <span
@@ -126,6 +133,12 @@ export default function LeadAssetDetails({
                 </span>
               </div>
             </div>
+          )}
+          {showOwnerPlaceholder && onUploadPhotos && (
+            <button type="button" className={assetStyles.previewUploadPill}
+              onClick={event => onUploadPhotos(event.currentTarget)}>
+              <span aria-hidden="true">＋</span> Upload photos
+            </button>
           )}
         </div>
 
@@ -165,7 +178,7 @@ export default function LeadAssetDetails({
     <div className={financeLayout.grid}>
       <div className={financeLayout.column}>
         <div className={financeLayout.photo} data-finance-photo>
-          {photo ? gallery : <div className={financeLayout.emptyPhoto}>{familyLabel}</div>}
+          {photo || ownerEmptyPhoto ? gallery : <div className={financeLayout.emptyPhoto}>{familyLabel}</div>}
         </div>
         <section aria-label={photoDetailsLabel}>{financeDetails}</section>
       </div>

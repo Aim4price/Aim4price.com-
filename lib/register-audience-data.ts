@@ -1,4 +1,5 @@
 import {insuranceGroupScope} from './insurance-group-scope';
+import {assetPhotoCategory} from './asset-display-details';
 import {coverTerms} from './insurance-cover-terms';
 import {financialPeriod} from './register-financial-period';
 import {ensureAssetRegisterTables} from './asset-registers';
@@ -272,5 +273,8 @@ export async function buildAudienceReport(owner:string,ids:string[],audience:Aud
       audienceSummary(roleByTopic[topic.name],topic.rows,date).map(row=>({...row,Section:topic.name})));
     return {audience,date,rows,businessName,documents,topics,summary:[...overview,...topicMetrics,...summary.filter(row=>row.Section!=='Values')]};
   }
-  return {audience,date,rows,businessName,documents,facilitiesByAsset,summary:audience==='Financier' ? financeSummaryRows(rows,date,facilities,scope?.includeFinanceFigures!==false) : audience==='Insurer' || audience==='Accountant' ? recordSummaryRows(audience,summary,rows) : summary};
+  const photoCategories = audience === 'Financier' && scope && !historical
+    ? Object.fromEntries(assets.map(asset => [asset.id, assetPhotoCategory(asset)]))
+    : undefined;
+  return {audience,date,rows,businessName,documents,facilitiesByAsset,photoCategories,summary:audience==='Financier' ? financeSummaryRows(rows,date,facilities,scope?.includeFinanceFigures!==false) : audience==='Insurer' || audience==='Accountant' ? recordSummaryRows(audience,summary,rows) : summary};
 }

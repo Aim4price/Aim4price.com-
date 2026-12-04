@@ -779,22 +779,41 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.deepEqual(await page.$$eval(licenceGrid+' button strong',els=>els.map(e=>e.textContent).sort()),
    ['Balance or quote','Update agreement','Update serial / VIN','View finance history']);
  assert.equal(await page.$$eval(licenceGrid+' button svg',els=>els.length),4);
- // Read-only paid-off cards use the settlement date and keep missing photos compact.
+ // Empty finance galleries retain the owner photo frame and honour photo permissions.
  await page.evaluate(()=>{
    const row={Asset:'Settled tractor',Status:'Paid off','Confirmed settlement date':'2026-10-31',Financier:'Farm Bank',Agreement:'Not available',
      Make:'Landini',Model:'Super 110',Year:2024,Registration:'Not available','Replacement price excl. VAT':'Not available'};
-   window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
-     key:'finance-read-only',ids:['paid'],token:'fixture',report:{audience:'Financier',rows:[row],date:'2026-12-01'},
-     photos:[[]],actions:['agreement','balance','upload'],readOnly:true,canDownload:false,showFiles:true,
+   window.renderEmptyFinance=(readOnly,actions)=>window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
+     key:'finance-read-only',ids:['paid'],token:'fixture',report:{audience:'Financier',rows:[row],date:'2026-12-01',photoCategories:{paid:'Tractors'}},
+     photos:[[]],actions,readOnly,canDownload:false,showFiles:true,
    }));
+   window.renderEmptyFinance(true,['agreement','balance','addPhotos']);
  });
  await page.waitForFunction(()=>document.querySelector('h2')?.textContent==='Settled tractor');
  await click('View details');
  await page.waitForSelector(financePanel);
  assert.match(await expandedText(),/Paid off · 31 Oct 2026/);
  assert.doesNotMatch(await expandedText(),/outstanding|Add reference|Add document/i);
- assert.ok(await page.$eval('[data-finance-photo]',el=>el.innerText==='No shared photos' && el.clientHeight<100));
+ for (const width of [1440,390]) {
+   await page.setViewport({width,height:950});
+   const centered=await page.$eval('[data-finance-photo]',el=>{
+     const frame=el.getBoundingClientRect();
+     const badge=el.querySelector('span').getBoundingClientRect();
+     return frame.height>=frame.width*0.9 && Math.abs(badge.left+badge.width/2-frame.left-frame.width/2)<2 &&
+       Math.abs(badge.top+badge.height/2-frame.top-frame.height/2)<2;
+   });
+   assert.ok(centered,'Owner-sized empty photo frame with centred badge at '+width+'px');
+   assert.equal(await page.$eval('[data-finance-photo] span',el=>el.textContent),'Tractors');
+   assert.equal(await page.$('[data-finance-photo] :is(img,button)'),null);
+ }
+ await page.setViewport({width:1440,height:1100});
  assert.equal(await page.$(financePanel+' button'),null);
+ await page.evaluate(()=>ReactDOM.flushSync(()=>window.renderEmptyFinance(false,['upload'])));
+ assert.equal(await page.$('[data-finance-photo] button'),null,'Document upload does not grant photo upload');
+ await page.evaluate(()=>ReactDOM.flushSync(()=>window.renderEmptyFinance(false,['addPhotos'])));
+ await page.waitForSelector('[data-finance-photo] button');
+ await page.click('[data-finance-photo] button');
+ await page.waitForSelector('input[aria-label="Choose asset photos"]');
  // Each specialist amount or expiry must retain its visible meaning on the collapsed card.
  for (const [audience,label,value] of [
    ['Insurer','Individual sum insured excl. VAT',0],['Financier','Excl. VAT',400],

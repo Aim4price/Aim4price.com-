@@ -9,7 +9,7 @@ import {FinanceCardValue} from './SharedCardValue';
 import styles from '../../app/asset-register/page.module.css';
 
 type FinanceHeader = {
-  assetValue:number|null; summary:string; position:string; pledge:string; expandedSummary:string;
+  photoCategory?:string; assetValue:number|null; summary:string; position:string; pledge:string; expandedSummary:string;
   balanceAsAt:string; gap?:{caption:string};
 };
 
@@ -24,7 +24,7 @@ export default function HistoricalLicenceDetails({title,photos,facts,finance,chi
   const toggle=<button type="button" className={styles.cardViewDetailsButton} aria-controls={id} aria-expanded={expanded}
     onClick={()=>setExpanded(!expanded)}>{expanded ? 'Hide details' : 'View details'}</button>;
   const body=expanded && <LeadAssetDetails id={id} title={title} photos={photos} photoIndex={Math.min(index,Math.max(0,photos.length-1))}
-    familyLabel="No shared photos" onPhotoIndexChange={setIndex} onOpenPhoto={i=>{trigger.current=document.activeElement as HTMLElement;setOpened(i);}}
+    ownerEmptyPhoto={Boolean(finance)} familyLabel={finance ? finance.photoCategory : "No shared photos"} onPhotoIndexChange={setIndex} onOpenPhoto={i=>{trigger.current=document.activeElement as HTMLElement;setOpened(i);}}
     details={finance ? <FinanceAssetFacts facts={facts} section="asset"/> : <LicenceAssetFacts facts={facts}/>}
     financeDetails={finance && <FinanceAssetFacts facts={facts} section="finance"/>}>{children}</LeadAssetDetails>;
   return <>

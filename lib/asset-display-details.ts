@@ -1,3 +1,4 @@
+import {generalAssetCategoryLabel, propertyAssetSubtypeLabel, stockAssetSubtypeLabel} from './general-asset-catalogue';
 import { assetFieldRules, registerConditionLabel } from './asset-field-rules';
 import { formatResolvedAssetUsage, resolveAssetUsage } from './asset-usage';
 
@@ -32,6 +33,18 @@ export function savedDetail(value: unknown): string {
   if (typeof value !== 'string' && typeof value !== 'number') return '';
   const text = String(value).trim();
   return /^(?:[-–—]|n\/?a|unknown|(?:year|usage|condition|percentage|hours|km) (?:unknown|not set|not saved)|not (?:applicable|assessed|available|captured|provided|recorded|saved|set)|none)$/i.test(text) ? '' : text;
+}
+
+export function assetPhotoCategory(asset: {kind?:unknown; equipmentFamilyLabel?:unknown; specsJson?:Record<string,unknown>}) {
+  const specs = asset.specsJson ?? {};
+  const kind = savedDetail(asset.kind);
+  if (kind === 'other' && savedDetail(specs.customAssetType)) return savedDetail(specs.customAssetType);
+  const family = savedDetail(asset.equipmentFamilyLabel);
+  if (family) return family;
+  if (kind === 'property') return propertyAssetSubtypeLabel(specs.propertyAssetSubtype ?? specs.property_asset_subtype) || 'Property, land & buildings';
+  if (kind === 'stock') return stockAssetSubtypeLabel(specs.stockAssetSubtype ?? specs.stock_asset_subtype) || 'Stock';
+  if (kind === 'manual') return generalAssetCategoryLabel(specs.generalAssetCategory ?? specs.general_asset_category) || 'Everyday asset';
+  return kind || 'Asset';
 }
 
 export function savedPropertySize(specs: Record<string, unknown> = {}): string {
