@@ -7,6 +7,7 @@ import { getDb } from './db';
 export type SharedRegisterMessage = {
   kind?: 'share' | 'problem' | 'schedule' | 'maintenance' | 'update';
   sharedAssets?: string[];
+  unread?: boolean;
   attention?: 'issue' | 'update'; id: string; assetId?: string; assetTitle: string; title: string; text: string; author: string; date: string;
 };
 type MessageAsset = { id: string; title: string; problems: boolean; maintenance: boolean };

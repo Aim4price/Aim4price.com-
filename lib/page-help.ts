@@ -125,7 +125,7 @@ export const pageHelp = {
     purpose: "Find the assets that owners have shared with your business.",
     actions: [
       "Use New, Viewed or All shared to find a share.",
-      "New includes unopened registers and registers with unread updates. Open Messages & Notes to catch up.",
+      "Under Messages & Notes, open each new update to mark it as read.",
       "The sender chooses which details, reports and actions you can access.",
     ],
     start: "Select Open on an asset, or follow the link you received from its sender.",

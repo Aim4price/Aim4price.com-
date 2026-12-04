@@ -62,7 +62,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
   window.sent=[];window.renderedText=[];window.receipts=[];window.dismissals=[];
   const fillText=CanvasRenderingContext2D.prototype.fillText;
   CanvasRenderingContext2D.prototype.fillText=function(text,...rest){window.renderedText.push(text);return fillText.call(this,text,...rest);};
-  window.fetch=async(url,options)=>{if(url==='/api/received-register/messages'){window.dismissals.push({method:options.method,...JSON.parse(options.body)});return new Response(null,{status:204});}if(url==='/api/received-register/read'){window.receipts.push(JSON.parse(options.body));return new Response(null,{status:204});}if(url.endsWith('/documents'))return Response.json({documents:[{id:'f1',title:'Policy schedule.pdf'}]});if(url.includes('/activity?'))return new Response(null,{status:204});if(url.endsWith('.pdf'))return new Response('%PDF-fixture',{headers:{'Content-Type':'application/pdf'}});const c=document.createElement('canvas');c.width=400;c.height=300;const x=c.getContext('2d');x.fillStyle=url.includes('red')?'red':'blue';x.fillRect(0,0,400,300);const b=await new Promise(r=>c.toBlob(r));return new Response(b,{headers:{'Content-Type':'image/png'}});};
+  window.fetch=async(url,options)=>{if(url==='/api/received-register/messages'){window.dismissals.push({method:options.method,...JSON.parse(options.body)});return new Response(null,{status:204});}if(url==='/api/received-register/read'){window.receipts.push(JSON.parse(options.body));if(window.failNextReceipt){window.failNextReceipt=false;return new Response(null,{status:503});}return new Response(null,{status:204});}if(url.endsWith('/documents'))return Response.json({documents:[{id:'f1',title:'Policy schedule.pdf'}]});if(url.includes('/activity?'))return new Response(null,{status:204});if(url.endsWith('.pdf'))return new Response('%PDF-fixture',{headers:{'Content-Type':'application/pdf'}});const c=document.createElement('canvas');c.width=400;c.height=300;const x=c.getContext('2d');x.fillStyle=url.includes('red')?'red':'blue';x.fillRect(0,0,400,300);const b=await new Promise(r=>c.toBlob(r));return new Response(b,{headers:{'Content-Type':'image/png'}});};
   Object.defineProperty(navigator,'canShare',{value:()=>true,configurable:true});
   Object.defineProperty(navigator,'share',{value:async data=>window.sent.push(data),configurable:true});
   window.assets=[{title:'Landini Super 110',serialNumber:'RED-17',yearModel:2024,usage:'439 hours',condition:'Good',valueExVat:404600,replacementPriceExVat:700000,publicUrl:null,photoUrls:['https://photo.test/red.png']},{title:'New Holland T6',serialNumber:'BLUE-19',yearModel:2022,usage:'850 hours',condition:'Good',valueExVat:500000,replacementPriceExVat:800000,publicUrl:null,photoUrls:['https://photo.test/blue.png']}];
@@ -165,8 +165,9 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      ReactDOM.flushSync(() => window.fixtureRoot.render(React.createElement(require('components/asset-register/SharedAssetCards').default,{
        key:'group-'+innerWidth,readOwner:'farm',shareToken:'group-fixture',share:{senderName:'Example Farm',umbrellaName:groupName,createdAt:'2026-10-01',assets},
        groups:Object.fromEntries(assets.map((a,i)=>[a.assetId,{key:'group',name:groupName,primary:i===0,counted:i===0,combined:true,position:i}])),
-       workspaceMessages:[{attention:'issue',id:'1',assetId:'machine-0',assetTitle:assets[0].title,title:'Owner message',text:'Inspect the loader',date:'2026-10-01',author:'Farm'},
-         {id:'2',assetId:'unshared',assetTitle:'Unshared',title:'Private',text:'Outside the shared register',date:'2026-10-02',author:'Other'}],
+       workspaceMessages:[{unread:true,attention:'issue',id:'1',assetId:'machine-0',assetTitle:assets[0].title,title:'Owner message',text:'Inspect the loader',date:'2026-10-01',author:'Farm'},
+         {unread:true,id:'second',assetId:'machine-1',assetTitle:'Loader',title:'Next service',text:'Book it in',date:'2026-10-02',author:'Farm'},
+         {unread:true,id:'2',assetId:'unshared',assetTitle:'Unshared',title:'Private',text:'Outside the shared register',date:'2026-10-02',author:'Other'}],
      })));
    },{groupName,primaryTitle});
    const workspace='[data-shared-register-workspace]';
@@ -264,14 +265,35 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    await page.click('[data-modal-close]');
    await click('Filters');await page.waitForFunction(()=>document.querySelector('[role="dialog"]')?.textContent.includes('Filter assets'));
    await page.keyboard.press('Escape');
+   const messageToggle=workspace+' [aria-label="Choose Asset Register view"] button';
+   assert.match(await page.$eval(messageToggle,b=>b.innerText),/2 new updates/);
+   const isRed=element=>{const [r,g,b]=getComputedStyle(element).backgroundColor.match(/\d+/g).map(Number);return r>g && r>b;};
+   assert.ok(await page.$eval(messageToggle,isRed),'Unread toggle is red on the Assets view');
    await click('Messages & Notes');
-   await page.waitForFunction(()=>window.receipts.at(-1)?.ids.includes('1'));
-   assert.deepEqual(await page.evaluate(()=>window.receipts.at(-1).ids),['1']);
+   assert.deepEqual(await page.evaluate(()=>window.receipts.at(-1).ids),[]);
+   assert.equal(await page.$$eval('[data-message-banner][data-unread="true"]',nodes=>nodes.length),2);
+   assert.ok(await page.$eval(messageToggle,isRed),'Unread toggle stays red on the messages view');
+   assert.ok(await page.$eval('[data-message-banner][data-unread="true"]',isRed),'Unread card is red');
    assert.equal(await page.$('[data-shared-register-card]'),null);
    assert.doesNotMatch(await page.$eval(workspace,e=>e.textContent),/Outside the shared register/);
    await page.click('[aria-label="Open message: Owner message"]');await page.waitForSelector('[role="dialog"]');
    assert.match(await page.$eval('[role="dialog"]',el=>el.innerText),/Inspect the loader/);
-   await page.click('[aria-label="Close message"]');await click('Assets');await click('Grouped');await click('Open');
+   await page.click('[aria-label="Close message"]');
+   assert.deepEqual(await page.evaluate(()=>window.receipts.at(-1).ids),['1']);
+   assert.match(await page.$eval(messageToggle,b=>b.innerText),/1 new update/);
+   assert.equal(await page.$$eval('[data-message-banner][data-unread="true"]',nodes=>nodes.length),1);
+   await page.evaluate(()=>{window.failNextReceipt=true;});
+   await page.click('[aria-label="Open message: Next service"]');
+   await page.waitForSelector('[role="dialog"] [role="alert"]');
+   assert.match(await page.$eval(messageToggle,b=>b.innerText),/1 new update/);
+   await click('Try again');
+   await page.waitForFunction(sel=>document.querySelector(sel)?.textContent.includes('Up to date'),{},messageToggle);
+   await page.click('[aria-label="Close message"]');
+   assert.deepEqual(await page.evaluate(()=>window.receipts.at(-1).ids),['second']);
+   assert.match(await page.$eval(messageToggle,b=>b.innerText),/Up to date/);
+   assert.equal(await page.$eval(messageToggle,b=>b.dataset.unread),'false');
+   assert.equal(await page.$$eval('[data-message-banner][data-unread="true"]',nodes=>nodes.length),0);
+   await click('Assets');await click('Grouped');await click('Open');
    assert.equal(await page.$$eval('[data-shared-register-card]',n=>n.length),2);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Workspace fits the viewport at '+width+'px');
    if(width>1000) assert.ok(await page.$eval(workspace+' header',el=>{const controls=[...el.querySelectorAll('button')].map(b=>b.getBoundingClientRect());return controls.length===2 && controls.every(r=>r.width>el.clientWidth*.44 && r.top===controls[0].top);}),'Two full-width desktop actions');
@@ -431,6 +453,12 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
        Math.abs(open.height-remove.height)<1 && remove.width>=44 && badge.height<open.height;
    });
    assert.ok(fits,'Badge and trash button fit the card at '+width+'px');
+   assert.ok(await page.$eval('button[aria-label="Refresh shared assets"]',button=>{
+     const input=button.parentElement.parentElement.querySelector('input[type="search"]');
+     const rect=button.getBoundingClientRect(), field=input.getBoundingClientRect();
+     return field.right<=rect.left && rect.right<=innerWidth && rect.width>=44 &&
+       Math.abs(rect.height-rect.width)<1 && button.dataset.tooltip==='Refresh shared assets';
+   }),'Round Refresh control fits inside the search field at '+width+'px');
  }
  await page.click(rows+' [data-action="delete"]');
  await page.waitForSelector('dialog[open]');

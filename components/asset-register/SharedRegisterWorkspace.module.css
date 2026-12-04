@@ -1,5 +1,17 @@
 .workspace { min-width:0; }
 .switcher { margin-bottom:1rem; }
+.switcher button[data-unread="true"] {
+  border-color: var(--app-danger-line, #e5a6ae);
+  background: var(--app-danger-soft, #fff1f2);
+  color: var(--app-danger, #9c2638);
+}
+.switcher button[data-unread="true"] > :is(:first-child, :last-child) {
+  border-color: var(--app-danger-line, #e5a6ae);
+  background: var(--app-surface, #fff);
+  color: var(--app-danger, #9c2638);
+}
+.switcher button[data-unread="true"] small { color: inherit; }
+.switcher button[data-unread="true"][aria-pressed="true"] { box-shadow: inset 0 0 0 1px currentColor; }
 .workspace h1 { overflow-wrap:anywhere; }
 .toolbar { display:flex; align-items:stretch; flex-wrap:wrap; gap:.75rem; }
 .toolbar > label { flex:1 1 20rem; min-width:0; }

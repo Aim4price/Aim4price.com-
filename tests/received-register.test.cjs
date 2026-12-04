@@ -196,8 +196,16 @@ test('recipient register retains messages while grants, activity and read receip
     const route=load('app/api/received-register/read/route.ts',{'../../../../lib/db':mocks['./db'],
       '../../../../lib/received-register':service,'../../../../lib/auth-session':{getServerSession:async()=>({user:viewer})},
       '../../../../lib/trusted-request-origin':{isTrustedRequestOrigin:()=>true}});
-    const read=()=>route.POST({headers:new Headers(),nextUrl:new URL('https://example.test'),json:async()=>({owner:'owner',ids:original.messages.map(m=>m.id)})});
-    assert.equal((await read()).status,204);assert.equal((await read()).status,204);
+    const read=(ids)=>route.POST({headers:new Headers(),nextUrl:new URL('https://example.test'),json:async()=>({owner:'owner',ids})});
+    const openedIds=original.messages.map(m=>m.id);
+    assert.equal((await read([])).status,204);
+    assert.equal((await list())[0].messages.filter(m=>m.unread).length,4);
+    assert.equal((await read([openedIds[0]])).status,204);
+    assert.equal((await read([openedIds[0]])).status,204);
+    const [afterOpening]=await list();
+    assert.equal(afterOpening.unread,3);
+    assert.deepEqual(afterOpening.messages.filter(m=>!m.unread).map(m=>m.id),[openedIds[0]]);
+    assert.equal((await read(openedIds.slice(1))).status,204);
     assert.equal((await list())[0].unread,1);
     assert.equal((await query('SELECT count(*)::int AS n FROM received_update_reads WHERE account_id=$1',['other'])).rows[0].n,0);
     let releaseActivity;

@@ -193,7 +193,11 @@ async function loadRegisterUpdates(viewer:ShareViewer, {registers,current,histor
       .filter(m=>!dismissed.has(JSON.stringify([r.owner,m.id]))).sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
     const since=new Map<string,string>();
     for(const g of history)if(g.owner_id===r.owner)since.set(g.asset_id,new Date(g.sent_at).toISOString());
-    r.unread=r.messages.filter(m=>(!m.assetId || m.date>=(since.get(m.assetId) || '')) && !seen.has(JSON.stringify([r.owner,m.id]))).length;
+    for (const message of r.messages) {
+      const withinShare = !message.assetId || message.date >= (since.get(message.assetId) || '');
+      message.unread = withinShare && !seen.has(JSON.stringify([r.owner,message.id]));
+    }
+    r.unread = r.messages.filter(message => message.unread).length;
   }
   return [...registers.values()];
 }
