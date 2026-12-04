@@ -9962,6 +9962,20 @@
 
 
 /* === Valuation first page spacing pass === */
+.page:has([data-valuation-entry='welcome']) {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--website-visible-height, 100dvh);
+  padding-bottom: 0;
+}
+
+.page:has([data-valuation-entry='welcome']) > .container {
+  flex: 1 0 auto;
+  display: grid;
+  align-content: center;
+  padding-block: 1.5rem;
+}
+
 .wizardCard[data-valuation-entry='welcome'] > .stepContent { padding: 0; }
 
 .welcomeStep {
