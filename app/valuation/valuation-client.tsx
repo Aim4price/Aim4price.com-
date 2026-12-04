@@ -13,6 +13,8 @@ import EstimateSavePhotos from '../../components/EstimateSavePhotos';
 import { splitReplacementTotal } from '../../lib/estimate-replacement';
 import EstimatePriceInput from './EstimatePriceInput';
 import ManufacturingYearDialog from './ManufacturingYearDialog';
+import ValuationNumberDialog, { DialogAlternative, EditPencil, NumberRange } from './ValuationNumberDialog';
+import numberStyles from './ValuationNumberDialog.module.css';
 import AddAssetRegisterPicker from '../../components/asset-register/AddAssetRegisterPicker';
 import type { RegisterDetailsDraft } from '../../components/asset-register/CreateAssetRegisterModal';
 import modalStyles from '../../components/estimate-modal.module.css';
@@ -56,8 +58,6 @@ import {
   getUsageFieldLabel,
   getUsageSentenceLabel,
   getUsageShortUnit,
-  getUnknownUsageButtonLabel,
-  getKnownUsageButtonLabel,
   type CatalogMode,
   type SectorKey,
   type UsageMetricType,
@@ -1923,9 +1923,10 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
   const [usageInputFocused, setUsageInputFocused] = useState(false);
   const [usageModalMode, setUsageModalMode] = useState<UsageModalMode>('hours');
+  useEffect(() => { setUsageInputFocused(false); }, [activeDetailsModal, usageModalMode]);
   const [usageLifetimeOverride, setUsageLifetimeOverride] = useState<number | null>(null);
   const [usageLifetimeDraft, setUsageLifetimeDraft] = useState('');
-  const lifetimeTitleRef = useRef<HTMLHeadingElement>(null);
+  const previousUsage = useRef({ amount: '', percent: '' });
   const [conditionModalView, setConditionModalView] = useState<ConditionModalView>('choose');
   const [pendingAdvancedSection, setPendingAdvancedSection] = useState<string | null>(null);
   useEffect(() => {
@@ -2048,33 +2049,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   const [finalLifetimeOpen, setFinalLifetimeOpen] = useState(false);
   const [replacementRangeAnchor, setReplacementRangeAnchor] = useState<{key: string; amount: number | null} | null>(null);
   const [finalReplacementDraft, setFinalReplacementDraft] = useState('');
-  useEffect(() => {
-    if (!finalLifetimeOpen) return;
-    const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    lifetimeTitleRef.current?.focus({ preventScroll: true });
-    const keydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !advancedRecalculateLoading) {
-        event.preventDefault(); setFinalLifetimeOpen(false);
-      }
-      if (event.key !== 'Tab') return;
-      const dialog = document.querySelector('[aria-labelledby="usage-lifetime-title"]');
-      const controls = Array.from(dialog?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)') ?? []);
-      const first = controls[0], last = controls[controls.length - 1];
-      if (!first) return;
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === lifetimeTitleRef.current)) {
-        event.preventDefault(); last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-    };
-    document.addEventListener('keydown', keydown);
-    return () => {
-      document.body.style.overflow = overflow;
-      document.removeEventListener('keydown', keydown);
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
-    };
-  }, [finalLifetimeOpen, advancedRecalculateLoading]);
-
   const replacementPriceDialogRef = useRef<HTMLDialogElement>(null);
   const [replacementModalError, setReplacementModalError] = useState('');
   const [completionToastVisible, setCompletionToastVisible] = useState(false);
@@ -2246,12 +2220,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     setUsageLifetimeOverride(null);
     setUsageLifetimeDraft('');
   }, [selectedSector, familyKey, modelId, genericModelId, motorCanonicalModelId, motorSelectedTypeKey]);
-
-  useEffect(() => {
-    if (usageModalMode !== 'lifetime') return;
-    lifetimeTitleRef.current?.focus({ preventScroll: true });
-    lifetimeTitleRef.current?.closest('[role="dialog"]')?.scrollTo({ top: 0 });
-  }, [usageModalMode]);
 
   const motorTypeRequiredForSelectedModel = motorTypeOptions.length > 1;
   const motorSearchFlowActive = !basicEstimateActive && isMotorSector(selectedSector);
@@ -7655,9 +7623,17 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }
 
   function openUsageModal(showHoursInput: boolean) {
-    setUsageModalMode(showHoursInput && !(selectedFamily?.basicCatalogue && usageAmount === '' && lifeWorkedPercent !== '') ? 'hours' : 'percent');
+    previousUsage.current = { amount: usageAmount, percent: lifeWorkedPercent };
+    setUsageModalMode(showHoursInput && (usageAmount !== '' || lifeWorkedPercent === '') ? 'hours' : 'percent');
     if (!showHoursInput && lifeWorkedPercent === '') setLifeWorkedPercent('50');
     setActiveDetailsModal('usage');
+    setMessage('');
+  }
+
+  function cancelUsageEdit() {
+    setUsageAmount(previousUsage.current.amount);
+    setLifeWorkedPercent(previousUsage.current.percent);
+    setActiveDetailsModal(null);
     setMessage('');
   }
 
@@ -7715,7 +7691,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
     const workedPercent = toPercentOrNull(lifeWorkedPercent);
     if (workedPercent === null) {
-      setMessage('Enter a worked percentage from 0 to 100.');
+      setMessage('Enter a percentage from 0 to 100.');
       return;
     }
 
@@ -7772,7 +7748,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     const unit = (fromResult ? getResultUsageMetricType(resultState) : selectedUsageDisplayUnit) === 'km' ? 'km' : 'hours';
     const defaultLifetime = getUsageLifetimeDefault();
     const busy = fromResult && (advancedRecalculateLoading || replacementRecalculateLoading);
-    const close = () => { if (busy) return; if (fromResult) setFinalLifetimeOpen(false); else setActiveDetailsModal(null); };
+    const close = fromResult ? () => setFinalLifetimeOpen(false) : cancelUsageEdit;
     const minimum = unit === 'km' ? ADVANCED_LIFETIME_KM_MIN : ADVANCED_LIFETIME_HOURS_MIN;
     const maximum = unit === 'km' ? ADVANCED_LIFETIME_KM_MAX : ADVANCED_LIFETIME_HOURS_MAX;
     const increment = unit === 'km' ? 10_000 : 500;
@@ -7784,166 +7760,109 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     const sliderMax = Math.max(sliderValue, Math.min(maximum, Math.ceil(defaultLifetime * 2 / increment) * increment));
     const format = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     const update = (value: number) => { setUsageLifetimeDraft(String(Math.max(minimum, Math.min(maximum, value)))); setMessage(''); };
+    async function confirmLifetime() {
+      if (!valid || busy) return;
+      if (!fromResult) {
+        setUsageLifetimeOverride(parsed);
+        saveUsageAnswer(showHoursInput, true);
+        return;
+      }
+      const applied = getAppliedAdvancedAssumptionsFromState(resultState);
+      const ok = breakdownAccess
+        ? await applyPrivateEstimateSettings({ conditionPercent: null, popularityPercent: null, ageDepreciationPercent: null, usageDepreciationPercent: null, ...activeBreakdown?.report.settings, lifetimeUsage: parsed })
+        : await updateAdvancedAssumptionsAndRecalculate({ ...applied, maxLifetimeUsage: parsed });
+      if (ok) setFinalLifetimeOpen(false);
+    }
+
     return (
-      <div className={styles.detailsModalOverlay} data-website-overlay role="dialog" aria-modal="true" aria-labelledby="usage-lifetime-title">
-        <button type="button" className={styles.detailsModalBackdrop} aria-label="Close" onClick={close} />
-        <div className={`${styles.detailsModal} ${modalStyles.surface} ${styles.yearDetailsModal} ${styles.lifetimeModal}`}>
-          <div className={`${styles.detailsModalHeader} ${compactAppMode ? dealerStyles.dealerCompactModalHeader : ''}`}>
-            <div>
-              <h3 id="usage-lifetime-title" ref={lifetimeTitleRef} tabIndex={-1} data-estimate-modal-title className={styles.detailsModalTitle}>{renderDetailIcon('usage')}<span>Expected total lifetime</span></h3>
-              <p className={`${styles.detailsModalText} ${modalStyles.description}`}>Total {unit === 'km' ? 'kilometres' : 'working hours'}, including usage already worked.</p>
+      <ValuationNumberDialog key="lifetime" titleId="usage-lifetime-title" title="Expected working life" icon={renderDetailIcon('usage')}
+        hint={unit === 'km' ? 'Estimate the total kilometres over the vehicle’s life, including kilometres already driven.' : 'Estimate the machine’s total lifetime hours, including hours already worked.'}
+        onClose={close} onBack={fromResult ? close : () => setUsageModalMode(usageAmount !== '' ? 'hours' : 'percent')}
+        backLabel={fromResult ? 'Cancel' : 'Back'} onContinue={confirmLifetime}
+        continueLabel={fromResult ? busy ? 'Recalculating...' : 'Recalculate estimate' : 'Continue'}
+        canContinue={valid} busy={busy}>
+        <fieldset className={numberStyles.controls} disabled={busy}>
+          <div className={numberStyles.panel}>
+            <label htmlFor="expected-life-input" className={numberStyles.fieldHeading}>{unit === 'km' ? 'Total lifetime kilometres' : 'Total working hours'}</label>
+            <div className={numberStyles.lifetimeStepper}>
+              <button type="button" disabled={sliderValue <= minimum} aria-label={`Decrease by ${format(increment)} ${unit}`}
+                onClick={() => update(sliderValue - increment)}>− {format(increment)}</button>
+              <label className={numberStyles.unitField} data-value-input-surface>
+                <input id="expected-life-input" type="text" inputMode="numeric" aria-label={`Expected lifetime in ${unit}`}
+                  value={usageLifetimeDraft.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
+                  onChange={event => { setUsageLifetimeDraft(event.target.value.replace(/\s/g, '')); setMessage(''); }}
+                  onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+                  aria-invalid={!valid || undefined} aria-describedby={valid ? undefined : 'lifetime-validation'} />
+                <span aria-hidden="true">{unit}</span><EditPencil />
+              </label>
+              <button type="button" disabled={sliderValue >= maximum} aria-label={`Increase by ${format(increment)} ${unit}`}
+                onClick={() => update(sliderValue + increment)}>+ {format(increment)}</button>
             </div>
-            <button type="button" disabled={busy} className={`${styles.saveModalClose} ${modalStyles.close}`} onClick={close} aria-label="Close" data-modal-close="true">×</button>
+            {!valid && <p id="lifetime-validation" className={numberStyles.error}>Enter {format(minimum)} to {format(maximum)} {unit}.</p>}
+            <NumberRange label="Adjust expected working life" value={sliderValue} min={sliderMin} max={sliderMax} unit={unit}
+              minLabel={`${format(sliderMin)} ${unit}`} maxLabel={`${format(sliderMax)} ${unit}`} onChange={update} />
           </div>
-          <fieldset className={styles.sharedLifetimeFields} disabled={busy}><div className={styles.yearSliderPanel}>
-            <label className={`${styles.yearSliderReadout} ${styles.lifetimeReadout} ${styles.inlineSliderReadout}`}>
-              <span>Expected lifetime</span>
-              <span className={styles.inlineSliderAmount}>
-                <input type="text" inputMode="numeric" aria-label={`Expected lifetime in ${unit}`} value={usageLifetimeDraft.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} onChange={(event) => { setUsageLifetimeDraft(event.target.value.replace(/\s/g, '')); setMessage(''); }} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } }} aria-invalid={!valid} aria-describedby={valid ? 'lifetime-guidance' : 'lifetime-guidance lifetime-validation'} />
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15l-1 6Z" /></svg>
-              </span>
-              <small>{unit} · Click to edit</small>
-            </label>
-            <label className={styles.yearSliderControl}>
-              <span className={styles.fieldLabel}>Adjust lifetime</span>
-              <input className={styles.yearRangeInput} aria-label="Expected total lifetime" style={{ '--year-progress': `${(sliderValue - sliderMin) / Math.max(1, sliderMax - sliderMin) * 100}%` } as CSSProperties} type="range" min={sliderMin} max={sliderMax} step="1" value={sliderValue} onChange={(event) => update(Math.round(Number(event.target.value) / increment) * increment)} />
-              <span className={styles.yearSliderMeta}><span>{format(sliderMin)} {unit}</span><span>{format(sliderMax)} {unit}</span></span>
-            </label>
-            <div className={styles.yearFineTuneRow}>
-              <button type="button" className={styles.yearFineTuneButton} onClick={() => update(sliderValue - increment)} disabled={sliderValue <= minimum}>− {format(increment)} {unit}</button>
-              <button type="button" className={styles.yearFineTuneButton} onClick={() => update(sliderValue + increment)} disabled={sliderValue >= maximum}>+ {format(increment)} {unit}</button>
-            </div>
-          </div>
-          <div className={`${styles.yearSecondaryControls} ${styles.lifetimeSecondary} ${styles.inlineSliderSecondary}`}>
-            <button type="button" className={`${styles.unknownAnswerButton} ${styles.lifetimeReset}`} onClick={() => update(defaultLifetime)}>Reset to default</button>
-          </div>
-          </fieldset>
-          {!valid ? <span id="lifetime-validation" className={styles.modalMessage}>Enter {format(minimum)} to {format(maximum)} {unit}.</span> : null}
-          <p id="lifetime-guidance" className={styles.detailsModalText}>Unsure? Keep the default. Lifetime is a valuation guide, not an expiry date.</p>
-          {valid && usageNumber !== null && usageNumber > parsed ? <p className={styles.detailsModalText}>The entered reading exceeds this lifetime. Review it, or continue if it reflects your asset.</p> : null}
-          {fromResult && advancedError ? <p className={styles.modalMessage} role="alert">{advancedError}</p> : null}
-          <div className={`${styles.detailsModalActions} ${modalStyles.actions}`}>
-            <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => fromResult ? close() : setUsageModalMode(usageAmount !== '' ? 'hours' : 'percent')}>{fromResult ? 'Cancel' : 'Back'}</button>
-            <button type="button" className={styles.primaryButton} disabled={!valid || busy} onClick={async () => {
-              if (!fromResult) { setUsageLifetimeOverride(parsed); saveUsageAnswer(showHoursInput, true); return; }
-              const applied = getAppliedAdvancedAssumptionsFromState(resultState);
-              const ok = breakdownAccess
-                ? await applyPrivateEstimateSettings({ conditionPercent: null, popularityPercent: null, ageDepreciationPercent: null, usageDepreciationPercent: null, ...activeBreakdown?.report.settings, lifetimeUsage: parsed })
-                : await updateAdvancedAssumptionsAndRecalculate({ ...applied, maxLifetimeUsage: parsed });
-              if (ok) setFinalLifetimeOpen(false);
-            }}>{fromResult ? busy ? 'Recalculating...' : 'Recalculate estimate' : 'Continue'}</button>
-          </div>
-        </div>
-      </div>
+          <DialogAlternative icon="reset" onClick={() => update(defaultLifetime)}>Use Aim4price default</DialogAlternative>
+        </fieldset>
+        {valid && usageNumber !== null && usageNumber > parsed && <p className={numberStyles.hint}>The entered reading exceeds this lifetime. Review it, or continue if it reflects your asset.</p>}
+        {fromResult && advancedError && <p className={numberStyles.error} role="alert">{advancedError}</p>}
+      </ValuationNumberDialog>
     );
   }
 
   function renderUsageModal(showHoursInput: boolean) {
     if (usageModalMode === 'lifetime') return renderLifetimeModal(showHoursInput);
-    const percentageValue = toPercentOrNull(lifeWorkedPercent) ?? 50;
-
+    const reading = usageModalMode === 'hours' && showHoursInput;
+    const kilometres = selectedUsageDisplayUnit === 'km';
+    const rawPercent = parseFlexibleNumber(lifeWorkedPercent);
+    const validPercent = rawPercent !== null && rawPercent >= 0 && rawPercent <= 100;
+    const meterLabel = kilometres ? 'Odometer reading' : 'Hour meter reading';
+    const meterHint = kilometres ? 'Enter the total shown on the vehicle’s odometer.' : 'Enter the total shown on the machine’s hour meter.';
+    const subject = getAssetNounLabel(selectedSector) === 'vehicle' ? 'vehicle' : 'machine';
     return (
-      <div className={styles.detailsModalOverlay} data-website-overlay role="dialog" aria-modal="true" aria-label={`Enter ${getAssetNounLabel(selectedSector)} usage`}>
-        <button type="button" className={styles.detailsModalBackdrop} aria-label="Close" onClick={() => setActiveDetailsModal(null)} />
-        <div className={`${styles.detailsModal} ${modalStyles.surface} ${styles.usageDetailsModal}`}>
-          <div className={`${styles.detailsModalHeader} ${compactAppMode ? dealerStyles.dealerCompactModalHeader : ''}`}>
-            <div>
-              {(
-                <>
-                  <h3 data-estimate-modal-title className={styles.detailsModalTitle}>{renderDetailIcon('usage')}<span>{usageModalMode === 'hours' && showHoursInput ? selectedUsageFieldLabel : 'Worked percentage'}</span></h3>
-                  <p className={`${styles.detailsModalText} ${modalStyles.description}`}>
-                    {usageModalMode === 'hours' && showHoursInput
-                      ? selectedUsageDisplayUnit === 'km'
-                        ? 'Enter the odometer kilometres if they are available.'
-                        : 'Enter the engine or equipment hours if they are available.'
-                      : `Estimate how much of the ${getAssetNounLabel(selectedSector)}'s working life has already been used.`}
-                  </p>
-                </>
-              )}
-            </div>
-            <button type="button" className={`${styles.saveModalClose} ${modalStyles.close}`} onClick={() => setActiveDetailsModal(null)} aria-label="Close" data-modal-close="true">
-              ×
-            </button>
+      <ValuationNumberDialog key={reading ? 'meter' : 'percent'} titleId="usage-title"
+        title={reading ? selectedUsageFieldLabel : 'Working life used'} icon={renderDetailIcon('usage')}
+        hint={reading ? meterHint : `How much of this ${subject}’s expected working life has it used?`}
+        onBack={cancelUsageEdit} onContinue={() => saveUsageAnswer(showHoursInput)} canContinue={reading ? usageNumber !== null && usageNumber >= 0 : validPercent}>
+        {reading ? <>
+          <div className={`${numberStyles.panel} ${numberStyles.meterPanel}`}>
+            <label className={numberStyles.fieldHeading} htmlFor="usage-meter-input">{meterLabel}</label>
+            <label className={numberStyles.unitField} data-value-input-surface>
+              <input id="usage-meter-input" type="text" inputMode="numeric" aria-label={meterLabel}
+                {...requiredProps(usageNumber === null || usageNumber < 0)}
+                value={usageInputFocused ? usageAmount : usageAmount.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
+                onFocus={() => setUsageInputFocused(true)}
+                onBlur={() => { setUsageInputFocused(false); setRequiredFeedback(true); }}
+                onChange={event => setUsageAmount(event.target.value.replace(/\s/g, ''))}
+                placeholder={kilometres ? '196 000' : '3 500'} />
+              <span aria-hidden="true">{kilometres ? 'km' : 'hours'}</span>
+            </label>
+            {requiredHint(usageNumber === null || usageNumber < 0)}
           </div>
-
-          {usageModalMode === 'hours' && showHoursInput ? (
-            <>
-              <label className={`${styles.field} ${styles.modalInputField} ${styles.usageEntryPrompt}`}>
-                <span className={styles.fieldLabel}>Enter {selectedUsageFieldLabel.toLowerCase()}</span>
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  {...requiredProps(usageNumber === null || usageNumber < 0)}
-                  value={usageInputFocused ? usageAmount : usageAmount.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
-                  onFocus={() => setUsageInputFocused(true)}
-                  onBlur={() => setUsageInputFocused(false)}
-                  onChange={(event) => setUsageAmount(event.target.value.replace(/\s/g, ''))}
-                  placeholder={selectedUsageDisplayUnit === 'km' ? 'e.g. 196 000' : 'e.g. 3 500'}
-                />
-                {requiredHint(usageNumber === null || usageNumber < 0)}
-              </label>
-
-              <button
-                type="button"
-                className={`${styles.unknownAnswerButton} ${styles.unknownDangerButton}`}
-                onClick={() => {
-                  setUsageAmount('');
-                  if (lifeWorkedPercent === '') setLifeWorkedPercent('50');
-                  setUsageModalMode('percent');
-                }}
-              >
-                {compactAppMode ? 'I do not know' : getUnknownUsageButtonLabel(selectedUsageSector, selectedFamily?.usageMetricType)}
-              </button>
-            </>
-          ) : (
-            <>
-              <label className={`${styles.field} ${styles.modalInputField}`}>
-                <span className={styles.fieldLabel}>Worked percentage</span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={lifeWorkedPercent}
-                  onChange={(event) => setLifeWorkedPercent(event.target.value)}
-                  placeholder="e.g. 50"
-                />
-              </label>
-
-              <input
-                className={styles.percentSlider}
-                aria-label="Worked percentage"
-                style={{ '--usage-progress': `${percentageValue}%` } as CSSProperties}
-                type="range"
-                min="0"
-                max="100"
-                value={percentageValue}
-                onChange={(event) => setLifeWorkedPercent(event.target.value)}
-              />
-              <div className={styles.percentScale}>
-                <span>0% almost new</span>
-                <strong>{percentageValue}%</strong>
-                <span>100% fully used</span>
-              </div>
-
-              {showHoursInput ? (
-                <button type="button" className={styles.unknownAnswerButton} onClick={() => setUsageModalMode('hours')}>
-                  {getKnownUsageButtonLabel(selectedUsageSector, selectedFamily?.usageMetricType)}
-                </button>
-              ) : null}
-            </>
-          )}
-
-          {message ? <p className={styles.modalMessage}>{message}</p> : null}
-
-          <div onPointerDownCapture={() => setRequiredFeedback(true)} onFocusCapture={() => setRequiredFeedback(true)} className={`${styles.detailsModalActions} ${modalStyles.actions}`}>
-            <button type="button" className={styles.secondaryButton} onClick={() => setActiveDetailsModal(null)}>
-              Cancel
-            </button>
-            <button type="button" className={styles.primaryButton} onClick={() => saveUsageAnswer(showHoursInput)} disabled={usageModalMode === 'hours' && showHoursInput ? usageNumber === null || usageNumber < 0 : lifeWorkedPercentNumber === null}>
-              Continue
-            </button>
+          <DialogAlternative icon="unknown" onClick={() => {
+            setUsageAmount('');
+            if (lifeWorkedPercent === '') setLifeWorkedPercent('50');
+            setUsageModalMode('percent');
+          }}>{kilometres ? 'I don’t know the kilometres' : 'I don’t know the hours'}</DialogAlternative>
+        </> : <>
+          <div className={numberStyles.panel}>
+            <label className={numberStyles.fieldHeading} htmlFor="usage-percent-input">Estimated use</label>
+            <label className={`${numberStyles.unitField} ${numberStyles.percentField}`} data-value-input-surface>
+              <input id="usage-percent-input" type="text" inputMode="decimal" aria-label="Estimated use in percent"
+                value={lifeWorkedPercent} onChange={event => setLifeWorkedPercent(event.target.value)}
+                aria-invalid={!validPercent || undefined} aria-describedby={validPercent ? undefined : 'usage-percent-error'} />
+              <span aria-hidden="true">%</span><EditPencil />
+            </label>
+            {!validPercent && <p id="usage-percent-error" className={numberStyles.error}>Enter a percentage from 0 to 100.</p>}
+            <NumberRange label="Adjust working life used" value={toPercentOrNull(lifeWorkedPercent) ?? 50} min={0} max={100} unit="percent"
+              minLabel="0% · Unused" maxLabel="100% · Expected life reached" onChange={value => setLifeWorkedPercent(String(value))} />
           </div>
-        </div>
-      </div>
+          {showHoursInput && <DialogAlternative icon="meter" onClick={() => setUsageModalMode('hours')}>
+            {kilometres ? 'Enter kilometres instead' : 'Enter machine hours instead'}
+          </DialogAlternative>}
+        </>}
+        {message && <p className={numberStyles.error} role="alert">{message}</p>}
+      </ValuationNumberDialog>
     );
   }
 
@@ -8007,7 +7926,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     const genericPath = genericValuationPath;
     const selfPropelled = selectedFamily?.isPropelled || selectedFamily?.usageMetricType === 'hours' || selectedFamily?.usageMetricType === 'km';
     const showHoursInput = !basicUsageNotRequired && !basicUsesPercentageWorked && (!genericPath || selfPropelled);
-    const usageTitle = basicUsageNotRequired ? 'Usage / life worked' : showHoursInput ? selectedUsageFieldLabel : 'Worked percentage';
+    const usageTitle = basicUsageNotRequired ? 'Usage / life worked' : showHoursInput ? selectedUsageFieldLabel : 'Working life used';
     const detailsTitle = basicEstimateActive
       ? 'Asset details'
       : genericExactModelPath

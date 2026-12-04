@@ -42,8 +42,11 @@ const client=fs.readFileSync(path.join(root,'app/valuation/valuation-client.tsx'
 const functions=client.slice(client.indexOf('  function getUsageLifetimeDefault()'),client.indexOf('  function renderSpecQuestionsProgress()'));
 const save=client.slice(client.indexOf('  function saveUsageAnswer('),client.indexOf('  function renderYearModal()'));
 add('app/valuation/page.module.css');add('components/estimate-modal.module.css');add('lib/valuation/shared');
+add('app/valuation/ValuationNumberDialog');
 const fixture=`
 import React, {useState,useRef} from 'react';
+import ValuationNumberDialog, { DialogAlternative, EditPencil, NumberRange } from 'app/valuation/ValuationNumberDialog';
+import numberStyles from 'app/valuation/ValuationNumberDialog.module.css';
 import styles from 'app/valuation/page.module.css';
 import modalStyles from 'components/estimate-modal.module.css';
 import {resolveDefaultLifetimeUsage,ADVANCED_LIFETIME_HOURS_MIN,ADVANCED_LIFETIME_HOURS_MAX,ADVANCED_LIFETIME_KM_MIN,ADVANCED_LIFETIME_KM_MAX} from 'lib/valuation/shared';
@@ -53,14 +56,14 @@ export default function Fixture({unit='hours',showHoursInput=true}) {
  const [usageLifetimeDraft,setUsageLifetimeDraft]=useState('');const [usageLifetimeOverride,setUsageLifetimeOverride]=useState(null);
  const [activeDetailsModal,setActiveDetailsModal]=useState('usage');const [usageStepComplete,setUsageStepComplete]=useState(false);
  const [message,setMessage]=useState('');const [usageInputFocused,setUsageInputFocused]=useState(false);
- const lifetimeTitleRef=useRef(null); const compactAppMode=false, dealerStyles={},selectedSector='agricultural',selectedUsageSector=null;
+ const cancelUsageEdit=()=>setActiveDetailsModal(null),parseFlexibleNumber=v=>v.trim()===''?null:Number(v),selectedSector='agricultural';
  const selectedUsageDisplayUnit=unit,selectedUsageFieldLabel=unit==='km'?'Current kilometres':'Machine hours';
  const selectedFamily={basicCatalogue:{usageProfile:{primaryMetric:unit,expectedLifetime:unit==='km'?300000:12000}},familyKey:'test'};
  const flowMode='generic_specs',selectedModel=null,enrichedSpecsJson={};
  const toNumberOrNull=v=>v.trim()===''?null:Number(v),toPercentOrNull=v=>v.trim()===''?null:Number(v);
  const usageNumber=toNumberOrNull(usageAmount),lifeWorkedPercentNumber=toPercentOrNull(lifeWorkedPercent);
  const requiredProps=()=>({}),requiredHint=()=>null,setRequiredFeedback=()=>{},resetResult=()=>{},scrollToDetailsCard=()=>{};
- const renderDetailIcon=()=>null,getAssetNounLabel=()=> 'equipment',getUnknownUsageButtonLabel=()=> 'Hours unknown',getKnownUsageButtonLabel=()=> 'Enter reading';
+ const renderDetailIcon=()=>null,getAssetNounLabel=()=> 'equipment';
  ${save}
  ${functions}
  return activeDetailsModal?renderUsageModal(showHoursInput):<output>{JSON.stringify({usageAmount,lifeWorkedPercent,usageLifetimeOverride,usageStepComplete})}</output>;
@@ -85,21 +88,30 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.addScriptTag({content:runtime+"window.root=ReactDOM.createRoot(document.getElementById('app'));window.mount=(unit='hours',showHoursInput=true)=>root.render(React.createElement(require('fixture').default,{unit,showHoursInput,key:Math.random()}));mount();"});
  const click=async text=>{await page.waitForFunction(t=>[...document.querySelectorAll('button')].some(b=>b.textContent.trim()===t),{},text);for (const button of await page.$$('button')) { if (await button.evaluate(b=>b.textContent.trim())===text) {await button.click();break;} }};
  const fill=async(selector,value)=>{await page.click(selector,{clickCount:3});await page.keyboard.press('Backspace');await page.type(selector,value);};
- await page.waitForSelector('input[type=text]');await fill('input[type=text]','3500');await click('Continue');
- await page.waitForSelector('#usage-lifetime-title');assert.equal(await page.$eval('input[type=text]',e=>e.value),'12 000');
+ const checkContinue=async()=>assert(await page.$eval('dialog[open] footer button:last-child',button=>
+   button.textContent.trim()==='Continue' && button.childElementCount===0));
+ await page.waitForSelector('#usage-meter-input');await checkContinue();await fill('#usage-meter-input','3500');await click('Continue');
+ await page.waitForSelector('#usage-lifetime-title');await checkContinue();assert.equal(await page.$eval('input[type=text]',e=>e.value),'12 000');
  await click('Back');assert.equal(await page.$eval('input[type=text]',e=>e.value),'3 500');await click('Continue');
  await fill('input[type=text]','16000');await page.screenshot({path:'/tmp/lifetime-modal-desktop.png'});
- const overflow=await page.$eval('[role=dialog]>div',e=>({scroll:e.scrollHeight,client:e.clientHeight,width:e.scrollWidth,clientWidth:e.clientWidth}));
+ const overflow=await page.$eval('dialog[open]',e=>({scroll:e.scrollHeight,client:e.clientHeight,width:e.scrollWidth,clientWidth:e.clientWidth}));
  assert(overflow.scroll<=overflow.client+2,JSON.stringify(overflow));assert(overflow.width<=overflow.clientWidth+2,JSON.stringify(overflow));
  await click('Continue');await page.waitForSelector('output');let value=JSON.parse(await page.$eval('output',e=>e.textContent));assert.equal(value.usageLifetimeOverride,16000);assert.equal(value.usageAmount,'3500');assert.equal(value.usageStepComplete,true);
  await page.evaluate(()=>mount('km'));await page.waitForSelector('input[type=text]');await fill('input[type=text]','100000');await click('Continue');await page.waitForSelector('#usage-lifetime-title');assert.equal(await page.$eval('input[type=text]',e=>e.value),'300 000');
  await fill('input[type=text]','0');assert(await page.$$eval('button',bs=>bs.find(b=>b.textContent.trim()==='Continue').disabled));
- await click('Reset to default');await click('+ 10 000 km');assert.equal(await page.$eval('input[type=text]',e=>e.value),'310 000');
+ await click('Use Aim4price default');await click('+ 10 000');assert.equal(await page.$eval('input[type=text]',e=>e.value),'310 000');
  await fill('input[type=text]','2000000');await page.screenshot({path:'/tmp/lifetime-modal-km.png'});
- assert(await page.$eval('[class*=lifetimeReadout]',e=>e.scrollWidth<=e.clientWidth+2));
+ assert(await page.$eval('[data-value-input-surface]',e=>e.scrollWidth<=e.clientWidth+2));
  await page.setViewport({width:390,height:650});await page.screenshot({path:'/tmp/lifetime-modal-mobile.png'});
- assert(await page.$eval('[role=dialog]>div',e=>e.scrollWidth<=e.clientWidth+2));await click('Continue');
- await page.evaluate(()=>mount());await page.waitForSelector('input[type=text]');await click('Hours unknown');await fill('input[type=text]','40');await click('Continue');await page.waitForSelector('#usage-lifetime-title');await click('Continue');await page.waitForSelector('output');value=JSON.parse(await page.$eval('output',e=>e.textContent));assert.equal(value.usageAmount,'');assert.equal(value.lifeWorkedPercent,'40');assert.equal(value.usageLifetimeOverride,12000);
+ assert(await page.$eval('dialog[open]',e=>e.scrollWidth<=e.clientWidth+2));await click('Continue');
+ await page.evaluate(()=>mount());await page.waitForSelector('input[type=text]');await click('I don’t know the hours');await checkContinue();
+ await page.waitForSelector('#usage-percent-input');
+ assert.equal(await page.$eval('#usage-percent-input',e=>e.value),'50');
+ await fill('#usage-percent-input','101');assert(await page.$eval('dialog footer button:last-child',b=>b.disabled));
+ await page.focus('input[type=range]');await page.keyboard.press('Home');assert.equal(await page.$eval('#usage-percent-input',e=>e.value),'0');
+ await page.keyboard.press('End');assert.equal(await page.$eval('#usage-percent-input',e=>e.value),'100');
+ await click('Enter machine hours instead');await page.waitForSelector('#usage-meter-input');await click('I don’t know the hours');
+ await fill('#usage-percent-input','40');await click('Continue');await page.waitForSelector('#usage-lifetime-title');await click('Continue');await page.waitForSelector('output');value=JSON.parse(await page.$eval('output',e=>e.textContent));assert.equal(value.usageAmount,'');assert.equal(value.lifeWorkedPercent,'40');assert.equal(value.usageLifetimeOverride,12000);
  await page.evaluate(()=>mount('hours',false));await page.waitForSelector('input[type=text]');await fill('input[type=text]','50');await click('Continue');await page.waitForSelector('output');value=JSON.parse(await page.$eval('output',e=>e.textContent));assert.equal(value.usageLifetimeOverride,null);
  assert.deepEqual(errors,[]);console.log('PASS: usage → lifetime, Back, exact entry, validation, reset, hours/km, unknown reading, percentage-only assets, desktop/mobile sizing');
  } finally {await browser.close();}
