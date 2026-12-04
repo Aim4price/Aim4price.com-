@@ -191,3 +191,23 @@
 .siteSuggestion button {flex:none;}
 @keyframes paperworkSpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+.textAction {
+  justify-self: start;
+  padding: .35rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--app-accent, #195e47);
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+  cursor: pointer;
+}
+.textAction:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+@container (min-width: 32rem) {
+  .editor > .heading:has(+ .textAction) { grid-area: 1 / 1; align-self: center; justify-self: start; }
+  .editor > .heading + .textAction { grid-area: 1 / 1; justify-self: end; }
+}

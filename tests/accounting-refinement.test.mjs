@@ -22,8 +22,7 @@ test('acquisition details stay on the Accounting slide when Finance is paginated
   const paperwork = read('components/AssetPaperworkFields.tsx');
   const financePage = paperwork.split("if (section === 'finance') {")[1].split("} else if (section === 'insurance'")[0];
   assert.doesNotMatch(financePage, /financeBoughtWhen|financeBoughtForExVat|acquisitionCost|acquisitionDate/);
-  const accountingPage = paperwork.split("questions('Classification','treatment','assetClass')")[1];
-  assert.match(accountingPage, /questions\('Acquisition',\s*'acquisitionDate',\s*'acquisitionCost'/);
+  assert.match(paperwork, /questions\('Acquisition details',\s*'acquisitionDate',\s*'acquisitionCost',\s*'supplier',\s*'reference'\)/);
   assert.doesNotMatch(ownerRegister, /openAcquisitionDetails\(activeAsset\)/);
   assert.doesNotMatch(ownerRegister, /aria-labelledby="acquisition-details-title"/);
 });

@@ -217,6 +217,7 @@ function PaperworkEditor(props: EditorProps) {
   const [settlementOpen,setSettlementOpen] = useState(false);
   const [settlementDate,setSettlementDate] = useState('');
   const navigating = useRef(false);
+  const purchaseDocumentReturn = useRef('');
   const pledged = record.answers.pledged === 'Yes';
   const hasRelease = Boolean(record.answers.released);
   const [releaseOpen,setReleaseOpen] = useState(false);
@@ -295,9 +296,10 @@ function PaperworkEditor(props: EditorProps) {
   }
 
   function questions(title: string, ...keys: string[]) {
-    if (accounting?.field && !keys.includes(accounting.field)) return;
+    if (accounting?.field && (!keys.includes(accounting.field) || !record.allowedFields?.includes(accounting.field))) return;
     const fields = questionFields(...keys);
-    const limit = section === 'insurance' || section === 'accounting' ? Math.max(2,Math.min(3,layout.size)) : Math.max(1,fields.length);
+    const limit = section === 'accounting' ? (roomy ? 4 : 2)
+      : section === 'insurance' ? Math.max(2,Math.min(3,layout.size)) : Math.max(1,fields.length);
     for (let start=0; start<fields.length; start+=limit) {
       pages.push({title:start ? title+' (continued)' : title,fields:fields.slice(start,start+limit),security:section==='finance' && keys.every(isSecurityField)});
     }
@@ -458,29 +460,28 @@ function PaperworkEditor(props: EditorProps) {
     questions('Deregistration details','deregistrationReference','deregistrationReason');
   } else {
     questions('Classification','treatment','assetClass');
-    questions('Acquisition','acquisitionDate','acquisitionCost');
-    questions('Purchase details','supplier','reference');
-    questions('Asset use','inUse','depreciates');
-    questions('Depreciation dates','available','start');
-    questions('Depreciation method','method','methodOther');
-    questions('Depreciation terms','life','depreciationRate','residual');
-    questions('Production units','estimatedUnits','unitName');
-    questions('Depreciation status','fullyDepreciated');
-    const includeBooks = selected('showBookFigures',Boolean(record.answers.bookDate || record.answers.carrying));
-    if (accounting) {
-      questions('Book figures','bookDate','carrying');
-      questions('Accumulated depreciation','accumulated');
-    } else if ((record.answers.treatment || record.answers.bookDate) && visibleQuestion(bookFields[0],record.answers)) {
-      pages.push({title:'Book value',fields:<div className={ui.financeOptions}>
-        <FinanceOption title="Book figures" caption="Value at a reporting date" checked={includeBooks} onChange={checked=>record.change('showBookFigures',checked?'Yes':'No')}/>
-      </div>});
-      if (includeBooks) {
-        questions('Book figures','bookDate','carrying');
-        questions('Accumulated depreciation','accumulated');
-      }
+    const booksApply = visibleQuestion(bookFields[0],record.answers);
+    const includeBooks = selected('showBookFigures', Boolean(record.answers.bookDate || record.answers.carrying || record.answers.accumulated));
+    if (!accounting && booksApply && pages.length) {
+      const classification = pages[0];
+      classification.fields = <>{classification.fields}<div className={ui.financeOptions}>
+        <FinanceOption title="Book figures" caption="Enter a value at a reporting date" checked={includeBooks}
+          onChange={checked=>record.change('showBookFigures',checked ? 'Yes' : 'No')}/>
+      </div></>;
     }
-    questions('Disposal status','disposition');
+    if (booksApply && (accounting || includeBooks)) {
+      const keys = accounting?.field === 'carrying' ? ['bookDate','carrying'] : ['bookDate','carrying','accumulated'];
+      questions('Book figures',...keys);
+    }
+    if (accounting?.field === 'reference' || accounting?.field === 'supplier') {
+      questions('Purchase details','supplier','reference');
+    } else {
+      questions('Acquisition details','acquisitionDate','acquisitionCost','supplier','reference');
+    }
+    questions('Asset status','inUse','disposition','depreciates','fullyDepreciated');
     questions('Disposal details','disposalDate','proceeds','disposalReference');
+    questions('Depreciation details','available','start','method','methodOther');
+    questions('Depreciation terms','life','depreciationRate','estimatedUnits','unitName','residual');
     questions('Accounting notes','note');
   }
 
@@ -503,7 +504,14 @@ function PaperworkEditor(props: EditorProps) {
   }
 
   if (documentControls?.[section] && (!accounting || (!accounting.field && pages.length>0)) && (!partner || (pages.length>0 && !partner.field && partner.action!=='settle'))) {
-    pages.push({title:'Choose files', fields:<div className={ui.wide}>{documentControls[section]}</div>});
+    const files = <div className={ui.wide}>{documentControls[section]}</div>;
+    const notes = pages[pages.length - 1];
+    if (section === 'accounting' && roomy && notes?.title === 'Accounting notes') {
+      notes.title = 'Notes and documents';
+      notes.fields = <>{notes.fields}{files}</>;
+    } else {
+      pages.push({title:'Choose files', fields:files});
+    }
   }
 
   if (accounting && !pages.length) pages.push({title:'Accounting',fields:<p>This question does not apply to this asset.</p>});
@@ -519,9 +527,16 @@ function PaperworkEditor(props: EditorProps) {
   const groupedPage: Record<string,string> = {
     Balance:'Agreement', 'Rate and term':'Payments', Security:'Finance', 'Licence details':'Licence',
   };
+  if (section === 'accounting') {
+    groupedPage['Notes and documents'] = 'Accounting notes';
+    groupedPage['Choose files'] = 'Notes and documents';
+    groupedPage['Accounting notes'] = 'Notes and documents';
+  }
   const title = pages.some(p=>p.title===pageTitle) ? pageTitle : groupedPage[pageTitle] ?? pageTitle.replace(/ \(continued\)$/, '');
   const current = Math.max(0, pages.findIndex(p=>p.title===title));
   const page = pages[current];
+  const uploadPage = section === 'accounting' && page?.title.startsWith('Acquisition details')
+    ? pages.find(item=>item.title === 'Notes and documents' || item.title === 'Choose files') : undefined;
   const loading = Boolean(ownerPaperwork && !record.loaded);
   const onlySecurityEdits = section === 'finance' && record.dirty && record.dirtyKeys.every(isSecurityField);
   const waitingForAsset = Boolean(ownerContext?.assetSavePending && record.dirty && !onlySecurityEdits);
@@ -578,6 +593,15 @@ function PaperworkEditor(props: EditorProps) {
     return () => { exitRef.current = null; };
   });
 
+  function previousPage() {
+    if (purchaseDocumentReturn.current && (page.title === 'Notes and documents' || page.title === 'Choose files')) {
+      setPageTitle(purchaseDocumentReturn.current);
+      purchaseDocumentReturn.current = '';
+    } else {
+      setPageTitle(pages[current - 1].title);
+    }
+  }
+
   function advance() {
     if (lastPage) return finish();
     setReviewedPages(previous => previous.includes(page.title) ? previous : [...previous, page.title]);
@@ -590,7 +614,7 @@ function PaperworkEditor(props: EditorProps) {
       {exitRef && <button type="button" className={styles.secondaryButton} onClick={exitSection}
         disabled={busy || ownerContext?.assetSavePending}>Exit</button>}
       {current > 0 ? (
-        <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => navigate(() => setPageTitle(pages[current - 1].title), undefined, page.security)}>Back</button>
+        <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => navigate(previousPage, undefined, page.security)}>Back</button>
       ) : onReturn && (
         <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => navigate(onReturn)}>Back to paperwork</button>
       )}
@@ -629,6 +653,11 @@ function PaperworkEditor(props: EditorProps) {
       )}
       <div ref={layout.ref} className={ui.editor}>
         <h4 ref={heading} tabIndex={-1} className={ui.heading}>{page?.title}</h4>
+        {uploadPage && !loading && <button type="button" className={ui.textAction} disabled={busy}
+          onClick={()=>void navigate(()=>{
+            purchaseDocumentReturn.current = page.title;
+            setPageTitle(uploadPage.title);
+          })}>Attach a purchase document</button>}
         {ownerPaperwork && record.error && <p role="alert" className={styles.assetStatusError}>{record.error}</p>}
         {partner && record.error && record.loaded && <button type="button" className={styles.secondaryButton} onClick={sharedRecord?.returnToPaperwork}>Leave without saving these edits</button>}
         {record.conflicts.length>0 && <div role="group">{record.conflicts.map(key=><p key={key}>{definitions.find(f=>f.key===key)?.label || key} · Saved: {record.saved[key] || 'Empty'} · Yours: {record.answers[key] || 'Empty'}</p>)}

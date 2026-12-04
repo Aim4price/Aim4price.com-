@@ -120,7 +120,7 @@ async function checkRegisterActionDialogs(page, width) {
   rows.push(...paperwork);
   let referenceType;
   async function checkPaperworkLabels() {
-    const labels = await page.$$eval('[data-asset-paperwork] fieldset > :is(label, div) > :is(span, label):first-child', elements =>
+    const labels = await page.$$eval('[data-asset-paperwork] fieldset > :is(label, div) > :is(span, label[for]):first-child', elements =>
       elements.filter(el => el.getBoundingClientRect().width).map(el => {
         const css = getComputedStyle(el);
         return {text: el.textContent.trim(), type: [css.fontFamily, css.fontSize, css.fontStyle, css.fontWeight,
@@ -154,12 +154,14 @@ async function checkRegisterActionDialogs(page, width) {
       await checkProgress(page, 0, section === 'insurance' ? [0, 1] : [0], count, paperworkProgress);
     }
     for (let step = 1; step < count; step++) {
-      assert.equal(await page.$('[data-asset-paperwork] input[type=file]'), null, section + ' keeps uploads on a separate slide');
+      assert.equal(await page.$('[data-asset-paperwork] input[type=file]'), null, section + ' offers uploads on the final slide');
       await click(page, 'Next');
     }
-    const uploadSlide = '[data-asset-paperwork] fieldset[aria-label="Choose files"]';
+    const uploadSlide = '[data-asset-paperwork] fieldset:is([aria-label="Choose files"],[aria-label="Notes and documents"])';
     await page.waitForSelector(uploadSlide, {visible:true});
-    assert.deepEqual(await page.$$eval(uploadSlide + ' :is(input,textarea,select)', fields => fields.map(field => field.type)), ['file']);
+    const combinedNotes = await page.$eval(uploadSlide, fieldset => fieldset.getAttribute('aria-label') === 'Notes and documents');
+    assert.deepEqual(await page.$$eval(uploadSlide + ' :is(input,textarea,select)', fields => fields.map(field => field.type)),
+      combinedNotes ? ['textarea','file'] : ['file']);
     assert.equal(await page.$eval(uploadSlide + ' button', button => button.textContent), 'Browse files');
     if (section === 'finance' || section === 'accounting') await click(page, 'Done');
     else if (section === 'insurance') await page.click('[aria-label="Back to paperwork"]');
@@ -256,6 +258,7 @@ async function click(page, text) {
     ];
     const mutations = [];
     const financeWrites = [];
+    const accountingAnswers = {treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',disposition:'Held'};
     const {buildFinanceSpecsUpdate} = require('../tests/helpers/load-ts.cjs')('lib/shared-asset-status-input.ts');
     await page.setRequestInterception(true);
     page.on('request', request => {
@@ -271,9 +274,13 @@ async function click(page, text) {
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/status') {
           return request.respond({contentType:'application/json',body:JSON.stringify({members:['1','2'],version:'test',balance:'0',day:''})});
         }
+        if (request.method() === 'PUT' && url.pathname === '/api/asset-register/1/paperwork' && url.searchParams.get('section') === 'accounting') {
+          Object.assign(accountingAnswers,JSON.parse(request.postData()).answers);
+          return request.respond({contentType:'application/json',body:JSON.stringify({answers:accountingAnswers,version:'updated'})});
+        }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/paperwork') {
           const answers = {license: {licenseStatus: 'Licensed',licenseRenewalDate:assets[0].specsJson.licenseRenewalDate}, insurance: {insuranceStatus: 'Insured', ...siteContext(assets[0], '')},
-            accounting: {treatment: 'Fixed asset'}, finance: {}}[url.searchParams.get('section')];
+            accounting: accountingAnswers, finance: {}}[url.searchParams.get('section')];
           return request.respond({contentType: 'application/json', body: JSON.stringify({answers, version: 'test'})});
         }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/usual-site') {
@@ -569,6 +576,48 @@ async function click(page, text) {
         .find(node=>node.textContent.trim().startsWith(text) && node.control?.matches('input'))?.control,{},label);
       return field.asElement();
     }
+    await openPaperwork('accounting');
+    const accountingFields = '[data-asset-paperwork] fieldset';
+    const expectAccountingStep = title=>page.waitForSelector(accountingFields+'[aria-label="'+title+'"]');
+    await expectAccountingStep('Classification');
+    assert.equal(await page.$eval(paperworkProgress,el=>el.children.length),6);
+    await page.click(accountingFields+' input[type=checkbox]');
+    await click(page,'Next');
+    await expectAccountingStep('Book figures');
+    assert.equal(await page.$eval(paperworkProgress,el=>el.children.length),7);
+    await page.click('button[aria-label^="Carrying amount VAT"]');
+    const vatOptions = '[role=group][aria-label="Carrying amount VAT"] button';
+    await page.waitForSelector(vatOptions);
+    assert.deepEqual(await page.$$eval(vatOptions,nodes=>nodes.map(n=>n.querySelector('strong').textContent)),
+      ['Excluding VAT','Including VAT','No VAT','Unknown']);
+    assert.ok(await page.$$eval(vatOptions,nodes=>nodes.every(n=>n.querySelector('small')?.textContent)));
+    await click(page,'No VAT'); await click(page,'Save basis');
+    await page.type(accountingFields+' input[inputmode=decimal]','0');
+    await click(page,'Next');
+    await expectAccountingStep('Acquisition details');
+    assert.equal(accountingAnswers.carrying,'0');
+    assert.equal(accountingAnswers.carryingVat,'No VAT');
+    assert.equal(await page.$$eval(accountingFields+' > *',els=>els.length),4);
+    await click(page,'Attach a purchase document');
+    await expectAccountingStep('Notes and documents');
+    await click(page,'Back'); await expectAccountingStep('Acquisition details');
+    await click(page,'Next'); await expectAccountingStep('Asset status');
+    await click(page,'Next'); await expectAccountingStep('Depreciation details');
+    await page.click('button[aria-label^="Depreciation method"]');
+    const methods = '[role=group][aria-label="Depreciation method"] button';
+    await page.waitForSelector(methods);
+    assert.ok(await page.$$eval(methods,nodes=>nodes.length===5 && nodes.every(n=>n.querySelector('small')?.textContent)));
+    await click(page,'Units of production'); await click(page,'Save method');
+    await click(page,'Next'); await expectAccountingStep('Depreciation terms');
+    const terms = await page.$eval(accountingFields,el=>el.textContent);
+    assert.match(terms,/Expected lifetime units/i);
+    assert.match(terms,/Unit of measure/i);
+    assert.doesNotMatch(terms,/Useful life in years/i);
+    await click(page,'Exit');
+    await openPaperwork('accounting');
+    await click(page,'Next'); await expectAccountingStep('Book figures');
+    assert.equal(await page.$eval(accountingFields+' input[inputmode=decimal]',el=>el.value),'0');
+    console.log('PASS compact accounting flow, optional book figures, zero amount, VAT choices, method terms and document shortcut');
     await openPaperwork('license');
     assert.match(await page.$eval('[data-asset-paperwork]',section=>section.textContent),/Disc expired 30 Nov 2001/);
     await openPaperwork('finance');

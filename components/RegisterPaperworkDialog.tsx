@@ -7,39 +7,29 @@ import AssetFlowProgress from './asset-register/AssetFlowProgress';
 import LeadActionDialog from './leads/LeadActionDialog';
 import { RegisterPaperworkField } from './RegisterPaperworkRecord';
 import type {RegisterAsset} from '../app/asset-register/asset-register-client';
-import { actionFields,bookFields, paperworkFields, validateAnswers, visibleQuestion, type Answers, type PaperworkSection } from '../lib/register-paperwork';
+import { actionFields, paperworkFields, validateAnswers, visibleQuestion, type Answers } from '../lib/register-paperwork';
 import ui from './AssetPaperworkFields.module.css';
 import styles from '../app/asset-register/page.module.css';
 
-const titles = {
-  accounting:'Acquisition and classification',
-  insurance:'Listing and cover details',
-};
-
-const sectionPages = {
-  accounting: [['treatment','assetClass'],['acquisitionDate','acquisitionCost'],['supplier','reference'],
-    ['inUse','depreciates'],['available','start'],['method','methodOther'],['life','depreciationRate'],['estimatedUnits','unitName'],['residual','fullyDepreciated'],['bookDate','carrying'],['accumulated'],
-    ['disposition'],['disposalDate','proceeds'],['disposalReference','note']],
-  insurance: [['insuranceStatus','listing'],['insuranceInsurerName','insurancePolicyNumber'],['insuranceRenewalDate','section'],
-    ['cover'],['coverTerms'],['usualLocation'],['group','assetGroupAmount'],['scheduledAmount'],['basis','excess'],['liabilityLimit'],['insuranceNote']],
-};
+const insurancePages = [['insuranceStatus','listing'],['insuranceInsurerName','insurancePolicyNumber'],['insuranceRenewalDate','section'],
+    ['cover'],['coverTerms'],['usualLocation'],['group','assetGroupAmount'],['scheduledAmount'],['basis','excess'],['liabilityLimit'],['insuranceNote']];
 type Props = {
-  asset:{id:string;title:string}; subtitle?:string; section:Exclude<PaperworkSection,'license'>; canUploadDocuments?:boolean; canDownload?:boolean;
+  asset:{id:string;title:string}; subtitle?:string; section:'insurance'|'finance'|'accounting'; canUploadDocuments?:boolean; canDownload?:boolean;
   onClose:()=>void; onSaved:(asset?:RegisterAsset)=>void; share:{token:string;action:string;field?:string};
 };
 
 export default function RegisterPaperworkDialog(props:Props) {
-  if (props.section==='finance') {
+  if (props.section==='finance' || props.section==='accounting') {
     const {asset,share,onClose,onSaved}=props;
     return <SharedPaperworkDialog title={asset.title} subtitle={props.subtitle} assetId={asset.id}
-      endpoint={'/api/asset-share-links/'+share.token+'/assets/'+asset.id} finance={share}
+      endpoint={'/api/asset-share-links/'+share.token+'/assets/'+asset.id} finance={props.section==='finance' ? share : undefined} accounting={props.section==='accounting' ? share : undefined}
       canUploadDocuments={Boolean(props.canUploadDocuments)} canDownload={Boolean(props.canDownload)}
       onClose={saved=>saved ? onSaved() : onClose()}/>;
   }
-  return <OtherPaperworkDialog {...props} section={props.section}/>;
+  return <InsurancePaperworkDialog {...props} section={props.section}/>;
 }
 
-function OtherPaperworkDialog({asset,section,onClose,onSaved,share,canUploadDocuments=false,canDownload=false}:Props & {section:'insurance'|'accounting'}) {
+function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUploadDocuments=false,canDownload=false}:Props & {section:'insurance'}) {
   const [record,setRecord] = useState<{answers:Answers;version:string;allowedFields?:string[]} | null>(null);
   const initial=useRef<Answers>({});
   const saving=useRef(false);
@@ -113,8 +103,8 @@ function OtherPaperworkDialog({asset,section,onClose,onSaved,share,canUploadDocu
     } catch (error) { setError(error instanceof Error ? error.message : 'Could not save paperwork. Try again.'); }
     finally {saving.current=false;setBusy(false);}
   }
-  const fields = [...paperworkFields[section].flat(),...(section === 'accounting' ? bookFields : [])];
-  const topics = sectionPages[section];
+  const fields = paperworkFields.insurance.flat();
+  const topics = insurancePages;
   const focusedTopic = share.field ? topics.find(keys=>keys.includes(share.field!)) : undefined;
   const applicable = record ? fields.filter(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)
     && (!share.field || (permitted.includes(share.field) && focusedTopic?.includes(field.key)))) : [];
@@ -127,9 +117,7 @@ function OtherPaperworkDialog({asset,section,onClose,onSaved,share,canUploadDocu
     setReviewedPages(previous=>previous.includes(id) ? previous : [...previous,id]);
     setPageIndex(page+1);
   }
-  const title = section === 'accounting' && share.action === 'dispose' ? 'Disposal details' :
-    section === 'accounting' && share.action === 'books' ? 'Book figures' : titles[section];
-  return createPortal(<LeadActionDialog className={ui.partnerFinance} title={title} assetTitle={asset.title} onClose={exit} busy={busy}
+  return createPortal(<LeadActionDialog className={ui.partnerFinance} title="Listing and cover details" assetTitle={asset.title} onClose={exit} busy={busy}
     progress={<AssetFlowProgress label="Paperwork progress" current={page} reviewed={reviewedPages}
       steps={pages.map(topic => ({id: topic.id, label: topic.id==='documents' ? 'Documents' : topic.fields[0].label}))} />}
     footer={<>
@@ -147,14 +135,13 @@ function OtherPaperworkDialog({asset,section,onClose,onSaved,share,canUploadDocu
     {error && record && !busy && <button type="button" className={styles.secondaryButton} onClick={()=>savedOnPage.current ? onSaved() : onClose()}>Leave without saving these edits</button>}
     {!record ? error ? <button type="button" onClick={() => setAttempt(attempt+1)}>Retry</button> : <p role="status"><span aria-hidden="true" className={ui.spinner} />Loading paperwork…</p> :
       <div data-finance-slide className={ui.editor}><fieldset className={ui.fields} disabled={busy}>
-        {section === 'accounting' && !applicable.length && <p>Book figures do not apply to this accounting treatment.</p>}
         {share.field && permitted.length>0 && !applicable.length && <p>This detail is no longer available to edit.</p>}
         {pages[page]?.id==='documents' && <div className={ui.wide}>
           <SharedPaperworkDocuments section={section} assetId={asset.id} assetTitle={asset.title} specialist canView
             allowDownload={canDownload} endpoint={`/api/asset-share-links/${share.token}/assets/${asset.id}/documents`}/>
         </div>}
         {visibleFields.map(field =>
-          <RegisterPaperworkField insurance={section==='insurance' ? {answers:record.answers,change} : undefined} accounting={section==='accounting' ? {answers:record.answers,change} : undefined} coverProfile={record.answers.coverProfile} pagedChoices key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
+          <RegisterPaperworkField insurance={{answers:record.answers,change}} coverProfile={record.answers.coverProfile} pagedChoices key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
         )}
       </fieldset></div>}
   </LeadActionDialog>,document.body);

@@ -2,10 +2,10 @@
 
 import {scheduledAmountExVat} from '../lib/insurance-schedule';
 import {useId, useState} from 'react';
-import {accountingMoneyBasis, purchaseExVat, purchaseInclVat, treatmentChoices} from '../lib/accounting-paperwork';
+import {accountingMoneyBasis, accountingVatOptions, purchaseExVat, purchaseInclVat, treatmentChoices} from '../lib/accounting-paperwork';
 import type {Answers, PaperworkField} from '../lib/register-paperwork';
 import GroupedCurrencyInput, {formatCurrencyInput} from './GroupedCurrencyInput';
-import {AssetChoiceDialog} from './asset-register/AssetChoiceCards';
+import AssetChoiceCards, {AssetChoiceDialog} from './asset-register/AssetChoiceCards';
 import LeadActionDialog from './leads/LeadActionDialog';
 import {createPortal} from './WebsitePortal';
 import ui from './AssetPaperworkFields.module.css';
@@ -17,10 +17,33 @@ import layout from '../app/asset-register/asset-update-refinements.module.css';
 type Props = {field: PaperworkField; answers: Answers; change: (key: string, value: string) => void};
 
 const descriptions: Record<string,string> = {
-  'Fixed asset':'Used in the business', Inventory:'Held as stock', Expensed:'Cost written off',
+  'Fixed asset':'Kept for long-term use', Inventory:'Held as stock for sale', Expensed:'Recorded as an expense',
   'Biological asset':'Living agricultural asset', 'Investment property':'Rent or capital growth',
   Other:'Enter a treatment', 'Needs review':'Confirm later',
 };
+const accountingCaptions: Record<string, Record<string, string>> = {
+  inUse: {Yes:'Still used by the business', No:'No longer in use', Unknown:'Confirm with the owner'},
+  disposition: {Held:'Still held by the business', Disposed:'Sold or otherwise disposed of', Unknown:'Confirm with the owner'},
+  depreciates: {Yes:'Depreciation applies in the books', No:'No depreciation applies', Unknown:'Confirm with the accountant'},
+  fullyDepreciated: {Yes:'Depreciation is complete', No:'Depreciation is incomplete', Unknown:'Check the asset schedule'},
+  method: {
+    'Straight-line':'Equal amounts over time',
+    'Diminishing balance':'A rate on the remaining value',
+    'Units of production':'Based on usage or output',
+    Other:'Enter the method used',
+    'To confirm':'Check the asset schedule',
+  },
+};
+
+export function accountingChoiceCaption(key: string, value: string) {
+  return accountingCaptions[key]?.[value] ?? (key === 'method' ? 'Previously recorded method' : undefined);
+}
+
+const vatCaptions = {
+  'Excluding VAT':'VAT excluded from the amount', 'Including VAT':'VAT included in the amount',
+  'No VAT':'No VAT applies', Unknown:'VAT basis to confirm',
+};
+
 export function PaperworkMoneyField({field, answers, change}: Props) {
   const id = useId();
   const purchase = field.key === 'acquisitionCost';
@@ -33,6 +56,10 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
   const label = purchase ? 'Acquisition cost' : field.key === 'assetGroupAmount' ? 'Asset share' : field.label;
   // Retain the decimal point and trailing zeroes until the user finishes typing.
   const [draft, setDraft] = useState<{basis:string; amount:string; text:string}>();
+  function setBasis(value: string) {
+    setDraft(undefined);
+    change(basisKey,value);
+  }
   function enter(text: string) {
     const entered = text.replace(/\.$/, '');
     const stored = gross ? purchaseExVat(entered) : entered;
@@ -47,7 +74,10 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
   return <div className={`${ui.field} ${layout.vatValueField}`}>
     <label htmlFor={id}>{label}</label>
     <div className={layout.vatValueRow}>
-      <AssetVatPicker label={label+' VAT'} value={basis} onChange={option=>{setDraft(undefined);change(basisKey,option);}}/>
+      {insurance ? <AssetVatPicker label={label+' VAT'} value={basis} onChange={setBasis}/> :
+        <AssetChoiceCards label={label+' VAT'} hideLabel singleLine confirmLabel="Save basis" className={layout.vatValueSelect}
+          value={basis} compactLabel={basis === 'Including VAT' ? 'Incl. VAT' : basis === 'Excluding VAT' ? 'Excl. VAT' : basis || 'Choose VAT'}
+          options={accountingVatOptions.map(value=>({value,label:value,description:vatCaptions[value]}))} onChange={setBasis}/>}
       <div className={layout.currencyControl}><span aria-hidden="true">R</span>
         <GroupedCurrencyInput id={id} maxLength={19} placeholder="Optional"
           value={draft?.amount === amount && draft.basis === basis ? draft.text : display}
