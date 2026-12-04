@@ -10006,6 +10006,29 @@
   text-wrap: pretty;
 }
 .welcomeStep .welcomeStart { width: 100%; padding: 0; }
+
+.welcomeStart [data-contour-surface]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgb(7 34 27 / 22%), transparent 40%, rgb(7 34 27 / 82%)),
+    url('/valuation/sector-collage.webp') center / cover;
+  opacity: 0;
+  transition: opacity 240ms ease-in-out;
+}
+
+@media (hover: hover) {
+  .welcomeStart:hover [data-contour-surface]::after { opacity: 1; }
+}
+
+.welcomeStart:focus-visible [data-contour-surface]::after { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .welcomeStart [data-contour-surface]::after { transition: none; }
+}
+
 .welcomeStart .estimateChoiceIcon {
   color: #fff;
   background: rgb(255 255 255 / 12%);
