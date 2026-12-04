@@ -22,5 +22,5 @@
 }
 
 @media(max-width:760px) {
-  .value.financePrice strong { font-size:1.35rem !important; }
+  :global(:where(html:not(:has([data-website-canvas])))) .value.financePrice strong { font-size:1.35rem !important; }
 }
