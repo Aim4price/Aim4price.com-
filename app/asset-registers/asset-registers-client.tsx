@@ -10,11 +10,11 @@ import AssetSerialNumber from '../../components/AssetSerialNumber';
 import AssetPickerDetail from '../../components/AssetPickerDetail';
 import pickerStyles from '../../components/AssetPicker.module.css';
 import SettingsDetailIcon from '../../components/SettingsDetailIcon';
-import CreateAssetRegisterModal from '../../components/asset-register/CreateAssetRegisterModal';
+import AddAssetRegisterPicker from '../../components/asset-register/AddAssetRegisterPicker';
+import CreateAssetRegisterModal, { type RegisterDetailsDraft } from '../../components/asset-register/CreateAssetRegisterModal';
 
 import downloadStyles from "../../components/ReportDownload.module.css";
 
-import DropdownOverlay from '../../components/DropdownOverlay';
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -22,7 +22,6 @@ import {
   useRef,
   useState,
   type ChangeEvent,
-  type FocusEvent,
   type FormEvent,
   type SVGProps,
 } from "react";
@@ -303,14 +302,6 @@ function TrashIcon(props: SVGProps<SVGSVGElement>) {
       <path d="M19 6l-1 14H6L5 6" />
       <path d="M10 11v5" />
       <path d="M14 11v5" />
-    </IconBase>
-  );
-}
-
-function ChevronDownIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <IconBase {...props}>
-      <path d="m6 9 6 6 6-6" />
     </IconBase>
   );
 }
@@ -1105,211 +1096,6 @@ function RegisterLogoBlock({
   );
 }
 
-type RegisterTargetDropdownProps = {
-  dropdownId: string;
-  value: string;
-  targets: AssetRegisterSummary[];
-  placeholder: string;
-  disabled?: boolean;
-  openDropdownId: string | null;
-  onOpenDropdownChange: (dropdownId: string | null) => void;
-  onChange: (value: string) => void;
-};
-
-function RegisterTargetDropdown({
-  dropdownId,
-  value,
-  targets,
-  placeholder,
-  disabled = false,
-  openDropdownId,
-  onOpenDropdownChange,
-  onChange,
-}: RegisterTargetDropdownProps) {
-  const targetSelectRef = useRef<HTMLDivElement | null>(null);
-  const targetMenuRef = useRef<HTMLDivElement | null>(null);
-  const targetTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const targetSearchInputRef = useRef<HTMLInputElement | null>(null);
-  const [targetSearchTerm, setTargetSearchTerm] = useState("");
-  const selectedTarget = targets.find((target) => target.id === value) ?? null;
-  const isDisabled = disabled || !targets.length;
-  const isOpen = openDropdownId === dropdownId && !isDisabled;
-  const hasTargetSearch = Boolean(targetSearchTerm.trim());
-  const visibleTargets = useMemo(
-    () => targets.filter((target) => matchesRegisterSearch(target, targetSearchTerm)),
-    [targetSearchTerm, targets],
-  );
-  const targetListboxId = `register-target-options-${dropdownId}`;
-  const displayLabel = selectedTarget
-    ? selectedTarget.businessName
-    : targets.length
-      ? placeholder
-      : "No target register available";
-
-  useEffect(() => {
-    if (!isOpen) {
-      setTargetSearchTerm("");
-      return undefined;
-    }
-
-    const animationFrame = window.requestAnimationFrame(() => {
-      targetSearchInputRef.current?.focus();
-    });
-
-    return () => window.cancelAnimationFrame(animationFrame);
-  }, [isOpen]);
-
-  function closeDropdown({ restoreFocus = false }: { restoreFocus?: boolean } = {}) {
-    setTargetSearchTerm("");
-    onOpenDropdownChange(null);
-
-    if (restoreFocus) {
-      window.requestAnimationFrame(() => targetTriggerRef.current?.focus());
-    }
-  }
-
-  function handleBlur(event: FocusEvent<HTMLDivElement>) {
-    const nextFocus = event.relatedTarget;
-
-    if (
-      !(nextFocus instanceof Node) ||
-      (!targetSelectRef.current?.contains(nextFocus) &&
-        !targetMenuRef.current?.contains(nextFocus))
-    ) {
-      closeDropdown();
-    }
-  }
-
-  return (
-    <div ref={targetSelectRef} className={styles.targetSelect} onBlur={handleBlur}>
-      <button
-        ref={targetTriggerRef}
-        type="button"
-        className={`${styles.targetSelectButton} ${
-          !selectedTarget ? styles.targetSelectButtonPlaceholder : ""
-        } ${isOpen ? styles.targetSelectButtonOpen : ""}`}
-        onClick={() => {
-          if (isOpen) {
-            closeDropdown();
-            return;
-          }
-
-          setTargetSearchTerm("");
-          onOpenDropdownChange(dropdownId);
-        }}
-        disabled={isDisabled}
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        aria-controls={isOpen ? targetListboxId : undefined}
-      >
-        <span>{displayLabel}</span>
-        <ChevronDownIcon className={styles.targetSelectChevron} />
-      </button>
-
-      {isOpen ? (
-        <DropdownOverlay
-          className={styles.targetSelectMenu}
-          anchorRef={targetTriggerRef}
-          maxHeight={360}
-        >
-          <div ref={targetMenuRef} className={styles.targetSelectMenuContent} onBlur={handleBlur}>
-            <div className={styles.targetSelectSearch} role="search">
-              <SearchIcon className={styles.targetSelectSearchIcon} aria-hidden="true" />
-              <input
-                ref={targetSearchInputRef}
-                type="search"
-                className={styles.targetSelectSearchInput}
-                value={targetSearchTerm}
-                onChange={(event) => setTargetSearchTerm(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key !== "Escape") return;
-                  event.preventDefault();
-                  closeDropdown({ restoreFocus: true });
-                }}
-                placeholder="Search asset registers..."
-                aria-label="Search target asset registers"
-                aria-controls={targetListboxId}
-              />
-              {targetSearchTerm ? (
-                <button
-                  type="button"
-                  className={styles.targetSelectSearchClear}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => {
-                    setTargetSearchTerm("");
-                    window.requestAnimationFrame(() => targetSearchInputRef.current?.focus());
-                  }}
-                  aria-label="Clear target register search"
-                >
-                  <span aria-hidden="true">×</span>
-                </button>
-              ) : null}
-            </div>
-
-            <div className={styles.targetSelectOptions}>
-              <div id={targetListboxId} className={styles.targetSelectOptionList} role="listbox" aria-label="Target asset registers">
-                {!hasTargetSearch ? (
-                  <button
-                    type="button"
-                    className={`${styles.targetSelectOption} ${
-                      !value ? styles.targetSelectOptionSelected : ""
-                    }`}
-                    role="option"
-                    aria-selected={!value}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => {
-                      onChange("");
-                      closeDropdown({ restoreFocus: true });
-                    }}
-                  >
-                    <span>{placeholder}</span>
-                    <small>Select a register before moving assets.</small>
-                  </button>
-                ) : null}
-
-                {visibleTargets.map((target) => {
-                  const isSelected = target.id === value;
-
-                  return (
-                    <button
-                      key={target.id}
-                      type="button"
-                      className={`${styles.targetSelectOption} ${
-                        isSelected ? styles.targetSelectOptionSelected : ""
-                      }`}
-                      role="option"
-                      aria-selected={isSelected}
-                      onMouseDown={(event) => event.preventDefault()}
-                      onClick={() => {
-                        onChange(target.id);
-                        closeDropdown({ restoreFocus: true });
-                      }}
-                    >
-                      <span>{target.businessName}</span>
-                      <small>
-                        {`${target.assetCount} asset${
-                          target.assetCount === 1 ? "" : "s"
-                        } · ${money(target.totalValue)} register value`}
-                      </small>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {hasTargetSearch && !visibleTargets.length ? (
-                <div className={styles.targetSelectEmpty} role="status" aria-live="polite">
-                  <strong>No asset registers match your search.</strong>
-                  <small>Try another register name or clear the search.</small>
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </DropdownOverlay>
-      ) : null}
-    </div>
-  );
-}
-
 export default function AssetRegistersClient({
   showAppHeader = true,
   registerBaseHref = '/asset-register',
@@ -1336,10 +1122,7 @@ export default function AssetRegistersClient({
   const [selectedAssetIds, setSelectedAssetIds] = useState<Set<string>>(new Set());
   const [isChoosingDestination, setIsChoosingDestination] = useState(false);
   const assetSearchRef = useRef<HTMLInputElement>(null);
-  const [moveRegisterSearch, setMoveRegisterSearch] = useState("");
-  const [moveTargetId, setMoveTargetId] = useState("");
   const [moveError, setMoveError] = useState("");
-  const moveDialogRef = useRef<HTMLElement | null>(null);
   const moveTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [deleteCandidateRegister, setDeleteCandidateRegister] =
     useState<AssetRegisterSummary | null>(null);
@@ -1359,9 +1142,6 @@ export default function AssetRegistersClient({
     null,
   );
   const [isMoving, setIsMoving] = useState(false);
-  const [openTargetDropdownId, setOpenTargetDropdownId] = useState<
-    string | null
-  >(null);
   const [removingRegisterId, setRemovingRegisterId] = useState<string | null>(
     null,
   );
@@ -1376,7 +1156,7 @@ export default function AssetRegistersClient({
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [qrAssets, setQrAssets] = useState<QrLabelAsset[]>([]);
   const [selectedQrAssetIds, setSelectedQrAssetIds] = useState<string[]>([]);
-  const [qrLayout, setQrLayout] = useState<QrLabelLayout>("full-labels-10-per-page");
+  const [qrLayout, setQrLayout] = useState<QrLabelLayout | null>(null);
   const [qrAssetSearch, setQrAssetSearch] = useState("");
   const [isLoadingQrAssets, setIsLoadingQrAssets] = useState(false);
   const [isGeneratingQrPdf, setIsGeneratingQrPdf] = useState(false);
@@ -1417,32 +1197,16 @@ export default function AssetRegistersClient({
     [combinedRegister, managedRegisterId, registers],
   );
   const isManagingCombined = managedRegisterId === COMBINED_REGISTER_ID;
-  const managedMoveTargets = useMemo(
-    () =>
-      managedRegister
-        ? registers.filter((register) => register.id !== managedRegister.id)
-        : [],
-    [managedRegister, registers],
-  );
   const selectedAssets = managedAssets.filter((asset) => selectedAssetIds.has(asset.id));
-  const assetsToMove = selectedAssets.filter((asset) => asset.registerId !== moveTargetId);
   const moveRegisterOptions = registers.filter((register) =>
-    selectedAssets.some((asset) => asset.registerId !== register.id) && matchesRegisterSearch(register, moveRegisterSearch),
+    selectedAssets.some((asset) => asset.registerId !== register.id),
   );
 
   function closeMoveDialog() {
-    if (isMoving) return;
+    if (isMoving || isCreating) return;
     setIsChoosingDestination(false);
     window.requestAnimationFrame(() => moveTriggerRef.current?.focus());
   }
-
-  useEffect(() => {
-    if (!isChoosingDestination) return;
-    const frame = window.requestAnimationFrame(() => {
-      moveDialogRef.current?.querySelector<HTMLInputElement>('input')?.focus();
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [isChoosingDestination]);
 
   const visibleManagedAssets = useMemo(
     () =>
@@ -1627,11 +1391,6 @@ export default function AssetRegistersClient({
           return;
         }
 
-        if (openTargetDropdownId) {
-          setOpenTargetDropdownId(null);
-          return;
-        }
-
         if (isExportFlowOpen && !isExporting) {
           closeExportFlow();
           return;
@@ -1679,7 +1438,6 @@ export default function AssetRegistersClient({
     managedRegister,
     isMoving,
     isChoosingDestination,
-    openTargetDropdownId,
     removingRegisterId,
   ]);
 
@@ -1739,7 +1497,6 @@ export default function AssetRegistersClient({
   }
 
   function openCreateModal() {
-    setOpenTargetDropdownId(null);
     setIsCreateModalOpen(true);
   }
 
@@ -1747,11 +1504,9 @@ export default function AssetRegistersClient({
     if (isCreating) return;
     setIsCreateModalOpen(false);
     setCreateDraft(emptyRegisterDraft);
-    setOpenTargetDropdownId(null);
   }
 
   function openManagePanel(register: AssetRegisterSummary, focusAssetId = "") {
-    setOpenTargetDropdownId(null);
     setManagedRegisterId(register.id);
     setEditDraft(draftFromRegister(register));
     setManageSaveState("idle");
@@ -1772,7 +1527,6 @@ export default function AssetRegistersClient({
     setSelectedAssetIds(new Set());
     setIsChoosingDestination(false);
     setIsEditDetailsModalOpen(false);
-    setOpenTargetDropdownId(null);
   }
 
   function openManagedEditModal() {
@@ -1786,7 +1540,6 @@ export default function AssetRegistersClient({
     if (isSavingDetails) return;
     setIsEditDetailsModalOpen(false);
     setManageSaveState("idle");
-    setOpenTargetDropdownId(null);
   }
 
   function applyEditDraftChange(updater: (current: RegisterDraft) => RegisterDraft) {
@@ -1812,7 +1565,7 @@ export default function AssetRegistersClient({
       return;
     }
 
-    setOpenTargetDropdownId(null);
+    setMoveError("");
     setDeleteCandidateRegister(register);
     setDeleteTargetRegisterId("");
   }
@@ -1821,11 +1574,9 @@ export default function AssetRegistersClient({
     if (removingRegisterId) return;
     setDeleteCandidateRegister(null);
     setDeleteTargetRegisterId("");
-    setOpenTargetDropdownId(null);
   }
 
   function openExportChoiceModal(mode: ExportMode = "download") {
-    setOpenTargetDropdownId(null);
     setExportMode(mode);
     setExportScope("all");
     setExportFormat("pdf");
@@ -1836,7 +1587,6 @@ export default function AssetRegistersClient({
   }
 
   function openSpecificRegisterExportModal(mode: ExportMode, register: AssetRegisterSummary) {
-    setOpenTargetDropdownId(null);
     setExportMode(mode);
     setExportScope("single");
     setExportFormat("pdf");
@@ -2184,7 +1934,6 @@ export default function AssetRegistersClient({
   }
 
   function openCombinedDownload() {
-    setOpenTargetDropdownId(null);
     setExportMode("download");
     setExportScope("all");
     setExportFormat("pdf");
@@ -2200,7 +1949,7 @@ export default function AssetRegistersClient({
     setIsQrModalOpen(true);
     setQrAssets([]);
     setSelectedQrAssetIds([]);
-    setQrLayout("full-labels-10-per-page");
+    setQrLayout(null);
     setQrAssetSearch("");
     setQrError("");
     setIsLoadingQrAssets(true);
@@ -2251,7 +2000,7 @@ export default function AssetRegistersClient({
   }
 
   async function generateQrLabelsPdf() {
-    if (!managedRegister || isGeneratingQrPdf) return;
+    if (!managedRegister || !qrLayout || isGeneratingQrPdf) return;
 
     const selectedIds = selectedQrAssetIds.filter((assetId) =>
       qrAssets.some((asset) => asset.id === assetId && asset.hasQr),
@@ -2413,14 +2162,7 @@ export default function AssetRegistersClient({
     }
   }
 
-  async function handleCreateRegister(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    if (!createDraft.businessName.trim()) {
-      setNotice({ tone: "error", message: "Business name is required." });
-      return;
-    }
-
+  async function createRegister(draft: RegisterDetailsDraft) {
     setIsCreating(true);
 
     try {
@@ -2428,7 +2170,7 @@ export default function AssetRegistersClient({
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(createDraft),
+        body: JSON.stringify({ ...emptyRegisterDraft, ...draft }),
       });
       const payload = await readJsonPayload(response);
       const data = (payload ?? null) as AssetRegistersApiResponse | null;
@@ -2445,6 +2187,21 @@ export default function AssetRegistersClient({
       }
 
       setRegisters(data.registers);
+    } finally {
+      setIsCreating(false);
+    }
+  }
+
+  async function handleCreateRegister(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!createDraft.businessName.trim()) {
+      setNotice({ tone: "error", message: "Business name is required." });
+      return;
+    }
+
+    try {
+      await createRegister(createDraft);
       setCreateDraft(emptyRegisterDraft);
       setIsCreateModalOpen(false);
       setNotice({
@@ -2460,8 +2217,6 @@ export default function AssetRegistersClient({
             ? error.message
             : "Failed to create asset register.",
       });
-    } finally {
-      setIsCreating(false);
     }
   }
 
@@ -2565,10 +2320,10 @@ export default function AssetRegistersClient({
     }
   }
 
-  async function handleMoveAssets() {
-    if (!managedRegister || !moveTargetId || !assetsToMove.length || isMoving) return;
+  async function handleMoveAssets(targetRegisterId: string) {
+    const assetsToMove = selectedAssets.filter((asset) => asset.registerId !== targetRegisterId);
+    if (!managedRegister || !moveRegisterOptions.some((register) => register.id === targetRegisterId) || !assetsToMove.length || isMoving) return;
 
-    const targetRegisterId = moveTargetId;
     const assetIds = assetsToMove.map((asset) => asset.id);
     setMoveError("");
     setIsMoving(true);
@@ -3357,10 +3112,9 @@ export default function AssetRegistersClient({
         </div>
       ) : null}
 
-      {managedRegister ? (
+      {managedRegister && !isChoosingDestination ? (
         <div
           className={`${styles.modalOverlay} ${styles.manageModalOverlay}`} data-website-overlay
-          style={isChoosingDestination ? { display: "none" } : undefined}
           role="dialog"
           aria-modal="true"
           aria-labelledby="manage-register-title"
@@ -3466,7 +3220,6 @@ export default function AssetRegistersClient({
               </div>
 
               <div className={`${styles.assetMovePanel} ${styles.manageAssetScroller}`} data-asset-choice-surface="true" tabIndex={0} role="region" aria-label="Assets">
-                {!isLoadingManagedAssets && (isManagingCombined ? registers.length <= 1 : !managedMoveTargets.length) ? <p className={styles.muted}>Create another asset register before moving assets.</p> : null}
                 {isLoadingManagedAssets ? (
                   <p className={styles.loading}>Loading assets...</p>
                 ) : managedAssets.length ? (
@@ -3481,7 +3234,7 @@ export default function AssetRegistersClient({
                         role="checkbox"
                         aria-checked={selectedAssetIds.has(asset.id)}
                         aria-label={`Select ${asset.title}${asset.serialNumber ? `, ${asset.serialNumber}` : ""}`}
-                        disabled={isMoving || registers.length < 2}
+                        disabled={isMoving}
                         onClick={() => setSelectedAssetIds((current) => {
                           const next = new Set(current);
                           if (next.has(asset.id)) next.delete(asset.id);
@@ -3518,14 +3271,12 @@ export default function AssetRegistersClient({
 
 
               </div>
-              {registers.length > 1 && managedAssets.length > 0 ? (
+              {managedAssets.length > 0 ? (
                 <div className={styles.moveSelectionBar}>
                   <strong aria-live="polite">{selectedAssetIds.size} selected</strong>
                   <button type="button" ref={moveTriggerRef} className={styles.primaryButton}
                     disabled={!selectedAssetIds.size}
                     onClick={() => {
-                      setMoveRegisterSearch("");
-                      setMoveTargetId("");
                       setMoveError("");
                       setIsChoosingDestination(true);
                     }}>
@@ -3538,51 +3289,43 @@ export default function AssetRegistersClient({
         </div>
       ) : null}
 
-      {isChoosingDestination && managedRegister ? (
-        <div className={`${styles.modalOverlay} ${styles.manageModalOverlay}`} data-website-overlay
-          role="dialog" aria-modal="true" aria-labelledby="move-register-title">
-          <section ref={moveDialogRef} className={`${styles.modalCard} ${styles.accountRegisterModal} ${styles.moveDestinationModal}`}
-            onKeyDown={(event) => {
-              if (event.key !== "Tab") return;
-              const controls = Array.from(moveDialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), [tabindex="0"]') ?? []);
-              const first = controls[0];
-              const last = controls[controls.length - 1];
-              if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-              else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-            }}>
-            <div className={styles.modalHeader}>
-              <div><h2 id="move-register-title">Choose destination register</h2><p className={styles.modalIntro}>{selectedAssets.length === 1 ? selectedAssets[0].title : `${selectedAssets.length} assets selected`}</p></div>
-              <button type="button" className={styles.closeButton} onClick={closeMoveDialog} disabled={isMoving} aria-label="Close register selection" data-modal-close="true">×</button>
-            </div>
-            <div className={styles.moveDestinationBody}>
-              <label className={styles.searchWrap}>
-                <SearchIcon className={styles.searchIcon} />
-                <input className={styles.searchInput} value={moveRegisterSearch} onChange={(event) => setMoveRegisterSearch(event.target.value)} placeholder="Search asset registers..." aria-label="Search destination registers" />
-              </label>
-              <div className={styles.moveDestinationList} role="group" aria-label="Destination registers">
-                {moveRegisterOptions.map((register) => (
-                  <button key={register.id} type="button" className={styles.moveDestinationOption} aria-pressed={moveTargetId === register.id}
-                    disabled={isMoving} onClick={() => { setMoveTargetId(register.id); setMoveError(""); }}>
-                    <RegisterFolderIcon />
-                    <span><strong>{register.businessName}</strong><small>{register.assetCount} asset{register.assetCount === 1 ? "" : "s"}</small></span>
-                    <span aria-hidden="true" className={styles.moveDestinationCheck}>{moveTargetId === register.id ? "✓" : ""}</span>
-                  </button>
-                ))}
-                {!moveRegisterOptions.length ? <p className={styles.muted}>No destination registers match your search.</p> : null}
-              </div>
-              {moveTargetId && selectedAssets.length > assetsToMove.length ? (
-                <p className={styles.muted}>{selectedAssets.length - assetsToMove.length} already in this register.</p>
-              ) : null}
-              {moveError ? <p role="alert" className={styles.moveDestinationError}>{moveError}</p> : null}
-            </div>
-            <div className={styles.modalFooter}>
-              <button type="button" className={styles.secondaryButton} onClick={closeMoveDialog} disabled={isMoving}>Back</button>
-              <button type="button" className={styles.primaryButton} disabled={!moveTargetId || isMoving} onClick={() => void handleMoveAssets()}>
-                {isMoving ? "Moving..." : `Move ${assetsToMove.length} asset${assetsToMove.length === 1 ? "" : "s"}`}
-              </button>
-            </div>
-          </section>
-        </div>
+      {isChoosingDestination && (managedRegister || deleteCandidateRegister) ? (
+        <AddAssetRegisterPicker
+          options={(deleteCandidateRegister ? deleteMoveTargets : moveRegisterOptions).map((register) => {
+            const count = register.assetCount;
+            const alreadyHere = isManagingCombined
+              ? selectedAssets.filter((asset) => asset.registerId === register.id).length
+              : 0;
+            return {
+              value: register.id,
+              label: register.businessName,
+              description: `${count} asset${count === 1 ? "" : "s"}${alreadyHere ? ` · ${alreadyHere} selected already here` : ""}`,
+              searchText: registerExportSearchText(register),
+              currentValueInclVat: Math.round(register.totalValue * 1.15),
+            };
+          })}
+          description={deleteCandidateRegister
+            ? `Choose where to move the assets from ${deleteCandidateRegister.businessName}.`
+            : selectedAssets.length === 1 ? selectedAssets[0].title : `${selectedAssets.length} assets selected`}
+          initialSelectedId={deleteCandidateRegister ? deleteTargetRegisterId : ""}
+          confirmLabel={deleteCandidateRegister ? undefined : (id) => {
+            if (isMoving) return "Moving...";
+            const count = selectedAssets.filter((asset) => asset.registerId !== id).length;
+            return `Move ${count} asset${count === 1 ? "" : "s"}`;
+          }}
+          selectionError={moveError}
+          onClose={closeMoveDialog}
+          onCreate={createRegister}
+          busy={isCreating || isMoving}
+          onSelect={(id) => {
+            if (deleteCandidateRegister) {
+              setDeleteTargetRegisterId(id);
+              closeMoveDialog();
+            } else {
+              void handleMoveAssets(id);
+            }
+          }}
+        />
       ) : null}
 
       {isQrModalOpen && managedRegister ? (
@@ -3617,10 +3360,10 @@ export default function AssetRegistersClient({
             </div>
 
             <div className={`${styles.modalBody} ${styles.qrLabelsBody}`}>
-              <div className={`${styles.exportFormatGrid} ${styles.qrSizeOptions}`} aria-label="QR label size">
+              <div className={`${styles.exportFormatGrid} ${styles.qrSizeOptions}`} role="group" aria-label="QR label size">
                 <button
                   type="button"
-                  className={`${styles.exportOption} ${qrLayout === "small-qr-25mm" ? styles.exportOptionActive : ""}`}
+                  className={styles.exportOption}
                   aria-pressed={qrLayout === "small-qr-25mm"}
                   onClick={() => setQrLayout("small-qr-25mm")}
                   disabled={isGeneratingQrPdf}
@@ -3636,7 +3379,7 @@ export default function AssetRegistersClient({
 
                 <button
                   type="button"
-                  className={`${styles.exportOption} ${qrLayout === "full-labels-10-per-page" ? styles.exportOptionActive : ""}`}
+                  className={styles.exportOption}
                   aria-pressed={qrLayout === "full-labels-10-per-page"}
                   onClick={() => setQrLayout("full-labels-10-per-page")}
                   disabled={isGeneratingQrPdf}
@@ -3736,7 +3479,7 @@ export default function AssetRegistersClient({
                 className={styles.primaryButton}
                 data-asset-choice-action="primary"
                 onClick={() => void generateQrLabelsPdf()}
-                disabled={isLoadingQrAssets || isGeneratingQrPdf || !selectedQrAssetIds.length}
+                disabled={!qrLayout || isLoadingQrAssets || isGeneratingQrPdf || !selectedQrAssetIds.length}
               >
                 <DownloadIcon className={styles.buttonIcon} />
                 <span>{isGeneratingQrPdf ? "Preparing PDF..." : `Download ${selectedQrAssetIds.length || ""} PDF`}</span>
@@ -3879,7 +3622,7 @@ export default function AssetRegistersClient({
         <CreateAssetRegisterModal draft={createDraft} onChange={details => setCreateDraft(current => ({ ...current, ...details }))} onSubmit={handleCreateRegister} onClose={closeCreateModal} busy={isCreating} />
       ) : null}
 
-      {deleteCandidateRegister ? (
+      {deleteCandidateRegister && !isChoosingDestination ? (
         <div
           className={`${styles.modalOverlay} ${styles.deleteConfirmOverlay}`} data-website-overlay
           role="alertdialog"
@@ -3902,10 +3645,8 @@ export default function AssetRegistersClient({
             <div className={styles.deleteConfirmContent}>
               <h3 id="delete-register-title">Are you sure you want to delete this?</h3>
               <p id="delete-register-copy">
-                This removes{" "}
-                <strong>{deleteCandidateRegister.businessName}</strong> from
-                your account. Assets can be moved to another register before the
-                register is deleted.
+                This removes <strong>{deleteCandidateRegister.businessName}</strong> from your account.
+                {deleteCandidateRegister.assetCount > 0 ? " Choose where to move its assets before you delete the register." : ""}
               </p>
 
               <div className={styles.deleteConfirmAsset}>
@@ -3921,16 +3662,17 @@ export default function AssetRegistersClient({
               {deleteCandidateRegister.assetCount > 0 ? (
                 <div className={`${styles.field} ${styles.deleteMoveField}`}>
                   <span>Move assets to</span>
-                  <RegisterTargetDropdown
-                    dropdownId={`delete-${deleteCandidateRegister.id}`}
-                    value={deleteTargetRegisterId}
-                    targets={deleteMoveTargets}
-                    placeholder="Choose target register"
-                    disabled={removingRegisterId === deleteCandidateRegister.id}
-                    openDropdownId={openTargetDropdownId}
-                    onOpenDropdownChange={setOpenTargetDropdownId}
-                    onChange={setDeleteTargetRegisterId}
-                  />
+                  <button
+                    type="button"
+                    ref={moveTriggerRef}
+                    className={styles.deleteDestinationButton}
+                    aria-haspopup="dialog"
+                    disabled={Boolean(removingRegisterId)}
+                    onClick={() => setIsChoosingDestination(true)}
+                  >
+                    <RegisterFolderIcon className={styles.buttonIcon} />
+                    {deleteMoveTargets.find((register) => register.id === deleteTargetRegisterId)?.businessName || "Choose asset register"}
+                  </button>
                 </div>
               ) : null}
 

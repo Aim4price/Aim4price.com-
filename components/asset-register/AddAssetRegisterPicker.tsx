@@ -7,15 +7,30 @@ import styles from './MoveAssetDestinationPicker.module.css';
 import registerStyles from '../../app/asset-register/page.module.css';
 import accountStyles from '../../app/account/page.module.css';
 
-type Option = RegisterPickerOption;
-export default function AddAssetRegisterPicker({options,onSelect,onClose,onCreate,busy:creatingRegister,initialSelectedId='',startCreating=false}:{initialSelectedId?:string;startCreating?:boolean;options:Option[];onSelect:(id:string)=>void;onClose:()=>void;onCreate:(details:RegisterDetailsDraft)=>Promise<void>;busy:boolean}){
+type Props = {
+  options: (RegisterPickerOption & { searchText?: string })[];
+  onSelect: (id: string) => void;
+  onClose: () => void;
+  onCreate: (details: RegisterDetailsDraft) => Promise<void>;
+  busy: boolean;
+  initialSelectedId?: string;
+  startCreating?: boolean;
+  description?: string;
+  confirmLabel?: (id: string) => string;
+  selectionError?: string;
+};
+
+export default function AddAssetRegisterPicker({
+  options, onSelect, onClose, onCreate, busy: creatingRegister, initialSelectedId = '',
+  startCreating = false, description = 'Where should this asset be saved?', confirmLabel, selectionError,
+}: Props) {
  const id=useId(),dialog=useRef<HTMLDivElement>(null),input=useRef<HTMLInputElement>(null);
  const [search,setSearch]=useState(''),[creating,setCreating]=useState(startCreating),[draft,setDraft]=useState<RegisterDetailsDraft>({businessName:'',email:'',phone:'',addressLine1:''}),[error,setError]=useState('');
  const [selectedId,setSelectedId]=useState(initialSelectedId);
  const transition=useAssetFlowTransition();
  const busy=creatingRegister||transition.pending;
  const selected=options.find(option=>option.value===selectedId);
- const visible=options.filter(option=>`${option.label} ${option.description||''}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+ const visible=options.filter(option=>`${option.label} ${option.description||''} ${option.searchText||''}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
  useEffect(()=>{const previous=document.activeElement as HTMLElement|null;return()=>{if(previous?.isConnected)previous.focus({preventScroll:true});};},[]);
  useEffect(()=>{input.current?.focus({preventScroll:true});},[creating]);
  async function create(){if(busy||!draft.businessName.trim())return;setError('');try{await onCreate({...draft,businessName:draft.businessName.trim()});setCreating(false);setDraft({businessName:'',email:'',phone:'',addressLine1:''});setSearch('');}catch(e){setError(e instanceof Error?e.message:'Could not create the register.');}}
@@ -28,7 +43,7 @@ export default function AddAssetRegisterPicker({options,onSelect,onClose,onCreat
   }}>
    {transition.feedback}
    <header className={`${registerStyles.modalHeader} ${registerStyles.changeRegisterModalHeader}`}>
-    <div className={registerStyles.modalHeaderText}><h3 id={id}>Choose asset register</h3><p>Where should this asset be saved?</p></div>
+    <div className={registerStyles.modalHeaderText}><h3 id={id}>Choose asset register</h3><p>{description}</p></div>
     <button type="button" className={`${accountStyles.modalCloseButton} ${accountStyles.passwordModalCloseButton}`} onClick={onClose} disabled={busy} aria-label="Close register selection" data-modal-close="true">×</button>
    </header>
    <div className={registerStyles.changeRegisterToolbar}>
@@ -43,11 +58,19 @@ export default function AddAssetRegisterPicker({options,onSelect,onClose,onCreat
    </div>
    <div className={`${registerStyles.changeRegisterList} ${styles.registerRows}`} role="group" aria-label="Available asset registers">
     {visible.map(option=><RegisterPickerRow key={option.value} option={option} selected={selectedId===option.value} disabled={busy} onSelect={setSelectedId}/>)}
-    {!visible.length?<div className={registerStyles.changeRegisterEmptyState}>{search?'No registers match your search.':'Add your first register to continue.'}</div>:null}
+    {!visible.length?<div className={registerStyles.changeRegisterEmptyState}>{search?'No registers match your search.':'Add a register to continue.'}</div>:null}
    </div>
    <footer className={styles.footer}>
-    <div className={styles.confirmation} aria-live="polite">{selected ? <strong>{selected.label}</strong> : <span>Choose a register to continue.</span>}</div>
-    <div className={styles.actions}><button type="button" className={styles.primary} disabled={busy||!selected} onClick={()=>{if(selected)transition.start(dialog.current,selected.label,()=>onSelect(selected.value));}}>Continue</button></div>
+    <div className={styles.confirmation} aria-live="polite">
+      {selected ? <strong>{selected.label}</strong> : <span>Choose a register to continue.</span>}
+      {selectionError && <p className={styles.error} role="alert">{selectionError}</p>}
+    </div>
+    <div className={styles.actions}>
+      <button type="button" className={styles.primary} disabled={busy || !selected}
+        onClick={() => { if (selected) transition.start(dialog.current, selected.label, () => onSelect(selected.value)); }}>
+        {confirmLabel?.(selectedId) ?? 'Continue'}
+      </button>
+    </div>
    </footer>
   </div>
  </div>;
