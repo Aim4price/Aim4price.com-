@@ -14869,7 +14869,7 @@
   justify-items: center;
   gap: .5rem;
 }
-.conditionRouteModal .conditionRouteCopy small { white-space: nowrap; }
+.conditionRouteModal .conditionRouteCopy small { white-space: normal; }
 .equipmentDropdownMenu { padding: .3rem; }
 .equipmentDropdownMenu .equipmentDropdownOptionActive {
   border-color: #237454;
@@ -15739,4 +15739,42 @@
 
 .page :where(button, input, select, textarea) {
   font-family: inherit;
+}
+
+/* Keep native layout overrides from changing the Asset details subtitle typography. */
+@layer valuation-subheaders {
+  .subheader,
+  .stepText,
+  .currentHint,
+  .identityFieldHint,
+  .fieldHint,
+  .estimateModeDescription,
+  .choiceCardNote,
+  .detailsModalText,
+  .specStepContent > small,
+  .conditionRouteCopy > small,
+  .conditionChoiceCopy > small,
+  .advancedQuestionHint,
+  .detailedAssessmentSummary small,
+  .extrasVatBar > span,
+  .resultReplacementHeading p,
+  .resultConfidenceNote,
+  .resultActionCopy > small,
+  .page :where(dialog, [role="dialog"]) :where(h2, h3) + p,
+  .marketSaveCopy > span {
+    font: normal 600 0.98rem/1.55 var(--font-body, 'Montserrat'), 'Montserrat', ui-sans-serif, system-ui, sans-serif !important;
+    letter-spacing: normal !important;
+    color: var(--valuation-subheader-ink, #475f54) !important;
+  }
+}
+
+:global(html[data-app-theme='dark']) .page,
+:global(html[data-app-theme='dark']) .subheader {
+  --valuation-subheader-ink: var(--app-muted, #b7cbbf);
+}
+
+.appValuation .choiceCardActive,
+.appValuation .estimateModeGrid .sectorBigCard,
+.resultPrimaryActionButton {
+  --valuation-subheader-ink: currentColor;
 }

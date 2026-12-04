@@ -1,6 +1,7 @@
 'use client';
 import DropdownOverlay from '../../components/DropdownOverlay';
 import modalStyles from '../../components/estimate-modal.module.css';
+import valuationStyles from './page.module.css';
 
 import { submitCanonicalReportForm } from '../../lib/report-open';
 
@@ -502,7 +503,7 @@ export default function ValuationFlowPolish() {
         <header className={styles.familyModalHeader}>
           <div className={styles.familyModalHeading}>
             <h2 data-estimate-modal-title id={FAMILY_MODAL_TITLE_ID}>{modalTitle}</h2>
-            <p id={FAMILY_MODAL_DESCRIPTION_ID}>Choose the closest match to your asset.</p>
+            <p className={valuationStyles.subheader} id={FAMILY_MODAL_DESCRIPTION_ID}>Choose the closest match to your asset.</p>
           </div>
           <button
             type="button"
