@@ -1,4 +1,5 @@
-import { normalizeFinanceStatusChoice, type AssetFinanceStatus } from '../../../../lib/asset-finance-status';
+import { buildFinanceSpecsUpdate } from '../../../../lib/shared-asset-status-input';
+import { normalizeFinanceStatusChoice } from '../../../../lib/asset-finance-status';
 import { FinanceFacilityError, readFinanceFacility, saveFinanceFacility, type FacilitySelection } from '../../../../lib/register-finance-facility';
 import { assetLicenceStatus, licenceApplies, licenceCanRenew, licenceShowsRegistration, parseLicenceStatus } from '../../../../lib/licence-share-readiness';
 import { NextRequest, NextResponse } from 'next/server';
@@ -13,13 +14,13 @@ import { attachLatestMaintenanceStatusToAssets } from '../../../../lib/scan-asse
 import {
   getAssetRegisterItemById,
   updateAssetRegisterItemStatusDetails,
+  withAssetInputTransaction,
 } from '../../../../lib/asset-register-db';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type AssetStatusChoice = 'yes' | 'no' | 'unknown' | 'not_applicable' | 'expired' | 'deregistered' | 'deregistration_pending';
-type FinanceStatusChoice = AssetFinanceStatus;
 type StatusSection = 'finance' | 'insurance' | 'license';
 
 type StatusRequestBody = {
@@ -161,44 +162,6 @@ function normalizeOptionalMoney(value: unknown, label: string): number | null {
   return Math.round(numeric);
 }
 
-function normalizeOptionalNumber(value: unknown, label: string): number | null {
-  if (value === null || typeof value === 'undefined' || value === '') {
-    return null;
-  }
-
-  const numeric = typeof value === 'number'
-    ? value
-    : Number(String(value).trim().replace(/[^0-9.-]/g, ''));
-
-  if (!Number.isFinite(numeric) || numeric < 0) {
-    throw new Error(`${label} must be a valid number.`);
-  }
-
-  return numeric;
-}
-
-function normalizeOptionalWholeNumber(value: unknown, label: string): number | null {
-  const numeric = normalizeOptionalNumber(value, label);
-  if (numeric === null) return null;
-
-  const rounded = Math.round(numeric);
-  if (Math.abs(rounded - numeric) > 0.000001) {
-    throw new Error(`${label} must be a whole number.`);
-  }
-
-  return rounded;
-}
-
-function normalizeFinanceType(value: unknown): string | null {
-  const normalized = String(value ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-
-  if (normalized === 'asset_specific' || normalized === 'asset_specific_finance') return 'asset_specific';
-  if (normalized === 'bulk_group' || normalized === 'bulk' || normalized === 'group' || normalized === 'group_finance') return 'bulk_group';
-  if (normalized === 'unknown' || normalized === 'not_sure' || normalized === 'unsure') return 'unknown';
-
-  return null;
-}
-
 function normalizeLicenseRegistrationNumber(value: unknown): string {
   return String(value ?? '').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 80);
 }
@@ -206,43 +169,6 @@ function normalizeLicenseRegistrationNumber(value: unknown): string {
 function applyPair(target: Record<string, unknown>, camelKey: string, snakeKey: string, value: unknown): void {
   target[camelKey] = value;
   target[snakeKey] = value;
-}
-
-function buildFinanceSpecsUpdate(body: StatusRequestBody, financeStatus: FinanceStatusChoice): Record<string, unknown> {
-  const isFinanced = financeStatus === 'yes';
-  const hasFinanceHistory = isFinanced || financeStatus === 'paid';
-  const financeType = hasFinanceHistory ? normalizeFinanceType(body.financeType) : null;
-  const currentOutstanding = isFinanced ? normalizeOptionalMoney(body.financeCurrentOutstandingExVat, 'Current outstanding amount') : null;
-  const boughtFor = normalizeOptionalMoney(body.financeBoughtForExVat, 'Acquisition amount');
-  const originalAmount = hasFinanceHistory ? normalizeOptionalMoney(body.financeOriginalAmountExVat, 'Original financed amount') : null;
-  const monthlyPayment = hasFinanceHistory ? normalizeOptionalMoney(body.financeMonthlyPaymentExVat, 'Monthly payment') : null;
-  const balloonPayment = hasFinanceHistory ? normalizeOptionalMoney(body.financeBalloonPaymentExVat, 'Balloon / residual amount') : null;
-  const interestRate = hasFinanceHistory ? normalizeOptionalNumber(body.financeInterestRatePercent, 'Interest rate') : null;
-  const termMonths = hasFinanceHistory ? normalizeOptionalWholeNumber(body.financeTermMonths, 'Finance term months') : null;
-  const financierName = hasFinanceHistory ? normalizeOptionalText(body.financierName) : '';
-  const financeNote = hasFinanceHistory ? normalizeOptionalText(body.financeNote, 1000) : '';
-  const boughtWhen = normalizeOptionalDate(body.financeBoughtWhen, 'Acquisition date');
-  const settlementDate = hasFinanceHistory ? normalizeOptionalDate(body.financeSettlementDate, 'Settlement date') : '';
-  const referenceNumber = hasFinanceHistory ? normalizeOptionalText(body.financeReferenceNumber) : '';
-
-  const specs: Record<string, unknown> = {};
-
-  applyPair(specs, 'financeStatus', 'finance_status', financeStatus);
-  applyPair(specs, 'financeType', 'finance_type', financeType);
-  applyPair(specs, 'financeCurrentOutstandingExVat', 'finance_current_outstanding_ex_vat', currentOutstanding);
-  applyPair(specs, 'financierName', 'financier_name', financierName);
-  applyPair(specs, 'financeNote', 'finance_note', financeNote);
-  applyPair(specs, 'financeBoughtWhen', 'finance_bought_when', boughtWhen);
-  applyPair(specs, 'financeBoughtForExVat', 'finance_bought_for_ex_vat', boughtFor);
-  applyPair(specs, 'financeOriginalAmountExVat', 'finance_original_amount_ex_vat', originalAmount);
-  applyPair(specs, 'financeMonthlyPaymentExVat', 'finance_monthly_payment_ex_vat', monthlyPayment);
-  applyPair(specs, 'financeInterestRatePercent', 'finance_interest_rate_percent', interestRate);
-  applyPair(specs, 'financeTermMonths', 'finance_term_months', termMonths);
-  applyPair(specs, 'financeBalloonPaymentExVat', 'finance_balloon_payment_ex_vat', balloonPayment);
-  applyPair(specs, 'financeSettlementDate', 'finance_settlement_date', settlementDate);
-  applyPair(specs, 'financeReferenceNumber', 'finance_reference_number', referenceNumber);
-
-  return specs;
 }
 
 function buildInsuranceSpecsUpdate(body: StatusRequestBody, insuranceStatus: AssetStatusChoice): Record<string, unknown> {
@@ -365,13 +291,13 @@ export async function PATCH(request: NextRequest) {
       const specsJson = buildFinanceSpecsUpdate(body, financeStatus);
 
       const input = {assetId, isFinanced:financeStatus === 'yes', specsJson,
-        financeNote:['yes','paid'].includes(financeStatus) ? normalizeOptionalText(body.financeNote,1000) : null};
+        financeNote:financeStatus === 'yes' || financeStatus === 'paid' ? normalizeOptionalText(body.financeNote,1000) : null};
       if (body.facility) {
         if (financeStatus !== 'yes' || specsJson.financeType !== 'bulk_group') throw new FinanceFacilityError('Select group finance first.');
         linkedItems = await saveFinanceFacility(session.user.id,input,body.facility);
         item = linkedItems.find(asset=>asset.id===assetId)!;
       } else {
-        item = await updateAssetRegisterItemStatusDetails(session.user.id,input);
+        item = await withAssetInputTransaction(client => updateAssetRegisterItemStatusDetails(session.user.id,input,client));
       }
       statusMetadata = { ...statusMetadata, financeStatus };
     } else if (section === 'insurance') {

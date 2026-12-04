@@ -1,4 +1,4 @@
-import { licenceCanRenew, licenceLabels, parseLicenceStatus } from './licence-share-readiness';
+import { licenceDiscExpired, licenceCanRenew, licenceLabels, parseLicenceStatus, type LicenceStatus } from './licence-share-readiness';
 import type { ReportRow } from './register-audience-report';
 
 export const licenceSections = ['Overview', 'Renewals', 'Asset list'] as const;
@@ -24,6 +24,10 @@ export function reportDay(value: unknown) {
 export function licenceDisplayDate(value: unknown) {
   const day = reportDay(value);
   return day === null ? missing : dateFormat.format(day);
+}
+
+export function licenceExpiryNotice(status: LicenceStatus, expiry: string) {
+  return licenceCanRenew(status) && licenceDiscExpired(expiry) ? 'Disc expired '+licenceDisplayDate(expiry) : '';
 }
 
 function renewalWindow(expired: boolean, days: number | null) {

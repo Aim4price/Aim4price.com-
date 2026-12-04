@@ -221,7 +221,7 @@ export default function SharedAssetCards({
               <>
                 <h2>{item.title}</h2>
                 {finance && isOpen ? <>
-                  <p className={styles.financePosition}><AssetDetailIcon kind="finance"/>{audienceCard.expandedSummary}</p>
+                  <p>{audienceCard.expandedSummary}</p>
                   {audienceCard.balanceAsAt && <p>Balance as at {audienceCard.balanceAsAt}</p>}
                 </> : <>
                   {details && <p className={accounting ? styles.financePosition : undefined}>{accounting && <AssetDetailIcon kind="replacement"/>}{details}</p>}

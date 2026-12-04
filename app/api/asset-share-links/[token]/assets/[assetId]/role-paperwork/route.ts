@@ -2,7 +2,7 @@ import {coverTerms} from '../../../../../../../lib/insurance-cover-terms';
 import {siteContextKeys} from '../../../../../../../lib/asset-site';
 import {financeQuestionApplies} from '../../../../../../../lib/asset-finance-status';
 import {NextRequest,NextResponse} from 'next/server';
-import {actionFields,financeFigureField,isRetiredPaperworkField,validateAnswers,paperworkFields,bookFields,visibleQuestion} from '../../../../../../../lib/register-paperwork';
+import {PaperworkValidationError, actionFields,financeFigureField,isRetiredPaperworkField,validateAnswers,paperworkFields,bookFields,visibleQuestion} from '../../../../../../../lib/register-paperwork';
 import {readPaperwork,savePaperwork} from '../../../../../../../lib/register-paperwork-db';
 import {registerShareAccess} from '../../../../../../../lib/register-share-access';
 import {ExternalLeadAccessError} from '../../../../../../../lib/external-lead-access';
@@ -63,7 +63,7 @@ async function handle(request:NextRequest,{params}:Context) {
     return NextResponse.json({version});
   }catch(error){
     if(error instanceof ExternalLeadAccessError)return NextResponse.json({error:error.message},{status:error.status});
-    if(error instanceof Error && error.message.startsWith('Agreement end must'))return NextResponse.json({error:error.message},{status:400});
+    if(error instanceof PaperworkValidationError || error instanceof Error && error.message.startsWith('Agreement end must'))return NextResponse.json({error:error.message},{status:400});
     if(error instanceof Error && error.message.startsWith('Another user'))return NextResponse.json({error:error.message},{status:409});
     if(error instanceof Error && error.message.startsWith('Record the security release'))return NextResponse.json({error:error.message},{status:403});
     return NextResponse.json({error:'Could not complete this paperwork request. Review the fields and retry.'},{status:400});

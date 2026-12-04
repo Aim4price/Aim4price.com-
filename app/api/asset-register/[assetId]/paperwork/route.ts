@@ -4,7 +4,7 @@ import { getServerSession, isOwnerAppSession } from '../../../../../lib/auth-ses
 import { getAssetRegisterAccountAccess } from '../../../../../lib/asset-register-account-access';
 import { getAssetRegisterItemById } from '../../../../../lib/asset-register-db';
 import { isTrustedRequestOrigin } from '../../../../../lib/trusted-request-origin';
-import { paperworkFields, validateAnswers, type PaperworkSection } from '../../../../../lib/register-paperwork';
+import { PaperworkValidationError, paperworkFields, validateAnswers, type PaperworkSection } from '../../../../../lib/register-paperwork';
 import { readPaperwork, savePaperwork } from '../../../../../lib/register-paperwork-db';
 
 export const dynamic = 'force-dynamic';
@@ -52,7 +52,7 @@ export async function PUT(request: NextRequest, context: Context) {
     ]);
     return reply({ ...record, item });
   } catch (error) {
-    if (error instanceof Error && (error.message.startsWith('Agreement end must') || error.message.startsWith('This field does not apply') || error.message.startsWith('Keep the recorded acquisition date') || error.message.startsWith('The owner must change') || error.message.startsWith('Enter the group reference') || error.message.startsWith('Enter a treatment name'))) return reply({error:error.message},400);
+    if (error instanceof PaperworkValidationError || error instanceof Error && (error.message.startsWith('Agreement end must') || error.message.startsWith('This field does not apply') || error.message.startsWith('Keep the recorded acquisition date') || error.message.startsWith('The owner must change') || error.message.startsWith('Enter the group reference') || error.message.startsWith('Enter a treatment name'))) return reply({error:error.message},400);
     if (error instanceof Error && error.message.startsWith('Another user')) return reply({error:error.message},409);
     return reply({error:'Could not save paperwork. Try again.'},500);
   }

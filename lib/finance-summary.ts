@@ -1,6 +1,6 @@
 import {formatAssetCardPrice} from './pricing-vat';
 import {savedDetail} from './asset-display-details';
-import { financeLabels } from './asset-finance-status';
+import { financeLabels, ownFinancePledge, pledgePurpose, pledgeQuestion } from './asset-finance-status';
 import { licenceDisplayDate as displayDate, reportDay } from './licence-summary';
 import type { ReportRow } from './register-audience-report';
 
@@ -94,24 +94,26 @@ export function financeCardDetails(row:ReportRow, facilities:FacilityBalance[] =
   return {summary,pledge:pledgeCaption(row),position,expandedSummary,balanceAsAt,gap,facts};
 }
 
+function reportedPledgePurpose(row: ReportRow) {
+  const purpose = savedDetail(row[pledgeQuestion]) || savedDetail(row['What does it secure?']);
+  return pledgePurpose(purpose, savedDetail(row['Which agreement does it secure?']));
+}
+
 export function pledgeFollowUp(row:ReportRow) {
   if (row.Status !== 'Paid off' || row['Pledged as security?'] !== 'Yes' || reportDay(row['Security release date']) !== null) return '';
-  switch (row['Which agreement does it secure?']) {
-    case 'This agreement': return 'Awaiting security release';
-    case 'Another facility': return '';
-    default: return '';
-  }
+  return reportedPledgePurpose(row) === ownFinancePledge ? 'Awaiting security release' : '';
 }
 
 export function pledgeCaption(row:ReportRow, describePurpose=false) {
   if (row['Pledged as security?'] !== 'Yes') return '';
-  const holder = row['Security holder'];
-  const purpose = row['What does it secure?'] === 'Other' ? row['Describe the facility'] : row['What does it secure?'];
-  const pledge=holder && holder !== missing ? 'Pledged to '+holder : 'Pledged';
-  const detail=savedDetail(purpose);
-  const followUp=pledgeFollowUp(row);
-  if (describePurpose && detail && pledge==='Pledged') {
-    const subject=row['What does it secure?']==='Other' ? detail : detail.toLowerCase();
+  const holder = savedDetail(row['Security holder']);
+  const purpose = reportedPledgePurpose(row);
+  const description = purpose === 'Another loan or facility' ? savedDetail(row['Describe the facility']) : '';
+  const detail = description || (purpose === 'An overdraft' ? 'Overdraft' : purpose);
+  const pledge = holder ? 'Pledged to '+holder : 'Pledged';
+  const followUp = pledgeFollowUp(row);
+  if (describePurpose && detail && !holder) {
+    const subject = description || detail.toLowerCase();
     return ['Pledged for '+subject,followUp].filter(Boolean).join(' · ');
   }
   return [pledge,detail,followUp].filter(Boolean).join(' · ');

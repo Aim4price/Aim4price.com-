@@ -1,3 +1,4 @@
+import {pledgeQuestion, pledgePurposes} from './asset-finance-status';
 import {coverTerms} from './insurance-cover-terms';
 import {accountingTreatments, accountingVatOptions, canDepreciate, hasBookValue} from './accounting-paperwork';
 import {liabilityOnly} from './asset-insurance-cover';
@@ -78,10 +79,9 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
     {key:'released',label:'Security release date',type:'date'},
     {key:'acquired', label:'Acquisition method', options:['Bought outright','Bought on finance','Leased','Other','Unknown']},
     {key:'pledged', label:'Pledged as security?', options:['Yes','No','Unknown']},
-    {key:'securityAgreement', label:'Which agreement does it secure?', options:['This agreement','Another facility','Unknown']},
     {key:'securityHolder', label:'Security holder'},
-    {key:'securityPurpose', label:'What does it secure?', options:['Asset finance agreement','Overdraft','Other loan','Other','Unknown']},
-    {key:'securityPurposeOther', label:'Describe the facility', when:['securityPurpose','Other']},
+    {key:'securityPurpose', label:pledgeQuestion, options:pledgePurposes},
+    {key:'securityPurposeOther', label:'Describe the facility', when:['securityPurpose','Another loan or facility']},
     {key:'facility', label:'Facility reference'},
     {key:'securityAmountBasis', label:'Amount secured by this asset', options:['Amount stated','No separate amount stated','Unknown']},
     {key:'securityAmount', label:'Secured amount as stated (R)', type:'money', when:['securityAmountBasis','Amount stated']},
@@ -170,6 +170,15 @@ export function visibleQuestion(field: PaperworkField, answers: Answers): boolea
   if (!field.when) return true;
   const [key, value] = field.when;
   return answers[key] === value && (key !== 'depreciates' || canDepreciate(answers.treatment));
+}
+
+export class PaperworkValidationError extends Error {}
+
+export function validateDeregistrationDates(answers: Answers, changes: Answers) {
+  if (answers.licenseStatus === 'Deregistered' && (changes.deregistrationDate || changes.deregistrationSubmitted) &&
+      answers.deregistrationDate && answers.deregistrationSubmitted && answers.deregistrationDate < answers.deregistrationSubmitted) {
+    throw new PaperworkValidationError('The confirmation date must be on or after the submission date.');
+  }
 }
 
 export function validateAnswers(section: PaperworkSection, input: unknown): Answers {
