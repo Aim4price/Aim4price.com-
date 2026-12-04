@@ -45,6 +45,7 @@ export default function LeadAssetDetails({
   onOpenPhoto,
   details,
   financeDetails,
+  positionDetails,
   photoDetailsLabel="Finance details",
   children,
 }: {
@@ -59,6 +60,7 @@ export default function LeadAssetDetails({
   onOpenPhoto: (index: number) => void;
   details: ReactNode;
   financeDetails?: ReactNode;
+  positionDetails?: ReactNode;
   photoDetailsLabel?: string;
   children?: ReactNode;
 }) {
@@ -129,7 +131,7 @@ export default function LeadAssetDetails({
                 <span
                   className={`${assetStyles.badge} ${assetStyles.badgeNeutral} ${assetStyles.previewPlaceholderBadge}`}
                 >
-                  {familyLabel}
+                  {showOwnerPlaceholder ? "No shared photos" : familyLabel}
                 </span>
               </div>
             </div>
@@ -174,6 +176,15 @@ export default function LeadAssetDetails({
       </div>
 
   );
+  if (positionDetails) return <div id={id} className={financeLayout.container}>
+    <div className={financeLayout.financeGrid}>
+      <div className={financeLayout.photo} data-finance-photo>{gallery}</div>
+      <section aria-label="Asset details" className={financeLayout.identity}>{details}</section>
+      <section aria-label="Finance details" className={financeLayout.agreement}>{financeDetails}</section>
+      <section aria-label="Balance, terms and security" className={financeLayout.position}>{positionDetails}</section>
+    </div>
+    <div className={financeLayout.footer}>{children}</div>
+  </div>;
   if (financeDetails) return <div id={id} className={financeLayout.container}>
     <div className={financeLayout.grid}>
       <div className={financeLayout.column}>

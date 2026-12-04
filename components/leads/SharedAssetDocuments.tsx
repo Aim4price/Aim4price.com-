@@ -40,7 +40,7 @@ export default function SharedAssetDocuments({assetId,title,endpoint,audience,ca
   const open=(next:'list'|'upload')=>setPanel(guestReturnTo?'sign-in':next);
   return <>
     {renderUploadAction ? canAdd && renderUploadAction(()=>open('upload')) :
-      <AssetDocumentsRow finance={audience==='Financier' || audience==='Accountant'} assetTitle={title} count={readFiles ? error ? '!' : files?.length ?? '…' : undefined}
+      <AssetDocumentsRow finance={audience==='Accountant'} assetTitle={title} count={readFiles ? error ? '!' : files?.length ?? '…' : undefined}
       onView={canView ? ()=>open('list') : undefined} onAdd={canAdd ? ()=>open('upload') : undefined}/>}
     {panel==='sign-in' && guestReturnTo && createPortal(<LeadActionDialog title="Sign in to access asset documents" assetTitle={title} onClose={close}>
       <SharedEnquiryAccess embedded access="sign-in" returnTo={guestReturnTo}/>

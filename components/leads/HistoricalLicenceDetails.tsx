@@ -10,7 +10,7 @@ import styles from '../../app/asset-register/page.module.css';
 
 type FinanceHeader = {
   photoCategory?:string; assetValue:number|null; summary:string; position:string; pledge:string; expandedSummary:string;
-  balanceAsAt:string; gap?:{caption:string};
+  balanceAsAt:string; gap?:{field:string; caption:string};
 };
 
 export default function HistoricalLicenceDetails({title,photos,facts,finance,children}: {
@@ -26,6 +26,7 @@ export default function HistoricalLicenceDetails({title,photos,facts,finance,chi
   const body=expanded && <LeadAssetDetails id={id} title={title} photos={photos} photoIndex={Math.min(index,Math.max(0,photos.length-1))}
     ownerEmptyPhoto={Boolean(finance)} familyLabel={finance ? finance.photoCategory : "No shared photos"} onPhotoIndexChange={setIndex} onOpenPhoto={i=>{trigger.current=document.activeElement as HTMLElement;setOpened(i);}}
     details={finance ? <FinanceAssetFacts facts={facts} section="asset"/> : <LicenceAssetFacts facts={facts}/>}
+    positionDetails={finance && <FinanceAssetFacts facts={facts} section="position"/>}
     financeDetails={finance && <FinanceAssetFacts facts={facts} section="finance"/>}>{children}</LeadAssetDetails>;
   return <>
     {finance ? <LeadAssetCard registerLayout expanded={expanded} identity={<>
@@ -33,7 +34,7 @@ export default function HistoricalLicenceDetails({title,photos,facts,finance,chi
       <p>{expanded ? finance.expandedSummary : finance.summary}</p>
       {!expanded && finance.pledge && <p>{finance.pledge}</p>}
       {expanded ? finance.balanceAsAt && <p>Balance as at {finance.balanceAsAt}</p> : finance.position && <p>{finance.position}</p>}
-      {finance.gap?.caption && <p>{finance.gap.caption}</p>}
+      {finance.gap?.caption && !(expanded && finance.gap.field==='Outstanding balance excl. VAT') && <p>{finance.gap.caption}</p>}
     </>} aside={<><FinanceCardValue value={finance.assetValue}/>{toggle}</>}>{body}</LeadAssetCard> : <>{toggle}{body}</>}
     {opened!==null && <LeadPhotoViewerModal assetKey={id} title={title} urls={photos} initialIndex={opened}
       onClose={()=>{setOpened(null);trigger.current?.focus();}}/>}
