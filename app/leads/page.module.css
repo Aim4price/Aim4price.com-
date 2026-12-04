@@ -3174,6 +3174,12 @@
   gap: 1rem;
 }
 
+.leadAssetBody > .leadPreviewWrap {
+  place-self: start;
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .leadPreviewWrap {
   align-content: start !important;
   min-height: 0 !important;
@@ -5739,12 +5745,6 @@
 }
 .dealerDesktopLeads:not(.dealerAppLeads) .leadAssetBody [class*='assetDetailsPanel'] {
   align-content: start;
-}
-.dealerDesktopLeads:not(.dealerAppLeads) .leadPreviewWrap {
-  align-self: center;
-  justify-self: center;
-  width: 100%;
-  box-sizing: border-box;
 }
 .dealerDesktopLeads:not(.dealerAppLeads) .leadPreviewOpenLabel {
   left: 0.7rem;
