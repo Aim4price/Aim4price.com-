@@ -1,4 +1,5 @@
 import HistoricalLicenceDetails from '../../components/leads/HistoricalLicenceDetails';
+import {assetPhotoCategory} from '../../lib/asset-display-details';
 import {sharedAssetPhotoUrls} from '../../lib/asset-share-snapshot';
 import LeadAssetCard from '../../components/leads/LeadAssetCard';
 import type {AssetLead} from '../../lib/partner-access';
@@ -85,7 +86,7 @@ export function savedPaperwork(lead:AssetLead, id:string, serial:string) {
     }
   }
   const finance=financeCardDetails(row);
-  return {finance:{...finance,assetValue,photos},summary:finance.summary,files};
+  return {finance:{...finance,assetValue,photos,photoCategory:assetPhotoCategory({...snapshot,specsJson:specs})},summary:finance.summary,files};
 }
 
 export default function SharedPaperworkCard({id,title,unavailable,details}:{
