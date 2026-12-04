@@ -968,3 +968,43 @@ test('finance disclosure filters report rows, summaries, editable fields and rev
   assert.deepEqual(saved.allowedFields,editor.allowedFields);
   assert.ok(!JSON.stringify(saved).includes('987654'));
 });
+
+test('accounting grants follow the selected asset, recipient and action on reads and writes', async()=>{
+  const lead={ownerId:'owner',details:{audience:'Accountant',roleActions:['classify','history']},share:{assets:[{assetId:id}]}};
+  const viewer={access:'active',user:{id:'accountant'},recipientProfile:{accountType:'business',accountSubtype:'accounting-services'}};
+  const scope=load('lib/register-share-access.ts',{'./guest-leads':{readLeadPage:async()=>lead},
+    './external-lead-access':{externalLeadAccess:async()=>viewer,ExternalLeadAccessError:Error}});
+  const access=(action,asset=id)=>scope.registerShareAccess('share',asset,action);
+  assert.equal((await access('classify')).section,'accounting');
+  for(const action of ['dispose','books','upload']) await assert.rejects(access(action));
+  await assert.rejects(access('classify','other'));
+  viewer.access='read-only';
+  assert.equal((await access('history')).section,'accounting');
+  await assert.rejects(access('classify'));
+  viewer.recipientProfile.accountSubtype='licensing-services';
+  await assert.rejects(access('history'));
+});
+
+test('accounting card uses the applicable dated record and keeps draft VAT separate',()=>{
+  const {accountantCard,accountingRows}=load('lib/accountant-card.ts');
+  const answers={treatment:'Fixed asset',assetClass:'Tractors',depreciates:'Yes',inUse:'Yes',bookDraft:'Yes',provisionalBookStatus:'Draft',
+    provisionalCarrying:'500',provisionalCarryingVat:'Including VAT',method:'Units of production',estimatedUnits:'5000',unitName:'Hours'};
+  const project=overrides=>audienceRow(item,'Accountant',{...answers,...overrides});
+  const draft=accountantCard(project({}));
+  assert.equal(draft.valueLabel,'Draft carrying amount');
+  assert.match(draft.date,/Incl\. VAT/);
+  const recorded=project({carrying:'0',bookDate:'2026-11-30',carryingVat:'No VAT',fullyDepreciated:'Yes'});
+  const card=accountantCard(recorded);
+  assert.equal(card.value,'R 0');
+  assert.equal(card.date,'No VAT · 30 Nov 2026');
+  assert.match(card.summary,/Fully depreciated · Still in use/);
+  assert.doesNotMatch(accountantCard(project({carrying:'0'})).summary,/Fully depreciated/);
+  assert.ok(accountingRows(recorded).more.some(fact=>fact.key==='Expected lifetime units' && fact.value==='5000'));
+  assert.ok(!accountingRows(recorded).primary.some(fact=>fact.label==='Useful life'));
+  for(const treatment of ['Expensed','Inventory']){
+    const row=project({treatment,carrying:'0',accumulated:'100',disposition:'Disposed',disposalDate:'2026-11-01',proceeds:'0',proceedsVat:'No VAT'});
+    assert.equal(accountantCard(row).value,treatment==='Inventory'?'R 0':'Not applicable');
+    assert.ok(!accountingRows(row).primary.some(fact=>fact.label==='Accumulated depreciation'));
+    assert.ok(accountingRows(row).more.some(fact=>fact.key==='Disposal proceeds' && fact.value==='R 0 · No VAT'));
+  }
+});

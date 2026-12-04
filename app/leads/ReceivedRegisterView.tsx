@@ -30,6 +30,7 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
   const linkIds=new Map<string,string[]>();
   const available = register.assets.filter(asset => !asset.unavailable);
   for(const asset of available)if(!asset.lead)linkIds.set(asset.source,[...(linkIds.get(asset.source)||[]),asset.id]);
+  const accountingReports: {token:string;ids:string[];canDownload:boolean;label:string}[]=[];
   const financeValues=new Map<string,number|null>();
   await Promise.all(Array.from(linkIds,async ([token,visibleIds])=>{
     const resolved=await resolveAssetShare(token);
@@ -40,6 +41,13 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
       for (const asset of resolved.lead.share.assets) {
         if (asset.assetId && selected.has(asset.assetId)) financeValues.set(asset.assetId,asset.valueExVat);
       }
+    }
+    if (resolved?.lead.ownerId===owner && resolved.viewer.user?.id===viewer.id &&
+        ['active','read-only'].includes(resolved.viewer.access) && resolved.lead.details?.audience==='Accountant' &&
+        !unsharedBusinessDetails(resolved.viewer.recipientProfile,'Accountant')) {
+      const shared=resolved.lead.share.assets.filter(a=>a.assetId && visibleIds.includes(a.assetId));
+      if (shared.length) accountingReports.push({token,ids:shared.map(a=>a.assetId!),canDownload:resolved.lead.details.downloadReports===true,
+        label:shared.map(a=>a.title).join(' · ')});
     }
     sources.set(token,<AssetShareView inline embedded params={{token}} visibleIds={visibleIds} resolved={resolved}/>);
   }));
@@ -67,7 +75,7 @@ export default async function ReceivedRegisterView({viewer,owner,ids,presented}:
     {presented && <SharedEnquiryLive token={presented}/>}
     <main className={ownerStyles.page+' '+leadStyles.leadsPage+' '+leadStyles.dealerOwnerParity+' '+leadStyles.dealerDesktopLeads}>
     <section className={ownerStyles.shell}><section className={ownerStyles.registerPanel+' '+sharedStyles.openedPanel}>
-      <SharedRegisterWorkspace businessName={register.sender} licensing={register.licensing} financing={register.financing} assets={rows} messages={register.messages} readOwner={owner} openedLinks={[...new Set(register.assets.filter(a=>!a.lead).map(a=>a.source))]} presented={presented} live={!presented}/>
+      <SharedRegisterWorkspace accountingReports={accountingReports.sort((a,b)=>a.label.localeCompare(b.label))} businessName={register.sender} licensing={register.licensing} financing={register.financing} assets={rows} messages={register.messages} readOwner={owner} openedLinks={[...new Set(register.assets.filter(a=>!a.lead).map(a=>a.source))]} presented={presented} live={!presented}/>
     </section></section></main>
   </SharedEnquiryLanding>;
 }

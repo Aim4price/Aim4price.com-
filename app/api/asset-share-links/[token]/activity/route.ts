@@ -1,3 +1,4 @@
+import { unsharedBusinessDetails } from '../../../../../lib/register-paperwork';
 import { NextRequest, NextResponse } from 'next/server';
 import { financeExportVersion, markSharedAssetViewed, readLeadPage, recordReceivedLinkOpen } from '../../../../../lib/guest-leads';
 import { externalLeadAccess } from '../../../../../lib/external-lead-access';
@@ -79,8 +80,10 @@ export async function HEAD(request: NextRequest, { params }: { params: { token: 
     if (!lead || !lead.share.assets.some(asset => asset.assetId === assetId)) return new NextResponse(null, { status: 404 });
     const reports = request.nextUrl.searchParams.getAll('report');
     if (reports.some(id => !lead.reports.some(report => report.id === id))) return new NextResponse(null, {status:404});
-    const { access, user } = await externalLeadAccess(lead);
+    const { access, user, recipientProfile } = await externalLeadAccess(lead);
     const details = lead.details;
+    if (request.nextUrl.searchParams.has('accountingExport') && (!user || details?.audience!=='Accountant' || !details.downloadReports ||
+        unsharedBusinessDetails(recipientProfile,details.audience))) return new NextResponse(null,{status:403});
     const financeVersion=request.nextUrl.searchParams.get('financeExport');
     if (financeVersion!==null && (!user || details?.audience!=='Financier' || !details.downloadReports ||
         financeVersion!==financeExportVersion(details,lead.share.assets.find(asset=>asset.assetId===assetId)!.photoUrls))) {

@@ -33,6 +33,7 @@ test('usage endpoint ignores supplied identity, rejects unauthorised reads and n
  const {NextRequest}=require('next/server');const events=[],openings=[];let access='sign-in';let available=true;let details=null;
  const token='a'.repeat(43),assetId='10000000-0000-4000-8000-000000000001';
  const route=load('app/api/asset-share-links/[token]/activity/route.ts',{
+  '../../../../../lib/register-paperwork':require('./helpers/load-ts.cjs')('lib/register-paperwork.ts'),
   'next/server':require('next/server'),
   '../../../../../lib/share-history-messages':{recordShareOpening:async(tokens,session)=>openings.push([tokens,session?.user.id ?? null])},
   '../../../../../lib/business-accounts':{canBusinessRead:()=>assert.fail('Viewing should not remove an asset')},

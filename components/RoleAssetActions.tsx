@@ -37,6 +37,14 @@ const financeCards = {
   upload:{icon:'documents',description:'Attach finance files.'},
 } as const;
 
+const accountingCards = {
+  classify:{icon:'details',description:'Edit the purchase and classification.'},
+  books:{icon:'finance',description:'Record a dated carrying amount.'},
+  dispose:{icon:'release',description:'Record disposal proceeds and reference.'},
+  upload:{icon:'documents',description:'Attach accounting files.'},
+  history:licenceCards.history,
+} as const;
+
 function SpecialistActionCard({card,label,onClick}: {
   card:(typeof licenceCards)[keyof typeof licenceCards] | (typeof financeCards)[keyof typeof financeCards]; label:string; onClick:()=>void;
 }) {
@@ -74,19 +82,20 @@ export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogC
   const fieldLabels=section ? [...paperworkFields[section].flat(),...bookFields] : [];
   const isLicence = audience==='Licence renewal partner';
   const isFinance = audience==='Financier';
-  const cards = isFinance ? financeCards : licenceCards;
+  const isAccounting = audience==='Accountant';
+  const cards = isAccounting ? accountingCards : isFinance ? financeCards : licenceCards;
   const menuActions=Object.entries(cards).filter(([key])=>actions.includes(key));
   useEffect(()=>{
-    if (!isFinance || !view || !onDialogChange) return;
+    if ((!isFinance && !isAccounting) || !view || !onDialogChange) return;
     onDialogChange(true);
     return ()=>onDialogChange(false);
-  },[isFinance,view,onDialogChange]);
+  },[isFinance,isAccounting,view,onDialogChange]);
   const identityScope = view==='serialNumber' && actions.includes('assetIdentity') ? 'assetIdentity' : view;
   const identityField = view==='serialNumber' || view==='yearModel' ? view : direct?.field;
   const contactOwner = contact && (guestReturnTo
     ? <button type="button" className={styles.optionActionButton} onClick={()=>open('sign-in')}>Contact owner</button>
     : <a className={styles.optionActionButton} href={'mailto:'+encodeURIComponent(contact)}>Contact owner</a>);
-  return <>{!direct && (isLicence || isFinance ? <div className={styles.optionsContent}>
+  return <>{!direct && (isLicence || isFinance || isAccounting ? <div className={styles.optionsContent}>
     <ManageActionGrid className={`${styles.optionsGrid} ${styles.assetOptionsGrid} ${styles.ownerCommandGrid} ${registerActions.menu}`}>
       {menuActions.map(([action,card])=>action==='upload'
         ? canUploadDocuments && <SharedAssetDocuments key={action} assetId={id} title={title}
@@ -102,7 +111,7 @@ export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogC
   </div>)}
   {view && createPortal(<>
     {view==='sign-in' && guestReturnTo && <LeadActionDialog title="Oops, we need you to sign in..." assetTitle={title} onClose={close}><SharedEnquiryAccess embedded access="sign-in" returnTo={guestReturnTo}/></LeadActionDialog>}
-    {view==='history' && <LeadActionDialog title={isFinance ? 'Finance history' : 'Paperwork history'} assetTitle={title} onClose={close}>
+    {view==='history' && <LeadActionDialog title={isFinance ? 'Finance history' : isAccounting ? 'Accounting history' : 'Paperwork history'} assetTitle={title} onClose={close}>
       {loadingHistory && <p role="status">Loading history…</p>}
       {!loadingHistory && !error && !history.length && <p>No changes recorded yet.</p>}
       {history.map(entry=><details key={entry.id}><summary>{new Date(entry.recorded_at).toLocaleString('en-ZA')} · {entry.name}</summary>
@@ -117,7 +126,10 @@ export default function RoleAssetActions({token,id,title,assetSubtitle,onDialogC
     {section==='license' && view==='licence' && actions.includes(view) && <SharedPaperworkDialog title={title} subtitle={assetSubtitle}
       assetId={id} endpoint={endpoint} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onDialogChange={onDialogChange}
       onClose={saved=>{close();if(saved)router.refresh();}}/>}
-    {section && section!=='license' && actions.includes(view) && !['files','history','upload','assetIdentity','yearModel','serialNumber','addPhotos','viewDocuments'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} subtitle={assetSubtitle} section={section}
+    {isAccounting && ['classify','books','dispose'].includes(view) && actions.includes(view) && <SharedPaperworkDialog
+      title={title} subtitle={assetSubtitle} assetId={id} endpoint={endpoint} accounting={{action:view,field:direct?.paperworkKey}}
+      canUploadDocuments={canUploadDocuments} canDownload={canDownload} onClose={saved=>{close();if(saved)router.refresh();}}/>}
+    {section && section!=='accounting' && section!=='license' && actions.includes(view) && !['files','history','upload','assetIdentity','yearModel','serialNumber','addPhotos','viewDocuments'].includes(view) && <RegisterPaperworkDialog asset={{id,title}} subtitle={assetSubtitle} section={section}
       share={{token,action:view,field:direct?.paperworkKey}} canUploadDocuments={canUploadDocuments} canDownload={canDownload} onClose={close} onSaved={()=>{close();router.refresh();}}/>}
   </>, document.body)}
   </>;

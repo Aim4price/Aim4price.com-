@@ -10,12 +10,12 @@ import account from '../../app/account/page.module.css';
 
 type Props = {
   title:string; subtitle?:string; assetId:string; endpoint:string;
-  finance?:{action:string;field?:string};
+  accounting?:{action:string;field?:string}; finance?:{action:string;field?:string};
   canUploadDocuments:boolean; canDownload:boolean;
   onDialogChange?:(open:boolean)=>void; onClose:(saved:boolean)=>void;
 };
 
-export default function SharedPaperworkDialog({title,subtitle,assetId,endpoint,finance,canUploadDocuments,canDownload,onDialogChange,onClose}:Props) {
+export default function SharedPaperworkDialog({title,subtitle,assetId,endpoint,finance,accounting,canUploadDocuments,canDownload,onDialogChange,onClose}:Props) {
   const exit = useRef<(()=>void)|null>(null);
   const saved = useRef(false);
   const [busy,setBusy] = useState(false);
@@ -28,8 +28,8 @@ export default function SharedPaperworkDialog({title,subtitle,assetId,endpoint,f
     return ()=>onDialogChange?.(false);
   },[onDialogChange]);
 
-  const section = finance ? 'finance' : 'license';
-  const name = finance ? 'finance' : 'licence';
+  const section = accounting ? 'accounting' : finance ? 'finance' : 'license';
+  const name = section==='license' ? 'licence' : section;
   const documents = canUploadDocuments && <SharedPaperworkDocuments section={section} assetId={assetId} assetTitle={title}
     endpoint={endpoint+'/documents'} specialist canView allowDownload={canDownload}/>;
   return <div className={styles.modalOverlay} data-website-overlay data-account-asset-modal>
@@ -46,7 +46,7 @@ export default function SharedPaperworkDialog({title,subtitle,assetId,endpoint,f
       </div>
       <div className={`${styles.modalScrollBody} ${styles.manualStepScrollBody} ${layout.pagedBody}`}>
         <form className={`${styles.modalForm} ${styles.manualAssetForm} ${styles.manualStepForm}`} onSubmit={e=>e.preventDefault()}>
-          <SharedPaperworkFields section={section} sharedRecord={{finance,endpoint:endpoint+'/role-paperwork?action='+encodeURIComponent(finance?.action ?? 'licence'),
+          <SharedPaperworkFields section={section} sharedRecord={{finance,accounting,endpoint:endpoint+'/role-paperwork?action='+encodeURIComponent(accounting?.action ?? finance?.action ?? 'licence'),
             setSaving:setBusy,returnToPaperwork:()=>onClose(saved.current),onPersisted:()=>{saved.current=true;}}}
             documentControls={{[section]:documents}} exitRef={exit} isSavingAssetStatus={busy} footerHost={footer} progressHost={progress}/>
         </form>
