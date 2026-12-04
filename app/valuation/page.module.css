@@ -10010,11 +10010,14 @@
 .welcomeStart [data-contour-surface]::after {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  inset: 0 0 0 auto;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1;
   background:
-    linear-gradient(180deg, rgb(7 34 27 / 22%), transparent 40%, rgb(7 34 27 / 82%)),
+    linear-gradient(0deg, rgb(7 34 27 / 55%), transparent 52%),
     url('/valuation/sector-collage.webp') center / cover;
+  mask-image: linear-gradient(to right, transparent, #000 20%);
   opacity: 0;
   transition: opacity 240ms ease-in-out;
 }
