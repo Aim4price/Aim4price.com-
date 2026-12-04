@@ -15,7 +15,7 @@ export default function LicenceAssetFacts({facts, licence=true, editorFor, onEdi
   facts:[string,string|number][]; licence?:boolean; editorFor?:(label:string,value:string|number)=>FactEditor|undefined;
   onEdit?:(editor:FactEditor, trigger:HTMLButtonElement)=>void;
 }) {
-  return <div className={styles.assetPrimaryDetails}>{facts.map(([label,value])=>{
+  return <div className={`${styles.assetPrimaryDetails} ${licence ? styles.licenceFacts : ''}`}>{facts.map(([label,value])=>{
     const editor = editorFor?.(label,value);
     const content = <>
       {licence ? <span className={layout.detailLabel}><AssetDetailIcon kind={icons[label] || 'info'}/>{label}</span> : <span>{label}</span>}
