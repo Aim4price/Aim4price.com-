@@ -9962,23 +9962,35 @@
 
 
 /* === Valuation first page spacing pass === */
+.wizardCard[data-valuation-entry='welcome'] > .stepContent { padding: 0; }
+
 .welcomeStep {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   align-items: center;
-  column-gap: clamp(2rem, 5%, 4rem);
-  padding: clamp(1rem, 2.5%, 2.25rem);
+  gap: clamp(2.5rem, 6%, 5rem);
+  padding: clamp(2rem, 5%, 4rem);
 }
 
-.welcomeStep .sectorIntro { gap: 1rem; }
+.welcomeStep .sectorIntro { gap: 0; }
 .welcomeIntro {
-  margin: 0;
+  margin: 0 0 1rem;
   color: var(--app-accent, #27674f);
   font-weight: 750;
   font-size: 1rem;
 }
+.welcomeStep .sectorIntro .stepTitle {
+  font-size: clamp(2.4rem, calc(var(--website-design-vw, 1vw) * 4), 3.75rem);
+  line-height: 1.05;
+}
 .welcomeStep .stepTitle span { display: block; }
-.welcomeStep .stepText { max-width: 32rem; text-wrap: balance; }
+.welcomeStep .sectorIntro .stepText {
+  max-width: 32rem;
+  margin: 1.35rem 0 0;
+  font-size: 1.08rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
 .welcomeStep .welcomeStart { width: 100%; padding: 0; }
 .welcomeStart .estimateChoiceIcon {
   color: #fff;
@@ -9993,9 +10005,9 @@
   justify-content: space-between;
   align-items: flex-start;
   box-sizing: border-box;
-  min-height: 15rem;
+  min-height: 16rem;
   gap: 2.75rem;
-  padding: 2rem;
+  padding: 2.25rem;
 }
 .welcomeCardLabel {
   display: flex;
@@ -10018,9 +10030,10 @@
 @media (max-width: 700px) {
   :global(:where(html:not(:has([data-website-canvas])))) .welcomeStep {
     grid-template-columns: 1fr;
-    gap: 1.5rem;
-    padding: .5rem;
+    gap: 1.75rem;
+    padding: 1.5rem;
   }
+  :global(:where(html:not(:has([data-website-canvas])))) .welcomeCardBody { min-height: 12rem; padding: 1.5rem; }
 }
 
 .sectorWizardShell {
