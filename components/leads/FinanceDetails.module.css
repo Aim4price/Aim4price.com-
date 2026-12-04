@@ -6,72 +6,87 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  --fact-height: clamp(2.85rem, 8.6cqi, 5.8rem);
   gap: 1rem;
   align-items: start;
 }
-.photo, .panel, .financePanel { min-width: 0; }
-.photo > div { margin: 0; width: 100%; box-sizing: border-box; }
-.emptyPhoto {
+.column, .facts {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: .45rem;
+}
+.column { container: finance-column / inline-size; }
+.photo { min-width: 0; }
+.photo > div { margin: 0; width: 100%; box-sizing: border-box; padding: .25rem !important; }
+.photo .photoStage { aspect-ratio: 1.56 !important; }
+.photo > .emptyPhoto {
   display: grid;
   place-content: center;
-  padding: 1rem;
+  min-height: 3.4rem;
   border: 1px dashed var(--app-line, #bdcfc5);
-  border-radius: 1rem;
+  border-radius: .85rem;
   background: var(--app-surface-soft, #f3f7f5);
   color: var(--app-muted, #52675c);
-  font-size: .9rem;
   font-weight: 650;
-}
-.financePanel { grid-column: 1 / -1; display: grid; gap: .65rem; }
-.facts {
-  container: finance-facts / inline-size;
-  display: grid;
-  gap: .45rem;
 }
 .row {
   display: grid;
-  grid-template-columns: 13rem minmax(0, 1fr);
-  min-width: 0;
+  grid-template-columns: minmax(9.75rem, 44%) minmax(0, 1fr);
   width: 100%;
+  min-width: 0;
+  min-height: var(--fact-height);
   box-sizing: border-box;
   border: 1px solid var(--app-line, #d6e0da);
-  border-radius: .85rem;
+  border-radius: .8rem;
   padding: 0;
   background: var(--app-surface, #fff);
   color: var(--app-text, #163d31);
   font: inherit;
   text-align: start;
-  line-height: 1.35;
+  line-height: 1.3;
 }
-.row > span, .row > strong { padding: .55rem .8rem; }
+.row > span, .row > strong { padding: .45rem .75rem; }
 .row > span {
-  background: var(--app-surface-soft, #f2f7f5);
-  border-radius: .85rem 0 0 .85rem;
+  background: var(--app-surface-soft, #f0f5f7);
+  border-radius: .8rem 0 0 .8rem;
   font-size: .9rem;
   font-weight: 650;
-  white-space: normal;
-  word-break: normal;
-  overflow-wrap: normal;
 }
-.row > strong { display: flex; align-items: center; gap: .5rem; min-width: 0; overflow-wrap: anywhere; }
-.row > strong > span:first-child { min-width: 0; }
-.gapEdit {
-  composes: factEdit from '../asset-register/AssetCardDetails.module.css';
-  opacity: 1;
+.row > strong {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.unit { font: inherit; font-size: .8em; white-space: nowrap; }
-.editable { cursor: pointer; }
-.editable:hover { border-color: var(--app-accent, #197458); }
-.editable:focus-visible { outline: 2px solid var(--app-accent, #197458); outline-offset: 2px; }
-@container finance-card (max-width: 46rem) {
+.photo + section .row { min-height: clamp(2.45rem, 7.6cqi, 4.4rem); }
+.photo + section .row > strong { justify-content: flex-end; text-align: end; }
+.unit { white-space: nowrap; font-size: .85em; }
+.gapAction { color: var(--app-accent, #17694f); }
+button.row, summary.row { cursor: pointer; }
+button.row:hover, summary.row:hover { border-color: var(--app-accent, #197458); }
+.row:focus-visible { outline: 2px solid var(--app-accent, #197458); outline-offset: 2px; }
+.disclosure > summary { list-style: none; }
+.disclosure > summary::-webkit-details-marker { display: none; }
+.disclosure[open] > .facts { margin-block-start: .45rem; }
+.chevron {
+  width: .45rem; height: .45rem; margin-inline: auto .25rem;
+  border-inline-end: 2px solid; border-block-start: 2px solid;
+  transform: rotate(45deg); flex: none;
+}
+.disclosure[open] .chevron { transform: rotate(135deg); }
+@container finance-card (max-width: 43rem) {
   .grid { grid-template-columns: minmax(0, 1fr); }
 }
-@container finance-facts (min-width: 40rem) {
-  .row { grid-template-columns: minmax(17rem, max-content) minmax(0, 1fr); }
+@container finance-column (max-width: 21rem) {
+  .row { grid-template-columns: minmax(0, 46%) minmax(0, 1fr); }
+  .row > span, .row > strong { padding-inline: .45rem; }
 }
-@container finance-facts (max-width: 28rem) {
+
+@container finance-column (max-width: 16rem) {
   .row { grid-template-columns: minmax(0, 1fr); }
-  .row > span { border-radius: .85rem .85rem 0 0; padding-block: .4rem; }
+  .row > span { border-radius: .8rem .8rem 0 0; }
+  .photo + section .row > strong { justify-content: flex-start; text-align: start; }
 }

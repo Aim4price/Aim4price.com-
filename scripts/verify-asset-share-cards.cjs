@@ -705,12 +705,13 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForFunction(()=>document.body.innerText.includes('Sign in to access asset documents'));
  // Finance uses the licence card layout with finance-specific facts and permission-scoped icon tiles.
  await page.evaluate(()=>{
-   const row={Asset:'Landini Super 110',Status:'Financed',Financier:'Farm Bank',Agreement:'AGR-17',
+   const row={Asset:'Landini Super 110',Status:'Financed',Financier:'Farm Bank',Agreement:'Not available',Model:'Super 110',Year:2024,Registration:'CAW 001 001',
+     'Pledged as security?':'Yes','What does it secure?':'Overdraft','Finance type':'Asset-specific finance','Payment frequency':'Monthly','Term in months':48,
      'Asset valuation excl. VAT':470000,'Replacement price excl. VAT':650000,'Valuation date':'2026-11-02T16:32:57.262Z',Make:'Landini','Serial / VIN':'SKB 17','Outstanding balance excl. VAT':285000,'Balance as at':'2026-11-30',
      'Settlement quote amount':280000,'Settlement quote expiry':'2026-12-15'};
    window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
      key:'finance-menu',ids:['a1'],token:'fixture',report:{audience:'Financier',rows:[row],date:'2026-12-01'},
-     photos:[['https://photo.test/red.png']],actions:['agreement','balance','history','serialNumber'],canDownload:true,showFiles:false,
+     photos:[['https://photo.test/red.png','https://photo.test/blue.png']],actions:['agreement','balance','history','serialNumber'],canDownload:true,showFiles:true,
    }));
  });
  await page.waitForFunction(()=>document.querySelector('[data-shared-register-card]')?.textContent.includes('Farm Bank'));
@@ -729,29 +730,57 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await click('View details');
  await page.waitForSelector('[data-detail-icon="finance"]');
  const assetPanel='section[aria-label="Asset details"]', financePanel='section[aria-label="Finance details"]';
- assert.match(await page.$eval(assetPanel,el=>el.innerText),/Replacement price/);
- assert.match(await page.$eval(assetPanel,el=>el.innerText),/2 Nov 2026/);
- assert.doesNotMatch(await page.$eval(assetPanel,el=>el.innerText),/Outstanding balance|Financier/);
- for (const width of [1440,390]) {
+ const expandedText=()=>page.$eval('[data-shared-register-card]',el=>el.innerText);
+ assert.doesNotMatch(await expandedText(),/Valued on|Valuation date|2 Nov 2026|Current value/);
+ assert.match(await expandedText(),/Financed · .*285.000.* outstanding excl. VAT/);
+ assert.match(await expandedText(),/Balance as at 30 Nov 2026/);
+ assert.deepEqual(await page.$$eval(assetPanel+' > div:first-child > :is(div,button) > span:first-child',els=>els.map(el=>el.innerText)),
+   ['Make','Model','Year','Registration','Replacement price','Finance type']);
+ assert.equal(await page.$$eval(assetPanel+' [data-detail-icon="replacement"]',els=>els.length),3);
+ assert.match(await page.$eval(assetPanel,el=>el.innerText),/Monthly · 48 months/);
+ assert.ok(await page.$(assetPanel+' button[aria-label="View documents for Landini Super 110"]'));
+ assert.ok(await page.$(financePanel+' button[aria-label="Add reference"]'));
+ assert.match(await page.$eval(financePanel,el=>el.innerText),/Pledged for overdraft/i);
+ await page.click('button[aria-label="Show next photo"]');
+ await page.waitForSelector('[data-finance-photo] img[alt="Landini Super 110 photo 2"]');
+ for (const width of [1440,820,390,320]) {
    await page.setViewport({width,height:950});
    const bounds=await page.evaluate(({assetPanel,financePanel})=>{
      const rect=sel=>document.querySelector(sel).getBoundingClientRect().toJSON();
-     return {photo:rect('[data-finance-photo]'),asset:rect(assetPanel),finance:rect(financePanel),card:rect('[data-shared-register-card]')};
+     return {photo:rect('[data-finance-photo]'),asset:rect(assetPanel),finance:rect(financePanel),card:rect('[data-shared-register-card]'),
+       overflow:[...document.querySelectorAll(assetPanel+' *, '+financePanel+' *')].filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+2).map(el=>el.tagName+' '+el.textContent.slice(0,38))};
    },{assetPanel,financePanel});
-   assert.ok(bounds.finance.top>=Math.max(bounds.photo.bottom,bounds.asset.bottom)-1);
-   assert.ok(bounds.finance.right<=bounds.card.right+1);
-   if(width===1440) {
-     assert.ok(Math.abs(bounds.photo.top-bounds.asset.top)<3 && bounds.asset.left>=bounds.photo.right-1);
-     assert.ok(bounds.finance.width>bounds.asset.width && Math.abs(bounds.finance.left-bounds.photo.left)<3);
-   } else assert.ok(bounds.asset.top>=bounds.photo.bottom-1);
+   assert.ok(bounds.finance.top>=bounds.photo.bottom-1 && Math.abs(bounds.finance.left-bounds.photo.left)<2);
+   assert.ok(Math.abs(bounds.finance.width-bounds.photo.width)<2 && bounds.asset.right<=bounds.card.right+1);
+   assert.deepEqual(bounds.overflow,[],'Expanded rows fit at '+width+' px: '+bounds.overflow.join(', '));
+   if(width===1440) assert.ok(Math.abs(bounds.photo.top-bounds.asset.top)<3 && bounds.asset.left>bounds.photo.right);
+   if(width<=390) assert.ok(bounds.asset.top>=bounds.finance.bottom-1);
  }
  await page.setViewport({width:1440,height:1100});
- assert.match(await page.$eval('[data-shared-register-card]',el=>el.innerText),/Settlement quote expiry/);
+ assert.doesNotMatch(await expandedText(),/Settlement quote expiry/);
+ await page.click(assetPanel+' summary');
+ assert.match(await expandedText(),/Settlement quote expiry/);
  await click('Manage');
  await page.waitForSelector(licenceGrid);
  assert.deepEqual(await page.$$eval(licenceGrid+' button strong',els=>els.map(e=>e.textContent).sort()),
    ['Balance or quote','Update agreement','Update serial / VIN','View finance history']);
  assert.equal(await page.$$eval(licenceGrid+' button svg',els=>els.length),4);
+ // Read-only paid-off cards use the settlement date and keep missing photos compact.
+ await page.evaluate(()=>{
+   const row={Asset:'Settled tractor',Status:'Paid off','Confirmed settlement date':'2026-10-31',Financier:'Farm Bank',Agreement:'Not available',
+     Make:'Landini',Model:'Super 110',Year:2024,Registration:'Not available','Replacement price excl. VAT':'Not available'};
+   window.fixtureRoot.render(React.createElement(require('components/SharedAudienceRegister').default,{
+     key:'finance-read-only',ids:['paid'],token:'fixture',report:{audience:'Financier',rows:[row],date:'2026-12-01'},
+     photos:[[]],actions:['agreement','balance','upload'],readOnly:true,canDownload:false,showFiles:true,
+   }));
+ });
+ await page.waitForFunction(()=>document.querySelector('h2')?.textContent==='Settled tractor');
+ await click('View details');
+ await page.waitForSelector(financePanel);
+ assert.match(await expandedText(),/Paid off · 31 Oct 2026/);
+ assert.doesNotMatch(await expandedText(),/outstanding|Add reference|Add document/i);
+ assert.ok(await page.$eval('[data-finance-photo]',el=>el.innerText==='No shared photos' && el.clientHeight<100));
+ assert.equal(await page.$(financePanel+' button'),null);
  // Each specialist amount or expiry must retain its visible meaning on the collapsed card.
  for (const [audience,label,value] of [
    ['Insurer','Individual sum insured excl. VAT',0],['Financier','Excl. VAT',400],

@@ -1,25 +1,39 @@
 'use client';
-import {useId,useRef,useState} from 'react';
+import {useId,useRef,useState,type ReactNode} from 'react';
 import LeadPhotoViewerModal from '../LeadPhotoViewerModal';
+import LeadAssetCard from './LeadAssetCard';
 import LeadAssetDetails from './LeadAssetDetails';
+import FinanceAssetFacts from './FinanceAssetFacts';
 import LicenceAssetFacts from './LicenceAssetFacts';
+import {FinanceCardValue} from './SharedCardValue';
 import styles from '../../app/asset-register/page.module.css';
 
-export default function HistoricalLicenceDetails({title,photos,facts,finance=false}: {
-  title:string; finance?:boolean; photos:string[]; facts:[string,string|number][];
+type FinanceHeader = {
+  assetValue:number|null; summary:string; position:string; expandedSummary:string;
+  balanceAsAt:string; gap?:{caption:string};
+};
+
+export default function HistoricalLicenceDetails({title,photos,facts,finance,children}: {
+  title:string; finance?:FinanceHeader; children?:ReactNode; photos:string[]; facts:[string,string|number][];
 }) {
   const id=useId();
   const [expanded,setExpanded]=useState(false);
   const [index,setIndex]=useState(0);
   const [opened,setOpened]=useState<number|null>(null);
   const trigger=useRef<HTMLElement|null>(null);
+  const toggle=<button type="button" className={styles.cardViewDetailsButton} aria-controls={id} aria-expanded={expanded}
+    onClick={()=>setExpanded(!expanded)}>{expanded ? 'Hide details' : 'View details'}</button>;
+  const body=expanded && <LeadAssetDetails id={id} title={title} photos={photos} photoIndex={Math.min(index,Math.max(0,photos.length-1))}
+    familyLabel="No shared photos" onPhotoIndexChange={setIndex} onOpenPhoto={i=>{trigger.current=document.activeElement as HTMLElement;setOpened(i);}}
+    details={finance ? <FinanceAssetFacts facts={facts} section="asset"/> : <LicenceAssetFacts facts={facts}/>}
+    financeDetails={finance && <FinanceAssetFacts facts={facts} section="finance"/>}>{children}</LeadAssetDetails>;
   return <>
-    <button type="button" className={styles.cardViewDetailsButton} aria-controls={id} aria-expanded={expanded}
-      onClick={()=>setExpanded(!expanded)}>{expanded ? 'Hide details' : 'View details'}</button>
-    {expanded && <LeadAssetDetails id={id} title={title} photos={photos} photoIndex={Math.min(index,Math.max(0,photos.length-1))}
-      familyLabel="No shared photos" onPhotoIndexChange={setIndex} onOpenPhoto={i=>{trigger.current=document.activeElement as HTMLElement;setOpened(i);}}
-      details={<LicenceAssetFacts facts={facts} section={finance ? 'asset' : undefined}/>}
-      financeDetails={finance && <LicenceAssetFacts facts={facts} section="finance"/>}/>}
+    {finance ? <LeadAssetCard registerLayout expanded={expanded} identity={<>
+      <h2>{title}</h2>
+      <p>{expanded ? finance.expandedSummary : finance.summary}</p>
+      {expanded ? finance.balanceAsAt && <p>Balance as at {finance.balanceAsAt}</p> : finance.position && <p>{finance.position}</p>}
+      {finance.gap?.caption && <p>{finance.gap.caption}</p>}
+    </>} aside={<><FinanceCardValue value={finance.assetValue}/>{toggle}</>}>{body}</LeadAssetCard> : <>{toggle}{body}</>}
     {opened!==null && <LeadPhotoViewerModal assetKey={id} title={title} urls={photos} initialIndex={opened}
       onClose={()=>{setOpened(null);trigger.current?.focus();}}/>}
   </>;

@@ -19,19 +19,21 @@ export function AddDocumentButton({ onAdd, restricted, returnToCard }: {
   );
 }
 
-export default function AssetDocumentsRow({ assetTitle, count, onView, onAdd, restricted }: {
+export default function AssetDocumentsRow({ assetTitle, count, onView, onAdd, restricted, finance=false }: {
+  finance?: boolean;
   assetTitle: string;
   count?: number | '…' | '!';
   onView?: () => void;
   onAdd?: () => void;
   restricted?: boolean;
 }) {
+  const title = <><DocumentIcon className={styles.buttonIcon}/><span>Documents</span></>;
   const label = <>
-    <DocumentIcon className={styles.buttonIcon}/><span>Documents</span>
+    {finance ? <span className={layout.financeDocumentLabel}>{title}</span> : title}
     {count !== undefined && <span className={layout.count}>{count}</span>}
   </>;
   return (
-    <div className={layout.documents}>
+    <div className={finance ? layout.financeDocuments : layout.documents}>
       {onView ? <button type="button" className={layout.openDocuments} onClick={onView}
         aria-label={`View documents for ${assetTitle}`} aria-haspopup="dialog" data-tooltip="View documents">{label}</button>
         : <span className={layout.openDocuments}>{label}</span>}

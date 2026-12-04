@@ -894,6 +894,8 @@ test('finance cards keep individual balances, facility balances and status-only 
   const card=financeCardDetails(row);
   assert.equal(card.summary,'Financed · Farm Bank · SKB 17');
   assert.match(card.position,/Outstanding.*0.*excl. VAT.*30.*2026/);
+  assert.match(card.expandedSummary,/Financed · R\s?0 outstanding excl\. VAT/);
+  assert.equal(card.balanceAsAt,'30 Nov 2026');
   assert.equal(card.gap,undefined);
   assert.ok(card.facts.some(([label])=>label==='Settlement quote amount'));
   assert.equal(financeCardDetails({Asset:'Landini',Status:'Unknown'}).gap.field,'Status');
@@ -908,6 +910,9 @@ test('finance cards keep individual balances, facility balances and status-only 
   assert.equal(financeCardDetails(group).position,'Shared facility');
   const visible=financeCardDetails(group,[{name:'Fleet',balance:400,date:'2026-11-01'}]);
   assert.match(visible.position,/Shared facility balance.*400/);
+  assert.match(visible.expandedSummary,/Financed · Shared facility balance.*400/);
+  assert.doesNotMatch(visible.expandedSummary,/outstanding/);
+  assert.equal(visible.balanceAsAt,'1 Nov 2026');
   assert.ok(visible.facts.every(([field])=>field!=='Outstanding balance excl. VAT'));
 });
 
