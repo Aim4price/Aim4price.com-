@@ -15118,8 +15118,7 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 .finalEstimateLayout .resultFinalActions { background: var(--app-surface, #fff); border: 1px solid var(--app-line, #d5e4dc); box-shadow: none; }
 .finalEstimateLayout .resultFinalActionsCopy h3 { font-size: 1.1rem; line-height: 1.4; }
 .finalEstimateLayout .resultFinalActionsButtons > button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 16px; text-align: left; min-height: 82px; white-space: normal; }
-.resultActionIcon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: 0 0 40px; background: #ffffff26; }
-.resultActionIcon svg { width: 23px; height: 23px; }
+.resultActionIcon { border-radius: 12px; background: #ffffff26; }
 .resultActionCopy { display: grid; gap: 5px; min-width: 0; }
 .resultActionCopy strong { font-size: .93rem; line-height: 1.35; }
 .resultActionCopy small { font-size: .76rem; font-weight: 400; line-height: 1.45; }
@@ -15516,7 +15515,32 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
   grid-template-rows: auto auto 1fr; align-content: start; align-items: start;
   gap: 20px 12px; padding: 22px; height: 100%;
 }
-.resultSupportingGrid .priceComparisonCard .resultReplacementHeading { display: flex; align-items: center; gap: 12px; }
+/* One content-sized row aligns each icon tile with the title and its wrapped subheader. */
+.finalEstimateLayout .resultFinalActionsButtons > button,
+.resultSupportingGrid .priceComparisonCard .resultReplacementHeading {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  align-items: center;
+  align-content: center;
+  gap: 12px;
+}
+.resultFinalActionsButtons .resultActionIcon,
+.finalEstimateLayout .priceComparisonCard .resultReplacementHeading > .detailIcon {
+  position: relative;
+  align-self: stretch;
+  width: 100%;
+  height: auto;
+}
+.resultActionIcon svg,
+.finalEstimateLayout .resultReplacementHeading > .detailIcon svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 60%;
+  height: 60%;
+  max-width: 2.1rem;
+  max-height: 2.1rem;
+}
 .resultSupportingGrid .priceComparisonCard h3 { margin: 0; font-size: .95rem; line-height: 1.35; }
 .resultSupportingGrid .priceComparisonCard .resultReplacementHeading p { margin: 5px 0 0; font-size: .78rem; line-height: 1.4; }
 .resultSupportingGrid .priceComparisonCard > button { grid-column: 2; grid-row: 1; align-self: center; min-width: 92px; min-height: 42px; margin: 0; white-space: nowrap; }
@@ -15538,9 +15562,12 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 .resultLifetimeRow > button { min-width: 92px; min-height: 42px; border-radius: 12px; white-space: nowrap; }
 @media (max-width: 600px) {
   :global(:where(html:not(:has([data-website-canvas])))) .resultSupportingGrid .priceComparisonCard { padding: 18px; gap: 18px 10px; }
-  :global(:where(html:not(:has([data-website-canvas])))) .resultSupportingGrid .priceComparisonCard .detailIcon { display: none; }
+  :global(:where(html:not(:has([data-website-canvas])))) .resultSupportingGrid .priceComparisonCard .resultReplacementHeading {
+    grid-column: 1 / -1;
+    grid-template-columns: 3rem minmax(0, 1fr);
+  }
   :global(:where(html:not(:has([data-website-canvas])))) .resultSupportingGrid .priceComparisonCard h3 { font-size: .85rem; }
-  :global(:where(html:not(:has([data-website-canvas])))) .resultSupportingGrid .priceComparisonCard > button { min-width: 76px; padding-inline: 10px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .resultSupportingGrid .priceComparisonCard > button { grid-row: auto; grid-column: 1 / -1; justify-self: end; min-width: 76px; padding-inline: 10px; }
   :global(:where(html:not(:has([data-website-canvas])))) .resultPriceParts { grid-template-columns: 1fr; gap: 10px; }
   :global(:where(html:not(:has([data-website-canvas])))) .resultPriceParts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border: 0; padding: 0; }
 }

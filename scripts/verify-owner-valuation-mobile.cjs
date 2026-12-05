@@ -54,7 +54,19 @@ if(new URL(u).pathname==='/api/asset-register/uploads' && r.method()==='POST')
 if(new URL(u).pathname==='/api/marketplace' && r.method()==='POST'){
   const listing=JSON.parse(r.postData());listings.push(listing);
   data={ok:true,listing:{...listing,id:'listing-preview',title:'Fixture baler',imageUrls:[],usageUnit:'percent',publishedAtIso:'2026-01-01',location:'Test area'}};
-}if(u.includes('/api/asset-registers'))data={ok:true,registers:Array.from({length:12},(_,i)=>({id:'register-'+i,businessName:'Farm register '+i,isSelected:i===0}))};if(u.includes('/api/valuation-runs')){saves.push(JSON.parse(r.postData()));data=saves.length===1?{ok:false,error:'Save failed. Please try again.'}:{ok:true,assetId:'saved-test-asset'};}if(u.includes('/api/me'))data={ok:true,signedIn:true,user:{accountType:appMode==='owner'?'owner':'dealer'}};if(u.includes('/api/equipment-families'))data={ok:true,families:[{id:1,sectorId:1,sectorKey:'agricultural',sectorLabel:'Agricultural',familyKey:'round_baler',familyLabel:'Round Baler',isPropelled:false,usageMetricType:'percent',valuationMode:'percent_used',catalogMode:'generic_specs',sortOrder:1,isActive:true}]};if(extended&&u.includes('/api/equipment-families'))Object.assign(data.families[0],{familyKey:'small_field_tractor',familyLabel:'Small Field Tractor',isPropelled:true,usageMetricType:'hours',valuationMode:'hours'});if(u.includes('/api/equipment-families')){const base=data.families[0];data.families.push(...Array.from({length:18},(_,i)=>({...base,id:i+2,familyKey:'fixture_'+i,familyLabel:'Feed equipment type '+(i+1)})));}if(u.includes('/api/generic-valuations')){const input=JSON.parse(r.postData()||'{}');const calc={replacementPriceBasis:'user',replacementPriceExVat:485000,aim4priceValueExVat:293250,valuationMidExVat:293250,marketabilityFactor:1,lifeWorkedPercent:50,lifeRemainingPercent:50};data={ok:true,result:{...input,sector:{id:1,key:'agricultural',label:'Agricultural'},family:{id:1,key:'round_baler',label:'Round Baler',usageMetricType:'percent',valuationMode:'percent_used',isPropelled:false,catalogMode:'generic_specs'},brand:{id:1,slug:'krone',name:'Krone'},replacementPriceBasis:'user',userReplacementCalculation:calc,selectedCalculation:calc,aim4priceValueExVat:293250,marketSources:[],notes:[],confidenceLabel:'Medium',confidenceScore:60}};}if(u.includes('/api/saleability/quote'))data={quote:{priceExVat:260000,resultLabel:'Realistic Market Value',modelVersion:'2',ease:{score:74,version:'2',provisional:false}}};r.respond({contentType:'application/json',body:JSON.stringify(data)});});
+}if(u.includes('/api/asset-registers'))data={ok:true,registers:Array.from({length:12},(_,i)=>({id:'register-'+i,businessName:'Farm register '+i,isSelected:i===0}))};if(u.includes('/api/valuation-runs')){saves.push(JSON.parse(r.postData()));data=saves.length===1?{ok:false,error:'Save failed. Please try again.'}:{ok:true,assetId:'saved-test-asset'};}if(u.includes('/api/me'))data={ok:true,signedIn:true,user:{accountType:appMode==='owner'?'owner':'dealer'}};if(u.includes('/api/equipment-families'))data={ok:true,families:[{id:1,sectorId:1,sectorKey:'agricultural',sectorLabel:'Agricultural',familyKey:'round_baler',familyLabel:'Round Baler',isPropelled:false,usageMetricType:'percent',valuationMode:'percent_used',catalogMode:'generic_specs',sortOrder:1,isActive:true}]};if(extended&&u.includes('/api/equipment-families'))Object.assign(data.families[0],{familyKey:'small_field_tractor',familyLabel:'Small Field Tractor',isPropelled:true,usageMetricType:'hours',valuationMode:'hours'});if(u.includes('/api/equipment-families')){const base=data.families[0];data.families.push(...Array.from({length:18},(_,i)=>({...base,id:i+2,familyKey:'fixture_'+i,familyLabel:'Feed equipment type '+(i+1)})));}if(u.includes('/api/generic-valuations')){const input=JSON.parse(r.postData()||'{}');const calc={replacementPriceBasis:'user',replacementPriceExVat:485000,aim4priceValueExVat:293250,valuationMidExVat:293250,marketabilityFactor:1,lifeWorkedPercent:50,lifeRemainingPercent:50};data={ok:true,result:{...input,sector:{id:1,key:'agricultural',label:'Agricultural'},family:{id:1,key:'round_baler',label:'Round Baler',usageMetricType:'percent',valuationMode:'percent_used',isPropelled:false,catalogMode:'generic_specs'},brand:{id:1,slug:'krone',name:'Krone'},replacementPriceBasis:'user',userReplacementCalculation:calc,selectedCalculation:calc,aim4priceValueExVat:293250,marketSources:[],notes:[],confidenceLabel:'Medium',confidenceScore:60}};}
+if (u.includes('/api/generic-valuations')) {
+  data.result.breakdowns = { user: { token: 'fixture-breakdown', report: {
+    rows: [
+      { label: 'Starting replacement price', percent: null, change: 0, value: 485000 },
+      { label: 'Depreciation', percent: -40, change: -194000, value: 291000 },
+      { label: 'Fitted extra', percent: null, change: 2250, value: 293250 },
+    ],
+    notes: ['Front loader: R 4500.00 replacement x 50.0000% retained = R 2250.00.'],
+    total: 293250,
+  } } };
+}
+if(u.includes('/api/saleability/quote'))data={quote:{priceExVat:260000,resultLabel:'Realistic Market Value',modelVersion:'2',ease:{score:74,version:'2',provisional:false}}};r.respond({contentType:'application/json',body:JSON.stringify(data)});});
 await page.goto('https://preview.test');await page.setContent('<style>*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#eef5f0}'+fs.readFileSync(path.join(root,'app/modal-close.css'),'utf8')+sheets.join('\n')+'</style><div id="app"></div>');await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});await page.addScriptTag({content:runtime+'const C=require("app/valuation/valuation-client").default;const owner='+JSON.stringify(appMode==='owner')+';const css=require(owner?"app/owner-app/owner-app.module.css":"app/dealer/dealer.module.css");ReactDOM.createRoot(document.getElementById("app")).render(React.createElement("div",{className:(owner?css.appShell:css.dealerLayout)+" "+require("components/app-flow.module.css").surface},React.createElement("div",{className:css.module+" "+(owner?"":css.compactWorkspace)},React.createElement(C,'+JSON.stringify(appMode==='owner'?{ownerAppMode:true}:{dealerAppMode:true})+'))));'});
 
 // Compare the real text styles after each editor mounts, including compact shell overrides.
@@ -153,6 +165,41 @@ if (Number(process.env.VIEWPORT_WIDTH || 393) <= 430) assert(priceLayout.stacked
 if (Number(process.env.VIEWPORT_WIDTH || 393) >= 1280) assert(priceLayout.sideBySide, 'Desktop shows the breakdown beside the price');
 
 await page.type('input[placeholder="Enter price"]','460000');await click('Get my estimate');await shot('confirmation');if(process.env.DETAILS_ONLY==='1'){assert.deepEqual(errors,[]);console.log('PASS all valuation detail screens');return;}await click('I understand, get my estimate');await page.waitForSelector('dialog[open]');await shot('tour-value');await click('Next');await shot('tour-replacement');await click('Next');await shot('tour-market');await click('Done');await shot('result');
+const breakdown = '[aria-label="Estimate calculation"]';
+for (const included of [false, true, false]) {
+  await click(included ? 'VAT included' : 'VAT excluded');
+  const report = await page.$eval(breakdown, section => ({
+    caption: section.querySelector('caption').textContent,
+    rows: [...section.querySelectorAll('tbody tr')].map(row => [...row.querySelectorAll('td')].map(cell => cell.textContent)),
+    total: section.querySelector('tfoot tr').textContent,
+    note: section.querySelector('ul li').textContent,
+  }));
+  const expected = await page.evaluate(included => {
+    const format = new Intl.NumberFormat('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return Object.fromEntries([485000, 194000, 291000, 2250, 293250, 4500].map(value =>
+      [value, 'R ' + format.format(included ? value * 1.15 : value)]));
+  }, included);
+  assert.match(report.caption, included ? /include VAT/ : /exclude VAT/);
+  assert.deepEqual(report.rows, [
+    ['N/A', 'N/A', expected[485000]], ['-40%', '−' + expected[194000], expected[291000]],
+    ['N/A', '+' + expected[2250], expected[293250]],
+  ]);
+  assert.equal(report.total, 'Final estimate (' + (included ? 'incl.' : 'excl.') + ' VAT)' + expected[293250]);
+  assert.equal(report.note, 'Front loader: ' + expected[4500] + ' replacement x 50.0000% retained = ' + expected[2250] + '.');
+}
+if (appMode === 'owner') {
+  const icons = await page.$$eval('[class*="resultFinalActionsButtons"] button > [data-kind], [class*="priceComparisonCard"] [class*="resultReplacementHeading"] > [data-kind]', elements =>
+    elements.map(icon => {
+      const tile = icon.getBoundingClientRect(), text = icon.nextElementSibling.getBoundingClientRect();
+      return { kind: icon.dataset.kind, top: tile.top - text.top, bottom: tile.bottom - text.bottom,
+        width: tile.width, glyph: icon.querySelector('svg').getBoundingClientRect().width };
+    }));
+  assert.equal(icons.length, 5);
+  for (const icon of icons) {
+    assert(Math.abs(icon.top) < 2 && Math.abs(icon.bottom) < 2 && icon.width >= 44 && icon.glyph > 23,
+      'Icon tile should align with its title and subheader: ' + JSON.stringify(icon));
+  }
+}
 await page.$eval('[data-value-tour="replacement"] > button',button=>button.click());await shot('replacement-edit');await click('Cancel');
 assert(await page.$$eval('[class*=resultPriceParts] dd',els=>els.length===3&&els.every(e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().height<35)),'Replacement amounts stay on one line');
 if(appMode==='middleman') { assert(!(await page.evaluate(()=>document.body.innerText)).includes('Save to Asset Register'),'Middleman has no register action'); assert(await page.$eval('[data-result-action="create-ad"]',e=>!e.disabled),'Middleman can create an advert without a register'); }if(appMode==='owner'){await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Save to My Assets')).click());await shot('save-review');await checkSubheaders('#final-save-description');
@@ -230,6 +277,7 @@ if(appMode==='owner') {
  assert.match(review.replace(/ /g,''),/115000Incl\.VAT/);
  assert.equal(saves.length,count,'Reviewing the advert does not create an asset');
  await click('Edit seller details');await page.waitForSelector('input[name=sellerName]');
+ assert.equal(await page.$('textarea[name=marketplaceNotes]'), null);
  await page.$eval(form+' [data-valuation-footer] button',b=>b.click());
  assert(await page.$eval(form,e=>e.scrollHeight<=e.clientHeight+2),'The advert form has no internal scroll area');
  await shot('advert-review');await checkSubheaders('#advert-help');
@@ -241,6 +289,7 @@ if(appMode==='owner') {
  await next();await page.waitForFunction(()=>document.querySelector('#advert-title').textContent==='Review and publish');
  await next();await page.waitForSelector('#advert-download-title');
  assert.equal(listings[0].askingPriceExVat,100000);assert.equal(listings[0].showDealRating,false);assert.equal(listings[0].photos.length,4);
+ assert.equal(Object.hasOwn(listings[0], 'marketplaceNotes'), false);
  assert.equal(listings.length,1);assert.equal(listings[0].assetId,'saved-test-asset');
  assert.equal(await page.$eval('a[href*="listing-preview"]',a=>a.textContent.trim()),'View listing');
  await click('Download JPEG');assert.equal(await page.evaluate(()=>window.fixtureDownloads),2);

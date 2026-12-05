@@ -8,6 +8,7 @@ import { replacementSliderRange } from '../../lib/replacement-slider';
 import VatPriceInput from '../../components/VatPriceInput';
 import FacebookAdvertActions from '../../components/FacebookAdvertActions';
 import EstimateTools from './EstimateTools';
+import { amountIncludingVat, VAT_RATE } from '../../lib/pricing-vat';
 import EstimateReportPhotos from './EstimateReportPhotos';
 import ValuationPdfOptions from '../../components/ValuationPdfOptions';
 import advertStyles from '../../components/valuation-advert.module.css';
@@ -481,7 +482,6 @@ type MarketplacePublishDraft = {
   showDealRating: boolean;
   askingPriceExVat: string;
   vatMode: VatDisplayMode;
-  marketplaceNotes: string;
   sellerName: string;
   sellerCompany: string;
   sellerPhone: string;
@@ -548,7 +548,6 @@ type ValuationPdfPayload = {
 };
 
 const CURRENT_YEAR = new Date().getFullYear();
-const VAT_RATE = 0.15;
 const UNKNOWN_BRAND_SLUG = 'unknown';
 const UNKNOWN_BRAND_NAME = 'Brand not listed';
 const UNLISTED_BRAND_NAME_SPEC_KEY = 'unlisted_brand_name';
@@ -1720,7 +1719,7 @@ function moneyExVat(value: number | null): string {
 }
 
 function toVatIncluded(value: number | null): number | null {
-  return value === null || !Number.isFinite(value) ? null : value * (1 + VAT_RATE);
+  return value === null || !Number.isFinite(value) ? null : amountIncludingVat(value);
 }
 
 function getVatDisplayValue(value: number | null, mode: VatDisplayMode): number | null {
@@ -4757,8 +4756,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
   function buildDefaultMarketplaceDraft(): MarketplacePublishDraft {
     const selectedValue = headlineValue ?? 0;
-    const { name, specs } = getAdvertTitleParts();
-    const title = [name, specs].filter(Boolean).join(' • ');
     const defaultBrandKit = adBrandKits.find((kit) => kit.isDefault) ?? adBrandKits[0];
     const sellerName =
       (isSignedIn
@@ -4774,7 +4771,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       showDealRating: true,
       askingPriceExVat: selectedValue > 0 ? String(Math.round(selectedValue)) : '',
       vatMode: vatDisplayMode,
-      marketplaceNotes: `${title} listed from a current atASSET estimate.`,
       sellerName,
       sellerCompany,
       sellerPhone,
@@ -5231,7 +5227,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }
 
   function handleMarketplaceDraftChange(
-    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
+    event: ChangeEvent<HTMLInputElement>,
   ) {
     const { name, value } = event.target;
     setMarketplaceDraft((current) => (current ? { ...current, [name]: value } : current));
@@ -5463,7 +5459,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         body: JSON.stringify({
           assetId,
           askingPriceExVat,
-          marketplaceNotes: marketplaceDraft.marketplaceNotes,
           sellerPhone: marketplaceDraft.sellerPhone,
           sellerName: marketplaceDraft.sellerName,
           sellerCompany: marketplaceDraft.sellerCompany,
@@ -9467,7 +9462,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               <div className={styles.resultLifetimeLabel}>{renderDetailIcon('usage')}<div><strong>Expected lifetime</strong><p>{formatPlainNumber(getResultMaxLifetimeUsage(resultState)!)} {getResultUsageMetricType(resultState) === 'km' ? 'km' : 'hours'}</p></div></div>
               <button type="button" className={modalStyles.adjustButton} aria-haspopup="dialog" onClick={openFinalLifetimeModal}>Adjust</button>
             </section> : null}
-          {activeBreakdown ? <EstimateTools report={activeBreakdown.report}
+          {activeBreakdown ? <EstimateTools report={activeBreakdown.report} vatIncluded={vatDisplayMode === 'incl'}
             busy={valuationLoading || replacementRecalculateLoading || advancedRecalculateLoading}
             error={advancedError} onApply={breakdownAccess ? applyPrivateEstimateSettings : undefined} /> : null}
         </div>
@@ -10286,10 +10281,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                   <label className={styles.marketplaceField}>
                     <span>Area</span>
                     <input name="area" value={marketplaceDraft.area} onChange={handleMarketplaceDraftChange} />
-                  </label>
-                  <label className={`${styles.marketplaceField} ${styles.marketplaceWideField}`}>
-                    <span>Notes</span>
-                    <textarea name="marketplaceNotes" value={marketplaceDraft.marketplaceNotes} onChange={handleMarketplaceDraftChange} rows={2} />
                   </label>
                 </div>
               </section> : null}
