@@ -3799,31 +3799,25 @@ export async function updateAssetRegisterItemFromGenericValuation(input: {
   pushField(fields, schema, ['model_name', 'model'], assetIdentity.modelName);
   pushField(fields, schema, ['typed_model_name'], valuationResult.typedModelName || null);
   pushField(fields, schema, ['normalized_typed_model_name'], valuationResult.normalizedTypedModelName || null);
-  pushField(
-    fields,
-    schema,
-    ['specs_json'],
-    stripMarketValuationSpecs(
-      withPersistedAssetIdentitySpecs(
-        withGenericUsageMetadata(
-          buildCurrentValuationSpecs(retainedSpecs, withSaleabilityValuationInputs(valuationResult.specsJson ?? {}, valuationResult.advancedAssumptions), {
-            changeAssetType: input.changeAssetType,
-            valuationRunId: input.valuationRunId,
-            selectedValueExVat,
-            hours: valuationResult.usageAmount ?? null,
-            lifeWorkedPercent: valuationResult.lifeWorkedPercent,
-            condition: valuationResult.condition,
-            yearModelUnknown,
-            yearModel: savedYearModel,
-            now,
-          }),
-          valuationResult,
-        ),
-        assetIdentity,
-      ),
-    ),
-    '::jsonb',
-  );
+  const currentSpecs = buildCurrentValuationSpecs(retainedSpecs, withSaleabilityValuationInputs(valuationResult.specsJson ?? {}, valuationResult.advancedAssumptions), {
+    changeAssetType: input.changeAssetType,
+    valuationRunId: input.valuationRunId,
+    selectedValueExVat,
+    hours: valuationResult.usageAmount ?? null,
+    lifeWorkedPercent: valuationResult.lifeWorkedPercent,
+    condition: valuationResult.condition,
+    yearModelUnknown,
+    yearModel: savedYearModel,
+    now,
+  });
+  if (meterUnitChanged) {
+    // An old positive alias or tracking baseline must never replace a new zero reading.
+    for (const key of ['usageAmount', 'usage_amount', 'hours', 'engine_hours', 'km', 'kilometres', 'kilometers', 'trackingUsage']) {
+      delete currentSpecs[key];
+    }
+  }
+  const usageSpecs = withGenericUsageMetadata(currentSpecs, valuationResult);
+  pushField(fields, schema, ['specs_json'], stripMarketValuationSpecs(withPersistedAssetIdentitySpecs(usageSpecs, assetIdentity)), '::jsonb');
   pushField(fields, schema, ['depreciation_method_used'], valuationResult.depreciationMethodUsed);
   if (input.saveReplacementPrice === true) {
     pushField(fields, schema, ['replacement_price_basis'], valuationResult.replacementPriceBasis);
