@@ -74,16 +74,6 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  marker(point,options){window.mapMarkerOptions=options;return {addTo(){return this;},on(){return this;},setLatLng(){return this;}};}
 };});
  async function click(text){await page.waitForFunction(text=>[...document.querySelectorAll('button')].some(n=>n.textContent.trim()===text||n.querySelector('strong')?.textContent===text),{},text);await page.$$eval('button',(nodes,text)=>nodes.find(n=>n.textContent.trim()===text||n.querySelector('strong')?.textContent===text).click(),text)}
- const progress = '[role="progressbar"][aria-label="Paperwork progress"]';
- async function checkProgress(section, reviewed) {
-   await page.waitForSelector(progress + '[aria-valuenow="' + section + '"]', {visible:true});
-   const state = await page.$eval(progress, element => ({
-     reviewed: element.querySelectorAll('[data-reviewed]').length,
-     active: element.querySelectorAll('[data-current]').length,
-     text: element.textContent.trim(),
-   }));
-   assert.deepEqual(state, {reviewed, active:1, text:''});
- }
  async function fill(label,value){
   const handle=await page.waitForFunction(text=>Array.from(document.querySelectorAll('label'))
     .find(node=>node.textContent.trim().startsWith(text) && node.control?.matches('input,textarea'))?.control,{},label);
@@ -110,13 +100,7 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await page.click('[role="group"][aria-label="Insured amount VAT"] button[title="Including VAT"]');
  await fill('Insured amount','402500');
  await fill('Insurer name','Example insurer');
- await click('Next');
- await checkProgress(2,1);
  await fill('Policy number','P-123');
- await click('Back');
- await checkProgress(1,1);
- await click('Next');
- await click('Next');
  await click('Done');
  await page.waitForFunction(()=>document.body.textContent.includes('Saved to the owner'));
  assert.equal(writes[0].body.section,'insurance');
@@ -127,23 +111,18 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await click('Finance');
  await choose('Finance status','Financed');
  await choose('What does this agreement cover?','This asset only','Save type');
- await click('Next');
  await fill('Financier','Example bank');
  const terms='[data-asset-paperwork] input[type="checkbox"]';
  await page.waitForSelector(terms);
- const basicCount = await page.$eval(progress,e=>e.children.length);
  await page.$eval(terms,box=>box.closest('label').click());
  assert.equal(await page.$eval(terms,box=>box.checked),true);
- assert.ok(await page.$eval(progress,e=>e.children.length)>basicCount,'Optional terms add progress stripes');
+ await page.waitForSelector('fieldset[aria-label="Agreement terms"]');
  await page.focus(terms);
  await page.keyboard.press('Space');
  assert.equal(await page.$eval(terms,box=>box.checked),false);
  await page.keyboard.press('Space');
- await click('Next'); // Agreement terms
  await fill('Interest rate','8.5');
  await fill('Finance term','48');
- await click('Next'); // Repayments
- await click('Next'); // Notes
  await click('Done');
  await page.waitForFunction(()=>document.body.textContent.includes('Saved to the owner'));
  assert.equal(writes[1].body.section,'finance');
@@ -158,31 +137,25 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  const originalViewport = page.viewport();
  for (const [width, deviceScaleFactor] of [[1920,1],[960,2],[390,1],[320,1]]) {
    await page.setViewport({width,height:900,deviceScaleFactor});
-   // Let the canvas scale and the grid's ResizeObserver settle at this width.
+   // Allow the canvas scale and responsive columns to settle.
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    const pager = 'nav[aria-label="Choice pages"]';
-   const previous = pager+' button:first-child:enabled';
-   const next = pager+' button:last-child:enabled';
-   while (await page.$(previous)) await page.click(previous);
+   assert.equal(await page.$(pager),null);
    const seen = new Set();
-   for (;;) {
-     const captions = await page.$$eval(licenceCards, buttons => buttons.map(button => {
-       const caption = button.querySelector('small');
-       const text = document.createRange();
-       text.selectNodeContents(caption);
-       const bounds = button.getBoundingClientRect();
-       const lines = [...text.getClientRects()];
-       return {label:button.title, fits:lines.length === 1 && lines.every(line =>
-         line.left >= bounds.left - 1 && line.right <= bounds.right + 1 &&
-         line.top >= bounds.top - 1 && line.bottom <= bounds.bottom + 1)};
-     }));
-     for (const {label,fits} of captions) {
-       assert.ok(fits,`${label} subtitle overflows its button at ${width}px`);
-       assert.ok(!seen.has(label),`${label} appeared on two pages at ${width}px`);
-       seen.add(label);
-     }
-     if (!await page.$(next)) break;
-     await page.click(next);
+   const captions = await page.$$eval(licenceCards, buttons => buttons.map(button => {
+     const caption = button.querySelector('small');
+     const text = document.createRange();
+     text.selectNodeContents(caption);
+     const bounds = button.getBoundingClientRect();
+     const lines = [...text.getClientRects()];
+     return {label:button.title, fits:lines.length === 1 && lines.every(line =>
+       line.left >= bounds.left - 1 && line.right <= bounds.right + 1 &&
+       line.top >= bounds.top - 1 && line.bottom <= bounds.bottom + 1)};
+   }));
+   for (const {label,fits} of captions) {
+     assert.ok(fits,`${label} subtitle overflows its button at ${width}px`);
+     assert.ok(!seen.has(label),`${label} appeared twice at ${width}px`);
+     seen.add(label);
    }
    assert.equal(seen.size,7,'Every licence status is reachable at '+width+'px');
  }
@@ -191,7 +164,6 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await choose('Licence status','Licensed');
  await fill('Registration number','test123');
  await page.screenshot({path:'/tmp/shared-settings-license.png'});
- await click('Next');
  await click('Done');
  await page.waitForFunction(()=>document.body.textContent.includes('Saved to the owner'));
  assert.equal(writes[2].body.section,'license');
@@ -220,29 +192,26 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await page.goto('http://127.0.0.1:3043/business/shared-settings-validation',{waitUntil:'networkidle0'});
  await page.setViewport({width:844,height:390});
  await click('Partner balance');
- await checkProgress(1,0);
+ const balanceField='fieldset[aria-label="Balance"] input';
+ const quoteField='fieldset[aria-label="Settlement quote"] input';
+ await page.waitForSelector(balanceField);
+ await page.waitForSelector(quoteField);
  await fill('Outstanding balance','12500');
- await click('Next');
- await checkProgress(2,1);
+ await click('Save changes');
+ await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Save changes'));
  await fill('Settlement quote amount','11500');
- await click('Back');
- await checkProgress(1,1);
- const balance=await page.$eval('[data-finance-slide] fieldset input',el=>el.value);
- assert.equal(balance,'12 500','Reopened money fields keep the thousands separator');
- assert.equal(writes.length,8,'Owner Paperwork saves each changed slide on Next or Back');
+ await click('Save changes');
+ await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Save changes'));
+ assert.equal(writes.length,8);
  assert.deepEqual(writes[6].body.answers,{financeCurrentOutstandingExVat:'12500'});
- await click('Next');
- await checkProgress(2,1);
  assert.deepEqual(writes[7].body.answers,{quote:'11500'});
  await click('Done');
  await page.waitForFunction(()=>!document.querySelector('[data-finance-slide]'));
- assert.equal(writes.length,8,'Unchanged slides and Done do not duplicate writes');
+ assert.equal(writes.length,8,'Done does not duplicate earlier saves');
  await click('Partner balance');
- await checkProgress(1,0);
- assert.equal(await page.$eval('[data-finance-slide] fieldset input',el=>el.value),'12 500');
- await click('Next');
- await checkProgress(2,1);
- assert.equal(await page.$eval('[data-finance-slide] fieldset input',el=>el.value),'11 500');
+ await page.waitForSelector(quoteField);
+ assert.equal(await page.$eval(balanceField,el=>el.value),'12 500');
+ assert.equal(await page.$eval(quoteField,el=>el.value),'11 500');
  await click('Exit');
  for (const [choice,key,confirmation] of [['Record security release','released','Confirm release'],['Record settlement','settled','Confirm paid off']]) {
    await click('Partner settlement');
@@ -273,9 +242,8 @@ export default function Page(){const [action,setAction]=useState('');return <><b
 
  await fill('Security holder','Example bank');
  await fill('Facility reference','OD-12');
- await click('Back');
- await page.waitForSelector('fieldset[aria-label="Agreement"]');
- await click('Back');
+ await click('Save changes');
+ await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Save changes'));
  await page.waitForSelector(date,{visible:true});
  assert.deepEqual(pledgeWrites,[{pledged:'Yes'},{securityPurpose:'An overdraft'},{securityHolder:'Example bank',facility:'OD-12'}]);
  // A pledge choice must leave an outstanding settlement edit in the form.

@@ -246,7 +246,6 @@
 .classificationSummary > div + div { border-left: 1px solid var(--app-line, #d6e5df); padding-left: 1.5rem; }
 .classificationSummary dt { color: var(--app-text, #173d32); font-size: .75rem; font-weight: 600; line-height: 1.4; }
 .classificationSummary dd { margin: 0; color: var(--app-text, #173d32); font-size: 1rem; font-weight: 750; line-height: 1.4; overflow-wrap: anywhere; }
-.progressSlot { display: contents; }
 
 /* Short, persistent Details pages replace the long scrolling editor. */
 .pagedDialog.pagedDialog { width:min(var(--website-dialog-reference-width, 100%), 68rem) !important; }
@@ -321,8 +320,8 @@
   width: min(var(--website-dialog-reference-width, 100%), 78rem) !important;
 }
 .pagedDialog:has([data-finance-slide]) .pagedBody.pagedBody {
-  flex: 0 0 auto !important; min-height: 0 !important; max-height: none !important;
-  overflow: visible !important; scrollbar-gutter: auto !important;
+  flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important;
+  overflow: hidden auto !important; overscroll-behavior: contain; scrollbar-gutter: stable !important;
 }
 .pagedDialog:has([data-finance-slide]) > header,
 .pagedDialog:has([data-finance-slide]) > div:first-child { padding-block: .75rem !important; }
