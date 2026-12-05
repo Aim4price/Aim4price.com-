@@ -119,7 +119,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert(await page.evaluate(()=>!!document.querySelector('[data-detail-icon="alert"]')));
  assert.equal(await page.$eval('[aria-label="Realistic Market Value"]',el=>getComputedStyle(el).backgroundColor),'rgb(255, 241, 242)');
  assert.equal(await page.$('[aria-label="About estimated selling price"]'),null);
- assert.equal(await page.$eval('[aria-label="Update needed: open Realistic Market Value"] strong',node=>node.textContent),'Realistic Market Value');
+ assert.equal(await page.$eval('[aria-label="Update needed: open Realistic Market Value"] strong',node=>node.textContent),'Realistic market value');
  assert(await page.evaluate(()=>!document.querySelector('[aria-label="Realistic Market Value"]').textContent.includes('Open assessment')));
  assert.equal(await page.evaluate(()=>window.detailCalculated),2);
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
