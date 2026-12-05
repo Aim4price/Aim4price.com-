@@ -20,6 +20,8 @@ info = subprocess.check_output([str(bin_dir / 'aapt'), 'dump', 'badging', str(ap
 assert "name='com.aim4price.tracker.pilot'" in info, 'Wrong application ID'
 assert "versionCode='%s'" % manifest['versionCode'] in info, 'Wrong version code'
 assert "versionName='%s'" % manifest['version'] in info, 'Wrong version name'
+if manifest['versionCode'] >= 11:
+    assert "application-label:'atASSET Tracker'" in info, 'Wrong tracker display name'
 assert 'application-debuggable' not in info, 'Debug APK cannot be distributed'
 assert hashlib.sha256(apk.read_bytes()).hexdigest() == manifest['sha256'], 'Download checksum mismatch'
 if len(sys.argv) == 1:
