@@ -1932,7 +1932,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     if (activeDetailsModal !== 'usage' || usageModalMode !== 'hours') setUsageInputFocused(false);
   }, [activeDetailsModal, usageModalMode]);
   const [usageLifetimeOverride, setUsageLifetimeOverride] = useState<number | null>(null);
-  const [usageLifetimeDraft, setUsageLifetimeDraft] = useState('');
+  const [usageLifetimeDraft, setUsageLifetimeDraft] = useState<string | null>(null);
   const [meterUnitOverride, setMeterUnitOverride] = useState<MeterUnit | null>(null);
   const previousUsage = useRef({ amount: '', percent: '', unit: meterUnitOverride, lifetime: usageLifetimeOverride });
   const [conditionModalView, setConditionModalView] = useState<ConditionModalView>('choose');
@@ -2226,7 +2226,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   const motorTypeOptions = selectedMotorCanonicalModel?.typeOptions ?? [];
   useEffect(() => {
     setUsageLifetimeOverride(null);
-    setUsageLifetimeDraft('');
+    setUsageLifetimeDraft(null);
   }, [selectedSector, familyKey, modelId, genericModelId, motorCanonicalModelId, motorSelectedTypeKey]);
 
   const motorTypeRequiredForSelectedModel = motorTypeOptions.length > 1;
@@ -7765,11 +7765,12 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     function changeUnit(unit: MeterUnit) {
       if (unit === selectedUsageDisplayUnit) return;
       setMeterUnitOverride(unit === defaultUsageUnit ? null : unit);
-      setUsageAmount('');
-      setLifeWorkedPercent('');
+      if (usageModalMode === 'hours') {
+        setUsageAmount('');
+        setLifeWorkedPercent('');
+      }
       setUsageLifetimeOverride(null);
-      setUsageLifetimeDraft('');
-      setUsageModalMode('hours');
+      setUsageLifetimeDraft(null);
       setRequiredFeedback(false);
       setMessage('');
     }
@@ -7784,7 +7785,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }
 
   function openLifetimeModal() {
-    setUsageLifetimeDraft(String(usageLifetimeOverride ?? getUsageLifetimeDefault()));
+    setUsageLifetimeDraft(usageLifetimeOverride?.toString() ?? null);
     setUsageModalMode('lifetime');
     setMessage('');
   }
@@ -7797,8 +7798,9 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     const minimum = unit === 'km' ? ADVANCED_LIFETIME_KM_MIN : ADVANCED_LIFETIME_HOURS_MIN;
     const maximum = unit === 'km' ? ADVANCED_LIFETIME_KM_MAX : ADVANCED_LIFETIME_HOURS_MAX;
     const increment = unit === 'km' ? 10_000 : 500;
-    const parsed = Number(usageLifetimeDraft);
-    const valid = usageLifetimeDraft.trim() !== '' && Number.isInteger(parsed) && parsed >= minimum && parsed <= maximum;
+    const draft = usageLifetimeDraft ?? String(defaultLifetime);
+    const parsed = Number(draft);
+    const valid = draft.trim() !== '' && Number.isInteger(parsed) && parsed >= minimum && parsed <= maximum;
     const sliderValue = valid ? parsed : defaultLifetime;
     // Keep the slider useful around this asset's default; exact entry supports the full range.
     const sliderMin = Math.min(sliderValue, Math.max(minimum, Math.floor(defaultLifetime / 2 / increment) * increment));
@@ -7830,14 +7832,14 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           <div className={numberStyles.panel}>
             <div className={numberStyles.panelHeading}>
               <label htmlFor="expected-life-input" className={numberStyles.fieldHeading}>{unit === 'km' ? 'Total lifetime kilometres' : 'Total working hours'}</label>
-              {!fromResult && renderMeterUnitToggle()}
+              {!fromResult && showHoursInput && usageAmount === '' && renderMeterUnitToggle()}
             </div>
             <div className={numberStyles.lifetimeStepper}>
               <button type="button" disabled={sliderValue <= minimum} aria-label={`Decrease by ${format(increment)} ${unit}`}
                 onClick={() => update(sliderValue - increment)}>− {format(increment)}</button>
               <label className={numberStyles.unitField} data-value-input-surface>
                 <input id="expected-life-input" type="text" inputMode="numeric" aria-label={`Expected lifetime in ${unit}`}
-                  value={usageLifetimeDraft.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
+                  value={draft.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
                   onChange={event => { setUsageLifetimeDraft(event.target.value.replace(/\s/g, '')); setMessage(''); }}
                   onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
                   aria-invalid={!valid || undefined} aria-describedby={valid ? undefined : 'lifetime-validation'} />
