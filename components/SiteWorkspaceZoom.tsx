@@ -226,6 +226,7 @@ export default function SiteWorkspaceZoom({ children, footer, operational }: {
   const canvasStyle = {
     width: WEBSITE_DESIGN_WIDTH,
     zoom: scale,
+    '--website-scale': scale,
     '--website-design-width': `${WEBSITE_DESIGN_WIDTH}px`,
     '--website-dialog-reference-width': `${WEBSITE_DESIGN_WIDTH}px`,
     '--website-design-height': `${WEBSITE_DESIGN_HEIGHT}px`,

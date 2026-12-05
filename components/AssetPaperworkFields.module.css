@@ -216,11 +216,13 @@
 
 .financeOverview { display: grid; gap: .7rem; min-width: 0; }
 .financeTiles, .paperworkGrid.paperworkGrid.paperworkGrid.paperworkGrid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: .7rem;
+  /* Use the rendered card width even when the standard website canvas is scaled down. */
+  --paperwork-card-width: max(28rem, calc(28rem / var(--website-scale, 1)));
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--paperwork-card-width)), 1fr));
+  gap: .7rem;
 }
-@media (max-width: 900px) {
-  .financeTiles, .paperworkGrid.paperworkGrid.paperworkGrid.paperworkGrid { grid-template-columns: minmax(0, 1fr); }
-}
+
 .financeTiles > button {
   grid-template-columns: 2.85rem minmax(0, 1fr) 1.25rem;
 }
