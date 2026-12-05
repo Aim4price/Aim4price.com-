@@ -995,7 +995,16 @@ async function click(page, text) {
     assert.ok(!(await tileNames()).includes('Sum insured'),'Liability-only cover omits asset value');
     await openSectionTile(page,'Terms and limits','insurance');
     await financeInput('Liability limit');
+    await click(page,'Choose cover');
+    await page.click('[role=group][aria-label="Cover terms"] button[title="Third party only"]');
+    const termDialog='[role=dialog]:has(> footer button[type=submit][form])';
+    await page.waitForSelector(termDialog+' fieldset input');
+    assert.deepEqual(await page.$$eval(termDialog+' legend',nodes=>nodes.map(el=>el.textContent)),
+      ['Limit basis','Scheduled limits','Policy wording','Schedule dates']);
+    await page.type(termDialog+' input[maxlength="600"]','Test wording');
+    await click(page,'Apply terms');
     await returnToOverview(page,'insurance');
+    assert.equal(JSON.parse(insuranceAnswers.coverTerms)[0].wording,'Test wording');
     await openPaperwork('insurance');
     assert.equal(await page.$eval('[data-insurance-section="Notes"] small',el=>el.textContent),'Review at renewal');
     await insuranceStatus('Unknown');

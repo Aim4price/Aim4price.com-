@@ -9,6 +9,7 @@ import { RegisterPaperworkField } from './RegisterPaperworkRecord';
 import type {RegisterAsset} from '../app/asset-register/asset-register-client';
 import { actionFields, paperworkFields, validateAnswers, visibleQuestion, type Answers } from '../lib/register-paperwork';
 import ui from './AssetPaperworkFields.module.css';
+import cards from '../app/my-invoices/cost-categories.module.css';
 import styles from '../app/asset-register/page.module.css';
 
 const insuranceGroups = [['insuranceStatus','listing'],['insuranceInsurerName','insurancePolicyNumber'],['insuranceRenewalDate','section'],
@@ -104,7 +105,7 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
     && (!share.field || (permitted.includes(share.field) && focusedTopic?.includes(field.key)))) : [];
   const visibleFields = (focusedTopic ? [focusedTopic] : insuranceGroups).flatMap(keys=>keys.flatMap(key=>applicable.filter(field=>field.key===key)));
   const dirty = record && Object.entries(record.answers).some(([key,value])=>value !== (initial.current[key] ?? ''));
-  return createPortal(<PaperworkCardContext.Provider value><LeadActionDialog className={ui.partnerFinance} title="Listing and cover details" assetTitle={asset.title} onClose={exit} busy={busy}
+  return createPortal(<PaperworkCardContext.Provider value><LeadActionDialog className={cards.categoryDialog} title="Listing and cover details" assetTitle={asset.title} onClose={exit} busy={busy}
     footer={<>
       {dirty && <button type="button" className={styles.secondaryButton} disabled={busy || Boolean(conflicts.length)} onClick={()=>void save(true)}>Save changes</button>}
       {record && <button type="button" className={styles.primaryButton} disabled={busy || Boolean(conflicts.length)} onClick={exit}>{busy ? 'Saving…' : 'Done'}</button>}

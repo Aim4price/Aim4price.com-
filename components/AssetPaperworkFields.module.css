@@ -100,8 +100,6 @@
   :global([data-finance-slide]) .fields:has(> .field:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.partnerFinance.partnerFinance > div { min-height: 0; overflow-y: auto; }
-.partnerFinance.partnerFinance header p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .financeOptions {
   grid-column: 1 / -1;

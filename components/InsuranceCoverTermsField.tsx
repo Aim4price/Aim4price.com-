@@ -10,6 +10,7 @@ import GroupedCurrencyInput from './GroupedCurrencyInput';
 import DateInput from './DateInput';
 import controls from '../app/asset-register/page.module.css';
 import ui from './AssetPaperworkFields.module.css';
+import cards from '../app/my-invoices/cost-categories.module.css';
 
 export default function InsuranceCoverTermsField({covers,value,onChange,allowGroup}:{
   covers:string; value:string; onChange:(value:string)=>void; allowGroup:boolean;
@@ -45,7 +46,7 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
   return <div className={ui.field}><span>Cover terms</span><button type="button" className={controls.secondaryButton} onClick={()=>setView('choose')}>Choose cover</button>
     {view==='choose' && <AssetChoiceDialog title="Cover terms" subtitle="Choose a confirmed cover to record its limits, wording or dates." singleLine wrapDescriptions value="" options={names.map(name=>({value:name,label:name,description:terms.find(t=>t.cover===name)?.basis || (terms.some(t=>t.cover===name) ? 'Review recorded terms' : 'Add terms from the schedule')}))}
       onSelect={name=>{setDraft(terms.find(t=>t.cover===name) || {cover:name});setView('edit');}} onClose={close} onBack={close}/>}
-    {view==='edit' && createPortal(<LeadActionDialog title="Cover terms" assetTitle={draft.cover}
+    {view==='edit' && createPortal(<LeadActionDialog className={cards.categoryDialog} title="Cover terms" assetTitle={draft.cover}
       assetSubtitle="Enter the limits, wording and dates shown for this cover." onClose={close}
       footer={<><button type="button" className={controls.secondaryButton} onClick={()=>{setError('');setView('choose');}}>Back</button>
       <button type="submit" form={formId} className={controls.primaryButton}>Apply terms</button></>}>

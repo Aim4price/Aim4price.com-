@@ -137,26 +137,26 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  const originalViewport = page.viewport();
  for (const [width, deviceScaleFactor] of [[1920,1],[960,2],[390,1],[320,1]]) {
    await page.setViewport({width,height:900,deviceScaleFactor});
-   // Let the canvas scale and the grid's ResizeObserver settle at this width.
+   // Allow the canvas scale and responsive columns to settle.
    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    const pager = 'nav[aria-label="Choice pages"]';
    assert.equal(await page.$(pager),null);
    const seen = new Set();
-     const captions = await page.$$eval(licenceCards, buttons => buttons.map(button => {
-       const caption = button.querySelector('small');
-       const text = document.createRange();
-       text.selectNodeContents(caption);
-       const bounds = button.getBoundingClientRect();
-       const lines = [...text.getClientRects()];
-       return {label:button.title, fits:lines.length === 1 && lines.every(line =>
-         line.left >= bounds.left - 1 && line.right <= bounds.right + 1 &&
-         line.top >= bounds.top - 1 && line.bottom <= bounds.bottom + 1)};
-     }));
-     for (const {label,fits} of captions) {
-       assert.ok(fits,`${label} subtitle overflows its button at ${width}px`);
-       assert.ok(!seen.has(label),`${label} appeared on two pages at ${width}px`);
-       seen.add(label);
-     }
+   const captions = await page.$$eval(licenceCards, buttons => buttons.map(button => {
+     const caption = button.querySelector('small');
+     const text = document.createRange();
+     text.selectNodeContents(caption);
+     const bounds = button.getBoundingClientRect();
+     const lines = [...text.getClientRects()];
+     return {label:button.title, fits:lines.length === 1 && lines.every(line =>
+       line.left >= bounds.left - 1 && line.right <= bounds.right + 1 &&
+       line.top >= bounds.top - 1 && line.bottom <= bounds.bottom + 1)};
+   }));
+   for (const {label,fits} of captions) {
+     assert.ok(fits,`${label} subtitle overflows its button at ${width}px`);
+     assert.ok(!seen.has(label),`${label} appeared twice at ${width}px`);
+     seen.add(label);
+   }
    assert.equal(seen.size,7,'Every licence status is reachable at '+width+'px');
  }
  await page.setViewport(originalViewport);
