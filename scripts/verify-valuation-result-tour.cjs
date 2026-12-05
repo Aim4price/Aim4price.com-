@@ -155,6 +155,6 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  });
  await page.waitForFunction(()=>document.activeElement?.id==='valuation-wizard-card' && Math.abs(document.getElementById('valuation-wizard-card').getBoundingClientRect().top-112)<2);
  assert.deepEqual(errors,[]);
- console.log('PASS mandatory start on every result, five steps, Back/Done, keyboard, mobile, zoom alignment');
+ console.log('PASS mandatory start on every result, three steps, Back/Done, keyboard, mobile, zoom alignment');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

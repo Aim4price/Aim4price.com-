@@ -9485,12 +9485,12 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           onDownload={downloadValuationPdf}
         >
           {breakdownAccess && activeBreakdown ? (
-                    <label className={styles.breakdownPdfOption}>
-                      <input type="checkbox" checked={includeBreakdown} disabled={pdfLoading || advancedRecalculateLoading}
-                        onChange={(event) => setIncludeBreakdown(event.target.checked)} />
-                      Include breakdown in PDF
-                    </label>
-                  ) : null}
+            <label className={styles.breakdownPdfOption}>
+              <input type="checkbox" checked={includeBreakdown} disabled={pdfLoading || advancedRecalculateLoading}
+                onChange={event => setIncludeBreakdown(event.target.checked)} />
+              Include breakdown in PDF
+            </label>
+          ) : null}
         </ValuationPdfOptions> : null}
         <SaleabilityModal
           estimateStyle
@@ -10000,7 +10000,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           </section>
         </div>
       ) : null}
-      {finalSaveIntent && finalSaveRegisterOpen ? <AddAssetRegisterPicker
+      {finalSaveIntent && finalSaveRegisterOpen ? <AddAssetRegisterPicker valuationFlow
         options={dealerAssetRegisters.map(register => ({ value: register.id, label: register.businessName, description: register.addressLine1 }))}
         initialSelectedId={requestedRegisterId}
         startCreating={!dealerAssetRegisters.length}
@@ -10301,7 +10301,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       ) : null}
 
       {publishedAdvertDownload ? (
-        <div className={styles.marketplaceIntroOverlay} data-website-overlay onClick={() => setPublishedAdvertDownload(null)}>
+        <div className={styles.marketplaceIntroOverlay} data-website-overlay data-valuation-picker onClick={() => setPublishedAdvertDownload(null)}>
           <section
             className={`${styles.marketplaceIntroModal} ${modalStyles.surface} ${styles.marketplaceAdvertSuccessModal}`}
             role="dialog"

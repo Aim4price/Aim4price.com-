@@ -15784,3 +15784,19 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 .page [data-valuation-footer] > button:first-child:not(:last-child) { margin-inline-end:auto; color:var(--app-text,#183e31); border:1px solid var(--app-info-line,#9ab8ce); background:var(--app-info-soft,#e8f1f7); }
 .page [data-valuation-footer] > button:last-child { margin-inline-start:auto; color:#fff; border:1px solid #195c45; background:#195c45; }
 .page [data-valuation-footer] > button:disabled { opacity:.6; }
+
+.page [data-valuation-picker] { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; overflow:auto !important; }
+.page [data-valuation-picker] > :is(form,section,[role=dialog]) { flex:none; margin-block:auto; max-height:none !important; overflow:visible !important; }
+.page [data-valuation-picker] [aria-label="Available asset registers"] { height:auto; max-height:none; overflow:visible; }
+.page [data-valuation-picker] [data-valuation-footer] { width:100%; }
+@media (max-width:640px) {
+  .page .finalSaveReview .finalSaveSummaryGrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .page .finalSaveReview .finalSaveSummaryCard { padding:10px; }
+  .page .finalSaveReview .finalSaveSummaryCard strong { font-size:clamp(1rem,4vw,1.3rem); }
+  .page .finalSaveReview .finalSaveRegisterControl { min-height:48px; padding:10px; }
+  .page .finalSaveReview .finalSaveScrollBody { padding:12px 16px; gap:10px; }
+  .page .finalSaveReview .finalSaveHeader { padding:18px 64px 12px 16px; }
+  .page .finalSaveReview .finalSaveActions { padding:12px 16px; }
+  .page .advertOverlay [data-valuation-footer] { display:flex; flex-flow:row wrap; }
+  .page .advertOverlay [data-valuation-footer] button { width:auto; flex:0 1 auto; }
+}
