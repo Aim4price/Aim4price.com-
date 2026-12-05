@@ -29,10 +29,9 @@ export default function ManufacturingYearDialog({ initialYear, currentYear, cale
           <button type="button" aria-label="Decrease year" disabled={sliderYear <= FIRST_YEAR}
             onClick={() => setDraft(String(sliderYear - 1))}>−</button>
           <label className={styles.field} data-value-input-surface>
-            <input type="text" inputMode="numeric" aria-label="Manufacturing year"
+            <input type="text" inputMode="numeric" enterKeyHint="go" aria-label="Manufacturing year"
               value={draft} placeholder="YYYY" onChange={event => setDraft(event.target.value)}
               onBlur={() => setTouched(true)}
-              onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
               aria-invalid={touched && !valid || undefined}
               aria-describedby={touched && !valid ? 'manufacturing-year-error' : undefined}
             />
