@@ -18,7 +18,8 @@ import { RegisterPaperworkField, usePaperworkRecord } from './RegisterPaperworkR
 import { actionFields, bookFields, paperworkFields, visibleQuestion, type PaperworkSection } from '../lib/register-paperwork';
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetNetAmountField from './asset-register/AssetNetAmountField';
-import AssetChoiceCards from './asset-register/AssetChoiceCards';
+import FinancePaperworkOverview, {type FinanceOverviewContext, type FinanceSection} from './FinancePaperworkOverview';
+import AssetChoiceCards, {AssetChoiceDialog} from './asset-register/AssetChoiceCards';
 import { useDialogPageSize } from './asset-register/useDialogPageSize';
 import styles from '../app/asset-register/page.module.css';
 export type AssetStatusChoice = 'yes'|'no'|'unknown'|'not_applicable'|'expired'|'deregistered' | 'deregistration_pending';
@@ -101,6 +102,7 @@ type Props = {
   assetStatusError: string;
   summaries: Record<Section, string>;
   documentControls?: Partial<Record<PaperworkSection, ReactNode>>;
+  financeOverview?: FinanceOverviewContext;
   bulkFinanceControl?: ReactNode;
   facilityBalanceControl?: ReactNode;
   facilityDateControl?: ReactNode;
@@ -168,7 +170,7 @@ export default function AssetPaperworkFields(props: Props) {
 
 type TextFieldKey = Exclude<keyof AssetStatusDraft, 'financeStatus' | 'insuranceStatus' | 'licenseStatus' | 'financeType'>;
 type FieldOptions = { kind?: 'amount' | 'percent' | 'months' | 'registration'; placeholder?: string };
-type PaperworkPage = { title: string; fields: ReactNode; security?: boolean; requiresFacility?: boolean };
+type PaperworkPage = { topic?: FinanceSection; title: string; fields: ReactNode; security?: boolean; requiresFacility?: boolean };
 
 function isSecurityField(key: string) {
   return key === 'pledged' || key === 'facility' || key === 'released' || key.startsWith('security');
@@ -210,6 +212,11 @@ function PaperworkEditor(props: EditorProps) {
   const ownerPaperwork = sharedRecord ?? ownerContext;
   const [reviewedPages, setReviewedPages] = useState<string[]>([]);
   const [pageTitle, setPageTitle] = useState(partner?.action==='agreement' ? 'Agreement' : '');
+  const board = section === 'finance' ? form?.financeOverview : undefined;
+  const [openTopic,setOpenTopic] = useState<FinanceSection>();
+  const [statusSelection,setStatusSelection] = useState<FinanceStatusChoice>();
+  const [statusConfirmed,setStatusConfirmed] = useState(false);
+  const lastTopic = useRef<FinanceSection>();
   const layout = useDialogPageSize(true, 140, section === 'finance' ? 300 : 250, section === 'finance' ? 3 : 2, 355);
   const roomy = layout.size >= 4;
   const [termsChoice, setTermsChoice] = useState<boolean>();
@@ -225,7 +232,7 @@ function PaperworkEditor(props: EditorProps) {
   const [confirmEvent,setConfirmEvent] = useState<{key:'released'|'settled'; proceed:()=>Promise<void>}>();
   const [eventChoice,setEventChoice] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, [pageTitle]);
+  useEffect(() => { heading.current?.focus(); }, [pageTitle, openTopic]);
 
   function field(key: TextFieldKey, label: string, { kind, placeholder = 'Optional' }: FieldOptions = {}) {
     if (!form && !partner) return null;
@@ -261,7 +268,7 @@ function PaperworkEditor(props: EditorProps) {
     );
   }
 
-  const pages: PaperworkPage[] = [];
+  let pages: PaperworkPage[] = [];
   const definitions = [...paperworkFields[section].flat(), ...(section === 'accounting' ? bookFields : [])];
   const statusChoice = partner ? normalizeFinanceStatusChoice(record.answers.financeStatus) : assetFinanceStatus({specsJson:{financeStatus:draft?.financeStatus}});
   const financeStatus = financeLabels[statusChoice];
@@ -285,7 +292,7 @@ function PaperworkEditor(props: EditorProps) {
           const jumpToSecurity = key === 'pledged' && value === 'Yes' &&
             (ownerContext?.assetSavePending || statusChoice !== 'yes') &&
             heading.current?.parentElement?.querySelector<HTMLInputElement>('input:invalid')?.reportValidity() !== false;
-          void navigate(()=>{if (jumpToSecurity) setPageTitle('Security');}, {[key]:value});
+          void navigate(()=>{if (!board && jumpToSecurity) setPageTitle('Security');}, {[key]:value});
         }} />;
     });
   }
@@ -358,6 +365,7 @@ function PaperworkEditor(props: EditorProps) {
         const visible = fields.slice(start, start + capacity);
         const part = Math.floor(start / capacity) + 1;
         pages.push({
+          topic: board ? (title === 'Agreement terms' || title === 'Repayments' ? 'Payment terms' : title as FinanceSection) : undefined,
           title: part === 1 ? title : `${title} (continued${part > 2 ? ' ' + part : ''})`,
           fields: visible.map(({key, node}) => <Fragment key={key}>{node}</Fragment>),
           security: visible.every(({key}) => isSecurityField(key) || key === 'recordRelease'),
@@ -366,13 +374,14 @@ function PaperworkEditor(props: EditorProps) {
       }
     }
 
-    financePage('Finance status','financeStatus',...(active ? ['financeType'] : []),
+    if (!board) financePage('Finance status','financeStatus',...(active ? ['financeType'] : []),
       ...(paid && !partner ? ['settled'] : []),...(securityApplies && !partner ? ['pledged'] : []));
 
     const balanceKeys = active && !groupFinance ? ['financeCurrentOutstandingExVat','balanceDate'] : [];
     const optionalKeys = active && !groupFinance && !partner
       ? ['showPaymentTerms', ...(ownerPaperwork ? ['showSettlementQuote'] : [])] : [];
-    if (active || paid) financePage('Agreement','financierName','financeReferenceNumber',
+    if (active || paid) financePage(board ? 'Agreement details' : 'Agreement',
+      ...(board && active ? ['financeType'] : []), ...(board && paid ? ['settled'] : []), 'financierName','financeReferenceNumber',
       ...(!partner ? balanceKeys : []), ...optionalKeys);
     if (partner) {
       financePage('Acquisition','acquired');
@@ -382,7 +391,7 @@ function PaperworkEditor(props: EditorProps) {
       financePage('Shared facility','groupAssets','facilityBalance','facilityDate');
     }
 
-    const securityKeys = partner ? ['pledged'] : [];
+    const securityKeys = partner || (board && securityApplies) ? ['pledged'] : [];
     if (securityApplies && pledged) {
       securityKeys.push('securityPurpose','securityPurposeOther','securityHolder','facility','securityAmountBasis','securityAmount');
       if (!partner) securityKeys.push('recordRelease');
@@ -492,7 +501,7 @@ function PaperworkEditor(props: EditorProps) {
     const note = showNotes && <label className={`${styles.field} ${ui.field}`}>
       <span>Finance note</span><textarea rows={2} value={draft.financeNote} onChange={e=>update('financeNote',e.target.value)} placeholder="Optional" />
     </label>;
-    if (note) pages.push({title:'Finance notes',fields:note});
+    if (note) pages.push({topic:'Notes',title:board ? 'Notes' : 'Finance notes',fields:note});
   } else if (section === 'license' && ownerPaperwork) {
     questions('Licence notes','licenseNote');
   } else if ((section === 'license' || (section === 'insurance' && !ownerPaperwork)) && showNotes && form && draft) {
@@ -506,7 +515,7 @@ function PaperworkEditor(props: EditorProps) {
   }
 
   if (documentControls?.[section] && (!accounting || (!accounting.field && pages.length>0)) && (!partner || (pages.length>0 && !partner.field && partner.action!=='settle'))) {
-    pages.push({title:section === 'accounting' || section === 'finance' ? 'Documents' : 'Choose files', fields:<div className={ui.wide}>{documentControls[section]}</div>});
+    pages.push({topic:'Documents',title:section === 'accounting' || section === 'finance' ? 'Documents' : 'Choose files', fields:<div className={ui.wide}>{documentControls[section]}</div>});
   }
 
   if (accounting && !pages.length) pages.push({title:'Accounting',fields:<p>This question does not apply to this asset.</p>});
@@ -517,6 +526,25 @@ function PaperworkEditor(props: EditorProps) {
     financeStatus==='Unknown' ? 'The owner or an authorised financier can confirm the finance status in Paperwork.' :
     'This action does not apply to the current finance status.'
   }</p>});
+
+  const topics: FinanceSection[] = ['Finance status'];
+  if (board) {
+    for (const {topic} of pages) {
+      if (topic === 'Documents' && statusChoice === 'unknown' && !statusConfirmed && !board.statusRecorded && !board.documents && !board.queuedDocuments) continue;
+      if (topic && !topics.includes(topic)) topics.push(topic);
+    }
+    pages = pages.filter(item => item.topic === openTopic);
+  }
+  const atOverview = Boolean(board && !pages.length);
+  function returnToOverview() {
+    setOpenTopic(undefined);
+    setPageTitle('');
+  }
+  function openFinanceTopic(topic: FinanceSection) {
+    lastTopic.current = topic;
+    if (topic === 'Finance status') setStatusSelection(statusChoice);
+    else { setPageTitle(''); setOpenTopic(topic); }
+  }
 
   // Keep the same topic when a resize combines fields into a larger slide.
   const groupedPage: Record<string,string> = {
@@ -574,7 +602,7 @@ function PaperworkEditor(props: EditorProps) {
   function exitSection() {
     if (busy || ownerContext?.assetSavePending) return;
     if (loading) ownerPaperwork?.returnToPaperwork();
-    else void navigate(finish);
+    else void navigate(board && !atOverview ? returnToOverview : finish);
   }
 
   useLayoutEffect(() => {
@@ -598,7 +626,22 @@ function PaperworkEditor(props: EditorProps) {
     setPageTitle(pages[current + 1].title);
   }
 
-  const navigation = (
+  const sectionBlocked = busy || loading || Boolean(ownerContext?.assetSavePending);
+  const navigation = board ? (
+    <div className={styles.assetUpdateFooterActions}>
+      {ownerContext?.retryAssetSave && <button type="button" className={styles.secondaryButton} onClick={ownerContext.retryAssetSave}>Retry save</button>}
+      {loading && <button type="button" className={styles.secondaryButton} onClick={exitSection}>Exit</button>}
+      {!atOverview && !lastPage && <button type="button" className={styles.secondaryButton} disabled={sectionBlocked}
+        onClick={()=>void navigate(returnToOverview)}>Overview</button>}
+      {!atOverview && current > 0 && <button type="button" className={styles.secondaryButton} disabled={sectionBlocked}
+        onClick={()=>void navigate(previousPage)}>Back</button>}
+      <button type="button" className={styles.primaryButton} disabled={sectionBlocked ||
+        (atOverview && topics.includes('Shared facility') && facilityReady === false)}
+        onClick={()=>void navigate(atOverview ? finish : lastPage ? returnToOverview : advance)}>
+        {loading ? 'Loading…' : ownerContext?.assetAutosaving || isSavingAssetStatus ? 'Saving…' : atOverview ? 'Done' : lastPage ? 'Back to overview' : 'Next'}
+      </button>
+    </div>
+  ) : (
     <div className={styles.assetUpdateFooterActions}>
       {ownerContext?.retryAssetSave && <button type="button" className={styles.secondaryButton} onClick={ownerContext.retryAssetSave}>Retry save</button>}
       {exitRef && <button type="button" className={styles.secondaryButton} onClick={exitSection}
@@ -617,6 +660,15 @@ function PaperworkEditor(props: EditorProps) {
   );
   return (
     <>
+      {board && statusSelection !== undefined && <AssetChoiceDialog title="Finance status" subtitle="How is this asset financed today?"
+        singleLine wrapDescriptions options={QUICK_FINANCE_STATUS_OPTIONS} value={statusSelection} busy={sectionBlocked}
+        onSelect={setStatusSelection} onBack={()=>setStatusSelection(undefined)} onClose={()=>setStatusSelection(undefined)}
+        confirmAction={<button type="button" className={styles.primaryButton} disabled={sectionBlocked} onClick={()=>{
+          setStatusSelection(undefined);
+          setStatusConfirmed(true);
+          if (statusChoice === 'yes' && statusSelection === 'paid') { setSettlementDate(''); setSettlementOpen(true); }
+          else form?.setAssetFinanceStatus(statusSelection);
+        }}>Save status</button>} />}
       {confirmEvent?.key==='settled' && <SettlementConfirmation busy={busy} error={record.error}
         onClose={()=>setConfirmEvent(undefined)} onConfirm={()=>void confirmEvent.proceed()}/>}
       {confirmEvent?.key==='released' && createPortal(<LeadActionDialog title="Confirm security release?" assetTitle="This records the release date and clears the current pledge."
@@ -638,19 +690,19 @@ function PaperworkEditor(props: EditorProps) {
         error={record.error} onClose={()=>setSettlementOpen(false)}
         onConfirm={()=>{
           if (ownerPaperwork && !groupFinance) {
-            void navigate(()=>{setSettlementOpen(false);setPageTitle('Finance status');},{settled:settlementDate});
+            void navigate(()=>{setSettlementOpen(false);if (!board) setPageTitle('Finance status');},{settled:settlementDate});
           } else {
             setSettlementOpen(false);
             form?.setAssetFinanceStatus('paid');
           }
         }} />}
-      {progressHost && !loading && createPortal(
+      {progressHost && !loading && !board && createPortal(
         <AssetFlowProgress label="Paperwork progress" steps={pages.map(({title}) => ({id: title, label: title}))}
           current={current} reviewed={reviewedPages} />,
         progressHost,
       )}
       <div ref={layout.ref} className={ui.editor}>
-        <h4 ref={heading} tabIndex={-1} className={ui.heading}>{page?.title}</h4>
+        <h4 ref={heading} tabIndex={-1} className={ui.heading}>{atOverview ? 'Finance paperwork' : page?.title}</h4>
         {uploadPage && !loading && <button type="button" className={ui.textAction} disabled={busy}
           onClick={()=>void navigate(()=>{
             purchaseDocumentReturn.current = page.title;
@@ -664,6 +716,8 @@ function PaperworkEditor(props: EditorProps) {
         {loading ? record.error
           ? <button type="button" className={styles.secondaryButton} onClick={record.retry}>Retry</button>
           : <p role="status">Loading paperwork…</p>
+          : board && draft && atOverview ? <FinancePaperworkOverview topics={topics} draft={draft} status={statusChoice}
+            answers={record.answers} context={statusConfirmed ? {...board,statusRecorded:true} : board} busy={sectionBlocked} onOpen={openFinanceTopic} lastSection={lastTopic.current}/>
           : <fieldset className={section === 'finance' ? `${ui.fields} ${ui.financeFields}` : ui.fields} disabled={isSavingAssetStatus} aria-label={page?.title}>{page?.fields}</fieldset>}
       </div>
       {footerHost ? createPortal(navigation, footerHost) : navigation}
