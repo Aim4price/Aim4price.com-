@@ -51,6 +51,6 @@ export async function POST(request: Request): Promise<Response> {
   } catch (error) {
     if (error instanceof BillingError) return Response.json({ message: error.message }, { status: 400 });
     console.error("Signup billing preparation failed", error);
-    return Response.json({ message: "Account setup could not finish. Please retry or contact Aim4price." }, { status: 503 });
+    return Response.json({ message: "Account setup could not finish. Please retry or contact atASSET." }, { status: 503 });
   }
 }

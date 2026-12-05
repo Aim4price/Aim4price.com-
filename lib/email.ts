@@ -75,11 +75,8 @@ export function buildAim4priceResetPasswordUrl(
 }
 
 function getEmailFromAddress(): string {
-  return (
-    readEnv("AIM4PRICE_RESET_EMAIL_FROM") ||
-    readEnv("AIM4PRICE_EMAIL_FROM") ||
-    "Aim4price <reset@aim4price.com>"
-  );
+  const fromAddress = readEnv("AIM4PRICE_RESET_EMAIL_FROM") || readEnv("AIM4PRICE_EMAIL_FROM") || "atASSET <reset@aim4price.com>";
+  return fromAddress.replace(/^Aim4price(?:\.com)?(?=\s*<)/i, "atASSET");
 }
 
 function getEmailReplyTo(): string {
@@ -96,7 +93,7 @@ export async function sendAim4priceEmail(
   const apiKey = readEnv("RESEND_API_KEY");
 
   if (!apiKey) {
-    const message = "RESEND_API_KEY is not set. Aim4price email was not sent.";
+    const message = "RESEND_API_KEY is not set. atASSET email was not sent.";
 
     if (process.env.NODE_ENV === "production") {
       throw new Error(message);
@@ -166,9 +163,9 @@ export function buildAim4priceResetPasswordEmail(input: {
   const safeName = escapeHtml(displayName);
   const safeUrl = escapeHtml(input.resetUrl);
   const logoUrl = getPublicAssetUrl(AIM4PRICE_EMAIL_LOGO_PATH);
-  const subject = input.setup ? "Set up your Aim4price.com password" : "Reset your Aim4price.com password";
+  const subject = input.setup ? "Set up your atASSET password" : "Reset your atASSET password";
   const action = input.setup ? "Set your password" : "Reset password";
-  const introduction = input.setup ? "Your administrator created your Aim4price account. Choose your password to sign in." : "Choose a new password for your Aim4price.com account";
+  const introduction = input.setup ? "Your administrator created your atASSET account. Choose your password to sign in." : "Choose a new password for your atASSET account";
   const safety = input.setup ? "Keep your setup link private." : "Keep this link private. Only use it if you requested a password reset.";
   const text = [
     `Hi ${displayName},`,
@@ -181,7 +178,7 @@ export function buildAim4priceResetPasswordEmail(input: {
     input.setup ? "If you were not expecting an account, you can ignore this invitation." : "Didn't request this? You can ignore this email. Your password will stay the same.",
     safety,
     "",
-    "Aim4price.com",
+    "atASSET",
     "Asset Intelligence & Management",
   ].join("\n");
 
@@ -208,7 +205,7 @@ export function buildAim4priceResetPasswordEmail(input: {
     </style>
   </head>
   <body style="margin:0;padding:0;background:#f2f6f3;color:#173c32;font-family:${AIM4PRICE_EMAIL_FONT_STACK};-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
-    <div style="display:none;max-height:0;max-width:0;opacity:0;overflow:hidden;font-size:1px;line-height:1px;mso-hide:all;">${input.setup ? "Your Aim4price account is ready for password setup." : "Your link to choose a new Aim4price password. Didn’t request it? You can ignore this email."}</div>
+    <div style="display:none;max-height:0;max-width:0;opacity:0;overflow:hidden;font-size:1px;line-height:1px;mso-hide:all;">${input.setup ? "Your atASSET account is ready for password setup." : "Your link to choose a new atASSET password. Didn’t request it? You can ignore this email."}</div>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f2f6f3" style="width:100%;border-collapse:collapse;">
       <tr>
         <td align="center" class="email-shell" style="padding:28px 12px;">
@@ -245,7 +242,7 @@ export function buildAim4priceResetPasswordEmail(input: {
             </tr>
           </table>
           <!--[if mso]></td></tr></table><![endif]-->
-          <p style="margin:18px 0 0;color:#64786f;font-family:${AIM4PRICE_EMAIL_FONT_STACK};font-size:12px;line-height:1.6;">Aim4price.com · Asset Intelligence &amp; Management</p>
+          <p style="margin:18px 0 0;color:#64786f;font-family:${AIM4PRICE_EMAIL_FONT_STACK};font-size:12px;line-height:1.6;">atASSET · Asset Intelligence &amp; Management</p>
         </td>
       </tr>
     </table>

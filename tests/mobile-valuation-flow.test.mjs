@@ -46,7 +46,7 @@ test('Basic Estimate bypasses the legacy Path decision in both Owner and Dealer 
   assert.match(client, /if \(basicEstimateActive\) \{[\s\S]*?if \(step === 2\) return renderBasicBrandModelStep\(\);[\s\S]*?if \(step === 3\) return renderBasicLevelStep\(\);/);
   assert.match(client, /<strong className=\{styles\.sectorLabel\}>Basic<\/strong>/);
   assert.match(client, /<strong className=\{styles\.sectorLabel\}>Advanced<\/strong>/);
-  assert.match(client, /Aim4price Exclusive/);
+  assert.match(client, /atASSET Exclusive/);
   assert.match(client, /compactAppMode && selectedSector && estimateExperience/);
   assert.match(valuationStyles, /\.estimateModeGrid[^\{]*\{[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
 });

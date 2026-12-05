@@ -85,7 +85,7 @@ export default function ContactSupportModal({ className }: { className?: string 
         type="button"
         onClick={() => setIsOpen(true)}
       >
-        Contact Aim4price
+        Contact atASSET
       </button>
 
       {isOpen ? (
@@ -104,7 +104,7 @@ export default function ContactSupportModal({ className }: { className?: string 
           >
             <div className={styles.modalHeader}>
               <div className={styles.modalHeaderText}>
-                <h2 id={titleId}>Contact Aim4price</h2>
+                <h2 id={titleId}>Contact atASSET</h2>
                 <p id={descriptionId}>Choose how you would like to contact us.</p>
               </div>
               <button
@@ -118,7 +118,7 @@ export default function ContactSupportModal({ className }: { className?: string 
               </button>
             </div>
 
-            <div className={styles.contactDetails} aria-label="Aim4price contact details">
+            <div className={styles.contactDetails} aria-label="atASSET contact details">
               <div>
                 <span>Number</span>
                 <strong>{SUPPORT_PHONE_DISPLAY}</strong>

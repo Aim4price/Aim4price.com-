@@ -144,7 +144,7 @@ export async function ensureAssetLifecycleSchema(): Promise<void> {
 async function actorDetails(userId: string, fallbackName?: string | null) {
   const profile = await getAccountProfile({ id: userId, name: fallbackName });
   return {
-    name: profile.displayName || profile.name || fallbackName || 'Aim4price user',
+    name: profile.displayName || profile.name || fallbackName || 'atASSET user',
     organisation: profile.businessName || profile.displayName || profile.name || '',
   };
 }
@@ -283,7 +283,7 @@ export async function disposeOrDeleteAsset(input: {
   if (!allowedReasons.has(input.reason)) throw new Error('DISPOSAL_REASON_REQUIRED');
   const actorUserId = text(input.actorUserId) || input.ownerUserId;
   const actor = input.actorOrganisation
-    ? { name: text(input.actorName) || 'Aim4price user', organisation: text(input.actorOrganisation) }
+    ? { name: text(input.actorName) || 'atASSET user', organisation: text(input.actorOrganisation) }
     : await actorDetails(actorUserId, input.actorName);
   const outcomeInfluence = input.aim4priceOutcomeInfluence ?? input.aim4priceSaleInfluence ?? null;
   const impactQuestionRequired = ['sold', 'traded_in', 'scrapped'].includes(input.reason);

@@ -41,7 +41,7 @@ export type Result = {
   marketSources: MarketplaceListing[];
   coverageBand: 'green' | 'amber' | 'red';
   previewValueExVat: number | null;
-  previewLabel: 'Aim4price Value';
+  previewLabel: 'atASSET Value';
   baseAim4priceValueExVat: number | null;
   baseMarketLow: number | null;
   baseMarketHigh: number | null;

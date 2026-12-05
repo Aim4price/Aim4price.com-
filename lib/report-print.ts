@@ -890,7 +890,7 @@ function renderValuationReportDocument(payload: ValuationReportPayload): string 
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(payload.heroTitle)} - Aim4price valuation report</title>
+    <title>${escapeHtml(payload.heroTitle)} - atASSET valuation report</title>
     <style>
       :root {
         color-scheme: light;
@@ -1336,7 +1336,7 @@ function renderValuationReportDocument(payload: ValuationReportPayload): string 
           <span class="heroKicker">Valuation report</span>
           <h1 class="heroTitle">${escapeHtml(payload.heroTitle)}</h1>
           <p class="heroMeta">${escapeHtml(payload.heroMeta)}</p>
-          <p class="heroLead">A clean Aim4price valuation summary designed for quick internal review, client sharing, finance discussions, and record keeping.</p>
+          <p class="heroLead">A clean atASSET valuation summary designed for quick internal review, client sharing, finance discussions, and record keeping.</p>
         </div>
 
         <aside class="valueCard">
@@ -1346,7 +1346,7 @@ function renderValuationReportDocument(payload: ValuationReportPayload): string 
             <span class="badge ${toneClass}">${escapeHtml(payload.confidenceLabel)}</span>
             <span class="badge">Excl. VAT</span>
           </div>
-          <div class="valueMeta">Selected Aim4price output for the current machine profile and saved input set.</div>
+          <div class="valueMeta">Selected atASSET output for the current machine profile and saved input set.</div>
         </aside>
       </section>
 
@@ -1365,7 +1365,7 @@ function renderValuationReportDocument(payload: ValuationReportPayload): string 
       </main>
 
       <footer class="footer">${escapeHtml(
-        payload.footerNote ?? 'Aim4price valuation report. All values shown exclude VAT and should be used as a practical market guide.',
+        payload.footerNote ?? 'atASSET valuation report. All values shown exclude VAT and should be used as a practical market guide.',
       )}</footer>
     </div>
 
@@ -1417,7 +1417,7 @@ function renderValuationReportDocument(payload: ValuationReportPayload): string 
 
 export function openValuationReportPrint(payload: ValuationReportPayload): boolean {
   return openPrintWindow(
-    `${payload.heroTitle} - Aim4price valuation report`,
+    `${payload.heroTitle} - atASSET valuation report`,
     renderValuationReportDocument(payload),
   );
 }
@@ -1665,7 +1665,7 @@ export function buildAssetSheetReportHtml(payload: AssetSheetPayload): string {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${safeTitle} - Aim4price asset report</title>
+    <title>${safeTitle} - atASSET asset report</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -2357,7 +2357,7 @@ export function buildAssetSheetReportHtml(payload: AssetSheetPayload): string {
           <div class="assetReportLogoWrap">${payload.logoUrl ? `<img class="assetReportLogo" src="${escapeHtml(payload.logoUrl)}" alt="Logo" />` : ''}</div>
           <div class="assetReportDocumentTitle">
             <strong>${payload.activity ? 'Asset History Report' : 'Asset Valuation Report'}</strong>
-            <span>Aim4price asset register</span>
+            <span>atASSET asset register</span>
           </div>
           <div class="assetReportHeaderMeta">
             <div class="assetReportMetaLine"><span>Generated</span><strong>${escapeHtml(payload.generatedAt)}</strong></div>
@@ -2414,7 +2414,7 @@ export function buildAssetSheetReportHtml(payload: AssetSheetPayload): string {
 
         <footer class="assetReportFooter">
           <div>
-            <p class="assetReportPowered">Powered by Aim4price.com</p>
+            <p class="assetReportPowered">Powered by atASSET</p>
             <div class="assetReportDisclaimer">${escapeHtml(footerNote)}</div>
           </div>
           <div class="assetReportPageNumber">Page 1 of 1</div>
@@ -2475,7 +2475,7 @@ export function buildAssetSheetReportHtml(payload: AssetSheetPayload): string {
 
 export function openAssetSheetPrint(payload: AssetSheetPayload, target?: Window): boolean {
   return openPrintWindow(
-    `${payload.heroTitle} - Aim4price asset report`,
+    `${payload.heroTitle} - atASSET asset report`,
     buildAssetSheetReportHtml(payload),
     target,
   );
@@ -2654,7 +2654,7 @@ function renderFullRegisterAssetRows(rows: AssetRegisterSummaryRow[], emptyMessa
 
 export function buildAssetRegisterSummaryReportHtml(payload: AssetRegisterSummaryPayload): string {
   const reportTitle = payload.reportTitle || 'Asset Register Report';
-  const reportSubtitle = payload.reportSubtitle || 'Aim4price asset register';
+  const reportSubtitle = payload.reportSubtitle || 'atASSET asset register';
   const valueLabel = payload.valueLabel || 'Register Value';
   const assetSectionTitle = payload.assetSectionTitle || 'Asset Register';
   const registerValue = payload.registerValue || payload.stats.find((stat) => stat.label.toLowerCase().includes('register value'))?.value || '-';
@@ -2667,7 +2667,7 @@ export function buildAssetRegisterSummaryReportHtml(payload: AssetRegisterSummar
   const noteRows = payload.notes ?? [];
   const footerNote =
     payload.footerNote ??
-    'Values are indicative estimates based on saved Aim4price asset-register information and available pricing inputs. Values exclude VAT unless stated otherwise. This is not a certified valuation, inspection report or guarantee of selling price. Final values remain subject to physical inspection, documents, attachments, condition, location and live market demand.';
+    'Values are indicative estimates based on saved atASSET asset-register information and available pricing inputs. Values exclude VAT unless stated otherwise. This is not a certified valuation, inspection report or guarantee of selling price. Final values remain subject to physical inspection, documents, attachments, condition, location and live market demand.';
 
   const html = `<!doctype html>
 <html lang="en">
@@ -3465,7 +3465,7 @@ export function buildAssetRegisterSummaryReportHtml(payload: AssetRegisterSummar
 
       <footer class="fullRegisterFooter">
         <div>
-          <p class="fullRegisterPowered">Powered by Aim4price.com</p>
+          <p class="fullRegisterPowered">Powered by atASSET</p>
           <div class="fullRegisterDisclaimer">${escapeHtml(footerNote)}</div>
         </div>
         <div class="fullRegisterFooterRight">${escapeHtml(reportTitle)}</div>
@@ -3527,7 +3527,7 @@ export function buildAssetRegisterSummaryReportHtml(payload: AssetRegisterSummar
 
 export function openAssetRegisterSummaryPrint(payload: AssetRegisterSummaryPayload, target?: Window): boolean {
   return openPrintWindow(
-    `${payload.ownerName} - Aim4price asset register report`,
+    `${payload.ownerName} - atASSET asset register report`,
     buildAssetRegisterSummaryReportHtml(payload),
     target,
   );

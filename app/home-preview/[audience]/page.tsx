@@ -9,7 +9,7 @@ import styles from '../../page.module.css';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata: Metadata = {
-  title: 'Aim4price home — private preview',
+  title: 'atASSET home — private preview',
   robots: { index: false, follow: false, nocache: true },
 };
 

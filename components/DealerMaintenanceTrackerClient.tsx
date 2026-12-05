@@ -1108,7 +1108,7 @@ export default function DealerMaintenanceTrackerClient({ initialAssets, dealerAp
       setNotice({ tone: 'error', text: 'No owner cellphone number is saved for this tracked asset.' });
       return;
     }
-    const message = encodeURIComponent(`Good day ${asset.ownerName}, I am following up about maintenance tracking for ${asset.assetTitle} on Aim4price.`);
+    const message = encodeURIComponent(`Good day ${asset.ownerName}, I am following up about maintenance tracking for ${asset.assetTitle} on atASSET.`);
     window.open(`https://wa.me/${phone}?text=${message}`, '_blank', 'noopener,noreferrer');
     setManagedAccessId(null);
   }
@@ -1129,8 +1129,8 @@ export default function DealerMaintenanceTrackerClient({ initialAssets, dealerAp
       setNotice({ tone: 'error', text: 'No owner email address is saved for this tracked asset.' });
       return;
     }
-    const subject = `Aim4price maintenance tracking: ${asset.assetTitle}`;
-    const body = `Good day ${asset.ownerName},\n\nI am following up about maintenance tracking for ${asset.assetTitle} on Aim4price.\n\nKind regards`;
+    const subject = `atASSET maintenance tracking: ${asset.assetTitle}`;
+    const body = `Good day ${asset.ownerName},\n\nI am following up about maintenance tracking for ${asset.assetTitle} on atASSET.\n\nKind regards`;
     setManagedAccessId(null);
     window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }

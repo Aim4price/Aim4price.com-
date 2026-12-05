@@ -289,7 +289,7 @@ const ADMIN_DISCOVERY_ASSET_CTE = `
         case
           when view.viewer_user_id is null then
             'Unknown viewer ' || upper(left(coalesce(view.anonymous_viewer_hash, ''), 6))
-          else 'Aim4price account'
+          else 'atASSET account'
         end
       ) as viewer_label,
       coalesce(nullif(profile.account_type, ''), '') as viewer_account_type,

@@ -37,7 +37,7 @@ export default function AssetAverageUsage({assetId}:{assetId:string}) {
   const title=screen==='reading'?'Enter a meter reading':screen==='usage'?'How much is it used?':screen==='calculator'?'Estimate from asset age':active?'Check your changes':'Check and turn on';
   return <section className={styles.panel} aria-label="Average usage settings">
     {!active&&!setup?<><div className={styles.heading}><h4>Keep usage up to date</h4>{toggle}</div>
-      <p>Aim4price estimates {unit} between actual meter readings.</p>
+      <p>atASSET estimates {unit} between actual meter readings.</p>
       <ul className={styles.benefits} aria-label="Why use average usage"><li><strong>Valuations</strong><span>Keep usage current.</span></li><li><strong>Maintenance</strong><span>Plan services ahead.</span></li><li><strong>Shared assets</strong><span>Keep others informed.</span></li></ul>
       <div className={styles.priority}><strong>Real readings come first</strong><p>A fuel, maintenance or manual reading replaces the estimate. Future estimates start from that reading.</p></div>
       <p className={styles.prompt}>Turn on the switch to set your daily average.</p></>:overview?<>

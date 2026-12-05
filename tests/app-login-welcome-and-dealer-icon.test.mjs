@@ -20,7 +20,7 @@ test('Manager and Dealer apps show the authenticated user and company logo befor
 
   for (const route of [ownerRoute, dealerRoute]) {
     assert.match(route, /welcome: \{/);
-    assert.match(route, /companyName: profile\.businessName \|\| profile\.displayName \|\| profile\.name \|\| 'Aim4price'/);
+    assert.match(route, /companyName: profile\.businessName \|\| profile\.displayName \|\| profile\.name \|\| 'atASSET'/);
     assert.match(route, /logoUrl: profile\.logoUrl \|\| '\/icon\.png'/);
   }
 

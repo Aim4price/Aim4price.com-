@@ -92,9 +92,9 @@ test('unloadable business logos fall back to the embedded register logo', async 
   assert.equal(await client.prepareReportLogo(business, hiddenRegister), 'embedded:' + registerLogo);
   assert.deepEqual(client.requests, [business, registerLogo]);
 });
-test('reports keep the Aim4price fallback when neither custom logo can load', async () => {
+test('reports keep the atASSET fallback when neither custom logo can load', async () => {
   const client = clientLogoPreparation([business, registerLogo]);
-  assert.equal(await client.prepareReportLogo(business, hiddenRegister), 'embedded:/brand/aim4price-mark-black.png');
+  assert.equal(await client.prepareReportLogo(business, hiddenRegister), 'embedded:/brand/atasset-wordmark-outline.png');
 });
 
 test('authenticated estimate reports load branding from the account, not the submitted payload', async () => {

@@ -46,7 +46,7 @@ function errorResponse(error: unknown) {
   }
   if (code === 'MARKETPLACE_OUTCOME_HELP_RESPONSE_REQUIRED') {
     return NextResponse.json(
-      { ok: false, error: 'Please tell us whether Aim4price helped with this outcome.' },
+      { ok: false, error: 'Please tell us whether atASSET helped with this outcome.' },
       { status: 400 },
     );
   }

@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   return NextResponse.json(
     {
       ok: false,
-      error: 'Automatic fuel-slip reading has been retired. Send the slip for Aim4price capture instead.',
+      error: 'Automatic fuel-slip reading has been retired. Send the slip for atASSET capture instead.',
       captureEndpoint: '/api/capture-requests/fuel-slip',
     },
     {

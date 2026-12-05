@@ -277,7 +277,7 @@ async function markRealUserActivity(session: NonNullServerSession): Promise<void
       });
     }
   } catch (error) {
-    console.warn("Aim4price last-active timestamp was not updated.", error);
+    console.warn("atASSET last-active timestamp was not updated.", error);
   }
 }
 

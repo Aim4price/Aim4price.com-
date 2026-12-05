@@ -32,7 +32,7 @@ export function businessError(e: unknown) {
 export function requireBusinessOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
   if (!isTrustedRequestOrigin(origin, new URL(request.url).origin))
-    throw new Error("This request must be sent from Aim4price.");
+    throw new Error("This request must be sent from atASSET.");
 }
 export async function businessBody(
   request: NextRequest,

@@ -332,7 +332,7 @@ function ownerWhatsAppHref(
   if (!phone) return "";
   const ownerName = cleanText(contact.businessName || contact.name) || "there";
   const assetName = [cleanText(asset.brand), cleanText(asset.model)].filter(Boolean).join(" ") || "equipment";
-  const message = `Hi ${ownerName}, I am contacting you through Aim4price about your ${assetName}.`;
+  const message = `Hi ${ownerName}, I am contacting you through atASSET about your ${assetName}.`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
 
@@ -1323,7 +1323,7 @@ export default function AssetDiscoveryClient({
             </div>
             <div className={styles.discoveryAccessIntro}>
               <h2>Add an eligible asset first</h2>
-              <p>Participation is enabled, but Discovery needs at least one eligible Aim4price asset in your Asset Register before you can browse.</p>
+              <p>Participation is enabled, but Discovery needs at least one eligible atASSET asset in your Asset Register before you can browse.</p>
             </div>
             <div className={styles.discoveryAccessActions}>
               <a

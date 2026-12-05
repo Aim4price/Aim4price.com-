@@ -42,7 +42,7 @@ test("starts the single-asset evidence section on a clean printed page", () => {
     /#map \{[\s\S]*?height: 100%;[\s\S]*?min-height:/,
   );
   assert.doesNotMatch(reportRoute, />Page 1</);
-  assert.match(reportRoute, /Aim4price Asset Intelligence/);
+  assert.match(reportRoute, /atASSET Asset Intelligence/);
 });
 
 test("improves detail and photo hierarchy without dropping report data", () => {

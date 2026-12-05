@@ -13,7 +13,7 @@ const [assetModal, dealerAccess, ownerAccess, friendlySelect, focusStyles, deale
   read('app/account/dealer-app/page.module.css'),
 ]);
 
-test('Update Asset usage uses the friendly Aim4price selector', () => {
+test('Update Asset usage uses the friendly atASSET selector', () => {
   assert.match(assetModal, /<ModalSelect<AssetDraftUsageMetric>/);
   assert.match(assetModal, /label="Usage type"/);
   assert.match(assetModal, /usePortal/);

@@ -173,12 +173,12 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
     <button type="button" className={styles.secondaryButton} disabled={busy} onClick={()=>void send('decline',{proposalId:selected.id})}>Decline</button>
     <button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void send('approve',{proposalId:selected.id})}>Approve value</button>
    </>}
-   {view==='reset'&&<button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void send(preview?'resetAim4price':'previewReset')}>{preview?'Confirm return to Aim4price':'Preview today’s value'}</button>}
+   {view==='reset'&&<button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void send(preview?'resetAim4price':'previewReset')}>{preview?'Confirm return to atASSET':'Preview today’s value'}</button>}
    {view==='restore'&&restoreEntry&&<button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void send('restoreManual',{historyId:restoreEntry.id})}>Confirm restoration</button>}
    {view==='complete'&&<button type="button" className={styles.primaryButton} onClick={onClose}>Done</button>}
   </div>
  </div>;
- return <LeadActionDialog title={replacementSuggestion?(manual?'Update replacement price':'Suggest replacement price'):suggest?(manual?'Update manual value':'Suggest current value'):view==='override'?'Change current value':view==='complete'?'Replacement price updated':replacementReview?'Review replacement change':view==='replacement'?'Change replacement price':view==='history'?(initialRequestId?'Value suggestion':'Value history'):view==='review'?'Review suggestion':view==='reset'?'Return to Aim4price value':view==='restore'?'Restore previous value':'Manage values'} assetTitle={assetTitle} headerActions={vatSwitch} onClose={()=>{if(!busy)onClose();}} busy={busy} className={`${styles.dialog} ${suggest?styles.suggestionDialog:showValueMenu?styles.manageMenu:editingValue?styles.valueEditor:''}`} footer={footer}>
+ return <LeadActionDialog title={replacementSuggestion?(manual?'Update replacement price':'Suggest replacement price'):suggest?(manual?'Update manual value':'Suggest current value'):view==='override'?'Change current value':view==='complete'?'Replacement price updated':replacementReview?'Review replacement change':view==='replacement'?'Change replacement price':view==='history'?(initialRequestId?'Value suggestion':'Value history'):view==='review'?'Review suggestion':view==='reset'?'Return to atASSET value':view==='restore'?'Restore previous value':'Manage values'} assetTitle={assetTitle} headerActions={vatSwitch} onClose={()=>{if(!busy)onClose();}} busy={busy} className={`${styles.dialog} ${suggest?styles.suggestionDialog:showValueMenu?styles.manageMenu:editingValue?styles.valueEditor:''}`} footer={footer}>
  <div data-page-scroll-lock ref={bodyRef} className={styles.body} data-value-view={view}>
  {error&&<p role="alert" className={styles.error}>{error}</p>}{notice&&<p role="status">{notice}</p>}
  {!suggest&&!replacementReview&&view!=='menu'&&view!=='history'&&(!editingValue||savedValues)&&<div className={editingValue ? styles.savedPrices : styles.summary}>
@@ -191,7 +191,7 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
    <ValueRow label="Current value" description="What your asset is worth today."
     note={review.asset.manual ? 'Manual value · editable with permission.' : review.asset.baseline
      ? 'Automatic depreciation continues from your approved starting value.'
-     : 'Aim4price estimate · Automatic depreciation'}
+     : 'atASSET estimate · Automatic depreciation'}
     amount={ownerMoney(review.asset.value)} onEdit={() => open('override')}/>
    <ValueRow label="Replacement price" description="What a new equivalent would cost."
     amount={ownerMoney(review.asset.replacementPrice)} onEdit={() => {
@@ -202,7 +202,7 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
   </div>
   {!review.asset.manual && review.asset.baseline && (
    <button type="button" className={styles.supportButton} onClick={() => open('reset')}>
-    <ValueIcon kind="refresh"/><span><strong>Return to Aim4price value</strong><small>Use today’s calculated value.</small></span><ChoiceArrow/>
+    <ValueIcon kind="refresh"/><span><strong>Return to atASSET value</strong><small>Use today’s calculated value.</small></span><ChoiceArrow/>
    </button>
   )}
  {replacementRequests.map(r=><div className={styles.request} key={r.id}><strong>Replacement price: {ownerMoney(r.proposedReplacementPriceExVat)} · {r.actorName||r.dealerName}</strong><p>{r.reason||'No reason supplied.'}</p>{r.email_error&&<><small>Email unavailable; review remains available here.</small><button className={assetStyles.secondaryButton} disabled={busy} onClick={()=>void send('retryNotification',{notificationType:'replacement',notificationId:r.id})}>Retry notification</button></>}<button className={assetStyles.primaryButton} onClick={()=>{setCorrectionId(r.id);setReplacement(String(r.proposedReplacementPriceExVat??''));open('replacement');}}>Review replacement suggestion</button></div>)}{pending.length>0?<><div className={styles.reviewHeading}><strong>Suggestions to review</strong><p>Accept or decline a suggested value. Nothing changes until you approve it.</p></div>{pending.map(r=><div className={styles.request} key={r.id}><strong>{ownerMoney(r.amount)} · {r.actor_name}</strong><p>{r.reason}</p>{r.email_error&&<><small>Email unavailable; this suggestion remains available for review here.</small><button className={assetStyles.secondaryButton} disabled={busy} onClick={()=>void send('retryNotification',{notificationType:'current',notificationId:r.id})}>Retry notification</button></>}<button className={assetStyles.primaryButton} onClick={()=>{open('review');setSelected(r)}}>Review suggestion</button></div>)}</>:null}</>}
@@ -261,7 +261,7 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
    {reasonInvalid && <small id="value-reason-error" className={styles.reasonError}>Add a short reason.</small>}
   </label>
   {editingCurrentValue ? review && <p className={styles.note}>{review.asset.manual
-   ? 'This is a manual value. Automatic depreciation needs a supported Aim4price valuation first.'
+   ? 'This is a manual value. Automatic depreciation needs a supported atASSET valuation first.'
    : 'Automatic depreciation continues from this new value, starting today.'}</p>
    : <p className={styles.note}>{recalculation ? 'Next, choose whether to save this price or use it for this calculation only.' : 'Next, choose whether to keep or recalculate the current value.'}</p>}
  </>}
@@ -274,7 +274,7 @@ export default function AssetValueDialog({endpoint,assetTitle,onClose,onSaved,su
   </div>
   <p className={styles.note}>Choose whether to keep or recalculate your asset value.</p>
  </div>}
- {!suggest&&view==='reset'&&<><p className={styles.note}>Remove the approved starting value and return to today’s Aim4price calculation. The previous decision stays in history.</p><label className={styles.field}>Reason<textarea ref={reasonRef} aria-invalid={reasonInvalid} aria-describedby={reasonInvalid?'value-reason-error':undefined} onBlur={()=>setReasonTouched(true)} value={reason} maxLength={1500} onChange={e=>{setReason(e.target.value);changed();}}/>{reasonInvalid&&<small id="value-reason-error" className={styles.reasonError}>Add a short reason.</small>}</label>{preview&&<p>Current value: <strong>{money(preview.currentValue)}</strong> → Aim4price value: <strong>{money(preview.recalculatedValue)}</strong></p>}</>}
+ {!suggest&&view==='reset'&&<><p className={styles.note}>Remove the approved starting value and return to today’s atASSET calculation. The previous decision stays in history.</p><label className={styles.field}>Reason<textarea ref={reasonRef} aria-invalid={reasonInvalid} aria-describedby={reasonInvalid?'value-reason-error':undefined} onBlur={()=>setReasonTouched(true)} value={reason} maxLength={1500} onChange={e=>{setReason(e.target.value);changed();}}/>{reasonInvalid&&<small id="value-reason-error" className={styles.reasonError}>Add a short reason.</small>}</label>{preview&&<p>Current value: <strong>{money(preview.currentValue)}</strong> → atASSET value: <strong>{money(preview.recalculatedValue)}</strong></p>}</>}
  {!suggest&&view==='restore'&&restoreEntry&&<><p>Restore manual value to <strong>{money(restoreEntry.before_data.amount)}</strong>?</p><p className={styles.note}>This creates a new history entry. Replacement price stays unchanged.</p><label className={styles.field}>Reason<textarea ref={reasonRef} aria-invalid={reasonInvalid} aria-describedby={reasonInvalid?'value-reason-error':undefined} onBlur={()=>setReasonTouched(true)} value={reason} maxLength={1500} onChange={e=>{setReason(e.target.value);changed();}}/>{reasonInvalid&&<small id="value-reason-error" className={styles.reasonError}>Add a short reason.</small>}</label></>}
  {initialRequestId&&review&&(!selected||selected.status!=='pending')&&<p role="status" className={styles.approvalNote}>{selected?`Already ${selected.status==='approved'?'approved':'declined'}${selected.decided_by_name?` by ${selected.decided_by_name}`:''}${selected.decided_at?` on ${new Date(selected.decided_at).toLocaleString('en-ZA',{timeZone:'Africa/Johannesburg'})}`:''}. No further action is needed.`:'This suggestion is no longer available.'}</p>}
  {initialRequestId&&selected&&selected.status!=='pending'&&<div className={styles.request}><strong>{selected.actor_name} suggested {money(selected.amount)}</strong><p>{selected.reason}</p>{selected.decision_reason&&<p>Decision: {selected.decision_reason}</p>}</div>}

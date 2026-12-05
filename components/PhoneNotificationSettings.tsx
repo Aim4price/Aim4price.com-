@@ -81,7 +81,7 @@ export default function PhoneNotificationSettings({ app, modal = false }: { app:
   }
   async function test(){setBusy(true);setError('');setMessage('');try{await api({action:'test'});setMessage('Test notification sent.');}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
   return <section className={modal?styles.modalPanel:styles.panel} aria-busy={loading||busy}>
-    {!modal ? <><img className={styles.logo} src="/brand/aim4price-mark-white.png" alt="Aim4price" /><h1>Notifications</h1></> : null}
+    {!modal ? <><img className={styles.logo} src="/brand/atasset-icon-inverse.png" alt="atASSET" /><h1>Notifications</h1></> : null}
     {loading?<p role="status">Loading notifications…</p>:<>
       <button type="button" role="switch" aria-checked={enabled} className={styles.row} disabled={busy||!publicKey||(!enabled&&(support!=='ready'||!accountSettings.enabled))} onClick={()=>void togglePhone()}>
         <span>Phone alerts</span><span className={enabled?styles.on:styles.off}>{enabled?'On':'Off'}</span>

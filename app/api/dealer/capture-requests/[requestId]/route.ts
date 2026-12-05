@@ -25,7 +25,7 @@ export async function PATCH(request: NextRequest, context: { params: { requestId
       action: 'reply', message, expectedVersion: body.version,
       expectedOwnerUserId: capture.ownerUserId, expectedAssetId: capture.assetId,
     });
-    return NextResponse.json({ ok: true, request: toCaptureRequestStatusView(saved), message: 'Reply sent to Aim4price.' },
+    return NextResponse.json({ ok: true, request: toCaptureRequestStatusView(saved), message: 'Reply sent to atASSET.' },
       { headers: { 'Cache-Control': 'private, no-store' } });
   } catch {
     return NextResponse.json({ ok: false, error: 'This request has changed. Refresh the page and try again.' }, { status: 409 });

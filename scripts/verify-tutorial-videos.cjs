@@ -106,7 +106,7 @@ function loadNode(file,deps={}){const code=ts.transpileModule(fs.readFileSync(pa
   const root=document.createElement('div');document.body.replaceChildren(root);
   ReactDOM.createRoot(root).render(React.createElement(library,{audience:'owners',videos:{welcome:source,[first]:source}}));
  },guideSource);
- await page.waitForSelector('iframe[title="Introduction to Aim4price"]');
+ await page.waitForSelector('iframe[title="Introduction to atASSET"]');
  await page.$$eval('nav button',els=>els[0].click());
  await page.click('button[aria-haspopup="dialog"]');
  await page.waitForSelector('dialog[open] iframe');

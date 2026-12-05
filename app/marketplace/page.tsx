@@ -58,7 +58,7 @@ export async function generateMetadata(
 
   return {
     title: 'Marketplace',
-    description: 'Discover owner-approved assets or browse machinery listed for sale on Aim4price.',
+    description: 'Discover owner-approved assets or browse machinery listed for sale on atASSET.',
   };
 }
 
@@ -96,7 +96,7 @@ export default async function MarketplaceEntryPage({
               <div className={`${valuationStyles.sectorStart} ${entryStyles.entryStart}`}>
                 <div className={`${valuationStyles.sectorIntro} ${entryStyles.entryIntro}`}>
                   <PageHelpHeading topic="marketplaceEntry"><h1 className={`${valuationStyles.stepTitle} ${entryStyles.entryTitle}`}>
-                    Explore assets on Aim4price
+                    Explore assets on atASSET
                   </h1></PageHelpHeading>
                   <p className={`${valuationStyles.stepText} ${entryStyles.entryText}`}>
                     Discover owner-approved assets or browse machinery currently listed for sale.

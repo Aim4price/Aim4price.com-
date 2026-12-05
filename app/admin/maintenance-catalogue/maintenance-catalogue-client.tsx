@@ -117,7 +117,7 @@ export default function MaintenanceCatalogueClient() {
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = "aim4price-maintenance-catalogue.json";
+    a.download = "atASSET-maintenance-catalogue.json";
     a.click();
     URL.revokeObjectURL(url);
   }

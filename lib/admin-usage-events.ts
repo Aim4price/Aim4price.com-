@@ -124,7 +124,7 @@ export async function recordAdminUsageEventSafely(input: AdminUsageEventInput): 
   try {
     await recordAdminUsageEvent(input);
   } catch (error) {
-    console.warn('Aim4price usage event was not recorded.', error);
+    console.warn('atASSET usage event was not recorded.', error);
   }
 }
 

@@ -137,7 +137,7 @@ function createDisposalDraft(): DisposalDraft {
   };
 }
 
-const DISPOSAL_WIZARD_STEPS = ['Outcome', 'Details', 'Aim4price impact', 'Information'] as const;
+const DISPOSAL_WIZARD_STEPS = ['Outcome', 'Details', 'atASSET impact', 'Information'] as const;
 
 function disposalImpactRequired(reason: DisposalDraft['reason']): boolean {
   return reason === 'sold' || reason === 'traded_in' || reason === 'scrapped';
@@ -248,10 +248,10 @@ function buildOwnerValuationReportPayload(asset: Asset, ownerContext: OwnerConte
     lifeWorkedPercent: asset.lifeWorkedPercent,
     specsJson: asset.specsJson,
   }), 'Not saved');
-  const methodLabel = asset.selectedMethod === 'manual' ? 'Manual value' : 'Aim4price value';
+  const methodLabel = asset.selectedMethod === 'manual' ? 'Manual value' : 'atASSET value';
 
   return {
-    logoUrl: ownerContext?.reportLogoUrl || '/brand/aim4price-mark-black.png',
+    logoUrl: ownerContext?.reportLogoUrl || '/brand/atasset-wordmark-outline.png',
     generatedAt: dateOnly(new Date().toISOString()),
     assetBadge: asset.kind === 'property' ? 'Property / Buildings' : asset.kind.charAt(0).toUpperCase() + asset.kind.slice(1),
     heroTitle: asset.title,
@@ -260,11 +260,11 @@ function buildOwnerValuationReportPayload(asset: Asset, ownerContext: OwnerConte
     value: money(asset.value),
     valueNote: methodLabel,
     statusLabel: dateOnly(asset.updatedAtIso),
-    issuerName: 'Aim4price',
+    issuerName: 'atASSET',
     issuerAddress: 'Saved asset register data',
     issuerEmail: 'aim4price@gmail.com',
     clientRows: [
-      { label: 'Business Name', value: ownerContext?.businessName || 'Aim4price client' },
+      { label: 'Business Name', value: ownerContext?.businessName || 'atASSET client' },
       { label: 'Contact Details', value: ownerContext?.phone || '—' },
       { label: 'Business Email', value: ownerContext?.email || '—' },
       { label: 'Location / Address', value: ownerContext?.address || ownerContext?.area || '—' },
@@ -606,12 +606,12 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
       const data = await response.json().catch(() => null) as RevalueResponse | null;
       if (response.status === 401) { window.location.replace('/owner-app/login'); return; }
       if (!response.ok || !data?.ok || !data.item) {
-        throw new Error(data?.error || 'The Aim4price estimate could not be updated.');
+        throw new Error(data?.error || 'The atASSET estimate could not be updated.');
       }
       setDraft(data.item);
       setNotice({ tone: 'success', message: `Estimate updated to ${money(data.item.value)}.` });
     } catch (cause) {
-      setNotice({ tone: 'error', message: cause instanceof Error ? cause.message : 'The Aim4price estimate could not be updated.' });
+      setNotice({ tone: 'error', message: cause instanceof Error ? cause.message : 'The atASSET estimate could not be updated.' });
     } finally {
       setActionBusy('');
     }
@@ -839,7 +839,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
       return;
     }
     if (disposalWizardStep === 3 && disposalImpactRequired(disposalDraft.reason) && !disposalDraft.aim4priceOutcomeInfluence) {
-      setNotice({ tone: 'error', message: 'Tell us whether Aim4price helped with this outcome.' });
+      setNotice({ tone: 'error', message: 'Tell us whether atASSET helped with this outcome.' });
       return;
     }
     setNotice(null);
@@ -852,7 +852,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
       return;
     }
     if (disposalImpactRequired(disposalDraft.reason) && !disposalDraft.aim4priceOutcomeInfluence) {
-      setNotice({ tone: 'error', message: 'Tell us whether Aim4price helped with this outcome.' });
+      setNotice({ tone: 'error', message: 'Tell us whether atASSET helped with this outcome.' });
       return;
     }
     if (disposalTransferAvailable(disposalDraft.reason) && !disposalDraft.transferAction) {
@@ -860,7 +860,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
         tone: 'error',
         message: disposalDraft.reason === 'traded_in'
           ? 'Choose whether to archive the trade-in or send it to the dealer or supplier inventory.'
-          : 'Choose whether to archive the asset or send it to another Aim4price account.',
+          : 'Choose whether to archive the asset or send it to another atASSET account.',
       });
       return;
     }
@@ -896,12 +896,12 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
   async function copyTransferDetails() {
     if (!transferReceipt) return;
     const message = [
-      `Aim4price asset transfer: ${transferReceipt.assetTitle}`,
+      `atASSET asset transfer: ${transferReceipt.assetTitle}`,
       `${transferReceipt.assetIdentifierLabel}: ${transferReceipt.assetIdentifier}`,
       `Transfer code: ${transferReceipt.transferCode}`,
       transferReceipt.transferReason === 'traded_in'
-        ? 'Open Dealer or Supplier → Asset Register → Claim asset in Aim4price.'
-        : 'Open Account → Asset transfers in Aim4price and choose Claim an asset.',
+        ? 'Open Dealer or Supplier → Asset Register → Claim asset in atASSET.'
+        : 'Open Account → Asset transfers in atASSET and choose Claim an asset.',
     ].join('\n');
     try {
       await navigator.clipboard.writeText(message);
@@ -1043,7 +1043,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
             </nav>
 
             <div className={styles.detailValueSummary}>
-              <span>Aim4price value</span>
+              <span>atASSET value</span>
               <strong>{draft.valuesRestricted ? <span aria-label="Value restricted"><span aria-hidden="true" style={{ filter: 'blur(6px)', userSelect: 'none' }}>R ••• •••</span><small style={{ display: 'block', fontSize: 14, filter: 'none' }}>Value restricted</small></span> : money(draft.value)}</strong>
               <small>Excl. VAT · Updated {dateOnly(draft.updatedAtIso)}</small>
               {renderEstimateUpdateAction()}
@@ -1152,7 +1152,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
             </div>
 
             <div className={styles.detailValueSummary}>
-              <span>Aim4price value</span>
+              <span>atASSET value</span>
               <strong>{draft.valuesRestricted ? <span aria-label="Value restricted"><span aria-hidden="true" style={{ filter: 'blur(6px)', userSelect: 'none' }}>R ••• •••</span><small style={{ display: 'block', fontSize: 14, filter: 'none' }}>Value restricted</small></span> : money(draft.value)}</strong>
               <small>Excl. VAT · Updated {dateOnly(draft.updatedAtIso)}</small>
               {renderEstimateUpdateAction()}
@@ -1492,7 +1492,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
           </select></label>)}
           {rules.usage && (isOwner ? <label className={styles.field}><span>Usage type</span><select value={usageMetric} onChange={(event) => updateUsageMetric(event.target.value as AssetUsageMetric)}><option value="hours">Hours</option><option value="km">Kilometres</option><option value="percentage">% worked</option><option value="not_applicable">Not applicable</option></select></label> : null)}
           {rules.usage && (!isOwner ? <label className={styles.field}><span>Current usage</span><input value={usageText} disabled readOnly /></label> : usageMetric === 'percentage' ? <label className={styles.field}><span>Percentage worked</span><input inputMode="decimal" value={draft.lifeWorkedPercent ?? ''} onChange={(event) => update('lifeWorkedPercent', event.target.value ? Number(event.target.value) : null)} /></label> : usageMetric === 'not_applicable' ? <label className={styles.field}><span>Current usage</span><input value="Not applicable" disabled readOnly /></label> : <label className={styles.field}><span>Current usage</span><input inputMode="decimal" disabled={!isOwner} value={draft.hours ?? ''} onChange={(event) => update('hours', event.target.value ? Number(event.target.value) : null)} /></label>)}
-          {isOwner ? <label className={styles.field}><span>Current Aim4price value excl. VAT</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput value={draft.value || ''} onValueChange={(value) => update('value', parseCurrencyInput(value) ?? 0)} /></span></label> : null}
+          {isOwner ? <label className={styles.field}><span>Current atASSET value excl. VAT</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput value={draft.value || ''} onValueChange={(value) => update('value', parseCurrencyInput(value) ?? 0)} /></span></label> : null}
           {rules.replacement && (isOwner ? <label className={styles.field}><span>{rules.replacementLabel} excl. VAT</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput value={draft.replacementPriceExVat ?? ''} onValueChange={(value) => update('replacementPriceExVat', parseCurrencyInput(value))} /></span></label> : null)}
           {isOwner ? <label className={`${styles.field} ${styles.fieldFull}`}><span>Notes</span><textarea value={draft.note} onChange={(event) => update('note', event.target.value)} /></label> : null}
         </div>
@@ -1595,19 +1595,19 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
 
         {disposalWizardStep === 3 ? <div className={styles.disposalStep}>
           {disposalImpactRequired(disposalDraft.reason) ? <section className={styles.saleQuestion} aria-labelledby="aim4price-outcome-impact-title">
-            <div className={styles.saleQuestionHeader}><strong id="aim4price-outcome-impact-title">Did Aim4price help with this outcome in any way?</strong><span>Pricing, reports, history, Marketplace or another feature may have helped you decide, negotiate or complete the outcome.</span></div>
-            <div className={styles.choiceRow} role="group" aria-label="Did Aim4price help with this outcome in any way?">{([{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }, { value: 'unsure', label: 'Not sure' }] as const).map((choice) => <button key={choice.value} type="button" className={disposalDraft.aim4priceOutcomeInfluence === choice.value ? styles.choiceActive : ''} aria-pressed={disposalDraft.aim4priceOutcomeInfluence === choice.value} onClick={() => setDisposalDraft((current) => ({ ...current, aim4priceOutcomeInfluence: choice.value }))} disabled={Boolean(actionBusy)}>{choice.label}</button>)}</div>
-          </section> : <div className={styles.disposalInformation}><strong>No Aim4price impact answer is needed</strong><p>This question is only required for sold, traded-in and scrapped assets.</p></div>}
+            <div className={styles.saleQuestionHeader}><strong id="aim4price-outcome-impact-title">Did atASSET help with this outcome in any way?</strong><span>Pricing, reports, history, Marketplace or another feature may have helped you decide, negotiate or complete the outcome.</span></div>
+            <div className={styles.choiceRow} role="group" aria-label="Did atASSET help with this outcome in any way?">{([{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }, { value: 'unsure', label: 'Not sure' }] as const).map((choice) => <button key={choice.value} type="button" className={disposalDraft.aim4priceOutcomeInfluence === choice.value ? styles.choiceActive : ''} aria-pressed={disposalDraft.aim4priceOutcomeInfluence === choice.value} onClick={() => setDisposalDraft((current) => ({ ...current, aim4priceOutcomeInfluence: choice.value }))} disabled={Boolean(actionBusy)}>{choice.label}</button>)}</div>
+          </section> : <div className={styles.disposalInformation}><strong>No atASSET impact answer is needed</strong><p>This question is only required for sold, traded-in and scrapped assets.</p></div>}
         </div> : null}
 
         {disposalWizardStep === 4 ? <div className={styles.disposalStep}>
           <div className={styles.disposalStepHeader}><strong>What should happen to the asset information?</strong><span>Review the outcome before saving. Private account information is never sent with an asset.</span></div>
-          <dl className={styles.disposalSummary}><div><dt>Outcome</dt><dd>{disposalReasonLabel(disposalDraft.reason)}</dd></div>{disposalDraft.reason !== 'mistake_duplicate' ? <><div><dt>Date</dt><dd>{disposalDraft.disposalDate}</dd></div><div><dt>Amount</dt><dd>{disposalDraft.disposalAmountExVat ? `R ${disposalDraft.disposalAmountExVat}` : 'Not recorded'}</dd></div></> : null}{disposalImpactRequired(disposalDraft.reason) ? <div><dt>Aim4price helped</dt><dd>{disposalDraft.aim4priceOutcomeInfluence === 'yes' ? 'Yes' : disposalDraft.aim4priceOutcomeInfluence === 'no' ? 'No' : 'Not sure'}</dd></div> : null}</dl>
+          <dl className={styles.disposalSummary}><div><dt>Outcome</dt><dd>{disposalReasonLabel(disposalDraft.reason)}</dd></div>{disposalDraft.reason !== 'mistake_duplicate' ? <><div><dt>Date</dt><dd>{disposalDraft.disposalDate}</dd></div><div><dt>Amount</dt><dd>{disposalDraft.disposalAmountExVat ? `R ${disposalDraft.disposalAmountExVat}` : 'Not recorded'}</dd></div></> : null}{disposalImpactRequired(disposalDraft.reason) ? <div><dt>atASSET helped</dt><dd>{disposalDraft.aim4priceOutcomeInfluence === 'yes' ? 'Yes' : disposalDraft.aim4priceOutcomeInfluence === 'no' ? 'No' : 'Not sure'}</dd></div> : null}</dl>
           {disposalTransferAvailable(disposalDraft.reason) ? <section className={styles.saleQuestion} aria-labelledby="asset-transfer-choice-title">
             <div className={styles.saleQuestionHeader}><strong id="asset-transfer-choice-title">Where should the portable asset record go?</strong><span>{disposalDraft.reason === 'traded_in' ? 'Archive it here, or create a secure dealer or supplier intake code.' : 'Archive it here, or create a secure one-time claim code for the buyer.'}</span></div>
-            <div className={styles.transferChoiceGrid} role="group" aria-label={disposalDraft.reason === 'traded_in' ? 'Choose what happens to the traded-in asset record' : 'Choose what happens to the sold asset record'}><button type="button" className={disposalDraft.transferAction === 'archive' ? styles.transferChoiceActive : ''} aria-pressed={disposalDraft.transferAction === 'archive'} onClick={() => setDisposalDraft((current) => ({ ...current, transferAction: 'archive' }))} disabled={Boolean(actionBusy)}><strong>{disposalDraft.reason === 'traded_in' ? 'Archive after trade-in' : 'Archive after sale'}</strong><span>{disposalDraft.reason === 'traded_in' ? 'Use this when the dealer or supplier does not use Aim4price or no digital hand-over is needed.' : 'The buyer does not use Aim4price, or no transfer is needed.'}</span></button><button type="button" className={disposalDraft.transferAction === 'claim_code' ? styles.transferChoiceActive : ''} aria-pressed={disposalDraft.transferAction === 'claim_code'} onClick={() => setDisposalDraft((current) => ({ ...current, transferAction: 'claim_code' }))} disabled={Boolean(actionBusy)}><strong>{disposalDraft.reason === 'traded_in' ? 'Send to dealer or supplier inventory' : 'Send to buyer'}</strong><span>{disposalDraft.reason === 'traded_in' ? 'Create a one-time code that only an active Business account can claim.' : 'Create a one-time code so an Owner or Business account can claim the asset.'}</span></button></div>
-            {disposalDraft.transferAction === 'claim_code' ? <div className={styles.transferExplainer}><strong>What moves with the asset</strong><p>Asset details, valuation and maintenance history, scan history, photos and portable asset documents move to the receiving account. Your private invoices, finance, insurance and dealer or supplier access stay on your account.</p>{!draft.serialNumber ? <p><strong>Tip:</strong> this asset has no saved serial number, so its Aim4price Asset ID will be used with the code.</p> : null}</div> : null}
-          </section> : disposalDraft.reason === 'mistake_duplicate' ? <div className={styles.disposalInformationDanger}><strong>Remove duplicate from the active register</strong><p>Aim4price retains the final snapshot and deletion audit.</p></div> : <div className={styles.disposalInformation}><strong>Archive and retain history</strong><p>The asset leaves active totals while its lifecycle and reporting history remain available.</p></div>}
+            <div className={styles.transferChoiceGrid} role="group" aria-label={disposalDraft.reason === 'traded_in' ? 'Choose what happens to the traded-in asset record' : 'Choose what happens to the sold asset record'}><button type="button" className={disposalDraft.transferAction === 'archive' ? styles.transferChoiceActive : ''} aria-pressed={disposalDraft.transferAction === 'archive'} onClick={() => setDisposalDraft((current) => ({ ...current, transferAction: 'archive' }))} disabled={Boolean(actionBusy)}><strong>{disposalDraft.reason === 'traded_in' ? 'Archive after trade-in' : 'Archive after sale'}</strong><span>{disposalDraft.reason === 'traded_in' ? 'Use this when the dealer or supplier does not use atASSET or no digital hand-over is needed.' : 'The buyer does not use atASSET, or no transfer is needed.'}</span></button><button type="button" className={disposalDraft.transferAction === 'claim_code' ? styles.transferChoiceActive : ''} aria-pressed={disposalDraft.transferAction === 'claim_code'} onClick={() => setDisposalDraft((current) => ({ ...current, transferAction: 'claim_code' }))} disabled={Boolean(actionBusy)}><strong>{disposalDraft.reason === 'traded_in' ? 'Send to dealer or supplier inventory' : 'Send to buyer'}</strong><span>{disposalDraft.reason === 'traded_in' ? 'Create a one-time code that only an active Business account can claim.' : 'Create a one-time code so an Owner or Business account can claim the asset.'}</span></button></div>
+            {disposalDraft.transferAction === 'claim_code' ? <div className={styles.transferExplainer}><strong>What moves with the asset</strong><p>Asset details, valuation and maintenance history, scan history, photos and portable asset documents move to the receiving account. Your private invoices, finance, insurance and dealer or supplier access stay on your account.</p>{!draft.serialNumber ? <p><strong>Tip:</strong> this asset has no saved serial number, so its atASSET Asset ID will be used with the code.</p> : null}</div> : null}
+          </section> : disposalDraft.reason === 'mistake_duplicate' ? <div className={styles.disposalInformationDanger}><strong>Remove duplicate from the active register</strong><p>atASSET retains the final snapshot and deletion audit.</p></div> : <div className={styles.disposalInformation}><strong>Archive and retain history</strong><p>The asset leaves active totals while its lifecycle and reporting history remain available.</p></div>}
         </div> : null}
 
         <div className={styles.actions}>{disposalWizardStep > 1 ? <button type="button" className={styles.secondaryButton} onClick={() => setDisposalWizardStep((current) => Math.max(1, current - 1) as DisposalWizardStep)} disabled={Boolean(actionBusy)}>Back</button> : null}{disposalWizardStep < 4 ? <button type="button" className={styles.primaryButton} onClick={advanceDisposalWizard} disabled={Boolean(actionBusy) || (disposalWizardStep === 1 && !disposalDraft.reason) || (disposalWizardStep === 3 && disposalImpactRequired(disposalDraft.reason) && !disposalDraft.aim4priceOutcomeInfluence)}>Next</button> : <button type="button" className={styles.dangerButton} onClick={() => void deleteAsset()} disabled={Boolean(actionBusy) || (disposalTransferAvailable(disposalDraft.reason) && !disposalDraft.transferAction)}>{actionBusy === 'delete' ? 'Saving…' : disposalDraft.reason === 'mistake_duplicate' ? 'Delete duplicate' : disposalDraft.reason === 'traded_in' && disposalDraft.transferAction === 'claim_code' ? 'Save trade-in & create code' : disposalDraft.reason === 'traded_in' ? 'Save trade-in' : disposalDraft.reason === 'sold' && disposalDraft.transferAction === 'claim_code' ? 'Save sale & create code' : disposalDraft.reason === 'sold' ? 'Save sale' : 'Save disposal'}</button>}</div>
@@ -1626,7 +1626,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
           </div>
           <div className={styles.transferExplainer}>
             <strong>{transferReceipt.transferReason === 'traded_in' ? 'Dealer or Supplier instructions' : 'Buyer instructions'}</strong>
-            <p>{transferReceipt.transferReason === 'traded_in' ? 'Sign in to the Aim4price Dealer or Supplier App, open Asset Register → Claim asset, and enter the identifier with this code.' : 'Sign in to Aim4price, open Account → Asset transfers, and enter the identifier with this code.'}</p>
+            <p>{transferReceipt.transferReason === 'traded_in' ? 'Sign in to the atASSET Dealer or Supplier App, open Asset Register → Claim asset, and enter the identifier with this code.' : 'Sign in to atASSET, open Account → Asset transfers, and enter the identifier with this code.'}</p>
           </div>
           <div className={styles.transferReceiptActions}>
             <button type="button" className={styles.secondaryButton} onClick={() => void copyTransferDetails()}>Copy details</button>
@@ -1778,16 +1778,16 @@ function PricingSection({ assetId, mode, draft, reload, setNotice }: {
       });
       const data = await response.json().catch(() => null) as RevalueResponse | null;
       if (response.status === 401) { window.location.replace('/owner-app/login'); return; }
-      if (!response.ok || !data?.ok || !data.item) throw new Error(data?.error || 'The Aim4price value could not be recalculated.');
+      if (!response.ok || !data?.ok || !data.item) throw new Error(data?.error || 'The atASSET value could not be recalculated.');
       if (previewOnly) {
         setPreview(data);
       } else {
         setPreview(null);
         await reload();
-        setNotice({ tone: 'success', message: `${draft.title} Aim4price value updated to ${money(data.newValueExVat ?? data.item.value)}.${data.warning ? ` ${data.warning}` : ''}` });
+        setNotice({ tone: 'success', message: `${draft.title} atASSET value updated to ${money(data.newValueExVat ?? data.item.value)}.${data.warning ? ` ${data.warning}` : ''}` });
       }
     } catch (cause) {
-      setPricingError(cause instanceof Error ? cause.message : 'The Aim4price value could not be recalculated.');
+      setPricingError(cause instanceof Error ? cause.message : 'The atASSET value could not be recalculated.');
     } finally {
       setPricingBusy('');
     }
@@ -1821,13 +1821,13 @@ function PricingSection({ assetId, mode, draft, reload, setNotice }: {
 
   if (mode === 'recalculate') return (
     <section className={`${styles.section} ${styles.editorSection}`}>
-      <p className={styles.editorIntro}>Refresh the saved Aim4price estimate using the latest asset information.</p>
+      <p className={styles.editorIntro}>Refresh the saved atASSET estimate using the latest asset information.</p>
       <div className={styles.pricingSummaryGrid}>
-        <div><span>Aim4price value</span><strong>{money(draft.value)}</strong><small>Excl. VAT</small></div>
+        <div><span>atASSET value</span><strong>{money(draft.value)}</strong><small>Excl. VAT</small></div>
         <div><span>Replacement price</span><strong>{money(draft.replacementPriceExVat)}</strong><small>Excl. VAT</small></div>
       </div>
       <div className={styles.pricingPanel}>
-        <div className={styles.pricingPanelHeader}><strong>Recalculate value</strong><small>Refresh the saved Aim4price estimate using current asset information.</small></div>
+        <div className={styles.pricingPanelHeader}><strong>Recalculate value</strong><small>Refresh the saved atASSET estimate using current asset information.</small></div>
         {canRecalculate ? <>
           <div className={styles.choiceRow}>
             <button type="button" disabled={!draft.replacementPriceExVat} className={replacementMode === 'saved' ? styles.choiceActive : ''} onClick={() => { setReplacementMode('saved'); setSaveReplacementPrice(false); setPreview(null); setPricingError(''); }}>Use saved replacement price</button>
@@ -1840,7 +1840,7 @@ function PricingSection({ assetId, mode, draft, reload, setNotice }: {
           </div> : null}
           {!usesPercentUsage ? <label className={styles.field}><span>Expected lifetime ({lifetimeUnit})</span><input inputMode="numeric" value={expectedLifetime} placeholder={usage.metric === 'km' ? 'Example: 350 000' : 'Example: 12 000'} onChange={(event) => { setExpectedLifetime(formatWholeNumberInput(event.target.value)); setPreview(null); setPricingError(''); }} /></label> : null}
           {preview?.item ? <div className={styles.pricingResult}>
-            <span>New Aim4price value</span>
+            <span>New atASSET value</span>
             <strong>{money(preview.newValueExVat ?? preview.item.value)}</strong>
             <div className={styles.pricingCompareGrid}>
               <div><small>Current value</small><b>{money(preview.oldValueExVat ?? draft.value)}</b></div>
@@ -1856,7 +1856,7 @@ function PricingSection({ assetId, mode, draft, reload, setNotice }: {
             <button type="button" className={styles.secondaryButton} disabled={Boolean(pricingBusy)} onClick={() => void requestRevalue(true)}>{pricingBusy === 'preview' ? 'Calculating…' : 'Preview new value'}</button>
             {preview?.item ? <button type="button" className={styles.primaryButton} disabled={Boolean(pricingBusy)} onClick={() => void requestRevalue(false)}>{pricingBusy === 'save' ? 'Saving…' : 'Save new value'}</button> : null}
           </div>
-        </> : <p className={styles.infoNotice}>Automatic recalculation is available for assets saved from an Aim4price valuation.</p>}
+        </> : <p className={styles.infoNotice}>Automatic recalculation is available for assets saved from an atASSET valuation.</p>}
       </div>
       {pricingError ? <div className={styles.errorNotice}>{pricingError}</div> : null}
     </section>
@@ -1867,13 +1867,13 @@ function PricingSection({ assetId, mode, draft, reload, setNotice }: {
     <section className={`${styles.section} ${styles.editorSection}`}>
       <p className={styles.editorIntro}>See how easily this asset may sell, then build a separate selling-price plan.</p>
       <div className={styles.pricingSummaryGrid}>
-        <div><span>Aim4price value</span><strong>{money(draft.value)}</strong><small>Excl. VAT · remains unchanged</small></div>
+        <div><span>atASSET value</span><strong>{money(draft.value)}</strong><small>Excl. VAT · remains unchanged</small></div>
         <div><span>Current usage</span><strong>{formatResolvedAssetUsage(usage, 'Not saved')}</strong><small>Used for remaining useful life</small></div>
       </div>
       <div className={styles.pricingPanel}>
         <div className={styles.pricingPanelHeader}>
           <strong>Refine Saleability</strong>
-          <small>Answer five short questions about how and when you want to sell. Your Aim4price value stays unchanged.</small>
+          <small>Answer five short questions about how and when you want to sell. Your atASSET value stays unchanged.</small>
         </div>
         <button type="button" className={styles.primaryButton} onClick={() => setSaleabilityOpen(true)}>Open Saleability</button>
       </div>
@@ -2044,7 +2044,7 @@ function MarketplaceSection({ draft, ownerContext, action, busy }: { draft: Asse
   const [form, setForm] = useState({
     showDealRating: draft.marketplaceShowDealRating !== false,
     askingPriceExVat: String(draft.marketplacePriceExVat ?? draft.value ?? ''), marketplaceNotes: draft.marketplaceNotes || '',
-    sellerName: draft.marketplaceSellerName || ownerContext?.contactName || ownerContext?.businessName || 'Aim4price seller', sellerCompany: draft.marketplaceSellerCompany || ownerContext?.businessName || '', sellerPhone: draft.sellerPhone || ownerContext?.phone || '',
+    sellerName: draft.marketplaceSellerName || ownerContext?.contactName || ownerContext?.businessName || 'atASSET seller', sellerCompany: draft.marketplaceSellerCompany || ownerContext?.businessName || '', sellerPhone: draft.sellerPhone || ownerContext?.phone || '',
     sellerEmail: draft.marketplaceSellerEmail || ownerContext?.email || '', province: draft.marketplaceProvince || ownerContext?.province || '', area: draft.marketplaceArea || ownerContext?.area || '',
   });
   const [formError, setFormError] = useState('');

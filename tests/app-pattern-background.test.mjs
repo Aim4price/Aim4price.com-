@@ -54,7 +54,7 @@ test('the Asset Register keeps the shared Minimal Arc Pattern visible', () => {
   }
 });
 
-test('the background is responsive, interaction-safe, and uses the Aim4price palette', () => {
+test('the background is responsive, interaction-safe, and uses the atASSET palette', () => {
   for (const token of ['#fafdfb', '#f7faf8', '#f1f7f3', '#78b99b', '#76b99a', '#a9dcc4']) {
     assert.ok(styles.includes(token), `missing ${token}`);
   }

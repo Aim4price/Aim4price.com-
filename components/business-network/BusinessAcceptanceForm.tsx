@@ -41,7 +41,7 @@ export default function BusinessAcceptanceForm({ businessName = '', embedded = f
     {done ? <section className={styles.card} role="status" tabIndex={-1} ref={node => node?.focus()}>
       <span className={styles.icon} aria-hidden="true">✓</span>
       <h2>Thank you. Your acceptance is recorded.</h2>
-      <p>Aim4price will review your details before adding your business to the directory. Your listing is not public yet.</p>
+      <p>atASSET will review your details before adding your business to the directory. Your listing is not public yet.</p>
       <p>Submitting this form does not create an account or activate paid access.</p>
     </section> : <>
       <div className={styles.layout}>
@@ -74,11 +74,11 @@ export default function BusinessAcceptanceForm({ businessName = '', embedded = f
             <div className={styles.twoColumns}><label>Your name<input name="contactName" required minLength={2} maxLength={150} autoComplete="name"/></label><label>Business email<input name="email" type="email" required maxLength={254} autoComplete="email"/></label></div>
             <label>Phone number <small>Optional</small><input name="phone" type="tel" maxLength={40} autoComplete="tel"/></label>
             <label className={styles.check}><input name="whatsappConfirmed" type="checkbox"/>This number accepts WhatsApp enquiries.</label>
-            <label className={`${styles.check} ${styles.consent}`}><input name="accepted" type="checkbox" required/>I represent this business and agree to a public listing and enquiries from Aim4price users.</label>
+            <label className={`${styles.check} ${styles.consent}`}><input name="accepted" type="checkbox" required/>I represent this business and agree to a public listing and enquiries from atASSET users.</label>
             <p className={styles.muted}>Business contact details will be public. <a href="/privacy-policy">Privacy Policy</a>.</p>
             {error && <p role="alert" className={styles.notice}>{error}</p>}
             <button className={styles.primary} disabled={busy || searching}>{busy ? 'Submitting…' : 'Submit my free listing'}</button>
-            <small className={styles.review}>Aim4price reviews your details before publishing.</small>
+            <small className={styles.review}>atASSET reviews your details before publishing.</small>
           </form>
         </div>
       </div>

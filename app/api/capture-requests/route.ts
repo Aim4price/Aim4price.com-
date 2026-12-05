@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
       })),
     });
   } catch (error) {
-    console.error('Aim4price capture status load failed.', error);
+    console.error('atASSET capture status load failed.', error);
     return NextResponse.json({ ok: false, error: 'Capture status is temporarily unavailable.' }, { status: 500 });
   }
 }

@@ -42,25 +42,25 @@ const [
 
 test('owner removal is a four-step flow with a deliberate sold transfer choice', () => {
   assert.match(ownerClient, /DISPOSAL_WIZARD_STEPS/);
-  assert.match(ownerClient, /Did Aim4price help with this outcome in any way\?/);
+  assert.match(ownerClient, /Did atASSET help with this outcome in any way\?/);
   assert.match(ownerClient, /reason === 'sold'[\s\S]*reason === 'traded_in'[\s\S]*reason === 'scrapped'/);
   assert.match(ownerClient, /Archive after sale/);
   assert.match(ownerClient, /Send to buyer/);
   assert.match(ownerClient, /aim4priceOutcomeInfluence/);
   assert.match(ownerClient, /transferAction/);
-  assert.match(ownerRoute, /Tell us whether Aim4price helped with this outcome/);
+  assert.match(ownerRoute, /Tell us whether atASSET helped with this outcome/);
   assert.match(ownerRoute, /transferRequested/);
 });
 
 test('desktop Asset Register collects outcome, details, impact and information in sequence', () => {
   assert.match(desktopClient, /type DisposalWizardStep = 1 \| 2 \| 3 \| 4/);
-  assert.match(desktopClient, /Did Aim4price help with this outcome in any way\?/);
+  assert.match(desktopClient, /Did atASSET help with this outcome in any way\?/);
   assert.match(desktopClient, /Trade-in allowance/);
   assert.match(desktopClient, /Archive after sale/);
   assert.match(desktopClient, /Send to buyer/);
   assert.match(desktopClient, /Save sale & create code/);
   assert.match(desktopClient, /assetTransferReceipt/);
-  assert.match(desktopRoute, /Tell us whether Aim4price helped with this outcome/);
+  assert.match(desktopRoute, /Tell us whether atASSET helped with this outcome/);
   assert.match(desktopRoute, /aim4priceOutcomeInfluence/);
   assert.match(desktopRoute, /transferRequested/);
   assert.match(desktopRoute, /transfer: outcome\.transfer/);

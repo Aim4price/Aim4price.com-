@@ -4,7 +4,7 @@ import path from 'node:path';
 import { resolveAssetRegisterUploadBytes } from './asset-register-uploads';
 import { isAllowedReportResourceUrl } from './report-resource-policy';
 
-const FALLBACK_REPORT_LOGO_PUBLIC_PATH = '/brand/aim4price-mark-black.png';
+const FALLBACK_REPORT_LOGO_PUBLIC_PATH = '/brand/atasset-wordmark-outline.png';
 const ASSET_REGISTER_UPLOAD_ROUTE_PREFIX = '/api/asset-register/uploads/';
 
 const MIME_TYPE_BY_EXTENSION = new Map<string, string>([

@@ -41,7 +41,7 @@ export default function OwnerAppNav({ showBack = true, showSignOut = false, back
   }
 
   return (
-    <header className={`${styles.assetsHeader} ${styles.persistentHeader} ${className}`} aria-label="Aim4price Manager account controls">
+    <header className={`${styles.assetsHeader} ${styles.persistentHeader} ${className}`} aria-label="atASSET Manager account controls">
       <nav className={styles.topNavigation} aria-label="Page navigation">
         {backHref && !backAction ? (
           <Link className={styles.navButton} href={backHref} prefetch={false} aria-label="Back" title={backLabel === 'Back' ? undefined : `Back to ${backLabel}`}>

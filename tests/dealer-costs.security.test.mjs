@@ -114,7 +114,7 @@ test('Leads uses the shared contribution dialog with explicit cost permission', 
   assert.match(dealerCosts, /ownerApproved:true/);
 });
 
-test('dealer cost page reuses manual and Aim4price-assisted entry without owner-only reports', () => {
+test('dealer cost page reuses manual and atASSET-assisted entry without owner-only reports', () => {
   assert.match(
     costClient,
     /const apiRoot = dealerMode\s*\?\s*'\/api\/dealer\/cost'\s*:\s*'\/api\/my-invoices'/,

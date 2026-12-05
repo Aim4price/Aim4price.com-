@@ -468,7 +468,7 @@ export function buildOwnerReportDetails(
     asText(profile?.name) ||
     asText(fallbackUser.name) ||
     fallbackEmail ||
-    'Aim4price account';
+    'atASSET account';
   const contactDetails = asText(profile?.marketplacePhone) || asText(profile?.phone);
   const businessEmail = asText(profile?.marketplaceEmail) || asText(profile?.email) || fallbackEmail;
   const locationAddress = buildOwnerLocationAddress(profile);
@@ -722,7 +722,7 @@ export function buildReportHtml(options: FuelReportOptions): string {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(options.title)} - Aim4price Fuel Ledger</title>
+    <title>${escapeHtml(options.title)} - atASSET Fuel Ledger</title>
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <style>
       :root {
@@ -1434,7 +1434,7 @@ export function buildReportHtml(options: FuelReportOptions): string {
           <div class="assetReportLogoWrap">${options.logoUrl ? `<img class="assetReportLogo" src="${escapeHtml(options.logoUrl)}" alt="Logo" />` : ''}</div>
           <div class="assetReportDocumentTitle">
             <strong>${escapeHtml(options.slipSummary ? 'Fuel Slip Report' : 'Fuel Ledger Report')}</strong>
-            <span>Aim4price fuel tracking system</span>
+            <span>atASSET fuel tracking system</span>
           </div>
           <div class="assetReportHeaderMeta">
             <div class="assetReportMetaLine"><span>Generated</span><strong>${escapeHtml(options.generatedAt)}</strong></div>
@@ -1504,7 +1504,7 @@ export function buildReportHtml(options: FuelReportOptions): string {
 
         <footer class="assetReportFooter">
           <div>
-            <p class="assetReportPowered">Powered by Aim4price.com</p>
+            <p class="assetReportPowered">Powered by atASSET</p>
             <div class="assetReportDisclaimer">Fuel ledger records are operational records. Work-use inclusion or exclusion is an owner/accountant classification and is not, by itself, a tax determination. Work descriptions do not establish diesel-refund eligibility. Gauge-based estimates are shown only for recorded full refills and are not measured consumption. Verify figures against source documents and physical readings.</div>
           </div>
           <div class="assetReportPageNumber">Complete fuel ledger</div>
@@ -1691,7 +1691,7 @@ export function buildFuelWorkbook(options: FuelReportOptions): XlsxSheet[] {
 export function fuelSlipReportEvent(slip: FuelSlipTransaction): FuelReportEvent {
   const isStorageTarget = slip.targetType === 'storage_tank';
   const usageReading = slip.odometerReading ?? slip.hourMeterReading;
-  const reviewStatus = slip.reviewRequired || slip.extractionStatus === 'needs_review' ? 'Not completed' : slip.extractionStatus === 'extracted' ? 'Aim4price captured' : 'Manual';
+  const reviewStatus = slip.reviewRequired || slip.extractionStatus === 'needs_review' ? 'Not completed' : slip.extractionStatus === 'extracted' ? 'atASSET captured' : 'Manual';
 
   return {
     id: `fuel-slip-${slip.id}`,

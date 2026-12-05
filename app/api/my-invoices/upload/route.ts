@@ -89,7 +89,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, document });
   } catch (error) {
-    console.error('Aim4price My Cost Ledger upload failed.', error);
+    console.error('atASSET My Cost Ledger upload failed.', error);
     const message = error instanceof Error && error.message === 'ASSET_NOT_FOUND'
       ? 'The selected asset could not be found for this account.'
       : 'The invoice/photo upload could not be saved.';

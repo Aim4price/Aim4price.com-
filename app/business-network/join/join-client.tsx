@@ -171,7 +171,7 @@ export default function BusinessJoin({
           ? "Your listing is hidden and requests are stopped."
           : status === "active"
             ? "Your listing details have been updated."
-            : "Your details are saved. Aim4price will review and publish your listing.",
+            : "Your details are saved. atASSET will review and publish your listing.",
       );
     } catch (e) {
       setNotice(e instanceof Error ? e.message : "Unable to save.");
@@ -257,25 +257,25 @@ export default function BusinessJoin({
             ? "Edit business"
             : "Add business"
           : status === "invited"
-            ? "Join Aim4price"
+            ? "Join atASSET"
             : "Your business listing"}
       </Heading>
       <p>
         {adminMode
           ? "Search Google or enter the business yourself. As admin, you can save and publish immediately without an invitation or business acceptance."
-          : "Would you like your business to be part of the Aim4price directory?"}
+          : "Would you like your business to be part of the atASSET directory?"}
       </p>
       {!adminMode && status !== "active" && status !== "paused" ? (
-        <section className={styles.invitationOptions} aria-label="Ways to join Aim4price">
+        <section className={styles.invitationOptions} aria-label="Ways to join atASSET">
           <div className={styles.card}>
             <h2>Free directory listing</h2>
             <p>Help asset owners find your business. Receive messages, asset photos and reports through email or WhatsApp.</p>
-            <p>No Aim4price account is required. Complete the details below to accept. Aim4price will review and publish your listing.</p>
+            <p>No atASSET account is required. Complete the details below to accept. atASSET will review and publish your listing.</p>
           </div>
           <div className={styles.card}>
-            <h2>With an Aim4price account</h2>
-            <p>Show an Aim4price account badge and receive leads inside Aim4price. Access shared asset information according to the owner’s permissions.</p>
-            <a className={styles.button} href="/auth">Explore an Aim4price account</a>
+            <h2>With an atASSET account</h2>
+            <p>Show an atASSET account badge and receive leads inside atASSET. Access shared asset information according to the owner’s permissions.</p>
+            <a className={styles.button} href="/auth">Explore an atASSET account</a>
             <p className={styles.muted}>Account registration and approval are separate from your free listing.</p>
           </div>
         </section>
@@ -292,7 +292,7 @@ export default function BusinessJoin({
             <button type="button" className={entryMode === 'google' ? styles.primary : styles.button} aria-pressed={entryMode === 'google'} onClick={() => setEntryMode('google')}>Search Google</button>
             <button type="button" className={entryMode === 'manual' ? styles.primary : styles.button} aria-pressed={entryMode === 'manual'} onClick={() => setEntryMode('manual')}>Enter manually</button>
           </div>
-          {entryMode === 'manual' && <p className={styles.notice}>Enter the business details below. Google is optional. {adminMode ? 'Use Save and publish to approve it yourself.' : 'Aim4price will review your listing.'}</p>}
+          {entryMode === 'manual' && <p className={styles.notice}>Enter the business details below. Google is optional. {adminMode ? 'Use Save and publish to approve it yourself.' : 'atASSET will review your listing.'}</p>}
           {entryMode === 'google' && <form className={styles.card} aria-label="Google business search" onSubmit={event => { event.preventDefault(); if (!searching && query.trim().length >= 3) void searchGoogle(); }}>
             <h2>Find a business on Google</h2>
             <label>
@@ -378,7 +378,7 @@ export default function BusinessJoin({
                 ? adminBusiness?.id
                   ? "The delivery email stays fixed for this listing."
                   : "Owner enquiries will be sent to this address."
-                : "Contact Aim4price to change this verified email address."}
+                : "Contact atASSET to change this verified email address."}
             </p>
             {(["phone", "website", "address", "town"] as const).map((key) => (
               <label key={key}>
@@ -494,7 +494,7 @@ export default function BusinessJoin({
                   onChange={(e) => setAccepted(e.target.checked)}
                 />
                 I represent this business and agree to show these details to all
-                Aim4price owners and receive their requests by email or WhatsApp.
+                atASSET owners and receive their requests by email or WhatsApp.
               </label>
             ) : null}
             {adminMode ? <section className={styles.card} aria-label="Manual approval">

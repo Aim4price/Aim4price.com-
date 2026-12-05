@@ -430,7 +430,7 @@ test("invitation actions require an active owner or an admin and reject foreign 
           headers: { origin: "https://evil.test" },
         }),
       ),
-    /from Aim4price/,
+    /from atASSET/,
   );
   assert.doesNotThrow(() =>
     api.requireBusinessOrigin(

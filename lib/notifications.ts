@@ -428,13 +428,13 @@ async function listOwnerDealerAssetCorrectionNotifications(userId: string): Prom
           category: 'dealer_correction',
           tone: 'warning',
           title: correction.revaluationStatus === 'failed'
-            ? 'Aim4price recalculation needs attention'
-            : 'Aim4price recalculation pending',
+            ? 'atASSET recalculation needs attention'
+            : 'atASSET recalculation pending',
           body: correction.revaluationStatus === 'failed'
-            ? correction.revaluationFailureMessage || 'The replacement price was saved, but Aim4price could not recalculate this asset automatically.'
+            ? correction.revaluationFailureMessage || 'The replacement price was saved, but atASSET could not recalculate this asset automatically.'
             : retryable
               ? 'The replacement price was saved, but the pending recalculation can now be retried safely.'
-              : 'The replacement price was saved and Aim4price is still recalculating this asset.',
+              : 'The replacement price was saved and atASSET is still recalculating this asset.',
           href: '',
           createdAtIso: correction.updatedAtIso,
           assetId: correction.assetId,
@@ -564,7 +564,7 @@ async function listOwnerCaptureNotifications(userId: string): Promise<HeaderNoti
         category: 'capture',
         tone: 'warning',
         title: 'Captured invoice ready to review',
-        body: `Aim4price captured ${reference || 'an invoice'} and needs your approval before it is saved to your Cost Ledger.`,
+        body: `atASSET captured ${reference || 'an invoice'} and needs your approval before it is saved to your Cost Ledger.`,
         href: `/my-invoices?captureRequestId=${encodeURIComponent(request.id)}`,
         createdAtIso: isoFallback(request.updatedAtIso || request.submittedAtIso),
         assetId: request.assetId || undefined,
@@ -793,7 +793,7 @@ async function listMarketplaceSourcingNotifications(userId: string): Promise<Hea
 
     return requests.map((request) => {
       const pending = request.status === 'pending';
-      const requesterName = asText(request.requesterName) || 'An Aim4price user';
+      const requesterName = asText(request.requesterName) || 'An atASSET user';
       const equipmentTitle = asText(request.title) || 'similar equipment';
 
       return {

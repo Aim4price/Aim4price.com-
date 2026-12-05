@@ -39,7 +39,7 @@ export function normaliseReportPdfFileName(value: string): string {
     .replace(/^[.\-\s]+|\.+$/g, '')
     .slice(0, 180);
   const withoutExtension = cleaned.replace(/\.pdf$/i, '').replace(/\.+$/g, '').trim();
-  return `${withoutExtension || 'aim4price-report'}.pdf`;
+  return `${withoutExtension || 'atASSET-report'}.pdf`;
 }
 
 export function parseReportPdfRenderRequest(bodyText: string): ReportPdfRenderRequest {
@@ -66,7 +66,7 @@ export function parseReportPdfRenderRequest(bodyText: string): ReportPdfRenderRe
     throw new ReportPdfRequestError('The report is too large to prepare.', 413);
   }
   if (!isCanonicalAim4priceReportHtml(payload.html)) {
-    throw new ReportPdfRequestError('Only an Aim4price report created by the standard report flow can be prepared.');
+    throw new ReportPdfRequestError('Only an atASSET report created by the standard report flow can be prepared.');
   }
   if (typeof payload.fileName !== 'string' || payload.fileName.length > 512) {
     throw new ReportPdfRequestError('The report filename is invalid.');

@@ -192,7 +192,7 @@ export const pageHelp = {
   },
   aiConnections: {
     title: "AI connections",
-    purpose: "Help you ask questions about your Aim4price records without gathering the answers by hand.",
+    purpose: "Help you ask questions about your atASSET records without gathering the answers by hand.",
     actions: [
       "Use Connect AI to choose an available assistant and follow the setup steps.",
       "Approve read-only access to the records available to your account.",

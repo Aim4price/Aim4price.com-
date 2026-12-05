@@ -24,7 +24,7 @@ test('billing suspension is atomic, invoice-linked, audited and cleared on admin
  const access=load('lib/billing-suspension.ts',{'./db':{getDb:()=>db},'./account-profile':{ensureAccountProfileColumns:async()=>{}},'./account-constants':constants,'./billing':{...billing,ensureBillingSchema:async()=>{}}});
  const admin=load('lib/admin-users.ts',{'./db':{getDb:()=>db},'./account-profile':{ensureAccountProfileColumns:async()=>{}},'./account-constants':constants,'./account-deletion':{},'./admin-storage-usage':{}});
  const id='10000000-0000-4000-8000-000000000001';
- const command={id,version:2,accountStatus:'active',reason:'Payment remains outstanding. Please contact Aim4price.'};
+ const command={id,version:2,accountStatus:'active',reason:'Payment remains outstanding. Please contact atASSET.'};
  try{
   await pg.exec('create table "user"(id text primary key,name text,email text); create table account_profiles(user_id text primary key,account_status text,display_name text,account_type text,account_subtype text,introduced_by_option text,created_at timestamptz default now(),updated_at timestamptz default now());');
   await pg.exec(readFileSync(new URL('../database/migrations/116-billing-suspension.sql',import.meta.url),'utf8'));await pg.exec(schema.BILLING_SCHEMA_SQL);

@@ -59,7 +59,7 @@ function slugify(value: unknown): string {
 }
 
 function showroomName(profile: AccountProfile): string {
-  return profile.businessName || profile.marketplaceSellerName || profile.displayName || profile.name || 'Aim4price seller';
+  return profile.businessName || profile.marketplaceSellerName || profile.displayName || profile.name || 'atASSET seller';
 }
 
 function mapShowroomDetails(row: ShowroomRow, profile: AccountProfile): MiddlemanShowroomDetails {

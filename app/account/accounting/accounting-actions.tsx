@@ -10,7 +10,7 @@ const brands = { sage: 'Sage', xero: 'Xero', quickbooks: 'QuickBooks', zoho: 'Zo
 type Brand = keyof typeof brands;
 export type Choice = { brand: Brand; label: string; href: string; ready: boolean; connected: boolean; company?: string | null };
 type View = 'choose' | 'manage' | 'other' | Brand;
-const message = encodeURIComponent('Hi Aim4price Admin, please help me connect my accounting software. I use: ');
+const message = encodeURIComponent('Hi atASSET Admin, please help me connect my accounting software. I use: ');
 
 export default function AccountingActions({ choices }: { choices: Choice[] }) {
   const [view, setView] = useState<View>('choose');
@@ -25,7 +25,7 @@ export default function AccountingActions({ choices }: { choices: Choice[] }) {
   }
 
   const isBrand = view !== 'choose' && view !== 'manage' && view !== 'other';
-  const title = isBrand ? brands[view] : view === 'choose' ? 'Choose your accounting software' : view === 'other' ? 'Contact Aim4price Admin' : 'Your connections';
+  const title = isBrand ? brands[view] : view === 'choose' ? 'Choose your accounting software' : view === 'other' ? 'Contact atASSET Admin' : 'Your connections';
   const visible = view === 'manage' ? connections : choices.filter(choice => choice.brand === view);
 
   return <>

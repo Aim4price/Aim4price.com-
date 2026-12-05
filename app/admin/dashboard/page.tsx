@@ -20,7 +20,7 @@ const CARD_TITLES: Record<string, string> = {
   "business-accounts-created": "Business accounts",
   "middleman-accounts-created": "Middleman accounts",
   "average-user-time": "Estimated weekly user time",
-  "aim4price-assets-saved": "Aim4price assets",
+  "aim4price-assets-saved": "atASSET assets",
   "marketplace-advertised": "Marketplace listings",
   "asset-registers-created": "Asset registers",
 };

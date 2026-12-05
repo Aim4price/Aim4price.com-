@@ -785,7 +785,7 @@ function buildServiceNote(draft: DraftState): string {
 }
 
 function dealerPartnerName(partner: PartnerDirectoryEntry): string {
-  return partner.businessName || partner.displayName || "Aim4price dealer or supplier";
+  return partner.businessName || partner.displayName || "atASSET dealer or supplier";
 }
 
 function dealerPartnerLocation(partner: PartnerDirectoryEntry): string {

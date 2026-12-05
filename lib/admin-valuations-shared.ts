@@ -212,7 +212,7 @@ const DETAIL_FIELD_LABELS: Record<string, string> = {
   userReplacementPriceYear: 'Replacement price year',
   selectedValueExVat: 'Selected estimate excl. VAT',
   selectedMethod: 'Selected estimate method',
-  aim4priceValueExVat: 'Aim4price estimate excl. VAT',
+  aim4priceValueExVat: 'atASSET estimate excl. VAT',
   genericEstimateExVat: 'General estimate excl. VAT',
   previewValueExVat: 'Preview estimate excl. VAT',
   valuationLowExVat: 'Estimated low excl. VAT',
@@ -292,7 +292,7 @@ const DETAIL_VALUE_LABELS: Record<string, string> = {
   percentage_depreciation: 'Percentage worked',
   full_depreciation: 'Age and usage depreciation',
   semi_depreciation: 'Age and condition depreciation',
-  aim4price: 'Aim4price saved price',
+  aim4price: 'atASSET saved price',
   user: 'User-entered price',
   percent: 'Percentage worked',
   hours: 'Hours',
@@ -628,7 +628,7 @@ export function buildAdminValuationOutputSections(
 
   const namedGroups: Array<{ key: string; id: string; title: string; description: string }> = [
     { key: 'selectedCalculation', id: 'selected-calculation', title: 'Selected calculation', description: 'The complete calculation used for the displayed estimate.' },
-    { key: 'aim4priceReplacementCalculation', id: 'aim4price-calculation', title: 'Aim4price price-basis calculation', description: 'The calculation using Aim4price’s saved replacement price.' },
+    { key: 'aim4priceReplacementCalculation', id: 'aim4price-calculation', title: 'atASSET price-basis calculation', description: 'The calculation using atASSET’s saved replacement price.' },
     { key: 'userReplacementCalculation', id: 'user-calculation', title: 'User price-basis calculation', description: 'The alternative calculation using the replacement price entered in the flow.' },
     { key: 'model', id: 'model-snapshot', title: 'Catalog model snapshot', description: 'The complete model information used at calculation time.' },
     { key: 'marketSources', id: 'market-evidence', title: 'Market evidence', description: 'Every market comparison retained by the calculation.' },

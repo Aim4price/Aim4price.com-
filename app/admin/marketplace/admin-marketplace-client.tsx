@@ -64,7 +64,7 @@ function formatLocation(area: string, province: string): string {
 
 function formatAccountType(value: string): string {
   const normalized = value.replace(/[_-]+/g, ' ').trim();
-  if (!normalized) return 'Aim4price account';
+  if (!normalized) return 'atASSET account';
   return normalized.replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 

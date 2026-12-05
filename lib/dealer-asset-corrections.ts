@@ -1239,13 +1239,13 @@ function safeRevaluationFailure(error: unknown): { code: string; message: string
   if (rawMessage === 'ASSET_NOT_REVALUEABLE') {
     return {
       code: 'manual_or_unvalued_asset',
-      message: 'This is a manual asset or it does not yet have an Aim4price valuation to recalculate.',
+      message: 'This is a manual asset or it does not yet have an atASSET valuation to recalculate.',
     };
   }
   if (rawMessage === 'VALUATION_RUN_NOT_FOUND') {
     return {
       code: 'missing_original_valuation',
-      message: 'The original Aim4price valuation run could not be found.',
+      message: 'The original atASSET valuation run could not be found.',
     };
   }
   if (
@@ -1273,19 +1273,19 @@ function safeRevaluationFailure(error: unknown): { code: string; message: string
   }
   return {
     code: 'temporary_revaluation_failure',
-    message: 'Aim4price could not complete the automatic recalculation. Please try again.',
+    message: 'atASSET could not complete the automatic recalculation. Please try again.',
   };
 }
 
 function resolutionMessage(outcome: DealerAssetCorrectionResolutionOutcome): string {
   if (outcome === 'accepted_revalued') {
-    return 'Dealer or Supplier replacement price accepted. Aim4price recalculated the asset and saved the latest estimate.';
+    return 'Dealer or Supplier replacement price accepted. atASSET recalculated the asset and saved the latest estimate.';
   }
   if (outcome === 'accepted_revaluation_failed') {
-    return 'Replacement price accepted and saved. Aim4price could not recalculate this asset automatically.';
+    return 'Replacement price accepted and saved. atASSET could not recalculate this asset automatically.';
   }
   if (outcome === 'accepted_revaluation_pending') {
-    return 'Replacement price accepted and saved. Aim4price recalculation is still pending.';
+    return 'Replacement price accepted and saved. atASSET recalculation is still pending.';
   }
   if (outcome === 'accepted_no_revaluation') {
     return 'Asset update accepted and saved. No valuation recalculation was required.';

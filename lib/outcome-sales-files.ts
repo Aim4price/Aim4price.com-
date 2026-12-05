@@ -2,7 +2,7 @@ import { createXlsxWorkbook, type XlsxCellValue } from './simple-xlsx';
 import { renderReportHtmlToPdf } from './report-pdf';
 import { saleMoney, saleTotals, type SaleRow } from './outcome-sales-report';
 
-const note = 'All final values exclude VAT. Sales totals count sold assets only. Assisted sales are sales marked Yes for Aim4price help.';
+const note = 'All final values exclude VAT. Sales totals count sold assets only. Assisted sales are sales marked Yes for atASSET help.';
 const headers = ['Asset', 'Owner', 'Date', 'Outcome', 'Helped?', 'Final value excl. VAT'];
 function detail(row: SaleRow) {
   const hasFinancialOutcome = row.sold || row.outcome === 'Scrapped' || row.outcome === 'Traded';
@@ -12,7 +12,7 @@ function detail(row: SaleRow) {
 function summary(rows: SaleRow[]): [string, number][] {
   const t = saleTotals(rows);
   return [['Sold assets',t.sold], ['Assisted sales',t.assisted], ['Sales missing a price',t.missing],
-    ['Total sold excl. VAT',t.soldValue], ['Aim4price-assisted excl. VAT',t.assistedValue]];
+    ['Total sold excl. VAT',t.soldValue], ['atASSET-assisted excl. VAT',t.assistedValue]];
 }
 export function createOutcomeWorkbook(source: string, rows: SaleRow[]) {
   const title = source + ' outcomes';
@@ -36,7 +36,7 @@ export function createOutcomePdf(source: string, rows: SaleRow[]) {
     th,td{text-align:left;padding:8px;border-bottom:1px solid #dbe4de;overflow-wrap:anywhere}
     th:last-child{text-align:right}th{background:#eaf2ed}td:last-child{text-align:right;white-space:nowrap}tr{break-inside:avoid}
     section{display:flex;justify-content:space-between;gap:12px;padding:12px;background:#edf5ef}b{display:block;font-size:16px;margin-top:5px}
-    </style></head><body><strong>Aim4price</strong><h1>${escape(source)} outcomes</h1><p>${note}</p>
+    </style></head><body><strong>atASSET</strong><h1>${escape(source)} outcomes</h1><p>${note}</p>
     <section>${summary(rows).map(([k,v],i)=>'<div>'+k+'<b>'+(i>=3?saleMoney(v):v)+'</b></div>').join('')}</section>
     <table><thead><tr>${headers.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+cells(r)+'</tr>').join('')}</tbody></table></body></html>`);
 }

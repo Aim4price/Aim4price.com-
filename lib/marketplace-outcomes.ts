@@ -119,7 +119,7 @@ function titleFromAsset(row: Record<string, unknown>): string {
     cleanText(row.name) ||
     cleanText(row.asset_name) ||
     [cleanText(row.brand_name), cleanText(row.model_name)].filter(Boolean).join(' ') ||
-    'Aim4price listing'
+    'atASSET listing'
   );
 }
 
@@ -444,7 +444,7 @@ export async function closeMarketplaceListingWithOutcome(
         'value',
       ])
       : null;
-    const title = cleanText(listing?.title) || (asset ? titleFromAsset(asset) : 'Aim4price listing');
+    const title = cleanText(listing?.title) || (asset ? titleFromAsset(asset) : 'atASSET listing');
 
     const inserted = await client.query<OutcomeInsertRow>(
       `insert into public.marketplace_listing_outcomes (

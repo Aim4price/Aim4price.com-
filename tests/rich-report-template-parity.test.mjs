@@ -45,7 +45,7 @@ test('normal asset valuation uses exactly the exported canonical HTML builder', 
     heroMeta: 'Krone · Fortima 1250MC',
     valueLabel: 'Estimated Value',
     value: 'R 420 750',
-    valueNote: 'Aim4price',
+    valueNote: 'atASSET',
     statusLabel: 'Updated today',
     facts: [
       { label: 'Serial Number', value: 'RPS601S1' },
@@ -56,7 +56,7 @@ test('normal asset valuation uses exactly the exported canonical HTML builder', 
     ],
     photoUrls: ['data:image/jpeg;base64,photo'],
     notes: [],
-    methodCards: [{ label: 'Aim4price', value: 'R 420 750', note: 'Pricing engine output.', selected: true }],
+    methodCards: [{ label: 'atASSET', value: 'R 420 750', note: 'Pricing engine output.', selected: true }],
   };
 
   const canonicalHtml = buildAssetSheetReportHtml(payload);
@@ -73,8 +73,8 @@ test('normal register and umbrella valuation use exactly the exported canonical 
     logoUrl: '',
     generatedAt: '23 August 2026',
     reportTitle: 'Balers - Umbrella Report',
-    reportSubtitle: 'Aim4price asset register',
-    ownerName: 'Aim4price owner',
+    reportSubtitle: 'atASSET asset register',
+    ownerName: 'atASSET owner',
     ownerMeta: 'South Africa',
     intro: 'Only the chosen umbrella assets are included.',
     registerValue: 'R 420 750',
@@ -82,7 +82,7 @@ test('normal register and umbrella valuation use exactly the exported canonical 
     rows: [{
       asset: '2021 Krone Fortima 1250MC Baler',
       type: 'Baler',
-      method: 'Aim4price',
+      method: 'atASSET',
       detail: 'Umbrella: Balers',
       value: 'R 420 750',
       replacementPrice: 'R 825 000',

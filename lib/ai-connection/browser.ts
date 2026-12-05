@@ -9,7 +9,7 @@ export async function connectionOwner(config: ConnectionConfig, fresh = false) {
     throw new ConnectionError(
       401,
       'login_required',
-      'Sign in to your Aim4price account first.',
+      'Sign in to your atASSET account first.',
     );
   if (fresh && config.audience !== 'admin') requireRecentAiSignIn(session.session.createdAt);
   const account = await readOnly(getDb(), (db) =>

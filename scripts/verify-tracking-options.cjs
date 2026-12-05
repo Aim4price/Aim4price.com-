@@ -25,7 +25,7 @@ return <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTit
     const page=await browser.newPage(), errors=[], mutations=[], movementUpdates=[];
     let device=null, movementConfirmed=false, movementFixed=false, failMovementSave=false, emptyPin=false;
     const title='Trailer & tank / #12 – 50%';
-    const message=`Hello Aim4price, my ${title} already has a tracker. Could you check whether it can connect to Aim4price? Please let me know what information you need.`;
+    const message=`Hello atASSET, my ${title} already has a tracker. Could you check whether it can connect to atASSET? Please let me know what information you need.`;
     page.on('pageerror',e=>errors.push(e.message));
     await page.evaluateOnNewDocument(()=>{Object.defineProperty(window,'outerWidth',{configurable:true,get:()=>innerWidth});localStorage.setItem('aim4price.website-canvas.v2.intro','seen');});
     await page.setRequestInterception(true);

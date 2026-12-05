@@ -16,8 +16,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = params;
   const showroom = await getCachedPublicShowroom(slug);
   return showroom
-    ? { title: `${showroom.name} machinery showroom | Aim4price`, description: showroom.bio || `Machinery advertised by ${showroom.name} on Aim4price.` }
-    : { title: 'Showroom not found | Aim4price' };
+    ? { title: `${showroom.name} machinery showroom | atASSET`, description: showroom.bio || `Machinery advertised by ${showroom.name} on atASSET.` }
+    : { title: 'Showroom not found | atASSET' };
 }
 
 export default async function PublicShowroomPage({ params }: PageProps) {

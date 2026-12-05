@@ -1611,7 +1611,7 @@ export async function saveModelCandidate(input: {
       params,
     );
   } catch (error) {
-    console.warn('[Aim4price] Model candidate save skipped so valuation can continue.', error);
+    console.warn('[atASSET] Model candidate save skipped so valuation can continue.', error);
   }
 }
 
@@ -2005,8 +2005,8 @@ export async function runGenericValuation(input: GenericValuationInput, context?
   }
   notes.push(
     family.valuationMode === 'year_condition'
-      ? 'Aim4price used replacement price, age, condition and family assumptions; no usage reading was applied.'
-      : 'Aim4price used replacement price, usage, age, condition and specs.',
+      ? 'atASSET used replacement price, age, condition and family assumptions; no usage reading was applied.'
+      : 'atASSET used replacement price, usage, age, condition and specs.',
   );
   if (advancedAssumptions && (advancedAssumptions.maxLifetimeUsage !== null || advancedAssumptions.conditionFactorPercent !== null)) {
     notes.push('Advanced assumptions were applied to this valuation run.');
@@ -2046,10 +2046,10 @@ export async function runGenericValuation(input: GenericValuationInput, context?
     if (bandMid && bandMid > 0) {
       const differencePct = Math.round(((userReplacementPriceExVat - bandMid) / bandMid) * 100);
       notes.push(
-        `User replacement price was used. It is ${Math.abs(differencePct)}% ${differencePct >= 0 ? 'higher' : 'lower'} than the Aim4price replacement estimate.`,
+        `User replacement price was used. It is ${Math.abs(differencePct)}% ${differencePct >= 0 ? 'higher' : 'lower'} than the atASSET replacement estimate.`,
       );
     } else {
-      notes.push('User replacement price was used because no Aim4price replacement estimate was available.');
+      notes.push('User replacement price was used because no atASSET replacement estimate was available.');
     }
   }
 

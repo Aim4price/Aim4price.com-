@@ -47,7 +47,7 @@ export async function PATCH(_request: NextRequest, context: RouteContext) {
     const record = await markAssetMaintenanceAlertNoted(userId, maintenanceId);
     return NextResponse.json({ ok: true, record });
   } catch (error) {
-    console.error('Aim4price Asset Maintenance alert note failed.', error);
+    console.error('atASSET Asset Maintenance alert note failed.', error);
     const message = errorMessage(error);
     const status = message.includes('could not be found') ? 404 : 400;
     return NextResponse.json({ ok: false, error: message }, { status });

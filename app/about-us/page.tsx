@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "About Us",
   description:
-    "Aim4price - Asset Intelligence & Management. Connecting asset records, trusted businesses, reports and AI to help asset owners understand costs and protect long-term value.",
+    "atASSET - Asset Intelligence & Management. Connecting asset records, trusted businesses, reports and AI to help asset owners understand costs and protect long-term value.",
 };
 
 export default async function AboutUsPage() {
@@ -25,14 +25,14 @@ export default async function AboutUsPage() {
         <div className={styles.shell}>
           <div className={styles.heroPanel}>
             <div className={styles.heroCopy}>
-              <p className={styles.pageLabel}>Aim4price - Asset Intelligence &amp; Management</p>
+              <p className={styles.pageLabel}>atASSET - Asset Intelligence &amp; Management</p>
               <h1 id="about-title" className={styles.heroTitle}>
                 Why we started{" "}
-                <span>Aim4price.</span>
+                <span>atASSET.</span>
               </h1>
               <div className={styles.storyText}>
                 <p>
-                  Aim4price began by helping agricultural machinery dealers
+                  atASSET began by helping agricultural machinery dealers
                   determine fair trade-in values. Our first tool focused on
                   second-hand tractors, giving dealers and asset owners a clearer
                   starting point for understanding what an asset could be worth.
@@ -45,7 +45,7 @@ export default async function AboutUsPage() {
                 </p>
                 <p>
                   Those answers were often scattered across invoices, service
-                  records, spreadsheets and paperwork. We built Aim4price to bring
+                  records, spreadsheets and paperwork. We built atASSET to bring
                   asset details, values, fuel costs, budgets and maintenance
                   together, creating a useful history for each asset.
                 </p>
@@ -56,7 +56,7 @@ export default async function AboutUsPage() {
               <div className={`${styles.portraitFrame} ${styles.storyPortrait}`}>
                 <Image
                   src="/about/kuyler-geldenhuys.jpg"
-                  alt="Kuyler Chris Geldenhuys, founder of Aim4price"
+                  alt="Kuyler Chris Geldenhuys, founder of atASSET"
                   fill
                   priority
                   sizes="260px"
@@ -88,7 +88,7 @@ export default async function AboutUsPage() {
             the picture.
           </p>
           <p>
-            Aim4price lets asset owners share assets with trusted businesses and choose
+            atASSET lets asset owners share assets with trusted businesses and choose
             what they can view or update. From adding maintenance records and
             invoices to updating asset information, those contributions help build
             a more complete record and support better decisions.

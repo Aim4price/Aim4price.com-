@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(_request: Request, { params }: { params: { assetId: string } }) {
   const access = await getOwnerAppAccess();
   if (!access) {
-    return NextResponse.json({ ok: false, error: 'You must sign in to Aim4price Manager.' }, { status: 401 });
+    return NextResponse.json({ ok: false, error: 'You must sign in to atASSET Manager.' }, { status: 401 });
   }
   if (!ownerAppCanAccessAsset(access, params.assetId)) {
     return NextResponse.json({ ok: false, error: 'Asset not found.' }, { status: 404 });

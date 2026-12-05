@@ -573,9 +573,9 @@ function buildCoreXml(): string {
 
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-  <dc:title>Aim4price Asset Register</dc:title>
-  <dc:creator>Aim4price</dc:creator>
-  <cp:lastModifiedBy>Aim4price</cp:lastModifiedBy>
+  <dc:title>atASSET Asset Register</dc:title>
+  <dc:creator>atASSET</dc:creator>
+  <cp:lastModifiedBy>atASSET</cp:lastModifiedBy>
   <dcterms:created xsi:type="dcterms:W3CDTF">${createdIso}</dcterms:created>
   <dcterms:modified xsi:type="dcterms:W3CDTF">${createdIso}</dcterms:modified>
 </cp:coreProperties>`;
@@ -584,7 +584,7 @@ function buildCoreXml(): string {
 function buildAppXml(sheetNames: string[]): string {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
-  <Application>Aim4price</Application>
+  <Application>atASSET</Application>
   <DocSecurity>0</DocSecurity>
   <ScaleCrop>false</ScaleCrop>
   <HeadingPairs>
@@ -598,7 +598,7 @@ function buildAppXml(sheetNames: string[]): string {
       ${sheetNames.map((name) => `<vt:lpstr>${escapeXml(name)}</vt:lpstr>`).join('')}
     </vt:vector>
   </TitlesOfParts>
-  <Company>Aim4price</Company>
+  <Company>atASSET</Company>
 </Properties>`;
 }
 

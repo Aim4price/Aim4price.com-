@@ -214,7 +214,7 @@ export async function GET(request: NextRequest) {
     const assetLabel = group?.name || selectedAsset?.title || 'All selected assets';
     const options = {
       title: 'Asset Maintenance Report',
-      subtitle: 'Aim4price asset register',
+      subtitle: 'atASSET asset register',
       generatedAt: formatGeneratedDate(),
       ownerEmail: ownerDetails.businessEmail || session.user.email || '',
       ownerDetails,
@@ -273,7 +273,7 @@ export async function GET(request: NextRequest) {
       },
     }), request, workspace.actorUserId, 'Downloaded a maintenance report');
   } catch (error) {
-    console.error('Aim4price Asset Maintenance report failed.', error);
+    console.error('atASSET Asset Maintenance report failed.', error);
     return NextResponse.json({ ok: false, error: 'The Asset Maintenance report could not be generated.' }, { status: 500 });
   }
 }

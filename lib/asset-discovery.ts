@@ -867,7 +867,7 @@ function contactDetails(input: {
   townCity?: string | null;
 }): AssetDiscoveryContactDetails {
   const businessName = asText(input.businessName);
-  const name = businessName || asText(input.displayName) || "Aim4price account";
+  const name = businessName || asText(input.displayName) || "atASSET account";
   const email = asText(input.profileEmail) || asText(input.accountEmail);
   const location = [asText(input.townCity), asText(input.province)]
     .filter(Boolean)
@@ -1203,7 +1203,7 @@ async function assertAssetDiscoveryRequesterEligible(input: {
     throw new Error(
       access.reason === "participation_disabled"
         ? "Enable Discovery participation before browsing or sending enquiries."
-        : "Add an eligible Aim4price asset before browsing or sending enquiries.",
+        : "Add an eligible atASSET asset before browsing or sending enquiries.",
     );
   }
   return access;

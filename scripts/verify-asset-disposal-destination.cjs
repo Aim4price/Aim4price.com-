@@ -119,7 +119,7 @@ const fixture=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,m
        }),
      };
    });
-   const labels = ['Outcome', 'Details', 'Aim4price impact', 'Information'];
+   const labels = ['Outcome', 'Details', 'atASSET impact', 'Information'];
    assert.deepEqual(bar, { step, label: labels[step - 1] + ', section ' + step + ' of 4', current: step,
      reviewed: labels.map((_, i) => i < step - 1), slimRow: true });
  }
@@ -172,7 +172,7 @@ const fixture=ts.transpileModule(source,{compilerOptions:{jsx:ts.JsxEmit.React,m
    await click('Back');
    await checkProgress(2);
    await click('Next');
-   const answers='[aria-label^="Did Aim4price help"] button';
+   const answers='[aria-label^="Did atASSET help"] button';
    assert.equal(await page.$$eval(answers+'[aria-pressed="true"]',bs=>bs.length),0);
    await click('No');
    await checkChoiceColors(answers);

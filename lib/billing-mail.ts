@@ -18,7 +18,7 @@ export async function billingPdf(id: string): Promise<Buffer> {
 async function dispatchSubscriptionMail() {
   // Some upgraded installations have not yet visited a profile page to install the trial columns.
   await getDb().query(`insert into aim4price_subscription_mail(event_key,user_id,subject,body)
-    select 'trial:'||p.user_id||':'||r.days||case when exists(select 1 from aim4price_billing_agreement_events e where e.user_id=p.user_id and e.action='trial_restarted') then ':'||extract(epoch from t.ends_at)::text else '' end,p.user_id,'Your Aim4price Owner trial',
+    select 'trial:'||p.user_id||':'||r.days||case when exists(select 1 from aim4price_billing_agreement_events e where e.user_id=p.user_id and e.action='trial_restarted') then ':'||extract(epoch from t.ends_at)::text else '' end,p.user_id,'Your atASSET Owner trial',
       'Your Owner trial ends on '||to_char(t.ends_at at time zone 'Africa/Johannesburg','DD Mon YYYY')||'. Review your subscription in Account.'
     from account_profiles p cross join lateral (select (to_jsonb(p)->>'owner_trial_ends_at')::timestamptz as ends_at) t
     cross join (values(1),(7)) r(days)
@@ -69,7 +69,7 @@ export async function dispatchBillingMail(): Promise<void> {
         const { billingEmail } = await getBillingEmailPreference(invoice.user_id);
         if (!billingEmail) throw new Error('No billing email is available. Review required.');
         const pdf=await billingPdf(invoice.id),url=getSiteOrigin()+'/billing';
-        payload=JSON.stringify({from:process.env.AIM4PRICE_BILLING_EMAIL_FROM||process.env.AIM4PRICE_EMAIL_FROM||'Aim4price <billing@aim4price.com>',to:[billingEmail],reply_to:invoice.issuer.email,subject:`Aim4price invoice ${invoice.number}`,...buildBillingEmail({...mapInvoice(invoice),number:invoice.number,issuer:invoice.issuer},url),attachments:[{filename:`${invoice.number}.pdf`,content:pdf.toString('base64')}]});
+        payload=JSON.stringify({from:(process.env.AIM4PRICE_BILLING_EMAIL_FROM||process.env.AIM4PRICE_EMAIL_FROM||'atASSET <billing@aim4price.com>').replace(/^Aim4price(?:\.com)?(?=\s*<)/i,'atASSET'),to:[billingEmail],reply_to:invoice.issuer.email,subject:`atASSET invoice ${invoice.number}`,...buildBillingEmail({...mapInvoice(invoice),number:invoice.number,issuer:invoice.issuer},url),attachments:[{filename:`${invoice.number}.pdf`,content:pdf.toString('base64')}]});
         await getDb().query('update aim4price_billing_mail set payload=$2 where id=$1',[mail.id,payload]);
       }
       // Freeze the body before the first provider call. Retries reuse both bytes and key.

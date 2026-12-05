@@ -37,12 +37,12 @@ function fallbackResponse() {
           fontFamily: 'Arial, sans-serif',
         }}
       >
-        <div style={{ fontSize: 30, fontWeight: 800, color: '#165340', marginBottom: 18 }}>Aim4price Marketplace</div>
+        <div style={{ fontSize: 30, fontWeight: 800, color: '#165340', marginBottom: 18 }}>atASSET Marketplace</div>
         <div style={{ fontSize: 62, lineHeight: 1.02, fontWeight: 900, letterSpacing: '-0.045em' }}>
           Machinery listings with clear details.
         </div>
         <div style={{ marginTop: 26, fontSize: 24, color: '#53605c' }}>
-          Browse agricultural, construction and industrial machinery on Aim4price.
+          Browse agricultural, construction and industrial machinery on atASSET.
         </div>
       </div>
     ),
@@ -99,7 +99,7 @@ export async function GET(request: NextRequest) {
   const imageUrl = getListingImages(listing).length
     ? buildMarketplaceListingImageUrl(origin, listing)
     : toAbsoluteMarketplaceUrl(getListingPrimaryImage(listing), origin);
-  const logoUrl = toAbsoluteMarketplaceUrl('/brand/Aim4price Logo.png', origin);
+  const logoUrl = toAbsoluteMarketplaceUrl('/brand/atasset-wordmark.png', origin);
   const detailsLine = buildListingSpecLine(listing);
   const listedDate = formatListingPublishedDate(listing.dateAdvertised || listing.publishedAtIso);
 
@@ -128,7 +128,7 @@ export async function GET(request: NextRequest) {
             color: 'rgba(22, 83, 64, 0.07)',
           }}
         >
-          Aim4price
+          atASSET
         </div>
 
         <div
@@ -244,7 +244,7 @@ export async function GET(request: NextRequest) {
                 fontWeight: 850,
               }}
             >
-              View this listing on Aim4price
+              View this listing on atASSET
             </div>
           </div>
         </div>

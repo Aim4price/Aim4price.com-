@@ -362,7 +362,7 @@ function sellerWhatsAppHref(listing: MarketplaceListing): string {
   if (!phone) return '';
   const seller = String(listing.sellerName ?? '').trim();
   const greeting = seller ? `Hi ${seller}` : 'Hi';
-  const message = `${greeting}, I am interested in the ${listingDisplayTitle(listing)} advertised on Aim4price.`;
+  const message = `${greeting}, I am interested in the ${listingDisplayTitle(listing)} advertised on atASSET.`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
 
@@ -525,7 +525,7 @@ function getListingNote(listing: MarketplaceListing): string {
     return '';
   }
 
-  const normalizedNote = note.toLowerCase();
+  const normalizedNote = note.toLowerCase().replace(/\baim4price\b/g, 'atasset');
   const normalizedTitle = listingDisplayTitle(listing).toLowerCase();
 
   if (normalizedNote === normalizedTitle) {
@@ -533,9 +533,9 @@ function getListingNote(listing: MarketplaceListing): string {
   }
 
   if (
-    normalizedNote.includes('available on the aim4price marketplace') ||
-    normalizedNote.includes('listed on the aim4price marketplace') ||
-    normalizedNote.includes('prototype aim4price marketplace listing')
+    normalizedNote.includes('available on the atasset marketplace') ||
+    normalizedNote.includes('listed on the atasset marketplace') ||
+    normalizedNote.includes('prototype atasset marketplace listing')
   ) {
     return '';
   }
@@ -956,7 +956,7 @@ function buildListingShareText(listing: MarketplaceListing): string {
     listingDisplayTitle(listing),
     `${money(listing.askingPriceExVat)} ${getAdVatLabel(listing)}`,
     formatLocation(listing),
-    'View this listing on Aim4price.',
+    'View this listing on atASSET.',
   ].join(' • ');
 }
 
@@ -1237,7 +1237,7 @@ function isPlaceholderContactName(value: unknown): boolean {
 
   return (
     !normalized ||
-    normalized === 'aim4price seller' ||
+    normalized === 'aim4price seller' || normalized === 'atasset seller' ||
     normalized === 'marketplace seller' ||
     normalized === 'seller' ||
     normalized === 'contact person'
@@ -1534,7 +1534,7 @@ function drawAim4priceCredit(
   context.font = '800 15px Montserrat, Inter, Arial, sans-serif';
   context.textAlign = 'center';
   context.textBaseline = 'middle';
-  context.fillText('Powered by Aim4price.com', x + width / 2, y + height / 2 + 1);
+  context.fillText('Powered by atASSET', x + width / 2, y + height / 2 + 1);
   context.restore();
 }
 
@@ -3204,7 +3204,7 @@ export default function MarketplaceClient({
               value={conditionFilter}
               options={CONDITION_OPTIONS}
               onChange={setConditionFilter}
-              ariaLabel={showroomMode ? 'Filter by condition' : 'Sort by Aim4price condition'}
+              ariaLabel={showroomMode ? 'Filter by condition' : 'Sort by atASSET condition'}
             />
           </section>
 
@@ -3397,7 +3397,7 @@ export default function MarketplaceClient({
                 <div className={styles.createListingGuestPanel}>
                   <strong>Seller information stays protected until account creation.</strong>
                   <span>
-                    Create an account to publish from an Aim4price valuation, or contact{' '}
+                    Create an account to publish from an atASSET valuation, or contact{' '}
                     <span className={styles.marketplaceContactNoWrap}>{DEFAULT_MARKETPLACE_CONTACT_DISPLAY}</span>.
                   </span>
                 </div>
@@ -3737,7 +3737,7 @@ export default function MarketplaceClient({
                 </span>
                 <span className={styles.marketplaceManageChoiceCopy}>
                   <strong>Download JPEG</strong>
-                  <small>{isDealerAccount && manageListingTarget.adBrand ? 'Save an advert using its Brand Kit.' : 'Save an advert using the standard Aim4price Marketplace design.'}</small>
+                  <small>{isDealerAccount && manageListingTarget.adBrand ? 'Save an advert using its Brand Kit.' : 'Save an advert using the standard atASSET Marketplace design.'}</small>
                 </span>
               </button>
 
@@ -3852,7 +3852,7 @@ export default function MarketplaceClient({
 
             <div className={styles.shareDialogScroll}>
               <div className={styles.shareHeader}>
-                <h2 id="share-listing-title">Send this listing outside Aim4price.</h2>
+                <h2 id="share-listing-title">Send this listing outside atASSET.</h2>
                 <p>Share the direct listing link or create a ready-to-post ad.</p>
               </div>
 

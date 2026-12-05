@@ -4,7 +4,7 @@ import { isTrustedNotificationRequest } from '../../../../../lib/notification-re
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export async function PATCH(request:Request,{params}:{params:{enquiryId:string}}){
-  if(!isTrustedNotificationRequest(request))return NextResponse.json({ok:false,error:'Open notifications from Aim4price.'},{status:403});
+  if(!isTrustedNotificationRequest(request))return NextResponse.json({ok:false,error:'Open notifications from atASSET.'},{status:403});
   const who=await currentPushIdentity();
   const access = who && await resolvePushAccess(who);
   if (!who || !access?.admin || (who.app !== 'owner' && !access.canDiscover)) {

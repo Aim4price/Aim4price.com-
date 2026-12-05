@@ -63,7 +63,7 @@ export const dealerMaintenancePermissionOptions: Array<{
 
 export const dealerMaintenancePermissionGroups: Array<{ title: string; keys: Array<keyof DealerMaintenancePermissions>; note?: string }> = [
   { title: 'Asset details', keys: ['canUpdateDetails', 'canUpdateSerial', 'canAccessLocation', 'canAddPhotos', 'canAddDocuments'] },
-  { title: 'Costs and values', keys: ['canAddCosts', 'canSuggestCurrentValue', 'canUpdateReplacementPrice'], note: 'Manual values can be updated. Aim4price values require owner approval. Upload invoices through Add costs.' },
+  { title: 'Costs and values', keys: ['canAddCosts', 'canSuggestCurrentValue', 'canUpdateReplacementPrice'], note: 'Manual values can be updated. atASSET values require owner approval. Upload invoices through Add costs.' },
   { title: 'Maintenance and parts', keys: ['canAddMaintenance', 'canCreateMaintenanceSchedules', 'canViewLoggedProblems', 'canViewParts', 'canAddParts'] },
   { title: 'History and reports', keys: ['canViewHistory', 'canViewMaintenanceReports', 'canViewCostOfOwnership'] },
 ];

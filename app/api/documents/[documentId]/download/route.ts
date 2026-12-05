@@ -61,7 +61,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       },
     });
   } catch (error) {
-    console.error('Aim4price Document Vault download failed.', error);
+    console.error('atASSET Document Vault download failed.', error);
     return new NextResponse('Document temporarily unavailable', {
       status: 503,
       headers: { 'Cache-Control': 'private, no-store', 'Retry-After': '60' },

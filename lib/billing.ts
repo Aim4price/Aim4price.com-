@@ -236,7 +236,7 @@ export async function actOnBillingInvoice(id: string, input: Record<string,unkno
       await db.query('insert into aim4price_billing_payments(id,invoice_id,amount_cents,payment_date,reference,actor_id) values($1,$2,$3,$4,$5,$6)',[paymentId,id,cents,paymentDate,reference,actor]);
       await db.query('update aim4price_billing_invoices set paid_cents=paid_cents+$2,version=version+1 where id=$1',[id,cents]);await event(db,id,actor,'payment_recorded',`${cents} cents - ${reference}`);
       if (Number(row.paid_cents)+cents===Number(row.total_cents) && row.user_id) {
-        await db.query('insert into aim4price_subscription_mail(event_key,user_id,subject,body) values($1,$2,$3,$4) on conflict do nothing',['paid:'+id,row.user_id,'Aim4price payment received','Payment received in full for invoice '+row.number+'.']);
+        await db.query('insert into aim4price_subscription_mail(event_key,user_id,subject,body) values($1,$2,$3,$4) on conflict do nothing',['paid:'+id,row.user_id,'atASSET payment received','Payment received in full for invoice '+row.number+'.']);
         if(row.generation_key==='signup:'+row.user_id){
           const job=(await db.query('select quote from aim4price_billing_signup_jobs where user_id=$1',[row.user_id])).rows[0];
           if(job?.quote?.subscription && !await billingHeld(db,row.user_id)){

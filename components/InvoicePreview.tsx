@@ -52,7 +52,7 @@ export function InvoicePreview({ id, number, draft = false, busy = false, action
       </header>
       <div className={styles.document}>
         {error ? <div className={styles.message} role="alert"><p>{error}</p><button onClick={() => setAttempt(value => value + 1)}>Try again</button></div> : !ready ? <p className={styles.message} role="status">Preparing invoice preview…</p> : null}
-        {html ? <iframe title="Aim4price invoice document" sandbox="" srcDoc={html.replace('</head>', `<style>
+        {html ? <iframe title="atASSET invoice document" sandbox="" srcDoc={html.replace('</head>', `<style>
 /* The sandboxed document cannot inherit the application's modal scrollbar. */
 html { scrollbar-width:auto; scrollbar-color:#648e7d #edf3ef; }
 @supports selector(::-webkit-scrollbar) {

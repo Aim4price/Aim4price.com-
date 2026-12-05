@@ -8,7 +8,7 @@ export async function createAssetSharePdf(message: string, files: File[], title:
   if (!ctx) throw Error('This device cannot prepare the sharing PDF.');
   const reset = () => {
     ctx.fillStyle = '#ffffff';ctx.fillRect(0,0,1200,1600);
-    ctx.fillStyle = '#123e31';ctx.font = 'bold 32px Arial';ctx.fillText('AIM4PRICE · ASSET SHARE',70,70);
+    ctx.fillStyle = '#123e31';ctx.font = 'bold 32px Arial';ctx.fillText('atASSET · ASSET SHARE',70,70);
     ctx.fillStyle = '#263e35';ctx.font = '28px Arial';
   };
   const addCanvas = async () => {

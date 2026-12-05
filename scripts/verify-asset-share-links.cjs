@@ -71,7 +71,7 @@ export default function ProfileValidation(){return <div style={{width:360,height
     await page.goto('http://127.0.0.1:3031/business-network/profile-validation',{waitUntil:'networkidle2'});
     await page.waitForFunction(()=>document.body.textContent.includes('Google workshop name'));
     const profile=await page.$eval('[aria-label="Selected business"]',e=>e.textContent);
-    assert.match(profile,/Aim4price account/);assert.match(profile,/4.8/);assert.match(profile,/42 reviews/);assert.match(profile,/Google Maps/);assert.match(profile,/Fixture provider/);
+    assert.match(profile,/atASSET account/);assert.match(profile,/4.8/);assert.match(profile,/42 reviews/);assert.match(profile,/Google Maps/);assert.match(profile,/Fixture provider/);
     await page.click('summary');
     assert.ok(await page.$eval('details',e=>e.open));
     assert.equal(await page.$eval('a[href^="tel:"]',e=>e.getAttribute('href')),'tel:0448742585');

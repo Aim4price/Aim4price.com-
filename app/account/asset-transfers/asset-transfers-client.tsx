@@ -695,12 +695,12 @@ export default function AssetTransfersClient({
   async function copyReceipt() {
     if (!receipt) return;
     const message = [
-      `Aim4price asset transfer: ${receipt.assetTitle}`,
+      `atASSET asset transfer: ${receipt.assetTitle}`,
       `${receipt.assetIdentifierLabel}: ${receipt.assetIdentifier}`,
       `Transfer code: ${receipt.transferCode}`,
       receipt.transferReason === 'traded_in'
-        ? 'Open Dealer or Supplier → My Inventory → Claim asset in Aim4price.'
-        : 'Open Account → Asset transfers in Aim4price and choose Receive an asset.',
+        ? 'Open Dealer or Supplier → My Inventory → Claim asset in atASSET.'
+        : 'Open Account → Asset transfers in atASSET and choose Receive an asset.',
     ].join('\n');
     try {
       await navigator.clipboard.writeText(message);
@@ -810,7 +810,7 @@ export default function AssetTransfersClient({
                 <button type="button" onClick={() => void loadClaimRegisters()}>Try again</button>
               </div> : null}
             </> : null}
-            <label><span>Serial / VIN or Aim4price Asset ID</span><input data-modal-initial-focus value={assetIdentifier} onChange={(event) => setAssetIdentifier(event.target.value)} placeholder="Enter the asset identifier" autoComplete="off" required /></label>
+            <label><span>Serial / VIN or atASSET Asset ID</span><input data-modal-initial-focus value={assetIdentifier} onChange={(event) => setAssetIdentifier(event.target.value)} placeholder="Enter the asset identifier" autoComplete="off" required /></label>
             <label><span>Transfer code</span><input value={transferCode} onChange={(event) => setTransferCode(event.target.value.toUpperCase())} placeholder="XXXX-XXXX-XXXX-XXXX" autoComplete="one-time-code" required /></label>
           </form>
           <div className={styles.privacyNote}><strong>What arrives with the asset</strong><span>Asset details, valuation and maintenance history, scan history, photos and saved asset documents. The sender’s private invoices, finance, insurance and account access do not transfer.</span></div>

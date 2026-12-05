@@ -46,6 +46,6 @@ export async function POST(_request: Request, context: RouteContext) {
     }
 
     console.error('Owner dealer asset correction retry failed.', error);
-    return NextResponse.json({ ok: false, error: 'Aim4price could not retry this valuation.' }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'atASSET could not retry this valuation.' }, { status: 500 });
   }
 }

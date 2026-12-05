@@ -86,7 +86,7 @@ async function externalShareResponseError(
   const fallback = `Could not prepare “${source.label}”.`;
   if (source.kind !== 'report') return fallback;
   if (response.status === 401 || response.status === 403) {
-    return 'Your Aim4price session expired. Sign in again, then retry the report.';
+    return 'Your atASSET session expired. Sign in again, then retry the report.';
   }
 
   const responseType = String(response.headers.get('content-type') ?? '').toLowerCase();

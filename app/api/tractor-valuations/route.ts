@@ -179,7 +179,7 @@ function advancedAccessDenied() {
   return NextResponse.json<TractorValuationApiResponse>(
     {
       ok: false,
-      error: 'Advanced assumptions are available for active Aim4price accounts.',
+      error: 'Advanced assumptions are available for active atASSET accounts.',
     },
     { status: 403 },
   );

@@ -338,7 +338,7 @@ test('all eight saved-brand templates render their promised photo geometry with 
 
       assert.ok(!trace.calls.fillText.some((call) => ['Low price', 'Great price', 'Fair price', 'High price', 'No rating'].includes(call.value)), `${option.id} should honor hidden ratings`);
       assert.ok(!trace.calls.fillText.some((call) => /^[1-4]$/.test(call.value)), `${option.id} should not draw photo-number badges`);
-      assert.ok(trace.calls.fillText.some((call) => call.value === 'Powered by Aim4price.com'), `${option.id} should retain the Aim4price credit`);
+      assert.ok(trace.calls.fillText.some((call) => call.value === 'Powered by atASSET'), `${option.id} should retain the atASSET credit`);
     }
   });
 });

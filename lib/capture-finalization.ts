@@ -523,7 +523,7 @@ async function createInvoiceOutput(
           || ownerApprovalOverridden
           || request.events.some((event) => event.eventType === 'owner_approved'),
       }
-    : { displayName: 'Aim4price assisted capture' };
+    : { displayName: 'atASSET assisted capture' };
   const document = await createInvoiceDocumentRecord({
     userId: request.ownerUserId,
     assetId: request.assetId,
@@ -646,7 +646,7 @@ async function createFuelOutput(
     reviewRequired: false,
     auditActorUserId: actor.userId,
     auditActorName: actor.displayName,
-    auditReason: `Aim4price assisted capture ${request.publicReference}`,
+    auditReason: `atASSET assisted capture ${request.publicReference}`,
     updateAssetUsage: false,
   });
   if (result.pendingReview) throw new Error('CAPTURE_FUEL_FIELDS_INCOMPLETE');
@@ -761,7 +761,7 @@ export async function finalizeCaptureRequestForAdmin(
     ) {
       const awaiting = await transitionCaptureRequest(request.id, 'awaiting_owner', {
         actor,
-        note: 'Aim4price verified the submitted document.',
+        note: 'atASSET verified the submitted document.',
         allowDuringFinalization: true,
       });
       return { request: awaiting, outcome: 'awaiting_owner' };

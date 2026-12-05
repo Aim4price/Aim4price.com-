@@ -1,6 +1,6 @@
 import RequestView from "./request-client";
 export const metadata = {
-  title: "Aim4price asset enquiry",
+  title: "atASSET asset enquiry",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };

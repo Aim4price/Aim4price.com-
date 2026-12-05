@@ -108,7 +108,7 @@ function readTrustedOrigins(authBaseUrl: string): string[] {
 
 function assertAuthUserCanBeDeleted(user: { email?: string | null }): void {
   if (isAim4priceAdminEmail(user.email)) {
-    throw new APIError("FORBIDDEN", { message: "The Aim4price admin account cannot be deleted." });
+    throw new APIError("FORBIDDEN", { message: "The atASSET admin account cannot be deleted." });
   }
 }
 
@@ -121,10 +121,10 @@ function createAuth() {
   secret: process.env.BETTER_AUTH_SECRET,
   trustedOrigins: readTrustedOrigins(authBaseUrl),
   plugins: [accountPasswordReset(async (email, code) => {
-    const instructions = "Enter this code in Aim4price within 10 minutes to confirm your new password.";
+    const instructions = "Enter this code in atASSET within 10 minutes to confirm your new password.";
     await sendAim4priceEmail({
       to: email,
-      subject: "Confirm your Aim4price password reset",
+      subject: "Confirm your atASSET password reset",
       text: instructions + "\n\n" + code,
       html: `<p>${instructions}</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">${code}</p>`,
     });
@@ -201,7 +201,7 @@ function createAuth() {
           } catch (error) {
             if (readSignupWorkspaceField("accountType") != null) throw error;
             console.error(
-              "Failed to create initial Aim4price account profile",
+              "Failed to create initial atASSET account profile",
               error,
             );
           }

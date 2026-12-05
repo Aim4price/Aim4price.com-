@@ -150,7 +150,7 @@ test('Basic Estimate exposes the requested six-step family-first flow and bypass
   assert.match(advancedCardChunk, /renderEstimateChoiceIcon\('advanced'\)/);
   assert.match(advancedCardChunk, /aria-hidden="true"/);
   assert.doesNotMatch(advancedCardChunk, /Start estimate/);
-  assert.match(client, /Aim4price Exclusive/);
+  assert.match(client, /atASSET Exclusive/);
   assert.match(client, /styles\.estimateModeIntro/);
   assert.match(client, /styles\.estimateModeSectorLabel/);
   assert.match(client, /styles\.exclusiveBadge/);
@@ -164,7 +164,7 @@ test('Basic Estimate exposes the requested six-step family-first flow and bypass
   assert.doesNotMatch(client, /isSectorIntroStep \? styles\.sectorWizardShell/);
   assert.doesNotMatch(client, /isSectorIntroStep \? styles\.sectorWizardCard/);
   assert.doesNotMatch(client, /Quick mathematical estimate using the asset family, its condition, usage and replacement price\./);
-  assert.doesNotMatch(client, /Deeper model, specification and Aim4price market intelligence\./);
+  assert.doesNotMatch(client, /Deeper model, specification and atASSET market intelligence\./);
 });
 
 test('typed Brand and optional Model stay simple and user-facing', () => {
@@ -261,8 +261,8 @@ test('popularity, explicit extras and replacement-price confirmation are mandato
   assert.match(client, /Asset replacement price/);
   assert.match(client, /Enter the asset replacement price/);
   assert.doesNotMatch(client, /Replacement price required/);
-  assert.doesNotMatch(client, /Aim4price does not yet have a reliable replacement-price range/);
-  assert.doesNotMatch(client, /Aim4price provides an indicative estimate only\. It is not a certified valuation or inspection report\. Final value should still be checked against asset condition, documents, location and current market demand\./);
+  assert.doesNotMatch(client, /atASSET does not yet have a reliable replacement-price range/);
+  assert.doesNotMatch(client, /atASSET provides an indicative estimate only\. It is not a certified valuation or inspection report\. Final value should still be checked against asset condition, documents, location and current market demand\./);
   assert.match(client, /basicTotalReplacementPriceExVat/);
 });
 
@@ -277,7 +277,7 @@ test('replacement styling pairs price entry with the breakdown and uses the shar
   const basicCss = valuationStyles.split('/* === Family-first Basic Estimate ===')[1] ?? '';
   assert.ok(basicCss, 'Basic Estimate styling block should be present');
   for (const [,family] of basicCss.matchAll(/font-family\s*:\s*([^;}]+)/g)) {
-    assert.equal(family.trim(), 'inherit', 'Basic Estimate must inherit Aim4price typography');
+    assert.equal(family.trim(), 'inherit', 'Basic Estimate must inherit atASSET typography');
   }
   assert.match(valuationStyles, /\.estimateModeSectorLabel[^\{]*\{[\s\S]*?position: absolute;[\s\S]*?right: 0;[\s\S]*?justify-content: flex-end;/);
   assert.match(valuationStyles, /\.basicFamilyContextStage[^\{]*\{[\s\S]*?position: relative;/);
@@ -461,7 +461,7 @@ test('result editing reuses flow lifetime and replacement controls', () => {
   assert.match(client, /renderLifetimeModal\(true, true\)/);
   assert.match(client, /renderBasicReplacementStep\(true\)/);
   assert.doesNotMatch(client, /<EstimateUsage/);
-  assert.match(client, /Aim4price Ideal Value<\/h2>/);
+  assert.match(client, /atASSET Ideal Value<\/h2>/);
   assert.match(client, /if \(!editingResult\) resetResult\(\)/);
   assert.match(client, /base \+ \(basicEstimateActive \? basicExtraReplacementPriceExVat : 0\)/);
   const conditionHeading = client.slice(client.indexOf('<strong className={styles.advancedQuestionHeading}'), client.indexOf('<p className={styles.advancedQuestionHint}'));

@@ -129,7 +129,7 @@ const RECENT_ADVERTS_CTE = `
         else 'listing:' || listing.id::text
       end as asset_key,
       lower(coalesce(nullif(trim(listing.status), ''), 'ended')) as status,
-      coalesce(nullif(trim(listing.title), ''), 'Aim4price listing') as title,
+      coalesce(nullif(trim(listing.title), ''), 'atASSET listing') as title,
       coalesce(listing.description, '') as description,
       greatest(coalesce(listing.asking_price_ex_vat, 0), 0) as asking_price_ex_vat,
       coalesce(listing.province, '') as province,
@@ -187,7 +187,7 @@ const RECENT_ADVERTS_CTE = `
       asset.id::text as source_asset_id,
       'asset:' || asset.id::text as asset_key,
       'live'::text as status,
-      coalesce(nullif(trim(asset.title), ''), 'Aim4price listing') as title,
+      coalesce(nullif(trim(asset.title), ''), 'atASSET listing') as title,
       coalesce(asset.marketplace_notes, '') as description,
       greatest(coalesce(asset.marketplace_price_ex_vat, 0), 0) as asking_price_ex_vat,
       coalesce(asset.marketplace_province, '') as province,
@@ -523,7 +523,7 @@ function mapAdvert(
     id: identityVisible ? text(row.id) : publicAdvertId(row.id),
     sourceAssetId,
     title: displayDetails
-      ? text(row.title) || 'Aim4price listing'
+      ? text(row.title) || 'atASSET listing'
       : safePublicTitle({
           year: publicYear,
           brand: publicBrand,

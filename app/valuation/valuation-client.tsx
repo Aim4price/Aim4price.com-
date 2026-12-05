@@ -851,7 +851,7 @@ function getSpecsTitle(sectorKey?: SectorKey | null): string {
 }
 
 function getGenericEstimatePathCopy(sectorKey?: SectorKey | null): string {
-  return `Aim4price uses a few key ${getSpecsLabel(sectorKey)} questions to help calculate a value. Continue to answer the questions.`;
+  return `atASSET uses a few key ${getSpecsLabel(sectorKey)} questions to help calculate a value. Continue to answer the questions.`;
 }
 
 function getGpsTypeLabel(value: GpsType): string {
@@ -957,7 +957,7 @@ function getDefaultVatDisplayMode(
 }
 
 function getVatDefaultNote(sectorKey?: SectorKey | null, familyKey?: string | null): string {
-  if (sectorKey !== 'motor') return 'Aim4price stores replacement prices excluding VAT. Use the toggle to view the estimate either excluding or including VAT.';
+  if (sectorKey !== 'motor') return 'atASSET stores replacement prices excluding VAT. Use the toggle to view the estimate either excluding or including VAT.';
   return 'Motor estimates default to VAT included. Stored replacement prices remain VAT excluded.';
 }
 
@@ -1268,7 +1268,7 @@ function depreciationMethodLabel(method: DepreciationMethodUsed | null | undefin
 }
 
 function displayMarketStrategy(_strategy: GenericValuationResult['marketMatchStrategy']): string {
-  return 'Aim4price inputs';
+  return 'atASSET inputs';
 }
 
 function getTractorTypeLabel(value: TractorType | ''): string {
@@ -1455,7 +1455,7 @@ function getConfidenceNote(state: ValuationResultState | null, context: Confiden
   if (!state) return 'Run an estimate to calculate confidence.';
 
   if (state.kind === 'generic') {
-    return 'Aim4price confidence uses the replacement-price band, captured specs, age, usage and condition.';
+    return 'atASSET confidence uses the replacement-price band, captured specs, age, usage and condition.';
   }
 
   if (context.hoursKnown) {
@@ -1810,7 +1810,7 @@ function getLifetimeUnitLabel(metric: UsageMetricType): string {
 }
 
 function selectedValueTypeLabel(_method: MethodKey): string {
-  return 'Aim4price Value';
+  return 'atASSET Value';
 }
 
 function normalizeReportEmail(value: unknown): string {
@@ -3338,7 +3338,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       .then(async (response) => {
         const data = (await response.json()) as ReplacementPriceBandsApiResponse;
         if (!response.ok || !data.ok || !Array.isArray(data.bands)) {
-          throw new Error(data.error ?? 'Could not load Aim4price replacement-price guidance.');
+          throw new Error(data.error ?? 'Could not load atASSET replacement-price guidance.');
         }
         if (!ignore) setBasicReplacementBands(data.bands);
       })
@@ -3770,7 +3770,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
       return genericCatalogModelsForSelectedSubtype.length
         ? 'Choose a catalogue model first.'
-        : `No catalogue models are available yet for this brand and ${getAssetTypeLabel(selectedSector)}. Aim4price will use ${getSpecsLabel(selectedSector)}.`;
+        : `No catalogue models are available yet for this brand and ${getAssetTypeLabel(selectedSector)}. atASSET will use ${getSpecsLabel(selectedSector)}.`;
     }
 
     if (genericModelMode === 'manual' && !manualModelName) return 'Enter the model name.';
@@ -4392,7 +4392,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }
 
   function buildMarketplaceEstimateTitle(): string {
-    if (!resultState) return 'Aim4price marketplace listing';
+    if (!resultState) return 'atASSET marketplace listing';
 
     if (resultState.kind === 'tractor') {
       const model = resultState.result.model;
@@ -4604,7 +4604,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           { label: 'Location / Address', value: signedInLocation },
         ])
       : compactPdfRows([
-          { label: 'Business Name', value: 'Aim4price' },
+          { label: 'Business Name', value: 'atASSET' },
           { label: 'Contact Details', value: '0625721650' },
           { label: 'Business Email', value: 'aim4price@gmail.com' },
         ]);
@@ -4612,7 +4612,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     const safeClientRows = clientRows.length
       ? clientRows
       : compactPdfRows([
-          { label: 'Business Name', value: 'Aim4price' },
+          { label: 'Business Name', value: 'atASSET' },
           { label: 'Contact Details', value: '0625721650' },
           { label: 'Business Email', value: 'aim4price@gmail.com' },
         ]);
@@ -4628,7 +4628,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
     return {
       generatedAt: generatedAt.toISOString(),
-      machineTitle: machineTitle || 'Aim4price estimate',
+      machineTitle: machineTitle || 'atASSET estimate',
       sectorLabel,
       familyLabel,
       brandName,
@@ -4645,8 +4645,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       replacementBasisText,
       notes: [
         'Values exclude VAT unless stated otherwise.',
-        'This is an indicative Aim4price estimate, not a certified appraisal or inspection report.',
-        'Values are indicative Aim4price estimates based on replacement price, saved asset information, age, usage, condition and available asset inputs. This is not a certified appraisal, inspection report or guarantee of selling price.',
+        'This is an indicative atASSET estimate, not a certified appraisal or inspection report.',
+        'Values are indicative atASSET estimates based on replacement price, saved asset information, age, usage, condition and available asset inputs. This is not a certified appraisal, inspection report or guarantee of selling price.',
       ],
       assetDetailRows,
       clientRows: safeClientRows,
@@ -4709,14 +4709,14 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     setPdfError('');
 
     try {
-      const targetName = `aim4price-estimate-report-${pdfFileSlug(payload.machineTitle)}-${Date.now()}`;
+      const targetName = `atASSET-estimate-report-${pdfFileSlug(payload.machineTitle)}-${Date.now()}`;
       const reportWindow = window.open('', targetName);
 
       if (!reportWindow) {
-        throw new Error('The PDF report window was blocked. Allow pop-ups for Aim4price, then try again.');
+        throw new Error('The PDF report window was blocked. Allow pop-ups for atASSET, then try again.');
       }
 
-      reportWindow.document.write('<!doctype html><title>Preparing Aim4price report...</title><style>@font-face{font-family:Montserrat;src:url(/fonts/montserrat-latin.woff) format("woff");font-style:normal;font-weight:100 900;font-display:swap}</style><body style="font-family: Montserrat, sans-serif; padding: 24px; color: #111827;">Preparing Aim4price estimate report...</body>');
+      reportWindow.document.write('<!doctype html><title>Preparing atASSET report...</title><style>@font-face{font-family:Montserrat;src:url(/fonts/montserrat-latin.woff) format("woff");font-style:normal;font-weight:100 900;font-display:swap}</style><body style="font-family: Montserrat, sans-serif; padding: 24px; color: #111827;">Preparing atASSET estimate report...</body>');
       reportWindow.document.close();
 
       const form = document.createElement('form');
@@ -4760,7 +4760,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       brandKitId: defaultBrandKit?.id ?? '',
       showDealRating: true,
       askingPriceExVat: selectedValue > 0 ? formatMoneyInput(selectedValue) : '',
-      marketplaceNotes: `${title} listed from a current Aim4price estimate.`,
+      marketplaceNotes: `${title} listed from a current atASSET estimate.`,
       sellerName,
       sellerCompany,
       sellerPhone,
@@ -6198,9 +6198,9 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       return (
         <section className={styles.welcomeStep} aria-labelledby="valuation-welcome-title">
           <div className={styles.sectorIntro}>
-            <p className={styles.welcomeIntro}>Welcome to Aim4price Value</p>
+            <p className={styles.welcomeIntro}>Welcome to atASSET Value</p>
             <h1 id="valuation-welcome-title" className={styles.stepTitle}>Find out what <span>your asset is worth</span></h1>
-            <p className={styles.stepText}>Aim4price uses a standard valuation method based on age, usage, condition and replacement price.</p>
+            <p className={styles.stepText}>atASSET uses a standard valuation method based on age, usage, condition and replacement price.</p>
           </div>
           <button
             type="button"
@@ -6303,7 +6303,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               <span className={styles.selectedSummaryPill}>{SECTOR_LABELS[browseSector ?? selectedSector]}</span>
             </div>
             <h2 className={styles.stepTitle}>Choose estimate type</h2>
-            {!compactAppMode ? <p className={styles.stepText}>Choose how you want Aim4price to build the estimate.</p> : null}
+            {!compactAppMode ? <p className={styles.stepText}>Choose how you want atASSET to build the estimate.</p> : null}
           </div>
 
           <div className={`${styles.sectorLargeGrid} ${styles.estimateModeGrid}`}>
@@ -6329,11 +6329,11 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               aria-disabled={!breakdownAccess}
             >
               <span className={styles.estimateModeBadge}>
-                <span className={styles.exclusiveBadge} title="Aim4price Exclusive">
+                <span className={styles.exclusiveBadge} title="atASSET Exclusive">
                   <svg className={styles.exclusiveBadgeIcon} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path fill="currentColor" d="M3 6.75 7.5 11 12 4l4.5 7L21 6.75 19.4 18H4.6L3 6.75Zm2.2 12.75h13.6V21H5.2v-1.5Z" />
                   </svg>
-                  <span>Aim4price Exclusive</span>
+                  <span>atASSET Exclusive</span>
                 </span>
               </span>
               <span className={styles.sectorBigCardContent}>
@@ -6677,7 +6677,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
             </div>
             <div className={styles.replacementHelpStep}>
               <span className={`${styles.replacementHelpIcon} ${styles.replacementHelpIconBlue}`} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4v16h16M7 7l5 5 3-2 5 6M16 16h4v-4" /></svg></span>
-              <div><h4>We estimate its value today</h4><p>Aim4price applies depreciation using that price and the asset details you entered.</p></div>
+              <div><h4>We estimate its value today</h4><p>atASSET applies depreciation using that price and the asset details you entered.</p></div>
             </div>
             <p className={styles.replacementHelpNote}><strong>Leave extras out.</strong> We add your selected extras separately.</p>
           </div>
@@ -6880,7 +6880,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
         <div>
           <h2 className={styles.stepTitle}>Search brand and model</h2>
-          <p className={styles.stepText}>Search for the clean Motor model. Aim4price will keep detailed variants hidden in the pricing matrix.</p>
+          <p className={styles.stepText}>Search for the clean Motor model. atASSET will keep detailed variants hidden in the pricing matrix.</p>
         </div>
 
         <div className={`${styles.currentCard} ${styles.tractorSetupCard}`}>
@@ -6998,7 +6998,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               <p className={styles.fieldHint}>This question is only shown because the selected model has more than one Motor type.</p>
             </div>
           ) : selectedMotorCanonicalModel ? (
-            <p className={styles.fieldHint}>Only one type is available for this model, so Aim4price skipped the type question.</p>
+            <p className={styles.fieldHint}>Only one type is available for this model, so atASSET skipped the type question.</p>
           ) : null}
         </div>
       </div>
@@ -7889,7 +7889,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
             <NumberRange label="Adjust expected working life" value={sliderValue} min={sliderMin} max={sliderMax} unit={unit}
               minLabel={`${format(sliderMin)} ${unit}`} maxLabel={`${format(sliderMax)} ${unit}`} onChange={update} />
           </div>
-          <DialogAlternative icon="reset" onClick={() => update(defaultLifetime)}>Use Aim4price default</DialogAlternative>
+          <DialogAlternative icon="reset" onClick={() => update(defaultLifetime)}>Use atASSET default</DialogAlternative>
         </fieldset>
         {valid && usageNumber !== null && usageNumber > parsed && <p className={numberStyles.hint}>The entered reading exceeds this lifetime. Review it, or continue if it reflects your asset.</p>}
         {fromResult && advancedError && <p className={numberStyles.error} role="alert">{advancedError}</p>}
@@ -7967,7 +7967,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       return (
         <div className={`${styles.currentCard} ${styles.specProgressCard}`}>
           <h3 className={styles.currentTitle}>Answer a few simple questions</h3>
-          <p className={styles.message}>No further family-specific questions are needed. Aim4price will use the selected type, year, usage, condition, buyer demand, brand and replacement bands if available.</p>
+          <p className={styles.message}>No further family-specific questions are needed. atASSET will use the selected type, year, usage, condition, buyer demand, brand and replacement bands if available.</p>
         </div>
       );
     }
@@ -8031,10 +8031,10 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       : genericExactModelPath
         ? compactAppMode
           ? `Add year, ${usageTitle.toLowerCase()}, condition and buyer demand.`
-          : `Aim4price will use the selected catalogue model replacement price. Add year, ${usageTitle.toLowerCase()}, condition and buyer demand to calculate the estimate.`
+          : `atASSET will use the selected catalogue model replacement price. Add year, ${usageTitle.toLowerCase()}, condition and buyer demand to calculate the estimate.`
         : compactAppMode
           ? 'Answer each step.'
-          : 'Answer one step at a time. Aim4price only reveals the next question after the current one is saved.';
+          : 'Answer one step at a time. atASSET only reveals the next question after the current one is saved.';
     const detailedAssessmentSections = [
       { label: basicEstimateActive ? basicConditionTemplate.mechanical : 'Mechanical condition', value: dealerMechanicalCondition },
       { label: basicEstimateActive ? basicConditionTemplate.body : 'Body / frame / structure', value: dealerBodyCondition },
@@ -8641,7 +8641,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 {renderDetailIcon('usage', true)}
                 <span className={styles.specStepContent}>
                   <strong>{usageTitle}</strong>
-                  <small>Not required for this family. Aim4price will use year and condition without inventing a usage percentage.</small>
+                  <small>Not required for this family. atASSET will use year and condition without inventing a usage percentage.</small>
                 </span>
                 <span className={styles.specStepAction}>Not required</span>
               </div>
@@ -9224,7 +9224,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               {isSalvageEstimate ? <span className={styles.resultKicker}>Indicative salvage estimate</span> : null}
               {!basicEstimateActive ? <span className={`${styles.resultConfidenceBadge} ${getConfidenceClass(resultState, confidenceContext)}`}>{confidenceText}</span> : null}
             </div> : null}
-            <div className={styles.resultHeroHeader}><div className={styles.resultHeroHeading}>{renderDetailIcon('brand')}<h2 id="valuation-result-heading" tabIndex={-1}>Aim4price Ideal Value</h2></div><ValuationResultTour /></div>
+            <div className={styles.resultHeroHeader}><div className={styles.resultHeroHeading}>{renderDetailIcon('brand')}<h2 id="valuation-result-heading" tabIndex={-1}>atASSET Ideal Value</h2></div><ValuationResultTour /></div>
             <p className={styles.resultMachineTitle}>{machineTitle}</p>
             <div data-value-tour-focus className={`${styles.resultValueLine} ${resultValueSizeClass}`}>
               <strong className={styles.resultValue}>{money(headlineDisplayValue)}</strong>
@@ -9295,7 +9295,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               {changeAssetType && conversionSourceAsset ? <>
                 <p>{conversionSourceAsset.title}</p>
                 <p>Current register value: {money(conversionSourceAsset.value ?? null)} excl. VAT</p>
-                <p>New Aim4price value: {money(headlineValue)} excl. VAT</p>
+                <p>New atASSET value: {money(headlineValue)} excl. VAT</p>
               </> : conversionAssetId ? <p>Update the existing manual asset with this estimate.</p> : null}
             </div>
 
@@ -9706,7 +9706,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
             </div>
             </div>
             <div id="replacement-notice-description" className={`${styles.replacementNoticeIntro} ${modalStyles.description}`}>
-              <p>Aim4price uses your replacement price and asset details.<br />Its depreciation logic calculates an estimated current value.</p>
+              <p>atASSET uses your replacement price and asset details.<br />Its depreciation logic calculates an estimated current value.</p>
               <p><strong>You are responsible for entering the correct replacement price and VAT basis.</strong><br />A price that is too high or too low will affect your final estimate.</p>
               <p>Please check these before continuing.</p>
             </div>
@@ -9928,7 +9928,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
             </div>
             <div className={styles.finalSaveSummaryGrid}>
               <div className={styles.finalSaveSummaryCard}>
-                <span>Aim4price Ideal Value</span>
+                <span>atASSET Ideal Value</span>
                 <strong>{money(getVatDisplayValue(headlineValue, vatDisplayMode))}</strong>
               </div>
               <div className={styles.finalSaveSummaryCard}>
@@ -10030,7 +10030,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               ×
             </button>
             <span className={styles.marketplaceIntroKicker}>Marketplace listing path</span>
-            <h2 data-estimate-modal-title id="marketplace-intro-title">Get an Aim4price value before the listing goes live.</h2>
+            <h2 data-estimate-modal-title id="marketplace-intro-title">Get an atASSET value before the listing goes live.</h2>
             <p>
               A valuation can help you set your asking price. Complete the estimate, then use
               Create Ad on the result screen to confirm the asking price, photos, Brand Kit and seller details.
@@ -10101,7 +10101,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 <strong>{buildMarketplaceEstimateTitle()}</strong>
               </div>
               <div className={styles.marketplaceEstimateValueCard}>
-                <span>{advertStep === 'review' ? 'Asking price' : 'Aim4price Ideal Value'}</span>
+                <span>{advertStep === 'review' ? 'Asking price' : 'atASSET Ideal Value'}</span>
                 <strong>{money(advertStep === 'review' ? parseMoneyInput(marketplaceDraft.askingPriceExVat) : headlineValue)}</strong>
                 <small>Excl. VAT</small>
               </div>
@@ -10112,7 +10112,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                   <label className={styles.marketplaceField}>
                     <span>Brand Kit</span>
                     <select name="brandKitId" value={marketplaceDraft.brandKitId} onChange={handleMarketplaceBrandKitChange}>
-                      {!adBrandKits.length ? <option value="">Aim4price standard</option> : null}
+                      {!adBrandKits.length ? <option value="">atASSET standard</option> : null}
                       {adBrandKits.map((kit) => (
                         <option key={kit.id} value={kit.id}>{kit.name}{kit.isDefault ? ' (default)' : ''}</option>
                       ))}
@@ -10120,7 +10120,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                     <small>
                       {adBrandKits.length
                         ? 'Your saved logo, colours, wording and contact details will be applied.'
-                        : 'No Brand Kit yet. The Aim4price standard layout will be used.'}
+                        : 'No Brand Kit yet. The atASSET standard layout will be used.'}
                       {' '}<a href={dealerAppMode ? `${dealerAppRoot}/ad-studio` : '/ad-studio'}>Open Advert Studio</a>
                     </small>
                   </label>
@@ -10146,7 +10146,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                     onChange={handleMarketplaceRatingVisibilityChange}
                   />
                   <span>
-                    <strong>Show the Aim4price price rating</strong>
+                    <strong>Show the atASSET price rating</strong>
                     <small>Turn this off to hide the rating on the JPEG, Marketplace and your showroom.</small>
                   </span>
                 </label>

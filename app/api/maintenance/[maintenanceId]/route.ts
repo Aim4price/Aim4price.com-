@@ -66,7 +66,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const data = await listAssetMaintenanceData(userId, {});
     return NextResponse.json({ ok: true, record, ...data });
   } catch (error) {
-    console.error('Aim4price Asset Maintenance PATCH failed.', error);
+    console.error('atASSET Asset Maintenance PATCH failed.', error);
     const message = errorMessage(error);
     const status = message.includes('could not be found') ? 404 : 400;
     return NextResponse.json({ ok: false, error: message }, { status });
@@ -91,7 +91,7 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
     const data = await listAssetMaintenanceData(userId, {});
     return NextResponse.json({ ok: true, record, ...data });
   } catch (error) {
-    console.error('Aim4price Asset Maintenance DELETE failed.', error);
+    console.error('atASSET Asset Maintenance DELETE failed.', error);
     const message = errorMessage(error);
     const status = message.includes('could not be found') ? 404 : 400;
     return NextResponse.json({ ok: false, error: message }, { status });

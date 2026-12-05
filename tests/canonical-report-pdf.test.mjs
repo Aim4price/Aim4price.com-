@@ -10,7 +10,7 @@ test('canonical PDF preparation preserves report markup and styles while removin
     <html>
       <head><style>@page { size: A4 landscape; } .record { color: #10382f; }</style></head>
       <body>
-        <main class="assetReportPage"><h1>Exact Aim4price report</h1><p class="record">RPS601S1</p></main>
+        <main class="assetReportPage"><h1>Exact atASSET report</h1><p class="record">RPS601S1</p></main>
         <script>window.addEventListener('load', function () { window.print(); });</script>
         <script>document.body.dataset.shouldNotRun = 'true';</script>
       </body>
@@ -20,7 +20,7 @@ test('canonical PDF preparation preserves report markup and styles while removin
 
   assert.match(prepared, /<base href="https:\/\/www\.aim4price\.com\/api\/report\?format=pdf">/);
   assert.match(prepared, /@page \{ size: A4 landscape; \}/);
-  assert.match(prepared, /<main class="assetReportPage"><h1>Exact Aim4price report<\/h1><p class="record">RPS601S1<\/p><\/main>/);
+  assert.match(prepared, /<main class="assetReportPage"><h1>Exact atASSET report<\/h1><p class="record">RPS601S1<\/p><\/main>/);
   assert.doesNotMatch(prepared, /window\.print/);
   assert.doesNotMatch(prepared, /<script|shouldNotRun/);
 });
@@ -77,7 +77,7 @@ test('Chromium renderer preserves canonical CSS and never substitutes a second l
   assert.match(renderer, /export async function renderReportHtmlToPdf\(/);
   assert.doesNotMatch(renderer, /buildBrandedReportPdfFromHtml/);
   assert.doesNotMatch(renderer, /renderReportHtmlToPdfWithChromium/);
-  assert.doesNotMatch(renderer, /common PDF fallback|using .*fallback|Prepared from the standard Aim4price report/i);
+  assert.doesNotMatch(renderer, /common PDF fallback|using .*fallback|Prepared from the standard atASSET report/i);
 });
 
 test('normal report routes return their own HTML builders as canonical PDFs and retain exact XLSX paths', async () => {

@@ -80,7 +80,7 @@ async function getAdvancedAccessProfile() {
 
 function advancedAccessDenied() {
   return NextResponse.json(
-    { ok: false, error: 'Advanced assumptions are available for active Aim4price accounts.' },
+    { ok: false, error: 'Advanced assumptions are available for active atASSET accounts.' },
     { status: 403 },
   );
 }

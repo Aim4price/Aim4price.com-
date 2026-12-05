@@ -77,8 +77,8 @@ function publicHref(slug: string): string {
 function whatsappHref(phone: string, listing?: MarketplaceListing): string {
   const digits = phone.replace(/\D/g, '').replace(/^0/, '27');
   const message = listing
-    ? `Hi, I am interested in the ${listing.title} advertised on your Aim4price showroom.`
-    : 'Hi, I found your machinery showroom on Aim4price.';
+    ? `Hi, I am interested in the ${listing.title} advertised on your atASSET showroom.`
+    : 'Hi, I found your machinery showroom on atASSET.';
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
@@ -515,7 +515,7 @@ export function MiddlemanShowroomManager({
               {([
                 { key: 'details', icon: 'marketplace', title: 'Showroom details', text: 'Update your logo and introduction.', value: detailsChanged ? 'Unsaved changes' : showroom.showroomLogoUrl ? 'Custom logo' : showroom.inheritedLogoUrl ? 'Saved brand logo' : 'Add your logo' },
                 { key: 'link', icon: 'link', title: 'Public link', text: 'Edit your address or copy the link.', value: linkChanged ? 'Unsaved changes' : showroom.slug },
-                { key: 'template', icon: 'edit', title: 'Advert template', text: 'View the design used for your adverts.', value: usesSavedBrandDesign ? 'My advert template' : 'Aim4price Marketplace' },
+                { key: 'template', icon: 'edit', title: 'Advert template', text: 'View the design used for your adverts.', value: usesSavedBrandDesign ? 'My advert template' : 'atASSET Marketplace' },
                 { key: 'visibility', icon: 'controls', title: 'Visibility', text: 'Choose who can see your showroom.', value: visibilityChanged ? 'Unsaved changes' : showroom.isPublic ? 'Public' : 'Private' },
               ] as const).map(item => <button type="button" key={item.key} className={`${managementStyles.card} ${styles.showroomChoice}`} data-tone={item.key} onClick={() => { setMessage(''); setSettingsSection(item.key); }}>
                 <span className={styles.showroomChoiceIcon}><ShowroomManageActionIcon name={item.icon} /></span>
@@ -673,11 +673,11 @@ export function MiddlemanShowroomManager({
           <div className={styles.advertDesignField}>
             <span className={styles.templateIcon} aria-hidden="true"><ShowroomManageActionIcon name="edit" /></span>
             <div>
-              <strong>{usesSavedBrandDesign ? 'My advert template' : 'Aim4price Marketplace'}</strong>
+              <strong>{usesSavedBrandDesign ? 'My advert template' : 'atASSET Marketplace'}</strong>
               <span>
                 {usesSavedBrandDesign
                   ? 'Your saved colours, logo and advert styling.'
-                  : 'Your adverts use the standard Aim4price design.'}
+                  : 'Your adverts use the standard atASSET design.'}
               </span>
             </div>
             <span className={styles.designBadge}>Current design</span>
@@ -734,7 +734,7 @@ ${window.location.origin}${publicHref(showroom.slug)}`)}`} target="_blank" rel="
             <header className={`${styles.listingManagerHeader} ${dialogStyles.header}`}>
               <div>
                 <h2 id="showroom-intro-title">Your advert showroom</h2>
-                <p id="showroom-intro-description">Hosted by Aim4price. Ready to share.</p>
+                <p id="showroom-intro-description">Hosted by atASSET. Ready to share.</p>
               </div>
               <button type="button" className={dialogStyles.close} aria-label="Close showroom introduction" onClick={() => setShowroomIntroOpen(false)} data-modal-close="true">×</button>
             </header>
@@ -979,7 +979,7 @@ export function PublicMiddlemanShowroom({ showroom, listings }: {
 
       <footer className={styles.publicFooter}>
         <div className={styles.publicFooterInner}>
-          <div className={styles.footerBrand}><img src="/brand/Aim4price_Home_Logo.png" alt="Aim4price" /><div><strong>Hosted on Aim4price.com</strong><span>Machinery advertising. Direct seller contact.</span></div></div>
+          <div className={styles.footerBrand}><img src="/brand/atasset-wordmark.png" alt="atASSET" /><div><strong>Hosted on atASSET</strong><span>Machinery advertising. Direct seller contact.</span></div></div>
           <Link href="/valuation">Value your machinery</Link>
         </div>
       </footer>

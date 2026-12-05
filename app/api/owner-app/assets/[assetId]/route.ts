@@ -114,7 +114,7 @@ async function loadDetail(ownerUserId: string, assetId: string) {
 }
 
 function unauthorized() {
-  return NextResponse.json({ ok: false, error: 'You must sign in to Aim4price Manager.' }, { status: 401 });
+  return NextResponse.json({ ok: false, error: 'You must sign in to atASSET Manager.' }, { status: 401 });
 }
 function notFound() {
   return NextResponse.json({ ok: false, error: 'Asset not found.' }, { status: 404 });
@@ -297,7 +297,7 @@ export async function DELETE(request: NextRequest, { params }: { params: { asset
     const aim4priceOutcomeInfluence = text(body.aim4priceOutcomeInfluence ?? body.aim4priceSaleInfluence).toLowerCase();
     const impactQuestionRequired = ['sold', 'traded_in', 'scrapped'].includes(reason);
     if (impactQuestionRequired && !['yes', 'no', 'unsure'].includes(aim4priceOutcomeInfluence)) {
-      return NextResponse.json({ ok: false, error: 'Tell us whether Aim4price helped with this outcome.' }, { status: 400 });
+      return NextResponse.json({ ok: false, error: 'Tell us whether atASSET helped with this outcome.' }, { status: 400 });
     }
     const transferRequested = text(body.transferAction).toLowerCase() === 'claim_code';
 

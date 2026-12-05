@@ -30,7 +30,7 @@ export default function PendingAccessClient({
           <div className={`${styles.copy} ${styles.pendingCopy}`}>
             <span className={`${styles.status} ${styles.pendingStatus}`}><span aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/><path d="M8 5v3l2 1"/></svg></span>Awaiting approval</span>
             <h1 id="pending-access-heading">Pending approval</h1>
-            <p className={styles.intro}>Your Aim4price account is ready for review. Access will unlock once payment and admin approval are complete.</p>
+            <p className={styles.intro}>Your atASSET account is ready for review. Access will unlock once payment and admin approval are complete.</p>
             <div className={`${styles.reason} ${styles.pendingReason}`}>
               <strong>{statusLabel}</strong>
               <p>{email || 'Your account is awaiting approval.'}</p>

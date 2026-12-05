@@ -758,17 +758,17 @@ function buildReportFilename(
     const assetSegment = formatFileSegment(
       `${asset.title}-${asset.publicAssetCode}`,
     );
-    return `aim4price-asset-map-tracking-${assetSegment}-${dateSegment}.html`;
+    return `atASSET-asset-map-tracking-${assetSegment}-${dateSegment}.html`;
   }
 
-  return `aim4price-asset-map-tracking-${formatFileSegment(scopeSegment || "all-assets")}-${dateSegment}.html`;
+  return `atASSET-asset-map-tracking-${formatFileSegment(scopeSegment || "all-assets")}-${dateSegment}.html`;
 }
 
 function buildXlsxFilename(
   scopeSegment: string,
   generatedAt = new Date(),
 ): string {
-  return `aim4price-asset-map-tracking-${formatFileSegment(scopeSegment || "all-assets")}-${formatFileDate(generatedAt)}.xlsx`;
+  return `atASSET-asset-map-tracking-${formatFileSegment(scopeSegment || "all-assets")}-${formatFileDate(generatedAt)}.xlsx`;
 }
 
 function textCell(value: string, style: XlsxCellStyle = "text"): XlsxCellValue {
@@ -1070,7 +1070,7 @@ function buildReportHtml(
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(singleAsset ? `${singleAsset.title} - Aim4price Asset Map Tracking` : "Aim4price Asset Map Tracking Report")}</title>
+    <title>${escapeHtml(singleAsset ? `${singleAsset.title} - atASSET Asset Map Tracking` : "atASSET Asset Map Tracking Report")}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1953,7 +1953,7 @@ function buildReportHtml(
           <div class="assetMapReportLogoWrap">${options.logoUrl ? `<img class="assetMapReportLogo" src="${escapeHtml(options.logoUrl)}" alt="Logo" />` : ""}</div>
           <div class="assetMapReportDocumentTitle">
             <strong>${escapeHtml(documentTitle)}</strong>
-            <span>Aim4price saved GPS location report</span>
+            <span>atASSET saved GPS location report</span>
           </div>
           <div class="assetMapReportHeaderMeta">
             <div class="assetMapReportMetaLine"><span>Generated</span><strong>${escapeHtml(options.generatedDate)}</strong></div>
@@ -2007,10 +2007,10 @@ function buildReportHtml(
 
         <footer class="assetMapReportFooter">
           <div>
-            <p class="assetMapReportPowered">Powered by Aim4price.com</p>
+            <p class="assetMapReportPowered">Powered by atASSET</p>
             <div class="assetMapReportDisclaimer">This report reflects the latest saved GPS position for each mapped asset at the time it was generated. Use the coordinates and marker numbers as a location aid, not as a legal survey record.</div>
           </div>
-          <div class="assetMapReportFooterMark">Aim4price Asset Intelligence</div>
+          <div class="assetMapReportFooterMark">atASSET Asset Intelligence</div>
         </footer>
       </div>
     </main>

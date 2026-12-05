@@ -60,8 +60,8 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
   window.fixtureRoot.render(React.createElement(require('components/leads/SharedAssetExport').default,{title:'2024 Landini Super 110',asset:{serialNumber:'SKB 17',yearModel:2024,usage:'439 hours',condition:'Good',replacementPriceExVat:700000,valueExVat:404600},photos:['https://files.example/photo.png'],attachments:[{name:'Shared valuation.pdf',url:'https://files.example/report.pdf'}]}));
  });
  const click=async text=>{await page.waitForFunction(text=>[...document.querySelectorAll('button')].some(b=>!b.disabled&&(b.textContent.trim()===text||b.querySelector("strong")?.textContent===text)),{},text);await page.evaluate(text=>[...document.querySelectorAll('button')].find(b=>(b.textContent.trim()===text||b.querySelector("strong")?.textContent===text)).click(),text);};
- await click('Share');await page.waitForSelector('[aria-label="Share outside Aim4price"]');
- assert.equal(await page.$eval('[role="dialog"] h3',n=>n.textContent),'Share outside Aim4price');
+ await click('Share');await page.waitForSelector('[aria-label="Share outside atASSET"]');
+ assert.equal(await page.$eval('[role="dialog"] h3',n=>n.textContent),'Share outside atASSET');
  assert.equal(await page.evaluate(()=>window.requests.length),0,'Opening shares no files');
  assert.equal(await page.evaluate(()=>document.body.textContent.includes('Prepare selected files')),false);
  const message=await page.$eval('[aria-label="External asset details message"]',n=>n.value);
@@ -70,10 +70,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.click('input[type="checkbox"]');await page.waitForFunction(()=>document.body.textContent.includes('1 photo')&&!document.body.textContent.includes('Preparing attachments'));
  await click('Add report');await page.waitForSelector('[data-download-dialog]');
  await page.click('[data-download-grid] button');await page.waitForSelector('[data-download-dialog]',{hidden:true});
- await page.waitForFunction(()=>document.body.textContent.includes('1 photo and 1 Aim4price report'));
+ await page.waitForFunction(()=>document.body.textContent.includes('1 photo and 1 atASSET report'));
  await page.click('[aria-label="Remove Shared valuation.pdf"]');
  await click('Add report');await page.waitForSelector('[data-download-dialog]');await page.keyboard.press('Escape');await page.waitForSelector('[data-download-dialog]',{hidden:true});
- assert(await page.$('[aria-label="Share outside Aim4price"]'),'Report cancel returns to outside sharing');
+ assert(await page.$('[aria-label="Share outside atASSET"]'),'Report cancel returns to outside sharing');
  await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(button=>button.textContent.trim()==='Email'&&!button.disabled));
  await click('Email');await page.waitForSelector('dialog[open]');
  assert(await page.$eval('dialog[open]',n=>n.textContent.includes('Share via Email')));
@@ -96,7 +96,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  const downloaded=await page.$eval('dialog a[download]',async link=>{const blob=await (await window.nativeFetch(link.href)).blob();return {name:link.download,type:blob.type,size:blob.size};});
  assert(downloaded.name.endsWith('.jpg')||downloaded.name.endsWith('.png'));
  assert(downloaded.type.startsWith('image/')&&downloaded.size>0,'Download contains actual image bytes');
- assert(await page.$('[aria-label="Share outside Aim4price"]'),'Share surface remains open after rejection');
+ assert(await page.$('[aria-label="Share outside atASSET"]'),'Share surface remains open after rejection');
  assert.equal(await page.evaluate(()=>document.body.textContent.includes('Share files only')),false);
  const edited=await page.$eval('[aria-label="External asset details message"]',n=>n.value);
  assert.equal(await page.$$eval('dialog a[href^="https://wa.me/"]',links=>links.length),1,'Manual attachment route opens WhatsApp with the message');
@@ -136,7 +136,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await click('Share');await page.waitForSelector('dialog[open] a[href="/account#business-credits"]');
  await click('Continue viewing');await page.waitForSelector('dialog[open]',{hidden:true});
  await page.evaluate(()=>{window.blocked=false;window.open=()=>null;});
- await click('Share');await page.waitForSelector('[aria-label="Share outside Aim4price"]');
+ await click('Share');await page.waitForSelector('[aria-label="Share outside atASSET"]');
  await page.click('[aria-label="Close outside sharing"]');
  await page.waitForFunction(()=>window.creditWrites.at(-1).phase==='cancel');
  await click('Share');await click('WhatsApp');await page.click('[data-share-consent]');

@@ -83,7 +83,7 @@ export default function PartsEnquiryDialog({dealer, listName, parts, owned = fal
           <div className={styles.enquiryContactGrid}>
             <button type="button" className={styles.enquiryContact} data-tone="green" disabled={owned || desktop}
               onClick={()=>setEnquiryCompose(true)}>
-              <span className={styles.enquiryContactIcon}><Icon kind="message" /></span><span><strong>Aim4price</strong><small>{owned ? "Your own list" : desktop ? "Account holder only" : "Send to partner’s Leads"}</small></span>
+              <span className={styles.enquiryContactIcon}><Icon kind="message" /></span><span><strong>atASSET</strong><small>{owned ? "Your own list" : desktop ? "Account holder only" : "Send to partner’s Leads"}</small></span>
             </button>
             {dealer.phone && <a className={styles.enquiryContact} href={"tel:" + dealer.phone.replace(/[^+0-9]/g, "")}>
               <span className={styles.enquiryContactIcon}><Icon kind="phone" /></span><span><strong>Call</strong><small>{dealer.phone}</small></span>
@@ -104,7 +104,7 @@ export default function PartsEnquiryDialog({dealer, listName, parts, owned = fal
       {(enquiryCompose || ledgerHref) && <footer className={styles.enquiryFooter}>
         {ledgerHref && <a className={styles.enquiryLedger} href={ledgerHref}>Open client cost ledger <span aria-hidden="true">→</span></a>}
         {enquiryCompose && <button disabled={busy} onClick={()=>setEnquiryCompose(false)}>Back</button>}
-        {enquiryCompose && !owned && <button className={styles.primary} disabled={desktop || busy || !enquiry.trim() || enquiry.length > messageLimit || !enquiryValid} onClick={()=>onSend({items:requestedParts.map(r=>({partNumber:r.partNumber,quantity:Number(r.quantity)})),message:enquiry,text:enquiryText})}><Icon kind="message" />{busy ? "Sending…" : "Send via Aim4price"}</button>}
+        {enquiryCompose && !owned && <button className={styles.primary} disabled={desktop || busy || !enquiry.trim() || enquiry.length > messageLimit || !enquiryValid} onClick={()=>onSend({items:requestedParts.map(r=>({partNumber:r.partNumber,quantity:Number(r.quantity)})),message:enquiry,text:enquiryText})}><Icon kind="message" />{busy ? "Sending…" : "Send via atASSET"}</button>}
       </footer>}
     </section>
   </div>,document.body);

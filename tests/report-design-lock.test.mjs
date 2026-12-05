@@ -89,7 +89,7 @@ test('approved report CSS remains visually locked to the reference PDFs', async 
       ].join(' '),
     );
     assert.match(source, /Montserrat/i, `${contract.path} must retain the approved Montserrat typography.`);
-    assert.match(source, /Powered by Aim4price\.com/i, `${contract.path} must retain the approved footer branding.`);
+    assert.match(source, /Powered by atASSET/i, `${contract.path} must retain the approved footer branding.`);
   }
 });
 
@@ -101,7 +101,7 @@ test('valuation and maintenance reports retain the approved reference structure'
   ]);
 
   assert.match(valuation, /Asset Estimate Report/);
-  assert.match(valuation, /Aim4price estimate report/);
+  assert.match(valuation, /atASSET estimate report/);
   assert.match(valuation, /class="assetReportHeader"/);
   assert.match(valuation, /class="assetReportOverview"/);
   assert.match(valuation, /class="assetReportValuationCard"/);
@@ -128,7 +128,7 @@ test('PDF generation cannot silently substitute a second report design', async (
   assert.match(renderer, /export async function renderReportHtmlToPdf\(/);
   assert.equal((renderer.match(/page\.pdf\(/g) ?? []).length, 1);
   assert.doesNotMatch(renderer, /buildBrandedReportPdfFromHtml/);
-  assert.doesNotMatch(renderer, /common PDF fallback|using .*fallback|Prepared from the standard Aim4price report/i);
+  assert.doesNotMatch(renderer, /common PDF fallback|using .*fallback|Prepared from the standard atASSET report/i);
 
   await assert.rejects(
     readFile(new URL('../lib/branded-report-pdf.ts', import.meta.url), 'utf8'),

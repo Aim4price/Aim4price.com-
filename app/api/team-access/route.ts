@@ -71,10 +71,10 @@ export async function POST(request: NextRequest) {
         // Saving or reactivating access never sends email, including requests from older clients.
         if (body.action === 'send-invitation' && grant.status === 'active') {
             const link = getSiteOrigin() + '/team';
-            const name = (profile.businessName || profile.displayName || 'An Aim4price business').replace(/[<>"&]/g, '');
+            const name = (profile.businessName || profile.displayName || 'An atASSET business').replace(/[<>"&]/g, '');
             try {
-                await sendAim4priceEmail({ to: grant.email, subject: `${name} gave you access to Aim4price`, text: `${name} gave you access to their team workspace. Sign in with your existing Aim4price account at ${link}. Your access is controlled by the business owner.`, html: `<p>${name} gave you access to their Aim4price team workspace.</p><p>Sign in with your existing Aim4price account to open the workspace.</p><p><a href="${link}">Open team workspace</a></p><p>Your access is controlled by the business owner.</p>` });
-                warning = 'Access email sent. This person uses their existing Aim4price password.';
+                await sendAim4priceEmail({ to: grant.email, subject: `${name} gave you access to atASSET`, text: `${name} gave you access to their team workspace. Sign in with your existing atASSET account at ${link}. Your access is controlled by the business owner.`, html: `<p>${name} gave you access to their atASSET team workspace.</p><p>Sign in with your existing atASSET account to open the workspace.</p><p><a href="${link}">Open team workspace</a></p><p>Your access is controlled by the business owner.</p>` });
+                warning = 'Access email sent. This person uses their existing atASSET password.';
             }
             catch {
                 warning = 'Access saved, but the access email could not be sent. Copy the team workspace link and share it with this person.';

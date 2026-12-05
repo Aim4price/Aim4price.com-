@@ -182,8 +182,8 @@ const DIRECTORY_CONFIGS: Record<DirectoryKind, DirectoryConfig> = {
     loginLinkLabel: 'Dealer or Supplier App staff login link',
     loginPath: '/dealer/login',
     qrApp: 'dealer',
-    shareTitle: 'Aim4price Dealer or Supplier App',
-    shareText: 'Open the Aim4price Dealer or Supplier App here:',
+    shareTitle: 'atASSET Dealer or Supplier App',
+    shareText: 'Open the atASSET Dealer or Supplier App here:',
     listEndpoint: '/api/dealer/staff',
     itemEndpoint: (id) => `/api/dealer/staff/${encodeURIComponent(id)}`,
     listKey: 'staff',
@@ -217,8 +217,8 @@ const DIRECTORY_CONFIGS: Record<DirectoryKind, DirectoryConfig> = {
     loginLinkLabel: 'Manager App login link',
     loginPath: '/owner-app/login',
     qrApp: 'owner',
-    shareTitle: 'Aim4price Manager',
-    shareText: 'Open the Aim4price Manager here:',
+    shareTitle: 'atASSET Manager',
+    shareText: 'Open the atASSET Manager here:',
     listEndpoint: '/api/owner-app/users',
     itemEndpoint: (id) => `/api/owner-app/users/${encodeURIComponent(id)}`,
     listKey: 'users',
@@ -338,7 +338,7 @@ function AppInstallQr({ config, loginLink }: { config: DirectoryConfig; loginLin
       </span>
       <span className={styles.qrCopy}>
         <strong>Scan to open or install app</strong>
-        <small>Use your phone camera. Aim4price will open the correct app and show its install option.</small>
+        <small>Use your phone camera. atASSET will open the correct app and show its install option.</small>
       </span>
     </a>
   );
@@ -1203,8 +1203,8 @@ export function DealerAppAccessManagement({ middlemanMode = false }: { middleman
     newDescription: 'Create a separate app login.',
     manageDescription: 'Review permissions or deactivate a login.',
     loginLinkLabel: 'Middleman App login link',
-    shareTitle: 'Aim4price Middleman App',
-    shareText: 'Open the Aim4price Middleman App here:',
+    shareTitle: 'atASSET Middleman App',
+    shareText: 'Open the atASSET Middleman App here:',
     itemLabel: 'Middleman App user',
     itemPlural: 'Middleman App users',
     displayNameLabel: 'Display name',

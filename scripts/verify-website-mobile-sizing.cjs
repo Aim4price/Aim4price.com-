@@ -75,7 +75,7 @@ fs.mkdirSync(output, { recursive: true });
       window.mount=()=> {
         window.fixtureRoot=ReactDOM.createRoot(document.getElementById('app'));
         window.fixtureRoot.render(React.createElement(Host,{footer:React.createElement('footer',null,'Footer'),operational:null},
-          React.createElement('header',null,React.createElement('a',{'aria-label':'Go to Aim4price home',href:'/'},'Aim4price'),React.createElement('div',{'data-website-zoom-host':''})),
+          React.createElement('header',null,React.createElement('a',{'aria-label':'Go to atASSET home',href:'/'},'atASSET'),React.createElement('div',{'data-website-zoom-host':''})),
           React.createElement('main',null,React.createElement('h1',null,'Home'))));
       };
       window.mount();

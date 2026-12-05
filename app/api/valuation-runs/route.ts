@@ -384,7 +384,7 @@ function buildFriendlyError(error: unknown): { status: number; message: string }
   if (message.includes('CONVERSION_ASSET_NOT_MANUAL')) {
     return {
       status: 400,
-      message: 'Only saved manual assets can be converted to Aim4price valued assets.',
+      message: 'Only saved manual assets can be converted to atASSET valued assets.',
     };
   }
 
@@ -481,7 +481,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json<SaveValuationRunApiResponse>(
         {
           ok: false,
-          error: 'Advanced assumptions are available for active Aim4price accounts.',
+          error: 'Advanced assumptions are available for active atASSET accounts.',
         },
         { status: 403 },
       );
@@ -531,10 +531,10 @@ export async function POST(request: NextRequest) {
     if (changeType) {
       const supported = await listConversionFamilies();
       if (!supported.some(family => family.familyKey === (generic ? body.familyKey : 'tractors') &&
-          family.sectorKey === (generic ? body.sectorKey : 'agricultural'))) return badRequest('Choose a supported Aim4price asset type.');
+          family.sectorKey === (generic ? body.sectorKey : 'agricultural'))) return badRequest('Choose a supported atASSET asset type.');
     } else if (conversionAsset) {
       const family = conversionFamily(conversionAsset, await listConversionFamilies());
-      if (!family) return badRequest('This asset has no supported Aim4price valuation family.');
+      if (!family) return badRequest('This asset has no supported atASSET valuation family.');
       if (family.familyKey !== (generic ? body.familyKey : 'tractors') ||
           family.sectorKey !== (generic ? body.sectorKey : 'agricultural')) {
         return badRequest(`Choose the saved asset’s valuation family: ${family.familyLabel}.`);

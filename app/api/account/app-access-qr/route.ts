@@ -109,7 +109,7 @@ export async function GET(request: NextRequest) {
       headers: {
         'Content-Type': 'image/png',
         'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
-        'Content-Disposition': `inline; filename="aim4price-${app}-app-qr.png"`,
+        'Content-Disposition': `inline; filename="atASSET-${app}-app-qr.png"`,
         'X-Content-Type-Options': 'nosniff',
       },
     });

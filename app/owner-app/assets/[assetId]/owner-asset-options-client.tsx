@@ -180,7 +180,7 @@ function money(value: number) {
 }
 
 function partnerName(partner: Partner) {
-  return partner.businessName || partner.displayName || 'Aim4price business';
+  return partner.businessName || partner.displayName || 'atASSET business';
 }
 
 function partnerLocation(partner: Partner) {
@@ -266,7 +266,7 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
   const topBackLabel = stage === 'inside' || stage === 'outside' || stage === 'link'
     ? 'Share'
     : stage === 'partners'
-      ? 'Inside Aim4price'
+      ? 'Inside atASSET'
     : stage === 'message'
       ? 'Companies'
       : stage === 'consent'
@@ -423,7 +423,7 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
       setNotice({
         tone: 'success',
         message: selectedPartner.isAim4priceManaged
-          ? payload.confirmation || 'Aim4price will help locate a suitable provider. Your asset will not be shared with an external provider without your further approval.'
+          ? payload.confirmation || 'atASSET will help locate a suitable provider. Your asset will not be shared with an external provider without your further approval.'
           : `${selectedOption.shortTitle} request sent to ${partnerName(selectedPartner)}.`,
       });
     } catch (cause) {
@@ -439,9 +439,9 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
       <div className={styles.wideContent}>
         <section className={styles.ownerOptionsIdentity}>
           <h1>{stage === 'inside'
-            ? 'Share inside Aim4price'
+            ? 'Share inside atASSET'
             : stage === 'outside'
-              ? 'Share outside Aim4price'
+              ? 'Share outside atASSET'
               : 'Share'}</h1>
           <strong><BalancedHeadingText text={assetTitle} /></strong>
           <p>{money(asset.valueExVat ?? 0)} excl. VAT</p>
@@ -516,7 +516,7 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
                 </span>
                 <span className={styles.ownerPartnerCopy}>
                   <strong>{partnerName(partner)}</strong>
-                  <em className={styles.ownerManagedBadge}>{partner.isExternalBusiness ? 'Directory listing' : 'Aim4price account'}</em>
+                  <em className={styles.ownerManagedBadge}>{partner.isExternalBusiness ? 'Directory listing' : 'atASSET account'}</em>
                   <small>{partnerLocation(partner)}</small>
                   <small>{partner.services || partnerTypeLabel(partner.partnerType)}</small>
                 </span>
@@ -528,7 +528,7 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
             <summary>Business not listed? <span aria-hidden="true">+</span></summary>
             <BusinessInvite />
           </details>
-          <button type="button" className={styles.ownerDirectoryHelp} onClick={() => shareWithExternalBusiness({name:'Aim4price',email:'aim4price@gmail.com',phone:'062 572 1650'})}>Ask Aim4price for help</button>
+          <button type="button" className={styles.ownerDirectoryHelp} onClick={() => shareWithExternalBusiness({name:'atASSET',email:'aim4price@gmail.com',phone:'062 572 1650'})}>Ask atASSET for help</button>
 
         </section>
       ) : null}
@@ -549,7 +549,7 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
             <div>
               <small>{selectedPartner.isAim4priceManaged ? 'Selected service area' : 'Selected company'}</small>
               <strong>{partnerName(selectedPartner)}</strong>
-              {selectedPartner.isAim4priceManaged ? <em className={styles.ownerManagedBadge}>Aim4price managed</em> : null}
+              {selectedPartner.isAim4priceManaged ? <em className={styles.ownerManagedBadge}>atASSET managed</em> : null}
               <span>{partnerLocation(selectedPartner)}</span>
             </div>
           </div>
@@ -570,7 +570,7 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
           </div>
 
           <p className={styles.ownerShareNotice}>{selectedPartner.isAim4priceManaged
-            ? 'Aim4price will help locate a suitable provider. Your asset will remain with the Aim4price master assistance account unless you later approve sharing it with an external provider.'
+            ? 'atASSET will help locate a suitable provider. Your asset will remain with the atASSET master assistance account unless you later approve sharing it with an external provider.'
             : 'This sends this asset only. It does not share the full asset register.'}</p>
           <label className={styles.ownerOptionMessageField}>
             <span>Your message <small>Optional</small></span>
@@ -610,13 +610,13 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
           <div className={styles.ownerPopiaBox}>
             <strong>Disclaimer and POPIA note</strong>
             {selectedPartner.isAim4priceManaged ? (
-              <p>By sending this request, you allow Aim4price to share this asset and your saved business contact details with the relevant Aim4price master assistance account. Aim4price will not share it with an external provider without your further approval.</p>
+              <p>By sending this request, you allow atASSET to share this asset and your saved business contact details with the relevant atASSET master assistance account. atASSET will not share it with an external provider without your further approval.</p>
             ) : selectedOption.leadType === 'license_renewal' ? (
-              <p>By sending this request, you allow Aim4price to share this asset's basic details, renewal date, saved photos, licence documents and your saved business contact details with {partnerName(selectedPartner)}.</p>
+              <p>By sending this request, you allow atASSET to share this asset's basic details, renewal date, saved photos, licence documents and your saved business contact details with {partnerName(selectedPartner)}.</p>
             ) : (
-              <p>By sending this request, you allow Aim4price to share this selected asset, its saved valuation details and your saved business contact details with {partnerName(selectedPartner)}.</p>
+              <p>By sending this request, you allow atASSET to share this selected asset, its saved valuation details and your saved business contact details with {partnerName(selectedPartner)}.</p>
             )}
-            <p>This is a lead request only. It does not create a finance, insurance, licence renewal, valuation or sales agreement. {selectedPartner.isAim4priceManaged ? 'The selected town is a service area, not a physical Aim4price branch.' : 'The selected company may contact you outside Aim4price.'}</p>
+            <p>This is a lead request only. It does not create a finance, insurance, licence renewal, valuation or sales agreement. {selectedPartner.isAim4priceManaged ? 'The selected town is a service area, not a physical atASSET branch.' : 'The selected company may contact you outside atASSET.'}</p>
             {selectedOption.leadType === 'replacement_quote' && trackMaintenance ? <p>The dealer or supplier will receive ongoing Maintenance Tracker access with the permissions you selected. Enabled maintenance schedules take effect immediately. Value changes follow the asset’s existing approval rules.</p> : null}
           </div>
           <label className={styles.ownerConsentField}>
@@ -633,7 +633,7 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
         <section className={`${styles.section} ${styles.ownerOptionsSent}`}>
           <h2>Request sent</h2>
           <p>{selectedPartner?.isAim4priceManaged
-            ? 'Aim4price will help locate a suitable provider. No external provider will receive your asset without your further approval.'
+            ? 'atASSET will help locate a suitable provider. No external provider will receive your asset without your further approval.'
             : 'The selected company can now review the saved asset details and contact you.'}</p>
           <Link className={styles.primaryButton} href={assetHref} prefetch={false}>Back to asset</Link>
         </section>

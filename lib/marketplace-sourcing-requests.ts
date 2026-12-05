@@ -125,7 +125,7 @@ const LATEST_VISIBLE_ADVERT_SQL = `
         else 'listing:' || listing.id::text
       end as asset_key,
       lower(coalesce(nullif(trim(listing.status), ''), 'draft')) as status,
-      coalesce(nullif(trim(listing.title), ''), 'Aim4price listing') as title,
+      coalesce(nullif(trim(listing.title), ''), 'atASSET listing') as title,
       coalesce(listing.seller_name, '') as seller_name,
       coalesce(listing.seller_company, '') as seller_company,
       coalesce(listing.specs_json, '{}'::jsonb) as specs_json,
@@ -150,7 +150,7 @@ const LATEST_VISIBLE_ADVERT_SQL = `
       asset.id as asset_register_item_id,
       'asset:' || asset.id::text as asset_key,
       'live'::text as status,
-      coalesce(nullif(trim(asset.title), ''), 'Aim4price listing') as title,
+      coalesce(nullif(trim(asset.title), ''), 'atASSET listing') as title,
       coalesce(asset.marketplace_seller_name, '') as seller_name,
       coalesce(asset.marketplace_seller_company, '') as seller_company,
       coalesce(asset.specs_json, '{}'::jsonb) as specs_json,
@@ -299,7 +299,7 @@ function mapReceipt(
   return {
     id: valueText(row.id),
     marketplaceListingId: valueText(row.marketplace_listing_id),
-    title: compactText(row.advert_title_snapshot) || 'Aim4price listing',
+    title: compactText(row.advert_title_snapshot) || 'atASSET listing',
     advertiserName:
       compactText(row.advertiser_name_snapshot) || 'Private advertiser',
     status: activeStatus(row.status),
@@ -315,13 +315,13 @@ function mapDetail(
     id: valueText(row.id),
     marketplaceListingId: valueText(row.marketplace_listing_id),
     sourceAssetId: valueText(row.asset_register_item_id) || null,
-    title: compactText(row.advert_title_snapshot) || 'Aim4price listing',
+    title: compactText(row.advert_title_snapshot) || 'atASSET listing',
     advertiserName:
       compactText(row.advertiser_name_snapshot) || 'Private advertiser',
     advertStatus: advertStatus(row.advert_status_snapshot),
     message: valueText(row.requester_message),
     requesterName:
-      compactText(row.requester_contact_name) || 'Aim4price member',
+      compactText(row.requester_contact_name) || 'atASSET member',
     requesterPhone: valueText(row.requester_contact_phone),
     requesterEmail: valueText(row.requester_contact_email),
     status: requestStatus(row.status),
@@ -462,7 +462,7 @@ export async function createMarketplaceSourcingRequest(input: {
 
     const requesterName = (
       compactText(requester.marketplace_seller_name)
-      || 'Aim4price member'
+      || 'atASSET member'
     ).slice(0, MAX_REQUESTER_NAME_LENGTH);
     const requesterPhone = valueText(requester.marketplace_phone).slice(
       0,
@@ -568,7 +568,7 @@ export async function createMarketplaceSourcingRequest(input: {
         requesterName,
         requesterPhone,
         requesterEmail,
-        compactText(advert.title).slice(0, 500) || 'Aim4price listing',
+        compactText(advert.title).slice(0, 500) || 'atASSET listing',
         compactText(advert.advertiser_name).slice(0, 300)
           || 'Private advertiser',
         advertStatus(advert.advert_status),
@@ -643,9 +643,9 @@ export async function listMarketplaceSourcingRequestNotifications(
 
   return result.rows.map((row) => ({
     id: valueText(row.id),
-    title: compactText(row.advert_title_snapshot) || 'Aim4price listing',
+    title: compactText(row.advert_title_snapshot) || 'atASSET listing',
     requesterName:
-      compactText(row.requester_contact_name) || 'Aim4price member',
+      compactText(row.requester_contact_name) || 'atASSET member',
     status: activeStatus(row.status),
     createdAtIso: iso(row.created_at),
     updatedAtIso: iso(row.updated_at),

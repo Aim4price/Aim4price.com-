@@ -6,7 +6,7 @@ import MyAccessClient from './my-access-client';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'My access | Aim4price', robots: { index: false, follow: false } };
+export const metadata = { title: 'My access | atASSET', robots: { index: false, follow: false } };
 
 export default async function MyAccessPage() {
   const session = await getAnyServerSession();

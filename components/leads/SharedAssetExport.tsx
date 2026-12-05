@@ -85,12 +85,12 @@ export function OutsideShareDialog({ availabilityUrl, title, photos, details, as
       <section ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}
         className={`${styles.optionsModal} ${styles.assetQuoteModal} ${styles.externalAssetShareModal} ${styles.modalCard} ${styles.assetEntryModal} ${styles.registerShareAccountModal} ${styles.registerShareModal} ${accountStyles.modalTheme}`}>
         <div className={`${styles.modalHeader} ${styles.optionsModalHeader} ${styles.assetQuoteModalHeader} ${styles.registerShareModalHeader}`}>
-          <div className={styles.modalHeaderText}><h3 id={titleId}>Share outside Aim4price</h3><p>{group?.scopeLabel || 'Choose attachments, then share.'}</p></div>
+          <div className={styles.modalHeaderText}><h3 id={titleId}>Share outside atASSET</h3><p>{group?.scopeLabel || 'Choose attachments, then share.'}</p></div>
           <ShareModalCloseButton onClick={onClose} aria-label="Close outside sharing"/>
         </div>
         <div className={`${styles.modalScrollBody} ${styles.optionsScrollBody} ${styles.assetQuoteScrollBody} ${styles.registerShareModalBody} ${externalStyles.accountShareTheme}`}>
           <AssetExternalShare availabilityUrl={availabilityUrl} availabilityRequest={group?.check} onConfirmedShare={onConfirmedShare} shareName={title} assets={group?.assets ?? assets}
-            messageBody={group?.message ?? (details ? `AIM4PRICE ASSET DETAILS\n\n1. ${title}\n${details}\n\nShared from Aim4price. Values are saved estimates and remain subject to inspection.` : undefined)}
+            messageBody={group?.message ?? (details ? `atASSET ASSET DETAILS\n\n1. ${title}\n${details}\n\nShared from atASSET. Values are saved estimates and remain subject to inspection.` : undefined)}
             reportFiles={reportFiles} onAddAim4priceReport={() => setChoosingReports(true)}
             onRemoveAim4priceReport={id => setReportFiles(current => current.filter(file => file.id !== id))}/>
         </div>

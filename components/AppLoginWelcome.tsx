@@ -16,7 +16,7 @@ export default function AppLoginWelcome({ displayName, companyName, logoUrl }: A
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={logoUrl || '/icon.png'}
-          alt={companyName ? `${companyName} logo` : 'Aim4price'}
+          alt={companyName ? `${companyName} logo` : 'atASSET'}
           onError={(event) => {
             if (!event.currentTarget.src.endsWith('/icon.png')) event.currentTarget.src = '/icon.png';
           }}

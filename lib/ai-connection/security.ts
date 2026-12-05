@@ -438,7 +438,7 @@ export function errorResponse(error: unknown): Response {
       error.status === 429 ? { "Retry-After": "60" } : {},
     );
   // Never return SQL errors, credentials, connection parameters or raw request bodies.
-  console.error("Aim4price AI connection failed.");
+  console.error("atASSET AI connection failed.");
   return json(
     {
       error: "temporarily_unavailable",

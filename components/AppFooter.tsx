@@ -60,7 +60,7 @@ const dealerWorkspace: FooterWorkspace = {
 const companyLinks: FooterLink[] = [
   { href: '/pricing', label: 'Subscriptions' },
   { href: '/selling-fees', label: 'Asset Sale Fees' },
-  { href: '/about-us', label: 'About Aim4price' },
+  { href: '/about-us', label: 'About atASSET' },
   { href: '/contact-us', label: 'Contact Us' },
 ];
 
@@ -159,9 +159,9 @@ export default function AppFooter() {
           <div className={styles.footerPanel}>
             <div className={styles.shell}>
               <div className={styles.topRow}>
-                <section className={styles.brandBlock} aria-label="About Aim4price">
+                <section className={styles.brandBlock} aria-label="About atASSET">
                   <Link href="/" className={styles.brandName}>
-                    Aim4price
+                    atASSET
                   </Link>
 
                   <p className={styles.brandText}>
@@ -205,7 +205,7 @@ export default function AppFooter() {
               </div>
 
               <div className={styles.bottomRow}>
-                <p>© {currentYear} Aim4price. All rights reserved.</p>
+                <p>© {currentYear} atASSET. All rights reserved.</p>
               </div>
             </div>
           </div>

@@ -12,7 +12,7 @@ import { businessWorkspaceSummary } from '../../lib/business-workspaces';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-export const metadata={title:'Shared Assets | Aim4price',robots:{index:false,follow:false},referrer:'no-referrer'};
+export const metadata={title:'Shared Assets | atASSET',robots:{index:false,follow:false},referrer:'no-referrer'};
 export default async function BusinessPage({searchParams}:{searchParams?:{returnTo?:string;details?:string;sender?:string;share?:string;asset?:string;group?:string;welcome?:string}}) {
  const returnTo=sharedEnquiryReturnTo(searchParams?.returnTo);
  const session=await getServerSession({requireActive:false});
@@ -24,7 +24,7 @@ export default async function BusinessPage({searchParams}:{searchParams?:{return
  const paused=account.profile.accountStatus!=='active'||!workspace||workspace.suspended;
  if (!paused && returnTo) redirect(returnTo);
  const verified = Boolean(session.user.emailVerified);
- const notice = paused ? 'Account access is paused. Contact Aim4price to review your access.' : !verified ? 'Verify your email in Account to view assets shared with you.' : '';
+ const notice = paused ? 'Account access is paused. Contact atASSET to review your access.' : !verified ? 'Verify your email in Account to view assets shared with you.' : '';
  if(!notice && searchParams?.sender)return <><AppHeader active="leads"/><ReceivedRegisterView viewer={session.user} owner={searchParams.sender}/></>;
  const token=searchParams?.share || searchParams?.group;
  if(!notice && token){

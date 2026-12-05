@@ -116,8 +116,8 @@ export function MarketplaceShareDialog({ listing, onClose, whatsappUrl, prepareA
     <div className={styles.body}>
       {isWhatsApp && mode && <div className={styles.stageLabel}><Icon kind={mode === 'ad' ? 'photo' : 'details'} /><span>{mode === 'ad' ? 'Send Ad' : 'Send Marketplace Ad Details'}</span></div>}
       {isWhatsApp && !mode ? <div className={styles.options}>
-        {whatsappUrl ? <a href={`https://wa.me/?text=${encodeURIComponent(`${marketplaceListingToAdContent(listing).title}\n${whatsappUrl}`)}`} target="_blank" rel="noopener noreferrer"><span className={styles.optionIcon}><Icon kind="link" /></span><span className={styles.optionCopy}><strong>Send Aim4price Link</strong><small>Open the listing inside Aim4price.</small></span></a> : <p>Publish your advert to share an Aim4price link.</p>}
-        <button type="button" onClick={() => void prepareFiles('ad')}><span className={styles.optionIcon}><Icon kind="photo" /></span><span className={styles.optionCopy}><strong>Send Ad</strong><small>Share the ad image created by Aim4price.</small></span></button>
+        {whatsappUrl ? <a href={`https://wa.me/?text=${encodeURIComponent(`${marketplaceListingToAdContent(listing).title}\n${whatsappUrl}`)}`} target="_blank" rel="noopener noreferrer"><span className={styles.optionIcon}><Icon kind="link" /></span><span className={styles.optionCopy}><strong>Send atASSET Link</strong><small>Open the listing inside atASSET.</small></span></a> : <p>Publish your advert to share an atASSET link.</p>}
+        <button type="button" onClick={() => void prepareFiles('ad')}><span className={styles.optionIcon}><Icon kind="photo" /></span><span className={styles.optionCopy}><strong>Send Ad</strong><small>Share the ad image created by atASSET.</small></span></button>
         <button type="button" onClick={() => void prepareFiles('details')}><span className={styles.optionIcon}><Icon kind="details" /></span><span className={styles.optionCopy}><strong>Send Marketplace Ad Details</strong><small>Share the photos and Facebook caption.</small></span></button>
       </div> : null}
       {((!isWhatsApp && step === 1) || mode === 'details') && <div className={styles.detailsGrid}>
@@ -164,7 +164,7 @@ function AdPreview({ file }: { file: File }) {
     setUrl(next);
     return () => URL.revokeObjectURL(next);
   }, [file]);
-  return url ? <img className={styles.adPreview} src={url} alt="Aim4price ad preview" /> : null;
+  return url ? <img className={styles.adPreview} src={url} alt="atASSET ad preview" /> : null;
 }
 
 export function WhatsAppAdvertActions({ listing, shareUrl, children }: { listing: MarketplaceListing; shareUrl: string; children: ReactNode }) {

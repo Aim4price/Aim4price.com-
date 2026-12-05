@@ -20,7 +20,7 @@ class InvalidChange extends Error {
 export async function POST(request: Request) {
   const access = await requireAdminApiAccess();
   if (!access.ok) return access.response;
-  if (!isTrustedRequestOrigin(request.headers.get("origin"), new URL(request.url).origin)) return adminApiError("Use the Aim4price Admin page.", 403);
+  if (!isTrustedRequestOrigin(request.headers.get("origin"), new URL(request.url).origin)) return adminApiError("Use the atASSET Admin page.", 403);
   const input = await request.json().catch(() => null);
   const create = input?.action === "create";
   if (!create && input?.action !== "change_type") return adminApiError("Choose an account action.");

@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   const headers = { 'Cache-Control': 'private, no-store, max-age=0' };
   if (!budgets.length) return NextResponse.json({ error: 'No matching budgets to export.' }, { status: 404, headers });
   const assetName = budgets.length === 1 ? budgets[0].assetTitle : '';
-  const filename = assetName ? `${assetName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-budgets` : 'Aim4price-budgets';
+  const filename = assetName ? `${assetName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}-budgets` : 'atASSET-budgets';
   const generated = new Date().toLocaleString('en-ZA', { timeZone: 'Africa/Johannesburg' });
   try {
     if (params.get('format') === 'xlsx') {

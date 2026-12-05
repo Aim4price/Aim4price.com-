@@ -222,8 +222,8 @@ async function check(browser, url) {
         await enableMouseHover();
         await assertContainedFeedback('[role="dialog"] button[data-tone="link"]');
       }
-      await clickText('Inside Aim4price');
-      await page.waitForFunction(()=>document.querySelector('[role="dialog"] h3')?.textContent==='Share inside Aim4price');
+      await clickText('Inside atASSET');
+      await page.waitForFunction(()=>document.querySelector('[role="dialog"] h3')?.textContent==='Share inside atASSET');
       if (width === 1440 && scope === 'asset') await assertDesktopShareHeader('[role="dialog"] button[data-tone="insurance"]');
       const standardCategories = await cardMarkup();
       let standardFinance;
@@ -303,7 +303,7 @@ async function check(browser, url) {
           if (scope==='register') await click('Share');
           else await page.$eval('#asset-card-normal',card =>
             [...card.querySelectorAll('button')].find(b=>b.textContent.trim()==='Share').click());
-          await clickText('Inside Aim4price');
+          await clickText('Inside atASSET');
         } else {
           await page.click('[aria-label="Close Asset link settings"]');
           await page.waitForSelector('[aria-label="Available companies"]');

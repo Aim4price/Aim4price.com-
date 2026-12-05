@@ -70,7 +70,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       assets: ledger.assets,
     });
   } catch (error) {
-    console.error('Aim4price fuel slip update failed.', error);
+    console.error('atASSET fuel slip update failed.', error);
     return NextResponse.json(
       { ok: false, error: error instanceof Error ? error.message : 'The fuel slip could not be updated.' },
       { status: 400 },
@@ -113,7 +113,7 @@ export async function DELETE(request: Request, context: RouteContext) {
       ...ledger,
     });
   } catch (error) {
-    console.error('Aim4price fuel slip void failed.', error);
+    console.error('atASSET fuel slip void failed.', error);
     return NextResponse.json(
       { ok: false, error: error instanceof Error ? error.message : 'The fuel slip could not be voided.' },
       { status: 400 },

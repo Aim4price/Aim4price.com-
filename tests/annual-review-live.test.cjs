@@ -104,7 +104,7 @@ test('API uses the authenticated account and never accepts a submitted owner ide
     '../../../lib/annual-review-request':load('lib/annual-review-request.ts'),
     '../../../lib/auth-session':{getServerSession:async()=>session},
     '../../../lib/asset-register-account-access':{getAssetRegisterAccountAccess:async()=>allowed ? {accountType} : null},
-    '../../../lib/business-network-api':{businessBody:r=>r.json(),requireBusinessOrigin:r=>{originChecked++;if(r.headers.get('origin')!=='https://aim4price.com')throw Error('This request must be sent from Aim4price.');}},
+    '../../../lib/business-network-api':{businessBody:r=>r.json(),requireBusinessOrigin:r=>{originChecked++;if(r.headers.get('origin')!=='https://aim4price.com')throw Error('This request must be sent from atASSET.');}},
     '../../../lib/annual-review-preview':{loadAnnualReview:async(...args)=>{loaded.push(args);return{rows:[]};}},
     '../../../lib/annual-review-policy':{...policy,liveReviewYear:()=>2027},
     '../../../lib/annual-review-live':{requireAnnualYear:y=>{if(y!==2027)throw Error('The review year changed.');return y;},annualReceipt:async()=>null,applyAnnualReview:async(...args)=>{applied.push(args);return{completed:true};}},

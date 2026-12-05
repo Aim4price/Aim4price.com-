@@ -22,7 +22,7 @@ export default function PartsBusinessPicker({name,count,network,api,selected,onS
  <div className={directory.summary} role="status">{busy?'Finding businesses…':`${rows.length} ${rows.length===1?'business':'businesses'}`}</div>
  {error?<p role="alert">{error}</p>:null}
  <div className={directory.list}>{!busy&&rows.map((business,index)=><article key={business.email} className={`${directory.row} ${selected===business.email?directory.selected:''}`}>
- <div className={directory.identity}>{business.logo_url?<img src={business.logo_url} alt=""/>:<span className={directory.initial} aria-hidden="true">{(business.business_name||business.email).charAt(0)}</span>}<div><strong>{business.business_name||business.email}</strong><small>Aim4price account</small></div></div>
+ <div className={directory.identity}>{business.logo_url?<img src={business.logo_url} alt=""/>:<span className={directory.initial} aria-hidden="true">{(business.business_name||business.email).charAt(0)}</span>}<div><strong>{business.business_name||business.email}</strong><small>atASSET account</small></div></div>
  <div className={directory.description}><span>{business.town_city||'Location not provided'}</span><small>{business.services||'Approved directory business'}</small></div>
  <div className={directory.rowActions}><button type="button" aria-expanded={details===business.email} aria-controls={`${title}-${index}`} onClick={()=>setDetails(details===business.email?'':business.email)}>{details===business.email?'Hide details':'Details'}</button><button type="button" aria-pressed={selected===business.email} onClick={()=>onSelect(selected===business.email?null:business)}>{selected===business.email?'Selected ✓':'Select'}</button></div>
  {details===business.email?<div id={`${title}-${index}`} className={directory.details}><dl>{[['Address',business.address||business.town_city],['Services',business.services],['Phone',business.phone],['Email',business.email]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value||'Not provided'}</dd></div>)}</dl></div>:null}
@@ -31,6 +31,6 @@ export default function PartsBusinessPicker({name,count,network,api,selected,onS
  <footer className={directory.footer}><span>{selected?'1 business selected':'Select one company'}</span><button type="button" className={asset.primaryButton} disabled={!selected||busy} onClick={onContinue}>Continue</button></footer>
  </section></div>
  <div className={directory.invitation}><button type="button" className={styles.missing} aria-expanded={help} onClick={()=>setHelp(!help)}>Business not listed?<span aria-hidden="true">{help?'−':'+'}</span></button></div>
- {help?<p className={styles.help}>Only approved directory businesses with an active Aim4price account can receive an inside share. Ask the business to complete its directory listing, or go back and choose Share link.</p>:null}
+ {help?<p className={styles.help}>Only approved directory businesses with an active atASSET account can receive an inside share. Ask the business to complete its directory listing, or go back and choose Share link.</p>:null}
  </div></ShareDisclosureDialog>;
 }

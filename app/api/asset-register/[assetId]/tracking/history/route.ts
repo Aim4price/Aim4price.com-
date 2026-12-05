@@ -102,7 +102,7 @@ export async function GET(
     if(!format)return trackingJson(report);
     const {historyReportPhotos}=await import('../../../../../../lib/asset-history-report-media');
     const options={photos:format?await historyReportPhotos(access.asset.photos||[],request.url,format==='pdf'):[],registration:access.asset.licenseRegistrationNumber||access.asset.plateLabel||'',year:access.asset.yearModel,brand:access.asset.brandName,model:access.asset.modelName||access.asset.typedModelName,category:access.asset.equipmentFamilyLabel,assetCode:access.asset.publicAssetCode,snapshotAt,deviceId,sessionId,title:access.asset.title,serial:access.asset.serialNumber||'',assetId:params.assetId,from:from!,to:to!,generatedAt:new Date()};
-    if(format==='xlsx') return new NextResponse(buildMovementWorkbook(report,options),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':`attachment; filename="aim4price-movement-${from}-${to}.xlsx"`,'Cache-Control':'private, no-store'}});
+    if(format==='xlsx') return new NextResponse(buildMovementWorkbook(report,options),{headers:{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':`attachment; filename="atASSET-movement-${from}-${to}.xlsx"`,'Cache-Control':'private, no-store'}});
     if(format==='pdf') {
       const {getAssetRegisterReportLogoUrl}=await import('../../../../../../lib/asset-registers');
       const {resolveReportLogoUrlForHtml}=await import('../../../../../../lib/report-logo');

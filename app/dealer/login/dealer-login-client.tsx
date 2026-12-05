@@ -134,7 +134,7 @@ export default function DealerLoginClient({ hasAccountSession = false, middleman
       });
 
       if (!response.ok) {
-        throw new Error('The current Aim4price account could not be signed out. Please try again.');
+        throw new Error('The current atASSET account could not be signed out. Please try again.');
       }
 
       clearCachedHeaderSession();
@@ -151,7 +151,7 @@ export default function DealerLoginClient({ hasAccountSession = false, middleman
     if (busy) return;
 
     if (accountSessionActive) {
-      setError('Sign out of the current Aim4price account before using a staff login.');
+      setError('Sign out of the current atASSET account before using a staff login.');
       return;
     }
 
@@ -185,7 +185,7 @@ export default function DealerLoginClient({ hasAccountSession = false, middleman
       const redirectTo = payload.redirectTo || appRoot;
       setWelcome({
         displayName: payload.welcome?.displayName || cleanUsername,
-        companyName: payload.welcome?.companyName || 'Aim4price',
+        companyName: payload.welcome?.companyName || 'atASSET',
         logoUrl: payload.welcome?.logoUrl || '/icon.png',
       });
     if ('BroadcastChannel' in window) { const channel = new BroadcastChannel('aim4price-' + (middlemanMode ? 'middleman' : 'dealer') + '-session'); channel.postMessage('lock'); channel.close(); }
@@ -221,12 +221,12 @@ export default function DealerLoginClient({ hasAccountSession = false, middleman
             <Image
               className={styles.installLogo}
               src="/icon.png"
-              alt={`Aim4price ${appName}`}
+              alt={`atASSET ${appName}`}
               width={92}
               height={92}
               priority
             />
-            <span className={styles.loginEyebrow}>Aim4price {appName}</span>
+            <span className={styles.loginEyebrow}>atASSET {appName}</span>
             <h1 id="dealer-install-title">Do you have the app?</h1>
           </header>
 
@@ -277,12 +277,12 @@ export default function DealerLoginClient({ hasAccountSession = false, middleman
           <Image
             className={styles.loginLogo}
             src="/icon.png"
-            alt={`Aim4price ${appName}`}
+            alt={`atASSET ${appName}`}
             width={76}
             height={76}
             priority
           />
-          <span className={styles.loginEyebrow}>Aim4price {appName}</span>
+          <span className={styles.loginEyebrow}>atASSET {appName}</span>
           <h1 id="dealer-login-title">Sign In</h1>
           <p className={styles.loginIntro}>
             Use the username and password supplied by your business.
@@ -292,7 +292,7 @@ export default function DealerLoginClient({ hasAccountSession = false, middleman
         {accountSessionActive ? (
           <div className={styles.loginForm} aria-busy={busy}>
             <p className={styles.sessionNotice} role="status">
-              An Aim4price account is already open in this browser. Switch deliberately before entering a {appName} staff login.
+              An atASSET account is already open in this browser. Switch deliberately before entering a {appName} staff login.
             </p>
 
             {error ? <p className={styles.error} role="alert">{error}</p> : null}

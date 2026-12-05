@@ -65,7 +65,7 @@ export function buildBudgetReportHtml(budgets: TrackedBudget[], generated: strin
     <div class="assetReportScreenActions"><button type="button" class="assetReportButton" onclick="window.close()">Close</button>
     <button type="button" class="assetReportButton" onclick="window.print()">Save PDF / Print</button>
     ${pdfUrl ? `<a class="assetReportButton assetReportButtonPrimary" data-report-pdf href="${escape(pdfUrl)}">Download PDF</a>` : ''}</div></nav>
-  <main class="assetReportPage"><header class="assetReportHeader"><strong>Aim4price</strong><span>Generated ${escape(generated)}</span></header>
+  <main class="assetReportPage"><header class="assetReportHeader"><strong>atASSET</strong><span>Generated ${escape(generated)}</span></header>
   <section class="assetReportOverview"><h1 class="assetReportTitle">${title}</h1><p>${budgets.length} ${budgets.length === 1 ? 'budget' : 'budgets'}</p></section>
   ${budgets.map(b => budgetSection(b, recurringOverride)).join('')}
   <footer class="assetReportFooter">Actual spending comes from Cost Ledger records dated within each budget period. Budgets may overlap.</footer></main></body></html>`;

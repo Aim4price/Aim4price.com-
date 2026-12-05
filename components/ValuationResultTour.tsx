@@ -5,7 +5,7 @@ import {websiteLogicalRect, websiteVisibleViewport} from '../lib/website-canvas'
 import styles from './valuation-result-tour.module.css';
 
 const steps = [
-  {target:'value', label:'Your value', title:'Your Aim4price Ideal Value', text:'An estimate based on your asset details, replacement price and depreciation.', action:'Use Edit asset details to correct the year, usage, condition or buyer demand.'},
+  {target:'value', label:'Your value', title:'Your atASSET Ideal Value', text:'An estimate based on your asset details, replacement price and depreciation.', action:'Use Edit asset details to correct the year, usage, condition or buyer demand.'},
   {target:'replacement', label:'Replacement', title:'Check the replacement price', text:'The cost of a comparable new asset, including your selected extras.', action:'Choose Adjust to update the price or check the VAT basis.'},
   {target:'saleability', label:'Market value', title:'Understand the market value', text:'Your likely selling price depends on demand, how you sell and the time available.', action:'Choose Calculate or Update to enter your selling circumstances.'},
 ];

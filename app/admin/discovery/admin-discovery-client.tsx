@@ -72,7 +72,7 @@ function formatDateTime(value: string | null): string {
 }
 
 function formatAccountType(value: string): string {
-  return titleCase(value || "Aim4price");
+  return titleCase(value || "atASSET");
 }
 
 function interestButtonLabel(value: AdminAssetInterestFilter): string {
@@ -849,7 +849,7 @@ export default function AdminDiscoveryClient({
                             <strong>{viewEvent.viewerLabel}</strong>
                             <span>
                               {viewEvent.viewerKind === "account"
-                                ? `Aim4price ${formatAccountType(viewEvent.viewerAccountType)} account viewed this asset`
+                                ? `atASSET ${formatAccountType(viewEvent.viewerAccountType)} account viewed this asset`
                                 : "Unknown viewer viewed this asset"}
                             </span>
                           </div>

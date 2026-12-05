@@ -112,7 +112,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    assert.equal(await page.$eval(toggle,b=>b.getAttribute('aria-expanded')),'false');
    assert.doesNotMatch(await page.$eval('main',e=>e.innerText),/Enquiry from|Please review|Remove from Shared Assets/);
    const cardText=await page.$eval(card,e=>e.innerText);
-   assert.match(cardText,/Aim4price value/);
+   assert.match(cardText,/atASSET value/);
    assert.match(cardText,/Updated 20 Oct 2026/);
    const share=await page.$eval(card,b=>{
      const button=Array.from(b.querySelectorAll('button')).find(b=>b.textContent.trim()==='Share');
@@ -1000,7 +1000,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForSelector('textarea');
  const layout = await page.evaluate(() => {
    const message = document.querySelector('textarea');
-   const panel = message.closest('section[aria-label="Share outside Aim4price"]');
+   const panel = message.closest('section[aria-label="Share outside atASSET"]');
    const body = panel.parentElement;
    const actions = Array.from(panel.querySelectorAll('footer button'));
    const whatsapp = actions.find(button => button.textContent === 'WhatsApp');

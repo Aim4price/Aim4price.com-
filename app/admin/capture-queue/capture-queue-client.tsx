@@ -1482,7 +1482,7 @@ export default function CaptureQueueClient({ initialStatus = "open", initialOwne
                     <label className={styles.fullField}><span>Cost Ledger notes</span><textarea value={draft.notes} onChange={(event) => updateDraft("notes", event.target.value)} rows={3} /></label>
                   </>
                 )}
-                <label className={styles.fullField}><span>Internal admin note</span><textarea value={draft.adminNote} onChange={(event) => updateDraft("adminNote", event.target.value)} rows={3} placeholder="Only Aim4price admins can see this note." /></label>
+                <label className={styles.fullField}><span>Internal admin note</span><textarea value={draft.adminNote} onChange={(event) => updateDraft("adminNote", event.target.value)} rows={3} placeholder="Only atASSET admins can see this note." /></label>
               </fieldset>
 
               <div className={`${styles.primaryActions} ${isExternalSubmission ? styles.primaryActionsExternal : ""}`}>

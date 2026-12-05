@@ -234,7 +234,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       {
         ok: false,
         error:
-          "The QR scanner cannot update percentage worked. Update percentage worked from the main Aim4price asset workflow.",
+          "The QR scanner cannot update percentage worked. Update percentage worked from the main atASSET asset workflow.",
       },
       { status: 400 },
     );

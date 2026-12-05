@@ -188,7 +188,7 @@ export default function ResetPasswordClient({
                 Set a new password
               </h1>
               <p className={styles.authText}>
-                Create a new Aim4price password using the secure link from your
+                Create a new atASSET password using the secure link from your
                 reset email.
               </p>
             </div>

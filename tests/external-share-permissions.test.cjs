@@ -334,7 +334,7 @@ test('recipient overview exposes saved permissions only to the owner and respect
  }finally{await x.pg.close();}
 });
 
-test('manual replacement updates require confirmation and explicit permission; Aim4price replacements stay pending',async()=>{
+test('manual replacement updates require confirmation and explicit permission; atASSET replacements stay pending',async()=>{
  const x=await setup();try{
   x.signIn();x.state.approved=true;
   const assetDb=x.mocks['./asset-register-db'],read=assetDb.getAssetRegisterItemById;let manual=true,revision='v1',saves=0;

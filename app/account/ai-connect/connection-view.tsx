@@ -101,40 +101,40 @@ export default function ConnectionView({ account, connections, resource, proof, 
   const accessDuration = admin ? 'Access lasts 24 hours.' : 'Your assistant stays connected until you disconnect it.';
   const makeSetup = (selectedProvider?: string) => <>
     {signInHref ? <div className={styles.empty}>
-      <h3>Sign in to get started</h3><p>Use the Aim4price account you want to connect.</p>
-      <Link className={styles.primary} href={signInHref}>Sign in to Aim4price</Link>
+      <h3>Sign in to get started</h3><p>Use the atASSET account you want to connect.</p>
+      <Link className={styles.primary} href={signInHref}>Sign in to atASSET</Link>
     </div> : resource && selectedProvider && !admin ? <div className={styles.selfSetup}>
       <div className={styles.setupStart}>
-        <span className={styles.guideNumber}>1</span><div><h3>Open {selectedProvider} setup</h3><p>{selectedProvider === 'ChatGPT' ? 'Choose Add, then add a custom MCP server.' : selectedProvider === 'Claude' ? 'Add a custom connector named Aim4price.' : 'Look for the option to add a custom connector.'}</p></div>
+        <span className={styles.guideNumber}>1</span><div><h3>Open {selectedProvider} setup</h3><p>{selectedProvider === 'ChatGPT' ? 'Choose Add, then add a custom MCP server.' : selectedProvider === 'Claude' ? 'Add a custom connector named atASSET.' : 'Look for the option to add a custom connector.'}</p></div>
         <a className={styles.primary} href={setupLinks[selectedProvider]} target="_blank" rel="noopener noreferrer">Open {selectedProvider} setup</a>
       </div>
       <section className={styles.addressStep} aria-label="Connection address">
-        <span className={styles.guideNumber}>2</span><div className={styles.addressContent}><h3>Add Aim4price</h3>
-        <p>Name your connector <strong>Aim4price</strong> and paste this into the MCP server URL field.</p>
+        <span className={styles.guideNumber}>2</span><div className={styles.addressContent}><h3>Add atASSET</h3>
+        <p>Name your connector <strong>atASSET</strong> and paste this into the MCP server URL field.</p>
         <ServerAddress resource={resource} /></div>
       </section>
-      <div className={styles.setupFinish}><span className={styles.guideNumber}>3</span><div><h3>Sign in and approve</h3><p>Use OAuth, sign in to Aim4price and approve read-only access.</p></div></div>
-      {selectedProvider === 'ChatGPT' && chatGptListingUrl && <a href={chatGptListingUrl} target="_blank" rel="noopener noreferrer">Already have access to our plugin? Install Aim4price instead.</a>}
-      <p className={styles.setupRequirement}>{providers.some(provider => provider.name.toLowerCase().includes(selectedProvider.toLowerCase())) ? 'Custom setup needs registered OAuth details. If asked for credentials, contact Aim4price Admin.' : 'This provider is not enabled here yet. Contact Aim4price Admin before setup.'}</p>
+      <div className={styles.setupFinish}><span className={styles.guideNumber}>3</span><div><h3>Sign in and approve</h3><p>Use OAuth, sign in to atASSET and approve read-only access.</p></div></div>
+      {selectedProvider === 'ChatGPT' && chatGptListingUrl && <a href={chatGptListingUrl} target="_blank" rel="noopener noreferrer">Already have access to our plugin? Install atASSET instead.</a>}
+      <p className={styles.setupRequirement}>{providers.some(provider => provider.name.toLowerCase().includes(selectedProvider.toLowerCase())) ? 'Custom setup needs registered OAuth details. If asked for credentials, contact atASSET Admin.' : 'This provider is not enabled here yet. Contact atASSET Admin before setup.'}</p>
     </div> : resource ? <>
       <SetupGuide manual={<>
-        <p>Private setup requires OAuth credentials and a callback registered by Aim4price. The server address alone is not enough. Setup administrators enter credentials in the assistant’s secure configuration, never in chat.</p>
+        <p>Private setup requires OAuth credentials and a callback registered by atASSET. The server address alone is not enough. Setup administrators enter credentials in the assistant’s secure configuration, never in chat.</p>
         <ServerAddress resource={resource} />
         {admin && <><p>OAuth client ID: <code>{clientId}</code></p><p>Scope: <code>aim4price:admin:read</code>. Use the separate admin client secret from Railway’s secure variable settings when configuring the private assistant connection.</p></>}
-        <p className={styles.note}>Use a provider registered by Aim4price. This address is not a sign-in link. No personal API key is needed; never share passwords or connection secrets in chat.</p>
+        <p className={styles.note}>Use a provider registered by atASSET. This address is not a sign-in link. No personal API key is needed; never share passwords or connection secrets in chat.</p>
       </>}>
       <div className={styles.setupLayout}>
       <div className={styles.providerGrid}>
         {providers.filter(provider => !selectedProvider || provider.name.toLowerCase().includes(selectedProvider.toLowerCase())).map(provider => <div className={styles.permission} key={provider.name}>
           <div className={styles.cardHeading}><span className={styles.permissionIcon}>{selectedProvider && providerLogos[selectedProvider] ? <img src={providerLogos[selectedProvider]} alt="" width="28" height="28" /> : <Icon kind="chat" />}</span><h3>{provider.name}</h3></div>
-          <p>{admin ? 'Private admin reporting with read-only access.' : 'Private connection. Use an Aim4price connection already configured for your account or workspace.'}</p>
+          <p>{admin ? 'Private admin reporting with read-only access.' : 'Private connection. Use an atASSET connection already configured for your account or workspace.'}</p>
           {provider.launchUrl && <a className={styles.primary} href={provider.launchUrl} target="_blank" rel="noopener noreferrer">Open {provider.name}</a>}
         </div>)}
       </div>
       <ul className={styles.steps}>
-        <li><span className={styles.stepIcon}><Icon kind="link" /></span><div><h3>Use your existing connection</h3><p>Select the configured Aim4price connection in {selectedProvider || 'your assistant'}. If it is unavailable, contact Aim4price for setup.</p></div></li>
-        <li><span className={styles.stepIcon}><Icon kind="shield" /></span><div><h3>Sign in and approve</h3><p>Use your Aim4price account and approve read-only access.</p></div></li>
-        <li><span className={styles.stepIcon}><Icon kind="chat" /></span><div><h3>Ask your question</h3><p>Select Aim4price in your conversation and ask about your records.</p></div></li>
+        <li><span className={styles.stepIcon}><Icon kind="link" /></span><div><h3>Use your existing connection</h3><p>Select the configured atASSET connection in {selectedProvider || 'your assistant'}. If it is unavailable, contact atASSET for setup.</p></div></li>
+        <li><span className={styles.stepIcon}><Icon kind="shield" /></span><div><h3>Sign in and approve</h3><p>Use your atASSET account and approve read-only access.</p></div></li>
+        <li><span className={styles.stepIcon}><Icon kind="chat" /></span><div><h3>Ask your question</h3><p>Select atASSET in your conversation and ask about your records.</p></div></li>
       </ul>
       </div>
       </SetupGuide>
@@ -167,7 +167,7 @@ export default function ConnectionView({ account, connections, resource, proof, 
       <span className={styles.emptyIcon}><Icon kind="link" /></span>
       <h3>{connections ? 'No active connections' : 'Connection details unavailable'}</h3>
       <p>{connections ? 'Connect your assistant to ask about your records.' : signInHref ? 'Sign in to view and manage your connections.' : 'Your connections will appear here once your account is ready.'}</p>
-      {signInHref && <Link className={styles.primary} href={signInHref}>Sign in to Aim4price</Link>}
+      {signInHref && <Link className={styles.primary} href={signInHref}>Sign in to atASSET</Link>}
     </div>}
     {!admin && connections?.some(c => c.expires_at) && <p className={styles.note}>Earlier approvals keep the expiry date shown above. Reconnect once to approve ongoing access.</p>}
     <p className={styles.note}>{accessDuration} Disconnect at any time to stop future access. Information already shared may remain in your AI conversations.</p>
@@ -191,7 +191,7 @@ export default function ConnectionView({ account, connections, resource, proof, 
         <section className={`${accessStyles.launcher} ${styles.launcher}`} aria-labelledby="ai-connections-title">
           <div className={accessStyles.launcherIntro}>
             <PageHelpHeading topic="aiConnections" enabled={!admin}><h1 id="ai-connections-title">{admin ? 'Admin AI connections' : 'AI connections'}</h1></PageHelpHeading>
-            <p>{proof ? 'Review your account and approve read-only access.' : admin ? 'Ask about assets across Aim4price accounts. Read-only oversight.' : partner ? 'Ask about your workspace and the client information shared with you.' : !account ? 'Connect your AI assistant to the Aim4price information you can access.' : 'Ask your AI assistant about your assets, costs, fuel and maintenance.'}</p>
+            <p>{proof ? 'Review your account and approve read-only access.' : admin ? 'Ask about assets across atASSET accounts. Read-only oversight.' : partner ? 'Ask about your workspace and the client information shared with you.' : !account ? 'Connect your AI assistant to the atASSET information you can access.' : 'Ask your AI assistant about your assets, costs, fuel and maintenance.'}</p>
           </div>
           {message && !disabled && (admin && needsVerification ? (
             <section className={styles.verifyCard} aria-labelledby="verify-admin-heading">
@@ -213,7 +213,7 @@ export default function ConnectionView({ account, connections, resource, proof, 
             <form action="/api/ai/oauth/authorize" method="post">
               <input type="hidden" name="authorization" value={authorization || ''} />
               <input type="hidden" name="proof" value={proof} />
-              {admin ? <label className={styles.consent}><input type="checkbox" name="terms" value="accepted" required /><span>I accept the Aim4price <Link href="/terms-of-service" target="_blank" rel="noopener noreferrer">Terms of Service</Link> and acknowledge the <Link href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>. I authorise read-only access and understand that requested information is shared with my AI provider.</span></label> : <p className={styles.note}>By choosing Allow connection, you authorise sharing requested information with your AI provider and accept the <Link href="/terms-of-service" target="_blank" rel="noopener noreferrer">Terms of Service</Link> and <Link href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>.</p>}
+              {admin ? <label className={styles.consent}><input type="checkbox" name="terms" value="accepted" required /><span>I accept the atASSET <Link href="/terms-of-service" target="_blank" rel="noopener noreferrer">Terms of Service</Link> and acknowledge the <Link href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>. I authorise read-only access and understand that requested information is shared with my AI provider.</span></label> : <p className={styles.note}>By choosing Allow connection, you authorise sharing requested information with your AI provider and accept the <Link href="/terms-of-service" target="_blank" rel="noopener noreferrer">Terms of Service</Link> and <Link href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</Link>.</p>}
               <p className={styles.note}>{accessDuration} You can disconnect from this page at any time. Information already shared may remain in your AI conversations.</p>
               <div className={styles.actions}><button type="submit" name="decision" value="deny" formNoValidate>Cancel</button><button type="submit" className={styles.primary} name="decision" value="allow">{admin ? 'Allow read-only access' : 'Allow connection'}</button></div>
             </form>
@@ -226,7 +226,7 @@ export default function ConnectionView({ account, connections, resource, proof, 
             <span className={styles.exampleChevron} aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg></span>
           </summary>
           <div className={styles.examplesBody}>
-            <p className={styles.questionHint}>Copy a question into your connected assistant and ask it to use Aim4price.</p>
+            <p className={styles.questionHint}>Copy a question into your connected assistant and ask it to use atASSET.</p>
             <SharedInformation examples accountType={account?.accountType} />
             {sharingDisclosure}
           </div>
