@@ -1,27 +1,34 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { amountIncludingVat } from '../../lib/pricing-vat';
 import type { EstimateBreakdown } from '../../lib/estimate-breakdown';
 import { ANNUAL_DEPRECIATION_FIELDS, FACTOR_SETTING_GROUPS, PRIVATE_ESTIMATE_FIELDS, type PrivateEstimateSettings } from '../../lib/private-estimate-settings';
 import styles from './estimate-tools.module.css';
 import modalStyles from '../../components/estimate-modal.module.css';
 import valuationStyles from './page.module.css';
 
-const money = (value: number) => `R ${value.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const rand = new Intl.NumberFormat('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 type SettingsProps = {
   report: EstimateBreakdown; busy: boolean; error: string;
   onApply: (settings: PrivateEstimateSettings | null) => Promise<boolean>;
 };
 
-export default function EstimateTools({ report, busy, error, onApply }: Omit<SettingsProps, 'onApply'> & { onApply?: SettingsProps['onApply'] }) {
+export default function EstimateTools({ report, vatIncluded, busy, error, onApply }: Omit<SettingsProps, 'onApply'> & {
+  vatIncluded: boolean;
+  onApply?: SettingsProps['onApply'];
+}) {
+  const money = (valueExVat: number) => `R ${rand.format(vatIncluded ? amountIncludingVat(valueExVat) : valueExVat)}`;
+  // Signed tractor reports also include rand amounts in their plain-text extras notes (R 1234.56).
+  const displayNote = (note: string) => note.replace(/\bR (\d+\.\d{2})\b/g, (_, amount: string) => money(Number(amount)));
   return <section className={styles.tools} aria-label="Estimate calculation">
     {onApply && <EstimateSettings report={report} busy={busy} error={error} onApply={onApply} />}
     <details className={styles.breakdown} open>
       <summary>Calculation breakdown</summary>
       {report.settings ? <p className={styles.customNote}>Manually adjusted estimate. Your settings apply to this estimate only.</p> : null}
       <div className={styles.tableScroll}>
-        <table><caption>All amounts exclude VAT. Each percentage applies to the preceding balance.</caption>
+        <table><caption>All amounts {vatIncluded ? 'include' : 'exclude'} VAT. Each percentage applies to the preceding balance.</caption>
           <thead><tr><th>Adjustment</th><th>% change</th><th>Rand change</th><th>Balance</th></tr></thead>
           <tbody>{report.rows.map((row, index) => <tr key={index}>
             <th scope="row">{row.label}</th>
@@ -29,10 +36,10 @@ export default function EstimateTools({ report, busy, error, onApply }: Omit<Set
             <td>{index === 0 ? 'N/A' : `${row.change < 0 ? '−' : '+'}${money(Math.abs(row.change))}`}</td>
             <td>{money(row.value)}</td>
           </tr>)}</tbody>
-          <tfoot><tr><th colSpan={3}>Final estimate (excl. VAT)</th><td>{money(report.total)}</td></tr></tfoot>
+          <tfoot><tr><th colSpan={3}>Final estimate ({vatIncluded ? 'incl.' : 'excl.'} VAT)</th><td>{money(report.total)}</td></tr></tfoot>
         </table>
       </div>
-      <ul className={styles.notes}>{report.notes.map((note, i) => <li key={i}>{note}</li>)}</ul>
+      <ul className={styles.notes}>{report.notes.map((note, i) => <li key={i}>{displayNote(note)}</li>)}</ul>
     </details>
   </section>;
 }
