@@ -5,7 +5,7 @@ const appMode=process.env.APP_MODE||'owner',appRoot=appMode==='owner'?'/owner-ap
 const extended=process.env.DETAILS_EXTENDED==='1';
 const root=path.resolve(__dirname,'..'),modules={},sheets=[];
 let cssIndex=0;
-const stubs={'components/AppHeader':'module.exports=()=>null;', 'components/ListingAlertSettings':'module.exports=()=>null;', 'components/useWebsiteStyles':'exports.useWebsiteStyles=(native)=>native;', 'components/DateInput':'module.exports=()=>null;', 'lib/use-dealer-app-root':'exports.useDealerAppRoot=()=>'+JSON.stringify(appMode==='middleman'?'/middleman':'/dealer')+';'};
+const stubs={'lib/marketplace-ad-renderer':'exports.createMarketplaceAdJpeg=async()=>({blob:new Blob(["jpeg fixture"])});exports.downloadMarketplaceAd=()=>{window.fixtureDownloads=(window.fixtureDownloads||0)+1;};exports.marketplaceAdFilename=()=>"advert.jpg";','components/AppHeader':'module.exports=()=>null;', 'components/ListingAlertSettings':'module.exports=()=>null;', 'components/useWebsiteStyles':'exports.useWebsiteStyles=(native)=>native;', 'components/DateInput':'module.exports=()=>null;', 'lib/use-dealer-app-root':'exports.useDealerAppRoot=()=>'+JSON.stringify(appMode==='middleman'?'/middleman':'/dealer')+';'};
 function cssModule(file){
  const prefix='c'+cssIndex+++'_',map={},sheet=postcss.parse(fs.readFileSync(path.join(root,file),'utf8'));
  sheet.walkRules(rule=>{
@@ -47,8 +47,11 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  'function require(name){if(name==="react")return React;if(name==="react-dom")return ReactDOM;if(name==="next/dynamic")return ()=>()=>null;if(name==="next/link")return ({prefetch,...props})=>React.createElement("a",props);if(name==="next/navigation")return {useRouter:()=>({back(){},push(href){window.__lastNavigation=href;},replace(){}}),usePathname:()=>'+JSON.stringify(appRoot+'/valuation')+'};if(name==="react/jsx-runtime")return {jsx:(type,props,key)=>React.createElement(type,{...props,key}),jsxs:(type,props,key)=>React.createElement(type,{...props,key}),Fragment:React.Fragment};if(cache[name])return cache[name].exports;const module={exports:{}};cache[name]=module;if(!sources[name])throw Error("Missing module "+name);new Function("require","module","exports",sources[name])(require,module,module.exports);return module.exports;}';
 
 (async()=>{const browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:true});try{
-const page=await browser.newPage();const errors=[];const saves=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewport({width:Number(process.env.VIEWPORT_WIDTH||393),height:Number(process.env.VIEWPORT_HEIGHT||852)});
-await page.setRequestInterception(true);page.on('request',r=>{let data={ok:true};const u=r.url();if(u.includes('/api/asset-registers'))data={ok:true,registers:Array.from({length:12},(_,i)=>({id:'register-'+i,businessName:'Farm register '+i,isSelected:i===0}))};if(u.includes('/api/valuation-runs')){saves.push(JSON.parse(r.postData()));data=saves.length===1?{ok:false,error:'Save failed. Please try again.'}:{ok:true,assetId:'saved-test-asset'};}if(u.includes('/api/me'))data={ok:true,signedIn:true,user:{accountType:appMode==='owner'?'owner':'dealer'}};if(u.includes('/api/equipment-families'))data={ok:true,families:[{id:1,sectorId:1,sectorKey:'agricultural',sectorLabel:'Agricultural',familyKey:'round_baler',familyLabel:'Round Baler',isPropelled:false,usageMetricType:'percent',valuationMode:'percent_used',catalogMode:'generic_specs',sortOrder:1,isActive:true}]};if(extended&&u.includes('/api/equipment-families'))Object.assign(data.families[0],{familyKey:'small_field_tractor',familyLabel:'Small Field Tractor',isPropelled:true,usageMetricType:'hours',valuationMode:'hours'});if(u.includes('/api/equipment-families')){const base=data.families[0];data.families.push(...Array.from({length:18},(_,i)=>({...base,id:i+2,familyKey:'fixture_'+i,familyLabel:'Feed equipment type '+(i+1)})));}if(u.includes('/api/generic-valuations')){const input=JSON.parse(r.postData()||'{}');const calc={replacementPriceBasis:'user',replacementPriceExVat:485000,aim4priceValueExVat:293250,valuationMidExVat:293250,marketabilityFactor:1,lifeWorkedPercent:50,lifeRemainingPercent:50};data={ok:true,result:{...input,sector:{id:1,key:'agricultural',label:'Agricultural'},family:{id:1,key:'round_baler',label:'Round Baler',usageMetricType:'percent',valuationMode:'percent_used',isPropelled:false,catalogMode:'generic_specs'},brand:{id:1,slug:'krone',name:'Krone'},replacementPriceBasis:'user',userReplacementCalculation:calc,selectedCalculation:calc,aim4priceValueExVat:293250,marketSources:[],notes:[],confidenceLabel:'Medium',confidenceScore:60}};}if(u.includes('/api/saleability/quote'))data={quote:{priceExVat:260000,resultLabel:'Realistic Market Value',modelVersion:'2',ease:{score:74,version:'2',provisional:false}}};r.respond({contentType:'application/json',body:JSON.stringify(data)});});
+const page=await browser.newPage();const errors=[];const saves=[],listings=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewport({width:Number(process.env.VIEWPORT_WIDTH||393),height:Number(process.env.VIEWPORT_HEIGHT||852)});
+await page.setRequestInterception(true);page.on('request',r=>{let data={ok:true};const u=r.url();if(new URL(u).pathname==='/api/marketplace' && r.method()==='POST'){
+  const listing=JSON.parse(r.postData());listings.push(listing);
+  data={ok:true,listing:{...listing,id:'listing-preview',title:'Fixture baler',imageUrls:[],usageUnit:'percent',publishedAtIso:'2026-01-01',location:'Test area'}};
+}if(u.includes('/api/asset-registers'))data={ok:true,registers:Array.from({length:12},(_,i)=>({id:'register-'+i,businessName:'Farm register '+i,isSelected:i===0}))};if(u.includes('/api/valuation-runs')){saves.push(JSON.parse(r.postData()));data=saves.length===1?{ok:false,error:'Save failed. Please try again.'}:{ok:true,assetId:'saved-test-asset'};}if(u.includes('/api/me'))data={ok:true,signedIn:true,user:{accountType:appMode==='owner'?'owner':'dealer'}};if(u.includes('/api/equipment-families'))data={ok:true,families:[{id:1,sectorId:1,sectorKey:'agricultural',sectorLabel:'Agricultural',familyKey:'round_baler',familyLabel:'Round Baler',isPropelled:false,usageMetricType:'percent',valuationMode:'percent_used',catalogMode:'generic_specs',sortOrder:1,isActive:true}]};if(extended&&u.includes('/api/equipment-families'))Object.assign(data.families[0],{familyKey:'small_field_tractor',familyLabel:'Small Field Tractor',isPropelled:true,usageMetricType:'hours',valuationMode:'hours'});if(u.includes('/api/equipment-families')){const base=data.families[0];data.families.push(...Array.from({length:18},(_,i)=>({...base,id:i+2,familyKey:'fixture_'+i,familyLabel:'Feed equipment type '+(i+1)})));}if(u.includes('/api/generic-valuations')){const input=JSON.parse(r.postData()||'{}');const calc={replacementPriceBasis:'user',replacementPriceExVat:485000,aim4priceValueExVat:293250,valuationMidExVat:293250,marketabilityFactor:1,lifeWorkedPercent:50,lifeRemainingPercent:50};data={ok:true,result:{...input,sector:{id:1,key:'agricultural',label:'Agricultural'},family:{id:1,key:'round_baler',label:'Round Baler',usageMetricType:'percent',valuationMode:'percent_used',isPropelled:false,catalogMode:'generic_specs'},brand:{id:1,slug:'krone',name:'Krone'},replacementPriceBasis:'user',userReplacementCalculation:calc,selectedCalculation:calc,aim4priceValueExVat:293250,marketSources:[],notes:[],confidenceLabel:'Medium',confidenceScore:60}};}if(u.includes('/api/saleability/quote'))data={quote:{priceExVat:260000,resultLabel:'Realistic Market Value',modelVersion:'2',ease:{score:74,version:'2',provisional:false}}};r.respond({contentType:'application/json',body:JSON.stringify(data)});});
 await page.goto('https://preview.test');await page.setContent('<style>*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#eef5f0}'+fs.readFileSync(path.join(root,'app/modal-close.css'),'utf8')+sheets.join('\n')+'</style><div id="app"></div>');await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});await page.addScriptTag({content:runtime+'const C=require("app/valuation/valuation-client").default;const owner='+JSON.stringify(appMode==='owner')+';const css=require(owner?"app/owner-app/owner-app.module.css":"app/dealer/dealer.module.css");ReactDOM.createRoot(document.getElementById("app")).render(React.createElement("div",{className:(owner?css.appShell:css.dealerLayout)+" "+require("components/app-flow.module.css").surface},React.createElement("div",{className:css.module+" "+(owner?"":css.compactWorkspace)},React.createElement(C,'+JSON.stringify(appMode==='owner'?{ownerAppMode:true}:{dealerAppMode:true})+'))));'});
 
 // Compare the real text styles after each editor mounts, including compact shell overrides.
@@ -136,20 +139,17 @@ assert(priceLayout.fits);
 if (Number(process.env.VIEWPORT_WIDTH || 393) <= 430) assert(priceLayout.stacked, 'Breakdown follows price controls on phones');
 if (Number(process.env.VIEWPORT_WIDTH || 393) >= 1280) assert(priceLayout.sideBySide, 'Desktop shows the breakdown beside the price');
 
-await page.type('input[placeholder="Enter price"]','460000');await click('Get my estimate');await shot('confirmation');if(process.env.DETAILS_ONLY==='1'){assert.deepEqual(errors,[]);console.log('PASS all valuation detail screens');return;}await click('I understand, get my estimate');await page.waitForSelector('dialog[open]');await shot('tour-value');await click('Next');await shot('tour-replacement');await click('Next');await shot('tour-market');await click('Next');await shot('tour-details');if(extended){await click('Next');await shot('tour-assumptions');}await click('Done');await shot('result');
-await page.click('[data-value-tour="replacement"] > button');await shot('replacement-edit');await click('Cancel');
+await page.type('input[placeholder="Enter price"]','460000');await click('Get my estimate');await shot('confirmation');if(process.env.DETAILS_ONLY==='1'){assert.deepEqual(errors,[]);console.log('PASS all valuation detail screens');return;}await click('I understand, get my estimate');await page.waitForSelector('dialog[open]');await shot('tour-value');await click('Next');await shot('tour-replacement');await click('Next');await shot('tour-market');await click('Done');await shot('result');
+await page.$eval('[data-value-tour="replacement"] > button',button=>button.click());await shot('replacement-edit');await click('Cancel');
 assert(await page.$$eval('[class*=resultPriceParts] dd',els=>els.length===3&&els.every(e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().height<35)),'Replacement amounts stay on one line');
-if(appMode==='middleman') { assert(!(await page.evaluate(()=>document.body.innerText)).includes('Save to Asset Register'),'Middleman has no register action'); assert(await page.$eval('[data-result-action="create-ad"]',e=>!e.disabled),'Middleman can create an advert without a register'); }if(appMode==='owner'){await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Save to My Assets')).click());await shot('save-choice');
-await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Save with Ideal Value only')).click());await shot('save-review');assert(await page.$eval('[data-final-save-scroll-body]',e=>{
-  const overflows=e.scrollHeight>e.clientHeight+1;
-  e.scrollTop=e.scrollHeight;
-  const body=e.getBoundingClientRect(),destination=e.querySelector('#final-save-register-trigger').getBoundingClientRect();
-  return ['auto','scroll'].includes(getComputedStyle(e).overflowY)
-    && (!overflows||e.scrollTop>0)
-    && destination.top>=body.top-1&&destination.bottom<=body.bottom+1
-    && destination.top>=0&&destination.bottom<=innerHeight;
-}),'Save destination is visible, with scrolling when content overflows');await shot('save-destination');
+if(appMode==='middleman') { assert(!(await page.evaluate(()=>document.body.innerText)).includes('Save to Asset Register'),'Middleman has no register action'); assert(await page.$eval('[data-result-action="create-ad"]',e=>!e.disabled),'Middleman can create an advert without a register'); }if(appMode==='owner'){await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Save to My Assets')).click());await shot('save-review');await checkSubheaders('#final-save-description');
+assert(await page.$eval('[data-save-review-body]',body=>body.scrollHeight<=body.clientHeight+2 && Boolean(body.firstElementChild.querySelector('#final-save-register-trigger'))),'Register comes first and the review body has no internal scrollbar');
+await shot('save-destination');
 await page.click('#final-save-register-trigger');await page.waitForSelector('input[aria-label="Search asset registers"]');await shot('register-picker');
+assert.equal(await page.$$eval('[aria-label="Available asset registers"] button',els=>els.length),4);
+assert(await page.$eval('[aria-label="Available asset registers"]',list=>list.scrollHeight<=list.clientHeight+2),'Register results fit on each page');
+await page.click('[aria-label="Register pages"] button:last-child');
+assert(await page.$eval('[aria-label="Register pages"]',el=>el.textContent.includes('Page 2 of 3')));
 await page.type('input[aria-label="Search asset registers"]','Farm register 11');
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Farm register 11')).click());await click('Continue');
 await page.waitForSelector('#final-save-register-name',{visible:true});
@@ -163,18 +163,34 @@ const downloadPdf = '[data-result-action="download-pdf"]';
 await page.$eval(downloadPdf, button => button.scrollIntoView({block: 'center', behavior: 'instant'}));
 await page.click(downloadPdf);
 await page.waitForSelector('dialog[open][aria-labelledby="pdf-options-title"]');
-await shot('pdf-options');
+await shot('pdf-options');await checkSubheaders('#pdf-options-description');
 await click('Close PDF options');
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Save to My Assets')).click());
-await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Calculate market value')).click());}else{await click('Calculate Realistic Market Value');}await shot('market-route');
+await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Add Realistic Market Value')).click());}else{await click('Calculate Realistic Market Value');}await shot('market-route');
 const choice=async text=>{await page.waitForFunction(t=>[...document.querySelectorAll('[aria-labelledby="saleability-title"] button')].some(b=>b.innerText.includes(t)),{},text);await page.evaluate(t=>[...document.querySelectorAll('[aria-labelledby="saleability-title"] button')].find(b=>b.innerText.includes(t)).click(),text);};await choice('Sell directly');await shot('market-time');await choice('Within 30 days');await shot('market-location');await choice('South Africa');await shot('market-demand');await choice('Normal');await shot('market-supply');await choice('A few');await page.waitForFunction(()=>document.body.innerText.includes('260,000'));await shot('market-result');
 if(appMode==='owner') {
- await click('Done');await click('Close final save step');await page.click('[data-result-action="create-ad"]');await click('Save and continue');
- await page.waitForSelector('form[class*="marketplacePublishModal"]');await shot('advert-top');
- assert(await page.$eval('form[class*="marketplacePublishModal"]',e=>{e.scrollTop=e.scrollHeight;return e.scrollTop>0&&['auto','scroll'].includes(getComputedStyle(e).overflowY);}),'Advert must scroll to its actions');
- await shot('advert-bottom');
- assert(await page.$eval('form[class*="marketplacePublishModal"] button[type="submit"]',e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'Advert submit stays reachable');
- await click('Close marketplace modal');
+ await click('Done');await click('Close final save step');await page.click('[data-result-action="create-ad"]');await page.waitForSelector('#advert-title');
+ const form='form[class*="marketplacePublishModal"]';
+ const next=()=>page.click(form+' button[type="submit"]');
+ const count=saves.length;
+ const asking=await page.$eval('[name=askingPriceExVat]',e=>e.value);
+ await next();await page.waitForFunction(()=>document.querySelector('#advert-title').textContent==='Advert photos');
+ await page.$eval(form+' [data-valuation-footer] button',b=>b.click());
+ assert.equal(await page.$eval('[name=askingPriceExVat]',e=>e.value),asking);
+ await next();await next();await page.waitForFunction(()=>document.querySelector('#advert-title').textContent==='Review and publish');
+ assert.equal(saves.length,count,'Reviewing the advert does not create an asset');
+ await click('Edit seller details');await page.waitForSelector('input[name=sellerName]');
+ await page.$eval(form+' [data-valuation-footer] button',b=>b.click());
+ assert(await page.$eval(form,e=>e.scrollHeight<=e.clientHeight+2),'The advert form has no internal scroll area');
+ await shot('advert-review');await checkSubheaders('#advert-help');
+ await click('Edit seller details');
+ await page.type('input[name=sellerName]','Fixture seller');await page.type('input[name=sellerPhone]','0123456789');
+ await next();await page.waitForFunction(()=>document.querySelector('#advert-title').textContent==='Review and publish');
+ await next();await page.waitForSelector('#advert-download-title');
+ assert.equal(listings.length,1);assert.equal(listings[0].assetId,'saved-test-asset');
+ assert.equal(await page.$eval('a[href*="listing-preview"]',a=>a.textContent.trim()),'View listing');
+ await click('Download JPEG');assert.equal(await page.evaluate(()=>window.fixtureDownloads),2);
+ assert.equal(listings.length,1,'Downloading again does not publish another listing');
 }
 assert.deepEqual(errors,[]);console.log('PASS complete '+appMode+' valuation flow');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

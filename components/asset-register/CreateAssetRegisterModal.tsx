@@ -5,9 +5,9 @@ import SettingsDetailIcon from '../SettingsDetailIcon';
 import styles from '../../app/asset-registers/page.module.css';
 
 export type RegisterDetailsDraft = { businessName: string; email: string; phone: string; addressLine1: string; includeInCombinedTotals?: boolean };
-export default function CreateAssetRegisterModal({ draft, onChange, onSubmit, onClose, busy, error }: {
+export default function CreateAssetRegisterModal({ draft, onChange, onSubmit, onClose, busy, error, valuationFlow = false }: {
   draft: RegisterDetailsDraft; onChange: (draft: RegisterDetailsDraft) => void;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void; onClose: () => void; busy: boolean; error?: string;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void; onClose: () => void; busy: boolean; error?: string; valuationFlow?: boolean;
 }) {
  const titleId = useId(), form = useRef<HTMLFormElement>(null);
  useEffect(() => {
@@ -16,7 +16,7 @@ export default function CreateAssetRegisterModal({ draft, onChange, onSubmit, on
   return () => { if (previous?.isConnected) previous.focus(); };
  }, []);
  return (<div
-          className={styles.modalOverlay} data-website-overlay
+          className={styles.modalOverlay} data-website-overlay data-valuation-picker={valuationFlow || undefined}
           onKeyDown={event => {
  if (event.key === "Escape") { event.stopPropagation(); if (!busy) onClose(); }
  if (event.key !== "Tab") return;
@@ -118,14 +118,14 @@ export default function CreateAssetRegisterModal({ draft, onChange, onSubmit, on
             <ValueInclusionControl combined checked={draft.includeInCombinedTotals !== false} onChange={checked => onChange({ ...draft, includeInCombinedTotals: checked })} disabled={busy} />
             {error ? <p role="alert">{error}</p> : null}
             </div>
-            <div className={styles.modalFooter}>
+            <div data-valuation-footer={valuationFlow || undefined} className={styles.modalFooter}>
               <button
                 type="button"
                 className={styles.modalCancelButton}
                 onClick={onClose}
                 disabled={busy}
               >
-                Cancel
+                {valuationFlow ? 'Back' : 'Cancel'}
               </button>
               <button
                 type="submit"

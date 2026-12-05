@@ -5,16 +5,13 @@ import {websiteLogicalRect, websiteVisibleViewport} from '../lib/website-canvas'
 import styles from './valuation-result-tour.module.css';
 
 const steps = [
-  {target:'value', label:'Your value', title:'Your atASSET Ideal Value', text:'An estimate based on your asset details, replacement price and depreciation.', action:'Too high or too low? Check the inputs first. This is a guide, not a guaranteed selling price.'},
-  {target:'replacement', label:'Replacement', title:'Check the replacement price', text:'What would a comparable new asset cost today? This is the starting point for your estimate.', action:'Choose Adjust to correct the price. Check the VAT basis and include your extras.'},
-  {target:'saleability', label:'Market value', title:'Understand the market value', text:'Demand, selling method and time available can move the likely selling value above or below your Ideal Value.', action:'Choose Calculate or Update to assess your selling circumstances. Your Ideal Value stays unchanged.'},
-  {target:'details', label:'Asset details', title:'Check your asset details', text:'Review the year, usage, condition and popularity shown here.', action:'Use the earlier steps to correct anything that does not match your asset, then calculate again.'},
-  {target:'assumptions', label:'Fine-tune', title:'Fine-tune your estimate', text:'These controls let you review the assumptions behind this value.', action:'Change only what reflects your asset. Apply your changes to recalculate this estimate.'},
+  {target:'value', label:'Your value', title:'Your atASSET Ideal Value', text:'An estimate based on your asset details, replacement price and depreciation.', action:'Use Edit asset details to correct the year, usage, condition or buyer demand.'},
+  {target:'replacement', label:'Replacement', title:'Check the replacement price', text:'The cost of a comparable new asset, including your selected extras.', action:'Choose Adjust to update the price or check the VAT basis.'},
+  {target:'saleability', label:'Market value', title:'Understand the market value', text:'Your likely selling price depends on demand, how you sell and the time available.', action:'Choose Calculate or Update to enter your selling circumstances.'},
 ];
-type Props = {assumptionItems?: string[]};
 type Box = {top:number; left:number; width:number; height:number};
 
-export default function ValuationResultTour({assumptionItems = ['Expected lifetime — total hours or kilometres.']}: Props) {
+export default function ValuationResultTour() {
   const [active, setActive] = useState(false);
   const [index, setIndex] = useState(0);
   const [available, setAvailable] = useState(steps);
@@ -36,10 +33,7 @@ export default function ValuationResultTour({assumptionItems = ['Expected lifeti
   function start() {
     const visible = steps.filter(step => document.querySelector<HTMLElement>(`[data-value-tour="${step.target}"]`)?.getClientRects().length);
     if (!visible.length) return;
-    const tailored=visible.map(step => step.target==='assumptions' && document.querySelector('[data-value-tour="assumptions"][data-value-tour-readonly="true"]')
-      ? {...step, action:'Editing expected lifetime requires an active atASSET account. You can still correct your asset details and replacement price to improve this estimate.'}
-      : step);
-    setAvailable(tailored); setIndex(0); setBox(null); setActive(true);
+    setAvailable(visible); setIndex(0); setBox(null); setActive(true);
   }
 
   useEffect(() => {
@@ -55,24 +49,18 @@ export default function ValuationResultTour({assumptionItems = ['Expected lifeti
     const target = document.querySelector<HTMLElement>(`[data-value-tour="${available[index].target}"]`);
     if (!target) {setActive(false); return;}
     const focus = websiteVisibleViewport().width <= 640 ? target.querySelector<HTMLElement>('[data-value-tour-focus]') ?? target : target;
-    focus.scrollIntoView({behavior:'instant', block:websiteVisibleViewport().width <= 640 ? (['details', 'assumptions'].includes(available[index].target) ? 'end' : 'start') : 'center'});
+    const viewportWidth = websiteVisibleViewport().width;
+    const initialRect = websiteLogicalRect(focus.getBoundingClientRect());
+    const sideSpace = Math.max(initialRect.left, viewportWidth - initialRect.right);
+    focus.scrollIntoView({behavior:'instant', block:sideSpace >= 416 ? 'center' : 'start'});
     let frame = 0;
     function measure() {
-      let r = websiteLogicalRect(focus.getBoundingClientRect());
+      const r = websiteLogicalRect(focus.getBoundingClientRect());
       const viewport = websiteVisibleViewport();
       const w = viewport.width, h = viewport.height;
       const ch = card.current?.offsetHeight ?? 300;
       const cw = Math.min(380,w-32);
       const gap = 20;
-      // A full-width settings group can leave no room for the explanation.
-      // In that case spotlight its actual action, rather than collapsing to a line.
-      if (available[index].target === 'assumptions' && r.right+gap+cw > w-16 && r.left-gap-cw < 16
-          && r.top-gap-ch < 16 && r.bottom+gap+ch > h-16) {
-        const controls = target!.querySelectorAll<HTMLButtonElement>('button');
-        const control = Array.from(controls).reverse().find(button => button.getClientRects().length && !button.closest('dialog'));
-        if (control) r = websiteLogicalRect(control.getBoundingClientRect());
-      }
-
       const clampTop = (top:number) => Math.max(16, Math.min(h-ch-16, top));
       let left = Math.max(16, Math.min(w-cw-16, r.left));
       let top:number;
@@ -91,7 +79,7 @@ export default function ValuationResultTour({assumptionItems = ['Expected lifeti
         top=Math.max(16,h-ch-16);
         showSpotlight=false;
       }
-      const spotlightTop=Math.max(8,r.top-6);
+      const spotlightTop=Math.max(0,r.top-6);
       setBox(showSpotlight ? {top:spotlightTop,left:Math.max(8,r.left-6),width:Math.min(w-16,r.width+12),height:r.bottom+6-spotlightTop} : null);
       setPosition({top,left});
     }
@@ -125,8 +113,8 @@ export default function ValuationResultTour({assumptionItems = ['Expected lifeti
           <div className={styles.top}><span className={styles.stepLabel}>Step {index+1} of {available.length}<strong>{available[index].label}</strong></span><button type="button" data-modal-close="true" aria-label="Close dialog" title="Close explanation" onClick={close} /></div>
           <div className={styles.progress} aria-hidden="true">{available.map((step, stepIndex)=><span key={step.target} data-complete={stepIndex <= index || undefined}/>)}</div>
           <h2 id="value-tour-title">{available[index].title}</h2>
-          <div id="value-tour-description" aria-live="polite"><p>{available[index].text}</p>{available[index].target === 'assumptions' ? <ul className={styles.options}>{assumptionItems.map(item=><li key={item}>{item}</li>)}</ul> : null}<p className={styles.hint}>{available[index].action}</p></div>
-          <div className={styles.actions}>
+          <div id="value-tour-description" aria-live="polite"><p data-valuation-subheader>{available[index].text}</p><p className={styles.hint}>{available[index].action}</p></div>
+          <div className={styles.actions} data-valuation-footer>
             {index > 0 ? <button type="button" onClick={()=>setIndex(index-1)}>Back</button> : null}
             <button type="button" className={styles.next} onClick={()=>index===available.length-1 ? close() : setIndex(index+1)}>{index===available.length-1 ? 'Done' : 'Next'}</button>
           </div>

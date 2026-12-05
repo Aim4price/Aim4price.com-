@@ -664,7 +664,7 @@
 
 /* Phone result dialogs: one reachable scrolling surface and compact content. */
 @media (max-width:640px) {
-  .surface.surface [class*='appValuation'] [class*='marketplacePublishModal'],
+  .surface.surface [class*='appValuation'] [class*='marketplacePublishModal'] { padding:16px !important; gap:16px !important; }
   .surface.surface [class*='appValuation'] [class*='lifetimeModal'] { max-height:calc(100dvh - 24px) !important; overflow-y:auto !important; overscroll-behavior:contain; padding:16px !important; gap:16px !important; }
   .surface.surface [class*='appValuation'] [class*='marketplacePublishModal'] > *,
   .surface.surface [class*='appValuation'] [class*='lifetimeModal'] > *,
@@ -684,9 +684,9 @@
   .surface.surface [class*='appValuation'] [aria-labelledby='pdf-options-title'] [class*='body'] { padding-top:16px; }
   .surface.surface [class*='appValuation'] [aria-labelledby='pdf-options-title'] [class*='values'] > div { padding:12px; }
   .surface.surface [class*='appValuation'] [aria-labelledby='pdf-options-title'] footer button { min-height:44px; padding:10px 12px; font-size:.9rem; }
-  .surface.surface [class*='appValuation'] [class*='addRegisterBody'] { position:relative; width:100% !important; max-height:calc(100dvh - 32px) !important; display:flex !important; flex-direction:column; overflow:hidden !important; padding:16px !important; gap:12px; }
+  .surface.surface [class*='appValuation'] [class*='addRegisterBody'] { position:relative; width:100% !important; max-height:none !important; display:flex !important; flex-direction:column; overflow:visible !important; padding:16px !important; gap:12px; }
   .surface.surface [class*='appValuation'] [class*='addRegisterBody'] > * { flex-shrink:0; }
-  .surface.surface [class*='appValuation'] [class*='addRegisterBody'] [class*='registerRows'] { flex:1 1 auto; min-height:0; overflow-y:auto !important; overscroll-behavior:contain; }
+  .surface.surface [class*='appValuation'] [data-valuation-picker] [class*='registerRows'] { flex:none; max-height:none; overflow:visible !important; }
   .surface.surface [class*='appValuation'] [class*='addRegisterBody'] [class*='changeRegisterToolbar'] { flex-wrap:wrap; gap:8px; }
   .surface.surface [class*='appValuation'] [class*='addRegisterBody'] footer { margin:0; padding:12px 0 0; gap:8px; }
 }
