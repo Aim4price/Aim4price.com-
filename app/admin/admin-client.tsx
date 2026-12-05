@@ -501,7 +501,7 @@ function safeDownloadFileName(value: string): string {
     .replace(/[^a-z0-9._-]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-  return safe || "aim4price-qr-labels.pdf";
+  return safe || "atASSET-qr-labels.pdf";
 }
 
 function readContentDispositionFileName(

@@ -5445,7 +5445,7 @@ function parseDownloadFileName(response: Response, fallback: string): string {
   return (quotedMatch?.[1] || plainMatch?.[1] || fallback).trim();
 }
 
-function shareFileSlug(value: string, fallback = 'aim4price-report'): string {
+function shareFileSlug(value: string, fallback = 'atASSET-report'): string {
   return String(value || fallback)
     .trim()
     .toLowerCase()
@@ -14816,7 +14816,7 @@ export default function AssetRegisterClient({
     }
 
     const blob = await response.blob();
-    const fallbackName = `aim4price-asset-register-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const fallbackName = `atASSET-asset-register-${new Date().toISOString().slice(0, 10)}.xlsx`;
     const fileName = parseDownloadFileName(response, fallbackName);
     downloadBlob(blob, fileName);
   }

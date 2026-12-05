@@ -39,7 +39,7 @@ export function normaliseReportPdfFileName(value: string): string {
     .replace(/^[.\-\s]+|\.+$/g, '')
     .slice(0, 180);
   const withoutExtension = cleaned.replace(/\.pdf$/i, '').replace(/\.+$/g, '').trim();
-  return `${withoutExtension || 'aim4price-report'}.pdf`;
+  return `${withoutExtension || 'atASSET-report'}.pdf`;
 }
 
 export function parseReportPdfRenderRequest(bodyText: string): ReportPdfRenderRequest {

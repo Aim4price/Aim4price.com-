@@ -3499,8 +3499,8 @@ export async function GET(request: NextRequest) {
       if (licenceRows?.size) workbookSheets.push(audienceSheet('Licensing','Licence paperwork',generatedAt.toISOString().slice(0,10),[...licenceRows.values()]));
       const workbook = createXlsxWorkbook(workbookSheets);
       const fileName = reportKind === 'summary'
-        ? `aim4price-register-summary-${ownerSlug}-${filenameDate}.xlsx`
-        : `aim4price-asset-registers-${ownerSlug}-${filenameDate}.xlsx`;
+        ? `atASSET-register-summary-${ownerSlug}-${filenameDate}.xlsx`
+        : `atASSET-asset-registers-${ownerSlug}-${filenameDate}.xlsx`;
 
       await countReport();
 
@@ -3633,8 +3633,8 @@ export async function GET(request: NextRequest) {
     const workbook = createXlsxWorkbook(workbookSheets);
     const ownerSlug = pdfFileSlug(buildOwnerName(exportProfile));
     const fileName = reportKind === 'summary'
-      ? `aim4price-register-summary-${ownerSlug}-${filenameDate}.xlsx`
-      : `aim4price-full-asset-register-${ownerSlug}-${filenameDate}.xlsx`;
+      ? `atASSET-register-summary-${ownerSlug}-${filenameDate}.xlsx`
+      : `atASSET-full-asset-register-${ownerSlug}-${filenameDate}.xlsx`;
 
     await countReport();
 

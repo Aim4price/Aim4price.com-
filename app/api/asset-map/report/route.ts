@@ -758,17 +758,17 @@ function buildReportFilename(
     const assetSegment = formatFileSegment(
       `${asset.title}-${asset.publicAssetCode}`,
     );
-    return `aim4price-asset-map-tracking-${assetSegment}-${dateSegment}.html`;
+    return `atASSET-asset-map-tracking-${assetSegment}-${dateSegment}.html`;
   }
 
-  return `aim4price-asset-map-tracking-${formatFileSegment(scopeSegment || "all-assets")}-${dateSegment}.html`;
+  return `atASSET-asset-map-tracking-${formatFileSegment(scopeSegment || "all-assets")}-${dateSegment}.html`;
 }
 
 function buildXlsxFilename(
   scopeSegment: string,
   generatedAt = new Date(),
 ): string {
-  return `aim4price-asset-map-tracking-${formatFileSegment(scopeSegment || "all-assets")}-${formatFileDate(generatedAt)}.xlsx`;
+  return `atASSET-asset-map-tracking-${formatFileSegment(scopeSegment || "all-assets")}-${formatFileDate(generatedAt)}.xlsx`;
 }
 
 function textCell(value: string, style: XlsxCellStyle = "text"): XlsxCellValue {

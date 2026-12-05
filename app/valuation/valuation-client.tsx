@@ -4709,7 +4709,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     setPdfError('');
 
     try {
-      const targetName = `aim4price-estimate-report-${pdfFileSlug(payload.machineTitle)}-${Date.now()}`;
+      const targetName = `atASSET-estimate-report-${pdfFileSlug(payload.machineTitle)}-${Date.now()}`;
       const reportWindow = window.open('', targetName);
 
       if (!reportWindow) {

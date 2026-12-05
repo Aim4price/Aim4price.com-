@@ -1929,7 +1929,7 @@ export default function AssetRegistersClient({
 
         const blob = await response.blob();
         const date = new Date().toISOString().slice(0, 10);
-        const fallbackName = `aim4price-asset-registers-${slugFallback(entityName)}-${date}.xlsx`;
+        const fallbackName = `atASSET-asset-registers-${slugFallback(entityName)}-${date}.xlsx`;
         const fileName = parseDownloadFileName(response, fallbackName);
 
         downloadBlob(blob, fileName);

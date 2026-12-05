@@ -1325,6 +1325,6 @@ export function marketplaceAdFilename(title: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '') || 'aim4price-advert';
-  return `${safe}-aim4price-ad.jpg`;
+  return `${safe}-atASSET-ad.jpg`;
 }
 
