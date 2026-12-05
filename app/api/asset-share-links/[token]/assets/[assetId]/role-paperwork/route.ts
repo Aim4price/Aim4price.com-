@@ -1,3 +1,4 @@
+import {licenceShowsRegistration,parseLicenceStatus} from '../../../../../../../lib/licence-share-readiness';
 import {coverTerms} from '../../../../../../../lib/insurance-cover-terms';
 import {siteContextKeys} from '../../../../../../../lib/asset-site';
 import {financeQuestionApplies} from '../../../../../../../lib/asset-finance-status';
@@ -26,6 +27,7 @@ async function handle(request:NextRequest,{params}:Context) {
         const {previous,answers,...event}=row;
         const changes=Object.fromEntries(Object.entries(answers).filter(([key,value])=>{
           if((!showFigures && financeFigureField(key)) || isRetiredPaperworkField(section,key))return false;
+          if(section==='license' && key==='licenseNote' && !licenceShowsRegistration(parseLicenceStatus(answers.licenseStatus) ?? 'unknown'))return false;
           if(section==='insurance' && (key==='requested' || key==='coverTerms'))return false;
           if(['bookDraft','groupLimit','sharedFacility','showBookFigures','showPaymentTerms','showSettlementQuote'].includes(key))return false;
           if(key==='financeCurrentOutstandingExVat' && answers.sharedFacility==='Yes')return false;
@@ -42,7 +44,7 @@ async function handle(request:NextRequest,{params}:Context) {
       const value=await readPaperwork(owner,params.assetId,scope);
       const readOnlyKeys = scope === 'accounting' && action === 'classify' ? ['specialistTreatment'] : scope === 'insurance' ? ['coverProfile','siteProfile','siteAllowsNoBase',...(keys.includes('usualLocation') && value.answers.insuranceStatus === 'Insured' ? siteContextKeys : [])] : scope === 'finance' ? ['financeStatus','sharedFacility','pledged'] : [];
       const fields=[...paperworkFields[scope].flat(),...bookFields];
-      const answers=Object.fromEntries(Object.entries(value.answers).filter(([key])=>(keys.includes(key) && (!['accounting','insurance','finance'].includes(scope) || visibleQuestion(fields.find(field=>field.key===key)!,value.answers)) && (scope!=='finance' || financeQuestionApplies(key,value.answers.financeStatus,value.answers.sharedFacility==='Yes',value.answers)) || readOnlyKeys.includes(key) || (action==='books' && key==='treatment')) && !(value.answers.sharedFacility==='Yes' && key==='financeCurrentOutstandingExVat') && !(value.answers.listing==='Under a group' && key==='insuredValueExVat')));
+      const answers=Object.fromEntries(Object.entries(value.answers).filter(([key])=>(keys.includes(key) && ((scope==='license' && key!=='licenseNote') || visibleQuestion(fields.find(field=>field.key===key)!,value.answers)) && (scope!=='finance' || financeQuestionApplies(key,value.answers.financeStatus,value.answers.sharedFacility==='Yes',value.answers)) || readOnlyKeys.includes(key) || (action==='books' && key==='treatment')) && !(value.answers.sharedFacility==='Yes' && key==='financeCurrentOutstandingExVat') && !(value.answers.listing==='Under a group' && key==='insuredValueExVat')));
       if (scope==='insurance' && answers.coverTerms) {
         const terms=coverTerms(answers.coverTerms);
         answers.coverTerms=JSON.stringify(terms.filter(term=>term.scope!=='Group'));

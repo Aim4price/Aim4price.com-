@@ -364,7 +364,7 @@ test('a partner licence save returns the stored licence fields and their matchin
         assert.deepEqual([owner,assetId,actor,section,answers,version,action],['owner',id,'partner','license',{licenseStatus:'Not applicable'},'4','licence']);
         return '5';
       },
-      readPaperwork:async()=>({version:'5',answers:{licenseStatus:'Not applicable',licenseRenewalDate:'',submitted:'Yes'}}),
+      readPaperwork:async()=>({version:'5',answers:{licenseStatus:'Not applicable',licenseRenewalDate:'',licenseNote:'Owner reminder',submitted:'Yes'}}),
     },
     [root+'external-lead-access']:{ExternalLeadAccessError:class extends Error{}},
     [root+'business-network-api']:{requireBusinessOrigin:()=>{}},[root+'db']:{},
@@ -508,7 +508,12 @@ test('an expired Landini retains its plate and history through deregistration an
     await assert.rejects(save({licenseStatus:'Deregistered',deregistrationDate:'2026-10-05'},pending),/confirmation date/);
     const confirmed=await save({licenseStatus:'Deregistered',deregistrationDate:'2026-10-06'},pending);
     await assert.rejects(save({deregistrationSubmitted:'2026-10-07'},confirmed,'partner','licence'),/confirmation date/);
-    await save({licenseStatus:'Not applicable'},confirmed);
+    const inactive=await save({licenseStatus:'Not applicable'},confirmed);
+    const ownerNote=await save({licenseNote:'Review next year'},inactive);
+    assert.equal((await store.readPaperwork('owner',id,'license',client)).answers.licenseNote,'Review next year');
+    await assert.rejects(save({licenseNote:'Replace note'},ownerNote,'partner','licence'),/does not apply/);
+    await save({licenseNote:''},ownerNote,'partner','licence');
+    assert.equal((await store.readPaperwork('owner',id,'license',client)).answers.licenseNote,'Review next year');
     assert.equal(live.licenseRegistrationNumber,'CAW 35092');
     const history=await db.query("SELECT answers FROM asset_paperwork_revisions ORDER BY id");
     assert.equal(history.rows[0].answers.licenseStatus,'Licensed');

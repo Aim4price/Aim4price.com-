@@ -3221,6 +3221,7 @@ function buildAssetStatusDraftFromAsset(asset: RegisterAsset): AssetStatusDraft 
     insuranceRenewalDate: insuranceStatus === 'yes' ? readSpecsText(asset, ['insuranceRenewalDate', 'insurance_renewal_date']) : '',
     insuranceNote: readInsuranceNote(asset),
     licenseStatus,
+    licenseStatusConfirmed: asset.specsJson?.licenseStatusConfirmed === true,
     licenseRegistrationNumber: readLicenseRegistrationNumber(asset),
     licenseRenewalDate: readSpecsText(asset, ['licenseRenewalDate', 'license_renewal_date', 'licenceRenewalDate', 'licence_renewal_date']),
     licenseNote: readLicenseNote(asset),
@@ -3346,6 +3347,7 @@ function buildStatusSpecsFragment(draft: AssetStatusDraft, licenseApplicable: bo
     insured_note: statusOptionalText(draft.insuranceNote),
     licenseStatus,
     license_status: licenseStatus,
+    ...(draft.licenseStatusConfirmed ? {licenseStatusConfirmed:true} : {}),
     licensedStatus: licenseStatus,
     licensed_status: licenseStatus,
     licenceStatus: licenseStatus,
@@ -3362,8 +3364,8 @@ function buildStatusSpecsFragment(draft: AssetStatusDraft, licenseApplicable: bo
     registration_number: licenseRegistrationNumber,
     numberPlate: licenseRegistrationNumber,
     number_plate: licenseRegistrationNumber,
-    licenseRenewalDate: statusOptionalText(draft.licenseRenewalDate),
-    license_renewal_date: statusOptionalText(draft.licenseRenewalDate),
+    licenseRenewalDate: licenceCanRenew(licenseStatus) ? statusOptionalText(draft.licenseRenewalDate) : '',
+    license_renewal_date: licenceCanRenew(licenseStatus) ? statusOptionalText(draft.licenseRenewalDate) : '',
     licenseNote: statusOptionalText(draft.licenseNote),
     license_note: statusOptionalText(draft.licenseNote),
   };
@@ -10165,7 +10167,7 @@ export default function AssetRegisterClient({
 
   function setAssetLicenseStatus(nextStatus: AssetStatusChoice) {
     const licenseApplicable = assetKindSupportsLicensing(assetFormKind);
-    setAssetStatusDraftWithSync(current=>({...current,licenseStatus:licenseApplicable ? nextStatus : 'not_applicable'}));
+    setAssetStatusDraftWithSync(current=>({...current,licenseStatus:licenseApplicable ? nextStatus : 'not_applicable',licenseStatusConfirmed:true}));
   }
 
   function updateAssetStatusDraftField<K extends keyof AssetStatusDraft>(field: K, value: AssetStatusDraft[K]) {
@@ -18272,6 +18274,12 @@ export default function AssetRegisterClient({
                           setAssetStatusDraft(status);
                         }
                       },
+                    } : undefined}
+                    licenceOverview={!desktopAccess && assetStatusEditView === 'license' ? {
+                      draft: !editingAsset,
+                      documents: editorVaultDocuments.filter(doc=>paperworkDocumentMatches('license',doc)).length +
+                        assetDraft.documents.filter(doc=>doc.category === normalizeAssetDocumentCategory('license')).length,
+                      queuedDocuments: stagedDocuments.filter(doc=>paperworkDocumentMatches('license',doc)).length,
                     } : undefined}
                     accountingOverview={editingAsset && !desktopAccess && assetStatusEditView === 'accounting' ? {
                       documents: editorVaultDocuments.filter(doc=>paperworkDocumentMatches('accounting',doc)).length +

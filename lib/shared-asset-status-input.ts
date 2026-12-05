@@ -239,7 +239,6 @@ function buildLicenseSpecsUpdate(body: StatusRequestBody, licenseStatus: AssetSt
   const isLicensed = !isPropertyAsset;
   const registrationNumber = isLicensed ? normalizeLicenseRegistrationNumber(body.licenseRegistrationNumber) : '';
   const renewalDate = licenceCanRenew(resolvedStatus) ? normalizeOptionalDate(body.licenseRenewalDate, 'License renewal date') : '';
-  const licenseNote = isLicensed ? normalizeOptionalText(body.licenseNote, 1000) : '';
 
   const specs: Record<string, unknown> = {};
 
@@ -252,7 +251,11 @@ function buildLicenseSpecsUpdate(body: StatusRequestBody, licenseStatus: AssetSt
   applyPair(specs, 'registrationNumber', 'registration_number', registrationNumber);
   applyPair(specs, 'numberPlate', 'number_plate', registrationNumber);
   applyPair(specs, 'licenseRenewalDate', 'license_renewal_date', renewalDate);
-  applyPair(specs, 'licenseNote', 'license_note', licenseNote);
+  if (licenceShowsRegistration(resolvedStatus) && body.licenseNote !== undefined) {
+    const note = normalizeOptionalText(body.licenseNote, 2000);
+    applyPair(specs, 'licenseNote', 'license_note', note);
+    applyPair(specs, 'licenceNote', 'licence_note', note);
+  }
 
   specs.licenseRegistration = registrationNumber;
   specs.license_registration = registrationNumber;

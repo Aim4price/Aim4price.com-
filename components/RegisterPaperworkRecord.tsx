@@ -12,6 +12,7 @@ import InsuranceCoverTermsField from './InsuranceCoverTermsField';
 import InsuranceCoverField from './InsuranceCoverField';
 import InsuranceLocationField from './InsuranceLocationField';
 import DateInput from './DateInput';
+import {firstApplicationCopy, licenceDateHints} from './licence-paperwork-overview';
 import {listingCopy} from './insurance-paperwork-copy';
 import { financeChoiceCopy, financeDateHints } from './finance-paperwork-copy';
 import GroupedCurrencyInput from './GroupedCurrencyInput';
@@ -20,7 +21,7 @@ import ui from './AssetPaperworkFields.module.css';
 
 type RecordVersion = { answers: Answers; version: string; allowedFields?:string[] };
 
-export function usePaperworkRecord(endpoint: string | undefined, section: PaperworkSection, sharedFinance=false, ownerInsuranceNote=false) {
+export function usePaperworkRecord(endpoint: string | undefined, section: PaperworkSection, sharedFinance=false, ownerNotes=false) {
   const [record, setRecord] = useState<RecordVersion | null>(null);
   const [edits, setEdits] = useState<Answers>({});
   const [error, setError] = useState('');
@@ -69,7 +70,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
       .filter(([key]) => !includeField || includeField(key)));
     const next = { ...record.answers, ...updates };
     for (const field of [...paperworkFields[section].flat(), ...(section==='accounting' ? bookFields : [])]) {
-      if (!visibleQuestion(field,next,ownerInsuranceNote) || section==='finance' && field.key.startsWith('security') && next.pledged!=='Yes') delete updates[field.key];
+      if (!visibleQuestion(field,next,ownerNotes) || section==='finance' && field.key.startsWith('security') && next.pledged!=='Yes') delete updates[field.key];
     }
     const updateAssetSite = saveSiteToAsset && (!includeField || includeField('usualLocation')) && section==='insurance' && next.insuranceStatus==='Insured' && Boolean(edits.usualLocation);
     if (updateAssetSite) updates.usualLocation=edits.usualLocation;
@@ -126,7 +127,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     setConflicts([]);
     setError('');
   }
-  return { discardChange, allowedFields:record?.allowedFields,conflicts,resolveConflicts,saved:record?.answers || {}, loaded: Boolean(record), answers, changeSite, dirtyKeys, dirty: dirtyKeys.length > 0 || saveSiteToAsset, error, setError, change, save, retry: () => setAttempt(n => n + 1) };
+  return { discardChange, hasRevision:Boolean(record?.version), allowedFields:record?.allowedFields,conflicts,resolveConflicts,saved:record?.answers || {}, loaded: Boolean(record), answers, changeSite, dirtyKeys, dirty: dirtyKeys.length > 0 || saveSiteToAsset, error, setError, change, save, retry: () => setAttempt(n => n + 1) };
 }
 
 export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, finance, insurance, disabled, pagedChoices = false }: {
@@ -154,7 +155,7 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
   if (field.key==='method') return <AssetChoiceCards subtitle={accountingHints.method} singleLine wrapDescriptions className={ui.field} label={field.label} value={value}
     options={[...depreciationMethods,...(value && !depreciationMethods.includes(value) ? [value] : [])].map(name=>({value:name,label:name,description:accountingChoiceCaption('method',name)}))}
     confirmLabel="Save method" onChange={onChange}/>;
-  const choiceCopy = finance ? financeChoiceCopy[field.key] : insurance && field.key==='listing' ? listingCopy : undefined;
+  const choiceCopy = finance ? financeChoiceCopy[field.key] : insurance && field.key==='listing' ? listingCopy : field.key==='firstApplication' ? firstApplicationCopy : undefined;
   if (field.options) return <AssetChoiceCards disabled={disabled} singleLine={pagedChoices} subtitle={accounting ? accountingHints[field.key] : choiceCopy?.subtitle} wrapDescriptions={Boolean(accounting || choiceCopy)} className={ui.field} label={field.label} value={value}
     options={field.options.map(value => ({ value, label: value, description:accounting ? accountingChoiceCaption(field.key,value) : choiceCopy?.captions[value] }))} confirmLabel="Save choice" onChange={onChange} />;
   if (field.type === 'money' && (field.key.endsWith('ExVat') || field.key === 'scheduledInstalment')) {
@@ -169,7 +170,7 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
     insuranceRenewalDate:'Renewal date',section:'Schedule item',available:'Date ready for use'};
   return <label className={`${styles.field} ${ui.field} ${note ? ui.wide : ''}`}>
     <span>{shortLabels[field.key] || field.label}</span>
-    {field.type === 'date' ? <DateInput calendarHint={accounting ? accountingHints[field.key] : finance ? financeDateHints[field.key] : insurance && field.key==='insuranceRenewalDate' ? 'Use the renewal date on the current policy schedule.' : undefined} value={value} onValueChange={onChange} /> : note
+    {field.type === 'date' ? <DateInput calendarHint={accounting ? accountingHints[field.key] : finance ? financeDateHints[field.key] : insurance && field.key==='insuranceRenewalDate' ? 'Use the renewal date on the current policy schedule.' : licenceDateHints[field.key]} value={value} onValueChange={onChange} /> : note
       ? <textarea rows={3} value={value} maxLength={2000} placeholder="Optional" onChange={event => onChange(event.target.value)} />
       : <input value={value} inputMode={field.type ? 'decimal' : 'text'} maxLength={2000}
         placeholder={field.key === 'assetClass' ? 'e.g. Plant and machinery' : 'Optional'} onChange={event => onChange(field.key === 'licenseRegistrationNumber' ? event.target.value.toUpperCase() : event.target.value)} />}

@@ -190,28 +190,20 @@ async function checkRegisterActionDialogs(page, width) {
       await page.waitForSelector(paperworkChoices);
       continue;
     }
-    await page.waitForSelector(paperworkProgress, {visible: true});
-    const count = await page.$eval(paperworkProgress, element => Number(element.getAttribute('aria-valuemax')));
-    assert.ok(count >= (section === 'finance' ? 1 : 2), section + ' has the applicable steps');
-    await checkProgress(page, 0, [], count, paperworkProgress);
-    await checkPaperworkLabels();
-    if (count > 1) {
-      await click(page, 'Next');
-      await checkProgress(page, 1, [0], count, paperworkProgress);
+    await openSectionTile(page,'Licence status','licence');
+    const options = '[role=group][aria-label="Licence status"]';
+    await page.waitForSelector(options);
+    assert.ok(await page.$eval(options,el=>el.closest('[role=dialog]').querySelector('header p').textContent.trim()));
+    assert.ok(await page.$$eval(options+' button',buttons=>buttons.every(el=>el.querySelector('small')?.textContent)));
+    await click(page,'Back');
+    for (const topic of ['Licence details','Notes','Documents']) {
+      await openSectionTile(page,topic,'licence');
+      await page.waitForSelector('fieldset[aria-label="'+topic+'"]');
       await checkPaperworkLabels();
-      await click(page, 'Back');
-      await checkProgress(page, 0, [0], count, paperworkProgress);
+      if (topic==='Documents') assert.equal(await page.$eval('fieldset[aria-label="Documents"] button',el=>el.textContent),'Browse files');
+      await returnToOverview(page,'licence');
     }
-    for (let step = 1; step < count; step++) {
-      assert.equal(await page.$('[data-asset-paperwork] input[type=file]'), null, section + ' offers uploads on the final slide');
-      await click(page, 'Next');
-    }
-    const uploadTitle = 'Choose files';
-    const uploadSlide = `[data-asset-paperwork] fieldset[aria-label="${uploadTitle}"]`;
-    await page.waitForSelector(uploadSlide, {visible:true});
-    assert.deepEqual(await page.$$eval(uploadSlide + ' :is(input,textarea,select)', fields => fields.map(field => field.type)), ['file']);
-    assert.equal(await page.$eval(uploadSlide + ' button', button => button.textContent), 'Browse files');
-    await click(page,'Exit');
+    await click(page,'Done');
     await page.waitForSelector(paperworkChoices, {visible:true});
   }
   await page.click('[aria-label="Back to update asset menu"]');
@@ -307,6 +299,8 @@ async function click(page, text) {
     const financeAnswers = {};
     let insuranceAnswers = {insuranceStatus:'Insured',...siteContext(assets[0],'')};
     let insuranceVersion = '';
+    let licenceAnswers = {licenseStatus:'Licensed',licenseRegistrationNumber:assets[0].licenseRegistrationNumber};
+    let licenceVersion = '';
     let accountingAnswers = {available:'2026-12-01',treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',disposition:'Held'};
     const {buildFinanceSpecsUpdate} = require('../tests/helpers/load-ts.cjs')('lib/shared-asset-status-input.ts');
     await page.setRequestInterception(true);
@@ -329,6 +323,11 @@ async function click(page, text) {
           Object.assign(accountingAnswers,patch);
           return request.respond({contentType:'application/json',body:JSON.stringify({answers:accountingAnswers,version:'updated'})});
         }
+        if (request.method() === 'PUT' && url.pathname === '/api/asset-register/1/paperwork' && url.searchParams.get('section') === 'license') {
+          Object.assign(licenceAnswers,JSON.parse(request.postData()).answers);
+          licenceVersion=String(Number(licenceVersion)+1);
+          return request.respond({contentType:'application/json',body:JSON.stringify({answers:licenceAnswers,version:licenceVersion})});
+        }
         if (request.method() === 'PUT' && url.pathname === '/api/asset-register/1/paperwork' && url.searchParams.get('section') === 'insurance') {
           const patch=JSON.parse(request.postData()).answers;
           Object.assign(insuranceAnswers,patch);
@@ -343,9 +342,9 @@ async function click(page, text) {
           return request.respond({contentType:'application/json',body:JSON.stringify({answers:financeAnswers,version:'updated'})});
         }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/paperwork') {
-          const answers = {license: {licenseStatus: 'Licensed',licenseRenewalDate:assets[0].specsJson.licenseRenewalDate}, insurance: insuranceAnswers,
+          const answers = {license:licenceAnswers, insurance: insuranceAnswers,
             accounting: accountingAnswers, finance: financeAnswers}[url.searchParams.get('section')];
-          return request.respond({contentType: 'application/json', body: JSON.stringify({answers, version:url.searchParams.get('section')==='insurance' ? insuranceVersion : 'test'})});
+          return request.respond({contentType: 'application/json', body: JSON.stringify({answers, version:url.searchParams.get('section')==='insurance' ? insuranceVersion : url.searchParams.get('section')==='license' ? licenceVersion : 'test'})});
         }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/usual-site') {
           return request.respond({contentType:'application/json',body:JSON.stringify(siteContext(assets[0],''))});
@@ -627,7 +626,7 @@ async function click(page, text) {
         await page.waitForSelector(selector,{visible:true});
         await page.$eval(selector,button=>button.click());
       }
-      await page.waitForSelector(section === 'license' ? paperworkProgress : '[data-'+section+'-overview]',{visible:true});
+      await page.waitForSelector('[data-'+(section==='license'?'licence':section)+'-overview]',{visible:true});
     }
     async function financeInput(label) {
       const field=await page.waitForFunction(text=>Array.from(document.querySelectorAll('[data-finance-slide] label'))
@@ -734,8 +733,56 @@ async function click(page, text) {
     await openAccounting('Disposal details');
     await expectAccountingStep('Disposal details');
     console.log('PASS accounting treatment, status-dependent sections, separate notes/documents, date shortcut, zero amounts and VAT choices');
+    licenceAnswers.licenseRenewalDate=assets[0].specsJson.licenseRenewalDate;
     await openPaperwork('license');
     assert.match(await page.$eval('[data-asset-paperwork]',section=>section.textContent),/Disc expired 30 Nov 2001/);
+    const licenceTileNames=()=>page.$$eval('[data-licence-section]',els=>els.map(el=>el.dataset.licenceSection));
+    assert.equal(await page.$eval('[data-licence-section="Licence status"]',el=>el.dataset.state),'partial');
+    licenceAnswers={licenseStatus:'Unknown'};
+    await openPaperwork('license');
+    assert.deepEqual(await licenceTileNames(),['Licence status']);
+    async function chooseLicence(label) {
+      await openSectionTile(page,'Licence status','licence');
+      const options='[role=group][aria-label="Licence status"] button';
+      await page.waitForSelector(options+'[title="'+label+'"]');
+      await page.click(options+'[title="'+label+'"]');
+      await click(page,'Save status');
+      await page.waitForSelector(options,{hidden:true});
+    }
+    await chooseLicence('Unknown');
+    await openPaperwork('license');
+    assert.deepEqual(await licenceTileNames(),['Licence status','Notes','Documents']);
+    await openSectionTile(page,'Notes','licence');
+    await page.type('fieldset[aria-label="Notes"] textarea','Awaiting owner confirmation');
+    await returnToOverview(page,'licence');
+    await chooseLicence('Unlicensed');
+    assert.deepEqual(await licenceTileNames(),['Licence status','Licence details','First application','Notes','Documents']);
+    await openSectionTile(page,'First application','licence');
+    const appChoice='First licence application underway?';
+    await page.click('button[aria-label^="'+appChoice+' —"]');
+    await page.click('[role=group][aria-label="'+appChoice+'"] button[title="Yes"]');
+    await click(page,'Save choice');
+    assert.match(await page.$eval('fieldset',el=>el.innerText),/Application reference/i);
+    await returnToOverview(page,'licence');
+    assert.equal(licenceAnswers.firstApplication,'Yes');
+    await chooseLicence('Deregistration pending');
+    assert.ok(!(await licenceTileNames()).includes('First application'));
+    await openSectionTile(page,'Deregistration','licence');
+    assert.match(await page.$eval('fieldset',el=>el.innerText),/Deregistration submitted/i);
+    assert.doesNotMatch(await page.$eval('fieldset',el=>el.innerText),/Confirmed deregistration date/i);
+    await returnToOverview(page,'licence');
+    await chooseLicence('Deregistered');
+    await openSectionTile(page,'Deregistration','licence');
+    assert.match(await page.$eval('fieldset',el=>el.innerText),/Confirmed deregistration date/i);
+    await returnToOverview(page,'licence');
+    await chooseLicence('Expired');
+    await openSectionTile(page,'Licence details','licence');
+    assert.match(await page.$eval('fieldset',el=>el.innerText),/Licence disc expiry date/i);
+    await returnToOverview(page,'licence');
+    await chooseLicence('Not applicable');
+    assert.deepEqual(await licenceTileNames(),['Licence status','Notes','Documents']);
+    assert.equal(await page.$eval('[data-licence-section="Notes"] small',el=>el.textContent),'Awaiting owner confirmation');
+    console.log('PASS licence status, disc expiry, application, deregistration, notes, documents and reopen');
     await openPaperwork('finance');
     await openSectionTile(page,'Agreement details');
     const balance=await financeInput('Outstanding balance');
