@@ -48,7 +48,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
 
 (async()=>{const browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:chromium.args,headless:true});try{
 const page=await browser.newPage();const errors=[];const saves=[],listings=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewport({width:Number(process.env.VIEWPORT_WIDTH||393),height:Number(process.env.VIEWPORT_HEIGHT||852)});
-await page.setRequestInterception(true);page.on('request',r=>{let data={ok:true};const u=r.url();if(new URL(u).pathname==='/api/marketplace' && r.method()==='POST'){
+await page.setRequestInterception(true);page.on('request',r=>{let data={ok:true};const u=r.url();if (/^(data|blob):/.test(u)) return r.continue();
+if(new URL(u).pathname==='/api/asset-register/uploads' && r.method()==='POST')
+  data={ok:true,uploads:Array.from({length:4},(_,i)=>({url:'/uploads/advert-'+i+'.jpg'}))};
+if(new URL(u).pathname==='/api/marketplace' && r.method()==='POST'){
   const listing=JSON.parse(r.postData());listings.push(listing);
   data={ok:true,listing:{...listing,id:'listing-preview',title:'Fixture baler',imageUrls:[],usageUnit:'percent',publishedAtIso:'2026-01-01',location:'Test area'}};
 }if(u.includes('/api/asset-registers'))data={ok:true,registers:Array.from({length:12},(_,i)=>({id:'register-'+i,businessName:'Farm register '+i,isSelected:i===0}))};if(u.includes('/api/valuation-runs')){saves.push(JSON.parse(r.postData()));data=saves.length===1?{ok:false,error:'Save failed. Please try again.'}:{ok:true,assetId:'saved-test-asset'};}if(u.includes('/api/me'))data={ok:true,signedIn:true,user:{accountType:appMode==='owner'?'owner':'dealer'}};if(u.includes('/api/equipment-families'))data={ok:true,families:[{id:1,sectorId:1,sectorKey:'agricultural',sectorLabel:'Agricultural',familyKey:'round_baler',familyLabel:'Round Baler',isPropelled:false,usageMetricType:'percent',valuationMode:'percent_used',catalogMode:'generic_specs',sortOrder:1,isActive:true}]};if(extended&&u.includes('/api/equipment-families'))Object.assign(data.families[0],{familyKey:'small_field_tractor',familyLabel:'Small Field Tractor',isPropelled:true,usageMetricType:'hours',valuationMode:'hours'});if(u.includes('/api/equipment-families')){const base=data.families[0];data.families.push(...Array.from({length:18},(_,i)=>({...base,id:i+2,familyKey:'fixture_'+i,familyLabel:'Feed equipment type '+(i+1)})));}if(u.includes('/api/generic-valuations')){const input=JSON.parse(r.postData()||'{}');const calc={replacementPriceBasis:'user',replacementPriceExVat:485000,aim4priceValueExVat:293250,valuationMidExVat:293250,marketabilityFactor:1,lifeWorkedPercent:50,lifeRemainingPercent:50};data={ok:true,result:{...input,sector:{id:1,key:'agricultural',label:'Agricultural'},family:{id:1,key:'round_baler',label:'Round Baler',usageMetricType:'percent',valuationMode:'percent_used',isPropelled:false,catalogMode:'generic_specs'},brand:{id:1,slug:'krone',name:'Krone'},replacementPriceBasis:'user',userReplacementCalculation:calc,selectedCalculation:calc,aim4priceValueExVat:293250,marketSources:[],notes:[],confidenceLabel:'Medium',confidenceScore:60}};}if(u.includes('/api/saleability/quote'))data={quote:{priceExVat:260000,resultLabel:'Realistic Market Value',modelVersion:'2',ease:{score:74,version:'2',provisional:false}}};r.respond({contentType:'application/json',body:JSON.stringify(data)});});
@@ -189,14 +192,42 @@ await click('Add market value');}else{await click('Calculate Realistic Market Va
 const choice=async text=>{await page.waitForFunction(t=>[...document.querySelectorAll('[aria-labelledby="saleability-title"] button')].some(b=>b.innerText.includes(t)),{},text);await page.evaluate(t=>[...document.querySelectorAll('[aria-labelledby="saleability-title"] button')].find(b=>b.innerText.includes(t)).click(),text);};await choice('Sell directly');await shot('market-time');await choice('Within 30 days');await shot('market-location');await choice('South Africa');await shot('market-demand');await choice('Normal');await shot('market-supply');await choice('A few');await page.waitForFunction(()=>document.body.innerText.includes('260,000'));await shot('market-result');
 if(appMode==='owner') {
  await click('Done');await click('Close final save step');await page.click('[data-result-action="create-ad"]');await page.waitForSelector('#advert-title');
- const form='form[class*="marketplacePublishModal"]';
+ const form='form[data-marketplace-advert]';
  const next=()=>page.click(form+' button[type="submit"]');
  const count=saves.length;
- const asking=await page.$eval('[name=askingPriceExVat]',e=>e.value);
+ const price='#advert-asking-price';
+ const basis=mode=>page.click(form+' [aria-label="Asking price VAT basis"] button:'+ (mode==='incl'?'last-child':'first-child'));
+ const readPrice=()=>page.$eval(price,e=>Number(e.value.replace(/\s/g,'')));
+ await basis('incl');
+ await page.click(price,{clickCount:3}); await page.keyboard.press('Backspace');
+ await next();assert.match(await page.$eval(form+' [role=alert]',e=>e.textContent),/greater than zero/);
+ await page.type(price,'115000');
+ await basis('excl');assert.equal(await readPrice(),100000);
+ await basis('incl');assert.equal(await readPrice(),115000);
+ assert.equal(await page.$(form+' [role=alert]'),null);
+ await page.click(form+' [role=switch]');await shot('advert-details');
  await next();await page.waitForFunction(()=>document.querySelector('#advert-title').textContent==='Advert photos');
  await page.$eval(form+' [data-valuation-footer] button',b=>b.click());
- assert.equal(await page.$eval('[name=askingPriceExVat]',e=>e.value),asking);
- await next();await next();await page.waitForFunction(()=>document.querySelector('#advert-title').textContent==='Review and publish');
+ assert.equal(await readPrice(),115000);
+ await next();
+ await page.$eval(form+' input[type=file]',async input=>{
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   const transfer=new DataTransfer();
+   for(let i=1;i<=5;i++)transfer.items.add(new File([blob],'asset-'+i+'.png',{type:'image/png'}));
+   input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+ });
+ await page.waitForSelector(form+' [data-cover=true] img');
+ const coverFile=()=>page.$eval(form+' [data-cover=true] img',e=>e.alt);
+ assert.equal(await coverFile(),'asset-1.png');
+ await page.click(form+' [aria-label="Move photo later"]');assert.equal(await coverFile(),'asset-2.png');
+ await click('Next photos');
+ await page.click(form+' [aria-label="Remove photo"]');assert.equal(await coverFile(),'asset-2.png');
+ await shot('advert-photos');
+ await next();await page.waitForFunction(()=>document.querySelector('#advert-title').textContent==='Review and publish');
+ const review=await page.$eval(form,e=>e.innerText.replace(/[\s,]+/g,' '));
+ assert.match(review,/4 photos · Price rating hidden/);
+ assert.match(review.replace(/ /g,''),/115000Incl\.VAT/);
  assert.equal(saves.length,count,'Reviewing the advert does not create an asset');
  await click('Edit seller details');await page.waitForSelector('input[name=sellerName]');
  await page.$eval(form+' [data-valuation-footer] button',b=>b.click());
@@ -206,6 +237,7 @@ if(appMode==='owner') {
  await page.type('input[name=sellerName]','Fixture seller');await page.type('input[name=sellerPhone]','0123456789');
  await next();await page.waitForFunction(()=>document.querySelector('#advert-title').textContent==='Review and publish');
  await next();await page.waitForSelector('#advert-download-title');
+ assert.equal(listings[0].askingPriceExVat,100000);assert.equal(listings[0].showDealRating,false);assert.equal(listings[0].photos.length,4);
  assert.equal(listings.length,1);assert.equal(listings[0].assetId,'saved-test-asset');
  assert.equal(await page.$eval('a[href*="listing-preview"]',a=>a.textContent.trim()),'View listing');
  await click('Download JPEG');assert.equal(await page.evaluate(()=>window.fixtureDownloads),2);
