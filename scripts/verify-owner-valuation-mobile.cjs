@@ -191,12 +191,12 @@ if (appMode === 'owner') {
   const icons = await page.$$eval('[class*="resultFinalActionsButtons"] button > [data-kind], [class*="priceComparisonCard"] [class*="resultReplacementHeading"] > [data-kind]', elements =>
     elements.map(icon => {
       const tile = icon.getBoundingClientRect(), text = icon.nextElementSibling.getBoundingClientRect();
-      return { kind: icon.dataset.kind, top: tile.top - text.top, bottom: tile.bottom - text.bottom,
+      return { kind: icon.dataset.kind, gap: text.left - tile.right, top: tile.top - text.top, bottom: tile.bottom - text.bottom,
         width: tile.width, glyph: icon.querySelector('svg').getBoundingClientRect().width };
     }));
-  assert.equal(icons.length, 5);
+  assert.deepEqual(icons.map(icon => icon.kind), ['save', 'pdf', 'advert', 'replacement', 'market']);
   for (const icon of icons) {
-    assert(Math.abs(icon.top) < 2 && Math.abs(icon.bottom) < 2 && icon.width >= 44 && icon.glyph > 23,
+    assert(Math.abs(icon.top) < 2 && Math.abs(icon.bottom) < 2 && icon.gap >= 8 && icon.width >= 44 && icon.glyph > 23,
       'Icon tile should align with its title and subheader: ' + JSON.stringify(icon));
   }
 }
