@@ -7880,10 +7880,9 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               <button type="button" disabled={sliderValue <= minimum} aria-label={`Decrease by ${format(increment)} ${unit}`}
                 onClick={() => update(sliderValue - increment)}>− {format(increment)}</button>
               <label className={numberStyles.unitField} data-value-input-surface>
-                <input id="expected-life-input" type="text" inputMode="numeric" aria-label={`Expected lifetime in ${unit}`}
+                <input id="expected-life-input" type="text" inputMode="numeric" enterKeyHint="go" aria-label={`Expected lifetime in ${unit}`}
                   value={draft.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
                   onChange={event => { setUsageLifetimeDraft(event.target.value.replace(/\s/g, '')); setMessage(''); }}
-                  onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
                   aria-invalid={!valid || undefined} aria-describedby={valid ? undefined : 'lifetime-validation'} />
                 <span aria-hidden="true">{unit}</span>
               </label>
@@ -7923,7 +7922,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               {renderMeterUnitToggle()}
             </div>
             <label className={numberStyles.unitField} data-value-input-surface>
-              <input id="usage-meter-input" type="text" inputMode="numeric" aria-label={meterLabel}
+              <input id="usage-meter-input" type="text" inputMode="numeric" enterKeyHint="go" aria-label={meterLabel}
                 {...requiredProps(usageNumber === null || usageNumber < 0)}
                 value={usageInputFocused ? usageAmount : usageAmount.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}
                 onFocus={() => setUsageInputFocused(true)}
@@ -7943,7 +7942,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           <div className={numberStyles.panel}>
             <label className={numberStyles.fieldHeading} htmlFor="usage-percent-input">Estimated use</label>
             <label className={`${numberStyles.unitField} ${numberStyles.percentField}`} data-value-input-surface>
-              <input id="usage-percent-input" type="text" inputMode="decimal" aria-label="Estimated use in percent"
+              <input id="usage-percent-input" type="text" inputMode="decimal" enterKeyHint="go" aria-label="Estimated use in percent"
                 value={lifeWorkedPercent} onChange={event => setLifeWorkedPercent(event.target.value)}
                 aria-invalid={!validPercent || undefined} aria-describedby={validPercent ? undefined : 'usage-percent-error'} />
               <span aria-hidden="true">%</span>

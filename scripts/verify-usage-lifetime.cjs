@@ -98,6 +98,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
      nodes.map(button => [button.textContent.trim(), button.childElementCount]));
    assert.deepEqual(buttons, [['Back', 0], ['Continue', 0]]);
    assert.equal(await page.$$eval('[data-value-input-surface] svg', icons => icons.length), 0);
+   assert.equal(await page.$eval('dialog input[type=text]', input => input.enterKeyHint), 'go');
  };
  await page.waitForSelector('#usage-meter-input');await checkControls();
  await page.addStyleTag({content:fs.readFileSync(path.join(root,'public/app-theme.css'),'utf8')});
@@ -140,7 +141,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await fill('#usage-meter-input', '0'); await click('Continue');
  await page.waitForSelector('#expected-life-input');
  assert.equal(await page.$('[aria-label="Usage unit"]'), null);
- await page.evaluate(()=>mount('km'));await page.waitForSelector('input[type=text]');await fill('input[type=text]','100000');await click('Continue');await page.waitForSelector('#usage-lifetime-title');assert.equal(await page.$eval('input[type=text]',e=>e.value),'300 000');
+ await page.evaluate(()=>mount('km'));await page.waitForSelector('input[type=text]');await fill('input[type=text]','100000');await page.keyboard.press('Enter');await page.waitForSelector('#usage-lifetime-title');assert.equal(await page.$eval('input[type=text]',e=>e.value),'300 000');
  await fill('input[type=text]','0');assert(await page.$$eval('button',bs=>bs.find(b=>b.textContent.trim()==='Continue').disabled));
  await click('Use atASSET default');await click('+ 10 000');assert.equal(await page.$eval('input[type=text]',e=>e.value),'310 000');
  await fill('input[type=text]','2000000');await page.screenshot({path:'/tmp/lifetime-modal-km.png'});
@@ -185,6 +186,34 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.equal(await page.$eval('#usage-meter-input', input => input === document.activeElement), false);
  await page.tap('#usage-meter-input');
  assert(await page.$eval('#usage-meter-input', input => input === document.activeElement));
+ // Rotate after focusing the meter, then exercise the keyboard and the on-screen button.
+ await page.setViewport({width:844, height:390, isLandscape:true});
+ await session.send('Emulation.setTouchEmulationEnabled', {enabled:true, maxTouchPoints:1});
+ assert(await page.evaluate(() => matchMedia('(orientation: landscape) and (pointer: coarse)').matches));
+ await page.focus('#usage-meter-input');
+ await page.keyboard.press('Enter');
+ assert(await page.$('#usage-meter-input'), 'An empty reading must stay open');
+ await page.type('#usage-meter-input','3500');
+ await page.keyboard.press('Enter');
+ await page.waitForSelector('#expected-life-input');
+ await fill('#expected-life-input','0');
+ await page.keyboard.press('Enter');
+ assert(await page.$('#expected-life-input'), 'An invalid lifetime must stay open');
+ await fill('#expected-life-input','16000');
+ await page.keyboard.press('Enter');
+ await page.waitForSelector('output');
+ const saved = JSON.parse(await page.$eval('output', node => node.textContent));
+ assert.equal(saved.usageAmount, '3500');
+ assert.equal(saved.usageLifetimeOverride, 16000);
+ await page.evaluate(()=>mount('hours',false));
+ await fill('#usage-percent-input','0');
+ await page.keyboard.press('Enter');
+ await page.waitForSelector('output');
+ assert.equal(JSON.parse(await page.$eval('output', node => node.textContent)).lifeWorkedPercent, '0');
+ await page.evaluate(()=>mount('km'));
+ await fill('#usage-meter-input','123456');
+ await page.tap('dialog footer button:last-child');
+ await page.waitForSelector('#expected-life-input');
  assert.deepEqual(errors,[]);console.log('PASS: usage → lifetime, Back, exact entry, validation, reset, hours/km, unknown reading, percentage-only assets, desktop/mobile sizing');
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

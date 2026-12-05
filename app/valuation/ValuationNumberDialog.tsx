@@ -52,13 +52,18 @@ export default function ValuationNumberDialog({
         <p id={`${titleId}-hint`} className={valuationStyles.subheader}>{hint}</p>
         <button type="button" data-modal-close="true" aria-label={`Close ${title.toLowerCase()}`} disabled={busy} onClick={onClose}>×</button>
       </header>
-      {children}
-      <footer className={styles.actions}>
-        <button type="button" onClick={onBack} disabled={busy}>
-          {backLabel}
-        </button>
-        <button type="button" className={styles.continue} disabled={!canContinue || busy} onClick={onContinue}>{continueLabel}</button>
-      </footer>
+      <form onSubmit={event => {
+        event.preventDefault();
+        if (canContinue && !busy) onContinue();
+      }}>
+        {children}
+        <footer className={styles.actions}>
+          <button type="button" onClick={onBack} disabled={busy}>
+            {backLabel}
+          </button>
+          <button type="submit" className={styles.continue} disabled={!canContinue || busy}>{continueLabel}</button>
+        </footer>
+      </form>
     </dialog>
   );
 }
