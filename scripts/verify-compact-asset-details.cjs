@@ -129,6 +129,8 @@ async function checkRegisterActionDialogs(page, width) {
   await page.$eval(manage + ' [data-manage-action="details"]',e=>e.click());
   rows.push(...await readActionLayout(page, '[role="dialog"][aria-label="Update asset"]', '[data-asset-update-section]'));
   await page.$eval('[data-asset-update-section="3"]', button => button.click());
+  await page.waitForFunction(() => [...document.querySelectorAll('[role="status"]')].some(status =>
+    status.textContent.includes('Opening paperwork') && status.querySelector('i')?.getBoundingClientRect().width > 0));
   const paperworkChoices = '[data-asset-paperwork] [data-manage-action]';
   const paperwork = await readActionLayout(page, '[role="dialog"][aria-label="Update asset"]', paperworkChoices);
   assert.deepEqual(paperwork.map(row => row.label), ['Finance', 'Insurance', 'Licence', 'Accounting']);
@@ -149,11 +151,20 @@ async function checkRegisterActionDialogs(page, width) {
     }
     return labels.map(label => label.text);
   }
+  const overviews = [];
+  const cardGeometry = el => {
+    const dialog = el.closest('[role="dialog"]').getBoundingClientRect();
+    const badge = el.querySelector(':scope > span:first-child');
+    const style = getComputedStyle(badge);
+    return {width: dialog.width, badge: [style.width, style.height, style.borderWidth, style.borderRadius],
+      fits: dialog.left >= -1 && dialog.right <= innerWidth + 1};
+  };
   for (const section of ['finance', 'insurance', 'license', 'accounting']) {
     assert.equal(await page.$(paperworkProgress), null, 'Paperwork menu has no progress stripes');
     await page.click(`[data-asset-paperwork] [data-manage-action="${section}"]`);
     const tileCaptions = `[data-${section === 'license' ? 'licence' : section}-overview] button[data-state] small`;
     await page.waitForSelector(tileCaptions, {visible: true});
+    overviews.push(await page.$eval(tileCaptions.replace(/ small$/, ''), cardGeometry));
     const captions = await page.$$eval(tileCaptions, elements => elements.map(el => {
       const style = getComputedStyle(el);
       return {
@@ -171,6 +182,12 @@ async function checkRegisterActionDialogs(page, width) {
       await openSectionTile(page,'Accounting treatment',section);
       const options='[role=group][aria-label="How is this recorded in your books?"]';
       await page.waitForSelector(options,{visible:true});
+      const chooser = await page.$eval(options + ' button', cardGeometry);
+      for (const overview of overviews) {
+        assert.deepEqual(overview.badge, chooser.badge, width + 'px paperwork icons match the accounting chooser');
+        assert.ok(overview.fits, width + 'px paperwork dialog fits the viewport');
+        if (width === 1920) assert.ok(Math.abs(overview.width - chooser.width) <= 2, 'Paperwork uses the accounting chooser width');
+      }
       assert.ok(await page.$eval(options,el=>el.closest('[role=dialog]').querySelector('header p').textContent.trim()));
       await click(page,'Back');
       assert.equal(await page.$(paperworkProgress),null);
