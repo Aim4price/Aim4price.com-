@@ -79,7 +79,8 @@
     letter-spacing: -.025em !important;
   }
 
-  :is(.action, .menu > :is(button, a)) > span > small {
+  :is(.action, .menu > :is(button, a)) > span > small,
+  .caption {
     font-size: .9375rem !important;
     font-weight: 600 !important;
     line-height: 1.45 !important;
