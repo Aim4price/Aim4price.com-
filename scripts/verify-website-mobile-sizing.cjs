@@ -88,10 +88,24 @@ fs.mkdirSync(output, { recursive: true });
     await waitScale(390/1440);
     await page.waitForSelector('[data-mobile-landscape-entry]');
     assert.equal(await page.$eval('#aim4price-landscape-title', e => e.textContent), 'Turn screen sideways');
-    assert.match(await page.$eval('#aim4price-landscape-description', e => e.textContent), /detailed asset data.*best experience.*sideways/);
+    assert.match(await page.$eval('#aim4price-landscape-description', e => e.textContent), /wider view of tables and reports/);
     assert.equal(await page.$eval('[data-website-canvas]',e=>e.inert),true);
     assert.ok(await page.$eval('[data-website-canvas]',e=>e.getBoundingClientRect().width<=390.5));
     await page.screenshot({path:path.join(output,'phone-entry.png')});
+    for (const [width, height] of [[280, 360], [320, 480], [360, 568], [390, 844]]) {
+      await setViewport({width, height, hasTouch:true});
+      await waitScale(width / 1440);
+      const fits = await page.$eval('[data-mobile-landscape-entry]', gate => {
+        const visible = [...gate.querySelectorAll('h2, p, button, img')].filter(el => el.getClientRects().length);
+        return gate.scrollHeight <= gate.clientHeight + 1 && gate.scrollWidth <= gate.clientWidth + 1 &&
+          visible.every(el => {
+            const r = el.getBoundingClientRect();
+            return r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth + 1 &&
+              (el.tagName !== 'BUTTON' || r.height >= 44 && r.width >= 44);
+          });
+      });
+      assert.ok(fits, 'Rotation prompt and both buttons fit ' + width + 'x' + height);
+    }
     console.log('PASS desktop-to-touch viewport fits 390px with outerWidth held at 1440');
     await setViewport({width:844,height:390,isMobile:false,hasTouch:true});
     await waitScale(844/1440);

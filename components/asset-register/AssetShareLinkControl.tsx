@@ -1,4 +1,5 @@
 'use client';
+import { publicSiteUrl } from '../../lib/public-site-url';
 import { useEffect, useState } from 'react';
 import ShareDisclaimer from './ShareDisclaimer';
 import styles from './AssetShareLinkControl.module.css';
@@ -11,7 +12,7 @@ export default function AssetShareLinkControl({ assetIds, includePhotos, onChang
   const [busy, setBusy] = useState(true);
   const [status, setStatus] = useState('');
   const [createdAt, setCreatedAt] = useState('');
-  const url = token ? `${window.location.origin}/asset-share/${token}` : '';
+  const url = token ? publicSiteUrl(`/asset-share/${token}`) : '';
   useEffect(() => {
     const controller = new AbortController();
     const params = new URLSearchParams({ photos: includePhotos ? '1' : '0' });
@@ -33,7 +34,7 @@ export default function AssetShareLinkControl({ assetIds, includePhotos, onChang
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Could not create the link.');
       setToken(data.share.token); setCreatedAt(data.share.created_at); setIncluded(true);
-      onChange(`${window.location.origin}/asset-share/${data.share.token}`);
+      onChange(publicSiteUrl(`/asset-share/${data.share.token}`));
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not create the link.'); }
     finally { setBusy(false); }
   }

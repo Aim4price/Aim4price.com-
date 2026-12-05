@@ -1,4 +1,5 @@
 'use client';
+import { publicSiteUrl } from '../../lib/public-site-url';
 import { marketplaceListingFacts } from '../../lib/marketplace-listing-facts';
 import PageHelp from '../../components/PageHelp';
 import StudioIcon from '../../components/StudioIcon';
@@ -945,7 +946,7 @@ function buildListingShareUrl(listing: MarketplaceListing): string {
     return `/marketplace/browse?${params.toString()}`;
   }
 
-  const url = new URL('/marketplace/browse', window.location.origin);
+  const url = new URL(publicSiteUrl('/marketplace/browse'));
   url.searchParams.set('listing', listing.id);
   url.searchParams.set('preview', 'photo');
   return url.toString();

@@ -13,6 +13,7 @@ function load(file, mocks = {}) {
   };
   if (file.endsWith('BusinessListingInvite.tsx')) {
     const loadTs = require('./helpers/load-ts.cjs');
+    roleComponents['../../lib/public-site-url'] = loadTs('lib/public-site-url.ts');
     roleComponents['../../lib/register-paperwork'] = loadTs('lib/register-paperwork.ts');
     roleComponents['../asset-register/SpecialistPermissionPicker'] = load('components/asset-register/SpecialistPermissionPicker.tsx', {
       '../../lib/register-paperwork':roleComponents['../../lib/register-paperwork'],

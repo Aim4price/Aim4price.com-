@@ -1,4 +1,5 @@
 'use client';
+import { publicSiteUrl } from '../../lib/public-site-url';
 import { PageHelpHeading } from '../../components/PageHelp';
 
 import ManagerPermissionsPanel from './manager-permissions-panel';
@@ -326,7 +327,7 @@ function AppInstallQr({ config, loginLink }: { config: DirectoryConfig; loginLin
           <span className={styles.qrFallback}>QR unavailable</span>
         ) : (
           <img
-            src={`/api/account/app-access-qr?app=${config.qrApp}&v=${encodeURIComponent(config.loginPath)}`}
+            src={`/api/account/app-access-qr?app=${config.qrApp}&v=${encodeURIComponent(publicSiteUrl(config.loginPath))}`}
             alt={`QR code to open or install ${config.shareTitle}`}
             width="132"
             height="132"
@@ -721,7 +722,7 @@ function AppAccessManagement({ kind, configOverride }: {
   );
 
   useEffect(() => {
-    setLoginLink(`${window.location.origin}${config.loginPath}`);
+    setLoginLink(publicSiteUrl(config.loginPath));
   }, [config.loginPath]);
 
   useEffect(() => {

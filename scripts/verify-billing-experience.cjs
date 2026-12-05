@@ -65,7 +65,8 @@ function loadNode(file,deps={}){const code=ts.transpileModule(fs.readFileSync(pa
 const shared=loadNode('lib/billing-shared.ts');
 const report=loadNode('lib/billing-report.ts',{'./billing-shared':shared,'./report-theme':loadNode('lib/report-theme.ts')});
 const template=loadNode('lib/billing-email-template.ts',{'./billing-shared':shared,'./billing-report':report,'./email-brand':loadNode('lib/email-brand.ts')});
-const resetEmail=loadNode('lib/email.ts',{'./sharing-foundation':{recordSharingUsage:async()=>{}},'./email-brand':loadNode('lib/email-brand.ts'),'./external-share-permissions':loadNode('lib/external-share-permissions.ts')});
+const publicOrigin = loadNode('lib/public-site-origin.ts', {'./public-site-url': loadNode('lib/public-site-url.ts')});
+const resetEmail=loadNode('lib/email.ts',{'./public-site-origin':publicOrigin,'./sharing-foundation':{recordSharingUsage:async()=>{}},'./email-brand':loadNode('lib/email-brand.ts'),'./external-share-permissions':loadNode('lib/external-share-permissions.ts')});
 const invoice={id:'10000000-0000-4000-8000-000000000001',userId:'owner',number:'A4P-2026-000001',status:'issued',customer:{name:'Example Customer',businessName:'Example Farming',email:'customer@example.test',address:'George'},lines:[{description:'Monthly account subscription',quantity:1,unitCents:39900,totalCents:39900}],totalCents:39900,paidCents:0,dueDate:'2026-09-27',issuedAt:'2026-09-26T10:00:00Z',note:'',version:2};
 const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSync(evidence,{recursive:true});
 (async()=>{

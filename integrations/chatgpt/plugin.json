@@ -5,9 +5,9 @@
   "description": "Read and summarise your atASSET assets, budgets, costs, fuel and maintenance.",
   "author": {
     "name": "atASSET",
-    "url": "https://www.aim4price.com"
+    "url": "https://www.atasset.co.za"
   },
-  "homepage": "https://www.aim4price.com",
+  "homepage": "https://www.atasset.co.za",
   "keywords": [
     "assets",
     "maintenance",
@@ -22,10 +22,10 @@
         "longDescription": "Read records from your connected atASSET Owner account: active assets and saved values, costs, budgets, fuel and maintenance. Access is read-only. Answers depend on saved records; values are not fresh valuations. Photos and document attachments are not shared. An eligible atASSET Owner account is required.",
         "developerName": "atASSET",
         "category": "Productivity",
-        "websiteURL": "https://www.aim4price.com",
-        "supportURL": "https://www.aim4price.com/contact-us",
-        "privacyPolicyURL": "https://www.aim4price.com/privacy-policy",
-        "termsOfServiceURL": "https://www.aim4price.com/terms-of-service",
+        "websiteURL": "https://www.atasset.co.za",
+        "supportURL": "https://www.atasset.co.za/contact-us",
+        "privacyPolicyURL": "https://www.atasset.co.za/privacy-policy",
+        "termsOfServiceURL": "https://www.atasset.co.za/terms-of-service",
         "defaultPrompt": [
           "How many active assets do I have, and what is my saved register value excluding VAT?",
           "For each monthly budget, how much have I spent and how much remains?",

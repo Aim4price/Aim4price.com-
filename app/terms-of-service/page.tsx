@@ -122,7 +122,7 @@ export default async function TermsOfServicePage() {
                 limited-liability company.
               </p>
               <p>
-                Website: https://www.aim4price.com. Email for support, contractual notices and
+                Website: https://www.atasset.co.za. Email for support, contractual notices and
                 privacy requests: aim4price@gmail.com. Telephone: +27 62 572 1650. Any future change
                 of operator will be communicated with the relevant legal identity and effective
                 date; it will not retrospectively remove accrued rights or authorise unrelated data

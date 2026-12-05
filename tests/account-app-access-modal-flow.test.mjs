@@ -53,7 +53,7 @@ test('every app access page exposes an allowlisted QR install handoff', async ()
   assert.match(shared, /loginPath: '\/middleman\/login',[\s\S]*?qrApp: 'middleman'/);
   assert.match(shared, /loginPath: '\/dealer\/login',[\s\S]*?qrApp: 'dealer'/);
   assert.match(shared, /loginPath: '\/owner-app\/login',[\s\S]*?qrApp: 'owner'/);
-  assert.match(shared, /src=\{`\/api\/account\/app-access-qr\?app=\$\{config\.qrApp\}&v=\$\{encodeURIComponent\(config\.loginPath\)\}`\}/);
+  assert.match(shared, /src=\{`\/api\/account\/app-access-qr\?app=\$\{config\.qrApp\}&v=\$\{encodeURIComponent\(publicSiteUrl\(config\.loginPath\)\)\}`\}/);
   assert.match(shared, /Scan to open or install app/);
   assert.match(shared, /source=qr&install=1/);
   assert.match(shared, /onError=\{\(\) => setImageFailed\(true\)\}/);

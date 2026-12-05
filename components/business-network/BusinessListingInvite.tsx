@@ -1,4 +1,5 @@
 'use client';
+import { publicSiteUrl } from '../../lib/public-site-url';
 import { audienceDisplayLabel } from '../../lib/asset-partner-labels';
 import { type ExternalShareFileSource } from '../../lib/external-file-share';
 import AssetAccessSettingsDialog from '../asset-register/AssetAccessSettingsDialog';
@@ -97,7 +98,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
     setBusy(true); setError('');
     try {
       if (!selection.assetIds.length) throw new Error('Select the assets you want to include in this enquiry.');
-      const url = new URL('/business-network/accept', window.location.origin);
+      const url = new URL(publicSiteUrl('/business-network/accept'));
       let response: Response;
       {
         const form = new FormData();
@@ -113,7 +114,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
       if (!response.ok || !data.share?.token) throw new Error(data.error || 'Unable to prepare the enquiry. Please try again.');
       url.searchParams.set('share', data.share.token);
       if (version === requestVersion.current) setSenderName(typeof data.share.sender_name === 'string' ? data.share.sender_name.trim().slice(0, 120) : '');
-      if (version === requestVersion.current) setLink(sendLink ? new URL(`/asset-share/${data.share.token}`, window.location.origin).href : url.href);
+      if (version === requestVersion.current) setLink(sendLink ? publicSiteUrl(`/asset-share/${data.share.token}`) : url.href);
     } catch (cause) {
       if (version === requestVersion.current) setError(cause instanceof Error ? cause.message : 'Unable to prepare the enquiry. Please try again.');
     } finally { if (version === requestVersion.current) { opening.current = false; setBusy(false); } }

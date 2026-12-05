@@ -1,4 +1,5 @@
 'use client';
+import { publicSiteUrl } from '../../lib/public-site-url';
 import {useEffect,useState} from 'react';
 import ShareDisclaimer from './ShareDisclaimer';
 import LeadDocuments from './LeadDocuments';
@@ -16,7 +17,7 @@ export default function GuestLeadComposer({assetIds,includePhotos,recipient,repo
  async function create(event:React.FormEvent){event.preventDefault();if(!accepted||!ready||busy)return;setBusy(true);setNotice('');try{
  const form=new FormData();form.set('assetIds',JSON.stringify(assetIds));form.set('includePhotos',String(includePhotos));form.set('details',JSON.stringify(fields));
  reports.forEach(report=>form.append('reports',report.file,`${report.label.replace(/\.pdf$/i,'').replace(/[^a-zA-Z0-9._ -]/g,'_').slice(0,180)}.pdf`));
- const r=await fetch('/api/asset-share-links/leads',{method:'POST',body:form}),d=await r.json();if(!r.ok)throw new Error(d.error||'Could not create the lead.');const next=`${window.location.origin}/asset-share/${d.share.token}`;setUrl(next);onChange(next,fields.recipientEmail,fields.recipientWhatsApp);setNotice('Lead link ready. Preview it, then send it from your email or WhatsApp.');await load();
+ const r=await fetch('/api/asset-share-links/leads',{method:'POST',body:form}),d=await r.json();if(!r.ok)throw new Error(d.error||'Could not create the lead.');const next=publicSiteUrl(`/asset-share/${d.share.token}`);setUrl(next);onChange(next,fields.recipientEmail,fields.recipientWhatsApp);setNotice('Lead link ready. Preview it, then send it from your email or WhatsApp.');await load();
  }catch(e){setNotice(e instanceof Error?e.message:'Please try again.');}finally{setBusy(false);}}
  async function revoke(token:string){setBusy(true);try{const r=await fetch('/api/asset-share-links',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});if(!r.ok)throw new Error('Could not disable the lead.');if(url.endsWith(token)){setUrl('');onChange('');}await load();setNotice('Lead disabled, including its report access.');}catch(e){setNotice(e instanceof Error?e.message:'Please try again.');}finally{setBusy(false);}}
  return <section className={styles.panel} aria-label="Create a shared lead"><h2>Lead page</h2>

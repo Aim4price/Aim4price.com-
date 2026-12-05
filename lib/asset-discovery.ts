@@ -2152,7 +2152,7 @@ function internalUploadId(source: string): string {
   // Discovery access checks instead of fetching our protected upload route anonymously.
   try {
     const url = new URL(source);
-    if (url.protocol !== "https:" || !["aim4price.com", "www.aim4price.com"].includes(url.hostname.toLowerCase())) return "";
+    if (url.protocol !== "https:" || !["aim4price.com", "www.aim4price.com", "www.atasset.co.za"].includes(url.hostname.toLowerCase())) return "";
     source = url.pathname;
   } catch {
     // Relative upload paths are the normal storage format.

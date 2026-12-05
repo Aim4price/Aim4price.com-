@@ -1,4 +1,5 @@
 'use client';
+import { publicSiteUrl } from '../lib/public-site-url';
 import { useEffect,useId,useRef,useState,type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { money, type BillingPlan } from '../lib/billing-shared';
@@ -70,7 +71,7 @@ function CreditBalance({plan}:{plan:BusinessSubscription}) {
 function InviteActions({ inviteLink, showLabels = false }: { inviteLink: string; showLabels?: boolean }) {
   const [copied, setCopied] = useState(false);
   const fieldId = useId();
-  const inviteUrl = new URL(inviteLink, window.location.origin).href;
+  const inviteUrl = publicSiteUrl(inviteLink);
   const inviteMessage = encodeURIComponent(`Join me on atASSET to value and manage your assets: ${inviteUrl}`);
 
   async function copyInvite() {

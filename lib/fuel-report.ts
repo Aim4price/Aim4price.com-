@@ -203,7 +203,7 @@ function assetDieselBeforeFillFormula(rowNumber: number): string {
   return `IF(AND(F${rowNumber}>0,L${rowNumber}<>"",M${rowNumber}<>"",L${rowNumber}>=0,L${rowNumber}<1,M${rowNumber}=1),ROUND(F${rowNumber}*L${rowNumber}/(M${rowNumber}-L${rowNumber}),3),"")`;
 }
 
-export function fuelReportLink(value: unknown, baseUrl = 'https://www.aim4price.com'): string {
+export function fuelReportLink(value: unknown, baseUrl = 'https://www.atasset.co.za'): string {
   const raw = asText(value);
   if (!raw || (!raw.startsWith('/') && !/^https?:\/\//i.test(raw)) || raw.startsWith('//')) return '';
   try { const url = new URL(raw, baseUrl); return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : ''; } catch { return ''; }

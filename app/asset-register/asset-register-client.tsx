@@ -1,4 +1,5 @@
 'use client';
+import { publicSiteUrl } from '../../lib/public-site-url';
 import { partnerDirectoryCopy } from '../../lib/partner-directory-copy';
 import { audienceDisplayLabel, dealerOrSupplier } from '../../lib/asset-partner-labels';
 import { assetFinanceStatus, parseFinanceMoney, financeLabels, financeCardLabel, withoutActiveFinance } from '../../lib/asset-finance-status';
@@ -5255,7 +5256,7 @@ function buildAssetScanUrl(asset: RegisterAsset): string | null {
     return null;
   }
 
-  return toAbsoluteUrl(`/scan/${encodeURIComponent(publicAssetCode)}`);
+  return publicSiteUrl(`/scan/${encodeURIComponent(publicAssetCode)}`);
 }
 
 function buildExternalShareAsset(asset: RegisterAsset): ExternalAssetShareItem {

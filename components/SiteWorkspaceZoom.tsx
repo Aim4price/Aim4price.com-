@@ -275,7 +275,7 @@ export default function SiteWorkspaceZoom({ children, footer, operational }: {
         />
         <h2 id="aim4price-landscape-title" className={styles.landscapeTitle}>Turn screen sideways</h2>
         <p id="aim4price-landscape-description" className={styles.landscapeDescription}>
-          We’re proud to pack atASSET with detailed asset data. For the best experience, turn your phone sideways to give tables, reports and tools more room. The site will open automatically.
+          Turn your phone for a wider view of tables and reports. The page opens automatically when you rotate.
         </p>
 
         <div className={styles.landscapeRotateStage} aria-hidden="true">
@@ -295,7 +295,6 @@ export default function SiteWorkspaceZoom({ children, footer, operational }: {
           </div>
         </div>
 
-        <p className={styles.landscapeInstruction}>Rotate to continue</p>
         <button type="button" className={styles.portraitBypass} onClick={continueInPortrait}>
           Continue in portrait
         </button>

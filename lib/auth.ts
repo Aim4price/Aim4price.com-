@@ -1,7 +1,7 @@
 import { ensureAccountProfileColumns } from "./account-profile";
 import { registerFreeSharingAccount } from './sharing-foundation';
 import { ensureBusinessWorkspace } from './business-workspaces';
-import { getSiteOrigin } from './email';
+import { getSiteOrigin, publicVerificationUrl } from './email';
 import { buildAccessEmail } from './access-email';
 import { signupTerms,queueSignupInvoice, type SignupBilling } from "./billing";
 import { betterAuth } from "better-auth";
@@ -78,7 +78,7 @@ function readAuthBaseUrl(): string {
   }
 
   return process.env.NODE_ENV === "production"
-    ? "https://aim4price.com"
+    ? "https://www.atasset.co.za"
     : "http://localhost:3000";
 }
 
@@ -159,7 +159,11 @@ function createAuth() {
     },
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url, token }) => {
-      await sendAim4priceEmail({to:user.email,...buildAccessEmail({url,origin:getSiteOrigin(),emailChange:Boolean(JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).updateTo)})});
+      const emailChange = Boolean(JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).updateTo);
+      await sendAim4priceEmail({
+        to: user.email,
+        ...buildAccessEmail({ url: emailChange ? url : publicVerificationUrl(url), origin: getSiteOrigin(), emailChange }),
+      });
     },
   },
   databaseHooks: {
