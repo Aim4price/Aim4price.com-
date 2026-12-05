@@ -1,3 +1,4 @@
+import { valuationUsageMetric } from './equipment-types';
 import { privateEstimateSettingsNotes, type PrivateEstimateSettings } from './private-estimate-settings';
 import type { GenericValuationResult } from './generic-valuation';
 import type { Result, RunValuationInput } from './tractor-logic';
@@ -40,7 +41,7 @@ export function genericEstimateBreakdown(result: GenericValuationResult): Estima
   const combined = getValuationConditionFactorOverride(result.condition, result.advancedAssumptions);
   return {
     title: [result.brand.name, result.typedModelName || result.family.label].join(' '),
-    usageUnit: result.family.usageMetricType === 'km' ? 'kilometres' : 'hours',
+    usageUnit: valuationUsageMetric(result) === 'km' ? 'kilometres' : 'hours',
     settings: result.advancedAssumptions?.privateSettings ?? null,
     defaults: { conditionPercent: condition * 100, popularityPercent: combined / condition * 100,
       lifetimeUsage: c.maxLifetimeHours ?? null, ageDepreciationPercent: c.ageDepPct, usageDepreciationPercent: c.usageDepPct },

@@ -116,7 +116,24 @@
 
 .controls { min-inline-size: 0; padding: 0; margin: 0; border: 0; }
 .fieldHeading { display: block; margin: 0 0 .9rem; font-weight: 700; }
-.meterPanel { text-align: center; }
+.dialog.wide { --estimate-modal-width: 60rem; }
+.panelHeading {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: .65rem 1rem; margin-bottom: .9rem;
+}
+.panelHeading .fieldHeading { margin: 0; }
+.unitToggle {
+  display: inline-grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(48%, 23rem); min-width: min(100%, 13rem); padding: .2rem; border-radius: .8rem;
+  background: var(--app-surface, #fff); border: 1px solid var(--app-line, #d5e2da);
+}
+.dialog .unitToggle button {
+  min-height: 44px; padding: .4rem .6rem; border: 0; border-radius: .6rem;
+  font: inherit; font-weight: 650; background: transparent; color: inherit; box-shadow: none;
+}
+.dialog .unitToggle button[aria-pressed='true'] { background: #17523e; color: white; }
+.dialog .unitToggle button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.meterPanel .unitField { width: 100%; }
 .unitField {
   --typing-field-surface: var(--app-surface, #fff);
   display: flex; align-items: center; justify-content: center; gap: .35rem;
@@ -131,6 +148,7 @@
   font-size: clamp(1.7rem, calc(var(--website-design-vw, 1vw) * 3.4), 2.65rem) !important;
   font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.25; text-align: center;
 }
+.dialog[open] .meterPanel .unitField input[type='text'] { text-align: start; }
 .meterPanel .unitField input {
   --typing-field-placeholder: color-mix(in srgb, var(--typing-field-text, #173e33) 57%, var(--typing-field-surface, #fff));
 }
@@ -146,6 +164,7 @@
 .endpoints { gap: .8rem; align-items: baseline; }
 .endpoints > :last-child { text-align: right; }
 @container (max-width: 30rem) {
+  .unitToggle { width: 100%; }
   .lifetimeStepper { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
   .lifetimeStepper .unitField { grid-column: 1 / -1; grid-row: 1; }
   .endpoints { font-size: .9rem; }

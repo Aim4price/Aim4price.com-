@@ -1,3 +1,4 @@
+import { valuationUsageMetric } from './equipment-types';
 import { recordAdminUsageEventSafely } from './admin-usage-events';
 import type { GenericValuationInput, GenericValuationResult } from './generic-valuation';
 import type { Result, RunValuationInput } from './tractor-logic';
@@ -120,7 +121,7 @@ export async function recordGenericValuationForAdminSafely(input: {
     result.depreciationMethodUsed === 'percentage_depreciation' ||
     (result.usageAmount === null && result.lifeWorkedPercent !== null)
       ? 'percent'
-      : result.family.usageMetricType === 'km'
+      : valuationUsageMetric(result) === 'km'
         ? 'km'
         : 'hours';
 
@@ -157,7 +158,7 @@ export async function recordGenericValuationForAdminSafely(input: {
       sectorLabel: result.sector.label,
       familyKey: result.family.key,
       familyLabel: result.family.label,
-      usageMetricType: result.family.usageMetricType,
+      usageMetricType: valuationUsageMetric(result),
       brandName: enteredBrandName,
       modelName: result.typedModelName,
       selectedMethod: 'aim4price',

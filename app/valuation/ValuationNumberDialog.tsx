@@ -16,13 +16,14 @@ type DialogProps = {
   onContinue: () => void;
   canContinue: boolean;
   busy?: boolean;
+  wide?: boolean;
   backLabel?: string;
   continueLabel?: string;
 };
 
 export default function ValuationNumberDialog({
   titleId, title, icon, hint, children, onBack, onClose = onBack,
-  onContinue, canContinue, busy = false, backLabel = 'Back', continueLabel = 'Continue',
+  onContinue, canContinue, wide = false, busy = false, backLabel = 'Back', continueLabel = 'Continue',
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -36,7 +37,7 @@ export default function ValuationNumberDialog({
   }, []);
 
   return (
-    <dialog ref={ref} className={`${modalStyles.surface} ${styles.dialog}`} data-website-overlay
+    <dialog ref={ref} className={`${modalStyles.surface} ${styles.dialog} ${wide ? styles.wide : ''}`} data-website-overlay
       aria-labelledby={titleId} aria-describedby={`${titleId}-hint`}
       onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
       onClick={event => {

@@ -26,6 +26,7 @@ import {
 import {
   getUsageSentenceLabel,
   isUsageAmountMetric,
+  supportsMeterUnitSwitch,
   type CatalogMode,
   type EquipmentFamilyKey,
   type SectorKey,
@@ -678,7 +679,7 @@ function resolveDepreciation(input: DepreciationInput): {
 
   if (input.isPropelled || isUsageAmountMetric(input.usageMetricType)) {
     const maxLifetimeHours = resolveMaxLifetimeHours(input);
-    const knownHours = (input.basicLifetime !== undefined || input.specsJson.basic_recovery === true) && input.usageAmount !== null
+    const knownHours = (input.basicLifetime !== undefined || Boolean(input.specsJson.basic_catalogue_release) || input.specsJson.basic_recovery === true) && input.usageAmount !== null
       ? input.usageAmount : positiveUsageAmount(input.usageAmount);
 
     if (knownHours !== null) {
@@ -1774,7 +1775,12 @@ export async function runGenericValuation(input: GenericValuationInput, context?
   if (!family) throw new Error('FAMILY_NOT_FOUND');
   if (optionLabel) family.label = optionLabel;
 
-  const advancedAssumptions = normalizeAdvancedAssumptions(input.advancedAssumptions, family.usageMetricType);
+  const meterUnit = rawSpecsJson.usage_meter_unit;
+  if (meterUnit != null && (!isUsageAmountMetric(meterUnit) || !supportsMeterUnitSwitch(family))) {
+    throw new Error('Usage unit must be hours or kilometres for a metered asset.');
+  }
+  const usageMetricType = meterUnit ?? family.usageMetricType;
+  const advancedAssumptions = normalizeAdvancedAssumptions(input.advancedAssumptions, usageMetricType);
 
   const brand = basicRecord || basicRecovery ? await fetchBasicBrandContext(input.brandSlug)
     : await fetchBrandContext(family.id!, input.brandSlug);
@@ -1860,15 +1866,20 @@ export async function runGenericValuation(input: GenericValuationInput, context?
   const marketMatchStrategy: GenericValuationResult['marketMatchStrategy'] = selectedEquipmentModel ? 'exact_model' : 'none';
   const marketSources: MarketMatch[] = [];
 
+  // A unit correction belongs to this valuation, including when a catalogue model supplies specs.
+  if (meterUnit == null) delete specsJson.usage_meter_unit;
+  else specsJson.usage_meter_unit = meterUnit;
+
+  const profile = basicCatalogue?.usageProfile;
   const commonCalculationInput = {
     baseYear: context?.baseYear,
     sectorKey: family.sectorKey,
     year: inputYear,
     yearModelUnknown: input.yearModelUnknown,
     usageAmount: basicRecord ? basicUsageAmount : toNumber(input.usageAmount),
-    basicLifetime: basicCatalogue?.usageProfile?.primaryMetric !== 'percent' ? basicCatalogue?.usageProfile?.expectedLifetime : undefined,
+    basicLifetime: profile && profile.primaryMetric === usageMetricType ? profile.expectedLifetime : undefined,
     lifeWorkedPercent,
-    usageMetricType: family.usageMetricType,
+    usageMetricType,
     valuationMode: family.valuationMode,
     condition: normalizeCondition(input.condition),
     isPropelled: family.isPropelled,
@@ -1907,7 +1918,7 @@ export async function runGenericValuation(input: GenericValuationInput, context?
     ? 'none'
     : usesPercentageBasis
       ? 'percent'
-      : family.usageMetricType === 'km'
+      : usageMetricType === 'km'
         ? 'km'
         : 'hours';
 
@@ -1979,14 +1990,16 @@ export async function runGenericValuation(input: GenericValuationInput, context?
   const notes: string[] = [];
   if (basicCatalogue) {
     const profile = basicCatalogue.usageProfile!;
-    notes.push(`Basic useful-life planning default: ${profile.expectedLifetime.toLocaleString('en-ZA')} ${profile.lifetimeUnit}. This is an indicative economic life, not a guaranteed lifespan.`);
+    const lifetime = meterUnit ? resolveDefaultLifetimeUsage(commonCalculationInput) : profile.expectedLifetime;
+    const lifetimeUnit = meterUnit ?? profile.lifetimeUnit;
+    notes.push(`Basic useful-life planning default: ${lifetime.toLocaleString('en-ZA')} ${lifetimeUnit}. This is an indicative economic life, not a guaranteed lifespan.`);
     if (basicUsageAmount === null) notes.push('Useful life worked was supplied by the user; no meter reading was inferred.');
     if (profile.lifetimeUnit === 'years') notes.push('Reference years are context only; the existing age and percentage calculation is unchanged.');
   }
   if (!replacementBand && !userReplacementPriceExVat) notes.push('No replacement price matched yet. Add pricing data or enter a user replacement price.');
   if (motorPricingRow) {
     notes.push(`Motor pricing matrix matched: ${motorPricingRow.typeLabel}, ${motorPricingRow.specLevel} specification.`);
-    if (motorUsageProfile?.usefulLifeKm) {
+    if (motorUsageProfile?.usefulLifeKm && usageMetricType === 'km') {
       notes.push(`Motor usage profile used ${motorUsageProfile.usefulLifeKm.toLocaleString('en-ZA')} lifetime kilometres.`);
     }
   }
@@ -2007,7 +2020,7 @@ export async function runGenericValuation(input: GenericValuationInput, context?
     notes.push(`Depreciation reached the indicative salvage range of ${selectedCalculation.salvagePercent}% of replacement price.`);
   }
 
-  const usageSentenceLabel = getUsageSentenceLabel(basicRecord ? null : family.sectorKey, family.usageMetricType);
+  const usageSentenceLabel = getUsageSentenceLabel(basicRecord || meterUnit ? null : family.sectorKey, usageMetricType);
 
   if (family.valuationMode === 'year_condition') {
     notes.push('Year and condition depreciation used. This family does not require a usage or percentage-worked input.');
@@ -2041,6 +2054,8 @@ export async function runGenericValuation(input: GenericValuationInput, context?
   }
 
   if (!basicRecord && !basicRecovery && typedModelName && input.saveModelCandidate && !selectedEquipmentModel) {
+    const candidateSpecs = { ...specsJson };
+    delete candidateSpecs.usage_meter_unit;
     await saveModelCandidate({
       sectorKey: input.sectorKey,
       familyKey: input.familyKey,
@@ -2048,7 +2063,7 @@ export async function runGenericValuation(input: GenericValuationInput, context?
       brandNameSnapshot: brand.name,
       rawModelName: typedModelName,
       sourceType: 'user_input',
-      specsJson,
+      specsJson: candidateSpecs,
       confidence: 0.55,
     });
   }

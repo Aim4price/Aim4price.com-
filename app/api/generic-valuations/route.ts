@@ -88,6 +88,7 @@ function advancedAccessDenied() {
 function isAdvancedValidationError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   return error.message.startsWith('Estimate settings')
+    || error.message.startsWith('Usage unit')
     || error.message.startsWith('Expected lifetime')
     || error.message.startsWith('Condition retained value')
     || error.message.includes('detailed asset assessment')
