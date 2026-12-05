@@ -18273,6 +18273,11 @@ export default function AssetRegisterClient({
                         }
                       },
                     } : undefined}
+                    accountingOverview={editingAsset && !desktopAccess && assetStatusEditView === 'accounting' ? {
+                      documents: editorVaultDocuments.filter(doc=>paperworkDocumentMatches('accounting',doc)).length +
+                        assetDraft.documents.filter(doc=>doc.category === normalizeAssetDocumentCategory('accounting')).length,
+                      queuedDocuments: stagedDocuments.filter(doc=>paperworkDocumentMatches('accounting',doc)).length,
+                    } : undefined}
                     insuranceOverview={!desktopAccess && assetStatusEditView === 'insurance' ? {
                       draft: !editingAsset,
                       statusRecorded: Boolean(editingAsset && readSpecsText(editingAsset,['insuranceStatus','insurance_status','insuredStatus','insured_status'])),
