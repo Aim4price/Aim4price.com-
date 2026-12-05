@@ -20,7 +20,7 @@ export default function AssetMarketDetail({saved, stale, included, loading, erro
   const needsUpdate = Boolean(saved && stale);
   const money = saved ? formatAssetCardPrice(saved.priceExVat, included) : null;
   return <div className={`${styles.marketDetail} ${needsUpdate ? styles.marketNeedsUpdate : ''}`} aria-label="Realistic Market Value">
-    <AssetPriceRow label="Realistic Market Value" icon={needsUpdate ? "alert" : "market"} disabled={!canCalculate || (!saved && (loading || error))} onClick={onCalculate} data-tooltip={canCalculate ? (needsUpdate ? 'Review and update this asset’s realistic selling price.' : saved ? 'View or update this asset’s realistic selling price.' : 'Calculate a realistic selling price for this asset.') : undefined} data-tooltip-style="description" aria-haspopup={canCalculate?'dialog':undefined} aria-label={canCalculate ? (needsUpdate ? 'Update needed: open Realistic Market Value' : 'Open Realistic Market Value') : 'Realistic Market Value'}>
+    <AssetPriceRow label="Realistic market value" icon={needsUpdate ? "alert" : "market"} disabled={!canCalculate || (!saved && (loading || error))} onClick={onCalculate} data-tooltip={canCalculate ? (needsUpdate ? 'Review and update this asset’s realistic selling price.' : saved ? 'View or update this asset’s realistic selling price.' : 'Calculate a realistic selling price for this asset.') : undefined} data-tooltip-style="description" aria-haspopup={canCalculate?'dialog':undefined} aria-label={canCalculate ? (needsUpdate ? 'Update needed: open Realistic Market Value' : 'Open Realistic Market Value') : 'Realistic Market Value'}>
       {saved ? <>
         <strong aria-live="polite">{money}</strong>
         <small>{included ? 'Incl. VAT' : 'Excl. VAT'}</small>
