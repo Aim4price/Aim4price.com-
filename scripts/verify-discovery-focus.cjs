@@ -57,6 +57,7 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
  try{
   const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   let accountType='dealer', participationEnabled=true;
+  let pagedResults = false;
   const access = () => ({
     accountType, canBrowse: accountType !== 'owner' || participationEnabled, canContact: true,
     participationEnabled, reason: participationEnabled ? 'allowed' : 'participation_disabled',
@@ -77,6 +78,16 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    if(url.includes('/enquiries/') && request.method()==='DELETE'){
     requested=false;return respond({ok:true});
    }
+   if (pagedResults && new URL(url).pathname === '/api/asset-discovery') {
+    const params = new URL(url).searchParams;
+    const page = Number(params.get('page')), pageSize = Number(params.get('pageSize'));
+    const totalItems = 65, offset = (page - 1) * pageSize;
+    const listings = Array.from({ length: Math.min(pageSize, totalItems - offset) }, (_, i) => ({
+     ...asset, id: String(offset + i + 1), model: 'Hilux ' + (offset + i + 1), year: i ? '2023' : 'Unknown',
+    }));
+    return respond({ok: true, access: access(), assets: listings,
+     pagination: {page, pageSize, totalItems, totalPages: Math.ceil(totalItems / pageSize), rangeStart: offset + 1, rangeEnd: offset + listings.length}});
+   }
    if(url.includes('/api/asset-discovery')&&!url.includes('/assets/'))return respond({ok:true,access:access(),assets:[{...asset,approvedAtIso:approved?'2026-12-01T12:00:00Z':null,enquiryId:state()?'enquiry-1':null,enquiryStatus:state(),requestAgainAtIso:denied?'2099-01-01T12:00:00Z':null}],pagination:{page:1,pageSize:10,totalItems:1,totalPages:1,rangeStart:1,rangeEnd:1},summary:{totalAssets:1,typeCount:1,provinceCount:1}});
    if(url.includes('/assets/'))return fail?request.respond({status:500,contentType:'application/json',body:'{"ok":false,"error":"Fixture details unavailable"}'}):respond({ok:true,details:{asset,enquiryStatus:state(),enquiryId:state()?'enquiry-1':null,photosUnlocked:approved,contactUnlocked:approved,photoUrls:approved?[...(failedPhoto?['https://discovery.test/unavailable.jpg']:[]),'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="green"/></svg>']:[],ownerContact:approved?{businessName:'Test equipment owner',phone:'0123456789',email:'owner@example.test',location:'George, Western Cape'}:null,accessSource:approved?'approved_enquiry':null}});
    if(url.startsWith('data:'))return request.continue();
@@ -92,6 +103,42 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});await page.addScriptTag({content:appCode});
    await page.waitForSelector(access().canBrowse ? '[data-discovery-card] button[aria-expanded]' : '#discovery-opt-in-title');
   }
+  pagedResults = true;
+  const pager = 'nav[aria-label="Asset Discovery pagination"]';
+  for (const [width, compact] of [[1440, false], [320, true]]) {
+   await open(width, compact);
+   const table = 'table[aria-label="Available assets"]';
+   assert.deepEqual(await page.$$eval(table + ' thead th', cells => cells.map(cell => cell.textContent)),
+    ['Asset', 'Year', 'Usage', 'Condition', 'Access', 'Action']);
+   assert.equal(await page.$eval(table + ' tbody tr td', cell => cell.innerText.trim().endsWith('—')), true);
+   assert.equal(await page.$(table + ' svg'), null);
+   assert.ok(await page.$eval(table, el => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth + 1));
+   const control = label => pager + ' button[aria-label="' + label + '"]';
+   const activeColour = 'rgb(20, 102, 77)';
+   for (const label of ['Page 1', 'Show 10 per page']) {
+    assert.equal(await page.$eval(control(label), el => getComputedStyle(el).backgroundColor), activeColour);
+   }
+   assert.equal(await page.$eval(control('Previous page'), el => el.disabled), true);
+   await page.click(control('Page 7'));
+   await page.waitForSelector(control('Page 7') + '[aria-current="page"]');
+   assert.equal(await page.$eval(control('Next page'), el => el.disabled), true);
+   assert.equal(await page.$eval(table + ' h3', el => el.textContent), 'Toyota Hilux 61');
+   await page.click(control('Previous page'));
+   await page.waitForSelector(control('Page 6') + '[aria-current="page"]');
+   await page.click(control('Next page'));
+   await page.waitForSelector(control('Page 7') + '[aria-current="page"]');
+   for (const size of [25, 50, 10]) {
+    await page.click(control('Show ' + size + ' per page'));
+    await page.waitForFunction((selector, count) => document.querySelectorAll(selector + ' tbody tr').length === count, {}, table, size);
+    assert.equal(await page.$eval(control('Page 1'), el => el.getAttribute('aria-current')), 'page');
+    await page.waitForFunction((selector, colour) => {
+     const button = document.querySelector(selector);
+     return button?.getAttribute('aria-pressed') === 'true' && getComputedStyle(button).backgroundColor === colour;
+    }, {}, control('Show ' + size + ' per page'), activeColour);
+   }
+   console.log('PASS Discovery results table and button pagination at ' + width);
+  }
+  pagedResults = false;
   for (const [width, compact] of [[1920,false],[1440,false],[390,true]]) {
     accountType='owner';
     participationEnabled=false;

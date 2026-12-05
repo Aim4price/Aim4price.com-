@@ -17,7 +17,7 @@ import {
   workspaceStyles,
 } from "../../components/WorkspacePrimitives";
 import LeadPhotoViewerModal from "../../components/LeadPhotoViewerModal";
-import documentStyles from "../documents/page.module.css";
+import resultStyles from "./DiscoveryResults.module.css";
 import assetStyles from "../asset-register/page.module.css";
 import leadStyles from "../leads/page.module.css";
 import native_mobileStyles from "../../components/manager/mobile.module.css";
@@ -369,10 +369,6 @@ function assetDisplayName(asset: AssetDiscoveryAsset): string {
   return discoveryTitle(asset.brand, asset.model, asset.type);
 }
 
-function dealerAssetMeta(asset: AssetDiscoveryAsset): string {
-  return [asset.year, asset.usage, asset.condition].map(knownDetail).filter(Boolean).join(" • ");
-}
-
 function temporaryDenialExpired(asset: AssetDiscoveryAsset): boolean {
   if (asset.enquiryStatus !== "temporarily_denied" || !asset.requestAgainAtIso)
     return false;
@@ -380,15 +376,15 @@ function temporaryDenialExpired(asset: AssetDiscoveryAsset): boolean {
   return Number.isFinite(retryTime) && retryTime <= Date.now();
 }
 
-function statusPillLabel(asset: AssetDiscoveryAsset): string {
-  if (asset.enquiryStatus === "approved") return "Access approved";
-  if (asset.enquiryStatus === "pending") return "Awaiting approval";
+function discoveryAccessBadge(asset: AssetDiscoveryAsset) {
+  if (asset.enquiryStatus === "approved") return { label: "Access approved", tone: "approved" };
+  if (asset.enquiryStatus === "pending") return { label: "Awaiting approval", tone: "pending" };
   if (
     asset.enquiryStatus === "temporarily_denied" &&
     !temporaryDenialExpired(asset)
   )
-    return "Access declined";
-  return "Approval required";
+    return { label: "Access declined", tone: "declined" };
+  return { label: "Approval required", tone: "required" };
 }
 
 function ownerAccessDescription(asset: AssetDiscoveryAsset, photosUnlocked: boolean) {
@@ -529,13 +525,15 @@ export default function AssetDiscoveryClient({
   }, [requestedOpenAssetId]);
 
   useEffect(() => {
+    const nextSearch = searchInput.trim();
+    if (nextSearch === search) return;
     const timer = window.setTimeout(() => {
-      setSearch(searchInput.trim());
+      setSearch(nextSearch);
       setCurrentPage(1);
     }, SEARCH_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, search]);
 
   useEffect(() => {
     if (!openFilter) return undefined;
@@ -1052,12 +1050,6 @@ export default function AssetDiscoveryClient({
     }
   }
 
-  function renderDiscoveryOutcome(asset: AssetDiscoveryAsset) {
-    const tone = asset.enquiryStatus === "approved" ? detailStyles.approved
-      : asset.enquiryStatus === "pending" ? detailStyles.pending : "";
-    return <span className={`${detailStyles.badge} ${tone}`}>{statusPillLabel(asset)}</span>;
-  }
-
   function renderContact(asset: AssetDiscoveryAsset, details: DiscoveryAssetDetails) {
     const contact = privateDiscoveryAccess && details.contactUnlocked && details.ownerContact;
     const busy = processingAssetIds.has(asset.id);
@@ -1090,7 +1082,7 @@ export default function AssetDiscoveryClient({
     return <section className={detailStyles.accessSummary} aria-label="Owner access">
       <span className={detailStyles.ownerIcon}><SettingsDetailIcon name={asset.enquiryStatus === "approved" ? "approvals" : "lock"} /></span>
       <div className={detailStyles.accessCopy}>
-        <h3>{statusPillLabel(asset)}</h3>
+        <h3>{discoveryAccessBadge(asset).label}</h3>
         <p>{ownerAccessDescription(asset, details.photosUnlocked)}</p>
         {details.accessSource === "dealer_share" && <p>Photos are available through your existing asset share.</p>}
       </div>
@@ -1115,14 +1107,13 @@ export default function AssetDiscoveryClient({
     return (
       <button
         type="button"
-        className={documentStyles.disclosureAction}
+        className={resultStyles.openButton}
         onClick={() => void toggleAssetDetails(asset)}
         aria-haspopup="dialog"
         aria-expanded={isExpanded}
         aria-controls={`discovery-details-${asset.id}`}
         aria-label={`Open ${assetDisplayName(asset)} details`}
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         Open
       </button>
     );
@@ -1552,97 +1543,47 @@ export default function AssetDiscoveryClient({
         )
       ) : null}
 
-      <section
-        className={
-          compactAppMode
-            ? `${mobileStyles.overviewList} ${styles.cardStack}`
-            : leadStyles.leadStack
-        }
-        aria-label="Asset Discovery assets"
-      >
+      <section className={resultStyles.results} aria-label="Asset Discovery assets">
         {loading ? (
           <div className={`${workspaceStyles.emptyState} ${styles.emptyState}`}>
             Loading Asset Discovery...
           </div>
         ) : !error && assets.length ? (
-          assets.map((asset) => {
-            return compactAppMode ? (
-              <article
-                key={asset.id}
-                data-discovery-card
-                tabIndex={0}
-                onClick={(event) => {
-                  if ((event.target as HTMLElement).closest('button, a, input, select, textarea, [id^="discovery-details-"]')) return;
-                  void toggleAssetDetails(asset);
-                }}
-                onKeyDown={(event) => {
-                  if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
-                    event.preventDefault(); void toggleAssetDetails(asset);
-                  }
-                }}
-                className={`${workspaceStyles.card} ${mobileStyles.overviewCard} ${styles.assetCard} ${styles.dealerAssetCard} ${styles.resultCard}`}
-              >
-                <div className={`${styles.assetCardHeader} ${styles.dealerAssetCardHeader}`}>
-                  <div className={styles.assetIdentity}>
-                    <div className={`${mobileStyles.overviewCardLabels} ${styles.discoveryCardLabels}`}>
-                      <span className={styles.discoveryTypeLabel}>
-                        {cleanText(asset.type) || "Asset"}
-                      </span>
-                      <span className={styles.discoveryLocationLabel}>
-                        {cleanText(asset.province) || "Location not saved"}
-                      </span>
-                    </div>
-                    <h2>{assetDisplayName(asset)}</h2>
-                    <p className={styles.dealerAssetMeta}>
-                      {(dealerAssetMeta(asset)).split(" • ").map((detail, index) => <span key={index}>{detail}</span>)}
-                    </p>
-                  </div>
-
-                  <div className={styles.assetActionRow}>
-                    {renderDiscoveryOutcome(asset)}
-                    {renderOpenControl(asset)}
-                  </div>
-                </div>
-              </article>
-            ) : (
-              <article
-                key={asset.id}
-                data-discovery-card
-                tabIndex={0}
-                onClick={(event) => {
-                  if ((event.target as HTMLElement).closest('button, a, input, select, textarea, [id^="discovery-details-"]')) return;
-                  void toggleAssetDetails(asset);
-                }}
-                onKeyDown={(event) => {
-                  if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
-                    event.preventDefault(); void toggleAssetDetails(asset);
-                  }
-                }}
-                className={`${workspaceStyles.card} ${leadStyles.leadThread} ${styles.resultCard}`}
-              >
-                <div className={leadStyles.clientPanel}>
-                  <div className={leadStyles.clientPanelHeader}>
-                    <div className={leadStyles.clientIdentity}>
-                      <h3>{assetDisplayName(asset)}</h3>
-                      <strong className={leadStyles.leadAssetName}>
-                        {dealerAssetMeta(asset)}
-                      </strong>
-                      <span className={leadStyles.clientKicker}>
-                        {[cleanText(asset.type) || "Asset", cleanText(asset.province) || "Location not saved"].join(" · ")}
-                      </span>
-                    </div>
-
-                    <div className={leadStyles.clientDecisionArea}>
-                      <div className={leadStyles.clientActionRow}>
-                        {renderDiscoveryOutcome(asset)}
-                        {renderOpenControl(asset)}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })
+          <div className={resultStyles.frame}>
+            <table className={resultStyles.table} aria-label="Available assets">
+              <thead>
+                <tr>
+                  <th scope="col">Asset</th>
+                  <th scope="col">Year</th>
+                  <th scope="col">Usage</th>
+                  <th scope="col">Condition</th>
+                  <th scope="col">Access</th>
+                  <th scope="col"><span className={resultStyles.srOnly}>Action</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {assets.map((asset) => {
+                  const metadata = [knownDetail(asset.type), knownDetail(asset.province)].filter(Boolean).join(" · ");
+                  const badge = discoveryAccessBadge(asset);
+                  return (
+                    <tr key={asset.id} data-discovery-card onClick={(event) => {
+                      if (!(event.target as HTMLElement).closest("button")) void toggleAssetDetails(asset);
+                    }}>
+                      <th scope="row" className={resultStyles.identity}>
+                        <h3>{assetDisplayName(asset)}</h3>
+                        {metadata && <p>{metadata}</p>}
+                      </th>
+                      <td><span className={resultStyles.mobileLabel} aria-hidden="true">Year</span>{knownDetail(asset.year) || "—"}</td>
+                      <td><span className={resultStyles.mobileLabel} aria-hidden="true">Usage</span>{knownDetail(asset.usage) || "—"}</td>
+                      <td><span className={resultStyles.mobileLabel} aria-hidden="true">Condition</span>{knownDetail(asset.condition) || "—"}</td>
+                      <td className={resultStyles.access}><span className={resultStyles.badge} data-tone={badge.tone}>{badge.label}</span></td>
+                      <td className={resultStyles.action}>{renderOpenControl(asset)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         ) : !error ? (
           <div className={`${workspaceStyles.emptyState} ${styles.emptyState}`}>
             No {"assets"} match this search or filter.

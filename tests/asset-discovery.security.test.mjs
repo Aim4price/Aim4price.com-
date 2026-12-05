@@ -247,7 +247,7 @@ test("active 90-day denials remain visible only to a denied requester", () => {
     discovery,
     /viewer_denial\.requester_user_id = \$1[\s\S]*viewer_denial\.status = 'temporarily_denied'/,
   );
-  assert.match(client, /return "Access declined"/);
+  assert.match(client, /label: "Access declined", tone: "declined"/);
   assert.match(client, /!temporaryDenialExpired\(asset\)/);
 });
 
@@ -283,13 +283,12 @@ test("Refresh remains white in every interaction state", () => {
   assert.match(css, /background: #ffffff !important/);
 });
 
-test("owner and dealer Discovery follow the Overview layout", () => {
+test("owner and dealer Discovery keep the Overview controls above the results table", () => {
   assert.match(client, /styles\.compactAppSurface/);
   assert.match(client, /mobileStyles\.overviewIntro/);
   assert.match(client, /mobileStyles\.overviewSearch/);
   assert.match(client, /mobileStyles\.overviewSectionHeading/);
-  assert.match(client, /mobileStyles\.overviewList/);
-  assert.match(client, /mobileStyles\.overviewCard/);
+  assert.match(client, /<table className=\{resultStyles\.table\}/);
   assert.match(client, /styles\.discoveryFilterRow/);
   assert.match(client, /"Available assets"/);
   assert.match(dealerDiscoveryPage, /<AssetDiscoveryClient dealerAppMode \/>/);
@@ -307,11 +306,12 @@ test("owner and dealer Discovery follow the Overview layout", () => {
   assert.match(css, /background: linear-gradient\(180deg, #cf4e4e 0%, #a92f2f 100%\)/);
 });
 
-test("dealer Discovery Open actions use the visible Overview treatment", () => {
+test("Discovery rows have a text-only Open button linked to their details dialog", () => {
   const open = client.slice(client.indexOf("function renderOpenControl("), client.indexOf("function openDiscoveryPhotoModal("));
-  assert.match(open, /documentStyles\.disclosureAction/);
-  assert.match(open, /m6 9 6 6 6-6/);
-  assert.doesNotMatch(open, /actionGreen|openLeadButton/);
+  assert.match(open, /aria-haspopup="dialog"/);
+  assert.match(open, /aria-controls=\{`discovery-details-\$\{asset\.id\}/);
+  assert.match(open, />\s*Open\s*<\/button>/);
+  assert.doesNotMatch(open, /<svg/);
 });
 
 test("Discovery and Marketplace pages do not render the old switch", () => {
