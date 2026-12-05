@@ -5825,7 +5825,7 @@ export default function AssetRegisterClient({
   const [assetStatusError, setAssetStatusError] = useState('');
   const [isSavingAssetStatus, setIsSavingAssetStatus] = useState(false);
   const [bulkFinanceAssetIds, setBulkFinanceAssetIds] = useState<string[]>([]);
-  const [facility, setFacility] = useState<{assetId:string; version:string; balance:string; day:string} | null>(null);
+  const [facility, setFacility] = useState<{assetId:string; version:string; balance:string; day:string; savedBalance:string; savedDay:string; savedMembers:string[]} | null>(null);
   const [facilityAttempt, setFacilityAttempt] = useState(0);
   const [facilityLoadError, setFacilityLoadError] = useState('');
   const [bulkFinanceAssetPickerOpen, setBulkFinanceAssetPickerOpen] = useState(false);
@@ -8548,7 +8548,8 @@ export default function AssetRegisterClient({
         if (!response.ok) throw Error(data.error || 'Could not load the facility.');
         if (!controller.signal.aborted) {
           setBulkFinanceAssetIds(data.members);
-          setFacility({assetId:facilityAssetId,version:data.version,balance:data.balance,day:data.day});
+          setFacility({assetId:facilityAssetId,version:data.version,balance:data.balance,day:data.day,
+            savedBalance:data.balance,savedDay:data.day,savedMembers:data.members});
         }
       }).catch(error => { if (!controller.signal.aborted) setFacilityLoadError(error.message); });
     return () => controller.abort();
@@ -18272,6 +18273,18 @@ export default function AssetRegisterClient({
                           setAssetStatusDraft(status);
                         }
                       },
+                    } : undefined}
+                    financeOverview={!desktopAccess && assetStatusEditView === 'finance' ? {
+                      savedDraft: editingAsset ? buildAssetStatusDraftFromAsset(editingAsset) : undefined,
+                      statusRecorded: Boolean(editingAsset && readSpecsText(editingAsset,['financeStatus','finance_status','financedStatus','financed_status'])),
+                      documents: editorVaultDocuments.filter(doc => paperworkDocumentMatches('finance',doc)).length +
+                        assetDraft.documents.filter(doc => doc.category === normalizeAssetDocumentCategory('finance')).length,
+                      queuedDocuments: stagedDocuments.filter(doc => paperworkDocumentMatches('finance',doc)).length,
+                      facility: facility ? {
+                        members: bulkFinanceAssetIds.length, balance: facility.balance, day: facility.day,
+                        changed: facility.balance !== facility.savedBalance || facility.day !== facility.savedDay ||
+                          facility.savedMembers.length !== bulkFinanceAssetIds.length || facility.savedMembers.some(id => !bulkFinanceAssetIdSet.has(id)),
+                      } : undefined,
                     } : undefined}
                     progressHost={paperworkProgressHost}
                     footerHost={paperworkFooter}
