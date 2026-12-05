@@ -1,4 +1,5 @@
 'use client';
+import { publicSiteUrl } from '../lib/public-site-url';
 import { marketplaceDealComparison } from '../lib/selling-price';
 
 import AdvertShareSheet from './AdvertShareSheet';
@@ -360,7 +361,7 @@ export function MiddlemanShowroomManager({
   }
 
   async function copyPublicLink() {
-    const url = `${window.location.origin}${publicHref(showroom.slug)}`;
+    const url = publicSiteUrl(publicHref(showroom.slug));
     try { await navigator.clipboard.writeText(url); setMessage('Showroom link copied.'); }
     catch { setMessage('Could not copy the link. Select and copy the address instead.'); }
   }
@@ -642,7 +643,7 @@ export function MiddlemanShowroomManager({
           <div className={styles.publicLinkField}>
             <label htmlFor="showroom-public-link">Showroom address</label>
             <div className={styles.slugField}>
-              <span className={styles.slugPrefix}>aim4price.com/showroom/</span>
+              <span className={styles.slugPrefix}>www.atasset.co.za/showroom/</span>
               <input
                 id="showroom-public-link"
                 value={slug}
@@ -709,11 +710,11 @@ export function MiddlemanShowroomManager({
       </ShowroomDialog> : null}
       {shareShowroomOpen ? <ShowroomDialog title="Share showroom" subtitle="One link to all your live adverts." onClose={() => setShareShowroomOpen(false)}>
         <div className={styles.dialogContent}>
-          <label className={styles.shareAddress}>Showroom link<input readOnly value={`${window.location.origin}${publicHref(showroom.slug)}`} onFocus={event => event.currentTarget.select()} /></label>
+          <label className={styles.shareAddress}>Showroom link<input readOnly value={publicSiteUrl(publicHref(showroom.slug))} onFocus={event => event.currentTarget.select()} /></label>
           <div className={styles.heroActions}>
             <a className={styles.secondaryButton} href={`https://wa.me/?text=${encodeURIComponent(`${showroom.name}
-${window.location.origin}${publicHref(showroom.slug)}`)}`} target="_blank" rel="noreferrer"><ShowroomDetailIcon name="whatsapp" />WhatsApp</a>
-            <a className={styles.secondaryButton} href={`mailto:?subject=${encodeURIComponent(showroom.name)}&body=${encodeURIComponent(`${window.location.origin}${publicHref(showroom.slug)}`)}`}><ShowroomDetailIcon name="email" />Email</a>
+${publicSiteUrl(publicHref(showroom.slug))}`)}`} target="_blank" rel="noreferrer"><ShowroomDetailIcon name="whatsapp" />WhatsApp</a>
+            <a className={styles.secondaryButton} href={`mailto:?subject=${encodeURIComponent(showroom.name)}&body=${encodeURIComponent(publicSiteUrl(publicHref(showroom.slug)))}`}><ShowroomDetailIcon name="email" />Email</a>
             <button type="button" className={styles.secondaryButton} onClick={() => void copyPublicLink()}><ShowroomManageActionIcon name="link" />Copy link</button>
           </div>
           {message ? <p role="status">{message}</p> : null}
@@ -726,7 +727,7 @@ ${window.location.origin}${publicHref(showroom.slug)}`)}`} target="_blank" rel="
           {message ? <p role="status">{message}</p> : null}
         </div>
       </ShowroomDialog> : null}
-      {shareTarget ? <AdvertShareSheet listing={shareTarget} shareUrl={`${window.location.origin}/marketplace/browse?listing=${encodeURIComponent(shareTarget.id)}&preview=photo`} caption={[showroomListingTitle(shareTarget), showroomListingDetails(shareTarget), `${money(shareTarget.askingPriceExVat)} excl. VAT`, shareTarget.description, shareTarget.sellerName, shareTarget.sellerPhone].filter(Boolean).join('\n')} prepareAdvert={() => prepareAdvert(shareTarget)} onClose={() => setShareTarget(null)} /> : null}
+      {shareTarget ? <AdvertShareSheet listing={shareTarget} shareUrl={publicSiteUrl(`/marketplace/browse?listing=${encodeURIComponent(shareTarget.id)}&preview=photo`)} caption={[showroomListingTitle(shareTarget), showroomListingDetails(shareTarget), `${money(shareTarget.askingPriceExVat)} excl. VAT`, shareTarget.description, shareTarget.sellerName, shareTarget.sellerPhone].filter(Boolean).join('\n')} prepareAdvert={() => prepareAdvert(shareTarget)} onClose={() => setShareTarget(null)} /> : null}
 
       {showroomIntroOpen ? (
         <div className={styles.listingManagerBackdrop} data-website-overlay onClick={(event) => { if (event.target === event.currentTarget) setShowroomIntroOpen(false); }}>
@@ -744,7 +745,7 @@ ${window.location.origin}${publicHref(showroom.slug)}`)}`} target="_blank" rel="
                 <div data-tone="link"><span className={styles.showroomChoiceIcon}><ShowroomManageActionIcon name="link" /></span><div><strong>One link to share</strong><p>Send it on WhatsApp, social media or email.</p></div></div>
                 <div data-tone="visibility"><span className={styles.showroomChoiceIcon}><ShowroomManageActionIcon name="controls" /></span><div><strong>You stay in control</strong><p>Update adverts and manage visibility.</p></div></div>
               </div>
-              <div className={styles.showroomAddress}><span>Your showroom link</span><strong>aim4price.com/showroom/{showroom.slug}</strong></div>
+              <div className={styles.showroomAddress}><span>Your showroom link</span><strong>www.atasset.co.za/showroom/{showroom.slug}</strong></div>
               {hasUnsavedShowroomChanges ? <p className={styles.showroomIntroNote}>This opens your saved showroom. Save your changes here to update the public page.</p> : null}
               <div className={styles.showroomIntroActions}>
                 <button type="button" className={styles.secondaryButton} onClick={() => setShowroomIntroOpen(false)}>Keep managing</button>

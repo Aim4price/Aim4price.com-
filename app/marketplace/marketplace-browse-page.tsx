@@ -1,6 +1,6 @@
 import { isMiddlemanAccountSubtype } from '../../lib/middleman-account';
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
+import { configuredPublicSiteOrigin } from '../../lib/public-site-origin';
 import { redirect } from 'next/navigation';
 import { redirectAdminToAdmin } from '../../lib/account-access';
 import { getAccountProfile } from '../../lib/account-profile';
@@ -10,12 +10,10 @@ import {
   buildMarketplaceListingUrl,
   buildMarketplaceOgImageUrl,
   buildMarketplaceShareDescription,
-  DEFAULT_MARKETPLACE_ORIGIN,
   findMarketplaceShareListing,
   formatMarketplaceSharePrice,
   getListingImages,
   listingDisplayTitle,
-  normalizeMarketplaceOrigin,
 } from '../../lib/marketplace-share';
 import MarketplaceClient from './marketplace-client';
 
@@ -41,36 +39,12 @@ function pick(value: SearchParamValue): string {
   return String(value ?? '').trim();
 }
 
-function getMarketplaceRequestOrigin(): string {
-  try {
-    const requestHeaders = headers();
-    const forwardedHost = requestHeaders.get('x-forwarded-host');
-    const host = forwardedHost || requestHeaders.get('host');
-    const forwardedProto = requestHeaders.get('x-forwarded-proto') || 'https';
-    const proto = forwardedProto.split(',')[0]?.trim() || 'https';
-    const cleanHost = host?.split(',')[0]?.trim();
-
-    if (cleanHost) {
-      return normalizeMarketplaceOrigin(`${proto}://${cleanHost}`);
-    }
-  } catch {
-    // Fall through to environment/default origin.
-  }
-
-  return normalizeMarketplaceOrigin(
-    process.env.NEXT_PUBLIC_SITE_URL ||
-      process.env.RAILWAY_PUBLIC_DOMAIN ||
-      process.env.VERCEL_URL ||
-      DEFAULT_MARKETPLACE_ORIGIN,
-  );
-}
-
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ searchParams }: MarketplacePageProps): Promise<Metadata> {
   const listingReference = pick(searchParams?.listing);
-  const origin = getMarketplaceRequestOrigin();
+  const origin = configuredPublicSiteOrigin();
   const brandImage = { url: new URL('/icon.png?v=4', origin).href, width: 512, height: 512, alt: 'atASSET' };
   const fallbackTitle = 'atASSET Marketplace';
   const fallbackDescription = 'Browse agricultural, construction and industrial machinery listings on atASSET.';

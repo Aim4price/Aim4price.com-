@@ -1,4 +1,5 @@
 'use client';
+import { publicSiteUrl } from '../../lib/public-site-url';
 import { PageHelpHeading } from '../../components/PageHelp';
 
 import ManagerPermissionsPanel from './manager-permissions-panel';
@@ -721,7 +722,7 @@ function AppAccessManagement({ kind, configOverride }: {
   );
 
   useEffect(() => {
-    setLoginLink(`${window.location.origin}${config.loginPath}`);
+    setLoginLink(publicSiteUrl(config.loginPath));
   }, [config.loginPath]);
 
   useEffect(() => {

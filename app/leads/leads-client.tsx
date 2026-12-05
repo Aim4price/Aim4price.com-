@@ -1,4 +1,5 @@
 'use client';
+import { publicSiteUrl } from '../../lib/public-site-url';
 import { assetFinanceStatus, financeLabels, financeCardLabel, withoutActiveFinance, type AssetFinanceStatus } from '../../lib/asset-finance-status';
 import { assetLicenceStatus, licenceShowsRegistration, type LicenceStatus } from '../../lib/licence-share-readiness';
 import {useReceivedMember} from '../../components/asset-register/ReceivedRegisterMember';
@@ -2506,7 +2507,7 @@ export default function LeadsClient({
       return;
     }
 
-    const scanUrl = `${window.location.origin}/scan/${encodeURIComponent(asset.publicAssetCode)}`;
+    const scanUrl = publicSiteUrl(`/scan/${encodeURIComponent(asset.publicAssetCode)}`);
 
     try {
       if (navigator.clipboard?.writeText) {
@@ -4185,7 +4186,7 @@ export default function LeadsClient({
                   <span className={assetStyles.qrPreviewEyebrow}>Permanent asset QR</span>
                   <div className={assetStyles.qrPreviewFrame}>
                     {qrLeadAsset.publicAssetCode ? (
-                      <QrCodePreview value={`${window.location.origin}/scan/${encodeURIComponent(qrLeadAsset.publicAssetCode)}`} label={`QR code for ${qrLeadAsset.title}`} />
+                      <QrCodePreview value={publicSiteUrl(`/scan/${encodeURIComponent(qrLeadAsset.publicAssetCode)}`)} label={`QR code for ${qrLeadAsset.title}`} />
                     ) : (
                       <p className={assetStyles.qrPreviewFallback}>QR artwork is not ready for this asset yet.</p>
                     )}

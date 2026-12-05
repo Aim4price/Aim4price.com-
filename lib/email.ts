@@ -1,3 +1,4 @@
+import { configuredPublicSiteOrigin } from './public-site-origin';
 import {randomUUID} from 'node:crypto';
 import {recordSharingUsage} from './sharing-foundation';
 import { sharedEnquiryReturnTo } from './external-share-permissions';
@@ -17,32 +18,7 @@ function readEnv(name: string): string {
   return (process.env[name] ?? "").trim();
 }
 
-export function getSiteOrigin(): string {
-  const explicit =
-    readEnv("BETTER_AUTH_URL") ||
-    readEnv("NEXT_PUBLIC_SITE_URL") ||
-    readEnv("RAILWAY_PUBLIC_DOMAIN") ||
-    readEnv("VERCEL_URL");
-
-  if (!explicit) {
-    return process.env.NODE_ENV === "production"
-      ? "https://aim4price.com"
-      : "http://localhost:3000";
-  }
-
-  const withProtocol = /^https?:\/\//i.test(explicit)
-    ? explicit
-    : `https://${explicit}`;
-
-  try {
-    const parsed = new URL(withProtocol);
-    return parsed.origin;
-  } catch {
-    return process.env.NODE_ENV === "production"
-      ? "https://aim4price.com"
-      : "http://localhost:3000";
-  }
-}
+export const getSiteOrigin = configuredPublicSiteOrigin;
 
 function getPublicAssetUrl(path: string): string {
   return new URL(path, getSiteOrigin()).toString();

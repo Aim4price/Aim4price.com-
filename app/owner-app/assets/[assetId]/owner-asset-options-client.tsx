@@ -562,7 +562,7 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
               <a href={/^https?:\/\//i.test(selectedPartner.websiteUrl) ? selectedPartner.websiteUrl : `https://${selectedPartner.websiteUrl}`} target="_blank" rel="noreferrer">
                 <small>Website</small>
                 <span>{selectedPartner.isAim4priceManaged && selectedPartner.partnerType === 'dealer'
-                  ? 'www.aim4price.com'
+                  ? 'www.atasset.co.za'
                   : selectedPartner.websiteUrl.replace(/^https?:\/\//i, '').replace(/\/$/, '')}</span>
               </a>
             ) : null}

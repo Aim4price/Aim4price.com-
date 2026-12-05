@@ -1,3 +1,4 @@
+import { configuredPublicSiteOrigin } from '../../../../lib/public-site-origin';
 import { NextRequest, NextResponse } from 'next/server';
 
 export const runtime = 'nodejs';
@@ -16,47 +17,6 @@ const MAX_QR_BYTES = 750_000;
 
 function isAppQrKind(value: string): value is AppQrKind {
   return value === 'middleman' || value === 'dealer' || value === 'owner';
-}
-
-function normalizeOriginCandidate(value?: string | null): string | null {
-  const text = String(value ?? '').trim();
-  if (!text) return null;
-
-  try {
-    const url = text.includes('://') ? new URL(text) : new URL(`https://${text}`);
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-    return url.origin;
-  } catch {
-    return null;
-  }
-}
-
-function isAim4priceHost(hostname: string): boolean {
-  const host = hostname.toLowerCase();
-  return host === 'aim4price.com' || host.endsWith('.aim4price.com');
-}
-
-function isLocalHost(hostname: string): boolean {
-  const host = hostname.toLowerCase();
-  return host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0';
-}
-
-function resolvePublicOrigin(request: NextRequest): string {
-  const configuredOrigin =
-    normalizeOriginCandidate(process.env.NEXT_PUBLIC_APP_URL) ||
-    normalizeOriginCandidate(process.env.APP_URL) ||
-    normalizeOriginCandidate(process.env.BETTER_AUTH_URL) ||
-    normalizeOriginCandidate(
-      process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : '',
-    );
-
-  if (configuredOrigin) return configuredOrigin;
-
-  if (isAim4priceHost(request.nextUrl.hostname) || isLocalHost(request.nextUrl.hostname)) {
-    return request.nextUrl.origin;
-  }
-
-  return 'https://www.aim4price.com';
 }
 
 function buildQrProviderUrl(target: string): string {
@@ -79,7 +39,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const target = new URL(APP_INSTALL_PATHS[app], resolvePublicOrigin(request)).toString();
+  const target = new URL(APP_INSTALL_PATHS[app], configuredPublicSiteOrigin()).toString();
   const abortController = new AbortController();
   const timeout = setTimeout(() => abortController.abort(), 8_000);
 

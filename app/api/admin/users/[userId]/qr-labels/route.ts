@@ -1,3 +1,4 @@
+import { configuredPublicSiteOrigin } from '../../../../../../lib/public-site-origin';
 import { deflateSync, inflateSync } from "zlib";
 import { NextRequest, NextResponse } from "next/server";
 import { isAim4priceAdminEmail } from "../../../../../../lib/account-constants";
@@ -197,94 +198,6 @@ async function listAdminQrLabelAssets(userId: string, registerId = ""): Promise<
   );
 
   return result.rows.map(mapAdminQrAssetRow).filter((asset) => asset.id);
-}
-
-function asTextHeader(value?: string | null): string {
-  return cleanText(value);
-}
-
-function normalizeOriginCandidate(value?: string | null): string | null {
-  const text = asTextHeader(value);
-
-  if (!text) {
-    return null;
-  }
-
-  try {
-    const url = text.includes("://") ? new URL(text) : new URL(`https://${text}`);
-    return `${url.protocol}//${url.host}`;
-  } catch {
-    return null;
-  }
-}
-
-function isInternalRuntimeHost(value?: string | null): boolean {
-  const text = asTextHeader(value).toLowerCase();
-
-  return (
-    text === "0.0.0.0:8080" ||
-    text === "0.0.0.0" ||
-    text === "127.0.0.1:8080" ||
-    text === "127.0.0.1" ||
-    text === "localhost:8080"
-  );
-}
-
-function isLocalHost(value?: string | null): boolean {
-  const text = asTextHeader(value).toLowerCase();
-  return text.startsWith("localhost") || text.startsWith("127.0.0.1") || text.startsWith("0.0.0.0");
-}
-
-function resolvePublicOrigin(request: NextRequest): string {
-  const forwardedHost = asTextHeader(request.headers.get("x-forwarded-host")).split(",")[0]?.trim() ?? "";
-  const forwardedProto = asTextHeader(request.headers.get("x-forwarded-proto")).split(",")[0]?.trim() ?? "";
-
-  if (forwardedHost && !isInternalRuntimeHost(forwardedHost)) {
-    const forwardedOrigin = normalizeOriginCandidate(`${forwardedProto || "https"}://${forwardedHost}`);
-
-    if (forwardedOrigin) {
-      return forwardedOrigin;
-    }
-  }
-
-  const envOrigin =
-    normalizeOriginCandidate(process.env.NEXT_PUBLIC_APP_URL) ||
-    normalizeOriginCandidate(process.env.APP_URL) ||
-    normalizeOriginCandidate(process.env.BETTER_AUTH_URL) ||
-    normalizeOriginCandidate(
-      process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "",
-    );
-
-  if (envOrigin) {
-    return envOrigin;
-  }
-
-  const host = asTextHeader(request.headers.get("host")).split(",")[0]?.trim() ?? "";
-
-  if (host && !isInternalRuntimeHost(host)) {
-    const scheme = forwardedProto || (isLocalHost(host) ? "http" : "https");
-    const hostOrigin = normalizeOriginCandidate(`${scheme}://${host}`);
-
-    if (hostOrigin) {
-      return hostOrigin;
-    }
-  }
-
-  const requestOrigin = normalizeOriginCandidate(request.nextUrl.origin);
-
-  if (requestOrigin) {
-    try {
-      const requestHost = new URL(requestOrigin).host;
-
-      if (!isInternalRuntimeHost(requestHost)) {
-        return requestOrigin;
-      }
-    } catch {
-      // Fall through to the production fallback.
-    }
-  }
-
-  return "https://aim4pricecom-production.up.railway.app";
 }
 
 function buildScanUrl(origin: string, publicAssetCode: string): string {
@@ -970,7 +883,7 @@ export async function POST(request: NextRequest, context: { params: { userId: st
     const pdfBuffer = await buildQrLabelsPdf({
       assets: selectedAssets,
       layout,
-      origin: resolvePublicOrigin(request),
+      origin: configuredPublicSiteOrigin(),
     });
     const fileName = `${slugifyFileSegment(fileNameBase || userEmail)}-qr-codes-${layout === "small-qr-25mm" ? "25mm" : "full-labels"}.pdf`;
 

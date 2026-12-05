@@ -195,3 +195,31 @@ test('fuel label preserves workspace access checks',async()=>{
  assert.equal((await route.GET(new NextRequest('https://www.aim4price.com/api/fuel/storage/tank/qr?format=print'),{params:{storageId:'tank'}})).status,401);
  assert.equal(reads,0);
 });
+
+test('links copied on either production website preserve the asset, query and fragment on atASSET', () => {
+ const {publicSiteUrl} = load('lib/public-site-url.ts');
+ const path = '/asset-share/example?asset=abc%2F123#photos';
+ for (const origin of ['https://www.aim4price.com', 'https://aim4price.co.za', 'https://www.atasset.co.za']) {
+  assert.equal(publicSiteUrl(path, origin), 'https://www.atasset.co.za' + path);
+  assert.equal(publicSiteUrl(origin + path), 'https://www.atasset.co.za' + path);
+ }
+ assert.equal(publicSiteUrl(path, 'http://localhost:3000'), 'http://localhost:3000' + path);
+ assert.equal(publicSiteUrl(path, 'https://preview.example'), 'https://preview.example' + path);
+});
+
+test('server-generated QR codes and email links use the new address with legacy deployment settings', () => {
+ const {configuredPublicSiteOrigin} = load('lib/public-site-origin.ts');
+ const values = {NEXT_PUBLIC_SITE_URL:'', NEXT_PUBLIC_APP_URL:'', APP_URL:'', BETTER_AUTH_URL:'https://www.aim4price.com'};
+ const original = Object.fromEntries(Object.keys(values).map(key => [key, process.env[key]]));
+ try {
+  Object.assign(process.env, values);
+  assert.equal(configuredPublicSiteOrigin(), 'https://www.atasset.co.za');
+  process.env.NEXT_PUBLIC_SITE_URL = 'preview.example';
+  assert.equal(configuredPublicSiteOrigin(), 'https://preview.example');
+ } finally {
+  for (const [key, value] of Object.entries(original)) {
+   if (value === undefined) delete process.env[key];
+   else process.env[key] = value;
+  }
+ }
+});

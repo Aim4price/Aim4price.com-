@@ -1,4 +1,5 @@
 'use client';
+import { publicSiteUrl } from '../lib/public-site-url';
 
 import Link from 'next/link';
 import { customDesignPhotoCount } from '../lib/ad-custom-design';
@@ -389,7 +390,7 @@ export default function AdvertCreator({ kits, fallbackBrand, estimateHref, estim
         <div><strong><StudioIcon name="check" />Advert published</strong><p>{!includeShowroom ? 'Live in Marketplace.' : published.showroomPublic ? 'Live in Marketplace and your showroom.' : 'Live in Marketplace. Your showroom is currently private.'}</p></div>
         <a className={styles.secondary} href={`${marketplaceHref}?listing=${published.listing.id}&preview=photo`} target="_blank" rel="noreferrer">View listing</a>
       </div> : null}
-      {shareOpen ? <AdvertShareSheet listing={shareListing} shareUrl={published ? `${window.location.origin}/marketplace/browse?listing=${published.listing.id}&preview=photo` : ''} caption={shareText} prepareAdvert={prepareAdvertFile} onClose={()=>setShareOpen(false)} /> : null}
+      {shareOpen ? <AdvertShareSheet listing={shareListing} shareUrl={published ? publicSiteUrl(`/marketplace/browse?listing=${published.listing.id}&preview=photo`) : ''} caption={shareText} prepareAdvert={prepareAdvertFile} onClose={()=>setShareOpen(false)} /> : null}
       <dialog ref={brandingDialogRef} className={`${styles.dialog} ${styles.brandingDialog}`} aria-labelledby="edit-branding-title" aria-describedby="edit-branding-description" onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
         <div className={styles.dialogHeader}>
           <h2 id="edit-branding-title">Leave this advert?</h2>

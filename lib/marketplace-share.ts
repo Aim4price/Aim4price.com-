@@ -6,7 +6,7 @@ import {
 import { listPublishedMarketplaceAssetListings } from './marketplace-db';
 import { money } from './tractor-logic';
 
-export const DEFAULT_MARKETPLACE_ORIGIN = 'https://aim4pricecom-production.up.railway.app';
+export const DEFAULT_MARKETPLACE_ORIGIN = 'https://www.atasset.co.za';
 
 function normalize(value: unknown): string {
   return String(value ?? '').trim().toLowerCase();
