@@ -1,6 +1,6 @@
 // The field and its forward action must belong to the same editor, even in a portal.
-const editor = '[data-keyboard-flow],form,dialog,[role="dialog"],[role="alertdialog"],[aria-modal="true"]';
-const localGroup = 'section,article,tr,details,[role="search"],fieldset';
+const editor = '[data-keyboard-flow],form,[role="form"],dialog,[role="dialog"],[role="alertdialog"],[aria-modal="true"]';
+const localGroup = 'section,article,tr,details,fieldset,[role="tabpanel"],[role="search"],main,[role="main"]';
 const fieldSelector = 'input,textarea,select,[role="combobox"],button[aria-haspopup="listbox"]';
 const buttonSelector = 'button,input[type="submit"],input[type="image"],input[type="button"],a[href]';
 const singleLine = new Set(['text', 'email', 'password', 'tel', 'url', 'number']);
@@ -69,8 +69,7 @@ function actionFor(scope: HTMLElement) {
 export function installKeyboardNavigation(doc: Document) {
   const generated = new WeakMap<HTMLInputElement, string>();
 
-  function inputFor(event: Event) {
-    const el = event.target;
+  function inputFor(el: EventTarget | null) {
     return el instanceof HTMLInputElement && singleLine.has(el.type) && writable(el) && !hasOwnKeyboard(el) ? el : null;
   }
 
@@ -79,8 +78,8 @@ export function installKeyboardNavigation(doc: Document) {
     return hint !== generated.get(input) ? hint : null;
   }
 
-  function prepare(event: Event) {
-    const input = inputFor(event);
+  function prepareField(target: EventTarget | null) {
+    const input = inputFor(target);
     if (!input || authoredHint(input)) return;
     const scope = owner(input);
     if (!scope) return;
@@ -89,9 +88,13 @@ export function installKeyboardNavigation(doc: Document) {
     input.enterKeyHint = hint;
   }
 
+  function prepare(event: Event) {
+    prepareField(event.target);
+  }
+
   function advance(event: Event) {
     if (event.defaultPrevented || !event.cancelable) return;
-    const input = inputFor(event);
+    const input = inputFor(event.target);
     if (!input) return;
     const hint = authoredHint(input);
     if (hint && !['enter', 'next', 'go', 'done'].includes(hint)) return;
@@ -131,6 +134,7 @@ export function installKeyboardNavigation(doc: Document) {
   }
 
   // Delegation also covers newly mounted steps, portals, and the mobile app routes.
+  prepareField(doc.activeElement);
   doc.addEventListener('pointerdown', prepare, true);
   doc.addEventListener('focusin', prepare, true);
   doc.addEventListener('keydown', keydown);

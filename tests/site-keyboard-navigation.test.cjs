@@ -18,7 +18,7 @@ test('site keyboard navigation in a touch landscape viewport', async t => {
   });
   t.after(() => browser.close());
   const page = await browser.newPage();
-  await page.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true });
+  await page.setViewport({ width: 844, height: 390, isMobile: true, hasTouch: true, isLandscape: true });
   await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1">');
   await page.addScriptTag({ content: '{const exports = {}; ' + script + '; exports.installKeyboardNavigation(document);}' });
   const mount = html => page.evaluate(markup => {
