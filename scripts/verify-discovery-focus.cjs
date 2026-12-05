@@ -107,12 +107,9 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
   const pager = 'nav[aria-label="Asset Discovery pagination"]';
   for (const [width, compact] of [[1440, false], [320, true]]) {
    await open(width, compact);
-   const table = 'table[aria-label="Available assets"]';
-   assert.deepEqual(await page.$$eval(table + ' thead th', cells => cells.map(cell => cell.textContent)),
-    ['Asset', 'Year', 'Usage', 'Condition', 'Access', 'Action']);
-   assert.equal(await page.$eval(table + ' tbody tr td', cell => cell.innerText.trim().endsWith('—')), true);
-   assert.equal(await page.$(table + ' svg'), null);
-   assert.ok(await page.$eval(table, el => el.getBoundingClientRect().right <= innerWidth && el.scrollWidth <= el.clientWidth + 1));
+   const cards = 'section[aria-label="Asset Discovery assets"] article[data-discovery-card]';
+   assert.equal(await page.$('section[aria-label="Asset Discovery assets"] table'), null);
+   assert.equal(await page.$$eval(cards, elements => elements.length), 10);
    const control = label => pager + ' button[aria-label="' + label + '"]';
    const activeColour = 'rgb(20, 102, 77)';
    for (const label of ['Page 1', 'Show 10 per page']) {
@@ -122,21 +119,21 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    await page.click(control('Page 7'));
    await page.waitForSelector(control('Page 7') + '[aria-current="page"]');
    assert.equal(await page.$eval(control('Next page'), el => el.disabled), true);
-   assert.equal(await page.$eval(table + ' h3', el => el.textContent), 'Toyota Hilux 61');
+   assert.equal(await page.$eval(cards + ' :is(h2,h3)', el => el.textContent), 'Toyota Hilux 61');
    await page.click(control('Previous page'));
    await page.waitForSelector(control('Page 6') + '[aria-current="page"]');
    await page.click(control('Next page'));
    await page.waitForSelector(control('Page 7') + '[aria-current="page"]');
    for (const size of [25, 50, 10]) {
     await page.click(control('Show ' + size + ' per page'));
-    await page.waitForFunction((selector, count) => document.querySelectorAll(selector + ' tbody tr').length === count, {}, table, size);
+    await page.waitForFunction((selector, count) => document.querySelectorAll(selector).length === count, {}, cards, size);
     assert.equal(await page.$eval(control('Page 1'), el => el.getAttribute('aria-current')), 'page');
     await page.waitForFunction((selector, colour) => {
      const button = document.querySelector(selector);
      return button?.getAttribute('aria-pressed') === 'true' && getComputedStyle(button).backgroundColor === colour;
     }, {}, control('Show ' + size + ' per page'), activeColour);
    }
-   console.log('PASS Discovery results table and button pagination at ' + width);
+   console.log('PASS Discovery cards and button pagination at ' + width);
   }
   pagedResults = false;
   for (const [width, compact] of [[1920,false],[1440,false],[390,true]]) {
@@ -189,6 +186,7 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
     return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
    });
   }
+  const requestPanelWidths = new Map();
   for(const [width,compact] of [[1920,false],[1440,false],[768,false],[390,true],[320,true]]){
    approved=false;fail=false;await open(width,compact,width===1920 ? 1.325 : 1);
    if(compact) assert.equal(await page.$(settingsLink), null);
@@ -198,6 +196,20 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    const dialog = '#discovery-details-fixture-1';
    await page.waitForFunction(selector => document.querySelector(selector)?.textContent.includes('Request the owner’s approval to view photos and contact details.'), {}, dialog);
    if(!compact) assert.equal(await accessMessageLines(),1,'Approval message fits on one line at '+width);
+   const summary = await page.$eval(dialog, panel => {
+    const header = panel.querySelector('header');
+    const title = header.querySelector('h2').getBoundingClientRect();
+    const labels = [...header.querySelectorAll('dt')];
+    const firstFact = labels[0].getBoundingClientRect();
+    const close = header.querySelector('button[data-modal-close]');
+    return { width: panel.clientWidth, facts: labels.map(label => label.textContent.trim()),
+     besideTitle: firstFact.left >= title.right && firstFact.top < title.bottom,
+     closeText: close.textContent.trim(), closeWidth: close.getBoundingClientRect().width };
+   });
+   assert.deepEqual(summary.facts, ['Year', 'Usage', 'Condition']);
+   assert.ok(summary.closeText === '×' && summary.closeWidth >= 44);
+   if (width >= 1440) assert.ok(summary.besideTitle && summary.width >= 1100);
+   requestPanelWidths.set(width, summary.width);
    assert.equal(await page.$$eval('[role="dialog"]', nodes => nodes.length), 1);
    assert.equal(await page.$eval(dialog, e => e.closest('[data-discovery-card]')), null);
    assert(await page.$eval('#app', e => e.inert));
@@ -248,6 +260,7 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
     };
    });
    assert.ok(layout.fits && !layout.privateData && !layout.canRequest);
+   assert.equal(layout.width, requestPanelWidths.get(width), 'Request and declined dialogs use the same width');
    assert.equal(layout.heading, 'Access declined');
    if (!compact) assert.ok(layout.width >= 700 && layout.horizontalFacts, 'Declined asset uses the desktop layout on the website canvas');
    await page.screenshot({path:path.join(evidence,'declined-discovery-'+width+'.png')});
@@ -271,9 +284,9 @@ const evidence=path.join(root,'.next/discovery-focus-validation');
    await page.waitForFunction(selector => document.querySelector(selector)?.innerText.includes('Photo unavailable'), {}, details);
    const measurement=await page.$eval(details, dialog => {
     const body=dialog.querySelector('header + div');
-    const facts=[...body.querySelectorAll('dt')].map(label=>label.getBoundingClientRect());
+    const facts=[...dialog.querySelectorAll('header dt')].map(label=>label.getBoundingClientRect());
     return {fitsWidth:body.scrollWidth<=body.clientWidth, fitsHeight:body.scrollHeight<=body.clientHeight+1,
-     aligned:facts.every(label=>Math.abs(label.top-facts[0].top)<2)};
+     aligned:facts.length === 3 && facts.every(label=>Math.abs(label.top-facts[0].top)<2)};
    });
    assert.ok(measurement.fitsWidth, 'No horizontal overflow at '+width);
    if(width===1440) assert.ok(measurement.fitsHeight && measurement.aligned, 'Facts align and desktop content fits at 650px height');

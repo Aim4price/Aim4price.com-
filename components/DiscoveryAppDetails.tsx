@@ -12,11 +12,12 @@ type Props = {
   id: string;
   title: string;
   subtitle: string;
+  summary?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 };
 
-function DetailsPanel({ id, title, subtitle, onClose, children }: Props) {
+function DetailsPanel({ id, title, subtitle, summary, onClose, children }: Props) {
   const panel = useLeadDialog(onClose);
 
   useEffect(() => {
@@ -47,12 +48,15 @@ function DetailsPanel({ id, title, subtitle, onClose, children }: Props) {
         event.stopPropagation();
         if (event.target === event.currentTarget) onClose();
       }}>
-      <section ref={panel} id={id} className={`${styles.panel} ${chrome.surface} ${chrome.flush}`}
+      <section ref={panel} id={id} className={`${styles.panel} ${summary ? styles.widePanel : ''} ${chrome.surface} ${chrome.flush}`}
         role="dialog" aria-modal="true" aria-labelledby={`${id}-title`}>
         <header className={chrome.header}>
-          <div>
-            <h2 id={`${id}-title`}>{title}</h2>
-            {subtitle && <p>{subtitle}</p>}
+          <div className={summary ? styles.assetSummary : undefined}>
+            <div>
+              <h2 id={`${id}-title`}>{title}</h2>
+              {subtitle && <p>{subtitle}</p>}
+            </div>
+            {summary}
           </div>
           <button type="button" className={chrome.close} onClick={onClose}
             aria-label="Close asset details" data-modal-close="true">×</button>
@@ -67,11 +71,18 @@ export default function DiscoveryAppDetails(props: Props) {
   return createPortal(<DetailsPanel {...props} />, document.body);
 }
 
-export function DiscoveryFacts({ facts }: { facts: Array<[string, string]> }) {
+export function DiscoveryFacts({ facts, inline = false }: { facts: Array<[string, string]>; inline?: boolean }) {
   const visible = facts.filter(([, value]) => value);
   if (!visible.length) return null;
-  return <dl className={styles.facts}>
-    {visible.map(([label, value]) => <div key={label}><dt className={cards.detailLabel}><AssetDetailIcon kind={label.toLowerCase()}/>{label}</dt><dd>{value}</dd></div>)}
+  return <dl className={inline ? styles.inlineFacts : styles.facts}>
+    {visible.map(([label, value]) => (
+      <div key={label}>
+        <dt className={inline ? undefined : cards.detailLabel}>
+          {!inline && <AssetDetailIcon kind={label.toLowerCase()} />}{label}
+        </dt>
+        <dd>{value}</dd>
+      </div>
+    ))}
   </dl>;
 }
 
