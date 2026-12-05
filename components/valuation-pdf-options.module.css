@@ -30,8 +30,7 @@
   overflow: visible;
 }
 
-.header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; }
-.header { grid-template-areas: "icon title close" "icon description close"; gap: 2px 16px; }
+.header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; grid-template-areas: "icon title close" "icon description close"; gap: 2px 16px; }
 .header h2 { grid-area: title; }
 .header > button { grid-area: close; align-self: start; }
 .dialog.dialog [data-estimate-modal-title] { color: var(--app-text, #173e33); }
@@ -105,7 +104,13 @@
 
 @container (max-width: 300px) {
   .dialog.dialog .header [data-estimate-modal-title] { font-size: 1.45rem; }
-  .optionRow { grid-template-columns: minmax(0, 1fr) auto; padding-block: 8px; }
+  .summaryHeading { gap: 4px; line-height: 1.3; }
+  .values { grid-template-columns: 1fr; gap: 5px; margin-top: 8px; }
+  .values > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+  .values > div + div { border: 0; padding: 0; }
+  .values dd { margin: 0; font-size: 1rem; }
+  .options { margin-top: 4px; }
+  .optionRow { grid-template-columns: minmax(0, 1fr) auto; padding-block: 6px; }
   .rowIcon { display: none; }
   .dialog .panel .actions { padding-top: 10px; }
 }

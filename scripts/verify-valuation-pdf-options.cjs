@@ -99,7 +99,8 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
       return request.respond({ status: 200, contentType: 'text/html', body: '<!doctype html><div id="app"></div>' });
     });
     await page.goto('https://fixture.test');
-    await page.addStyleTag({ content: '*{box-sizing:border-box}body{font-family:Arial}' + sheets.join('\n') });
+    const font = fs.readFileSync(path.join(root, 'public/fonts/montserrat-latin.woff')).toString('base64');
+    await page.addStyleTag({ content: `@font-face{font-family:Montserrat;src:url(data:font/woff;base64,${font}) format('woff');font-weight:100 900;}*{box-sizing:border-box}body{font-family:Montserrat,sans-serif}` + sheets.join('\n') });
     await page.addScriptTag({ content: react });
     await page.addScriptTag({ content: reactDOM });
     await page.evaluate(() => {
@@ -120,12 +121,19 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
       return page.evaluate(() => window.report);
     }
     async function assertFit() {
-      const fits = await page.$eval('dialog[open]', dialog => {
+      await page.evaluate(() => document.fonts.ready.then(() => new Promise(requestAnimationFrame)));
+      const size = await page.$eval('dialog[open]', dialog => {
         const footer = dialog.querySelector('footer').getBoundingClientRect();
-        return dialog.scrollHeight <= dialog.clientHeight + 1 && dialog.scrollWidth <= dialog.clientWidth + 1
-          && footer.bottom <= innerHeight + 1 && footer.left >= 0 && footer.right <= innerWidth + 1;
+        return {
+          width: dialog.clientWidth, contentWidth: dialog.scrollWidth,
+          height: dialog.clientHeight, contentHeight: dialog.scrollHeight,
+          footerBottom: footer.bottom, footerLeft: footer.left, footerRight: footer.right,
+          viewportHeight: innerHeight, viewportWidth: innerWidth,
+        };
       });
-      assert(fits, 'All report controls must fit ' + JSON.stringify(page.viewport()));
+      assert(size.contentHeight <= size.height + 1 && size.contentWidth <= size.width + 1
+        && size.footerBottom <= size.viewportHeight + 1 && size.footerLeft >= 0 && size.footerRight <= size.viewportWidth + 1,
+        'Report controls exceed the viewport: ' + JSON.stringify(size));
     }
 
     await page.waitForSelector(photoInput);
