@@ -233,6 +233,9 @@ if(appMode==='owner') {
  await page.$eval(form+' [data-valuation-footer] button',b=>b.click());
  assert(await page.$eval(form,e=>e.scrollHeight<=e.clientHeight+2),'The advert form has no internal scroll area');
  await shot('advert-review');await checkSubheaders('#advert-help');
+ assert(await page.$eval(form+' [class$="_value"] strong', amount => {
+   return amount.getBoundingClientRect().height <= parseFloat(getComputedStyle(amount).lineHeight) + 1;
+ }), 'The asking price fits on one line in the review');
  await click('Edit seller details');
  await page.type('input[name=sellerName]','Fixture seller');await page.type('input[name=sellerPhone]','0123456789');
  await next();await page.waitForFunction(()=>document.querySelector('#advert-title').textContent==='Review and publish');

@@ -121,8 +121,16 @@
   .panel.panel .footer[data-valuation-footer] { gap: 8px; padding-top: 12px; }
   .panel.panel .footer button { min-width: 80px; padding: 9px 14px; min-height: 44px; }
 }
+@container (max-width: 390px) {
+  .summary { grid-template-columns: minmax(0,1fr); }
+  .asset { flex-wrap: nowrap; }
+  .value {
+    border-inline-start: 0;
+    border-top: 1px solid var(--advert-line);
+    padding: 8px 0 0;
+  }
+}
 @container (max-width: 320px) {
-
   .dropZone span { gap: 4px; }
   .dropZone svg { width: 18px; }
   .tileControls { gap: 2px; }
