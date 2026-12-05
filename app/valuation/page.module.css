@@ -14313,9 +14313,6 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
   scroll-margin-top: calc(90px + env(safe-area-inset-top));
 }
 
-/* Private calculation appendix choice. */
-.breakdownPdfOption { display: flex; align-items: center; gap: 9px; font-size: 12px; color: #365b46; padding: 10px 0; }
-.breakdownPdfOption input { width: 17px; height: 17px; accent-color: #174c3c; }
 
 .specificationModalHeader, .specificationModal .basicLevelGrid { width: 100%; }
 .specificationModalHeader { text-align: left; }
@@ -14377,8 +14374,6 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 .finalEstimateLayout .resultFinalActionsButtons { display: flex; flex-direction: column; gap: 12px; }
 .finalEstimateLayout .resultFinalActionsButtons > button { min-height: 52px; padding: 13px 16px; border-radius: 12px; font-size: 0.88rem; }
 .finalEstimateLayout .resultFinalActionsButtons > button::after { content: none; }
-.finalEstimateLayout .breakdownPdfOption { padding: 0 2px 8px; font-size: 0.78rem; line-height: 1.5; }
-.finalEstimateLayout .breakdownPdfOption input { flex-shrink: 0; }
 .resultDisclaimer { grid-column: 1 / -1; margin: 0; padding-top: 16px; border-top: 1px solid var(--app-line, #d5e4dc); color: var(--app-muted, #64746a); font-size: 0.75rem; line-height: 1.6; }
 .replacementPriceDialog { box-sizing: border-box; margin: auto; width: min(850px, calc(var(--website-design-width, 100%) - 32px)); max-height: calc(var(--website-visible-height, 100dvh) - 48px); padding: 26px; overflow: auto; border: 1px solid var(--app-line, #d5e4dc); border-radius: 20px; background: var(--app-surface, #fff); color: var(--app-text, #173e33); box-shadow: 0 24px 80px #001c2040; }
 .replacementPriceDialog::backdrop { background: var(--modal-backdrop-color, #061b16ad); backdrop-filter: var(--modal-backdrop-filter, blur(8px)); }

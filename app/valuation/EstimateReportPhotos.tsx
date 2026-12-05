@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from '
 import { createPortal } from 'react-dom';
 
 import { MAX_ESTIMATE_REPORT_PHOTOS } from '../../lib/estimate-report-enhancement';
+import options from '../../components/valuation-pdf-options.module.css';
 import styles from './estimate-report-photos.module.css';
 import { compressReportPhoto, setEstimatePhotoFiles } from '../../lib/estimate-photo-handoff';
 
@@ -184,27 +185,33 @@ export default function EstimateReportPhotos() {
   }
 
   if (!portalHost) return null;
+  const atLimit = photos.length >= MAX_ESTIMATE_REPORT_PHOTOS;
 
   return createPortal(
-    <section className={styles.reportPhotoCard} data-estimate-report-photos aria-label="Estimate report photos">
-      <div className={styles.reportPhotoHeader}>
-        <div>
-          <strong><svg className={styles.cameraIcon} aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m8 5 2-2h4l2 2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" /><circle cx="12" cy="12" r="4" /></svg>Report photos</strong>
-          <span title="Photos are used in your PDF and Create Ad, and saved only when you publish.">Optional · Up to {MAX_ESTIMATE_REPORT_PHOTOS} photos</span>
+    <section data-estimate-report-photos aria-label="Estimate report photos">
+      <div className={options.optionRow}>
+        <span className={options.rowIcon}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m8 5 2-2h4l2 2h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" /><circle cx="12" cy="12" r="4" /></svg>
+        </span>
+        <div className={options.optionCopy}>
+          <strong>Report photos</strong>
+          <span title="Photos are used in your PDF and Create Ad, and saved only when you publish.">
+            {photos.length ? `${photos.length} of ${MAX_ESTIMATE_REPORT_PHOTOS} selected` : `Optional · Up to ${MAX_ESTIMATE_REPORT_PHOTOS} photos`}
+          </span>
         </div>
         <button
           type="button"
-          className={styles.addPhotoButton}
-          onClick={() => inputRef.current?.click()}
-          disabled={preparing || photos.length >= MAX_ESTIMATE_REPORT_PHOTOS}
+          className={options.rowButton}
+          onClick={atLimit ? clearPhotos : () => inputRef.current?.click()}
+          disabled={preparing}
         >
-          {photos.length ? 'Add more' : 'Add photos'}
+          {atLimit ? 'Clear photos' : photos.length ? 'Add more' : 'Add photos'}
         </button>
       </div>
 
       <input
         ref={inputRef}
-        className={styles.hiddenInput}
+        hidden
         type="file"
         accept="image/*"
         multiple
@@ -212,20 +219,17 @@ export default function EstimateReportPhotos() {
       />
 
       {photos.length ? (
-        <>
+        <div className={styles.photoStrip}>
           <div className={styles.photoGrid}>
             {photos.map((photo, index) => (
               <figure key={photo.id} className={styles.photoPreview}>
                 <img src={photo.previewUrl} alt={`Report photo ${index + 1}`} />
-                <button type="button" onClick={() => removePhoto(photo.id)} aria-label={`Remove report photo ${index + 1}`}>×</button>
+                <button type="button" disabled={preparing} onClick={() => removePhoto(photo.id)} aria-label={`Remove report photo ${index + 1}`}>×</button>
               </figure>
             ))}
           </div>
-          <div className={styles.photoFooter}>
-            <span>{photos.length} of {MAX_ESTIMATE_REPORT_PHOTOS} photos ready for your PDF and advert.</span>
-            <button type="button" onClick={clearPhotos} disabled={preparing}>Clear photos</button>
-          </div>
-        </>
+          {!atLimit && <button type="button" className={styles.clear} onClick={clearPhotos} disabled={preparing}>Clear photos</button>}
+        </div>
       ) : null}
 
       {preparing ? <p className={styles.status}>Preparing report photos…</p> : null}

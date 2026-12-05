@@ -8,6 +8,7 @@ import { replacementSliderRange } from '../../lib/replacement-slider';
 import VatPriceInput from '../../components/VatPriceInput';
 import FacebookAdvertActions from '../../components/FacebookAdvertActions';
 import EstimateTools from './EstimateTools';
+import EstimateReportPhotos from './EstimateReportPhotos';
 import ValuationPdfOptions from '../../components/ValuationPdfOptions';
 import EstimateSavePhotos from '../../components/EstimateSavePhotos';
 import { splitReplacementTotal } from '../../lib/estimate-replacement';
@@ -9480,18 +9481,13 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           marketValue={currentMarketPrice !== null ? money(currentMarketPrice) : null}
           stale={Boolean(completedMarketAssessment) && currentMarketPrice === null}
           busy={pdfLoading} error={pdfError}
+          includeBreakdown={activeBreakdown ? includeBreakdown : null}
+          breakdownBusy={advancedRecalculateLoading}
+          onBreakdownChange={setIncludeBreakdown}
           onClose={() => setPdfOptionsOpen(false)}
           onCalculate={() => { setPdfOptionsOpen(false); setPdfMarketReturn(true); setSaleabilityOpen(true); }}
           onDownload={downloadValuationPdf}
-        >
-          {activeBreakdown ? (
-            <label className={styles.breakdownPdfOption}>
-              <input type="checkbox" checked={includeBreakdown} disabled={pdfLoading || advancedRecalculateLoading}
-                onChange={event => setIncludeBreakdown(event.target.checked)} />
-              Include breakdown in PDF
-            </label>
-          ) : null}
-        </ValuationPdfOptions> : null}
+        /> : null}
         <SaleabilityModal
           estimateStyle
           open={saleabilityOpen}
@@ -9575,6 +9571,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
   return (
     <main className={`${styles.page} ${compactAppMode ? `${styles.appValuation} ${dealerStyles.dealerValuationSurface}` : ''}`}>
+      <EstimateReportPhotos />
       {dealerAppMode ? (
         <DealerNav
           backLabel="Back"

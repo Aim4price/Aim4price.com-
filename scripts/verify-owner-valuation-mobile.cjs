@@ -163,7 +163,13 @@ const downloadPdf = '[data-result-action="download-pdf"]';
 await page.$eval(downloadPdf, button => button.scrollIntoView({block: 'center', behavior: 'instant'}));
 await page.click(downloadPdf);
 await page.waitForSelector('dialog[open][aria-labelledby="pdf-options-title"]');
+await page.waitForSelector('[data-estimate-report-photos] button');
 await shot('pdf-options');await checkSubheaders('#pdf-options-description');
+assert(await page.$eval('[aria-label="Market value report option"]', row => {
+  const icon = row.querySelector('svg').getBoundingClientRect();
+  return icon.right <= row.querySelector('strong').getBoundingClientRect().left;
+}), 'Market value icon must fit beside its label');
+assert(await page.$eval('[aria-labelledby="pdf-options-title"] footer button', button => button.getBoundingClientRect().width >= 90), 'PDF Back button must stay easy to tap');
 await click('Close PDF options');
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Save to My Assets')).click());
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Add Realistic Market Value')).click());}else{await click('Calculate Realistic Market Value');}await shot('market-route');
