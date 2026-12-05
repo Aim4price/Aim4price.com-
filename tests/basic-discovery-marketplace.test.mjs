@@ -14,7 +14,7 @@ function load(name, db, extra = '') {
     if (dependency.startsWith('node:')) return nativeRequire(dependency);
     if (dependency === './marketplace') return { calculateMarketplaceDealRating: () => ({ rating: 'fair', percentDiff: 0 }) };
     if (dependency === './db') return { getDb: () => db };
-    if (['./basic-asset-catalogue', './basic-usage-profiles', './asset-usage', './asset-display-details', './asset-field-rules', './general-asset-catalogue', './marketplace-equipment', './marketplace-listing-facts', './asset-display-title'].includes(dependency)) return load(dependency.slice(2), db);
+    if (['./basic-asset-catalogue', './basic-usage-profiles', './asset-usage', './asset-display-details', './asset-field-rules', './general-asset-catalogue', './marketplace-equipment', './marketplace-listing-facts', './marketplace-title', './asset-display-title'].includes(dependency)) return load(dependency.slice(2), db);
     return new Proxy({}, { get: () => () => undefined });
   };
   const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;

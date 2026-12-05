@@ -75,7 +75,7 @@ test('invoice lifecycle, signup, ownership, work reservations, payment idempoten
   await pg.exec("alter table account_profiles add column marketplace_email text; update account_profiles set marketplace_email='billing-business@example.test' where user_id='one'");
   const preferences=load('lib/billing-preferences.ts',{'./db':{getDb:()=>db}});
   assert.equal((await preferences.getBillingEmailPreference('one')).billingEmail,'one@example.test');
-  const mail=load('lib/billing-mail.ts',{'./billing-preferences':preferences,'./db':{getDb:()=>db},'./billing':billing,'./report-pdf':{renderReportHtmlToPdf:async()=>Buffer.from('%PDF-fixture')},'./email':{getSiteOrigin:()=> 'https://aim4price.test'},'./billing-report':report,'./billing-shared':shared,'./billing-email-template':load('lib/billing-email-template.ts',{'./billing-report':report,'./billing-shared':shared,'./email-brand':load('lib/email-brand.ts')})});
+  const mail=load('lib/billing-mail.ts',{'./email-brand':load('lib/email-brand.ts'),'./billing-preferences':preferences,'./db':{getDb:()=>db},'./billing':billing,'./report-pdf':{renderReportHtmlToPdf:async()=>Buffer.from('%PDF-fixture')},'./email':{getSiteOrigin:()=> 'https://aim4price.test'},'./billing-report':report,'./billing-shared':shared,'./billing-email-template':load('lib/billing-email-template.ts',{'./billing-report':report,'./billing-shared':shared,'./email-brand':load('lib/email-brand.ts')})});
   const calls=[];process.env.RESEND_API_KEY='fake-test-key';
   global.fetch=async(url,options)=>{calls.push({url,options});throw Error('Simulated network timeout');};
   await mail.dispatchBillingMail();
@@ -256,4 +256,12 @@ test('Owner trial conversion, current terms, payment and account billing holds',
    await billing.setBillingHold({userId:'trial',version:1,held:false,reason:'Review dates'},'admin');
    assert.equal((await billing.getBillingAgreement('trial')).enabled,false);
  }finally{await pg.close();}
+});
+
+test('mail uses the atASSET sender name and retains the configured mailbox', () => {
+  const {brandEmailSender} = load('lib/email-brand.ts');
+  assert.equal(brandEmailSender('"Aim4price Billing" <billing@aim4price.com>'), '"atASSET Billing" <billing@aim4price.com>');
+  assert.equal(brandEmailSender('Aim4price.com <reset@aim4price.com>'), 'atASSET <reset@aim4price.com>');
+  assert.equal(brandEmailSender('billing@aim4price.com'), 'atASSET <billing@aim4price.com>');
+  assert.equal(brandEmailSender('Partner Support <support@example.com>'), 'Partner Support <support@example.com>');
 });

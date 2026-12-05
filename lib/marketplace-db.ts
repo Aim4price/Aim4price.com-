@@ -1,6 +1,6 @@
 import { getAssetRegisterItemsByRefs, type AssetRegisterItem } from './asset-register-db';
 import { withRealisticSellingAssessments } from './realistic-selling-assessments';
-import { normalizeMarketplaceTitle } from './marketplace-title';
+import { marketplaceDisplayCopy, normalizeMarketplaceTitle } from './marketplace-title';
 import { basicAssetFamily, basicAssetUsage } from './basic-asset-catalogue';
 import { ensureListingAlertSchema } from './listing-alert-schema';
 import { registerAssetFacts } from './asset-display-details';
@@ -533,7 +533,7 @@ function buildMarketplaceListing(
   const assetId = listingSnapshot ? '' : asText(row.id);
   const { brandName, modelName } = deriveBrandAndModel(row);
   const rawTitle = asText(pick(row, ['title', 'name', 'asset_name'])) || `${brandName} ${modelName}`.trim();
-  const title = buildMarketplaceListingTitle(row, rawTitle);
+  const title = marketplaceDisplayCopy(buildMarketplaceListingTitle(row, rawTitle));
   const powerKw = Math.round(asNumber(pick(row, ['power_kw', 'kw', 'power']), 0));
   const powerHp = Math.round(powerKw * 1.341);
   const specs = pickJsonObject(pick(row, ['specs_json']));
@@ -576,14 +576,14 @@ function buildMarketplaceListing(
   const rawSellerName =
     asText(pick(row, ['marketplace_seller_name', 'seller_name'])) || rawSellerCompany || asText(row.profile_name) || 'atASSET seller';
   const sellerCompany = options.exposeContact ? rawSellerCompany : undefined;
-  const sellerName = options.exposeContact ? rawSellerName : PUBLIC_MARKETPLACE_CONTACT_NAME;
+  const sellerName = options.exposeContact ? marketplaceDisplayCopy(rawSellerName) : PUBLIC_MARKETPLACE_CONTACT_NAME;
   const sellerPhone = options.exposeContact
     ? asText(pick(row, ['seller_phone'])) || asText(row.profile_phone)
     : PUBLIC_MARKETPLACE_CONTACT_PHONE;
   const sellerEmail = options.exposeContact
     ? asText(pick(row, ['marketplace_seller_email', 'seller_email'])) || asText(row.profile_email)
     : '';
-  const description = asText(listingSnapshot ? row.description : row.marketplace_notes);
+  const description = marketplaceDisplayCopy(asText(listingSnapshot ? row.description : row.marketplace_notes));
   const imageUrls = mergePhotoLists(
     buildPhotoList(row),
     [asText(pick(row, ['primary_image_url']))].filter(Boolean),

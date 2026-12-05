@@ -37,7 +37,7 @@ const CONTENT_TYPE_EXTENSIONS: Record<string, string> = {
   'text/plain': 'txt',
 };
 
-function sanitizeFileName(value: string, fallback = 'aim4price-file'): string {
+function sanitizeFileName(value: string, fallback = 'atASSET-file'): string {
   const normalized = String(value ?? '')
     .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-')
     .replace(/\s+/g, ' ')

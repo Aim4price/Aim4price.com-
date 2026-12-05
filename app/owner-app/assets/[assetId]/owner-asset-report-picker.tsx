@@ -46,11 +46,11 @@ const MAINTENANCE_TYPE_LABELS: Record<string, string> = {
 };
 
 function slugFileName(value: string): string {
-  return String(value || 'aim4price-asset')
+  return String(value || '')
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'aim4price-asset';
+    .replace(/^-+|-+$/g, '') || 'atASSET-asset';
 }
 
 function reportYear(value: string | null | undefined): number | null {

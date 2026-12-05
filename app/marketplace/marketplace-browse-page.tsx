@@ -71,6 +71,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ searchParams }: MarketplacePageProps): Promise<Metadata> {
   const listingReference = pick(searchParams?.listing);
   const origin = getMarketplaceRequestOrigin();
+  const brandImage = { url: new URL('/icon.png?v=4', origin).href, width: 512, height: 512, alt: 'atASSET' };
   const fallbackTitle = 'atASSET Marketplace';
   const fallbackDescription = 'Browse agricultural, construction and industrial machinery listings on atASSET.';
 
@@ -81,14 +82,16 @@ export async function generateMetadata({ searchParams }: MarketplacePageProps): 
       openGraph: {
         title: fallbackTitle,
         description: fallbackDescription,
+        images: [brandImage],
         url: new URL('/marketplace/browse', origin).toString(),
         siteName: 'atASSET',
         type: 'website',
       },
       twitter: {
-        card: 'summary_large_image',
+        card: 'summary',
         title: fallbackTitle,
         description: fallbackDescription,
+        images: [brandImage],
       },
     };
   }
@@ -102,14 +105,16 @@ export async function generateMetadata({ searchParams }: MarketplacePageProps): 
       openGraph: {
         title: fallbackTitle,
         description: fallbackDescription,
+        images: [brandImage],
         url: new URL('/marketplace/browse', origin).toString(),
         siteName: 'atASSET',
         type: 'website',
       },
       twitter: {
-        card: 'summary_large_image',
+        card: 'summary',
         title: fallbackTitle,
         description: fallbackDescription,
+        images: [brandImage],
       },
     };
   }

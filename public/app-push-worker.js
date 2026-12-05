@@ -1,6 +1,6 @@
 /* Shared delivery only; each installed worker owns a separate scope and subscription. */
 const PUSH_ROOTS = { owner: '/owner-app', dealer: '/dealer', middleman: '/middleman', field: '/field-manager' };
-const PUSH_ICONS = { owner: '/owner-app-icon-192.png', dealer: '/dealer-icon-192-dark.png', middleman: '/middleman-icon-192.png', field: '/field-manager-icon.png' };
+const PUSH_ICONS = { owner: '/owner-app-icon-192.png?v=3', dealer: '/dealer-icon-192-dark.png?v=2', middleman: '/middleman-icon-192.png?v=2', field: '/field-manager-icon.png?v=2' };
 function scopedPushUrl(value) {
   const root = PUSH_ROOTS[PUSH_APP];
   const url = new URL(typeof value === 'string' ? value : root + '/notifications', self.location.origin);

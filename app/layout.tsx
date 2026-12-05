@@ -13,6 +13,7 @@ import AppThemeSync from '../components/AppThemeSync';
 import StepActionStyles from '../components/StepActionStyles';
 import HoverLabels from '../components/HoverLabels';
 import ScrollbarInteractionGuard from '../components/ScrollbarInteractionGuard';
+import { getSiteOrigin } from '../lib/email';
 import './globals.css';
 import './modal-close.css';
 import './hover-labels.css';
@@ -22,6 +23,8 @@ import './asset-register-view-tuning.css';
 const brandTitle = 'atASSET | Asset Intelligence, Management & Pricing';
 const brandDescription =
   'Asset intelligence, management and pricing for South African assets. Value, record, manage and share machinery, vehicles, equipment and property in one connected system.';
+
+const brandShareImage = { url: new URL('/icon.png?v=4', getSiteOrigin()).href, width: 512, height: 512, alt: 'atASSET' };
 
 export const metadata: Metadata = {
   title: {
@@ -35,11 +38,13 @@ export const metadata: Metadata = {
     siteName: 'atASSET',
     title: brandTitle,
     description: brandDescription,
+    images: [brandShareImage],
   },
   twitter: {
     card: 'summary',
     title: brandTitle,
     description: brandDescription,
+    images: [brandShareImage],
   },
   icons: {
     icon: [

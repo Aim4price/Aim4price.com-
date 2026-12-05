@@ -1,3 +1,4 @@
+import { marketplaceDisplayCopy } from './marketplace-title';
 import { marketplaceDealComparison } from './selling-price';
 import {
   listings as prototypeMarketplaceListings,
@@ -328,7 +329,7 @@ function normalizeStoredListing(value: unknown): MarketplaceListing | null {
   const id = cleanUnknownText(value.id);
   const brandName = cleanUnknownText(value.brandName);
   const modelName = cleanUnknownText(value.modelName);
-  const title = cleanUnknownText(value.title, `${brandName} ${modelName}`.trim());
+  const title = marketplaceDisplayCopy(cleanUnknownText(value.title, `${brandName} ${modelName}`.trim()));
 
   if (!id || !brandName || !modelName || !title) {
     return null;
@@ -396,10 +397,10 @@ function normalizeStoredListing(value: unknown): MarketplaceListing | null {
     province: cleanUnknownText(value.province, 'South Africa'),
     area: cleanUnknownText(value.area, 'Undisclosed'),
     location: cleanUnknownText(value.location, `${cleanUnknownText(value.area, 'Undisclosed')}, ${cleanUnknownText(value.province, 'South Africa')}`),
-    sourceName: cleanUnknownText(value.sourceName) || undefined,
+    sourceName: marketplaceDisplayCopy(cleanUnknownText(value.sourceName)) || undefined,
     sourceUrl: cleanUnknownText(value.sourceUrl) || undefined,
-    description: cleanUnknownText(value.description, `${brandName} ${modelName} listed on the atASSET marketplace.`),
-    sellerName: cleanUnknownText(value.sellerName, 'atASSET seller'),
+    description: marketplaceDisplayCopy(cleanUnknownText(value.description, `${brandName} ${modelName} listed on the atASSET marketplace.`)),
+    sellerName: marketplaceDisplayCopy(cleanUnknownText(value.sellerName, 'atASSET seller')),
     sellerCompany: cleanUnknownText(value.sellerCompany) || undefined,
     sellerPhone: cleanUnknownText(value.sellerPhone, '+27 00 000 0000'),
     sellerEmail: cleanUnknownText(value.sellerEmail) || undefined,

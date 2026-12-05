@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {recordSharingUsage} from './sharing-foundation';
 import { sharedEnquiryReturnTo } from './external-share-permissions';
-import { AIM4PRICE_EMAIL_FONT_STACK, AIM4PRICE_EMAIL_LOGO_PATH, buildEmailBrandHeader } from './email-brand';
+import { AIM4PRICE_EMAIL_FONT_STACK, AIM4PRICE_EMAIL_LOGO_PATH, brandEmailSender, buildEmailBrandHeader } from './email-brand';
 
 type SendAim4priceEmailInput = {
   to: string;
@@ -76,7 +76,7 @@ export function buildAim4priceResetPasswordUrl(
 
 function getEmailFromAddress(): string {
   const fromAddress = readEnv("AIM4PRICE_RESET_EMAIL_FROM") || readEnv("AIM4PRICE_EMAIL_FROM") || "atASSET <reset@aim4price.com>";
-  return fromAddress.replace(/^Aim4price(?:\.com)?(?=\s*<)/i, "atASSET");
+  return brandEmailSender(fromAddress);
 }
 
 function getEmailReplyTo(): string {

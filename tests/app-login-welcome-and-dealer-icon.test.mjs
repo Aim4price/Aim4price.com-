@@ -37,5 +37,5 @@ test('Dealer App install metadata uses the dark green white-logo icon set', () =
   }
   assert.match(manifest, /theme_color: '#103f34'/);
   assert.match(dealerLayout, /themeColor: '#103f34'/);
-  assert.match(dealerLayout, /dealer-icon-512-dark\.png\?v=1/);
+  assert.match(dealerLayout, /dealer-icon-512-dark\.png\?v=2/);
 });
