@@ -41,7 +41,7 @@ The invoice uses Aim4price's shared report theme, bundled Montserrat fonts and l
 
 - No VAT applicable; amounts and balances are ZAR.
 - Address: 14 Saffraan Ave, Denneoord, George, 6529.
-- Contact/reply-to: Aim4price@gmail.com.
+- Contact/reply-to: hello@atasset.co.za.
 - Bank: ABSA. Account number: 4113 0591 64.
 - Payment reference: the invoice number. No unconfirmed account-holder name or branch code is invented.
 

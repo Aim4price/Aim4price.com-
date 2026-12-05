@@ -1,3 +1,4 @@
+import { ATASSET_CONTACT_EMAIL } from '../../../../lib/email-brand';
 import { assetFinanceStatus, financeLabels, withoutActiveFinance } from '../../../../lib/asset-finance-status';
 import { licenceStatusCounts, reportedLicenceStatus, licenceLabels, licenceShowsRegistration, licenceCanRenew, licenceShareRenewalDate, type LicenceStatus } from '../../../../lib/licence-share-readiness';
 import {assetFieldRules, registerConditionLabel} from '../../../../lib/asset-field-rules';
@@ -114,7 +115,6 @@ type RegisterSummaryPdfSection = {
 // Per-request state: concurrent owner and restricted reports must never affect each other.
 const reportVisibility = new AsyncLocalStorage<{ hideValues: boolean }>();
 const NA_VALUE = 'N/A';
-const AIM4PRICE_REPORT_EMAIL = 'aim4price@gmail.com';
 const VAT_RATE = 0.15;
 const VAT_MULTIPLIER = 1 + VAT_RATE;
 const PROPERTY_ASSET_LABEL = 'Property / Land / Building';
@@ -1879,7 +1879,7 @@ async function renderRegisterSummaryReportHtml(
   const summary = buildRegisterBasicExportSummary(items);
   const ownerName = buildOwnerName(profile);
   const ownerAddress = buildOwnerAddress(profile);
-  const ownerEmail = cleanText(profile?.email || profile?.marketplaceEmail) || AIM4PRICE_REPORT_EMAIL;
+  const ownerEmail = cleanText(profile?.email || profile?.marketplaceEmail) || ATASSET_CONTACT_EMAIL;
   const logoUrl = await resolveReportLogoUrl(profile, requestUrl);
   const sections = buildRegisterSummaryPdfSections(summary);
   const generatedLabel = formatPdfDate(generatedAt);

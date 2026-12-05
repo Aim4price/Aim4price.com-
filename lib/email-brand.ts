@@ -1,4 +1,5 @@
 /** Shared email branding, using inline styles for Gmail and Outlook compatibility. */
+export const ATASSET_CONTACT_EMAIL = 'hello@atasset.co.za';
 export const AIM4PRICE_EMAIL_FONT_STACK = 'Montserrat, Arial, Helvetica, sans-serif';
 export const AIM4PRICE_EMAIL_LOGO_PATH = '/brand/atasset-icon.png';
 

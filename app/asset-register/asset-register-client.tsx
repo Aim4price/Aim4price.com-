@@ -1,4 +1,5 @@
 'use client';
+import { ATASSET_CONTACT_EMAIL } from '../../lib/email-brand';
 import { publicSiteUrl } from '../../lib/public-site-url';
 import { partnerDirectoryCopy } from '../../lib/partner-directory-copy';
 import { audienceDisplayLabel, dealerOrSupplier } from '../../lib/asset-partner-labels';
@@ -13410,7 +13411,7 @@ export default function AssetRegisterClient({
       issuerName: 'atASSET',
       issuerAddress: 'Saved asset register data',
       issuerPhone: '',
-      issuerEmail: 'aim4price@gmail.com',
+      issuerEmail: ATASSET_CONTACT_EMAIL,
       clientRows: [
         { label: 'Business Name', value: ownerBusinessName },
         { label: 'Contact Details', value: ownerContactDetails },

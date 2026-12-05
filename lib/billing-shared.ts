@@ -1,6 +1,7 @@
+import { ATASSET_CONTACT_EMAIL } from './email-brand';
 export const BILLING_ISSUER = {
   name: 'atASSET', address: '14 Saffraan Ave, Denneoord, George, 6529',
-  email: 'Aim4price@gmail.com', bank: 'ABSA', accountNumber: '4113 0591 64', vat: 'No VAT applicable',
+  email: ATASSET_CONTACT_EMAIL, bank: 'ABSA', accountNumber: '4113 0591 64', vat: 'No VAT applicable',
 } as const;
 export const BILLING_ACCOUNT_TYPES = ['owner', 'business'] as const;
 export type BillingPlan = { key?: string; accountType: string; description: string; amountCents: number; interval: 'once' | 'monthly' | 'annual'; dueDays: number; version: number; enabled: boolean };

@@ -1,5 +1,6 @@
 'use client';
 
+import { ATASSET_CONTACT_EMAIL } from '../../../../lib/email-brand';
 import { dealerOrSupplier } from '../../../../lib/asset-partner-labels';
 import BusinessListingInvite from '../../../../components/business-network/BusinessListingInvite';
 import BusinessInvite from '../../../../components/business-network/BusinessInvite';
@@ -528,7 +529,7 @@ export default function OwnerAssetOptionsClient({ assetId, asset, reportAsset, v
             <summary>Business not listed? <span aria-hidden="true">+</span></summary>
             <BusinessInvite />
           </details>
-          <button type="button" className={styles.ownerDirectoryHelp} onClick={() => shareWithExternalBusiness({name:'atASSET',email:'aim4price@gmail.com',phone:'062 572 1650'})}>Ask atASSET for help</button>
+          <button type="button" className={styles.ownerDirectoryHelp} onClick={() => shareWithExternalBusiness({name:'atASSET',email:ATASSET_CONTACT_EMAIL,phone:'062 572 1650'})}>Ask atASSET for help</button>
 
         </section>
       ) : null}

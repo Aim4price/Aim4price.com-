@@ -6,7 +6,7 @@ import ts from 'typescript';
 import {PGlite} from '@electric-sql/pglite';
 const require=createRequire(import.meta.url);
 function load(file,deps={}){const code=ts.transpileModule(readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;const module={exports:{}};Function('require','module','exports',code)(id=>id in deps?deps[id]:require(id),module,module.exports);return module.exports;}
-const shared=load('lib/billing-shared.ts'),constants=load('lib/account-constants.ts');
+const shared=load('lib/billing-shared.ts', {'./email-brand': load('lib/email-brand.ts')}),constants=load('lib/account-constants.ts');
 const report=load('lib/billing-report.ts',{'./billing-shared':shared,'./report-theme':load('lib/report-theme.ts')});
 const template=load('lib/billing-email-template.ts',{'./billing-shared':shared,'./billing-report':report,'./email-brand':load('lib/email-brand.ts')});
 test('invoice email includes clear payment details, escaped customer content and plain text',()=>{

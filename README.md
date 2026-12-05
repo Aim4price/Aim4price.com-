@@ -152,7 +152,7 @@ APP_URL=http://localhost:3000
 # Password-reset email delivery.
 RESEND_API_KEY=
 AIM4PRICE_RESET_EMAIL_FROM=Aim4price <reset@aim4price.com>
-AIM4PRICE_RESET_EMAIL_REPLY_TO=aim4price@gmail.com
+AIM4PRICE_RESET_EMAIL_REPLY_TO=hello@atasset.co.za
 
 # Optional dedicated cookie secrets. BETTER_AUTH_SECRET is the shared fallback.
 OWNER_APP_SECRET=

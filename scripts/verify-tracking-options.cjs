@@ -130,7 +130,7 @@ return <AssetAccessSettingsDialog locationLayout title="Asset tracking" assetTit
     await page.waitForSelector('[data-tracking-options="existing"]');
     const hrefs=await page.$$eval('[data-tracking-options] a',links=>links.map(a=>a.href));
     const whatsapp=new URL(hrefs[0]);assert.equal(whatsapp.origin,'https://wa.me');assert.equal(whatsapp.pathname,'/27625721650');assert.equal(whatsapp.searchParams.get('text'),message);
-    const email=new URL(hrefs[1]);assert.equal(email.protocol,'mailto:');assert.equal(email.pathname,'aim4price@gmail.com');assert.equal(email.searchParams.get('body'),message);assert.equal(email.searchParams.get('subject'),`Tracker connection enquiry — ${title}`);assert.equal(hrefs[2],'tel:+27625721650');
+    const email=new URL(hrefs[1]);assert.equal(email.protocol,'mailto:');assert.equal(email.pathname,'hello@atasset.co.za');assert.equal(email.searchParams.get('body'),message);assert.equal(email.searchParams.get('subject'),`Tracker connection enquiry — ${title}`);assert.equal(hrefs[2],'tel:+27625721650');
     assert.equal(mutations.length,0,'Contact choices never mutate tracking');
     assert.equal(await page.$eval('[data-tracking-options] h4',h=>h===document.activeElement),true,'Screen transition moves focus to its heading');
     await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.textContent.includes('WhatsApp')),true,'Contact buttons work with keyboard navigation');

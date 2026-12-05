@@ -52,7 +52,7 @@ test('licence alerts distinguish soon, today and overdue and respect dismissal',
   assert.equal(api.buildAssetLicenseRenewalAlert(asset,'2026-11-01','2026-11-02'),null);
 });
 test('invoice wording uses South African date and outstanding balance, including partial and full payments',async()=>{
-  const shared=load('lib/billing-shared.ts');
+  const shared=load('lib/billing-shared.ts', {'./email-brand': load('lib/email-brand.ts')});
   const rows=[
     {id:'past',paid_cents:2500,due_date:'2026-10-31'},
     {id:'today',paid_cents:0,due_date:'2026-11-01'},
