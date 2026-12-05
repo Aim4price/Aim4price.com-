@@ -115,6 +115,7 @@ import { assetCanReceiveFuel } from '../../lib/asset-fuel-eligibility';
 
 import CompactChoicePages from '../../components/CompactChoicePages';
 import pickerStyles from '../../components/AssetPicker.module.css';
+import {paperworkCardLayout} from '../../components/asset-register/paperworkCardLayout';
 import {useDialogPageSize} from '../../components/asset-register/useDialogPageSize';
 import financeLayout from '../../components/AssetPaperworkFields.module.css';
 import AssetSerialNumber from '../../components/AssetSerialNumber';
@@ -8559,7 +8560,7 @@ export default function AssetRegisterClient({
 
   const bulkFinanceAssetIdSet = useMemo(() => new Set(bulkFinanceAssetIds), [bulkFinanceAssetIds]);
   const [bulkFinancePage, setBulkFinancePage] = useState(0);
-  const financeList = useDialogPageSize(bulkFinanceAssetPickerOpen, 82, 385, 6);
+  const financeList = useDialogPageSize(bulkFinanceAssetPickerOpen, paperworkCardLayout.rowHeight, 385, 6);
   const visibleBulkFinanceAssets = useMemo(() => {
     const query = normalizeRegisterSearchText(bulkFinanceAssetSearch);
     if (!query) return assets;

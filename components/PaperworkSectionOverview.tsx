@@ -5,6 +5,7 @@ import AssetDetailIcon from './asset-register/AssetDetailIcon';
 import AssetOptionIcon from './asset-register/AssetOptionIcon';
 import AssetUpdateSectionIcon from './asset-register/AssetUpdateSectionIcon';
 import {useDialogPageSize} from './asset-register/useDialogPageSize';
+import {paperworkCardLayout} from './asset-register/paperworkCardLayout';
 import actionStyles from './asset-register/RegisterActionButton.module.css';
 import cards from '../app/my-invoices/cost-categories.module.css';
 import ui from './AssetPaperworkFields.module.css';
@@ -13,12 +14,12 @@ export type SectionSummary = {state:'ready'|'partial'|'complete'; caption:string
 export type SectionTile<T extends string> = SectionSummary & {title:T; icon:string};
 
 const paperworkIcons = {Finance:'finance', Insurance:'insurance', Licence:'license', Accounting:'accounting'} as const;
-const badgeColours = ['storage', 'rental', 'insurance', 'service'];
 
 export default function PaperworkSectionOverview<T extends string>({kind, tiles, busy, onOpen, lastSection}: {
   kind:'Finance'|'Insurance'|'Accounting'|'Licence'; tiles:SectionTile<T>[]; busy:boolean; onOpen:(topic:T)=>void; lastSection?:string;
 }) {
-  const grid = useDialogPageSize(true, 96, 300, 8, 285);
+  const {rowHeight, columnWidth, maxColumns} = paperworkCardLayout;
+  const grid = useDialogPageSize(true, rowHeight, 300, 8, columnWidth, maxColumns);
   const [first, setFirst] = useState(Math.max(0, tiles.findIndex(tile=>tile.title===lastSection)));
   const page = Math.min(Math.floor(first / grid.size), Math.ceil(tiles.length / grid.size) - 1);
   const start = page * grid.size;
@@ -29,7 +30,7 @@ export default function PaperworkSectionOverview<T extends string>({kind, tiles,
         const primary = start + index === 0;
         const stateLabel = state === 'complete' ? 'Complete' : state === 'partial' ? 'In progress' : '';
         return <button type="button" aria-haspopup={primary ? 'dialog' : undefined} key={topic} {...{['data-'+prefix+'-section']:topic}}
-          className={cards.card} data-category={badgeColours[(start + index) % badgeColours.length]} data-state={state} disabled={busy}
+          className={`${cards.card} ${ui.paperworkCard}`} data-state={state} title={caption} disabled={busy}
           aria-label={[topic, stateLabel, caption].filter(Boolean).join(' — ')} onClick={()=>onOpen(topic)}>
           <span className={cards.icon} aria-hidden="true">{primary ? <AssetUpdateSectionIcon section={paperworkIcons[kind]}/> :
             topic === 'Payment terms' ? <AssetDetailIcon kind="year"/> : topic === 'Documents' ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M5 3h9l5 5v13H5zM14 3v6h5"/></svg> :

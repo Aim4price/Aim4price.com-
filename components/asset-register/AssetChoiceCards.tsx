@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { createPortal } from '../WebsitePortal';
 import LeadActionDialog from '../leads/LeadActionDialog';
 import type { ModalSelectOption } from '../AssetModalSelect';
 import cards from '../../app/my-invoices/cost-categories.module.css';
 import AssetOptionIcon from './AssetOptionIcon';
 import { useDialogPageSize } from './useDialogPageSize';
+import { PaperworkCardContext, paperworkCardLayout } from './paperworkCardLayout';
+import actionStyles from './RegisterActionButton.module.css';
 import layout from '../AssetPaperworkFields.module.css';
 import field from '../AssetDetailChoiceField.module.css';
 import styles from './AssetChoiceCards.module.css';
@@ -66,29 +68,34 @@ export function AssetChoiceDialog<T extends string>({ title, subtitle = '', sing
   error?: string;
   renderOptionAction?: (option: ModalSelectOption<T>) => ReactNode;
 }) {
-  const {ref, size} = useDialogPageSize(Boolean(singleLine), 78, subtitle ? 260 : 216, 5, 273);
+  const paperwork = useContext(PaperworkCardContext);
+  const paged = paperwork || Boolean(singleLine);
+  const {ref, size} = useDialogPageSize(paged, paperwork ? paperworkCardLayout.rowHeight : 78, subtitle ? 260 : 216, 5,
+    paperwork ? paperworkCardLayout.columnWidth : 273, paperwork ? paperworkCardLayout.maxColumns : undefined);
   const [first, setFirst] = useState(() => Math.max(0, options.findIndex(option => option.value === value)));
-  const pageSize = singleLine ? size : Math.max(1, options.length);
+  const pageSize = paged ? size : Math.max(1, options.length);
   const page = Math.min(Math.floor(first / pageSize), Math.max(0, Math.ceil(options.length / pageSize) - 1));
   const start = page * pageSize;
   const pages = Math.ceil(options.length / pageSize);
-  return createPortal(<LeadActionDialog title={title} assetTitle={subtitle} busy={busy} className={`${cards.categoryDialog} ${styles.dialog} ${singleLine ? styles.financeChoices : ''} ${confirmAction ? styles.confirmChoice : ''}`}
+  return createPortal(<LeadActionDialog title={title} assetTitle={subtitle} busy={busy} className={`${cards.categoryDialog} ${styles.dialog} ${paged ? styles.financeChoices : ''} ${confirmAction ? styles.confirmChoice : ''}`}
       closeLabel={`Close ${title} choices`} onClose={onClose}
       footer={<><button type="button" className={styles.back} disabled={busy} onClick={onBack}>Back</button>{confirmAction}</>}>
       <div ref={ref} className={`${cards.cards} ${styles.grid}`} role="group" aria-label={title}>
         {options.slice(start, start + pageSize).map((option, index) => {
           const action = renderOptionAction?.(option);
           const selected = selectedValues ? selectedValues.includes(option.value) : value === option.value;
-          const card = <button type="button" key={option.value} className={cards.card} title={option.label}
-          data-category={['storage', 'rental', 'insurance', 'service'][(start + index) % 4]} aria-pressed={selected}
+          const card = <button type="button" key={option.value} className={paperwork ? `${cards.card} ${layout.paperworkCard}` : cards.card}
+          title={option.label}
+          data-category={paperwork ? undefined : ['storage', 'rental', 'insurance', 'service'][(start + index) % 4]}
+          data-state={paperwork ? (selected ? 'complete' : 'ready') : undefined} aria-pressed={selected}
           disabled={busy} onClick={event => onSelect(option.value, event.currentTarget)}>
           <span className={cards.icon} aria-hidden="true">{selectedValues ? <span className={styles.check} /> : <AssetOptionIcon value={option.value} />}</span>
-          <span className={`${cards.copy} ${styles.copy} ${singleLine && !wrapDescriptions ? styles.singleLine : ''}`}><strong>{option.label}</strong>{option.description && <small>{option.description}</small>}</span>
+          <span className={`${cards.copy} ${styles.copy} ${singleLine && !wrapDescriptions ? styles.singleLine : ''}`}><strong>{option.label}</strong>{option.description && <small title={paperwork ? option.description : undefined} className={paperwork ? actionStyles.caption : undefined}>{option.description}</small>}</span>
           </button>;
           return action ? <div key={option.value} className={styles.actionCard}>{card}{action}</div> : card;
         })}
       </div>
-      {singleLine && pages > 1 && <nav aria-label="Choice pages" className={layout.pager}>
+      {paged && pages > 1 && <nav aria-label="Choice pages" className={layout.pager}>
         <button type="button" disabled={page===0} onClick={()=>setFirst(start-pageSize)}>Previous</button>
         <span aria-live="polite">{page+1} / {pages}</span>
         <button type="button" disabled={page+1===pages} onClick={()=>setFirst(start+pageSize)}>Next</button>
