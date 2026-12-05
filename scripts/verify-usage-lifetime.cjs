@@ -54,7 +54,7 @@ import {resolveDefaultLifetimeUsage,ADVANCED_LIFETIME_HOURS_MIN,ADVANCED_LIFETIM
 export default function Fixture({unit='hours',showHoursInput=true,savedAmount=''}) {
  const [usageAmount,setUsageAmount]=useState(savedAmount); const [lifeWorkedPercent,setLifeWorkedPercent]=useState('');
  const [usageModalMode,setUsageModalMode]=useState(showHoursInput?'hours':'percent');
- const [usageLifetimeDraft,setUsageLifetimeDraft]=useState('');const [usageLifetimeOverride,setUsageLifetimeOverride]=useState(savedAmount ? 14000 : null);
+ const [usageLifetimeDraft,setUsageLifetimeDraft]=useState(null);const [usageLifetimeOverride,setUsageLifetimeOverride]=useState(savedAmount ? 14000 : null);
  const [activeDetailsModal,setActiveDetailsModal]=useState('usage');const [usageStepComplete,setUsageStepComplete]=useState(false);
  const [message,setMessage]=useState('');const [usageInputFocused,setUsageInputFocused]=useState(false);
  const previousUsage=useRef({amount:savedAmount,percent:'',unit:null,lifetime:usageLifetimeOverride});
@@ -112,6 +112,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.notEqual(meter.placeholder, meter.ink);
  await fill('#usage-meter-input','3500');await click('Continue');
  await page.waitForSelector('#usage-lifetime-title');await checkControls();assert.equal(await page.$eval('input[type=text]',e=>e.value),'12 000');
+ assert.equal(await page.$('[aria-label="Usage unit"]'), null);
  await click('Back');
  assert.equal(await page.$eval('#usage-meter-input', input => input.value), '3500');
  await page.keyboard.press('Tab');
@@ -132,8 +133,13 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await fill('#usage-meter-input','175000'); await click('Continue');
  await page.waitForSelector('#expected-life-input');
  assert.equal(await page.$eval('#expected-life-input', e=>e.value), '350 000');
+ assert.equal(await page.$('[aria-label="Usage unit"]'), null);
+ await click('Back');
  await click('Hours'); await page.waitForSelector('#usage-meter-input');
  assert.equal(await page.$eval('#usage-meter-input', e=>e.value), '');
+ await fill('#usage-meter-input', '0'); await click('Continue');
+ await page.waitForSelector('#expected-life-input');
+ assert.equal(await page.$('[aria-label="Usage unit"]'), null);
  await page.evaluate(()=>mount('km'));await page.waitForSelector('input[type=text]');await fill('input[type=text]','100000');await click('Continue');await page.waitForSelector('#usage-lifetime-title');assert.equal(await page.$eval('input[type=text]',e=>e.value),'300 000');
  await fill('input[type=text]','0');assert(await page.$$eval('button',bs=>bs.find(b=>b.textContent.trim()==='Continue').disabled));
  await click('Use Aim4price default');await click('+ 10 000');assert.equal(await page.$eval('input[type=text]',e=>e.value),'310 000');
@@ -148,7 +154,20 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.focus('input[type=range]');await page.keyboard.press('Home');assert.equal(await page.$eval('#usage-percent-input',e=>e.value),'0');
  await page.keyboard.press('End');assert.equal(await page.$eval('#usage-percent-input',e=>e.value),'100');
  await click('Enter machine hours instead');await page.waitForSelector('#usage-meter-input');await click('I don’t know the hours');
- await fill('#usage-percent-input','40');await click('Continue');await page.waitForSelector('#usage-lifetime-title');await click('Continue');await page.waitForSelector('output');value=JSON.parse(await page.$eval('output',e=>e.textContent));assert.equal(value.usageAmount,'');assert.equal(value.lifeWorkedPercent,'40');assert.equal(value.usageLifetimeOverride,12000);
+ await fill('#usage-percent-input','40');await click('Continue');await page.waitForSelector('#usage-lifetime-title');
+ await fill('#expected-life-input','16000');
+ await click('Kilometres');
+ assert.equal(await page.$eval('#expected-life-input', e=>e.value), '350 000');
+ await click('Back');
+ assert.equal(await page.$eval('#usage-percent-input', e=>e.value), '40');
+ await click('Continue'); await click('Continue'); await page.waitForSelector('output');
+ value=JSON.parse(await page.$eval('output',e=>e.textContent));
+ assert.equal(value.usageAmount,'');assert.equal(value.lifeWorkedPercent,'40');assert.equal(value.usageLifetimeOverride,350000);assert.equal(value.meterUnitOverride,'km');
+ await page.evaluate(()=>mount('km'));
+ await click('I don’t know the kilometres'); await click('Continue'); await click('Hours');
+ assert.equal(await page.$eval('#expected-life-input', e=>e.getAttribute('aria-label')), 'Expected lifetime in hours');
+ await click('Kilometres');
+ assert.equal(await page.$eval('#expected-life-input', e=>e.value), '300 000');
  await page.evaluate(()=>mount('hours',false));await page.waitForSelector('input[type=text]');await fill('input[type=text]','50');await click('Continue');await page.waitForSelector('output');value=JSON.parse(await page.$eval('output',e=>e.textContent));assert.equal(value.usageLifetimeOverride,null);
  await page.setViewport({width:320,height:640});
  await page.evaluate(()=>mount('hours',true,'4000'));await page.waitForSelector('#usage-meter-input');
