@@ -9956,7 +9956,7 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 
 .welcomeStep .sectorIntro { gap: 0; }
 .welcomeIntro {
-  margin: 0 0 1rem;
+  margin: 0 0 0.85rem;
   color: var(--app-accent, #27674f);
   font-weight: 750;
   font-size: 1rem;
@@ -9968,33 +9968,39 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 .welcomeStep .stepTitle span { display: block; }
 .welcomeStep .sectorIntro .stepText {
   max-width: 32rem;
-  margin: 1.35rem 0 0;
+  margin: 1.05rem 0 0;
   font-size: 1.08rem;
   line-height: 1.55;
   text-wrap: pretty;
 }
-.welcomeStep .welcomeStart { width: 100%; padding: 0; }
+.welcomeStep .welcomeStart {
+  --page-button-tilt: 0deg;
+  --action-hover-shadow: 0 12px 28px rgb(10 49 36 / 14%);
+  --action-hover-outline: transparent;
+  width: 100%;
+  padding: 0;
+  border: 1px solid #438567;
+  box-shadow: var(--action-hover-shadow);
+  transform: none;
+  transition: none;
+}
+
+.welcomeStart:focus-visible {
+  outline: 3px solid var(--app-accent, #27674f);
+  outline-offset: 4px;
+}
 
 .welcomeStart [data-contour-surface]::after {
   content: '';
   position: absolute;
   inset: 0 0 0 auto;
   height: 100%;
-  max-width: 100%;
+  max-width: 64%;
   aspect-ratio: 1;
   background:
-    linear-gradient(0deg, rgb(7 34 27 / 55%), transparent 52%),
+    linear-gradient(to top, rgb(7 34 27 / 65%), transparent 60%),
     url('/valuation/sector-collage.webp') center / cover;
-  mask-image: linear-gradient(to right, transparent, #000 20%);
-  opacity: 0;
-  transition: opacity 240ms ease-in-out;
-}
-
-.welcomeStart:hover [data-contour-surface]::after,
-.welcomeStart:focus-visible [data-contour-surface]::after { opacity: 1; }
-
-@media (prefers-reduced-motion: reduce) {
-  .welcomeStart [data-contour-surface]::after { transition: none; }
+  mask-image: linear-gradient(to right, transparent, #000 38%);
 }
 
 .welcomeStart .estimateChoiceIcon {
