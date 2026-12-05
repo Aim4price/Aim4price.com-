@@ -6,45 +6,45 @@ const buttonSelector = 'button,input[type="submit"],input[type="image"],input[ty
 const singleLine = new Set(['text', 'email', 'password', 'tel', 'url', 'number']);
 const forward = '[data-keyboard-action],[data-step-action="primary"],[data-asset-choice-action="primary"]';
 
-function owner(control: HTMLElement): HTMLElement | null {
+function owner(control) {
   if (control.hasAttribute('form') && 'form' in control && control.form instanceof HTMLFormElement) return control.form;
-  return control.closest<HTMLElement>(editor) ?? control.closest<HTMLElement>(localGroup);
+  return control.closest(editor) ?? control.closest(localGroup);
 }
 
-function visible(control: HTMLElement) {
+function visible(control) {
   return !control.closest('[hidden],[inert],[aria-hidden="true"]') && control.getClientRects().length > 0
     && getComputedStyle(control).visibility === 'visible';
 }
 
-function disabled(control: HTMLElement) {
+function disabled(control) {
   return control.matches(':disabled,[aria-disabled="true"]');
 }
 
-function writable(control: HTMLElement) {
+function writable(control) {
   if (disabled(control) || control.matches('[readonly],[tabindex="-1"]')) return false;
   if (control instanceof HTMLInputElement) return singleLine.has(control.type) || control.type === 'date' || control.type === 'time';
   return true;
 }
 
-function hasOwnKeyboard(control: HTMLElement) {
-  return control.matches('[list],[role="combobox"],[role="searchbox"],[aria-autocomplete],[aria-expanded],input[type="search"]')
+function hasOwnKeyboard(control) {
+  return control.matches('[data-search-input],[list],[role="combobox"],[role="searchbox"],[aria-autocomplete],[aria-expanded],input[type="search"]')
     || ['placeholder', 'aria-label'].some(attr => /^(search|filter)\b/i.test(control.getAttribute(attr) || ''));
 }
 
-function controls(scope: HTMLElement, selector: string): HTMLElement[] {
+function controls(scope, selector) {
   const elements = scope instanceof HTMLFormElement
-    ? Array.from(scope.elements).filter((el): el is HTMLElement => el instanceof HTMLElement && el.matches(selector))
-    : Array.from(scope.querySelectorAll<HTMLElement>(selector));
+    ? Array.from(scope.elements).filter(el => el instanceof HTMLElement && el.matches(selector))
+    : Array.from(scope.querySelectorAll(selector));
   return elements.filter(el => owner(el) === scope && visible(el));
 }
 
-function nextField(input: HTMLInputElement, scope: HTMLElement) {
+function nextField(input, scope) {
   const fields = controls(scope, fieldSelector).filter(el => writable(el) && !hasOwnKeyboard(el));
   const index = fields.indexOf(input);
   return index >= 0 ? fields[index + 1] : undefined;
 }
 
-function actionFor(scope: HTMLElement) {
+function actionFor(scope) {
   const buttons = controls(scope, buttonSelector);
   const declared = buttons.filter(el => el.matches(forward));
   if (declared.length) return declared.length === 1 ? declared[0] : null;
@@ -66,19 +66,20 @@ function actionFor(scope: HTMLElement) {
     ? scope : null;
 }
 
-export function installKeyboardNavigation(doc: Document) {
-  const generated = new WeakMap<HTMLInputElement, string>();
+/** @param {Document} doc */
+export function installKeyboardNavigation(doc) {
+  const generated = new WeakMap();
 
-  function inputFor(el: EventTarget | null) {
+  function inputFor(el) {
     return el instanceof HTMLInputElement && singleLine.has(el.type) && writable(el) && !hasOwnKeyboard(el) ? el : null;
   }
 
-  function authoredHint(input: HTMLInputElement) {
+  function authoredHint(input) {
     const hint = input.getAttribute('enterkeyhint');
     return hint !== generated.get(input) ? hint : null;
   }
 
-  function prepareField(target: EventTarget | null) {
+  function prepareField(target) {
     const input = inputFor(target);
     if (!input || authoredHint(input)) return;
     const scope = owner(input);
@@ -88,11 +89,11 @@ export function installKeyboardNavigation(doc: Document) {
     input.enterKeyHint = hint;
   }
 
-  function prepare(event: Event) {
+  function prepare(event) {
     prepareField(event.target);
   }
 
-  function advance(event: Event) {
+  function advance(event) {
     if (event.defaultPrevented || !event.cancelable) return;
     const input = inputFor(event.target);
     if (!input) return;
@@ -124,12 +125,12 @@ export function installKeyboardNavigation(doc: Document) {
     if (action.isConnected && !disabled(action)) action.click();
   }
 
-  function keydown(event: KeyboardEvent) {
+  function keydown(event) {
     if (event.key === 'Enter' && !event.isComposing && event.keyCode !== 229
         && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) advance(event);
   }
 
-  function beforeinput(event: InputEvent) {
+  function beforeinput(event) {
     if (!event.isComposing && (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph')) advance(event);
   }
 

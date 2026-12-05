@@ -115,7 +115,7 @@ const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(
 await page.setViewport({width:1366,height:900});
 await page.setContent('<style>*{box-sizing:border-box}body{font-family:Arial}'+fs.readFileSync(path.join(root,'app/modal-scrollbars.css'),'utf8')+sheets.join('\n')+'</style><div id="app"></div>');
 await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});await page.addScriptTag({content:runtime+"ReactDOM.createRoot(document.getElementById('app')).render(React.createElement(require('fixture').default));"});
-const keyboard=ts.transpileModule(fs.readFileSync(path.join(root,'lib/keyboard-navigation.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const keyboard=ts.transpileModule(fs.readFileSync(path.join(root,'public/app-offline/keyboard-navigation.mjs'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 await page.addScriptTag({content:'{const exports={};'+keyboard+';exports.installKeyboardNavigation(document);}'});
 const click=async text=>{await page.waitForFunction(t=>[...document.querySelectorAll('button')].some(b=>b.textContent.trim()===t),{},text);await page.$$eval('button',(buttons,t)=>buttons.find(b=>b.textContent.trim()===t).click(),text);};
 await page.waitForSelector('#usage-lifetime-title');

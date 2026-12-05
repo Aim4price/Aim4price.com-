@@ -5,7 +5,7 @@ on:
     paths:
       - "app/**"
       - "components/**"
-      - "lib/keyboard-navigation.ts"
+      - "public/app-offline/keyboard-navigation.*"
       - "lib/website-canvas.ts"
       - "lib/dropdown-overlay-position.ts"
       - "lib/estimate-report-enhancement.ts"

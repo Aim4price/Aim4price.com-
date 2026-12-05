@@ -6,7 +6,7 @@ const ts = require('typescript');
 const puppeteer = require('puppeteer-core');
 const chromium = require('@sparticuz/chromium');
 
-const source = fs.readFileSync(path.join(__dirname, '../lib/keyboard-navigation.ts'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../public/app-offline/keyboard-navigation.mjs'), 'utf8');
 const script = ts.transpileModule(source, { compilerOptions: {
   module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
 } }).outputText;
@@ -79,7 +79,7 @@ test('site keyboard navigation in a touch landscape viewport', async t => {
   });
 
   await t.test('multiline notes, search and existing key handlers keep their behaviour', async () => {
-    await mount('<form><input id="lookup" role="combobox"><textarea id="note"></textarea><button id="save">Save</button></form><form><input id="search" type="search"><button id="find">Find</button></form>');
+    await mount('<form><input id="lookup" role="combobox"><textarea id="note"></textarea><button id="save">Save</button></form><form><input id="search" data-search-input><button id="find">Find</button><input aria-label="Optional map link"></form>');
     await page.$eval('#lookup', el => el.onkeydown = e => { e.preventDefault(); window.actions.push('choose'); });
     await page.focus('#lookup');
     await enter();
@@ -102,6 +102,23 @@ test('site keyboard navigation in a touch landscape viewport', async t => {
     assert.deepEqual(await actions(), []);
     await enter();
     assert.deepEqual(await actions(), ['go']);
+  });
+
+  await t.test('offline PIN setup advances to confirmation, then submits the active form', async () => {
+    for (const area of ['owner-app', 'dealer', 'middleman']) {
+      const html = fs.readFileSync(path.join(__dirname, '../public', area, 'offline.html'), 'utf8');
+      await mount(html);
+      await page.$eval('#unlock-form', form => {
+        for (const el of form.querySelectorAll('[hidden]')) el.hidden = false;
+        for (let el = form; el; el = el.parentElement) el.hidden = false;
+      });
+      await page.type('#pin', '12345678');
+      await enter();
+      assert.equal(await active(), 'confirm-pin', area);
+      await page.type('#confirm-pin', '12345678');
+      await enter();
+      assert.deepEqual(await actions(), ['unlock-button'], area);
+    }
   });
 
   await t.test('multiple competing actions and neighbouring editors are isolated', async () => {
