@@ -116,6 +116,8 @@ test('usage wizard and engine share equipment, catalogue and model lifetime defa
   assert.equal(defaults('tractors', 'hours', { power_kw: 20 }), 8000);
   assert.equal(defaults('tractors', 'hours', { power_kw: 90 }), 14000);
   assert.equal(defaults('generator'), 15000);
+  assert.equal(defaults('generator', 'hours', { usage_meter_unit: 'hours', max_lifetime_km: 300000 }), 15000);
+  assert.equal(defaults('truck', 'km', { usage_meter_unit: 'km', max_lifetime_hours: 12000 }), 800000);
   assert.equal(defaults('cars_suvs', 'km'), 300000);
   assert.equal(defaults('trucks', 'km'), 800000);
   assert.equal(defaults('cars_suvs', 'km', { max_lifetime_km: 250000 }), 250000);

@@ -1,3 +1,4 @@
+import { valuationUsageMetric } from './equipment-types';
 import type { PoolClient } from 'pg';
 import { getDb } from './db';
 import { fetchEquipmentLinkForModelSelection } from './equipment-catalog';
@@ -302,7 +303,7 @@ function getGenericUsageMode(result: GenericValuationResult): 'percent' | 'hours
     return 'percent';
   }
 
-  if (result.specsJson.basic_catalogue_release || result.family.key === 'boats') return result.family.usageMetricType === 'km' ? 'km' : 'hours';
+  if (result.specsJson.usage_meter_unit || result.specsJson.basic_catalogue_release || result.family.key === 'boats') return valuationUsageMetric(result) === 'km' ? 'km' : 'hours';
   return result.sector.key === 'motor' || result.family.usageMetricType === 'km' ? 'km' : 'hours';
 }
 

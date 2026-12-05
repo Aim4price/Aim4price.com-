@@ -56,6 +56,10 @@ import {
 import {
   SECTOR_LABELS,
   getUsageDisplayUnit,
+  supportsMeterUnitSwitch,
+  isUsageAmountMetric,
+  valuationUsageMetric,
+  type MeterUnit,
   getUsageFieldLabel,
   getUsageSentenceLabel,
   getUsageShortUnit,
@@ -1757,11 +1761,11 @@ function getResultMaxLifetimeUsage(state: ValuationResultState | null): number |
 }
 
 function getResultUsageMetricType(state: ValuationResultState | null): UsageMetricType {
-  return state?.kind === 'generic' ? state.result.family.usageMetricType : 'hours';
+  return state?.kind === 'generic' ? valuationUsageMetric(state.result) : 'hours';
 }
 
 function getResultUsageSectorKey(state: ValuationResultState | null): SectorKey | null {
-  return state?.kind === 'generic' && (state.result.specsJson.basic_catalogue_release || state.result.family.key === 'boats') ? null : getResultSectorKey(state);
+  return state?.kind === 'generic' && (state.result.specsJson.usage_meter_unit || state.result.specsJson.basic_catalogue_release || state.result.family.key === 'boats') ? null : getResultSectorKey(state);
 }
 
 function getResultSectorKey(state: ValuationResultState | null): SectorKey {
@@ -1929,7 +1933,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }, [activeDetailsModal, usageModalMode]);
   const [usageLifetimeOverride, setUsageLifetimeOverride] = useState<number | null>(null);
   const [usageLifetimeDraft, setUsageLifetimeDraft] = useState('');
-  const previousUsage = useRef({ amount: '', percent: '' });
+  const [meterUnitOverride, setMeterUnitOverride] = useState<MeterUnit | null>(null);
+  const previousUsage = useRef({ amount: '', percent: '', unit: meterUnitOverride, lifetime: usageLifetimeOverride });
   const [conditionModalView, setConditionModalView] = useState<ConditionModalView>('choose');
   const [pendingAdvancedSection, setPendingAdvancedSection] = useState<string | null>(null);
   useEffect(() => {
@@ -2233,12 +2238,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         ? normalizeText(typedModelName)
         : '';
   const shouldSaveGenericModelCandidate = genericModelMode === 'manual' && !selectedBrandIsUnknown && Boolean(normalizeText(typedModelName));
-  const selectedUsageSector = selectedFamily?.basicCatalogue || selectedFamily?.familyKey === 'boats' ? null : selectedSector;
-  const selectedUsageDisplayUnit = getUsageDisplayUnit(selectedUsageSector, selectedFamily?.usageMetricType);
-  const selectedUsageFieldLabel = getUsageFieldLabel(selectedUsageSector, selectedFamily?.usageMetricType);
-  const selectedUsageSentenceLabel = getUsageSentenceLabel(selectedUsageSector, selectedFamily?.usageMetricType);
-  const selectedUsageShortUnit = getUsageShortUnit(selectedUsageSector, selectedFamily?.usageMetricType);
-  const selectedMarketUsageToleranceLabel = selectedUsageDisplayUnit === 'km' ? '50,000 km' : '1,000 hours';
   const filteredFamilies = useMemo(() => {
     const query = familySearch.trim().toLowerCase();
     const matches = families.filter((family) =>
@@ -2301,6 +2300,17 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   const motorCanonicalPricingPath = motorSearchFlowActive && Boolean(selectedGenericModel);
   const motorExactModelPricingPath = motorSearchFlowActive && (genericExactModelPath || motorCanonicalPricingPath);
   const genericValuationPath = basicEstimateActive || flowMode === 'generic_specs' || genericExactModelPath || motorCanonicalPricingPath;
+  const catalogueUsageSector = selectedFamily?.basicCatalogue || selectedFamily?.familyKey === 'boats' ? null : selectedSector;
+  const defaultUsageUnit = getUsageDisplayUnit(catalogueUsageSector, selectedFamily?.usageMetricType);
+  const canSwitchMeterUnit = genericValuationPath && supportsMeterUnitSwitch(selectedFamily);
+  const correctedMeterUnit = canSwitchMeterUnit ? meterUnitOverride : null;
+  const selectedUsageSector = correctedMeterUnit ? null : catalogueUsageSector;
+  const selectedUsageMetric = correctedMeterUnit ?? selectedFamily?.usageMetricType;
+  const selectedUsageDisplayUnit = getUsageDisplayUnit(selectedUsageSector, selectedUsageMetric);
+  const selectedUsageFieldLabel = getUsageFieldLabel(selectedUsageSector, selectedUsageMetric);
+  const selectedUsageSentenceLabel = getUsageSentenceLabel(selectedUsageSector, selectedUsageMetric);
+  const selectedUsageShortUnit = getUsageShortUnit(selectedUsageSector, selectedUsageMetric);
+  const selectedMarketUsageToleranceLabel = selectedUsageDisplayUnit === 'km' ? '50,000 km' : '1,000 hours';
   const genericModelRequired = !basicEstimateActive && (genericExactModelPath || motorCanonicalPricingPath);
   const shouldAskGenericSpecQuestions = !basicEstimateActive && genericValuationPath && (!genericExactModelPath || motorExactModelPricingPath);
   const tractorSetupComplete = Boolean(tractorType && drive && cab);
@@ -2380,7 +2390,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       ? Math.round(yearNumber)
       : null;
     const usesPercentageBasis = usageNumber === null && lifeWorkedPercentNumber !== null;
-    const readingUsageMode = selectedFamily?.usageMetricType === 'km' ? 'km' : 'hours';
+    const readingUsageMode = selectedUsageDisplayUnit === 'km' ? 'km' : 'hours';
 
     return {
       ...(genericValuationPath && selectedGenericModel ? normalizeGenericSpecsRecord(selectedGenericModel.specsJson) : {}),
@@ -2393,6 +2403,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         : {}),
       ...specsJson,
       ...selectedMotorSubtypeSpecs,
+      usage_meter_unit: correctedMeterUnit ?? undefined,
       ...(selectedFamily?.managedOption ? { managed_asset_option: true } : {}),
       ...(isMotorSector(selectedSector) ? getMotorCanonicalTypeSpecs(selectedFamily?.familyKey, selectedMotorTypeOption) : {}),
       ...(isMotorSector(selectedSector) && selectedMotorCanonicalModel
@@ -2503,7 +2514,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     yearNumber,
     usageNumber,
     selectedFamily?.managedOption,
-    selectedFamily?.usageMetricType,
+    selectedUsageDisplayUnit,
+    correctedMeterUnit,
     selectedFamily?.familyKey,
     selectedSector,
     selectedMotorTypeOption,
@@ -3024,6 +3036,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     genericModelPrefilledSpecKeysRef.current = new Set();
     setYear(String(CURRENT_YEAR));
     setYearModelUnknown(false);
+    setMeterUnitOverride(null);
     setUsageAmount('');
     setLifeWorkedPercent('');
     setUserReplacementPrice('');
@@ -3109,6 +3122,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       clearGenericModelSelection({ clearManual: true, clearPrefilledSpecs: true });
       setTypedModelName('');
       setYear(String(CURRENT_YEAR));
+      setMeterUnitOverride(null);
       setUsageAmount('');
       setLifeWorkedPercent('');
       setUserReplacementPrice('');
@@ -3170,6 +3184,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     clearGenericModelSelection({ clearManual: true, clearPrefilledSpecs: true });
     setTypedModelName('');
     setYear(String(CURRENT_YEAR));
+    setMeterUnitOverride(null);
     setUsageAmount('');
     setLifeWorkedPercent('');
     setUserReplacementPrice('');
@@ -3225,6 +3240,9 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     const assetYear = Number(sourceAsset.yearModel);
     const usage = resolveAssetUsage(sourceAsset);
     const assetHours = confirmedAssetUsage(sourceAsset);
+    const savedUnit = assetHours != null && isUsageAmountMetric(usage.metric) ? usage.metric : specsJson.usage_meter_unit;
+    const restoredUnit = canSwitchMeterUnit && isUsageAmountMetric(savedUnit) ? savedUnit : defaultUsageUnit;
+    setMeterUnitOverride(isUsageAmountMetric(restoredUnit) && restoredUnit !== defaultUsageUnit ? restoredUnit : null);
     const assetLifeWorkedPercent = usage.metric === 'percentage' ? usage.value : readConversionLifeWorkedPercent(sourceAsset);
     const assetCondition = normalizeConversionCondition(sourceAsset.condition ?? specsJson.condition);
     const assetReplacementPrice = readConversionReplacementPrice(sourceAsset);
@@ -3256,7 +3274,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       setLifeWorkedPercent(String(assetLifeWorkedPercent));
       setUsageModalMode('percent');
       setUsageStepComplete(true);
-    } else if (!basicUsageNotRequired && !basicUsesPercentageWorked && assetHours != null && usage.metric === selectedUsageDisplayUnit && assetHours >= 0) {
+    } else if (!basicUsageNotRequired && !basicUsesPercentageWorked && assetHours != null && usage.metric === restoredUnit && assetHours >= 0) {
       setUsageAmount(String(Math.round(assetHours)));
       setUsageModalMode('hours');
       setUsageStepComplete(true);
@@ -3763,6 +3781,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   function resetDetailsFlow() {
     setYear(String(CURRENT_YEAR));
     setYearModelUnknown(false);
+    setMeterUnitOverride(null);
     setUsageAmount('');
     setLifeWorkedPercent('');
     setUserReplacementPrice('');
@@ -4398,9 +4417,9 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     const usageLabel = formatSingleUsageSummary({
       actualUsageAmount: result.usageAmount,
       lifeWorkedPercent: result.lifeWorkedPercent,
-      sectorKey: result.specsJson.basic_catalogue_release || result.family.key === 'boats' ? null : result.sector.key,
+      sectorKey: getResultUsageSectorKey(resultState),
       allowZero: Boolean(result.specsJson.basic_catalogue_release),
-      usageMetricType: result.family.usageMetricType,
+      usageMetricType: valuationUsageMetric(result),
       fallback: '',
     }) || null;
 
@@ -4445,7 +4464,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     const resultYear = isGeneric ? genericResult?.year ?? calculationYear : calculationYear;
     const yearSummary = yearModelUnknown ? 'Unknown' : String(resultYear);
     const resultUsageShortUnit = isGeneric && genericResult
-      ? getUsageShortUnit(genericResult.specsJson.basic_catalogue_release || genericResult.family.key === 'boats' ? null : genericResult.sector.key, genericResult.family.usageMetricType)
+      ? getUsageShortUnit(getResultUsageSectorKey(resultState), valuationUsageMetric(genericResult))
       : 'hours';
     const usageSummary = formatSingleUsageSummary({
       actualUsageAmount: isGeneric ? genericResult?.usageAmount ?? usageNumber : usageNumber,
@@ -5709,6 +5728,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     setOpenSpecDropdownKey(null);
     setGpsTypeDropdownOpen(false);
     genericModelPrefilledSpecKeysRef.current = new Set();
+    setMeterUnitOverride(null);
     setUsageAmount('');
     setLifeWorkedPercent('');
     setUserReplacementPrice('');
@@ -7623,7 +7643,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }
 
   function openUsageModal(showHoursInput: boolean) {
-    previousUsage.current = { amount: usageAmount, percent: lifeWorkedPercent };
+    previousUsage.current = { amount: usageAmount, percent: lifeWorkedPercent, unit: meterUnitOverride, lifetime: usageLifetimeOverride };
     setUsageModalMode(showHoursInput && (usageAmount !== '' || lifeWorkedPercent === '') ? 'hours' : 'percent');
     if (!showHoursInput && lifeWorkedPercent === '') setLifeWorkedPercent('50');
     setActiveDetailsModal('usage');
@@ -7631,6 +7651,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }
 
   function cancelUsageEdit() {
+    setMeterUnitOverride(previousUsage.current.unit);
+    setUsageLifetimeOverride(previousUsage.current.lifetime);
     setUsageAmount(previousUsage.current.amount);
     setLifeWorkedPercent(previousUsage.current.percent);
     setActiveDetailsModal(null);
@@ -7722,12 +7744,12 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   }
 
   function getUsageLifetimeDefault(): number {
-    if (flowMode === 'exact_model' && selectedModel) return tractorLifetimeHoursFromModel(selectedModel);
+    if (flowMode === 'exact_model' && selectedModel && !genericValuationPath) return tractorLifetimeHoursFromModel(selectedModel);
     const profile = selectedFamily?.basicCatalogue?.usageProfile;
     return resolveDefaultLifetimeUsage({
       familyKey: selectedFamily?.familyKey ?? '',
       usageMetricType: selectedUsageDisplayUnit === 'km' ? 'km' : 'hours',
-      basicLifetime: profile && profile.primaryMetric !== 'percent' ? profile.expectedLifetime : undefined,
+      basicLifetime: profile && profile.primaryMetric === selectedUsageDisplayUnit && profile.primaryMetric !== 'percent' ? profile.expectedLifetime : undefined,
       specsJson: enrichedSpecsJson,
     });
   }
@@ -7736,6 +7758,29 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     setUsageLifetimeDraft(String(getResultMaxLifetimeUsage(resultState) ?? getUsageLifetimeDefault()));
     setAdvancedError('');
     setFinalLifetimeOpen(true);
+  }
+
+  function renderMeterUnitToggle() {
+    if (!canSwitchMeterUnit) return null;
+    function changeUnit(unit: MeterUnit) {
+      if (unit === selectedUsageDisplayUnit) return;
+      setMeterUnitOverride(unit === defaultUsageUnit ? null : unit);
+      setUsageAmount('');
+      setLifeWorkedPercent('');
+      setUsageLifetimeOverride(null);
+      setUsageLifetimeDraft('');
+      setUsageModalMode('hours');
+      setRequiredFeedback(false);
+      setMessage('');
+    }
+
+    return <div className={numberStyles.unitToggle} role="group" aria-label="Usage unit">
+      {(['hours', 'km'] as const).map(unit => (
+        <button type="button" key={unit} aria-pressed={selectedUsageDisplayUnit === unit} onClick={() => changeUnit(unit)}>
+          {unit === 'km' ? 'Kilometres' : 'Hours'}
+        </button>
+      ))}
+    </div>;
   }
 
   function openLifetimeModal() {
@@ -7775,15 +7820,18 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     }
 
     return (
-      <ValuationNumberDialog key="lifetime" titleId="usage-lifetime-title" title="Expected working life" icon={renderDetailIcon('usage')}
-        hint={unit === 'km' ? 'Estimate the total kilometres over the vehicle’s life, including kilometres already driven.' : 'Estimate the machine’s total lifetime hours, including hours already worked.'}
+      <ValuationNumberDialog wide={!fromResult && canSwitchMeterUnit} key="lifetime" titleId="usage-lifetime-title" title="Expected working life" icon={renderDetailIcon('usage')}
+        hint={unit === 'km' ? 'Estimate the total kilometres over the asset’s life, including kilometres already driven.' : 'Estimate the machine’s total lifetime hours, including hours already worked.'}
         onClose={close} onBack={fromResult ? close : () => setUsageModalMode(usageAmount !== '' ? 'hours' : 'percent')}
         backLabel={fromResult ? 'Cancel' : 'Back'} onContinue={confirmLifetime}
         continueLabel={fromResult ? busy ? 'Recalculating...' : 'Recalculate estimate' : 'Continue'}
         canContinue={valid} busy={busy}>
         <fieldset className={numberStyles.controls} disabled={busy}>
           <div className={numberStyles.panel}>
-            <label htmlFor="expected-life-input" className={numberStyles.fieldHeading}>{unit === 'km' ? 'Total lifetime kilometres' : 'Total working hours'}</label>
+            <div className={numberStyles.panelHeading}>
+              <label htmlFor="expected-life-input" className={numberStyles.fieldHeading}>{unit === 'km' ? 'Total lifetime kilometres' : 'Total working hours'}</label>
+              {!fromResult && renderMeterUnitToggle()}
+            </div>
             <div className={numberStyles.lifetimeStepper}>
               <button type="button" disabled={sliderValue <= minimum} aria-label={`Decrease by ${format(increment)} ${unit}`}
                 onClick={() => update(sliderValue - increment)}>− {format(increment)}</button>
@@ -7817,16 +7865,19 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     const rawPercent = parseFlexibleNumber(lifeWorkedPercent);
     const validPercent = rawPercent !== null && rawPercent >= 0 && rawPercent <= 100;
     const meterLabel = kilometres ? 'Odometer reading' : 'Hour meter reading';
-    const meterHint = kilometres ? 'Enter the total shown on the vehicle’s odometer.' : 'Enter the total shown on the machine’s hour meter.';
+    const meterHint = kilometres ? 'Enter the total shown on the odometer.' : 'Enter the total shown on the machine’s hour meter.';
     const subject = getAssetNounLabel(selectedSector) === 'vehicle' ? 'vehicle' : 'machine';
     return (
-      <ValuationNumberDialog key={reading ? 'meter' : 'percent'} titleId="usage-title"
+      <ValuationNumberDialog wide={reading && canSwitchMeterUnit} key={reading ? selectedUsageDisplayUnit : 'percent'} titleId="usage-title"
         title={reading ? selectedUsageFieldLabel : 'Working life used'} icon={renderDetailIcon('usage')}
         hint={reading ? meterHint : `How much of this ${subject}’s expected working life has it used?`}
         onBack={cancelUsageEdit} onContinue={() => saveUsageAnswer(showHoursInput)} canContinue={reading ? usageNumber !== null && usageNumber >= 0 : validPercent}>
         {reading ? <>
           <div className={`${numberStyles.panel} ${numberStyles.meterPanel}`}>
-            <label className={numberStyles.fieldHeading} htmlFor="usage-meter-input">{meterLabel}</label>
+            <div className={numberStyles.panelHeading}>
+              <label className={numberStyles.fieldHeading} htmlFor="usage-meter-input">{meterLabel}</label>
+              {renderMeterUnitToggle()}
+            </div>
             <label className={numberStyles.unitField} data-value-input-surface>
               <input id="usage-meter-input" type="text" inputMode="numeric" aria-label={meterLabel}
                 {...requiredProps(usageNumber === null || usageNumber < 0)}
@@ -9100,7 +9151,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     const resultYear = isGeneric ? genericResult?.year ?? calculationYear : calculationYear;
     const yearSummary = yearModelUnknown ? 'Unknown' : String(resultYear);
     const resultUsageShortUnit = isGeneric && genericResult
-      ? getUsageShortUnit(genericResult.specsJson.basic_catalogue_release || genericResult.family.key === 'boats' ? null : genericResult.sector.key, genericResult.family.usageMetricType)
+      ? getUsageShortUnit(getResultUsageSectorKey(resultState), valuationUsageMetric(genericResult))
       : 'hours';
     const usageSummary = formatSingleUsageSummary({
       actualUsageAmount: isGeneric ? genericResult?.usageAmount ?? usageNumber : usageNumber,

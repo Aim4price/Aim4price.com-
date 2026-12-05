@@ -424,17 +424,15 @@ export function resolveDefaultLifetimeUsage(input: {
   if (input.basicLifetime !== undefined) return input.basicLifetime;
 
   const specs = input.specsJson;
-  const explicit =
-    positiveLifetime(specs.max_lifetime_hours) ??
-    positiveLifetime(specs.expected_lifetime_hours) ??
-    positiveLifetime(specs.lifetime_hours) ??
-    positiveLifetime(specs.design_life_hours) ??
-    positiveLifetime(specs.max_lifetime_km) ??
-    positiveLifetime(specs.expected_lifetime_km) ??
-    positiveLifetime(specs.lifetime_km) ??
-    positiveLifetime(specs.design_life_km);
-
-  if (explicit !== null) return explicit;
+  const lifetimeUnits = specs.usage_meter_unit ? [input.usageMetricType] : ['hours', 'km'];
+  for (const unit of lifetimeUnits) {
+    const explicit =
+      positiveLifetime(specs[`max_lifetime_${unit}`]) ??
+      positiveLifetime(specs[`expected_lifetime_${unit}`]) ??
+      positiveLifetime(specs[`lifetime_${unit}`]) ??
+      positiveLifetime(specs[`design_life_${unit}`]);
+    if (explicit !== null) return explicit;
+  }
 
   const familyKey = String(input.familyKey).toLowerCase();
 

@@ -241,6 +241,44 @@ test('meter calculations use the server profile in every sector and preserve zer
   }
 });
 
+test('unit corrections use a matching working life and survive save and recalculation', async () => {
+  process.env.AIM4PRICE_BASIC_CATALOGUE_RELEASE = release;
+  for (const [sectorKey, familyKey, original, corrected, lifetime] of [
+    ['agricultural', 'compact_tractor', 'hours', 'km', 350000],
+    ['motor', 'sedan_fastback', 'km', 'hours', 12000],
+  ]) {
+    const h = harness({ sectorKey, familyKey });
+    const request = input({ sectorKey, familyKey, usageAmount: lifetime / 2, lifeWorkedPercent: null });
+    request.specsJson.usage_meter_unit = corrected;
+    const result = await h.runGenericValuation(request);
+    assert.equal(result.family.usageMetricType, original);
+    assert.equal(result.specsJson.usageMode, corrected);
+    assert.equal(result.maxLifetimeHours, lifetime);
+    assert.equal(result.lifeWorkedPercent, 50);
+    await h.saveGenericValuationRunFromResult({ result, selectedMethod: 'aim4price', userId: 'test-user' });
+    const insert = h.queries.find(({ sql }) => /insert into/.test(sql));
+    const saved = insert.values.filter(v => typeof v === 'string' && v.includes('basic_catalogue_release')).map(v => JSON.parse(v));
+    assert.ok(saved.some(v => v.usage_meter_unit === corrected && v.usageMode === corrected));
+    const zero = await h.runGenericValuation({ ...request, specsJson: result.specsJson, usageAmount: 0 });
+    assert.equal(zero.usageAmount, 0);
+    assert.equal(zero.lifeWorkedPercent, 0);
+    const unknown = await h.runGenericValuation({ ...request, specsJson: { ...result.specsJson, basic_usage_basis: 'percent' }, usageAmount: null, lifeWorkedPercent: 35 });
+    assert.equal(unknown.specsJson.usageMode, 'percent');
+    assert.equal(unknown.specsJson.usage_meter_unit, corrected);
+  }
+});
+
+test('the meter switch rejects unsupported units and percentage-only families', async () => {
+  process.env.AIM4PRICE_BASIC_CATALOGUE_RELEASE = release;
+  for (const [sectorKey, familyKey, unit] of [
+    ['agricultural', 'compact_tractor', 'miles'], ['motor', 'heavy_flatdeck_trailer', 'hours'],
+  ]) {
+    const request = input({ sectorKey, familyKey });
+    request.specsJson.usage_meter_unit = unit;
+    await assert.rejects(harness({ sectorKey, familyKey }).runGenericValuation(request), /Usage unit/);
+  }
+});
+
 test('invalid readings fail without silent zero or percentage defaults', async () => {
   process.env.AIM4PRICE_BASIC_CATALOGUE_RELEASE = release;
   const h = harness();

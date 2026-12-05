@@ -1,5 +1,6 @@
 export type SectorKey = 'agricultural' | 'industrial' | 'construction' | 'motor';
-export type UsageMetricType = 'hours' | 'km' | 'wear_class';
+export type MeterUnit = 'hours' | 'km';
+export type UsageMetricType = MeterUnit | 'wear_class';
 export type ValuationMode = 'engine_hours' | 'year_condition' | 'percent_used';
 export type CatalogMode = 'generic_specs' | 'hybrid' | 'exact_model';
 
@@ -82,6 +83,18 @@ export function isEquipmentFamilyKey(value: unknown): value is EquipmentFamilyKe
 
 export function isUsageAmountMetric(value: unknown): value is 'hours' | 'km' {
   return value === 'hours' || value === 'km';
+}
+
+export function supportsMeterUnitSwitch(family?: { valuationMode: string; usageMetricType: UsageMetricType } | null): boolean {
+  return family?.valuationMode === 'engine_hours' && isUsageAmountMetric(family.usageMetricType);
+}
+
+export function valuationUsageMetric(result: {
+  specsJson: Record<string, unknown>;
+  family: { usageMetricType: UsageMetricType };
+}): UsageMetricType {
+  const unit = result.specsJson?.usage_meter_unit;
+  return isUsageAmountMetric(unit) ? unit : result.family.usageMetricType;
 }
 
 export function getSectorLabel(sectorKey: SectorKey): string {
