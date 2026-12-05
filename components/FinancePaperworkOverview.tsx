@@ -36,7 +36,7 @@ function describe(section: FinanceSection, draft: AssetStatusDraft, status: Asse
     case 'Agreement details':
       if (balance && !group && !a.balanceDate) return partial('Add the statement date');
       if (!balance && !group && a.balanceDate && status === 'yes') return partial('Add the outstanding balance');
-      if (!lender) return draft.financeReferenceNumber || balance ? partial('Add the financier') : ready('Add financier and agreement details');
+      if (!lender) return draft.financeReferenceNumber || balance ? partial('Add the financier') : ready('Add lender and reference');
       if (status === 'yes' && !coverage) return partial('Confirm which assets are covered');
       if (pending(['financierName','financeReferenceNumber','financeType','financeCurrentOutstandingExVat'])) return partial('Agreement details awaiting save');
       return complete([lender, draft.financeReferenceNumber].filter(Boolean).join(' · '));
@@ -85,7 +85,7 @@ function describe(section: FinanceSection, draft: AssetStatusDraft, status: Asse
     case 'Documents':
       if (context.queuedDocuments) return partial('Documents awaiting upload');
       return context.documents ? complete(context.documents + (context.documents === 1 ? ' document attached' : ' documents attached')) :
-        ready('Upload an agreement or statement');
+        ready('Attach finance documents');
   }
 }
 

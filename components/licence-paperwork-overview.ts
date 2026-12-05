@@ -38,13 +38,13 @@ export function licenceTile(title:LicenceSection,status:LicenceStatus,recorded:b
       case 'Licence details': {
         const renewable = licenceCanRenew(status);
         if (!a.licenseRegistrationNumber && !a.type && !a.licenseRenewalDate)
-          return ready(renewable ? 'Add the registration and disc details' : 'Add the registration number');
+          return ready(renewable ? 'Add registration and disc details' : 'Add the registration number');
         if (!a.licenseRegistrationNumber) return partial('Add the registration number');
         if (renewable && !a.licenseRenewalDate) return partial('Add the disc expiry date');
         return complete([a.licenseRegistrationNumber,renewable && a.licenseRenewalDate && licenceDisplayDate(a.licenseRenewalDate)].filter(Boolean).join(' · '));
       }
       case 'First application':
-        if (!a.firstApplication) return ready('Confirm whether an application is underway');
+        if (!a.firstApplication) return ready('Confirm application status');
         if (a.firstApplication==='Unknown') return partial('Confirm the application status');
         if (a.firstApplication==='No') return complete('No application underway');
         if (!a.applicationDate) return partial('Add the application date');
@@ -54,10 +54,10 @@ export function licenceTile(title:LicenceSection,status:LicenceStatus,recorded:b
           return ready(status==='deregistered' ? 'Add the deregistration confirmation' : 'Add the submitted request');
         if (status==='deregistered') return a.deregistrationDate ? complete('Confirmed '+licenceDisplayDate(a.deregistrationDate)) : partial('Add the confirmation date');
         return a.deregistrationSubmitted ? complete('Submitted '+licenceDisplayDate(a.deregistrationSubmitted)) : partial('Add the submission date');
-      case 'Notes': return a.licenseNote ? complete(a.licenseNote) : ready('Add a licence note');
+      case 'Notes': return a.licenseNote?.trim() ? complete(a.licenseNote.trim()) : ready('Add a licence note');
       case 'Documents':
         if (context.queuedDocuments) return partial('Documents awaiting upload');
-        return context.documents ? complete(context.documents+(context.documents===1 ? ' document attached' : ' documents attached')) : ready('Attach a disc, application or confirmation');
+        return context.documents ? complete(context.documents+(context.documents===1 ? ' document attached' : ' documents attached')) : ready('Attach licence documents');
     }
   }
   const detail = summary();

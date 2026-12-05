@@ -24,7 +24,7 @@ export function insuranceTile(title: InsuranceSection, a: Answers, recorded: boo
         return complete([a.insuranceStatus, a.insuranceStatus==='Insured' && a.listing && a.listing!=='Unknown' && a.listing].filter(Boolean).join(' · '));
       case 'Policy schedule':
         if (a.listing==='Unknown' || (!a.listing && (a.section || covers.length))) return partial('Confirm how the asset is listed');
-        if (!a.listing) return ready('Choose the listing and confirmed cover');
+        if (!a.listing) return ready('Choose listing and cover');
         if (!covers.length) return partial('Add the cover shown on the schedule');
         return complete(a.listing+' · '+(covers.length===1 ? covers[0] : covers.length+' covers'));
       case 'Policy details':
@@ -45,13 +45,13 @@ export function insuranceTile(title: InsuranceSection, a: Answers, recorded: boo
         if (a.liabilityLimit) return complete('Liability limit '+rand(a.liabilityLimit));
         if (terms.length) return complete('Terms recorded for '+terms.length+(terms.length===1?' cover':' covers'));
         if (a.basis || a.excess) return complete(a.basis || 'Excess · '+a.excess);
-        return ready(covers.length ? 'Add cover terms, limits or excess' : 'Add the terms shown on the policy');
+        return ready(covers.length ? 'Add limits and excess' : 'Add policy terms');
       }
-      case 'Usual location': return a.usualLocation ? complete(a.usualLocation) : ready('Confirm the site used for cover');
-      case 'Notes': return a.insuranceNote ? complete(a.insuranceNote) : ready('Add an insurance note');
+      case 'Usual location': return a.usualLocation ? complete(a.usualLocation) : ready('Confirm the insured location');
+      case 'Notes': return a.insuranceNote?.trim() ? complete(a.insuranceNote.trim()) : ready('Add an insurance note');
       case 'Documents':
         if (context.queuedDocuments) return partial('Documents awaiting upload');
-        return context.documents ? complete(context.documents+(context.documents===1?' document attached':' documents attached')) : ready('Upload a schedule or policy document');
+        return context.documents ? complete(context.documents+(context.documents===1?' document attached':' documents attached')) : ready('Attach policy documents');
     }
   }
   const detail = summary();

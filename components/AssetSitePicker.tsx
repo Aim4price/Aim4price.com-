@@ -86,7 +86,7 @@ export default function AssetSitePicker({context,value,target,allowAssetUpdate,o
           onChange={event=>setDraft({...draft,label:event.target.value})}/>
       </label> : <p>{step==='clear' ? (target==='asset'?'Clear the saved usual location?':'Clear the confirmed policy location?') : selected}</p>}
       {target==='insurance' && allowAssetUpdate && selected && selected!==assetSite && !useExistingFixed &&
-        <label className={ui.financeOption}><input type="checkbox" checked={alsoSave} onChange={e=>setAlsoSave(e.target.checked)}/>
+        <label className={`${ui.financeOption} ${ui.paperworkCard}`} data-state={alsoSave ? 'complete' : 'ready'}><input type="checkbox" checked={alsoSave} onChange={e=>setAlsoSave(e.target.checked)}/>
           <span><strong>Also save to asset</strong><small>Use as its usual location</small></span></label>}
       {error && <p role="alert">{error}</p>}
     </div>
