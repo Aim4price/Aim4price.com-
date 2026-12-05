@@ -938,7 +938,7 @@
 .codeDialog textarea {
   display: block;
   width: 100%;
-  height: clamp(7rem, 24dvh, 15rem);
+  height: clamp(7rem, calc(var(--website-design-vh, 1vh) * 24), 15rem);
   box-sizing: border-box;
   margin: .5rem 0;
   padding: .8rem;
