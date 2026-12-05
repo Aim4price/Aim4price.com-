@@ -15790,13 +15790,13 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 .page [data-valuation-picker] [aria-label="Available asset registers"] { height:auto; max-height:none; overflow:visible; }
 .page [data-valuation-picker] [data-valuation-footer] { width:100%; }
 @media (max-width:640px) {
-  .page .finalSaveReview .finalSaveSummaryGrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-  .page .finalSaveReview .finalSaveSummaryCard { padding:10px; }
-  .page .finalSaveReview .finalSaveSummaryCard strong { font-size:clamp(1rem,4vw,1.3rem); }
-  .page .finalSaveReview .finalSaveRegisterControl { min-height:48px; padding:10px; }
-  .page .finalSaveReview .finalSaveScrollBody { padding:12px 16px; gap:10px; }
-  .page .finalSaveReview .finalSaveHeader { padding:18px 64px 12px 16px; }
-  .page .finalSaveReview .finalSaveActions { padding:12px 16px; }
-  .page .advertOverlay [data-valuation-footer] { display:flex; flex-flow:row wrap; }
-  .page .advertOverlay [data-valuation-footer] button { width:auto; flex:0 1 auto; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveSummaryGrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveSummaryCard { padding:10px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveSummaryCard strong { font-size:1.15rem; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveRegisterControl { min-height:48px; padding:10px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveScrollBody { padding:12px 16px; gap:10px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveHeader { padding:18px 64px 12px 16px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveActions { padding:12px 16px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .advertOverlay [data-valuation-footer] { display:flex; flex-flow:row wrap; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .advertOverlay [data-valuation-footer] button { width:auto; flex:0 1 auto; }
 }
