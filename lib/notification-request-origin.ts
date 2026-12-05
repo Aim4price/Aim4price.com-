@@ -2,7 +2,7 @@
 export function isTrustedNotificationRequest(request: Request): boolean {
   const origin = request.headers.get('origin');
   if (!origin || origin === 'null') return false;
-  const trusted = new Set(['https://aim4price.com', 'https://www.aim4price.com']);
+  const trusted = new Set(['https://aim4price.com', 'https://www.aim4price.com', 'https://www.atasset.co.za']);
   for (const raw of [process.env.BETTER_AUTH_URL, process.env.NEXT_PUBLIC_SITE_URL, process.env.RAILWAY_PUBLIC_DOMAIN, process.env.BETTER_AUTH_TRUSTED_ORIGINS]) {
     for (const entry of (raw || '').split(',')) {
       const value = entry.trim();
