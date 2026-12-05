@@ -16552,6 +16552,7 @@ export default function AssetRegisterClient({
                                         </>
                                       ) : (
                                         <div className={styles.previewPlaceholder}>
+                                          <AssetDetailIcon kind="cube" className={cardLayout.emptyPhotoCube} />
                                           <div className={styles.previewPlaceholderBadges}>
                                             <span className={`${styles.badge} ${styles.badgeNeutral} ${styles.previewPlaceholderBadge}`}>
                                               {assetKindLabel(asset)}
@@ -16756,11 +16757,10 @@ export default function AssetRegisterClient({
                                       />}
 
                                       {insuredValueExVat !== null ? (
-                                        <div className={styles.assetInsuredValueBubble}>
-                                          <span>Insured For</span>
-                                          <strong>{money(insuredValueExVat * (assetValueVatMode === 'included' ? ASSET_REGISTER_SUMMARY_VAT_MULTIPLIER : 1))}</strong>
+                                        <AssetPriceRow icon="insurance" label="Insured for">
+                                          <strong>{valuesRestricted ? hiddenValue : formatAssetCardPrice(insuredValueExVat, assetValueVatMode === 'included')}</strong>
                                           <small>{assetValueVatLabel}</small>
-                                        </div>
+                                        </AssetPriceRow>
                                       ) : null}
                                     </div>
 

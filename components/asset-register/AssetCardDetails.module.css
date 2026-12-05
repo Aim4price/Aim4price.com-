@@ -30,6 +30,14 @@ button.openDocuments:hover, .addDocument:hover { background: var(--app-surface-s
 
 /* Small supporting icons keep the stock card hierarchy intact. */
 .detailIcon { display:block; width:1.35rem; height:1.35rem; flex:0 0 1.35rem; color:inherit; overflow:visible; }
+.emptyPhotoCube {
+  width: 5.5rem;
+  height: 5.5rem;
+  color: var(--app-accent, #39745e);
+  opacity: .45;
+  stroke-width: 1.1;
+  pointer-events: none;
+}
 .detailLabel { display:flex !important; align-items:center; gap:.55rem; }
 .detailLabel .detailIcon, .priceLabel .detailIcon { box-sizing:content-box; padding:.22rem; border-radius:.48rem; background:#e6f1ec; color:#17654d; }
 .marketDetail .priceLabel > .detailIcon { background:#e1edfb; color:#235f99; }
