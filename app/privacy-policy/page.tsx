@@ -1,3 +1,4 @@
+import { ATASSET_CONTACT_EMAIL } from '../../lib/email-brand';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import AppHeader from '../../components/AppHeader';
@@ -7,7 +8,6 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const LAST_UPDATED = '19 September 2026';
-const PRIVACY_EMAIL = 'aim4price@gmail.com';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -108,7 +108,7 @@ export default async function PrivacyPolicyPage() {
                 atASSET is the trading name used by Kuyler Chris Geldenhuys, an individual
                 operating in South Africa. atASSET is not currently an incorporated company or a
                 VAT-registered vendor. In this policy, "atASSET", "we" and "us" refer to that
-                operator. Contact: aim4price@gmail.com; telephone +27 62 572 1650.
+                operator. Contact: {ATASSET_CONTACT_EMAIL}; telephone +27 62 572 1650.
               </p>
               <p>
                 This policy covers our website, atASSET Manager, Dealer or Supplier, and Middleman
@@ -358,7 +358,7 @@ export default async function PrivacyPolicyPage() {
                 consent or a permitted existing-customer exception that satisfies the applicable
                 conditions. A public email address, referral, enquiry or agreement to our Terms of Service
                 is not blanket marketing consent. You can object or opt out without losing access to
-                unrelated paid features; contact aim4price@gmail.com if a message lacks a working
+                unrelated paid features; contact {ATASSET_CONTACT_EMAIL} if a message lacks a working
                 opt-out.
               </p>
               <p>
@@ -400,7 +400,7 @@ export default async function PrivacyPolicyPage() {
                 the Information Regulator and affected people as required by POPIA, as soon as
                 reasonably possible and subject to its permitted notification rules. Where we act as
                 an operator, we must notify the relevant responsible party immediately. Report
-                suspected incidents to aim4price@gmail.com.
+                suspected incidents to {ATASSET_CONTACT_EMAIL}.
               </p>
             </section>
 
@@ -432,7 +432,7 @@ export default async function PrivacyPolicyPage() {
               </p>
               <p>
                 You may request deletion or the retention reason and applicable period for a
-                particular category at aim4price@gmail.com. We will assess the request, explain any
+                particular category at {ATASSET_CONTACT_EMAIL}. We will assess the request, explain any
                 lawful exception and delete, restrict or de-identify information as required. We may
                 retain minimal evidence of the request and its outcome. Export records you need
                 before closure; contact us if access restrictions prevent a lawful export. We cannot
@@ -513,7 +513,7 @@ export default async function PrivacyPolicyPage() {
               <h2>13. Contact, complaints and policy changes</h2>
               <p>
                 For a privacy request, objection or incident, contact Kuyler Chris Geldenhuys at{' '}
-                <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>. You may also submit a complaint
+                <a href={`mailto:${ATASSET_CONTACT_EMAIL}`}>{ATASSET_CONTACT_EMAIL}</a>. You may also submit a complaint
                 to the{' '}
                 <a href="https://inforegulator.org.za/complaints/">Information Regulator of South Africa</a> (enquiries@inforegulator.org.za; 010 023 5200). You do not have to resolve a POPIA complaint with us first.
               </p>

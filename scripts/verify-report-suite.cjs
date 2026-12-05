@@ -14,6 +14,7 @@ const out = path.resolve(process.env.REPORT_EVIDENCE_DIR || 'report-evidence');
 fs.mkdirSync(out, { recursive: true });
 
 const pure = new Set([
+  'email-brand',
   'fuel-report', 'report-theme', 'maintenance-report-style', 'report-print', 'simple-xlsx', 'usage-readings',
   'asset-finance-status', 'asset-insurance-cover', 'licence-share-readiness', 'licence-report', 'accounting-paperwork', 'register-paperwork', 'asset-sheet', 'asset-field-rules', 'general-asset-catalogue', 'asset-groups-shared', 'admin-work-tracker-shared', 'report-chronology',
   'asset-depreciation-timeline', 'depreciation-umbrella-summary',

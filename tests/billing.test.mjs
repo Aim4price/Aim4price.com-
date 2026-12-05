@@ -7,7 +7,7 @@ import ts from 'typescript';
 import {PGlite} from '@electric-sql/pglite';
 const require=createRequire(import.meta.url);
 function load(file,deps={}){const code=ts.transpileModule(readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;const module={exports:{}};Function('require','module','exports',code)(id=>id in deps?deps[id]:require(id),module,module.exports);return module.exports;}
-const shared=load('lib/billing-shared.ts'),schema=load('lib/billing-schema.ts');
+const shared=load('lib/billing-shared.ts', {'./email-brand': load('lib/email-brand.ts')}),schema=load('lib/billing-schema.ts');
 const report=load('lib/billing-report.ts',{'./billing-shared':shared,'./report-theme':load('lib/report-theme.ts')});
 test('money, quantities, calendar dates and no-VAT totals are validated without float parsing',()=>{
  assert.equal(shared.moneyToCents('1 234.56'),123456);assert.equal(shared.moneyToCents('0.10'),10);
@@ -76,10 +76,17 @@ test('invoice lifecycle, signup, ownership, work reservations, payment idempoten
   const preferences=load('lib/billing-preferences.ts',{'./db':{getDb:()=>db}});
   assert.equal((await preferences.getBillingEmailPreference('one')).billingEmail,'one@example.test');
   const mail=load('lib/billing-mail.ts',{'./email-brand':load('lib/email-brand.ts'),'./billing-preferences':preferences,'./db':{getDb:()=>db},'./billing':billing,'./report-pdf':{renderReportHtmlToPdf:async()=>Buffer.from('%PDF-fixture')},'./email':{getSiteOrigin:()=> 'https://aim4price.test'},'./billing-report':report,'./billing-shared':shared,'./billing-email-template':load('lib/billing-email-template.ts',{'./billing-report':report,'./billing-shared':shared,'./email-brand':load('lib/email-brand.ts')})});
+  await pg.query("update aim4price_billing_invoices set issuer = jsonb_set(issuer, '{email}', to_jsonb($1::text)) where id=$2", ['Aim4price@gmail.com', draft.id]);
   const calls=[];process.env.RESEND_API_KEY='fake-test-key';
   global.fetch=async(url,options)=>{calls.push({url,options});throw Error('Simulated network timeout');};
   await mail.dispatchBillingMail();
   assert.equal(calls.length,2);
+  for (const {options} of calls) {
+    const payload = JSON.parse(options.body);
+    assert.equal(payload.reply_to, 'hello@atasset.co.za');
+    assert.ok(payload.html.includes('mailto:hello@atasset.co.za'));
+    assert.ok(payload.text.includes('hello@atasset.co.za'));
+  }
   assert.equal((await pg.query('select status from aim4price_billing_mail where invoice_id=$1',[draft.id])).rows[0].status,'retry');
   await pg.query("update aim4price_billing_mail set next_attempt_at=now()-interval '1 minute'");
   global.fetch=async(url,options)=>{calls.push({url,options});return Response.json({id:'email-test'});};

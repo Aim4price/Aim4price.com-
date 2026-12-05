@@ -12,7 +12,8 @@ test("publishes Contact Us with actionable founder details and the supplied port
   assert.match(contactPage, /Kuyler Chris Geldenhuys/);
   assert.match(contactPage, /href="tel:\+27625721650"/);
   assert.match(contactPage, /062 572 1650/);
-  assert.match(contactPage, /href="mailto:aim4price@gmail\.com"/);
+  assert.match(contactPage, /href=\{`mailto:\$\{ATASSET_CONTACT_EMAIL\}`\}/);
+  assert.match(read("lib/email-brand.ts"), /ATASSET_CONTACT_EMAIL = 'hello@atasset\.co\.za'/);
   assert.match(contactPage, /\/about\/kuyler-geldenhuys\.jpg/);
   assert.ok(existsSync(new URL("../public/about/kuyler-geldenhuys.jpg", import.meta.url)));
 });

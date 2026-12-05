@@ -1,5 +1,6 @@
 'use client';
 
+import { ATASSET_CONTACT_EMAIL } from '../../../lib/email-brand';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import access from '../app-access-management.module.css';
@@ -57,7 +58,7 @@ export default function AccountingActions({ choices }: { choices: Choice[] }) {
           </button>
         </div> : view === 'other' ? <div className={styles.helpActions}>
           <a className={styles.contactChoice} href={`https://wa.me/27625721650?text=${message}`} target="_blank" rel="noopener noreferrer"><strong>WhatsApp</strong><span className={styles.contactAction}>Open WhatsApp</span></a>
-          <a className={styles.contactChoice} href={`mailto:aim4price@gmail.com?subject=Accounting%20connection&body=${message}`}><strong>Email</strong><span className={styles.contactAction}>Write an email</span></a>
+          <a className={styles.contactChoice} href={`mailto:${ATASSET_CONTACT_EMAIL}?subject=Accounting%20connection&body=${message}`}><strong>Email</strong><span className={styles.contactAction}>Write an email</span></a>
         </div> : visible.length ? <div className={local.options}>{visible.map(choice => <div key={choice.href}>
           <strong>{choice.label}</strong>
           {choice.company && <span>{choice.company}</span>}

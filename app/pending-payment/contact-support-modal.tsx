@@ -1,5 +1,6 @@
 'use client';
 
+import { ATASSET_CONTACT_EMAIL } from '../../lib/email-brand';
 import type { SVGProps } from 'react';
 import { useEffect, useId, useState } from 'react';
 import styles from './page.module.css';
@@ -7,7 +8,6 @@ import styles from './page.module.css';
 const SUPPORT_PHONE_DISPLAY = '062 572 1650';
 const SUPPORT_PHONE_TEL = '0625721650';
 const SUPPORT_WHATSAPP_URL = 'https://wa.me/27625721650';
-const SUPPORT_EMAIL = 'aim4price@gmail.com';
 
 function IconBase({ children, ...props }: SVGProps<SVGSVGElement>) {
   return (
@@ -125,7 +125,7 @@ export default function ContactSupportModal({ className }: { className?: string 
               </div>
               <div>
                 <span>Email</span>
-                <strong>{SUPPORT_EMAIL}</strong>
+                <strong>{ATASSET_CONTACT_EMAIL}</strong>
               </div>
             </div>
 
@@ -137,7 +137,7 @@ export default function ContactSupportModal({ className }: { className?: string 
                 <PhoneIcon className={styles.contactActionIcon} />
                 <span>Call</span>
               </a>
-              <a className={styles.contactAction} href={`mailto:${SUPPORT_EMAIL}`}>
+              <a className={styles.contactAction} href={`mailto:${ATASSET_CONTACT_EMAIL}`}>
                 <EmailIcon className={styles.contactActionIcon} />
                 <span>Email</span>
               </a>

@@ -1,3 +1,4 @@
+import { ATASSET_CONTACT_EMAIL } from '../../../../lib/email-brand';
 import { meteredReport } from '../../../../lib/business-report-response';
 import { publicValuationThrottle } from '../../../../lib/public-valuation-throttle';
 import { getAnyServerSession } from '../../../../lib/auth-session';
@@ -63,7 +64,6 @@ type NormalizedValuationReport = {
   includeMarketValue: boolean;
 };
 
-const AIM4PRICE_EMAIL = 'aim4price@gmail.com';
 const AIM4PRICE_PHONE = '0625721650';
 const FOOTER_DISCLAIMER =
   'Values are indicative atASSET estimates based on replacement price, saved asset information, age, usage, condition and available asset inputs. This is not a certified appraisal, inspection report or guarantee of selling price.';
@@ -283,7 +283,7 @@ function normalizePayload(value: unknown, logoUrl: string): NormalizedValuationR
   const fallbackClientRows: ValuationReportKeyValue[] = [
     { label: 'Business Name', value: 'atASSET' },
     { label: 'Contact Details', value: AIM4PRICE_PHONE },
-    { label: 'Business Email', value: AIM4PRICE_EMAIL },
+    { label: 'Business Email', value: ATASSET_CONTACT_EMAIL },
   ];
 
   const fallbackRecordRows: ValuationReportKeyValue[] = [
@@ -961,7 +961,7 @@ function renderValuationReportHtml(payload: NormalizedValuationReport): string {
           </div>
           <div class="assetReportHeaderMeta">
             <div class="assetReportMetaLine"><span>Generated</span><strong>${escapeHtml(payload.generatedLabel)}</strong></div>
-            <div class="assetReportMetaLine"><span>Email</span><strong>${escapeHtml(AIM4PRICE_EMAIL)}</strong></div>
+            <div class="assetReportMetaLine"><span>Email</span><strong>${escapeHtml(ATASSET_CONTACT_EMAIL)}</strong></div>
           </div>
         </header>
 

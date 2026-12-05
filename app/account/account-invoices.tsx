@@ -1,5 +1,6 @@
 "use client";
 
+import { ATASSET_CONTACT_EMAIL } from '../../lib/email-brand';
 import ListPagination from '../../components/ListPagination';
 import { useEffect, useState } from "react";
 import BillingInvoiceCard from "../../components/BillingInvoiceCard";
@@ -45,6 +46,6 @@ export default function AccountInvoices() {
     </section>)}
     {page > 1 || page * 50 < data.total ? <ListPagination label="Invoice pages" page={page} pageCount={Math.ceil(data.total / 50)}
       onPageChange={(nextPage) => { setData(null); setExpanded([]); setPage(nextPage); }} /> : null}
-    <p className={styles.invoiceHelp}>Payments appear after atASSET verifies receipt. For queries, <a href="mailto:aim4price@gmail.com">email atASSET billing</a>.</p>
+    <p className={styles.invoiceHelp}>Payments appear after atASSET verifies receipt. For queries, <a href={`mailto:${ATASSET_CONTACT_EMAIL}`}>email atASSET billing</a>.</p>
   </div>;
 }

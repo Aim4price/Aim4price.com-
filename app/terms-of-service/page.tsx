@@ -1,3 +1,4 @@
+import { ATASSET_CONTACT_EMAIL } from '../../lib/email-brand';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import AppHeader from '../../components/AppHeader';
@@ -7,7 +8,6 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const LAST_UPDATED = '19 September 2026';
-const CONTACT_EMAIL = 'aim4price@gmail.com';
 
 export const metadata: Metadata = {
   title: 'Terms of Service',
@@ -123,7 +123,7 @@ export default async function TermsOfServicePage() {
               </p>
               <p>
                 Website: https://www.atasset.co.za. Email for support, contractual notices and
-                privacy requests: aim4price@gmail.com. Telephone: +27 62 572 1650. Any future change
+                privacy requests: {ATASSET_CONTACT_EMAIL}. Telephone: +27 62 572 1650. Any future change
                 of operator will be communicated with the relevant legal identity and effective
                 date; it will not retrospectively remove accrued rights or authorise unrelated data
                 use.
@@ -396,7 +396,7 @@ export default async function TermsOfServicePage() {
                 it does not grant access to private records.
               </p>
               <p>
-                You may send cancellation or billing questions to aim4price@gmail.com. We will
+                You may send cancellation or billing questions to {ATASSET_CONTACT_EMAIL}. We will
                 confirm the effective date and any refund or lawful amount due. Automatic renewal
                 requires disclosure in the accepted offer and compliance with applicable notice
                 rules; changes to these terms do not authorise an undisclosed debit or immediate
@@ -494,7 +494,7 @@ export default async function TermsOfServicePage() {
               </p>
               <p>
                 Notices and contractual questions may be sent to atASSET at{' '}
-                <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Electronic notices may also be
+                <a href={`mailto:${ATASSET_CONTACT_EMAIL}`}>{ATASSET_CONTACT_EMAIL}</a>. Electronic notices may also be
                 sent to the email address linked to your account.
               </p>
 

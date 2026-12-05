@@ -2,7 +2,7 @@ import { configuredPublicSiteOrigin } from './public-site-origin';
 import {randomUUID} from 'node:crypto';
 import {recordSharingUsage} from './sharing-foundation';
 import { sharedEnquiryReturnTo } from './external-share-permissions';
-import { AIM4PRICE_EMAIL_FONT_STACK, AIM4PRICE_EMAIL_LOGO_PATH, brandEmailSender, buildEmailBrandHeader } from './email-brand';
+import { ATASSET_CONTACT_EMAIL, AIM4PRICE_EMAIL_FONT_STACK, AIM4PRICE_EMAIL_LOGO_PATH, brandEmailSender, buildEmailBrandHeader } from './email-brand';
 
 type SendAim4priceEmailInput = {
   to: string;
@@ -60,7 +60,7 @@ function getEmailReplyTo(): string {
   return (
     readEnv("AIM4PRICE_RESET_EMAIL_REPLY_TO") ||
     readEnv("AIM4PRICE_EMAIL_REPLY_TO") ||
-    "aim4price@gmail.com"
+    ATASSET_CONTACT_EMAIL
   );
 }
 

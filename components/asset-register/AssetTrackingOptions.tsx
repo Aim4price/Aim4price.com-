@@ -1,5 +1,6 @@
 'use client';
 
+import { ATASSET_CONTACT_EMAIL } from '../../lib/email-brand';
 import { useEffect, useRef, useState } from 'react';
 import styles from './AssetTrackingOptions.module.css';
 
@@ -23,7 +24,7 @@ export default function AssetTrackingOptions({ assetTitle, connected, onPhone, o
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [existing]);
   const message = `Hello atASSET, my ${assetTitle} already has a tracker. Could you check whether it can connect to atASSET? Please let me know what information you need.`;
-  const emailHref = `mailto:aim4price@gmail.com?subject=${encodeURIComponent(`Tracker connection enquiry — ${assetTitle}`)}&body=${encodeURIComponent(message)}`;
+  const emailHref = `mailto:${ATASSET_CONTACT_EMAIL}?subject=${encodeURIComponent(`Tracker connection enquiry — ${assetTitle}`)}&body=${encodeURIComponent(message)}`;
 
   return <section className={styles.flow} data-tracking-options={existing ? 'existing' : 'choice'} aria-label="Asset tracking options">
     {existing ? <>
@@ -40,7 +41,7 @@ export default function AssetTrackingOptions({ assetTitle, connected, onPhone, o
           <span className={styles.icon}><TrackingIcon kind="whatsapp"/></span><span><strong>WhatsApp</strong><small>062 572 1650</small></span>
         </a>
         <a className={`${styles.contact} ${styles.blue}`} href={emailHref}>
-          <span className={styles.icon}><TrackingIcon kind="email"/></span><span><strong>Email</strong><small>aim4price@gmail.com</small></span>
+          <span className={styles.icon}><TrackingIcon kind="email"/></span><span><strong>Email</strong><small>{ATASSET_CONTACT_EMAIL}</small></span>
         </a>
         <a className={`${styles.contact} ${styles.amber}`} href="tel:+27625721650">
           <span className={styles.icon}><TrackingIcon kind="call"/></span><span><strong>Call</strong><small>062 572 1650</small></span>

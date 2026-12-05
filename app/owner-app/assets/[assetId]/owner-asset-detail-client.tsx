@@ -1,4 +1,5 @@
 'use client';
+import { ATASSET_CONTACT_EMAIL } from '../../../../lib/email-brand';
 import { financeCardLabel, financeLabels, normalizeFinanceStatusChoice } from '../../../../lib/asset-finance-status';
 import { usePaperworkRecord, RegisterPaperworkField } from '../../../../components/RegisterPaperworkRecord';
 import { paperworkFields, visibleQuestion } from '../../../../lib/register-paperwork';
@@ -262,7 +263,7 @@ function buildOwnerValuationReportPayload(asset: Asset, ownerContext: OwnerConte
     statusLabel: dateOnly(asset.updatedAtIso),
     issuerName: 'atASSET',
     issuerAddress: 'Saved asset register data',
-    issuerEmail: 'aim4price@gmail.com',
+    issuerEmail: ATASSET_CONTACT_EMAIL,
     clientRows: [
       { label: 'Business Name', value: ownerContext?.businessName || 'atASSET client' },
       { label: 'Contact Details', value: ownerContext?.phone || '—' },

@@ -35,7 +35,7 @@ BETTER_AUTH_TRUSTED_ORIGINS=https://aim4price.com,https://www.aim4price.com
 BETTER_AUTH_SECRET=<existing secret>
 RESEND_API_KEY=<resend key>
 AIM4PRICE_RESET_EMAIL_FROM=Aim4price <reset@aim4price.com>
-AIM4PRICE_RESET_EMAIL_REPLY_TO=aim4price@gmail.com
+AIM4PRICE_RESET_EMAIL_REPLY_TO=hello@atasset.co.za
 ```
 
 Keep the existing PostgreSQL variables (`PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` or `DATABASE_URL`) unchanged if they are already working.

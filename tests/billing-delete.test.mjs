@@ -7,7 +7,7 @@ import ts from 'typescript';
 import {PGlite} from '@electric-sql/pglite';
 const require=createRequire(import.meta.url);
 function load(file,deps={}){const code=ts.transpileModule(readFileSync(new URL('../'+file,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;const module={exports:{}};Function('require','module','exports',code)(id=>id in deps?deps[id]:require(id),module,module.exports);return module.exports;}
-const shared=load('lib/billing-shared.ts'),schema=load('lib/billing-schema.ts');
+const shared=load('lib/billing-shared.ts', {'./email-brand': load('lib/email-brand.ts')}),schema=load('lib/billing-schema.ts');
 const report=load('lib/billing-report.ts',{'./billing-shared':shared,'./report-theme':load('lib/report-theme.ts')});
 test('hard deletion removes invoice data atomically, retires identifiers, and scopes new invoice notifications',async()=>{
  const pg=new PGlite();let failDelete=false;

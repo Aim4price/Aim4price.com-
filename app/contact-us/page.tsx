@@ -1,3 +1,4 @@
+import { ATASSET_CONTACT_EMAIL } from '../../lib/email-brand';
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Contact Us",
   description:
-    "Contact atASSET for help getting started, using your account or managing your assets. Call 062 572 1650 or email aim4price@gmail.com.",
+    `Contact atASSET for help getting started, using your account or managing your assets. Call 062 572 1650 or email ${ATASSET_CONTACT_EMAIL}.`,
 };
 
 function PhoneIcon() {
@@ -69,13 +70,13 @@ export default async function ContactUsPage() {
                     062 572 1650
                   </span>
                 </a>
-                <a href="mailto:aim4price@gmail.com" className={styles.contactLink}>
+                <a href={`mailto:${ATASSET_CONTACT_EMAIL}`} className={styles.contactLink}>
                   <span className={`${styles.contactIcon} ${styles.emailIcon}`}>
                     <EmailIcon />
                   </span>
                   <span className={styles.contactValue}>
                     <span className={styles.contactLabel}>Email</span>
-                    aim4price@gmail.com
+                    {ATASSET_CONTACT_EMAIL}
                   </span>
                 </a>
                 <a href="https://wa.me/27625721650" className={styles.contactLink} target="_blank" rel="noopener noreferrer">

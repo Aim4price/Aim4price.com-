@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { ATASSET_CONTACT_EMAIL } from '../lib/email-brand.ts';
 import { selectReportLogoUrl } from '../lib/report-branding.ts';
 
 const business = 'data:image/png;base64,QlVTSU5FU1M=';
@@ -106,6 +107,7 @@ test('authenticated estimate reports load branding from the account, not the sub
   const mocks = {
     'next/server': { NextResponse },
     '../../../../lib/business-report-response': { meteredReport: async (response, _request, actor) => { assert.equal(actor, signedIn ? 'owner' : undefined); return response; } },
+    '../../../../lib/email-brand': { ATASSET_CONTACT_EMAIL },
     '../../../../lib/public-valuation-throttle': { publicValuationThrottle: (_request, kind) => { assert.equal(kind, 'report'); return throttled; } },
     '../../../../lib/estimate-breakdown-access': { canUseEstimateBreakdown: () => assert.fail('Ordinary reports must not request private access') },
     '../../../../lib/estimate-breakdown-token': { verifyEstimateBreakdown: () => assert.fail('Ordinary reports have no breakdown token') },

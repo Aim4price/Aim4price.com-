@@ -1,5 +1,6 @@
 'use client';
 
+import { ATASSET_CONTACT_EMAIL } from '../../../lib/email-brand';
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { createPortal } from '../../../components/WebsitePortal';
 import { useRouter } from 'next/navigation';
@@ -169,7 +170,7 @@ export default function ConnectionActions({ setup, management, count, assistantO
             <p>{assistant?.available ? 'Choose WhatsApp or email to arrange your setup.' : 'We’ll check compatibility and help you get started.'}</p></div>
             <div className={styles.helpActions}>
               <a className={styles.contactChoice} href={`https://wa.me/27625721650?text=${encodeURIComponent(helpMessage)}`} target="_blank" rel="noopener noreferrer"><span className={styles.contactIcon}><SupportIcon kind="whatsapp" /></span><strong>WhatsApp</strong><span>Start a chat with our team.</span><span className={styles.contactAction}>Open WhatsApp</span></a>
-              <a className={styles.contactChoice} href={`mailto:aim4price@gmail.com?subject=${encodeURIComponent('AI connection setup help')}&body=${encodeURIComponent(helpMessage)}`}><span className={styles.contactIcon}><SupportIcon kind="email" /></span><strong>Email</strong><span>Send us your setup request.</span><span className={styles.contactAction}>Write an email</span></a>
+              <a className={styles.contactChoice} href={`mailto:${ATASSET_CONTACT_EMAIL}?subject=${encodeURIComponent('AI connection setup help')}&body=${encodeURIComponent(helpMessage)}`}><span className={styles.contactIcon}><SupportIcon kind="email" /></span><strong>Email</strong><span>Send us your setup request.</span><span className={styles.contactAction}>Write an email</span></a>
             </div>
             <div className={styles.supportNote}><SupportIcon kind="shield" /><div><strong>You stay in control</strong><p>You sign in and approve access. Remote help is available.</p></div></div>
           </section> : method === 'choose' ? <div className={styles.setupChoices}>

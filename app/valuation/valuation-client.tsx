@@ -1,4 +1,5 @@
 'use client';
+import { ATASSET_CONTACT_EMAIL } from '../../lib/email-brand';
 import { resolveAssetUsage, confirmedAssetUsage } from '../../lib/asset-usage';
 import { basicReplacementDraft, conversionFamily, type ConversionFamily } from '../../lib/manual-asset-conversion';
 import ContourCardSurface from '../../components/ContourCardSurface';
@@ -4617,7 +4618,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       : compactPdfRows([
           { label: 'Business Name', value: 'atASSET' },
           { label: 'Contact Details', value: '0625721650' },
-          { label: 'Business Email', value: 'aim4price@gmail.com' },
+          { label: 'Business Email', value: ATASSET_CONTACT_EMAIL },
         ]);
 
     const safeClientRows = clientRows.length
@@ -4625,7 +4626,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       : compactPdfRows([
           { label: 'Business Name', value: 'atASSET' },
           { label: 'Contact Details', value: '0625721650' },
-          { label: 'Business Email', value: 'aim4price@gmail.com' },
+          { label: 'Business Email', value: ATASSET_CONTACT_EMAIL },
         ]);
 
     const recordRows = [
