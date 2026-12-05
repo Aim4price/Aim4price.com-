@@ -120,7 +120,10 @@ test('valuation inputs needed by saved assets are retained without a database mi
 
 
 test('saving offers a deliberate market-price choice and carries only a current completed assessment', () => {
-  assert.match(valuationClient, /Add Realistic Market Value \(optional\)/);
+  const marketOption = valuationClient.slice(valuationClient.indexOf('aria-label="Market value option"'), valuationClient.indexOf('id="final-save-error"'));
+  assert.match(marketOption, /Realistic Market Value/);
+  assert.match(marketOption, /registerMarketValue \?\? 'Optional'/);
+  assert.match(marketOption, /Add market value<\/button>/);
   assert.doesNotMatch(valuationClient, /Save with Ideal Value only/);
   assert.match(valuationClient, /setSaveMarketChoice\('calculating'\); setSaleabilityOpen\(true\)/);
   assert.match(valuationClient, /saveMarketChoice === 'calculating'\) setSaveMarketChoice\(null\)/);

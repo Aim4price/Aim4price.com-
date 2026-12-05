@@ -44,12 +44,16 @@ add('components/SaleabilityModal');
 // Exercise the actual pre-save prompt and entry guard with a synthetic estimate.
 const valuationSource=fs.readFileSync(path.join(root,'app/valuation/valuation-client.tsx'),'utf8');
 const saveEntry=valuationSource.slice(valuationSource.indexOf('  function openFinalSaveModal('),valuationSource.indexOf('  function closeFinalSaveModal()'));
-const optionStart=valuationSource.indexOf("            {finalSaveIntent === 'asset-register' && (completedMarketAssessment");
-const saveOption=valuationSource.slice(optionStart,valuationSource.indexOf('            {finalSaveError',optionStart));
+const optionStart=valuationSource.indexOf('<div className={registerStyles.optionRow} aria-label="Market value option"');
+const saveOption=valuationSource.slice(optionStart,valuationSource.indexOf('</div>}',optionStart));
+const marketAmount=valuationSource.slice(valuationSource.indexOf('  const registerMarketValue ='),valuationSource.indexOf('  const finalSaveTitle ='));
+add('components/asset-register/AssetDetailIcon');
+add('components/valuation-register-review.module.css');
 const completionProps=valuationSource.slice(valuationSource.indexOf('          onClose={() => {\n            setSaleabilityOpen(false);'),valuationSource.indexOf('          assetTitle={machineTitle}',valuationSource.indexOf('        <SaleabilityModal')));
 add('app/valuation/page.module.css');
 add('lib/estimate-photo-handoff');
 const saveFixture=`import React,{useState} from 'react';
+import registerStyles from 'components/valuation-register-review.module.css';import AssetDetailIcon from 'components/asset-register/AssetDetailIcon';
 import SaleabilityModal from 'components/SaleabilityModal';
 import {getEstimatePhotoFiles} from 'lib/estimate-photo-handoff';
 import styles from 'app/valuation/page.module.css';import modalStyles from 'components/estimate-modal.module.css';
@@ -65,11 +69,13 @@ const dealerSaveTargetRegisterId='',isSignedIn=true,canSaveToAssetRegister=true,
 const getCurrentResultReplacementPriceExVat=()=>500000,setMessage=()=>{},setFinalSaveError=()=>{},setReplacementPanelOpen=()=>{},setUserReplacementPrice=()=>{};
 function closeFinalSaveModal(){setFinalSaveIntent(null);setSaveMarketChoice(null);}
 ${saveEntry}
+const saveLoading=false;
+${marketAmount}
 return <><button onClick={()=>openFinalSaveModal('asset-register')}>Save asset</button>
 <button onClick={()=>setResultState({id:2})}>Change estimate</button>
 <button onClick={()=>{setFinalSaveIntent(null);setSaveMarketChoice(null);setPdfOptionsOpen(false);setPdfMarketReturn(true);setSaleabilityOpen(true);}}>Calculate for PDF</button>
 {pdfOptionsOpen?<output data-pdf-options>PDF options</output>:null}
-{!saveMarketChoice ? <>${saveOption}</> : null}
+{finalSaveIntent==='asset-register' && !saveMarketChoice ? <>${saveOption}</> : null}
 {finalSaveIntent&&!saveMarketChoice?<output data-photo-count={savePhotoFiles.length} data-photo-mode={savePhotoMode}>Save review</output>:null}
 <SaleabilityModal open={saleabilityOpen} ${completionProps}
  assetTitle="Fixture" valuationExVat={headlineValue} input={{}} />
@@ -204,9 +210,9 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.evaluate(()=>require('lib/estimate-photo-handoff').setEstimatePhotoFiles([new File(['fixture'],'asset.png',{type:'image/png'})]));
 
  await click('Save asset');assert.deepEqual(errors,[], 'Save entry must not throw before opening the prompt');await page.waitForSelector('output');
- await click('Add Realistic Market Value (optional)');await page.waitForSelector('[aria-label="Question 1 of 5"]');
+ await click('Add market value');await page.waitForSelector('[aria-label="Question 1 of 5"]');
  await page.click('[aria-label="Close Realistic Market Value"]');assert.deepEqual(errors,[], 'Closing the market modal must return without errors');await page.waitForSelector('output');
- await click('Add Realistic Market Value (optional)');await page.waitForSelector('[aria-label="Question 1 of 5"]');
+ await click('Add market value');await page.waitForSelector('[aria-label="Question 1 of 5"]');
  await page.$$eval('button',nodes=>nodes.find(n=>n.textContent.includes('Dealer or Supplier')).click());
  await page.waitForSelector('[aria-label="Question 2 of 5"]');
  await page.$$eval('button',nodes=>nodes.find(n=>n.querySelector('strong')?.textContent==='Within 30 days').click());
@@ -218,9 +224,9 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.equal(await page.$eval('output',el=>el.dataset.photoCount),'1');
  assert.equal(await page.$eval('output',el=>el.dataset.photoMode),'files');
  await click('Save asset');
- assert(await page.evaluate(()=>document.body.textContent.includes('Realistic Market Value ·')));
+ assert.equal(await page.$eval('[aria-label="Market value option"] small',el=>el.textContent),'390000');
  await click('Change estimate');await click('Save asset');
- await page.waitForFunction(()=>document.body.textContent.includes('Add Realistic Market Value (optional)'));
+ await page.waitForFunction(()=>document.body.textContent.includes('Add market value'));
  // PDF callers return to the options after cancelling an assessment.
  await click('Calculate for PDF');
  await page.waitForSelector('[aria-label="Close Realistic Market Value"]');

@@ -10,6 +10,8 @@ import FacebookAdvertActions from '../../components/FacebookAdvertActions';
 import EstimateTools from './EstimateTools';
 import EstimateReportPhotos from './EstimateReportPhotos';
 import ValuationPdfOptions from '../../components/ValuationPdfOptions';
+import registerStyles from '../../components/valuation-register-review.module.css';
+import AssetDetailIcon from '../../components/asset-register/AssetDetailIcon';
 import EstimateSavePhotos from '../../components/EstimateSavePhotos';
 import { splitReplacementTotal } from '../../lib/estimate-replacement';
 import EstimatePriceInput from './EstimatePriceInput';
@@ -9545,6 +9547,10 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     finalSaveReplacementPrice > 0 &&
     !finalSaveHasPendingReplacementPrice &&
     (finalSaveIntent === 'marketplace' || isDealerAccount || (!registersLoading && !registerLoadError && dealerAssetRegisters.some(register => register.id === requestedRegisterId)));
+  const savingToRegister = finalSaveIntent === 'asset-register';
+  const registerMarketValue = completedMarketAssessment && completedMarketAssessment.result === resultState && completedMarketAssessment.value === headlineValue
+    ? money(getVatDisplayValue(completedMarketAssessment.marketPriceExVat, vatDisplayMode))
+    : null;
   const finalSaveTitle = finalSaveIntent === 'marketplace'
     ? 'Create advert'
     : ownerAppMode
@@ -9554,7 +9560,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         : 'Save to Asset Register';
   const finalSaveDescription = finalSaveIntent === 'marketplace'
     ? 'Check your values before creating the advert.'
-    : 'Choose the register that will hold this asset and its valuation.';
+    : isDealerAccount ? 'Review the values to save with this asset.' : 'Choose where to save this asset and its valuation.';
   const finalSaveCta = finalSaveIntent === 'marketplace'
     ? 'Continue to advert'
     : 'Save asset';
@@ -9870,108 +9876,121 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         </div>
       ) : null}
       {finalSaveIntent && !conversionAssetId && !saveMarketChoice && !finalSaveRegisterOpen ? (
-        <div className={`${styles.finalSaveOverlay} ${styles.finalSaveReviewOverlay}`} data-website-overlay onClick={closeFinalSaveModal}>
+        <div className={`${styles.finalSaveOverlay} ${styles.finalSaveReviewOverlay}`} data-website-overlay data-page-scroll-lock={savingToRegister || undefined} onClick={closeFinalSaveModal}>
           <section
-            className={`${styles.finalSaveModal} ${styles.finalSaveReview} ${modalStyles.surface}`}
+            className={`${savingToRegister ? registerStyles.panel : styles.finalSaveModal} ${styles.finalSaveReview} ${modalStyles.surface}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="final-save-title"
             aria-describedby="final-save-description"
             onClick={(event) => event.stopPropagation()}
           >
-            <button
-              type="button"
-              className={`${styles.finalSaveClose} ${modalStyles.close}`}
-              onClick={closeFinalSaveModal}
-              aria-label="Close final save step"
-              disabled={saveLoading || replacementRecalculateLoading || advancedRecalculateLoading}
-              data-modal-close="true"
-            >
-              ×
-            </button>
-
-            <div className={styles.finalSaveHeader}>
+            <header className={savingToRegister ? `${modalStyles.iconHeader} ${registerStyles.header}` : styles.finalSaveHeader}>
+              {savingToRegister && <span className={registerStyles.headerIcon} aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+                  <path d="M4 3h13l4 4v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M7 3v6h9V3M7 21v-8h10v8"/>
+                </svg>
+              </span>}
               <h2 data-estimate-modal-title id="final-save-title">{finalSaveTitle}</h2>
               <p id="final-save-description" data-valuation-subheader>{finalSaveDescription}</p>
-            </div>
+              <button type="button" className={savingToRegister ? modalStyles.close : `${styles.finalSaveClose} ${modalStyles.close}`}
+                onClick={closeFinalSaveModal} aria-label="Close final save step" data-modal-close="true"
+                disabled={saveLoading || replacementRecalculateLoading || advancedRecalculateLoading}>×</button>
+            </header>
 
-            <div className={styles.finalSaveScrollBody} data-save-review-body data-final-save-scroll-body="true">
-            {finalSaveIntent === 'asset-register' ? (
-              <div className={styles.finalSaveDestinationColumn}>
-              {!isDealerAccount ? <div className={styles.finalSaveRegister}><span id="final-save-register-label">Save to</span>
-                <button id="final-save-register-trigger" type="button" className={`${styles.finalSaveRegisterControl} ${styles.finalSaveRegisterButton}`} aria-labelledby="final-save-register-label final-save-register-name" aria-haspopup="dialog" disabled={saveLoading || registersLoading || Boolean(registerLoadError)} onClick={() => setFinalSaveRegisterOpen(true)}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 7V5h7l2 2h9v13H3Z" /></svg>
-                  <span id="final-save-register-name">{registersLoading ? 'Loading registers…' : dealerAssetRegisters.find(register => register.id === requestedRegisterId)?.businessName || (dealerAssetRegisters.length ? 'Choose an asset register' : 'Create an asset register')}</span>
-                  <strong className={styles.changeRegister}>Change</strong>
-                </button>
-              </div> : <div className={styles.finalSaveRegister}><span>Save to</span><strong className={styles.finalSaveRegisterControl}>{ownerAppMode ? 'My Assets' : dealerSaveTargetRegisterName || 'Asset Register'}</strong></div>}
-              {!isDealerAccount && registerLoadError ? <p className={styles.finalSaveError} role="alert">{registerLoadError}</p> : null}
+            <div className={savingToRegister ? registerStyles.body : styles.finalSaveScrollBody} data-save-review-body data-final-save-scroll-body="true">
+              {savingToRegister && (
+                <div>
+                  <div className={registerStyles.destination}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M3 7V5h7l2 2h9v13H3Z" /></svg>
+                    <div className={registerStyles.copy}>
+                      <small id="final-save-register-label">Save to</small>
+                      <strong id="final-save-register-name">{isDealerAccount
+                        ? (ownerAppMode ? 'My Assets' : dealerSaveTargetRegisterName || 'Asset Register')
+                        : registersLoading ? 'Loading registers…' : dealerAssetRegisters.find(register => register.id === requestedRegisterId)?.businessName || (dealerAssetRegisters.length ? 'Choose an asset register' : 'Create an asset register')}</strong>
+                    </div>
+                    {!isDealerAccount && <button id="final-save-register-trigger" type="button" className={registerStyles.action}
+                      aria-haspopup="dialog" aria-labelledby="final-save-register-change final-save-register-label final-save-register-name"
+                      disabled={saveLoading || registersLoading || Boolean(registerLoadError)} onClick={() => setFinalSaveRegisterOpen(true)}>
+                      <span id="final-save-register-change">Change</span>
+                    </button>}
+                  </div>
+                  {!isDealerAccount && registerLoadError ? <p className={styles.finalSaveError} role="alert">{registerLoadError}</p> : null}
+                </div>
+              )}
+              <div className={savingToRegister ? registerStyles.summary : registerStyles.contents}>
+                <div className={savingToRegister ? registerStyles.toolbar : styles.finalSaveValueToolbar}>
+                  <strong>Values</strong>
+                  <div className={savingToRegister ? registerStyles.controls : styles.finalSaveToolbarActions}>
+                    <button type="button" className={styles.finalSaveEditButton} aria-expanded={finalSaveEditing || finalSaveHasPendingReplacementPrice} aria-controls="final-save-edit-values" onClick={() => setFinalSaveEditing(value => !value)}>
+                      Edit values
+                    </button>
+                    <div className={styles.resultVatToggle} role="group" aria-label="Save values VAT basis">
+                      {(['excl', 'incl'] as const).map(mode => <button key={mode} type="button" className={`${styles.resultVatToggleButton} ${vatDisplayMode === mode ? styles.resultVatToggleButtonActive : ''}`} aria-pressed={vatDisplayMode === mode} onClick={() => setVatDisplayMode(mode)}>{getVatDisplayLabel(mode)}</button>)}
+                    </div>
+                  </div>
+                </div>
+                <div className={savingToRegister ? registerStyles.amounts : styles.finalSaveSummaryGrid}>
+                  <div className={savingToRegister ? undefined : styles.finalSaveSummaryCard}>
+                    <span>atASSET Ideal Value</span>
+                    <strong>{money(getVatDisplayValue(headlineValue, vatDisplayMode))}</strong>
+                  </div>
+                  <div className={savingToRegister ? undefined : styles.finalSaveSummaryCard}>
+                    <span>Replacement price</span>
+                    <strong>{money(getVatDisplayValue(finalSaveReplacementPrice, vatDisplayMode))}</strong>
+                  </div>
+                </div>
               </div>
-            ) : null}
-            <div className={styles.finalSaveValueToolbar}>
-              <strong>Values</strong>
-              <div className={styles.finalSaveToolbarActions}>
-              <button type="button" className={styles.finalSaveEditButton} aria-expanded={finalSaveEditing || finalSaveHasPendingReplacementPrice} aria-controls="final-save-edit-values" onClick={() => setFinalSaveEditing(value => !value)}>
-                Edit values
-              </button>
-              <div className={styles.resultVatToggle} role="group" aria-label="Save values VAT basis">
-                {(['excl', 'incl'] as const).map(mode => <button key={mode} type="button" className={`${styles.resultVatToggleButton} ${vatDisplayMode === mode ? styles.resultVatToggleButtonActive : ''}`} aria-pressed={vatDisplayMode === mode} onClick={() => setVatDisplayMode(mode)}>{getVatDisplayLabel(mode)}</button>)}
-              </div>
-            </div>
-            </div>
-            <div className={styles.finalSaveSummaryGrid}>
-              <div className={styles.finalSaveSummaryCard}>
-                <span>atASSET Ideal Value</span>
-                <strong>{money(getVatDisplayValue(headlineValue, vatDisplayMode))}</strong>
-              </div>
-              <div className={styles.finalSaveSummaryCard}>
-                <span>Replacement price</span>
-                <strong>{money(getVatDisplayValue(finalSaveReplacementPrice, vatDisplayMode))}</strong>
-              </div>
-            </div>
 
-            {(finalSaveEditing || finalSaveHasPendingReplacementPrice) ? <div id="final-save-edit-values" className={styles.finalSaveEdit}>
-            <div className={styles.finalReplacementPanel}>
-              <label className={styles.finalReplacementField}>
-                <span>{basicEstimateActive ? 'Total replacement price' : 'Replacement price'} ({getVatDisplayLabel(vatDisplayMode)})</span>
-                <EstimatePriceInput value={userReplacementPrice} onChange={setUserReplacementPrice}
-                  vatMode={vatDisplayMode} label="Replacement price" />
-              </label>
-              <button
-                type="button"
-                className={styles.finalReplacementRecalculateButton}
-                onClick={recalculateFinalReplacementPrice}
-                disabled={!finalSaveInputPrice || replacementRecalculateLoading || advancedRecalculateLoading || saveLoading}
-              >
-                {replacementRecalculateLoading ? 'Recalculating...' : 'Update and recalculate'}
-              </button>
-            </div>
+              {(finalSaveEditing || finalSaveHasPendingReplacementPrice) ? <div id="final-save-edit-values" className={styles.finalSaveEdit}>
+                <div className={styles.finalReplacementPanel}>
+                  <label className={styles.finalReplacementField}>
+                    <span>{basicEstimateActive ? 'Total replacement price' : 'Replacement price'} ({getVatDisplayLabel(vatDisplayMode)})</span>
+                    <EstimatePriceInput value={userReplacementPrice} onChange={setUserReplacementPrice}
+                      vatMode={vatDisplayMode} label="Replacement price" />
+                  </label>
+                  <button
+                    type="button"
+                    className={styles.finalReplacementRecalculateButton}
+                    onClick={recalculateFinalReplacementPrice}
+                    disabled={!finalSaveInputPrice || replacementRecalculateLoading || advancedRecalculateLoading || saveLoading}
+                  >
+                    {replacementRecalculateLoading ? 'Recalculating...' : 'Update and recalculate'}
+                  </button>
+                </div>
 
-            {finalSaveHasPendingReplacementPrice ? (
-              <p className={styles.finalSaveWarning}>
-                You changed a replacement price or extra value. Click Update and recalculate before saving or listing this asset.
-              </p>
-            ) : null}
+                {finalSaveHasPendingReplacementPrice ? (
+                  <p className={styles.finalSaveWarning}>
+                    You changed a replacement price or extra value. Click Update and recalculate before saving or listing this asset.
+                  </p>
+                ) : null}
 
-            {renderResultReplacementBreakdown()}
-            </div> : null}
-            {finalSaveIntent === 'asset-register' ? <div className={styles.finalSaveDetailsGrid}>
-              <fieldset className={styles.finalSavePhotoFields} disabled={saveLoading}>
-                <EstimateSavePhotos files={savePhotoFiles} onChange={setSavePhotoFiles} usePhotos={savePhotoMode === 'files'}
-                  onUsePhotos={use => setSavePhotoMode(use ? 'files' : 'skip')}
-                  marketplacePhotos={publishedEstimatePhotos?.result === resultState ? publishedEstimatePhotos.urls : []}
-                  marketplaceSelected={savePhotoMode === 'marketplace'} onMarketplace={() => setSavePhotoMode('marketplace')} />
-                {savePhotoMode === 'marketplace' ? <p>Photos from this asset’s Marketplace advert will be included.</p> : null}
-              </fieldset>
-            </div> : null}
-            {finalSaveIntent === 'asset-register' && (completedMarketAssessment && completedMarketAssessment.result === resultState && completedMarketAssessment.value === headlineValue ?
-              <p>Realistic Market Value · {money(getVatDisplayValue(completedMarketAssessment.marketPriceExVat, vatDisplayMode))}</p> :
-              <button type="button" className={styles.editResultDetails} onClick={() => { setSaveMarketChoice('calculating'); setSaleabilityOpen(true); }}>Add Realistic Market Value (optional)</button>)}
-            {finalSaveError ? <p id="final-save-error" className={styles.finalSaveError} role="alert">{finalSaveError}</p> : null}
+                {renderResultReplacementBreakdown()}
+              </div> : null}
+              {savingToRegister && <div className={registerStyles.options}>
+                <fieldset className={registerStyles.photos} aria-label="Asset photos" disabled={saveLoading}>
+                  <EstimateSavePhotos files={savePhotoFiles} onChange={setSavePhotoFiles} usePhotos={savePhotoMode === 'files'}
+                    onUsePhotos={use => setSavePhotoMode(use ? 'files' : 'skip')}
+                    marketplacePhotos={publishedEstimatePhotos?.result === resultState ? publishedEstimatePhotos.urls : []}
+                    marketplaceSelected={savePhotoMode === 'marketplace'} onMarketplace={() => setSavePhotoMode('marketplace')} />
+                  {savePhotoMode === 'marketplace' ? <p>Photos from this asset’s Marketplace advert will be included.</p> : null}
+                </fieldset>
+                <div className={registerStyles.optionRow} aria-label="Market value option" role="group">
+                  <AssetDetailIcon kind="usage" />
+                  <div className={registerStyles.copy}>
+                    <strong>Realistic Market Value</strong>
+                    <small>{registerMarketValue ?? 'Optional'}</small>
+                  </div>
+                  {registerMarketValue === null &&
+                    <button type="button" className={registerStyles.action} disabled={saveLoading}
+                      onClick={() => { setSaveMarketChoice('calculating'); setSaleabilityOpen(true); }}>Add market value</button>}
+                </div>
+              </div>}
+              {finalSaveError ? <p id="final-save-error" className={styles.finalSaveError} role="alert">{finalSaveError}</p> : null}
 
             </div>
 
-            <div data-valuation-footer className={`${styles.finalSaveActions} ${modalStyles.actions}`}>
+            <div data-valuation-footer className={`${savingToRegister ? registerStyles.footer : styles.finalSaveActions} ${modalStyles.actions}`}>
               <button
                 type="button"
                 className={styles.secondaryButton}
