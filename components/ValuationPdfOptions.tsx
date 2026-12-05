@@ -68,7 +68,7 @@ export default function ValuationPdfOptions({
     <dialog ref={dialog} className={styles.dialog} aria-labelledby="pdf-options-title" aria-describedby="pdf-options-description"
       onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
       <div className={`${modal.surface} ${styles.panel}`}>
-        <header className={styles.header}>
+        <header className={`${modal.iconHeader} ${styles.header}`}>
           <span className={styles.headerIcon}><ReportIcon /></span>
           <h2 id="pdf-options-title" data-estimate-modal-title>Download PDF</h2>
           <p id="pdf-options-description" data-valuation-subheader>Choose what to include in your valuation report.</p>

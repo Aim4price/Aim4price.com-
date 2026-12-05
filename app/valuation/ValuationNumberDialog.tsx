@@ -46,11 +46,12 @@ export default function ValuationNumberDialog({
         if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
       }}
     >
-      <header className={styles.header}>
-        <h3 id={titleId} data-estimate-modal-title tabIndex={-1} autoFocus>{icon} {title}</h3>
+      <header className={`${modalStyles.iconHeader} ${styles.header}`}>
+        {icon}
+        <h3 id={titleId} data-estimate-modal-title tabIndex={-1} autoFocus>{title}</h3>
+        <p id={`${titleId}-hint`} className={valuationStyles.subheader}>{hint}</p>
         <button type="button" data-modal-close="true" aria-label={`Close ${title.toLowerCase()}`} disabled={busy} onClick={onClose}>×</button>
       </header>
-      <p id={`${titleId}-hint`} className={`${styles.hint} ${valuationStyles.subheader}`}>{hint}</p>
       {children}
       <footer className={styles.actions}>
         <button type="button" onClick={onBack} disabled={busy}>

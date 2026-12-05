@@ -30,12 +30,8 @@
   overflow: visible;
 }
 
-.header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; grid-template-areas: "icon title close" "icon description close"; gap: 2px 16px; }
-.header h2 { grid-area: title; }
-.header > button { grid-area: close; align-self: start; }
 .dialog.dialog [data-estimate-modal-title] { color: var(--app-text, #173e33); }
-.panel.panel .header p { grid-area: description; margin: 0; }
-.headerIcon { grid-area: icon; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 15px; background: var(--app-info-soft, #e5eff8); }
+.headerIcon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 15px; background: var(--app-info-soft, #e5eff8); }
 .headerIcon svg { width: 34px; height: 34px; }
 
 .summary { margin-top: 20px; padding: 14px 22px 18px; border: 1px solid var(--app-line, #c6dcd0); border-radius: 14px; background: var(--app-surface-soft, #eaf3ed); }
@@ -81,7 +77,7 @@
 .error { margin: 8px 0; color: var(--app-danger, #a13232); overflow-wrap: anywhere; }
 
 @container (max-width: 480px) {
-  .header { grid-template-areas: "icon title close" "description description description"; gap: 6px 8px; }
+  .panel .header { grid-template-areas: "icon title close" "description description description"; gap: 6px 8px; }
   .headerIcon { width: 32px; height: 44px; border-radius: 10px; }
   .headerIcon svg { width: 24px; height: 24px; }
   .summary { margin-top: 12px; padding: 10px 12px; }

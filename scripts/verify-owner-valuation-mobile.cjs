@@ -77,6 +77,16 @@ const shot=async name=>{await page.evaluate(()=>new Promise(r=>requestAnimationF
     return s.top<=r.top+1 && s.bottom>=r.bottom-1 && s.left<=r.left+1 && s.right>=r.right-1 && (panel.top>=s.bottom-1 || panel.bottom<=s.top+1);
   },name),name+' must highlight the whole target without covering it');
 }
+if (['year', 'usage', 'lifetime', 'popularity', 'extras'].includes(name)) {
+  assert(await page.$eval('header:has(> [data-kind])', header => {
+    const icon = header.querySelector('[data-kind]').getBoundingClientRect();
+    const title = header.querySelector('h3').getBoundingClientRect();
+    const hint = header.querySelector('p').getBoundingClientRect();
+    const close = header.querySelector('[data-modal-close]').getBoundingClientRect();
+    return icon.width > 0 && icon.right <= title.left && Math.abs(title.left - hint.left) < 1
+      && hint.top >= title.bottom - 1 && close.left >= title.right - 1;
+  }), name + ' title and subheader must be stacked beside the icon');
+}
 await page.screenshot({path:'/tmp/value-real-'+appMode+'-'+(process.env.VIEWPORT_WIDTH||393)+'-'+name+'.png',fullPage:false});console.log('PASS screen',name);};
 const click=async label=>{await page.waitForFunction(t=>[...document.querySelectorAll('button')].some(b=>!b.disabled&&b.getClientRects().length&&(b.innerText.trim()===t||b.getAttribute('aria-label')===t)),{},label);await page.evaluate(t=>[...document.querySelectorAll('button')].find(b=>!b.disabled&&b.getClientRects().length&&(b.innerText.trim()===t||b.getAttribute('aria-label')===t)).click(),label);};
 await shot('sector');
@@ -112,7 +122,7 @@ const demandOptions=demandDialog+' input[type="radio"]';
 const chooseDemand=async rating=>page.click(demandDialog+' label:has(input[value="'+rating+'"])');
 await page.click('#valuation-popularity-step');
 await page.waitForSelector(demandDialog+'[open]');
-await checkSubheaders('#buyer-demand-title-hint > span');
+await checkSubheaders('#buyer-demand-title-hint');
 assert.deepEqual(await page.$$eval(demandOptions,rs=>rs.map(r=>r.getAttribute('aria-label'))),['1 of 5, Very low','2 of 5, Low','3 of 5, Average','4 of 5, High','5 of 5, Very high']);
 assert.equal(await page.$(demandOptions+':checked'),null);
 assert(await page.$eval(demandDialog+' footer button:last-child',b=>b.disabled && b.textContent.trim()==='Continue' && !b.querySelector('svg')));

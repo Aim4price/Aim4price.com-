@@ -8418,20 +8418,15 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       }
 
       return (
-        <div className={`${styles.detailsModalOverlay} ${styles.extrasEditorOverlay}`} data-website-overlay role="dialog" aria-modal="true" aria-label="Choose fitted extras">
+        <div className={`${styles.detailsModalOverlay} ${styles.extrasEditorOverlay}`} data-website-overlay role="dialog" aria-modal="true" aria-labelledby="extras-editor-title" aria-describedby="extras-editor-hint">
           <button type="button" className={styles.detailsModalBackdrop} aria-label="Close" onClick={() => setActiveDetailsModal(null)} />
           <div className={`${styles.detailsModal} ${modalStyles.surface} ${styles.specChoiceModal} ${styles.extrasDetailModal} ${styles.extrasEditorModal}`}>
-            <div className={`${styles.detailsModalHeader} ${compactAppMode ? dealerStyles.dealerCompactModalHeader : ''}`}>
-              <div>
-                {(
-                  <>
-                    <h3 data-estimate-modal-title className={styles.detailsModalTitle}>{renderDetailIcon('extras')}<span>Extras</span></h3>
-                    <p className={`${styles.detailsModalText} ${modalStyles.description}`}>Add fitted extras and their replacement prices.</p>
-                  </>
-                )}
-              </div>
-              <button type="button" className={`${styles.saveModalClose} ${modalStyles.close}`} onClick={() => setActiveDetailsModal(null)} aria-label="Close" data-modal-close="true">×</button>
-            </div>
+            <header className={`${modalStyles.iconHeader} ${styles.extrasEditorHeader}`}>
+              {renderDetailIcon('extras')}
+              <h3 id="extras-editor-title" data-estimate-modal-title>Extras</h3>
+              <p id="extras-editor-hint" className={styles.detailsModalText}>Add fitted extras and their replacement prices.</p>
+              <button type="button" className={modalStyles.close} onClick={() => setActiveDetailsModal(null)} aria-label="Close" data-modal-close="true">×</button>
+            </header>
 
             <div className={styles.extrasEditorBody}>
             <div className={styles.extrasVatBar}>
