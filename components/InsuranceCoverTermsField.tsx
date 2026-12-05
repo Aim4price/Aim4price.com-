@@ -170,7 +170,7 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
         {!isLiability && <TermGroup title={draft.basis==='First loss' ? 'Declared value at risk' : 'Scheduled limits and declared value'}
           values={draft.basis==='First loss' ? [draft.declared] : [draft.limit,draft.percent,draft.declared]}>
           {draft.basis!=='First loss' && <LimitFigures key={draft.basis} term={draft} onChange={change}/>}
-          <FigureField name="declared" label="Declared value at risk" value={draft.declared} onChange={value=>change('declared',value)}/>
+          <FigureField name="declared" label="Total value at risk on the schedule" value={draft.declared} onChange={value=>change('declared',value)}/>
         </TermGroup>}
         <TermGroup title="Where and when the limit applies" values={[draft.scope,draft.period]}>
           <div className={editor.grid}>{choice('scope','Applies to')}{choice('period','Limit period')}</div>

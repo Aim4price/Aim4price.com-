@@ -35,7 +35,14 @@
   min-width: 0;
 }
 .field { align-content: start; gap: .45rem; }
-.field > span:first-child { color: var(--app-text, #183e31); font-size: .87rem; font-weight: 750; }
+.field > span:first-child {
+  color: var(--app-text, #183e31);
+  font-size: .7rem;
+  font-weight: 850;
+  line-height: 1.2;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
 .figure { position: relative; display: block; }
 .figure > span {
   position: absolute;
@@ -58,6 +65,7 @@
   font: inherit;
 }
 .figure input { padding-inline-start: 2.3rem; font-variant-numeric: tabular-nums; }
+.primary .figure input { min-height: 3.75rem; }
 .field > textarea { resize: vertical; line-height: 1.45; }
 .field input[aria-invalid=true] { border-color: var(--app-danger, #a12828); }
 .form :is(input, textarea, summary):focus-visible { outline: 2px solid var(--app-accent, #237454); outline-offset: 2px; }

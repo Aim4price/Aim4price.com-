@@ -1029,6 +1029,7 @@ async function click(page, text) {
           (width<500 || rect.width<footer.getBoundingClientRect().width/3);
       },{},limitDialog,width);
       assert.ok(await page.$eval(amountInput,el=>parseFloat(getComputedStyle(el).borderRadius)>0));
+      await page.screenshot({path:path.join(output,'agricultural-motor-terms-'+width+'.png')});
     }
     await click(page,'Use a percentage instead');
     assert.equal(await page.$(amountInput),null);
@@ -1056,10 +1057,16 @@ async function click(page, text) {
     await openPaperwork('insurance');
     await openSectionTile(page,'Policy schedule','insurance');
     await page.waitForSelector('button[aria-label="'+basis+' — First loss"]');
+    await click(page,'R 50');
+    assert.equal(await page.$eval(amountInput,el=>el.value),'50 000');
+    assert.equal(await page.$eval(percentInput,el=>el.value),'12.5');
+    await page.click(limitDialog+' details:has(input[name="declared"]) summary');
+    await page.type(limitDialog+' input[name="declared"]','75000');
+    await click(page,'Back');
     await chooseAgriculturalDetail(basis,'Full value');
     await click(page,'Keep existing limit');
     await returnToOverview(page,'insurance');
-    assert.equal(JSON.parse(insuranceAnswers.coverTerms)[0].limit,'50000');
+    assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'Full value',percent:'12.5',limit:'50000'}]);
     await openSectionTile(page,'Policy schedule','insurance');
     await chooseAgriculturalDetail(basis,'First loss');
     await click(page,'Clear existing limit');
