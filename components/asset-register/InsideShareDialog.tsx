@@ -10,7 +10,7 @@ import styles from './InsideShareDialog.module.css';
 type Option = { id: string; tone?: string; title: string; description: string; icon: ReactNode; onSelect: () => void };
 
 export default function InsideShareDialog({
-  titleId, title = 'Share inside Aim4price', subtitle = 'Choose who to share with.', subject,
+  titleId, title = 'Share inside atASSET', subtitle = 'Choose who to share with.', subject,
   options, columns = 2, disabled = false, onClose, closeLabel = 'Back to share options',
 }: {
   titleId: string;

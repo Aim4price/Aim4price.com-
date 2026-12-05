@@ -30,7 +30,7 @@ test('outside share copy contains every requested field without claiming optiona
   assert.doesNotMatch(copy.body, /Attachments:/);
   assert.doesNotMatch(copy.body, /Photos:/);
   assert.doesNotMatch(copy.body, /https:\/\//);
-  assert.doesNotMatch(copy.body, /Aim4price asset link/);
+  assert.doesNotMatch(copy.body, /atASSET asset link/);
 });
 
 test('multiple assets are numbered without exposing private attachment URLs', () => {
@@ -54,7 +54,7 @@ test('multiple assets are numbered without exposing private attachment URLs', ()
   assert.match(copy.body, /1\. 2019 John Deere 6155M/);
   assert.match(copy.body, /2\. Grain trailer/);
   assert.doesNotMatch(copy.body, /Not saved/);
-  assert.match(copy.body, /2\. Grain trailer\n\nShared from Aim4price/);
+  assert.match(copy.body, /2\. Grain trailer\n\nShared from atASSET/);
   assert.doesNotMatch(copy.body, /Attachments:/);
   assert.doesNotMatch(copy.body, /images\.example\.com/);
 });
@@ -65,7 +65,7 @@ test('the composed message summarizes only the attachments explicitly selected',
     attachedReportCount: 1,
   });
 
-  assert.match(copy.body, /Attachments: 2 photos, 1 Aim4price report/);
+  assert.match(copy.body, /Attachments: 2 photos, 1 atASSET report/);
   assert.equal((copy.body.match(/Attachments:/g) ?? []).length, 1);
   assert.doesNotMatch(copy.body, /attached separately/);
   assert.doesNotMatch(copy.body, /https:\/\//);

@@ -24,13 +24,13 @@ export default function SuspendedAccess({ suspension }: {
           <h1 id="pending-access-heading">Your account is<br />temporarily paused.</h1>
           <p className={styles.intro}>{available
             ? 'Please review your invoice so we can help restore access.'
-            : 'Please contact Aim4price so we can review your account access.'}</p>
+            : 'Please contact atASSET so we can review your account access.'}</p>
           <div className={styles.reason}>
             <strong>Reason for suspension</strong>
-            <p>{suspension?.reason || 'Your account access has been paused. Contact Aim4price for more information.'}</p>
+            <p>{suspension?.reason || 'Your account access has been paused. Contact atASSET for more information.'}</p>
             <span>{available
-              ? 'Once payment is verified, Aim4price will review your access.'
-              : invoice ? 'This invoice is no longer payable. Contact Aim4price to review your access.'
+              ? 'Once payment is verified, atASSET will review your access.'
+              : invoice ? 'This invoice is no longer payable. Contact atASSET to review your access.'
               : 'Our team will explain the next steps to restore access.'}</span>
           </div>
         </div>

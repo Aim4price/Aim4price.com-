@@ -40,7 +40,7 @@ export async function requireAppOfflineAccess(request: NextRequest, app: string)
       canWork: app === 'dealer' && dealerRoleCan(role, 'maintenance'), canShowroom: dealerRoleCan(role, 'showroom'), canLeads: app === 'dealer' && dealerRoleCan(role, 'leads') };
   }
   if (request.method !== 'GET') {
-    if (!isTrustedNotificationRequest(request)) return deny('Open offline work from Aim4price.', 403);
+    if (!isTrustedNotificationRequest(request)) return deny('Open offline work from atASSET.', 403);
     if (request.headers.get('x-aim4price-offline-identity') !== access.identity) return deny('Sign in to the account that saved this work. Nothing was sent.', 409);
   }
   return { ok: true, access };

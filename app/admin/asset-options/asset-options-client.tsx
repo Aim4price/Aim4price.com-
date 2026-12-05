@@ -25,7 +25,7 @@ export default function AssetOptions({initial}: {initial: AssetOption[]}) {
     const url = URL.createObjectURL(new Blob([assetOptionsCsv(options)], {type:'text/csv;charset=utf-8'}));
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'Aim4price-asset-options.csv';
+    link.download = 'atASSET-asset-options.csv';
     link.click();
     setMessage('CSV exported. Keep existing IDs and versions. Leave both blank for new families.');
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);

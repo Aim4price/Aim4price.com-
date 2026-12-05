@@ -131,11 +131,11 @@ export default function LicenceGroupDialog({action, members, finance=false, gues
       yearModel:null,usage:'',condition:'',
       replacementPriceExVat:null,valueExVat:null,
     }));
-    const heading = ['AIM4PRICE ASSET DETAILS', preview.name, `${assets.length} ${assets.length === 1 ? 'asset' : 'assets'}`].join('\n');
+    const heading = ['atASSET ASSET DETAILS', preview.name, `${assets.length} ${assets.length === 1 ? 'asset' : 'assets'}`].join('\n');
     const message = [heading,
       ...preview.entries.map(({row},i)=>[`${i+1}. ${row.Asset}`,...Object.entries(row)
         .filter(([key,value])=>key!=='Asset' && (key==='Status' || savedDetail(value)))
-        .map(([key,value])=>`${key}: ${value}`)].join('\n')), 'Shared from Aim4price.'].join('\n\n').trim();
+        .map(([key,value])=>`${key}: ${value}`)].join('\n')), 'Shared from atASSET.'].join('\n\n').trim();
     return <OutsideShareDialog title={preview.name} photos={[]} availabilityUrl={endpoint} onClose={onClose} group={{
       assets,message,scopeLabel:scope,check:request(selection,'check',preview.version),
       report:{id:subject.toLowerCase()+'-group-report',kind:'report',label:'Group '+subject.toLowerCase()+' report',description:subject+' details for the selected group',
@@ -145,7 +145,7 @@ export default function LicenceGroupDialog({action, members, finance=false, gues
   if (action === 'manage' && !guestReturnTo) {
     return <GroupManageMenu endpoint={endpoint} subject={subject} name={group.name} count={count} scope={scope} selection={selection} fileName={fileName} onClose={onClose} />;
   }
-  return <LeadActionDialog title={action==='manage' ? group.name : 'Share outside Aim4price'} assetTitle={action==='manage' ? count : group.name}
+  return <LeadActionDialog title={action==='manage' ? group.name : 'Share outside atASSET'} assetTitle={action==='manage' ? count : group.name}
     assetSubtitle={guestReturnTo ? undefined : scope} onClose={onClose}>
     {guestReturnTo ? <SharedEnquiryAccess returnTo={guestReturnTo} access="sign-in" embedded/>
       : !error && <p role="status">Loading shared assets…</p>}

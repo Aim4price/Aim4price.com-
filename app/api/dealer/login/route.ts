@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
   }
   if ((await getAnyServerSession())?.user?.id) {
     return NextResponse.json(
-      { ok: false, error: 'Sign out of the current Aim4price account before using a staff login.' },
+      { ok: false, error: 'Sign out of the current atASSET account before using a staff login.' },
       { status: 409 },
     );
   }
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
     redirectTo: realm === 'middleman' ? '/middleman' : '/dealer',
     welcome: {
       displayName: row!.display_name || row!.username,
-      companyName: profile.businessName || profile.displayName || profile.name || 'Aim4price',
+      companyName: profile.businessName || profile.displayName || profile.name || 'atASSET',
       logoUrl: profile.logoUrl || '/icon.png',
     },
   });

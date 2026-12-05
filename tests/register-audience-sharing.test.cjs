@@ -563,7 +563,7 @@ test('licence summary PDF uses the preview tables and only the selected licence 
   const pdf = await audienceExport(report,'pdf',true);
   const html = await pdf.text();
   assert.match(pdf.headers.get('Content-Disposition'),/Licence-summary\.pdf/);
-  for(const label of ['Farm &amp; Co','Licence summary','1 Dec 2026','Overview','Renewals','Asset list','CAW 35092','30 Nov 2026','Tractor &lt;A&gt;','Powered by Aim4price.com'])
+  for(const label of ['Farm &amp; Co','Licence summary','1 Dec 2026','Overview','Renewals','Asset list','CAW 35092','30 Nov 2026','Tractor &lt;A&gt;','Powered by atASSET'])
     assert.ok(html.includes(label),label);
   assert.doesNotMatch(html,/Renewal submitted|29 Nov 2026|private\.pdf|700000|Current value excl\. VAT|Tractor <A>/);
 });

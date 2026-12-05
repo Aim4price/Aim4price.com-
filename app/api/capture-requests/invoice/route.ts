@@ -129,7 +129,7 @@ export async function POST(request: Request) {
         console.error('Assisted invoice orphan upload cleanup failed.', cleanupError);
       });
     }
-    console.error('Aim4price assisted invoice intake failed.', error);
+    console.error('atASSET assisted invoice intake failed.', error);
     const message = error instanceof Error ? error.message : '';
     if (message === CAPTURE_LIMIT_CODE) return NextResponse.json({ ok: false, code: CAPTURE_LIMIT_CODE, error: 'Today’s capture allowance has been used. Please request assistance or enter this manually.' }, { status: 429 });
     const safeMessage = message && !message.startsWith('CAPTURE_')

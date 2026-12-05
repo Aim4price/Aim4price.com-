@@ -36,7 +36,7 @@ test('history does not claim a proposed change is already applied or an old invo
   const item=normalize({id:'dealer-correction:1',title:'Dealer updated asset details',body:'Workshop updated the serial number from A to B for Tractor. Accept the change to update your Asset Register.'});
   assert.equal(item.title,'Asset detail changes proposed');
   assert.match(item.body,/suggested changing/);assert.match(item.body,/Review and accept/);
-  assert.equal(normalize({id:'billing-invoice:1',title:'New Aim4price.com invoice',body:'Original invoice'}).title,'Invoice issued');
+  assert.equal(normalize({id:'billing-invoice:1',title:'New atASSET invoice',body:'Original invoice'}).title,'Invoice issued');
   assert.equal(normalize({id:'asset-discovery-requester:1',title:'Asset unavailable for 90 days',body:'Owner declined'}).title,'Owner is not selling currently');
 });
 test('licence alerts distinguish soon, today and overdue and respect dismissal',()=>{

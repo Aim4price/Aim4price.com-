@@ -31,7 +31,7 @@ const CONDITIONS = new Set(['excellent', 'good', 'fair', 'used', 'serious']);
 
 function unauthorized() {
   return NextResponse.json(
-    { ok: false, error: 'You must sign in to Aim4price Manager.' },
+    { ok: false, error: 'You must sign in to atASSET Manager.' },
     { status: 401 },
   );
 }

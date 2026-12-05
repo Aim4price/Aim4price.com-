@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const access = await getOwnerAppAccess();
-  if (!access) return NextResponse.json({ ok: false, error: 'You must sign in to Aim4price Manager.' }, { status: 401 });
+  if (!access) return NextResponse.json({ ok: false, error: 'You must sign in to atASSET Manager.' }, { status: 401 });
 
   try {
     const notifications = await listOwnerNotificationInbox(access);
@@ -26,9 +26,9 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  if (!isTrustedNotificationRequest(request)) return NextResponse.json({ ok: false, error: 'Open notifications from Aim4price.' }, { status: 403 });
+  if (!isTrustedNotificationRequest(request)) return NextResponse.json({ ok: false, error: 'Open notifications from atASSET.' }, { status: 403 });
   const access = await getOwnerAppAccess();
-  if (!access) return NextResponse.json({ ok: false, error: 'You must sign in to Aim4price Manager.' }, { status: 401 });
+  if (!access) return NextResponse.json({ ok: false, error: 'You must sign in to atASSET Manager.' }, { status: 401 });
 
   try {
     const body = await request.json().catch(() => null) as {

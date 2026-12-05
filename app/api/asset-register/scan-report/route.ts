@@ -1427,7 +1427,7 @@ function buildOwnerReportDetails(
     asText(profile?.name) ||
     asText(fallbackUser.name) ||
     fallbackEmail ||
-    'Aim4price client';
+    'atASSET client';
   const contactDetails = asText(profile?.marketplacePhone) || asText(profile?.phone) || asText(asset?.sellerPhone);
   const businessEmail = asText(profile?.marketplaceEmail) || asText(profile?.email) || fallbackEmail;
   const locationAddress = buildOwnerLocationAddress(profile);
@@ -1983,7 +1983,7 @@ function buildReportDisclaimer(reportKind: PdfReportKind): string {
   }
 
   if (reportKind === 'depreciation') {
-    return 'Values are indicative market estimates based on saved Aim4price asset-register information and available pricing inputs. This depreciation log is based on saved Asset Register update entries only and is not a certified valuation, inspection report, SARS tax-depreciation calculation or guarantee of selling price. Final value remains subject to physical inspection, documentation, attachments, condition, location and live market demand.';
+    return 'Values are indicative market estimates based on saved atASSET asset-register information and available pricing inputs. This depreciation log is based on saved Asset Register update entries only and is not a certified valuation, inspection report, SARS tax-depreciation calculation or guarantee of selling price. Final value remains subject to physical inspection, documentation, attachments, condition, location and live market demand.';
   }
 
   return 'Maintenance records are based on QR updates saved as serviced or repaired. This is an operational maintenance trail and not a certified mechanical inspection report.';
@@ -2028,7 +2028,7 @@ function buildReportHtml(options: {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${safeTitle} - Aim4price ${escapeHtml(reportTitle)}</title>
+    <title>${safeTitle} - atASSET ${escapeHtml(reportTitle)}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -3045,7 +3045,7 @@ function buildReportHtml(options: {
           <div class="assetReportLogoWrap">${options.logoUrl ? `<img class="assetReportLogo" src="${escapeHtml(options.logoUrl)}" alt="Logo" />` : ''}</div>
           <div class="assetReportDocumentTitle">
             <strong>${escapeHtml(reportTitle)}</strong>
-            <span>Aim4price asset register</span>
+            <span>atASSET asset register</span>
           </div>
           <div class="assetReportHeaderMeta">
             <div class="assetReportMetaLine"><span>Generated</span><strong>${escapeHtml(options.generatedAt)}</strong></div>
@@ -3104,7 +3104,7 @@ function buildReportHtml(options: {
 
         <footer class="assetReportFooter">
           <div>
-            <p class="assetReportPowered">Powered by Aim4price.com</p>
+            <p class="assetReportPowered">Powered by atASSET</p>
             <div class="assetReportDisclaimer">${escapeHtml(disclaimer)}</div>
           </div>
         </footer>
@@ -3731,7 +3731,7 @@ function buildDepreciationReportWorkbook(
   const logRows: XlsxCellValue[][] = [
     fullWidthRow(`${asset.title || 'Asset'} - Depreciation Log`, 'title', logHeaders.length),
     fullWidthRow(`Filtered report: ${dateRangeLabel}`, 'subtitle', logHeaders.length),
-    fullWidthRow('Saved value-change log entries exported from the Aim4price Asset Register.', 'note', logHeaders.length),
+    fullWidthRow('Saved value-change log entries exported from the atASSET Asset Register.', 'note', logHeaders.length),
     [],
     [
       styled('Asset', 'metaLabel'),

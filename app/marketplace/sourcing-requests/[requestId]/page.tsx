@@ -68,13 +68,13 @@ function cleanEmail(value: string): string {
 }
 
 function whatsappHref(digits: string, requesterName: string, title: string): string {
-  const message = `Hi ${requesterName}, I received your Aim4price request about equipment similar to ${title}.`;
+  const message = `Hi ${requesterName}, I received your atASSET request about equipment similar to ${title}.`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
 function emailHref(email: string, requesterName: string, title: string): string {
-  const subject = `Your Aim4price sourcing request for ${title}`;
-  const body = `Hi ${requesterName},\n\nI received your Aim4price request about equipment similar to ${title}.\n\n`;
+  const subject = `Your atASSET sourcing request for ${title}`;
+  const body = `Hi ${requesterName},\n\nI received your atASSET request about equipment similar to ${title}.\n\n`;
   return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
@@ -155,7 +155,7 @@ export default async function MarketplaceSourcingRequestPage({
   });
   if (!request) notFound();
 
-  const requesterName = text(request.requesterName) || 'Aim4price user';
+  const requesterName = text(request.requesterName) || 'atASSET user';
   const requesterPhone = text(request.requesterPhone);
   const requesterPhoneForTel = cleanPhoneForTel(requesterPhone);
   const requesterPhoneForWhatsApp = cleanPhoneForWhatsApp(requesterPhone);
@@ -290,7 +290,7 @@ export default async function MarketplaceSourcingRequestPage({
                   <span aria-hidden="true">02</span>
                   <div>
                     <h3 id="request-message-heading">Request message</h3>
-                    <p>What the requester asked through Aim4price.</p>
+                    <p>What the requester asked through atASSET.</p>
                   </div>
                 </div>
                 <blockquote>

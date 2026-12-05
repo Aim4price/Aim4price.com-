@@ -11,7 +11,7 @@ export function safeSlipExportText(value: unknown, preserveReference = false): s
 }
 const escapeHtml = (value: unknown, preserveReference = false) => safeSlipExportText(value, preserveReference).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
 const target = (slip: FuelSlipTransaction) => slip.targetType === 'storage_tank' ? slip.storageName || 'Storage tank' : slip.assetTitle || 'Asset';
-const status = (slip: FuelSlipTransaction) => slip.reviewRequired || slip.extractionStatus === 'needs_review' ? 'Not completed' : slip.extractionStatus === 'extracted' ? 'Aim4price captured' : 'Manual';
+const status = (slip: FuelSlipTransaction) => slip.reviewRequired || slip.extractionStatus === 'needs_review' ? 'Not completed' : slip.extractionStatus === 'extracted' ? 'atASSET captured' : 'Manual';
 const number = (value: number | null) => typeof value === 'number' && Number.isFinite(value) ? value : null;
 const money = (value: number | null) => value === null ? '—' : `R ${value.toFixed(2)}`;
 

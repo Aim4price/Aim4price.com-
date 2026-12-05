@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Aim4price Dealer Costs GET failed.', error);
+    console.error('atASSET Dealer Costs GET failed.', error);
     return NextResponse.json({ ok: false, error: errorMessage(error) }, { status: 500 });
   }
 }
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
       ...data,
     });
   } catch (error) {
-    console.error('Aim4price Dealer Costs POST failed.', error);
+    console.error('atASSET Dealer Costs POST failed.', error);
     const message = errorMessage(error);
     const status = message.includes('not currently shared') || message.includes('could not be found') ? 404 : 400;
     return NextResponse.json({ ok: false, error: message }, { status });

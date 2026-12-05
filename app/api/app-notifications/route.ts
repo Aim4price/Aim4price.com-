@@ -22,7 +22,7 @@ export async function GET() {
   } catch { return json({ ok:false,error:'Could not load notification settings. Please try again.' },503); }
 }
 export async function POST(request: Request) {
-  if (!isTrustedNotificationRequest(request)) return json({ok:false,error:'Open notification settings from Aim4price to save changes.'},403);
+  if (!isTrustedNotificationRequest(request)) return json({ok:false,error:'Open notification settings from atASSET to save changes.'},403);
   if (Number(request.headers.get('content-length') || 0) > 8192) return json({ok:false,error:'Request too large.'},413);
   const who = await currentPushIdentity();
   if (!who || !await resolvePushAccess(who)) return json({ok:false,error:'Please sign in to your app.'},401);

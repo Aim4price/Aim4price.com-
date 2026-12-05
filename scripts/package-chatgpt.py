@@ -15,7 +15,7 @@ def build(client_id, origin, output):
     url = urlparse(origin)
     if (url.scheme != 'https' or url.netloc not in ('www.aim4price.com', 'aim4price.com')
             or url.path or url.query or url.fragment):
-        raise ValueError('Use the exact canonical production Aim4price HTTPS origin without a trailing slash.')
+        raise ValueError('Use the exact canonical production atASSET HTTPS origin without a trailing slash.')
     manifest = json.loads((ROOT / 'integrations/chatgpt/plugin.json').read_text())
     resource = origin + '/api/ai/mcp'
     mcp = {'$schema': 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json', 'mcpServers': {

@@ -87,7 +87,7 @@ test('history adds restrained visual guidance without adding another decision', 
   assert.match(trackerStyles, /radial-gradient\(circle at 8% 0%/);
 });
 
-test('maintenance actions use the Aim4price Manage icon and clear report wording', () => {
+test('maintenance actions use the atASSET Manage icon and clear report wording', () => {
   const ownerManageIcon = assetRegister.match(/<path d="M12\.22 2h-\.44[^\n]+/u)?.[0];
   assert.ok(ownerManageIcon, 'Owner Asset Register Manage icon should remain available');
   assert.ok(tracker.includes(ownerManageIcon), 'Maintenance should reuse the Owner Asset Register Manage icon');

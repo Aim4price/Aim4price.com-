@@ -813,7 +813,7 @@ test('maintenance PDF and Excel builders accept PostgreSQL Date timestamps', asy
   };
   const options = {
     title: 'Asset Maintenance Report',
-    subtitle: 'Aim4price asset register',
+    subtitle: 'atASSET asset register',
     generatedAt: '10 Aug 2026',
     ownerEmail: 'owner@example.com',
     ownerDetails: {

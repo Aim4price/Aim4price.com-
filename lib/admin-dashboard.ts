@@ -685,7 +685,7 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
     },
     {
       id: 'aim4price-assets-saved',
-      title: 'Aim4price-valued assets saved',
+      title: 'atASSET-valued assets saved',
       values: monthYearValues(aim4priceAssets),
     },
     {

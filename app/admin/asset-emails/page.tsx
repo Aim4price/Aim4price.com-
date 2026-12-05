@@ -5,7 +5,7 @@ import AdminNavigation from '../../../components/AdminNavigation';
 import styles from './page.module.css';
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
-export const metadata={title:'Asset emails | Aim4price',robots:{index:false,follow:false}};
+export const metadata={title:'Asset emails | atASSET',robots:{index:false,follow:false}};
 const timestamp = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short', year: 'numeric',
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',

@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Subscriptions',
-  description: 'Compare Aim4price Owner, Free Business and Paid Business subscriptions, client hosting and optional assistance.',
+  description: 'Compare atASSET Owner, Free Business and Paid Business subscriptions, client hosting and optional assistance.',
   robots: { index: false, follow: false },
 };
 

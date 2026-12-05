@@ -433,6 +433,7 @@ function normalizeAccountLogoUrl(value: string | null | undefined): string | nul
 
   const lowerValue = rawValue.toLowerCase();
   const isAim4priceBrandAsset =
+    lowerValue.includes('/brand/atasset-') ||
     lowerValue.includes('/brand/aim4price') ||
     lowerValue.includes('aim4price_home_logo') ||
     lowerValue.includes('aim4price-mark-black');
@@ -1015,7 +1016,7 @@ export default function AppHeader({
     };
   }, []);
 
-  const accountName = useMemo(() => session?.name?.trim() || 'Aim4price User', [session]);
+  const accountName = useMemo(() => session?.name?.trim() || 'atASSET User', [session]);
   const sessionAccountLogoUrl = useMemo(() => pickAccountLogoUrl(session), [session]);
   const accountLogoUrl = accountProfileLogoState.loaded
     ? accountProfileLogoState.logoUrl
@@ -1462,8 +1463,8 @@ export default function AppHeader({
             ...item,
             id: `${item.id}:${data.outcome}`,
             title: data.outcome === 'accepted_revaluation_failed'
-              ? 'Aim4price recalculation needs attention'
-              : 'Aim4price recalculation pending',
+              ? 'atASSET recalculation needs attention'
+              : 'atASSET recalculation pending',
             body: data.message || 'The replacement price was saved, but recalculation still needs attention.',
             dealerAssetCorrectionAction: data.outcome === 'accepted_revaluation_failed' ? 'retry' as const : 'pending' as const,
             state: 'needs_action' as const,
@@ -1587,7 +1588,7 @@ export default function AppHeader({
         error?: string;
       } | null;
       if (!response.ok || !data?.ok) {
-        throw new Error(data?.error || 'Aim4price could not retry this valuation.');
+        throw new Error(data?.error || 'atASSET could not retry this valuation.');
       }
 
       const succeeded = data.outcome === 'accepted_revalued';
@@ -1608,12 +1609,12 @@ export default function AppHeader({
         title: succeeded ? 'Valuation updated' : 'Recalculation still needs attention',
         message: data.message || (
           succeeded
-            ? 'Aim4price recalculated the asset and saved the latest estimate.'
-            : 'Aim4price could not complete the recalculation.'
+            ? 'atASSET recalculated the asset and saved the latest estimate.'
+            : 'atASSET could not complete the recalculation.'
         ),
       });
     } catch (error) {
-      setNotificationDetailError(error instanceof Error ? error.message : 'Aim4price could not retry this valuation.');
+      setNotificationDetailError(error instanceof Error ? error.message : 'atASSET could not retry this valuation.');
     } finally {
       setProcessingDealerCorrectionIds((current) => {
         const next = new Set(current);
@@ -1637,9 +1638,9 @@ export default function AppHeader({
       setNotifications([]);
       window.location.replace('/auth#login');
     } catch (error) {
-      console.error('Aim4price website sign-out failed.', error);
+      console.error('atASSET website sign-out failed.', error);
       setIsSigningOut(false);
-      window.alert('Aim4price could not sign you out completely. Check your connection and try again.');
+      window.alert('atASSET could not sign you out completely. Check your connection and try again.');
     }
   }
 
@@ -1983,8 +1984,8 @@ export default function AppHeader({
       >
         <div className={styles.mobileMenuHeader}>
           <div className={styles.mobileMenuHeaderCopy}>
-            <span className={styles.mobileMenuKicker}>{session ? 'Your workspace' : 'Aim4price navigation'}</span>
-            <strong className={styles.mobileMenuTitle}>{session ? 'Account menu' : 'Explore Aim4price'}</strong>
+            <span className={styles.mobileMenuKicker}>{session ? 'Your workspace' : 'atASSET navigation'}</span>
+            <strong className={styles.mobileMenuTitle}>{session ? 'Account menu' : 'Explore atASSET'}</strong>
             {session ? <span className={styles.mobileMenuAccountName}>{accountName}</span> : null}
           </div>
           <button
@@ -2359,12 +2360,12 @@ export default function AppHeader({
         <div
           className={`${styles.inner} ${isDealerAccount ? styles.innerDealer : ''} ${!isLoadingSession && !session ? styles.innerPublic : ''} ${usesCompactHeader ? styles.innerCompact : ''} ${brandAlignmentClass ? styles.innerBrandAligned : ''}`}
         >
-          <Link href={desktopHref("/")} className={`${styles.brand} ${brandAlignmentClass}`} aria-label="Go to Aim4price home">
+          <Link href={desktopHref("/")} className={`${styles.brand} ${brandAlignmentClass}`} aria-label="Go to atASSET home">
             <Image
-              src="/brand/aim4price-mark-black.png"
-              alt="Aim4price"
-              width={660}
-              height={515}
+              src="/brand/atasset-wordmark.png"
+              alt="atASSET"
+              width={540}
+              height={221}
               className={styles.headerBrandLogo}
               priority
             />

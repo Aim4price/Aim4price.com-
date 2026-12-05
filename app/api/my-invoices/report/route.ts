@@ -254,7 +254,7 @@ export async function GET(request: NextRequest) {
     const assetLabel = group?.name ?? selectedAsset?.title ?? 'All selected assets';
     const options = {
       title: entry ? 'Cost record' : group ? `${group.name} - ${REPORT_NAME}` : REPORT_NAME,
-      subtitle: entry ? 'Aim4price Cost Ledger' : group ? 'Aim4price asset group report' : 'Aim4price asset register',
+      subtitle: entry ? 'atASSET Cost Ledger' : group ? 'atASSET asset group report' : 'atASSET asset register',
       generatedAt: formatGeneratedDate(),
       ownerEmail: ownerDetails.businessEmail || String(ownerFallbackUser.email ?? ''),
       ownerDetails,
@@ -322,7 +322,7 @@ export async function GET(request: NextRequest) {
       },
     }), request, workspace.actorUserId, 'Downloaded a cost of ownership report');
   } catch (error) {
-    console.error('Aim4price My Cost Ledger report failed.', error);
+    console.error('atASSET My Cost Ledger report failed.', error);
     return NextResponse.json({ ok: false, error: 'The Cost of Ownership report could not be generated.' }, { status: 500 });
   }
 }

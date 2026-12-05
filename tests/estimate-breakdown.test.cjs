@@ -135,7 +135,7 @@ const reportRoute = loadRoute('app/api/valuation/report/route.ts', {
   '../../../../lib/business-report-response': { meteredReport: async response => response },
   '../../../../lib/auth-session': { getAnyServerSession: async () => session, getServerSession: async () => null },
   '../../../../lib/asset-registers': { getAssetRegisterReportLogoUrl: async () => '' },
-  '../../../../lib/report-logo': { resolveReportLogoUrlForHtml: async () => `data:image/png;base64,${readFileSync('public/brand/Aim4price_Home_Logo.png').toString('base64')}` },
+  '../../../../lib/report-logo': { resolveReportLogoUrlForHtml: async () => `data:image/png;base64,${readFileSync('public/brand/atasset-wordmark.png').toString('base64')}` },
 });
 function reportRequest(body) { return new NextRequest('https://aim4price.test/api/valuation/report', {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),

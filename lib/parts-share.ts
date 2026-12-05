@@ -54,7 +54,7 @@ export async function managePartsShare(actor: PartsActor, network: string, input
    let recipient: any;
    if(input.channel==='direct') {
     recipient=(await db.query(`SELECT u.id,p.business_name FROM "user" u JOIN account_profiles p ON p.user_id=u.id WHERE lower(u.email)=lower($1) AND u.id<>$2 AND p.account_status='active' AND p.account_type IN ('dealer','business') AND coalesce(p.account_subtype,'') NOT IN ('middleman','machinery-middleman','equipment-middleman') AND ${APPROVED_PARTS_BUSINESS}`,[String(input.email||''),actor.id])).rows[0];
-    if(!recipient) throw new PartsError('Choose an approved business with a directory listing and Aim4price account.');
+    if(!recipient) throw new PartsError('Choose an approved business with a directory listing and atASSET account.');
    }
    const token=randomBytes(32).toString('hex');
    await db.query(`INSERT INTO parts_share_links(id,network_id,owner_id,token,recipient_id,recipient_name,password_hash,allow_download,allow_enquiry) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[randomUUID(),network,actor.id,token,recipient?.id||null,recipient?.business_name||'',password||null,input.allowDownload===true,input.allowEnquiry===true]);

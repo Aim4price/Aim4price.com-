@@ -4,7 +4,7 @@ import { useLayoutEffect, useState } from 'react';
 import { websiteVisibleViewport } from '../../lib/website-canvas';
 
 /** Measure in the same logical pixels used by the zoomable website dialogs. */
-export function useDialogPageSize(enabled: boolean, rowHeight: number, reserved: number, maxRows: number, columnWidth?: number) {
+export function useDialogPageSize(enabled: boolean, rowHeight: number, reserved: number, maxRows: number, columnWidth?: number, screenColumnLimit?: number) {
   const [grid, setGrid] = useState<HTMLDivElement | null>(null);
   const [size, setSize] = useState(1);
   useLayoutEffect(() => {
@@ -12,7 +12,9 @@ export function useDialogPageSize(enabled: boolean, rowHeight: number, reserved:
     const element = grid;
     function measure() {
       const rows = Math.max(1, Math.min(maxRows, Math.floor((websiteVisibleViewport().height - reserved) / rowHeight)));
-      const columns = columnWidth ? Math.max(1, Math.min(3, Math.floor((element.clientWidth + 10) / columnWidth))) : 1;
+      // A scaled website canvas can be desktop-wide in CSS pixels even on a phone.
+      const width = screenColumnLimit ? Math.min(element.clientWidth, element.getBoundingClientRect().width) : element.clientWidth;
+      const columns = columnWidth ? Math.max(1, Math.min(screenColumnLimit ?? 3, Math.floor((width + 10) / columnWidth))) : 1;
       element.style.setProperty('--finance-columns', String(columns));
       setSize(rows * columns);
     }
@@ -30,6 +32,6 @@ export function useDialogPageSize(enabled: boolean, rowHeight: number, reserved:
       window.removeEventListener('resize', measure);
       window.visualViewport?.removeEventListener('resize', measure);
     };
-  }, [enabled, grid, rowHeight, reserved, maxRows, columnWidth]);
+  }, [enabled, grid, rowHeight, reserved, maxRows, columnWidth, screenColumnLimit]);
   return { ref: setGrid, size };
 }

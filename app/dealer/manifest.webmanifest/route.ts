@@ -8,7 +8,7 @@ export function GET(request: Request) {
   return NextResponse.json(
     {
       id: middleman ? '/apps/aim4price-middleman' : '/apps/aim4price-dealer',
-      name: middleman ? 'Aim4price Middleman App' : 'Aim4price Dealer or Supplier App',
+      name: middleman ? 'atASSET Middleman App' : 'atASSET Dealer or Supplier App',
       short_name: middleman ? 'Middleman' : 'Dealer or Supplier',
       description: middleman ? 'Estimates, discovery, Marketplace, Advert Studio and showroom.' : 'Simple mobile access to leads, maintenance, discovery, estimates and Marketplace.',
       start_url: middleman ? '/dealer/login?app=middleman&source=middleman-app' : '/dealer/login?source=dealer-app',

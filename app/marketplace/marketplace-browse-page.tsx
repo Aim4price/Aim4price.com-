@@ -71,8 +71,8 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ searchParams }: MarketplacePageProps): Promise<Metadata> {
   const listingReference = pick(searchParams?.listing);
   const origin = getMarketplaceRequestOrigin();
-  const fallbackTitle = 'Aim4price Marketplace';
-  const fallbackDescription = 'Browse agricultural, construction and industrial machinery listings on Aim4price.';
+  const fallbackTitle = 'atASSET Marketplace';
+  const fallbackDescription = 'Browse agricultural, construction and industrial machinery listings on atASSET.';
 
   if (!listingReference) {
     return {
@@ -82,7 +82,7 @@ export async function generateMetadata({ searchParams }: MarketplacePageProps): 
         title: fallbackTitle,
         description: fallbackDescription,
         url: new URL('/marketplace/browse', origin).toString(),
-        siteName: 'Aim4price',
+        siteName: 'atASSET',
         type: 'website',
       },
       twitter: {
@@ -103,7 +103,7 @@ export async function generateMetadata({ searchParams }: MarketplacePageProps): 
         title: fallbackTitle,
         description: fallbackDescription,
         url: new URL('/marketplace/browse', origin).toString(),
-        siteName: 'Aim4price',
+        siteName: 'atASSET',
         type: 'website',
       },
       twitter: {
@@ -142,7 +142,7 @@ export async function generateMetadata({ searchParams }: MarketplacePageProps): 
           url: generatedImageUrl,
           width: 1200,
           height: 630,
-          alt: `${listingTitle} Aim4price marketplace advert`,
+          alt: `${listingTitle} atASSET marketplace advert`,
         },
       ]
     : [
@@ -150,7 +150,7 @@ export async function generateMetadata({ searchParams }: MarketplacePageProps): 
           url: generatedImageUrl,
           width: 1200,
           height: 630,
-          alt: `${listingTitle} Aim4price marketplace advert`,
+          alt: `${listingTitle} atASSET marketplace advert`,
         },
       ];
 
@@ -164,7 +164,7 @@ export async function generateMetadata({ searchParams }: MarketplacePageProps): 
       title,
       description,
       url: socialListingUrl,
-      siteName: 'Aim4price',
+      siteName: 'atASSET',
       type: 'website',
       images: openGraphImages,
     },

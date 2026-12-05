@@ -134,7 +134,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ ok: true, documents, summary, assets, selectedAsset });
   } catch (error) {
-    console.error('Aim4price Document Vault GET failed.', error);
+    console.error('atASSET Document Vault GET failed.', error);
     return errorResponse(error, 'The Document Vault could not be loaded.');
   }
 }
@@ -229,7 +229,7 @@ export async function POST(request: NextRequest) {
     savedUploadId = '';
     if (owner.team) return NextResponse.json({ok:true,message:'Document uploaded. Its viewing access is controlled by the account holder.'},{status:201});
     const summary = await getAccountDocumentSummary(owner.userId).catch((summaryError) => {
-      console.error('Aim4price Document Vault summary refresh failed after upload.', summaryError);
+      console.error('atASSET Document Vault summary refresh failed after upload.', summaryError);
       return undefined;
     });
 
@@ -239,11 +239,11 @@ export async function POST(request: NextRequest) {
       try {
         await removeUnusedAccountDocumentUpload(owner.userId, savedUploadId);
       } catch (cleanupError) {
-        console.error('Aim4price Document Vault orphan upload cleanup failed.', cleanupError);
+        console.error('atASSET Document Vault orphan upload cleanup failed.', cleanupError);
       }
     }
 
-    console.error('Aim4price Document Vault POST failed.', error);
+    console.error('atASSET Document Vault POST failed.', error);
     return errorResponse(error, 'The document could not be saved.');
   }
 }

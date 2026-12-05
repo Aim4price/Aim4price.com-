@@ -200,7 +200,7 @@ test("the shared wizard remains usable as a mobile bottom sheet", () => {
   );
 });
 
-test("Aim4price capture is the full-width final choice in Add asset cost", () => {
+test("atASSET capture is the full-width final choice in Add asset cost", () => {
   const costChoices = slice(
     invoices,
     '{sourceChoiceOpen ? (',
@@ -212,7 +212,7 @@ test("Aim4price capture is the full-width final choice in Add asset cost", () =>
 
   assert.ok(
     manualIndex >= 0 && manualIndex < recurringIndex && recurringIndex < captureIndex,
-    "manual and recurring choices should appear before Aim4price capture",
+    "manual and recurring choices should appear before atASSET capture",
   );
   assert.match(
     costChoices,

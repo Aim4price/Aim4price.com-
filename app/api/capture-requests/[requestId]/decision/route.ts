@@ -189,7 +189,7 @@ function captureDecisionError(error: unknown): NextResponse {
     return NextResponse.json({ ok: false, error: 'This document can no longer be decided in its current state.' }, { status: 409 });
   }
   if (code.startsWith('CAPTURE_')) {
-    return NextResponse.json({ ok: false, error: 'The verified document could not be saved. Aim4price has been notified.' }, { status: 422 });
+    return NextResponse.json({ ok: false, error: 'The verified document could not be saved. atASSET has been notified.' }, { status: 422 });
   }
   console.error('Owner capture decision failed.', error);
   return NextResponse.json({ ok: false, error: 'Failed to save this document decision.' }, { status: 500 });
@@ -250,7 +250,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         actor, action: 'correction', message, expectedVersion: Number(body?.version),
         expectedOwnerUserId: capture.ownerUserId, expectedAssetId: capture.assetId,
       });
-      return NextResponse.json({ ok: true, status: 'in_progress', message: 'Correction sent to Aim4price. Nothing has been added to your costs.' });
+      return NextResponse.json({ ok: true, status: 'in_progress', message: 'Correction sent to atASSET. Nothing has been added to your costs.' });
     }
 
     if (decision === 'decline') {

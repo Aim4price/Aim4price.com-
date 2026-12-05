@@ -2,9 +2,9 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aim4price",
   "version": "1.0.0",
-  "description": "Read and summarise your Aim4price assets, budgets, costs, fuel and maintenance.",
+  "description": "Read and summarise your atASSET assets, budgets, costs, fuel and maintenance.",
   "author": {
-    "name": "Aim4price",
+    "name": "atASSET",
     "url": "https://www.aim4price.com"
   },
   "homepage": "https://www.aim4price.com",
@@ -17,10 +17,10 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Aim4price",
+        "displayName": "atASSET",
         "shortDescription": "Ask about your assets and recorded costs",
-        "longDescription": "Read records from your connected Aim4price Owner account: active assets and saved values, costs, budgets, fuel and maintenance. Access is read-only. Answers depend on saved records; values are not fresh valuations. Photos and document attachments are not shared. An eligible Aim4price Owner account is required.",
-        "developerName": "Aim4price",
+        "longDescription": "Read records from your connected atASSET Owner account: active assets and saved values, costs, budgets, fuel and maintenance. Access is read-only. Answers depend on saved records; values are not fresh valuations. Photos and document attachments are not shared. An eligible atASSET Owner account is required.",
+        "developerName": "atASSET",
         "category": "Productivity",
         "websiteURL": "https://www.aim4price.com",
         "supportURL": "https://www.aim4price.com/contact-us",
@@ -66,7 +66,7 @@
             },
             {
               "description": "Account identity",
-              "prompt": "Which Aim4price account is connected?",
+              "prompt": "Which atASSET account is connected?",
               "tools_triggered": "account_profile",
               "expected_behavior": "Identify only the authorised Owner account."
             }

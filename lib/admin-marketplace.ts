@@ -109,7 +109,7 @@ const LATEST_MARKETPLACE_ROWS_CTE = `
         else 'listing:' || listing.id::text
       end as asset_key,
       lower(coalesce(nullif(trim(listing.status), ''), 'other')) as status,
-      coalesce(nullif(trim(listing.title), ''), 'Aim4price listing') as title,
+      coalesce(nullif(trim(listing.title), ''), 'atASSET listing') as title,
       coalesce(listing.description, '') as description,
       greatest(coalesce(listing.asking_price_ex_vat, 0), 0) as asking_price_ex_vat,
       coalesce(listing.seller_name, '') as seller_name,
@@ -141,7 +141,7 @@ const LATEST_MARKETPLACE_ROWS_CTE = `
       asset.id::text as asset_id,
       'asset:' || asset.id::text as asset_key,
       'live'::text as status,
-      coalesce(nullif(trim(asset.title), ''), 'Aim4price listing') as title,
+      coalesce(nullif(trim(asset.title), ''), 'atASSET listing') as title,
       coalesce(asset.marketplace_notes, '') as description,
       greatest(coalesce(asset.marketplace_price_ex_vat, 0), 0) as asking_price_ex_vat,
       coalesce(asset.marketplace_seller_name, '') as seller_name,
@@ -457,7 +457,7 @@ export async function getAdminMarketplaceReport(): Promise<AdminMarketplaceRepor
           nullif(viewer_profile.display_name, ''),
           nullif(viewer_auth_user.name, ''),
           nullif(viewer_auth_user.email, ''),
-          'Aim4price account'
+          'atASSET account'
         )
         when top_viewer.anonymous_viewer_hash is not null then
           'Unknown viewer ' || upper(substr(top_viewer.anonymous_viewer_hash, 1, 6))
@@ -486,7 +486,7 @@ export async function getAdminMarketplaceReport(): Promise<AdminMarketplaceRepor
     sourceAssetId: text(row.asset_id) || null,
     latestListingId: text(row.listing_id),
     accountUserId: text(row.user_id),
-    title: text(row.title) || 'Aim4price listing',
+    title: text(row.title) || 'atASSET listing',
     description: text(row.description),
     status: status(row.status),
     askingPriceExVat: Math.max(0, number(row.asking_price_ex_vat)),
@@ -540,7 +540,7 @@ export async function getAdminMarketplaceOutcomeReport(): Promise<AdminMarketpla
         'Unknown account'
       ) as seller_label,
       coalesce(nullif(auth_user.email, ''), '') as seller_email,
-      coalesce(nullif(outcome.title_snapshot, ''), nullif(asset.title, ''), 'Aim4price advert') as title,
+      coalesce(nullif(outcome.title_snapshot, ''), nullif(asset.title, ''), 'atASSET advert') as title,
       coalesce(nullif(sector.sector_key, ''), 'uncategorised') as sector_key,
       coalesce(nullif(sector.sector_label, ''), 'Uncategorised') as sector_label,
       outcome.outcome_reason,
@@ -578,7 +578,7 @@ export async function getAdminMarketplaceOutcomeReport(): Promise<AdminMarketpla
     accountUserId: text(row.seller_user_id),
     sellerLabel: text(row.seller_label) || 'Unknown account',
     sellerEmail: text(row.seller_email),
-    title: text(row.title) || 'Aim4price advert',
+    title: text(row.title) || 'atASSET advert',
     sectorKey: sectorKey(row.sector_key),
     sectorLabel: text(row.sector_label) || 'Uncategorised',
     reason: outcomeReason(row.outcome_reason),
@@ -662,7 +662,7 @@ export async function adminDeleteMarketplaceAsset(
       listingTitle =
         text(historyResult.rows[0]?.title) ||
         text(assetResult.rows[0]?.title) ||
-        'Aim4price listing';
+        'atASSET listing';
 
       const assetUpdate = await client.query(
         `update public.asset_register_items
@@ -699,7 +699,7 @@ export async function adminDeleteMarketplaceAsset(
         throw new Error('ADMIN_MARKETPLACE_LISTING_NOT_FOUND');
       }
 
-      listingTitle = text(historyResult.rows[0].title) || 'Aim4price listing';
+      listingTitle = text(historyResult.rows[0].title) || 'atASSET listing';
       const historyDelete = await client.query<{ id: string }>(
         `delete from public.marketplace_listings
          where id = $1::uuid and user_id = $2
@@ -728,7 +728,7 @@ export async function adminDeleteMarketplaceAsset(
             latestListingId,
             deletedListingEvents,
             removedFromLiveMarketplace,
-            adminName: text(input.adminName) || 'Aim4price admin',
+            adminName: text(input.adminName) || 'atASSET admin',
             underlyingAssetRetained: true,
           }),
         ],

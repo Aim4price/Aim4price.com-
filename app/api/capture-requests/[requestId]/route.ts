@@ -154,7 +154,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       actor: resolved.actor, action: 'reply', message: cleanText(body.message, 1000),
       expectedVersion: body.version, expectedOwnerUserId: capture.ownerUserId, expectedAssetId: capture.assetId,
     });
-    return NextResponse.json({ ok: true, request: toCaptureRequestStatusView(saved, { canRetract: capture.submissionChannel === 'owner_upload' }), message: 'Reply sent to Aim4price.' }, { headers: responseHeaders() });
+    return NextResponse.json({ ok: true, request: toCaptureRequestStatusView(saved, { canRetract: capture.submissionChannel === 'owner_upload' }), message: 'Reply sent to atASSET.' }, { headers: responseHeaders() });
   } catch {
     return NextResponse.json({ ok: false, error: 'This request has changed. Refresh the page and try again.' }, { status: 409 });
   }

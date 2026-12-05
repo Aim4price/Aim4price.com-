@@ -151,6 +151,34 @@ async function checkRegisterActionDialogs(page, width) {
     }
     return labels.map(label => label.text);
   }
+  const colours = new Map();
+  async function checkPaperworkCards(selector) {
+    const cards = await page.$$eval(selector, buttons => buttons.map(button => {
+      const caption = button.querySelector('small');
+      const css = getComputedStyle(button);
+      const text = getComputedStyle(caption);
+      const grid = getComputedStyle(button.parentElement);
+      return { label: button.textContent, state: button.dataset.state, fill: [css.backgroundColor, css.backgroundImage],
+        columns: grid.gridTemplateColumns.split(' ').length, height: button.offsetHeight,
+        minimum: 5.75 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+        singleLine: text.whiteSpace === 'nowrap' && caption.offsetHeight <= parseFloat(text.lineHeight) + 1,
+        clipped: caption.scrollWidth > caption.clientWidth + 1,
+        fullCaption: (caption.title || button.title) === caption.textContent,
+        colour: text.color, foreground: css.color };
+    }));
+    assert.ok(cards.length > 0);
+    for (const card of cards) {
+      const context = width + 'px ' + card.label;
+      assert.ok(card.height + 1 >= card.minimum, context + ' uses the larger button');
+      assert.ok(card.columns <= (width === 430 ? 1 : 2), context + ' has room for its caption');
+      assert.ok(card.singleLine, context + ' keeps a single caption line');
+      assert.equal(card.colour, card.foreground, context + ' has full contrast');
+      if (card.clipped) assert.ok(card.fullCaption, context + ' offers the full caption');
+      if (width === 1920) assert.equal(card.clipped, false, context + ' fits on desktop');
+      if (colours.has(card.state)) assert.deepEqual(card.fill, colours.get(card.state), context + ' matches its state');
+      else colours.set(card.state, card.fill);
+    }
+  }
   const overviews = [];
   const cardGeometry = el => {
     const dialog = el.closest('[role="dialog"]').getBoundingClientRect();
@@ -164,6 +192,13 @@ async function checkRegisterActionDialogs(page, width) {
     await page.click(`[data-asset-paperwork] [data-manage-action="${section}"]`);
     const tiles = `[data-${section === 'license' ? 'licence' : section}-overview] button[data-state]`;
     await page.waitForSelector(tiles, {visible: true});
+    const overviewNav = tiles.split(' button')[0] + ' nav';
+    for (;;) {
+      await checkPaperworkCards(tiles);
+      if (!await page.$(overviewNav+' button:last-child:enabled')) break;
+      await click(page,'More sections');
+    }
+    while (await page.$(overviewNav+' button:first-child:enabled')) await click(page,'Previous');
     overviews.push(await page.$eval(tiles, cardGeometry));
     const captions = await page.$$eval(tiles + ' small', elements => elements.map(el => {
       const style = getComputedStyle(el);
@@ -182,6 +217,7 @@ async function checkRegisterActionDialogs(page, width) {
       await openSectionTile(page,'Accounting treatment',section);
       const options='[role=group][aria-label="How is this recorded in your books?"]';
       await page.waitForSelector(options,{visible:true});
+      await checkPaperworkCards(options+' button[data-state]');
       const chooser = await page.$eval(options + ' button', cardGeometry);
       for (const overview of overviews) {
         assert.deepEqual(overview.badge, chooser.badge, width + 'px paperwork icons match the accounting chooser');
@@ -205,6 +241,7 @@ async function checkRegisterActionDialogs(page, width) {
       const status = section==='finance' ? 'Finance status' : 'Insurance status';
       await openSectionTile(page,status,section);
       await page.waitForSelector('[role=group][aria-label="'+status+'"]');
+      await checkPaperworkCards('[role=group][aria-label="'+status+'"] button[data-state]');
       await click(page,'Back');
       assert.equal(await page.$(paperworkProgress),null);
       if (section==='insurance') {
@@ -225,6 +262,7 @@ async function checkRegisterActionDialogs(page, width) {
     await openSectionTile(page,'Licence status','licence');
     const options = '[role=group][aria-label="Licence status"]';
     await page.waitForSelector(options);
+    await checkPaperworkCards(options+' button[data-state]');
     assert.ok(await page.$eval(options,el=>el.closest('[role=dialog]').querySelector('header p').textContent.trim()));
     assert.ok(await page.$$eval(options+' button',buttons=>buttons.every(el=>el.querySelector('small')?.textContent)));
     await click(page,'Back');
@@ -238,6 +276,7 @@ async function checkRegisterActionDialogs(page, width) {
     await click(page,'Done');
     await page.waitForSelector(paperworkChoices, {visible:true});
   }
+  assert.equal(new Set(Array.from(colours.values(), fill=>JSON.stringify(fill))).size,colours.size,'Each paperwork state has a distinct fill');
   await page.click('[aria-label="Back to update asset menu"]');
   await page.waitForSelector('[data-asset-update-section="2"]');
   const reference = rows.find(row => row.label === 'Manage values');

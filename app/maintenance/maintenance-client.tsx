@@ -1558,7 +1558,7 @@ export default function MaintenanceClient({
                     <span className={styles.assetInfo} data-asset-choice-copy="true">
                       <strong>{asset.title}</strong>
                       {asset.meta && <small data-asset-choice-meta="true">{asset.meta}</small>}
-                      <AssetPickerDetail>{asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price'}</AssetPickerDetail>
+                      <AssetPickerDetail>{asset.selectedMethod === 'manual' ? 'Manual' : 'atASSET'}</AssetPickerDetail>
                       <AssetSerialNumber value={asset.serialNumber} />
                     </span>
                     <span className={styles.assetValue} data-asset-choice-value="true">

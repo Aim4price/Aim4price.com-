@@ -9,8 +9,8 @@ import DealerSessionKeeper from './dealer-session-keeper';
 import styles from './dealer.module.css';
 
 const dealerMetadata: Metadata = {
-  applicationName: 'Aim4price Dealer or Supplier App',
-  title: 'Aim4price Dealer or Supplier',
+  applicationName: 'atASSET Dealer or Supplier App',
+  title: 'atASSET Dealer or Supplier',
   description: 'Simple Dealer or Supplier App access to leads, maintenance, discovery, estimates and Marketplace.',
   manifest: '/dealer/manifest.webmanifest?v=6',
   icons: {

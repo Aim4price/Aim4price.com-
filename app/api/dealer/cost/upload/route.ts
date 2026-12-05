@@ -93,7 +93,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ ok: true, document });
   } catch (error) {
-    console.error('Aim4price Dealer Costs upload failed.', error);
+    console.error('atASSET Dealer Costs upload failed.', error);
     return NextResponse.json({ ok: false, error: 'The invoice/photo upload could not be saved.' }, { status: 500 });
   }
 }

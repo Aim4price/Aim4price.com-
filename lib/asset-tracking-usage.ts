@@ -86,9 +86,9 @@ export async function refreshTrackingUsage(client: PoolClient, ownerId: string, 
   const value = Math.round((Number(config.baseline_value) + addition) * 100) / 100;
   if (value === Number(asset.hours) && asset.specs_json?.trackingUsage?.estimated === (addition > 0)) return;
   if (value >= 1e12) throw Error('USAGE_OUT_OF_RANGE');
-  const metadata = {estimated: addition > 0, source: 'Aim4price Tracker', metric: config.metric,
+  const metadata = {estimated: addition > 0, source: 'atASSET Tracker', metric: config.metric,
     baselineValue: Number(config.baseline_value), baselineAt: iso(config.baseline_at), lastTrackedAt: sum.last ? iso(sum.last) : null};
-  await client.query("SELECT set_config('aim4price.tracking_usage_write','on',true),set_config('aim4price.audit_source','Aim4price Tracker · estimated usage',true)");
+  await client.query("SELECT set_config('aim4price.tracking_usage_write','on',true),set_config('aim4price.audit_source','atASSET Tracker · estimated usage',true)");
   await client.query(`UPDATE public.asset_register_items SET hours=$3,specs_json=coalesce(specs_json,'{}'::jsonb) ||
     jsonb_build_object('trackingUsage',$4::jsonb,'hours',$3::numeric,'usageAmount',$3::numeric,'usage_amount',$3::numeric,'engine_hours',$3::numeric,'km',$3::numeric,'kilometres',$3::numeric,'kilometers',$3::numeric),updated_at=now()
     WHERE id=$1 AND user_id=$2`, [assetId, ownerId, value, JSON.stringify(metadata)]);

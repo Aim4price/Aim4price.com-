@@ -20,7 +20,7 @@ self.addEventListener('push', event => {
       if (!state.enabled || state.deviceId !== payload.deviceId || state.app !== PUSH_APP) return;
       if (payload.category && (!state.categories.includes(payload.category) || !state.preferences[payload.category])) return;
     } catch { return; }
-    await self.registration.showNotification(String(payload.title || 'Aim4price').slice(0,140), {
+    await self.registration.showNotification(String(payload.title || 'atASSET').slice(0,140), {
       body: String(payload.body || '').slice(0,500), icon: PUSH_ICONS[PUSH_APP],
       tag: String(payload.tag || PUSH_APP).slice(0,240), data: { href: scopedPushUrl(payload.href) },
     });

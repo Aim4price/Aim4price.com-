@@ -210,7 +210,7 @@ export function buildAssetQrLabelHtml(options: AssetQrLabelOptions): string {
           </div>
           ${details ? `<dl class="labelDetails" aria-label="Asset details">${details}</dl>` : ''}
         </div>
-        <p class="scanHint">${isFuel ? 'Scan to record fuel • Fuel PIN required' : 'Scan to open this asset in Aim4price'}</p>
+        <p class="scanHint">${isFuel ? 'Scan to record fuel • Fuel PIN required' : 'Scan to open this asset in atASSET'}</p>
       </section>
     </main>
     <p class="printStatus" id="printStatus" role="status" aria-live="polite"></p>
@@ -262,7 +262,7 @@ export function buildAssetQrLabelHtml(options: AssetQrLabelOptions): string {
           ]);
         } catch (_) {
           logo.src = logo.dataset.fallback;
-          logo.alt = 'Aim4price logo';
+          logo.alt = 'atASSET logo';
           await logo.decode();
         } finally { clearTimeout(timer); }
       }

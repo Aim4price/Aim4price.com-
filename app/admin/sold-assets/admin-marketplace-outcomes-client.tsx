@@ -470,7 +470,7 @@ export default function AdminMarketplaceOutcomesClient({
                         <small>· Asked {formatAdminMarketplaceMoney(outcome.askingPriceExVat)}</small>
                       ) : null}
                       {outcome.aim4priceValueExVat > 0 ? (
-                        <small>· Aim4price {formatAdminMarketplaceMoney(outcome.aim4priceValueExVat)}</small>
+                        <small>· atASSET {formatAdminMarketplaceMoney(outcome.aim4priceValueExVat)}</small>
                       ) : null}
                     </td>
                     <td className={styles.activityCell}>
@@ -531,7 +531,7 @@ export default function AdminMarketplaceOutcomesClient({
                 <div><dt>Closed</dt><dd>{formatDate(detailOutcome.closedAtIso)} · {formatDays(daysToOutcome(detailOutcome))}</dd></div>
                 <div><dt>Final value excl. VAT</dt><dd>{recordedFinalValue(detailOutcome) === null ? (detailOutcome.reason === 'sold' || detailOutcome.reason === 'traded' ? 'Not recorded' : 'Not applicable') : formatAdminMarketplaceMoney(recordedFinalValue(detailOutcome) as number)}</dd></div>
                 <div><dt>Asking value excl. VAT</dt><dd>{detailOutcome.askingPriceExVat > 0 ? formatAdminMarketplaceMoney(detailOutcome.askingPriceExVat) : 'Not recorded'}</dd></div>
-                <div><dt>Aim4price value excl. VAT</dt><dd>{detailOutcome.aim4priceValueExVat > 0 ? formatAdminMarketplaceMoney(detailOutcome.aim4priceValueExVat) : 'Not recorded'}</dd></div>
+                <div><dt>atASSET value excl. VAT</dt><dd>{detailOutcome.aim4priceValueExVat > 0 ? formatAdminMarketplaceMoney(detailOutcome.aim4priceValueExVat) : 'Not recorded'}</dd></div>
                 <div><dt>Views</dt><dd>{detailOutcome.totalViewsAtClose.toLocaleString('en-ZA')} total · {detailOutcome.uniqueViewersAtClose.toLocaleString('en-ZA')} unique</dd></div>
                 <div><dt>View source</dt><dd>{detailOutcome.accountViewsAtClose.toLocaleString('en-ZA')} accounts · {detailOutcome.unknownViewsAtClose.toLocaleString('en-ZA')} unknown</dd></div>
                 <div className={styles.detailWide}><dt>Note</dt><dd title={detailOutcome.outcomeNote || 'No note'}>{detailOutcome.outcomeNote || '—'}</dd></div>

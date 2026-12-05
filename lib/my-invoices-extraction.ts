@@ -1304,7 +1304,7 @@ function cleanClassificationText(line: string): string {
 function cleanInvoiceNoteText(value: string): string {
   return collapseText(value)
     .replace(/^notes?\s*[:#.-]?\s*/i, '')
-    .split(/\b(?:This PDF|Prepared for|TEST DOCUMENT ONLY|Do not pay|Aim4price|OCR|extraction\/?OCR|upload\/extraction)\b/i)[0]
+    .split(/\b(?:This PDF|Prepared for|TEST DOCUMENT ONLY|Do not pay|atASSET|OCR|extraction\/?OCR|upload\/extraction)\b/i)[0]
     .trim();
 }
 
@@ -1453,7 +1453,7 @@ export function extractInvoiceFromUpload(input: {
         draft: { ...EMPTY_DRAFT },
         rawText: '',
         warnings: [
-          'This file appears to be scanned or image-based. Aim4price could not read the invoice text automatically. Please complete the fields manually.',
+          'This file appears to be scanned or image-based. atASSET could not read the invoice text automatically. Please complete the fields manually.',
         ],
         quality: 'none',
       };
@@ -1462,7 +1462,7 @@ export function extractInvoiceFromUpload(input: {
     const parsed = parseInvoiceText(rawText);
 
     if (!hasInvoiceSignals(parsed.rawText)) {
-      parsed.warnings.unshift('The PDF text was readable, but Aim4price could not confidently identify invoice-style content. Please review the fields manually.');
+      parsed.warnings.unshift('The PDF text was readable, but atASSET could not confidently identify invoice-style content. Please review the fields manually.');
       parsed.quality = parsed.quality === 'good' ? 'weak' : parsed.quality;
     }
 

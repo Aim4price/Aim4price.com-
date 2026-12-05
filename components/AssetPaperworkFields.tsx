@@ -25,6 +25,7 @@ import {licenceDateHints, licenceTile, type LicenceOverviewContext, type Licence
 import {insuranceTile,type InsuranceOverviewContext,type InsuranceSection} from './insurance-paperwork-overview';
 import FinancePaperworkOverview, {type FinanceOverviewContext, type FinanceSection} from './FinancePaperworkOverview';
 import AssetChoiceCards, {AssetChoiceDialog} from './asset-register/AssetChoiceCards';
+import {PaperworkCardContext} from './asset-register/paperworkCardLayout';
 import { useDialogPageSize } from './asset-register/useDialogPageSize';
 import styles from '../app/asset-register/page.module.css';
 export type AssetStatusChoice = 'yes'|'no'|'unknown'|'not_applicable'|'expired'|'deregistered' | 'deregistration_pending';
@@ -141,7 +142,9 @@ function AccountingSummary({assetId}: {assetId:string}) {
 
 function PaperworkPanel({section,children,licenceOverview=false}: {section:Props['assetStatusEditView']; children:ReactNode; licenceOverview?:boolean}) {
   return <section data-asset-paperwork data-finance-slide={licenceOverview || ['finance','insurance','accounting'].includes(section) || undefined}
-    className={`${styles.manualStageCard} ${styles.manualSingleStageCard} ${styles.manualCompactStageCard} ${styles.assetUpdateStageCard} ${styles.fullWidth} ${styles.assetStatusStageCard} ${styles.paperworkPanel}`}>{children}</section>;
+    className={`${styles.manualStageCard} ${styles.manualSingleStageCard} ${styles.manualCompactStageCard} ${styles.assetUpdateStageCard} ${styles.fullWidth} ${styles.assetStatusStageCard} ${styles.paperworkPanel}`}>
+    <PaperworkCardContext.Provider value={true}>{children}</PaperworkCardContext.Provider>
+  </section>;
 }
 
 export default function AssetPaperworkFields(props: Props) {
@@ -190,7 +193,7 @@ function FinanceOption({title, caption, checked, onChange}: {
   title: string; caption: string; checked: boolean; onChange: (checked: boolean) => void;
 }) {
   const id = useId();
-  return <label className={ui.financeOption}>
+  return <label className={`${ui.financeOption} ${ui.paperworkCard}`} data-state={checked ? 'complete' : 'ready'} title={caption}>
     <input type="checkbox" aria-labelledby={id} aria-describedby={id+'-caption'} checked={checked} onChange={e=>onChange(e.target.checked)} />
     <span><strong id={id}>{title}</strong><small id={id+'-caption'}>{caption}</small></span>
   </label>;

@@ -9,7 +9,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(path.startsWith('/account/') ? '/account/owner-app' : '/owner-app/login', request.url), 307);
   }
   if (path === '/api/field-managers' || path.startsWith('/api/field-managers/') || path.startsWith('/api/field-manager/')) {
-    return NextResponse.json({ ok: false, error: 'Field Manager has moved to Aim4price Manager. Sign in again.' }, { status: 410, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ ok: false, error: 'Field Manager has moved to atASSET Manager. Sign in again.' }, { status: 410, headers: { 'Cache-Control': 'no-store' } });
   }
   const isAdminApi = request.nextUrl.pathname === '/api/admin' || request.nextUrl.pathname.startsWith('/api/admin/');
   if (isAdminApi && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)

@@ -44,7 +44,7 @@ export default function BusinessSignup({returnTo,initialEmail='',sender}:{sender
     </div>
    </div>
    <fieldset className={auth.introducerChoices}>
-     <legend className={auth.label}>Who introduced you to Aim4price?</legend>
+     <legend className={auth.label}>Who introduced you to atASSET?</legend>
      {introducedByOptions(sender).map(option=><label key={option.value}><input type="radio" name="introducedByOption" value={option.value} checked={source===option.value} onChange={()=>setSource(option.value)}/>{option.label}</label>)}
    </fieldset>
    {source==='other' && <label className={auth.field}><span className={auth.label}>Person or source</span><input className={auth.input} name="introducedByName" maxLength={120} required /></label>}

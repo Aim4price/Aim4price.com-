@@ -31,7 +31,7 @@ export async function requireAdminApiAccess() {
       displayName:
         String(session.user.name ?? "").trim() ||
         String(session.user.email ?? "").trim() ||
-        "Aim4price admin",
+        "atASSET admin",
     },
   };
 }

@@ -247,11 +247,11 @@ const ESTIMATE_REPORT_ENHANCEMENT_STYLE = `
 function renderPhotoPage(baseHtml: string, payload: EstimateReportPayloadRecord, photos: string[]): string {
   if (!photos.length) return '';
 
-  const title = escapeHtml(payload.machineTitle || 'Aim4price estimate');
+  const title = escapeHtml(payload.machineTitle || 'atASSET estimate');
   const generated = escapeHtml(reportDate(payload.generatedAt));
   const logoSrc = extractReportLogoSrc(baseHtml);
   const logo = logoSrc
-    ? `<img class="assetReportLogo" src="${logoSrc}" alt="Aim4price logo" />`
+    ? `<img class="assetReportLogo" src="${logoSrc}" alt="atASSET logo" />`
     : '';
   const photoFigures = photos
     .map((photo, index) => `
@@ -288,7 +288,7 @@ function renderPhotoPage(baseHtml: string, payload: EstimateReportPayloadRecord,
 
         <footer class="assetReportFooter">
           <div>
-            <p class="assetReportPowered">Powered by Aim4price.com</p>
+            <p class="assetReportPowered">Powered by atASSET</p>
             <div class="assetReportDisclaimer">Temporary report photos · not stored with the estimate or Asset Register.</div>
           </div>
           <div class="assetReportPageNumber">Page 2 of 2</div>

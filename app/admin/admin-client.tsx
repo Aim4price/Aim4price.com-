@@ -181,7 +181,7 @@ type ProvinceName = (typeof SOUTH_AFRICAN_PROVINCES)[number];
 type ProvinceFilter = "all" | "__unknown__" | ProvinceName;
 
 const ADMIN_PAGE_SIZE = 25;
-const DEFAULT_NOTIFICATION_TITLE = "Message from Aim4price";
+const DEFAULT_NOTIFICATION_TITLE = "Message from atASSET";
 const MAX_NOTIFICATION_TITLE_LENGTH = 120;
 const MAX_NOTIFICATION_BODY_LENGTH = 1_200;
 const NOTIFICATION_AUDIENCE_OPTIONS: Array<{
@@ -501,7 +501,7 @@ function safeDownloadFileName(value: string): string {
     .replace(/[^a-z0-9._-]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-  return safe || "aim4price-qr-labels.pdf";
+  return safe || "atASSET-qr-labels.pdf";
 }
 
 function readContentDispositionFileName(
@@ -879,7 +879,7 @@ export default function AdminClient({
       const confirmation =
         typeof window !== "undefined"
           ? window.prompt(
-              `Type DELETE to permanently delete ${user.email} and that account's saved Aim4price workspace data.`,
+              `Type DELETE to permanently delete ${user.email} and that account's saved atASSET workspace data.`,
             )
           : null;
 

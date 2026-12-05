@@ -13,8 +13,8 @@ function routeFixture({signedIn=true,allowed=true,record=asset,profile={logoUrl:
  return load('app/api/asset-register/qr/route.ts',{
   '../../../../lib/account-profile':{getAccountProfile:async(user)=>{onProfile(user);return profile;}},
   '../../../../lib/report-logo':{
-   getFallbackReportLogoUrl:async()=>'/brand/aim4price-mark-black.png',
-   resolveReportLogoUrlForHtml:async(url)=>{onLogo(url);return url||'/brand/aim4price-mark-black.png';},
+   getFallbackReportLogoUrl:async()=>'/brand/atasset-wordmark-outline.png',
+   resolveReportLogoUrlForHtml:async(url)=>{onLogo(url);return url||'/brand/atasset-wordmark-outline.png';},
   },
   '../../../../lib/asset-register-account-access':{getAssetRegisterAccountAccess:async()=>allowed},
   '../../../../lib/auth-session':{getServerSession:async()=>signedIn?{user:{id:'owner'}}:null},
@@ -50,10 +50,10 @@ test('printed asset label uses owner branding and only relevant identifying text
  assert.match(html,/@media screen and/);
  assert.match(html,/qr.decode\(\), decodeLogo\(\)/);
 });
-test('missing logo falls back to Aim4price and blank serial leaves no empty row',async()=>{
+test('missing logo falls back to atASSET and blank serial leaves no empty row',async()=>{
  for(const serialNumber of [undefined,'','   ']) {
   const html=await (await routeFixture({record:{...asset,serialNumber}}).GET(request('print'))).text();
-  assert.match(html,/id="accountLogo" src="\/brand\/aim4price-mark-black.png"/);
+  assert.match(html,/id="accountLogo" src="\/brand\/atasset-wordmark-outline.png"/);
   assert.doesNotMatch(html,/<div class="detailRow serialBlock">/);
  }
 });
@@ -97,7 +97,7 @@ test('QR rendering retains account access and missing-code checks',async()=>{
 test('fuel QR preview and print use the same local renderer',async()=>{
  const route=load('app/api/fuel/storage/[storageId]/qr/route.ts',{
   '../../../../../../lib/account-profile':{getAccountProfile:async()=>({businessName:'Tank owner'})},
-  '../../../../../../lib/report-logo':{getFallbackReportLogoUrl:async()=>'/brand/aim4price-mark-black.png',resolveReportLogoUrlForHtml:async()=>'/brand/aim4price-mark-black.png'},
+  '../../../../../../lib/report-logo':{getFallbackReportLogoUrl:async()=>'/brand/atasset-wordmark-outline.png',resolveReportLogoUrlForHtml:async()=>'/brand/atasset-wordmark-outline.png'},
   '../../../../../../lib/fuel-ledger':{getFuelStorageById:async()=>({name:'Diesel tank',publicFuelStorageCode:'FUEL-123',fuelType:'diesel',capacityLitres:1000})},
   '../../../../../../lib/owner-workspace-access':{resolveOwnerWorkspaceContext:async()=>({ok:true,context:{ownerUserId:'owner'}})},
  });

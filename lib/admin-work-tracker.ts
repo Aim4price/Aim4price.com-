@@ -266,7 +266,7 @@ async function queryClient(userId: string): Promise<AdminWorkClient> {
 
   if (!row) throw new AdminWorkTrackerError("Account not found.", 404);
   if (isAim4priceAdminEmail(row.email)) {
-    throw new AdminWorkTrackerError("The Aim4price admin account cannot be tracked as a client.");
+    throw new AdminWorkTrackerError("The atASSET admin account cannot be tracked as a client.");
   }
 
   return mapClient(row);

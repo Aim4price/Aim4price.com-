@@ -32,7 +32,7 @@ type CaptureRequestStatusListProps = {
 const STATUS_LABELS: Record<string, string> = {
   submitted: 'Received',
   needs_matching: 'Matching your asset',
-  in_progress: 'With Aim4price',
+  in_progress: 'With atASSET',
   waiting_for_customer: 'Waiting for you',
   needs_information: 'Waiting for you',
   awaiting_owner_approval: 'Ready for approval',
@@ -196,7 +196,7 @@ export default function CaptureRequestStatusList({
             finally { setReplySending(false); }
           }}>
             <div data-modal-close-row>
-              <h3 id="capture-reply-title">Reply to Aim4price</h3>
+              <h3 id="capture-reply-title">Reply to atASSET</h3>
               <button type="button" data-modal-close="true" aria-label="Close dialog" onClick={() => setReplyCandidate(null)} disabled={replySending} />
             </div>
             <p>{replyCandidate.informationNeeded || 'Tell us what we need to know.'}</p>
@@ -227,7 +227,7 @@ export default function CaptureRequestStatusList({
               <button type="button" data-modal-close="true" aria-label="Close dialog" onClick={closeRetractConfirmation} disabled={isRetracting} />
             </div>
             <p id="capture-retract-description">
-              Aim4price will stop processing it and it won&apos;t be added to your ledger.
+              atASSET will stop processing it and it won&apos;t be added to your ledger.
             </p>
             <div className={styles.modalReference}>
               <strong>{retractCandidate.targetLabel || (retractCandidate.requestType === 'fuel_slip' ? 'Fuel slip' : 'Invoice')}</strong>

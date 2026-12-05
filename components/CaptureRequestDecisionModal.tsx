@@ -210,7 +210,7 @@ export default function CaptureRequestDecisionModal({
         throw new Error(payload?.error || 'Your decision could not be saved.');
       }
       onResolved(payload.message || (
-        decision === 'correction' ? 'Correction sent to Aim4price.' : decision === 'approve'
+        decision === 'correction' ? 'Correction sent to atASSET.' : decision === 'approve'
           ? 'The verified document was added to your ledger.'
           : 'The verified document was declined.'
       ));
@@ -248,7 +248,7 @@ export default function CaptureRequestDecisionModal({
                   ? `Add this verified ${isInvoice ? 'invoice' : 'fuel slip'}?`
                   : `Verified ${isInvoice ? 'invoice' : 'fuel slip'}`}
               </h2>
-              <p>Aim4price checked and captured the document. You stay in control of your ledger.</p>
+              <p>atASSET checked and captured the document. You stay in control of your ledger.</p>
             </div>
           </div>
           <button
@@ -347,7 +347,7 @@ export default function CaptureRequestDecisionModal({
           {canDecide && correctionOpen ? (
             <>
               <button type="button" className={baseStyles.declineButton} onClick={() => setCorrectionOpen(false)} disabled={Boolean(savingDecision)}>Back</button>
-              <button type="button" className={baseStyles.approveButton} onClick={() => void saveDecision('correction')} disabled={Boolean(savingDecision) || !correction.trim()}>{savingDecision ? 'Sending…' : 'Send to Aim4price'}</button>
+              <button type="button" className={baseStyles.approveButton} onClick={() => void saveDecision('correction')} disabled={Boolean(savingDecision) || !correction.trim()}>{savingDecision ? 'Sending…' : 'Send to atASSET'}</button>
             </>
           ) : canDecide ? (
             <>

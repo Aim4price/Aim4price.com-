@@ -121,7 +121,7 @@ export async function downloadCanonicalReportFile(url: string): Promise<void> {
   const link = document.createElement('a');
   const disposition = response.headers.get('content-disposition') ?? '';
   link.href = blobUrl;
-  link.download = disposition.match(/filename="([^"]+)"/)?.[1] ?? 'aim4price-report.xlsx';
+  link.download = disposition.match(/filename="([^"]+)"/)?.[1] ?? 'atASSET-report.xlsx';
   document.body.append(link);
   link.click();
   link.remove();
@@ -133,7 +133,7 @@ export function submitCanonicalReportForm(form: HTMLFormElement): void {
   const target = reportUrl(form.action);
   if (target.pathname !== '/api/valuation/report') throw new Error('This estimate report is not available.');
   const reportWindow = window.open('', form.target || '_blank');
-  if (!reportWindow) throw new Error('Allow pop-ups for Aim4price, then try again.');
+  if (!reportWindow) throw new Error('Allow pop-ups for atASSET, then try again.');
   openCanonicalReportUrl(target.href, reportWindow, new FormData(form));
 }
 

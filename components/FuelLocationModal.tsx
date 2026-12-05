@@ -21,7 +21,7 @@ type FuelLocationModalProps = {
 
 function geolocationErrorMessage(error: GeolocationPositionError): string {
   if (error.code === error.PERMISSION_DENIED) {
-    return 'Turn on Location Services and allow Aim4price to use your location, then retry.';
+    return 'Turn on Location Services and allow atASSET to use your location, then retry.';
   }
 
   if (error.code === error.TIMEOUT) {
@@ -110,7 +110,7 @@ export default function FuelLocationModal({
         </div>
 
         <p className={styles.subject}>{subject}</p>
-        <p className={styles.description}>Allow Aim4price to tag this {recordLabel} with your current location.</p>
+        <p className={styles.description}>Allow atASSET to tag this {recordLabel} with your current location.</p>
 
         <div className={`${styles.status} ${styles[locationState]}`} role="status" aria-live="polite">
           <span aria-hidden="true" />

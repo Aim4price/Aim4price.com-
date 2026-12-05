@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import AppHeader from "../../../components/AppHeader";
 import JoinParts from "./join-client";
 export const metadata: Metadata = {
-  title: "Private invitation | Aim4price",
+  title: "Private invitation | atASSET",
   robots: { index: false, follow: false },
 };
 export default function Page() {

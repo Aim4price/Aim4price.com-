@@ -28,7 +28,7 @@ function outcome(value: unknown): OverviewClearOutcome | null {
 
 export async function GET(request: NextRequest) {
   const access = await getOwnerAppAccess();
-  if (!access) return NextResponse.json({ ok: false, error: 'You must sign in to Aim4price Manager.' }, { status: 401 });
+  if (!access) return NextResponse.json({ ok: false, error: 'You must sign in to atASSET Manager.' }, { status: 401 });
   if (!ownerAppCan(access, 'viewMaintenance')) return NextResponse.json({ ok: true, items: [], needsAttention: [], comingUp: [], canClearForEveryone: false });
   try {
     const overview = await listOwnerAppOverview(
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const access = await getOwnerAppAccess();
-  if (!access) return NextResponse.json({ ok: false, error: 'You must sign in to Aim4price Manager.' }, { status: 401 });
+  if (!access) return NextResponse.json({ ok: false, error: 'You must sign in to atASSET Manager.' }, { status: 401 });
 
   try {
     const body = await request.json() as Record<string, unknown>;

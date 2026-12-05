@@ -697,7 +697,7 @@ async function revalueTractorAsset(input: {
   );
   const modelId = requireText(
     payloadInput.modelId ?? input.row.equipment_model_id ?? input.row.model_id ?? input.asset.equipmentModelId,
-    'This tractor is missing its original model link, so Aim4price cannot re-run the estimate yet.',
+    'This tractor is missing its original model link, so atASSET cannot re-run the estimate yet.',
   );
   const assetSpecs = asRecord(input.asset.specsJson);
   const rowSpecs = asRecord(input.row.specs_json);
@@ -707,7 +707,7 @@ async function revalueTractorAsset(input: {
     payloadInput,
     assetSpecs,
     rowSpecs,
-    missingKnownYearMessage: 'This tractor is missing its year model, so Aim4price cannot re-run the estimate yet.',
+    missingKnownYearMessage: 'This tractor is missing its year model, so atASSET cannot re-run the estimate yet.',
   });
   const yearModelUnknown = resolvedYearModel.yearModelUnknown;
   const year = resolvedYearModel.year;
@@ -731,14 +731,14 @@ async function revalueTractorAsset(input: {
     Math.round(
       requireNumber(
         nextHoursInput,
-        'This tractor is missing its latest hours, so Aim4price cannot re-run the estimate yet.',
+        'This tractor is missing its latest hours, so atASSET cannot re-run the estimate yet.',
       ),
     ),
   );
   const condition = normalizeCondition(input.asset.condition || payloadInput.condition || input.row.condition);
 
   if (!condition) {
-    throw new Error('This tractor is missing its condition, so Aim4price cannot re-run the estimate yet.');
+    throw new Error('This tractor is missing its condition, so atASSET cannot re-run the estimate yet.');
   }
 
   const replacementPriceOverrideExVat = optionalReplacementPrice(input.replacementPriceExVat);
@@ -882,17 +882,17 @@ async function revalueGenericAsset(input: {
   const sectorKeyRaw = payloadInput.sectorKey ?? input.row.sector_key;
 
   if (!isSectorKey(sectorKeyRaw)) {
-    throw new Error('This asset is missing its sector link, so Aim4price cannot re-run the estimate yet.');
+    throw new Error('This asset is missing its sector link, so atASSET cannot re-run the estimate yet.');
   }
 
   const sectorKey: SectorKey = sectorKeyRaw;
   const familyKey = requireText(
     payloadInput.familyKey ?? input.row.family_key ?? input.asset.equipmentFamilyKey,
-    'This asset is missing its equipment-family link, so Aim4price cannot re-run the estimate yet.',
+    'This asset is missing its equipment-family link, so atASSET cannot re-run the estimate yet.',
   );
   const brandSlug = requireText(
     payloadInput.brandSlug ?? input.row.brand_slug,
-    'This asset is missing its brand link, so Aim4price cannot re-run the estimate yet.',
+    'This asset is missing its brand link, so atASSET cannot re-run the estimate yet.',
   );
   const assetSpecs = cleanSpecsForValuation(input.asset.specsJson ?? {});
   const rowSpecs = cleanSpecsForValuation(asRecord(input.row.specs_json));
@@ -908,7 +908,7 @@ async function revalueGenericAsset(input: {
     payloadInput,
     assetSpecs,
     rowSpecs,
-    missingKnownYearMessage: 'This asset is missing its year model, so Aim4price cannot re-run the estimate yet.',
+    missingKnownYearMessage: 'This asset is missing its year model, so atASSET cannot re-run the estimate yet.',
   });
   const yearModelUnknown = resolvedYearModel.yearModelUnknown;
   const year = resolvedYearModel.year;
@@ -916,7 +916,7 @@ async function revalueGenericAsset(input: {
   const condition = normalizeGenericCondition(input.asset.condition || payloadInput.condition || input.row.condition);
 
   if (!condition) {
-    throw new Error('This asset is missing its condition, so Aim4price cannot re-run the estimate yet.');
+    throw new Error('This asset is missing its condition, so atASSET cannot re-run the estimate yet.');
   }
   const savedLifeWorkedPercent = readLifeWorkedPercent(input.asset, payloadInput, payloadOutput, specsJson, rowSpecs);
   const usePercentUsage = assetUsesPercentUsageForRevaluation(input.asset, specsJson, payloadInput, payloadOutput, rowSpecs);

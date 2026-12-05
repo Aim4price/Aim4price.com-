@@ -7,8 +7,8 @@ export async function getCaptureAdminActor(): Promise<CaptureEventActor | null> 
   const session = await getServerSession({ requireActive: true, allowDealerApp: true, allowOwnerApp: true });
   if (!session?.user?.id) return null;
   if (isAdminSupportSession(session)) return { actorType: 'admin',
-    userId: session.adminSupport.adminUserId, displayName: session.adminSupport.adminEmail || 'Aim4price Admin' };
+    userId: session.adminSupport.adminUserId, displayName: session.adminSupport.adminEmail || 'atASSET Admin' };
   if (isAim4priceAdminEmail(session.user.email)) return { actorType: 'admin', userId: session.user.id,
-    displayName: session.user.name || session.user.email || 'Aim4price Admin' };
+    displayName: session.user.name || session.user.email || 'atASSET Admin' };
   return null;
 }

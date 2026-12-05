@@ -61,8 +61,8 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
   const [senderName, setSenderName] = useState('');
   const [link, setLink] = useState('');
   const copy = {
-    subject: sendLink ? 'Shared assets on Aim4price' : 'An invitation to the Aim4price business directory',
-    body: `${senderName || 'We'} would like to share asset details and requests with you through Aim4price. Open the enquiry to view the selected assets.\n\nView the enquiry here:\n${link}`,
+    subject: sendLink ? 'Shared assets on atASSET' : 'An invitation to the atASSET business directory',
+    body: `${senderName || 'We'} would like to share asset details and requests with you through atASSET. Open the enquiry to view the selected assets.\n\nView the enquiry here:\n${link}`,
   };
 
   function open() {
@@ -194,7 +194,7 @@ function BusinessListingInviteForm({ audience, onBackToRecipients, internalRecip
         </div>}
         {!link && step === 'recipient' && <form className={styles.reviewForm} onSubmit={e=>{e.preventDefault();void prepare();}}>
           <fieldset disabled={busy}>
-            <ShareDisclaimer standalone accepted={accepted} onChange={setAccepted} disabled={busy} disclosure={internalRecipient ? `${internalRecipient.name} can open these assets in their Aim4price account with the permissions you selected.` : `Anyone with ${protectLink ? 'the link and password' : 'the link'} can view the selected asset details and included photos. Recipients can forward the link. They must sign in to use the actions you allow. Report downloads follow the permissions you selected.`} />
+            <ShareDisclaimer standalone accepted={accepted} onChange={setAccepted} disabled={busy} disclosure={internalRecipient ? `${internalRecipient.name} can open these assets in their atASSET account with the permissions you selected.` : `Anyone with ${protectLink ? 'the link and password' : 'the link'} can view the selected asset details and included photos. Recipients can forward the link. They must sign in to use the actions you allow. Report downloads follow the permissions you selected.`} />
             {message.trim() && <p className={styles.messagePreview}><strong>Your message</strong>{message.trim()}</p>}
             <footer className={styles.confirmActions}>
               <button type="button" className={assetStyles.secondaryButton} onClick={backFromReview}>Back</button>

@@ -12,7 +12,7 @@ export default function SharedEnquiryAccess({returnTo,access,embedded=false}: {r
  const router=useRouter();
  const query=`returnTo=${encodeURIComponent(returnTo)}`;
  const title=access==='request-access'?'Request access from the sender':access==='wrong-recipient'?'Use the invited account':access==='verify-email'?'Verify your email':access==='suspended'?'Account access is paused':'Oops, we need you to sign in...';
- const description=access==='request-access'?'The sender needs to approve your account before you can view this enquiry.':access==='wrong-recipient'?'This enquiry belongs to another recipient. Sign in with the invited account or ask the sender for access.':access==='verify-email'?'You’re signed in, but your email still needs verification. Verify your email to open this enquiry.':access==='suspended'?'Contact Aim4price to review your account access.':'Create a free account or sign in. You will return to this enquiry after signing in.';
+ const description=access==='request-access'?'The sender needs to approve your account before you can view this enquiry.':access==='wrong-recipient'?'This enquiry belongs to another recipient. Sign in with the invited account or ask the sender for access.':access==='verify-email'?'You’re signed in, but your email still needs verification. Verify your email to open this enquiry.':access==='suspended'?'Contact atASSET to review your account access.':'Create a free account or sign in. You will return to this enquiry after signing in.';
  if (access === 'sign-in') { const signIn = <div className={entryStyles.signInBody}>
   <div className={entryStyles.accountChoices}>
    <Link className={entryStyles.accountChoice} href={`/auth?${query}#login`}>
@@ -22,7 +22,7 @@ export default function SharedEnquiryAccess({returnTo,access,embedded=false}: {r
    </Link>
    <Link className={`${entryStyles.accountChoice} ${entryStyles.newAccount}`} href={`/business/join?${query}`}>
     <span className={entryStyles.choiceIcon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M19 7v6m-3-3h6"/></svg></span>
-    <span className={entryStyles.choiceCopy}><strong>Create an account</strong><small>New to Aim4price? Start free.</small></span>
+    <span className={entryStyles.choiceCopy}><strong>Create an account</strong><small>New to atASSET? Start free.</small></span>
     <span className={entryStyles.signInButton}>Create a free account <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span>
    </Link>
   </div>
@@ -50,5 +50,5 @@ export default function SharedEnquiryAccess({returnTo,access,embedded=false}: {r
   </div>
   {notice&&<p role="status" className={styles.notice}>{notice}</p>}
  </>;
- return embedded ? <><p className={styles.notice}>{access==='sign-in' ? 'Use your existing Aim4price account, including an Owner or Business account. After signing in, you’ll return to this enquiry.' : description}</p>{content}</> : <SignupFlow title={title} description={description} returnTo={returnTo}>{content}</SignupFlow>;
+ return embedded ? <><p className={styles.notice}>{access==='sign-in' ? 'Use your existing atASSET account, including an Owner or Business account. After signing in, you’ll return to this enquiry.' : description}</p>{content}</> : <SignupFlow title={title} description={description} returnTo={returnTo}>{content}</SignupFlow>;
 }

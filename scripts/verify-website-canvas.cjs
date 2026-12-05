@@ -122,14 +122,14 @@ async function check(browser, url) {
   async function geometry() {
     return page.evaluate(()=>{
       const canvas=document.querySelector('[data-website-canvas]'), scale=Number(canvas.dataset.websiteScale), origin=canvas.getBoundingClientRect();
-      const selectors=['header:has(a[aria-label="Go to Aim4price home"]) > div','header nav','header a[aria-label]' ,'h1','[class*="storyHeroGrid"]','[class*="summaryTrack"]','[class*="summaryCard"]','[class*="toolbar"]','footer'];
+      const selectors=['header:has(a[aria-label="Go to atASSET home"]) > div','header nav','header a[aria-label]' ,'h1','[class*="storyHeroGrid"]','[class*="summaryTrack"]','[class*="summaryCard"]','[class*="toolbar"]','footer'];
       const items=[];
       for(const selector of selectors) for(const element of [...canvas.querySelectorAll(selector)].slice(0,12)) {
         const r=element.getBoundingClientRect(),s=getComputedStyle(element);if(!r.width||!r.height)continue;
         items.push({selector,text:element.tagName,className:element.className, rounding:Math.max(2, [...element.querySelectorAll('*')].filter(child=>parseFloat(getComputedStyle(child).borderLeftWidth)>0).length*2), width:r.width/scale,height:r.height/scale,font:parseFloat(s.fontSize),display:s.display});
       }
-      const header=canvas.querySelector('header:has(a[aria-label="Go to Aim4price home"])'),nav=header?.querySelector('nav'),actions=header?.firstElementChild?.lastElementChild,plus=header?.querySelector('[aria-label="Zoom in"]');
-      const zoomHost=header?.querySelector('[data-website-zoom-host]'),brand=header?.querySelector('a[aria-label="Go to Aim4price home"]');
+      const header=canvas.querySelector('header:has(a[aria-label="Go to atASSET home"])'),nav=header?.querySelector('nav'),actions=header?.firstElementChild?.lastElementChild,plus=header?.querySelector('[aria-label="Zoom in"]');
+      const zoomHost=header?.querySelector('[data-website-zoom-host]'),brand=header?.querySelector('a[aria-label="Go to atASSET home"]');
       const headerFits=!nav||!actions||!plus||(!!zoomHost&&!!brand&&brand.getBoundingClientRect().right<=zoomHost.getBoundingClientRect().left+1&&zoomHost.getBoundingClientRect().right<=nav.getBoundingClientRect().left+1&&nav.getBoundingClientRect().right<=actions.getBoundingClientRect().left+1&&actions.getBoundingClientRect().right<=origin.right+1);
       return {headerFits,scale,width:origin.width/scale,scroll:document.documentElement.scrollWidth,viewport:innerWidth,items};
     });
@@ -665,7 +665,7 @@ async function check(browser, url) {
     await page.click('[aria-label="Close page size"]');
     await page.waitForFunction(scale=>Number(document.querySelector('[data-website-canvas]')?.dataset.websiteScale)===scale,{},requestedScale);
     const surfaces=await page.evaluate(()=>{
-      const header=document.querySelector('header:has(a[aria-label="Go to Aim4price home"])');
+      const header=document.querySelector('header:has(a[aria-label="Go to atASSET home"])');
       const rect=header.getBoundingClientRect(),style=getComputedStyle(header.closest('main'));
       return {left:rect.left,right:rect.right,viewport:document.documentElement.getBoundingClientRect().width,image:style.backgroundImage,color:style.backgroundColor};
     });

@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   const throttled = publicValuationThrottle(request, 'calculation');
   if (throttled) return throttled;
   try { requireBusinessOrigin(request); } catch {
-    return businessJson({ error: 'This request must be sent from Aim4price.' }, 403);
+    return businessJson({ error: 'This request must be sent from atASSET.' }, 403);
   }
   try {
     const body = await businessBody(request);

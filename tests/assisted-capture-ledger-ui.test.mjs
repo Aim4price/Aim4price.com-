@@ -39,11 +39,11 @@ test('Cost Ledger sends uploaded invoices for verified capture without calling t
   );
 
   assert.match(assistedHandler, /captureApiRoot/);
-  assert.match(assistedHandler, /Send for capture|sent for Aim4price capture/);
+  assert.match(assistedHandler, /Send for capture|sent for atASSET capture/);
   assert.doesNotMatch(assistedHandler, /\/extract/);
   assert.match(retiredInvoiceReader, /status: 410/);
   assert.doesNotMatch(retiredInvoiceReader, /extractInvoiceFromUpload/);
-  assert.match(costClient, /Aim4price will capture, verify and allocate it within 24 hours/);
+  assert.match(costClient, /atASSET will capture, verify and allocate it within 24 hours/);
   assert.match(costClient, /<CaptureRequestStatusList[\s\S]{0,120}requests=\{captureRequests\}/);
   assert.match(costClient, /captureRequestId/);
   assert.match(costClient, /CaptureRequestDecisionModal/);

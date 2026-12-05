@@ -243,7 +243,7 @@ export async function setAdminUserAccountStatus(
   const user = await getAdminUserIdentity(userId);
 
   if (isAim4priceAdminEmail(user.email) && normalizedStatus !== "active") {
-    throw new Error("The Aim4price admin account must remain active.");
+    throw new Error("The atASSET admin account must remain active.");
   }
 
   const db = getDb();
@@ -286,7 +286,7 @@ export async function assertAdminCanOpenUser(userId: string): Promise<string> {
   const email = await findAdminUserEmail(userId);
 
   if (isAim4priceAdminEmail(email)) {
-    throw new Error("The Aim4price admin account cannot be opened as a customer account.");
+    throw new Error("The atASSET admin account cannot be opened as a customer account.");
   }
 
   return email;
@@ -322,7 +322,7 @@ export async function deleteAdminManagedUser(userId: string): Promise<void> {
   const user = await getAdminUserIdentity(userId);
 
   if (isAim4priceAdminEmail(user.email)) {
-    throw new Error("The Aim4price admin account cannot be deleted.");
+    throw new Error("The atASSET admin account cannot be deleted.");
   }
 
   await deleteUserWorkspaceData(user.id);

@@ -66,7 +66,7 @@ export async function GET(request: Request, context: RouteContext) {
       if (upload) return downloadResponse(upload);
     }
   } catch (error) {
-    console.error('Aim4price invoice document download failed.', error);
+    console.error('atASSET invoice document download failed.', error);
     if (error instanceof Error && error.message === 'INVOICE_DOCUMENT_UPLOAD_UNAVAILABLE') {
       return new NextResponse('Document temporarily unavailable', {
         status: 503, headers: { 'Cache-Control': 'private, no-store', 'Retry-After': '60' },

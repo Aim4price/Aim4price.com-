@@ -165,7 +165,7 @@ test('Studio and Marketplace use the same rated WYSIWYG JPEG renderer', async ()
   assert.match(renderer, /'Geen BTW' : 'No VAT'/);
   assert.match(renderer, /#22b24b/);
   assert.match(renderer, /#1e9bb3/);
-  assert.match(renderer, /Powered by Aim4price\.com/);
+  assert.match(renderer, /Powered by atASSET/);
   assert.doesNotMatch(renderer, /Created with/);
   assert.doesNotMatch(renderer, /content\.title\.toUpperCase\(\)/);
   assert.match(renderer, /loadImage\(content\.brand\.logoUrl\)/);
@@ -400,8 +400,8 @@ test('owner and dealer showrooms reuse the seller-scoped Marketplace experience'
   assert.match(marketplaceUi, /if \(showroomMode\)/);
   assert.match(marketplaceUi, /!showroomMode \? \(/);
   assert.match(manager, /Download PNG/);
-  assert.match(manager, /Hosted on Aim4price\.com/);
-  assert.doesNotMatch(manager, /Created with Aim4price/);
+  assert.match(manager, /Hosted on atASSET/);
+  assert.doesNotMatch(manager, /Created with atASSET/);
   assert.match(marketplaceDb, /requireValuationSource && !pick\(row, \['valuation_run_id'\]\)/);
   assert.match(dealerHome, /new Set<DealerAppCapability>\(\['notifications', 'valuation', 'discovery', 'marketplace', 'ad_studio', 'showroom'\]\)/);
   const dealerTools = dealerHome.match(/const allTools: DealerHomeTool\[\] = \[[\s\S]*?\n  \];/)?.[0];
@@ -502,7 +502,7 @@ test('public showroom presents clear business details in a white seller-scoped M
   assert.match(publicShowroom, /Browse our available machinery\./);
   assert.match(publicShowroom, /Browse equipment listed by \{showroom\.name\} and contact the seller directly\./);
   assert.match(publicShowroom, /Machinery advertising\. Direct seller contact\./);
-  assert.doesNotMatch(publicShowroom, /valuation-backed equipment|Every advert is backed by an Aim4price valuation|advertising backed by valuations/i);
+  assert.doesNotMatch(publicShowroom, /valuation-backed equipment|Every advert is backed by an atASSET valuation|advertising backed by valuations/i);
   assert.doesNotMatch(publicAdvertSummaryRule, /border(?:-radius)?:|background:/);
 
   assert.doesNotMatch(publicShowroom, /styles\.(?:publicHeroSummary|trustStrip|inventoryIcon|inventoryCount)/);
@@ -593,7 +593,7 @@ test('showroom manager follows the approved no-bubble layout with consistent lin
   assert.match(managerCss, /@media \(max-width: 760px\)[\s\S]*?\.listingActions\s*\{[^}]*grid-template-columns:\s*1fr/);
 });
 
-test('private showroom advert manager matches the accessible Aim4price modal pattern', async () => {
+test('private showroom advert manager matches the accessible atASSET modal pattern', async () => {
   const [manager, css] = await Promise.all([
     read('components/MiddlemanShowroomClient.tsx'),
     read('components/MiddlemanShowroomClient.module.css'),
@@ -740,7 +740,7 @@ test('Owner showroom JPEGs stay standard while Dealer and Middleman Brand Kits r
   assert.match(rendererSource, /export type MarketplaceAdDesign = 'saved-brand' \| 'aim4price-marketplace'/);
   assert.match(rendererSource, /options\.design \?\? \(listing\.adBrand \? 'saved-brand' : 'aim4price-marketplace'\)/);
   assert.doesNotMatch(rendererSource, /AIM4PRICE_STANDARD_LOGO_SRC|drawAim4priceStandardLogo/);
-  assert.match(rendererSource, /AIM4PRICE_STANDARD_WATERMARK_SRC = '\/brand\/aim4price-mark-black\.png'/);
+  assert.match(rendererSource, /AIM4PRICE_STANDARD_WATERMARK_SRC = '\/brand\/atasset-icon\.png'/);
   assert.match(rendererSource, /content\.design === 'aim4price-marketplace'[\s\S]*?renderAim4priceStandardCanvas/);
   assert.match(rendererSource, /drawAim4priceStandardDetail\(context, 'Year'/);
   assert.match(rendererSource, /drawAim4priceStandardDetail\(context, 'Condition'/);
@@ -750,7 +750,7 @@ test('Owner showroom JPEGs stay standard while Dealer and Middleman Brand Kits r
   assert.equal(branded.brand.templateId, 'minimal');
   assert.equal(branded.brand.primaryColor, customBrand.primaryColor);
   assert.equal(branded.design, 'saved-brand');
-  assert.equal(standard.brand.name, 'Aim4price standard');
+  assert.equal(standard.brand.name, 'atASSET standard');
   assert.equal(standard.brand.templateId, 'showcase');
   assert.equal(standard.design, 'aim4price-marketplace');
   assert.equal(standard.brand.primaryColor, defaultColors.primary);
@@ -763,7 +763,7 @@ test('Owner showroom JPEGs stay standard while Dealer and Middleman Brand Kits r
   assert.equal(standard.sellerName, customBrand.contactName);
   assert.equal(standard.sellerPhone, customBrand.phone);
   assert.equal(ownerStandard.design, 'aim4price-marketplace');
-  assert.equal(ownerStandard.brand.name, 'Aim4price standard');
+  assert.equal(ownerStandard.brand.name, 'atASSET standard');
   assert.equal(ownerStandard.brand.templateId, 'showcase');
   assert.equal(unavailableYearStandard.year, 'N/A');
   assert.equal(knownYearStandard.year, '2020');
@@ -793,8 +793,8 @@ test('Owner showroom JPEGs stay standard while Dealer and Middleman Brand Kits r
   assert.equal(renderedTemplate, 'showcase');
   assert.equal(canvas.width, 1600);
   assert.equal(canvas.height, 900);
-  assert.ok(!drawnText.includes('Aim4price'));
-  assert.ok(drawnText.includes('Powered by Aim4price.com'));
+  assert.ok(!drawnText.includes('atASSET'));
+  assert.ok(drawnText.includes('Powered by atASSET'));
   assert.ok(drawnText.includes('Year'));
   assert.ok(drawnText.includes('Condition'));
   assert.ok(drawnText.includes('N/A'));
@@ -987,7 +987,7 @@ test('rating visibility follows the advert through Marketplace, showroom and JPE
     read('lib/marketplace-ad-renderer.ts'),
   ]);
 
-  assert.match(valuation, /Show the Aim4price price rating/);
+  assert.match(valuation, /Show the atASSET price rating/);
   assert.match(valuation, /showDealRating: marketplaceDraft\.showDealRating/);
   assert.match(route, /showDealRating: body\.showDealRating !== false/);
   assert.match(marketplaceDb, /marketplace_show_deal_rating/);

@@ -19,7 +19,7 @@ export function hasAccountingDetails(topic:AccountingSection, a:Answers, docs:Ac
     case 'Depreciation': return a.depreciates === 'Yes';
     case 'Book figures': return Boolean(a.bookDate || a.carrying || a.accumulated);
     case 'Disposal details': return Boolean(a.disposalDate || a.proceeds || a.disposalReference);
-    case 'Notes': return Boolean(a.note);
+    case 'Notes': return Boolean(a.note?.trim());
     case 'Documents': return Boolean(docs.documents || docs.queuedDocuments);
   }
 }
@@ -39,28 +39,28 @@ export function accountingTile(title:AccountingSection, a:Answers, docs:Accounti
         if (a.treatment === 'Other' && !a.customTreatment) return partial('Add the treatment name');
         return complete(treatmentLabel(a.treatment,a.customTreatment));
       case 'Acquisition details':
-        if (!hasAccountingDetails(title,a,docs)) return ready('Add the purchase date, cost and supplier');
+        if (!hasAccountingDetails(title,a,docs)) return ready('Add purchase details');
         if (!a.acquisitionDate) return partial('Add the acquisition date');
         if (!a.acquisitionCost) return partial('Add the acquisition cost');
         if (a.vatBasis === 'Unknown') return partial('Confirm the purchase VAT basis');
         return complete(dated(a.acquisitionDate)+' · '+rand(a.acquisitionCost)+' excl. VAT');
       case 'Asset status':
-        if (!hasAccountingDetails(title,a,docs)) return ready('Record the asset class and current status');
-        if (!a.disposition || a.disposition === 'Unknown') return partial('Confirm if the asset is held or disposed of');
+        if (!hasAccountingDetails(title,a,docs)) return ready('Add asset class and status');
+        if (!a.disposition || a.disposition === 'Unknown') return partial('Confirm held or disposed');
         if (canDepreciate(a.treatment) && (!a.depreciates || a.depreciates === 'Unknown')) return partial('Confirm whether depreciation applies');
-        if (a.treatment === 'Fixed asset' && (!a.inUse || a.inUse === 'Unknown')) return partial('Confirm whether the asset is still in use');
+        if (a.treatment === 'Fixed asset' && (!a.inUse || a.inUse === 'Unknown')) return partial('Confirm current use');
         return complete([a.assetClass,a.disposition].filter(Boolean).join(' · '));
       case 'Depreciation':
         if (!a.method && !a.start && !a.available && !a.life && !a.residual) return ready('Add the dates, method and terms');
         if (!a.method || a.method === 'To confirm') return partial('Confirm the depreciation method');
         if (a.method === 'Other' && !a.methodOther) return partial('Add the method name');
         if (!a.start) return partial('Add the depreciation start date');
-        if (a.method === 'Units of production' && (!a.estimatedUnits || !a.unitName)) return partial('Add expected lifetime units and their measure');
+        if (a.method === 'Units of production' && (!a.estimatedUnits || !a.unitName)) return partial('Add lifetime units and measure');
         if (a.method === 'Diminishing balance' && !a.depreciationRate) return partial('Add the annual rate');
         if (a.method === 'Straight-line' && !a.life) return partial('Add the useful life');
         return complete(a.method === 'Other' ? a.methodOther : a.method);
       case 'Book figures':
-        if (!hasAccountingDetails(title,a,docs)) return ready('Add a carrying amount at a reporting date');
+        if (!hasAccountingDetails(title,a,docs)) return ready('Add a dated carrying amount');
         if (!a.bookDate) return partial('Add the reporting date');
         if (!a.carrying) return partial('Add the carrying amount');
         if (!a.carryingVat || a.carryingVat === 'Unknown') return partial('Confirm the carrying amount VAT basis');
@@ -70,10 +70,10 @@ export function accountingTile(title:AccountingSection, a:Answers, docs:Accounti
         if (!a.disposalDate) return partial('Add the disposal date');
         if (a.proceeds && (!a.proceedsVat || a.proceedsVat === 'Unknown')) return partial('Confirm the proceeds VAT basis');
         return complete([dated(a.disposalDate), a.proceeds && rand(a.proceeds)].filter(Boolean).join(' · '));
-      case 'Notes': return a.note ? complete(a.note) : ready('Add a note for the accountant');
+      case 'Notes': return a.note?.trim() ? complete(a.note.trim()) : ready('Add a note for the accountant');
       case 'Documents':
         if (docs.queuedDocuments) return partial('Documents awaiting upload');
-        return docs.documents ? complete(docs.documents+(docs.documents===1?' document attached':' documents attached')) : ready('Attach an invoice or accounting document');
+        return docs.documents ? complete(docs.documents+(docs.documents===1?' document attached':' documents attached')) : ready('Attach accounting documents');
     }
   }
   return {title,icon:icons[title],...summary()};

@@ -22,7 +22,7 @@ export default function AssetTrackingOptions({ assetTitle, connected, onPhone, o
   const [existing, setExisting] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [existing]);
-  const message = `Hello Aim4price, my ${assetTitle} already has a tracker. Could you check whether it can connect to Aim4price? Please let me know what information you need.`;
+  const message = `Hello atASSET, my ${assetTitle} already has a tracker. Could you check whether it can connect to atASSET? Please let me know what information you need.`;
   const emailHref = `mailto:aim4price@gmail.com?subject=${encodeURIComponent(`Tracker connection enquiry — ${assetTitle}`)}&body=${encodeURIComponent(message)}`;
 
   return <section className={styles.flow} data-tracking-options={existing ? 'existing' : 'choice'} aria-label="Asset tracking options">
@@ -68,7 +68,7 @@ export function PhoneTrackingRequirements() {
   return <section className={styles.requirements} aria-label="Tracking phone requirements">
     <ul>
       <li><TrackingIcon kind="phone"/><span><strong>Android phone</strong><span>GPS switched on.</span></span></li>
-      <li><TrackingIcon kind="sim"/><span><strong>SIM with data</strong><span>Sends locations to Aim4price.</span></span></li>
+      <li><TrackingIcon kind="sim"/><span><strong>SIM with data</strong><span>Sends locations to atASSET.</span></span></li>
       <li><TrackingIcon kind="power"/><span><strong>Reliable power</strong><span>Keep the phone charged.</span></span></li>
     </ul>
   </section>;

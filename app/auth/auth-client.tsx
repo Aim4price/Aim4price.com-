@@ -661,7 +661,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
     if (mode === "signup") {
       return {
         title: "Create your account",
-        text: "Create the workspace that matches how you use Aim4price.",
+        text: "Create the workspace that matches how you use atASSET.",
         action: "Create account",
         footer: "Already have an account?",
         footerAction: "Log in",
@@ -671,7 +671,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
     if (mode === "forgot") {
       return {
         title: "Reset your password",
-        text: "Enter your account email and Aim4price will send a reset link if the account exists.",
+        text: "Enter your account email and atASSET will send a reset link if the account exists.",
         action: "Send reset email",
         footer: "Remembered your password?",
         footerAction: "Back to login",
@@ -680,7 +680,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
 
     return {
       title: "Welcome back",
-      text: "Log in to access your Aim4price account and workspace.",
+      text: "Log in to access your atASSET account and workspace.",
       action: "Log in",
       footer: "Need an account?",
       footerAction: "Create one",
@@ -770,7 +770,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
         setNotice({
           tone: "error",
           title: "Introduced by required",
-          text: "Select who introduced you to Aim4price before continuing.",
+          text: "Select who introduced you to atASSET before continuing.",
         });
         return false;
       }
@@ -779,7 +779,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
         setNotice({
           tone: "error",
           title: "Introduced by name required",
-          text: "Enter the name or source that introduced you to Aim4price.",
+          text: "Enter the name or source that introduced you to atASSET.",
         });
         return false;
       }
@@ -797,7 +797,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
         setNotice({
           tone: "error",
           title: "Town or city required",
-          text: "Add your town or city so Aim4price can keep local tools and results relevant.",
+          text: "Add your town or city so atASSET can keep local tools and results relevant.",
         });
         return false;
       }
@@ -921,7 +921,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
       setNotice({
         tone: "success",
         title: "Account created",
-        text: "Your account has been created and is awaiting payment/admin approval. You will not be able to use protected pages until Aim4price activates the account.",
+        text: "Your account has been created and is awaiting payment/admin approval. You will not be able to use protected pages until atASSET activates the account.",
       });
 
       if (redirectUrl && typeof window !== "undefined") {
@@ -1040,7 +1040,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
       setNotice({
         tone: "error",
         title: "Email required",
-        text: "Enter the email address linked to the Aim4price account.",
+        text: "Enter the email address linked to the atASSET account.",
       });
       return;
     }
@@ -1057,7 +1057,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
       setNotice({
         tone: "success",
         title: "Reset email sent",
-        text: "If the account exists, Aim4price has sent a password reset link to that email address.",
+        text: "If the account exists, atASSET has sent a password reset link to that email address.",
       });
     } catch (error) {
       setNotice({
@@ -1194,7 +1194,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
                             <span className={styles.label}>Account type</span>
                             <CustomSelect
                               name="accountType"
-                              ariaLabel="What would you like to use Aim4price for?"
+                              ariaLabel="What would you like to use atASSET for?"
                               value={signupForm.accountType}
                               options={PUBLIC_SIGNUP_OPTIONS}
                               onChange={(accountType) => {
@@ -1297,7 +1297,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
                           <span className={styles.signupStepNumber}>2</span>
                           <div className={styles.signupStepCopy}>
                             <strong id="signup-step-details">Add your details</strong>
-                            <small>Share the essentials Aim4price needs to identify and support you.</small>
+                            <small>Share the essentials atASSET needs to identify and support you.</small>
                           </div>
                         </div>
 
@@ -1342,11 +1342,11 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
 
                           <div className={styles.field}>
                             <span className={styles.label}>
-                              Who introduced you to Aim4price?
+                              Who introduced you to atASSET?
                             </span>
                             <CustomSelect
                               name="introducedByOption"
-                              ariaLabel="Who introduced you to Aim4price?"
+                              ariaLabel="Who introduced you to atASSET?"
                               value={signupForm.introducedByOption}
                               options={introducedByOptions(sender)}
                               placeholder="Choose one"
@@ -1433,7 +1433,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
                           <span className={styles.signupStepNumber}>3</span>
                           <div className={styles.signupStepCopy}>
                             <strong id="signup-step-account">Secure your account</strong>
-                            <small>Add your login details, then create your Aim4price account.</small>
+                            <small>Add your login details, then create your atASSET account.</small>
                           </div>
                         </div>
 

@@ -72,7 +72,7 @@ export async function limitBusinessAction(key: string, limit = 10) {
 function requireEmailDelivery() {
   if (!process.env.RESEND_API_KEY)
     throw new Error(
-      "This email service is not configured yet. Please contact Aim4price.",
+      "This email service is not configured yet. Please contact atASSET.",
     );
 }
 const esc = (v: string) =>
@@ -84,7 +84,7 @@ const esc = (v: string) =>
       ]!,
   );
 export function businessEmailHtml(title: string, body: string) {
-  return `<div style="font-family:Montserrat,Arial,sans-serif;color:#153d31;max-width:640px;margin:auto;padding:24px"><p style="font-weight:700">Aim4price</p><h2>${esc(title)}</h2>${body}<p style="font-size:12px">Know what you have, know what it’s worth, know what it costs.</p></div>`;
+  return `<div style="font-family:Montserrat,Arial,sans-serif;color:#153d31;max-width:640px;margin:auto;padding:24px"><p style="font-weight:700">atASSET</p><h2>${esc(title)}</h2>${body}<p style="font-size:12px">Know what you have, know what it’s worth, know what it costs.</p></div>`;
 }
 async function newManagementToken(id: string) {
   const token = randomBytes(32).toString("hex");
@@ -119,15 +119,15 @@ export async function inviteBusiness(
   const url = `${getSiteOrigin()}/business-network/join#${token}`;
   const title =
     business.status === "invited"
-      ? "You’re invited to join Aim4price"
-      : "Manage your Aim4price business listing";
+      ? "You’re invited to join atASSET"
+      : "Manage your atASSET business listing";
   await sendAim4priceEmail({
     to: email,
     subject: title,
-    text: `${business.name}, list your business for free and receive asset enquiries by email or WhatsApp. No login required. Only after you accept will your business be visible to all Aim4price owners. Confirm your details: ${url}`,
+    text: `${business.name}, list your business for free and receive asset enquiries by email or WhatsApp. No login required. Only after you accept will your business be visible to all atASSET owners. Confirm your details: ${url}`,
     html: businessEmailHtml(
       title,
-      `<p>${esc(business.name)}, receive asset enquiries by email or WhatsApp. Joining is free and no login is needed.</p><p>Your listing becomes visible to all Aim4price owners only when you accept.</p><p><a href="${esc(url)}">${business.status === "invited" ? "Review invitation" : "Manage listing"}</a></p><p>If you are not interested, ignore this email. This link expires in 30 days.</p>`,
+      `<p>${esc(business.name)}, receive asset enquiries by email or WhatsApp. Joining is free and no login is needed.</p><p>Your listing becomes visible to all atASSET owners only when you accept.</p><p><a href="${esc(url)}">${business.status === "invited" ? "Review invitation" : "Manage listing"}</a></p><p>If you are not interested, ignore this email. This link expires in 30 days.</p>`,
     ),
   });
 }
@@ -164,7 +164,7 @@ export async function saveBusiness(
       "Confirm that you want your business listed and to receive requests.",
     );
   const linked = (await getDb().query("SELECT user_id FROM account_directory_listings WHERE business_id=$1", [b.id])).rows[0];
-  if (linked) throw new Error("This listing is managed from its Aim4price account.");
+  if (linked) throw new Error("This listing is managed from its atASSET account.");
   const details = validateBusinessDetails(input, b.email);
   try {
     await getDb().query(
@@ -174,7 +174,7 @@ export async function saveBusiness(
   } catch (e) {
     if ((e as { code?: string }).code === "23505")
       throw new Error(
-        "This Google business is already listed. Contact Aim4price to update its contact email.",
+        "This Google business is already listed. Contact atASSET to update its contact email.",
       );
     throw e;
   }
@@ -411,7 +411,7 @@ export async function sendBusinessLead(
       text: `${view.contact.name}\n${view.contact.email}\n${view.contact.phone}\n${view.contact.additional}\n\n${view.message}\n\n${titles}\nView the shared assets and photos: ${url}\nReply to this email to contact the owner.`,
       html: businessEmailHtml(
         "Asset enquiry",
-        `<p><strong>${esc(view.contact.name)}</strong><br>${esc(view.contact.email)}<br>${esc(view.contact.phone)}<br>${esc(view.contact.additional)}</p><p style="white-space:pre-wrap">${esc(view.message)}</p>${view.assets.map((a) => `<h3>${esc(a.title)}</h3><table>${a.details.map(([k, v]) => `<tr><td style="padding:5px">${esc(k)}</td><td style="padding:5px">${esc(v)}</td></tr>`).join("")}</table>`).join("")}<p><a href="${esc(url)}">View shared assets and photos</a></p><p>Reply to this email to contact the owner directly.</p><p>This is a read-only enquiry. <a href="${getSiteOrigin()}/register">Explore an Aim4price subscription</a> for reports and more tools. Additional asset access still requires owner permission.</p><p><a href="${getSiteOrigin()}/business-network/manage">Manage your business listing or stop requests</a></p>`,
+        `<p><strong>${esc(view.contact.name)}</strong><br>${esc(view.contact.email)}<br>${esc(view.contact.phone)}<br>${esc(view.contact.additional)}</p><p style="white-space:pre-wrap">${esc(view.message)}</p>${view.assets.map((a) => `<h3>${esc(a.title)}</h3><table>${a.details.map(([k, v]) => `<tr><td style="padding:5px">${esc(k)}</td><td style="padding:5px">${esc(v)}</td></tr>`).join("")}</table>`).join("")}<p><a href="${esc(url)}">View shared assets and photos</a></p><p>Reply to this email to contact the owner directly.</p><p>This is a read-only enquiry. <a href="${getSiteOrigin()}/register">Explore an atASSET subscription</a> for reports and more tools. Additional asset access still requires owner permission.</p><p><a href="${getSiteOrigin()}/business-network/manage">Manage your business listing or stop requests</a></p>`,
       ),
     });
     await getDb().query(

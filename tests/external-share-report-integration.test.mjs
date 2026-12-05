@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-test('the normal Aim4price report modals attach back into the same outside-share draft', async () => {
+test('the normal atASSET report modals attach back into the same outside-share draft', async () => {
   const client = await readFile(new URL('../app/asset-register/asset-register-client.tsx', import.meta.url), 'utf8');
 
   assert.match(client, /type ExternalShareReportScope = 'asset' \| 'register' \| 'group' \| null/);

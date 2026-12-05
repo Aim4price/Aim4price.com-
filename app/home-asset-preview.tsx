@@ -147,7 +147,7 @@ export default function HomeAssetPreview({
       {!showRegister && <div
         className={styles.assetQuestionGroup}
         role="tablist"
-        aria-label="Explore the Aim4price asset record"
+        aria-label="Explore the atASSET asset record"
         onPointerEnter={() => onInteraction?.('pointer')}
         onFocusCapture={() => onInteraction?.('focus')}
       >
@@ -287,7 +287,7 @@ function RegisterPreview() {
           <div className={styles.registerPreviewStats}>
             <span className={styles.registerPrevious} aria-hidden="true">‹</span>
             <div><small>Register value</small><strong>R 359 550<small>+ VAT</small></strong><div className={styles.registerStatFooter}><div className={styles.registerVat}><b>Excl. VAT</b><span>Incl. VAT</span></div></div></div>
-            <div><small>Aim4price valued equipment</small><strong>2</strong><div className={styles.registerStatFooter}/></div>
+            <div><small>atASSET valued equipment</small><strong>2</strong><div className={styles.registerStatFooter}/></div>
             <div><small>Total assets</small><strong>2</strong><div className={styles.registerStatFooter}>1 asset group always shown　No standalone assets</div></div>
             <span className={styles.registerNext} aria-hidden="true">›</span>
           </div>
@@ -308,7 +308,7 @@ function RegisterPreview() {
               {assets.map((asset, index) => (
                 <article key={index} className={styles.registerPreviewRow}>
                   <div className={styles.registerRowFlags} aria-hidden="true"><span><RegisterIcon name="flag"/></span><span><RegisterIcon name="transfer"/></span><span><RegisterIcon name="groups"/></span></div>
-                  <div className={styles.registerRowIdentity}><h3>{asset.name}</h3><p>Year Model: {asset.year} · Usage: {asset.usage} · Condition: Good</p><strong>Aim4price value</strong><small>Updated {asset.updated}</small></div>
+                  <div className={styles.registerRowIdentity}><h3>{asset.name}</h3><p>Year Model: {asset.year} · Usage: {asset.usage} · Condition: Good</p><strong>atASSET value</strong><small>Updated {asset.updated}</small></div>
                   <div className={styles.registerRowAside}><strong>{asset.value}</strong><small>Excl. VAT</small><RegisterActions/></div>
                   <span className={styles.registerRowChevron} aria-hidden="true">›</span>
                 </article>
@@ -328,7 +328,7 @@ function AssetCardPreview() {
         <div className={styles.assetPreviewIdentity}>
           <h2>2023 Toyota Hilux Single Cab</h2>
           <p>Year Model: 2023 · Usage: 113 677 km · Condition: Good</p>
-          <strong>Aim4price value</strong>
+          <strong>atASSET value</strong>
           <small>Updated 01 Sept 2026</small>
         </div>
 
@@ -653,7 +653,7 @@ function AttentionPreview() {
           <div className={styles.attentionBadges}><span>Maintenance serviced</span><span>Open issue</span></div>
           <h2>2023 Toyota Hilux Single Cab</h2>
           <p>Year Model: 2023 · Usage: 113 677 km · Condition: Good</p>
-          <strong className={styles.attentionValueLabel}>Aim4price value</strong>
+          <strong className={styles.attentionValueLabel}>atASSET value</strong>
           <small className={styles.attentionUpdated}>Updated 01 Sept 2026</small>
         </div>
         <div className={styles.attentionAside}>

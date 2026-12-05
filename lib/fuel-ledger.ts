@@ -1242,7 +1242,7 @@ async function getFuelAccountBusinessName(userId: string): Promise<string> {
   const normalizedUserId = asText(userId);
 
   if (!normalizedUserId) {
-    return 'Aim4price account';
+    return 'atASSET account';
   }
 
   await ensureAccountProfileColumns();
@@ -1258,7 +1258,7 @@ async function getFuelAccountBusinessName(userId: string): Promise<string> {
   );
 
   const row = result.rows[0];
-  return asText(row?.business_name) || asText(row?.display_name) || 'Aim4price account';
+  return asText(row?.business_name) || asText(row?.display_name) || 'atASSET account';
 }
 
 function titleCase(value: string): string {
@@ -6086,7 +6086,7 @@ export async function authorizeFuelStorageScanAccess(
   if (options.ownerAppHint === true) {
     const ownerAccess = await getOwnerAppAccess();
     if (!ownerAccess) {
-      return { ok: false, status: 401, error: 'Aim4price Manager login is required.', pinRequired: false };
+      return { ok: false, status: 401, error: 'atASSET Manager login is required.', pinRequired: false };
     }
     if (!managerCanAccessTank(ownerAccess, storage.id)) {
       return { ok: false, status: 403, error: 'This Owner login has View only access.', pinRequired: false };
@@ -6103,7 +6103,7 @@ export async function authorizeFuelStorageScanAccess(
     };
   }
 
-  if (options.fieldManagerHint) return { ok: false, status: 410, error: 'Open Aim4price Manager and sign in again.', pinRequired: false };
+  if (options.fieldManagerHint) return { ok: false, status: 410, error: 'Open atASSET Manager and sign in again.', pinRequired: false };
 
   const claims = getFuelScanSessionFromRequest(request, publicFuelStorageCode);
 

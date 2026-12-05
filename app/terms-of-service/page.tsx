@@ -12,13 +12,13 @@ const CONTACT_EMAIL = 'aim4price@gmail.com';
 export const metadata: Metadata = {
   title: 'Terms of Service',
   description:
-    'Terms for Aim4price accounts, Asset Registers, reports, role-based collaboration and marketplace services.',
+    'Terms for atASSET accounts, Asset Registers, reports, role-based collaboration and marketplace services.',
 };
 
 const contents = [
   ['acceptance', 'Acceptance and authority'],
-  ['operator', 'Who operates Aim4price'],
-  ['service', 'The Aim4price service'],
+  ['operator', 'Who operates atASSET'],
+  ['service', 'The atASSET service'],
   ['accounts', 'Accounts and roles'],
   ['control', 'Asset Register control'],
   ['professionals', 'Professional contributions'],
@@ -40,10 +40,10 @@ const prohibitedUse = [
   'use the platform unlawfully, fraudulently, deceptively or in a way that harms another person;',
   'access, share or use an Asset Register outside the permissions and purpose given by its owner or administrator;',
   'upload information, documents, images or listings you do not have authority to use;',
-  'present an Aim4price estimate or report as a certified valuation, guaranteed price, approval or professional opinion;',
+  'present an atASSET estimate or report as a certified valuation, guaranteed price, approval or professional opinion;',
   'probe security, gain unauthorised access, introduce harmful code or interfere with normal operation;',
   'scrape, copy, reverse engineer or commercially exploit the platform or its data except where law or a written agreement permits it; or',
-  'use Aim4price to send spam, conduct unlawful direct marketing or facilitate an unlawful transaction.',
+  'use atASSET to send spam, conduct unlawful direct marketing or facilitate an unlawful transaction.',
 ];
 
 export default async function TermsOfServicePage() {
@@ -56,7 +56,7 @@ export default async function TermsOfServicePage() {
           <span className={styles.eyebrow}>Platform terms</span>
           <h1>Terms of Service</h1>
           <p>
-            The rules for using Aim4price across owner-controlled Asset Registers, detailed reports,
+            The rules for using atASSET across owner-controlled Asset Registers, detailed reports,
             permission-based collaboration and market opportunities.
           </p>
         </div>
@@ -81,13 +81,13 @@ export default async function TermsOfServicePage() {
           <article className={styles.article}>
             <div className={styles.metaRow}>
               <span>Last updated: {LAST_UPDATED}</span>
-              <span>Website terms for Aim4price accounts and related services</span>
+              <span>Website terms for atASSET accounts and related services</span>
             </div>
 
             <div className={styles.notice}>
               <strong>Important notice</strong>
               <p>
-                Aim4price estimates, reports and asset records are decision-support tools. They are
+                atASSET estimates, reports and asset records are decision-support tools. They are
                 not certified valuations, proof of ownership, financial advice, insurance advice or
                 guaranteed outcomes. Each user and professional must verify the information relevant
                 to their decision. Read sections 5 to 9, 13 and 15 carefully for risk and responsibility provisions.
@@ -99,7 +99,7 @@ export default async function TermsOfServicePage() {
             <section id="acceptance" className={styles.section}>
               <h2>1. Acceptance, capacity and authority</h2>
               <p>
-                These terms govern use of Aim4price. Before creating an account or ordering a paid
+                These terms govern use of atASSET. Before creating an account or ordering a paid
                 service, read them together with the Privacy Policy and the specific quote or plan
                 terms. Acknowledging the Privacy Policy records that it has been brought to your
                 attention; it is not blanket consent to marketing, publication of private records or
@@ -116,9 +116,9 @@ export default async function TermsOfServicePage() {
             <section id="operator" className={styles.section}>
               <h2>1.1. The operator and contracting party</h2>
               <p>
-                Aim4price is the trading name of Kuyler Chris Geldenhuys, an individual operating in
+                atASSET is the trading name of Kuyler Chris Geldenhuys, an individual operating in
                 South Africa. It is not currently an incorporated company or a VAT-registered
-                vendor. References to Aim4price, we or us mean this operator, not a separate
+                vendor. References to atASSET, we or us mean this operator, not a separate
                 limited-liability company.
               </p>
               <p>
@@ -131,9 +131,9 @@ export default async function TermsOfServicePage() {
             </section>
 
             <section id="service" className={styles.section}>
-              <h2>2. The Aim4price service</h2>
+              <h2>2. The atASSET service</h2>
               <p>
-                Aim4price provides digital tools for asset estimates, Asset Registers, documents,
+                atASSET provides digital tools for asset estimates, Asset Registers, documents,
                 values, costs, fuel, maintenance, licensing, finance, insurance, accounting-related
                 records, budgets, reports, QR-linked information, assisted capture,
                 Document Vault, Advert Studio, showrooms, mobile and offline tools, collaboration,
@@ -141,7 +141,7 @@ export default async function TermsOfServicePage() {
                 Features may differ by account type, role, subscription and stage of development.
               </p>
               <p>
-                Aim4price supports the asset lifecycle. It does not replace the official records,
+                atASSET supports the asset lifecycle. It does not replace the official records,
                 professional systems or regulated responsibilities of accountants, banks, insurers,
                 brokers, dealers, auctioneers, licensing specialists or other professionals.
               </p>
@@ -153,7 +153,7 @@ export default async function TermsOfServicePage() {
                 You must provide accurate account information, protect your login credentials and
                 promptly report suspected unauthorised use. Use individual authorised access and do not share an Owner password with a Dealer or Supplier.
                 You must take reasonable steps to prevent misuse; you are not automatically liable
-                for an incident caused by Aim4price's failure to meet its own obligations.
+                for an incident caused by atASSET's failure to meet its own obligations.
               </p>
               <p>
                 An organisation or account administrator may invite staff and professionals, assign
@@ -168,7 +168,7 @@ export default async function TermsOfServicePage() {
               <p>
                 The owner or authorised administrator controls the Asset Register and decides who may
                 view or contribute to it. Granting access does not transfer ownership of the asset or
-                make Aim4price the owner, custodian, agent or manager of the underlying asset.
+                make atASSET the owner, custodian, agent or manager of the underlying asset.
               </p>
               <p>
                 Owners must review permissions regularly. Removing access restricts future online access, but cannot recall completed reports,
@@ -180,7 +180,7 @@ export default async function TermsOfServicePage() {
                 separate. Paying for an account does not transfer control of the Owner's records. An
                 authorised Dealer or Supplier must act under their own identity and within the approved scope.
                 If funding ends, continuation, notice and any read-only period follow the agreed
-                plan and applicable law; the Owner may contact Aim4price about independent access
+                plan and applicable law; the Owner may contact atASSET about independent access
                 and export.
               </p>
             </section>
@@ -194,7 +194,7 @@ export default async function TermsOfServicePage() {
                 timing and professional standard of that contribution.
               </p>
               <p>
-                Unless Aim4price expressly agrees otherwise in writing, Aim4price is not acting as an
+                Unless atASSET expressly agrees otherwise in writing, atASSET is not acting as an
                 accountant, auditor, financial services provider, insurer, broker, bank, credit
                 provider, dealer, auctioneer, property practitioner, licensing authority or legal
                 adviser. A professional relationship is between the owner and the selected provider.
@@ -247,13 +247,13 @@ export default async function TermsOfServicePage() {
               <h2>8. Marketplace, Discovery and contact opportunities</h2>
               <p>
                 Owners decide whether an asset or selected details may appear in Discovery or
-                Marketplace. Aim4price may help users discover assets and contact one another, but is
+                Marketplace. atASSET may help users discover assets and contact one another, but is
                 not automatically the seller, buyer, auctioneer, broker, agent, financier or party to
                 a transaction.
               </p>
               <p>
                 Users must conduct their own identity, ownership, condition, pricing, finance and
-                compliance checks. Aim4price does not guarantee that a listing is accurate, that a
+                compliance checks. atASSET does not guarantee that a listing is accurate, that a
                 user will respond, or that a transaction, finance application or insurance placement
                 will be completed.
               </p>
@@ -271,7 +271,7 @@ export default async function TermsOfServicePage() {
               <h2>9. Assisted capture and connected services</h2>
               <p>
                 When you submit an invoice, fuel slip, document or photograph for capture, you
-                authorise Aim4price staff and necessary service providers to handle it for that
+                authorise atASSET staff and necessary service providers to handle it for that
                 task. Supply legible, relevant material and accurate allocation instructions. We may
                 request clarification, reject unsafe or unsuitable files and require the Owner's
                 approval before a third-party contribution becomes a final record.
@@ -280,7 +280,7 @@ export default async function TermsOfServicePage() {
                 An upload receipt or pending entry is not confirmation that the item has been added
                 to the ledger. Capture verification checks the recording process; it is not an
                 audit, certification of authenticity, confirmation of payment or approval of a tax
-                deduction. Check final entries and report errors. Aim4price remains responsible for
+                deduction. Check final entries and report errors. atASSET remains responsible for
                 the standard of its own paid capture service.
               </p>
               <p>
@@ -301,10 +301,10 @@ export default async function TermsOfServicePage() {
             </section>
 
             <section id="content" className={styles.section}>
-              <h2>10. Your content and Aim4price improvements</h2>
+              <h2>10. Your content and atASSET improvements</h2>
               <p>
                 You retain your rights in uploaded information, photos and documents, subject to the
-                rights of other people. You grant Aim4price a non-exclusive licence to store, copy,
+                rights of other people. You grant atASSET a non-exclusive licence to store, copy,
                 organise, extract, format and display that content to provide the requested service
                 and authorised sharing, and to secure and support it. Necessary providers may
                 process it for those purposes under appropriate obligations. This is not a transfer
@@ -323,14 +323,14 @@ export default async function TermsOfServicePage() {
                 The content licence lasts only while necessary for the agreed service, authorised
                 sharing and lawful retention. Genuinely de-identified statistics and insights may
                 remain useful after account closure. They must not identify a customer or expose
-                confidential records. Aim4price retains rights in its software, branding and
+                confidential records. atASSET retains rights in its software, branding and
                 original methods and outputs, without taking ownership of your source material or
                 restricting statutory data rights.
               </p>
             </section>
 
             <section id="processing" className={styles.section}>
-              <h2>10.1. Where Aim4price processes records on your behalf</h2>
+              <h2>10.1. Where atASSET processes records on your behalf</h2>
               <p>
                 For customer-controlled personal information that we handle as an operator, your
                 authorised use of the service and written instructions define the processing
@@ -380,10 +380,10 @@ export default async function TermsOfServicePage() {
                 subscription agreement.
               </p>
               <p>
-                Aim4price is not currently VAT registered and does not charge VAT on its own service
+                atASSET is not currently VAT registered and does not charge VAT on its own service
                 fees. Those charges must not be represented as carrying VAT or as a VAT tax invoice.
                 VAT-inclusive or VAT-exclusive views of asset values, customer invoices or
-                Marketplace prices relate to those underlying figures and do not change Aim4price's
+                Marketplace prices relate to those underlying figures and do not change atASSET's
                 own VAT status. Any future VAT-registration change and its effect on fees must be
                 disclosed before applicable charges are agreed or renewed.
               </p>
@@ -438,7 +438,7 @@ export default async function TermsOfServicePage() {
             <section id="termination" className={styles.section}>
               <h2>14. Suspension, termination and data export</h2>
               <p>
-                Aim4price may restrict or suspend access where reasonably necessary to address
+                atASSET may restrict or suspend access where reasonably necessary to address
                 security risk, unlawful use, material breach, non-payment, harm to another user or a
                 legal requirement. Where appropriate, we will explain the reason and provide a chance
                 to remedy the issue.
@@ -462,13 +462,13 @@ export default async function TermsOfServicePage() {
             <section id="liability" className={styles.section}>
               <h2>15. Disclaimers, risk and limitation of liability</h2>
               <p>
-                To the extent permitted by law, Aim4price is not responsible for indirect or
+                To the extent permitted by law, atASSET is not responsible for indirect or
                 consequential loss, loss of profit or opportunity, or a decision made by a user or
                 third-party professional in reliance on user-supplied information, an estimate,
                 report, listing or external service.
               </p>
               <p>
-                These provisions do not excuse Aim4price from its own data-protection, security,
+                These provisions do not excuse atASSET from its own data-protection, security,
                 confidentiality or service-quality duties. Nothing in these terms excludes or limits
                 liability for fraud, wilful misconduct,
                 gross negligence, or any liability or consumer right that cannot lawfully be excluded
@@ -493,7 +493,7 @@ export default async function TermsOfServicePage() {
                 cannot retrospectively authorise new data uses or remove accrued rights.
               </p>
               <p>
-                Notices and contractual questions may be sent to Aim4price at{' '}
+                Notices and contractual questions may be sent to atASSET at{' '}
                 <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Electronic notices may also be
                 sent to the email address linked to your account.
               </p>

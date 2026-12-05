@@ -19,7 +19,7 @@ export function appendEstimateBreakdownHtml(html: string, report: EstimateBreakd
   const appendix = pages.map(({ rows, notes }, index) => `
     <main class="assetReportPage estimateBreakdownPage">
       <div class="assetReportInner">
-        <header class="estimateBreakdownHeader"><strong>Aim4price</strong><span>Estimate breakdown${index ? ' - continued' : ''}</span></header>
+        <header class="estimateBreakdownHeader"><strong>atASSET</strong><span>Estimate breakdown${index ? ' - continued' : ''}</span></header>
         <h1>${escape(report.title.slice(0, 180))}</h1>
         <p>${report.settings ? 'Manually adjusted estimate. ' : ''}All amounts exclude VAT. Percentages apply to the preceding balance.</p>
         ${rows.length ? `<table><thead><tr><th>Adjustment</th><th>% change</th><th>Rand change</th><th>Balance</th></tr></thead><tbody>${rows.map((row) => `
@@ -28,7 +28,7 @@ export function appendEstimateBreakdownHtml(html: string, report: EstimateBreakd
         </tbody></table>` : ''}
         ${index === pages.length - 1 ? `<h2>Final estimate: ${escape(money(report.total))}</h2>` : ''}
         <ul>${notes.map((note) => `<li>${escape(note)}</li>`).join('')}</ul>
-        <footer class="assetReportFooter"><div><p class="assetReportPowered">Powered by Aim4price.com</p>
+        <footer class="assetReportFooter"><div><p class="assetReportPowered">Powered by atASSET</p>
           <div class="assetReportDisclaimer">Calculations retain precision until final rounding. Indicative estimate, not a certified appraisal.</div></div>
           <div class="assetReportPageNumber">Page ${index + 2} of ${count}</div></footer>
       </div>

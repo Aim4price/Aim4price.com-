@@ -60,9 +60,9 @@ function isoFallback(value: string | null): string {
 
 function mapInitialLead(row: DealerLeadInitialRow): AssetLead {
   const ownerBusinessName = asText(row.owner_business_name);
-  const ownerName = asText(row.owner_display_name) || ownerBusinessName || 'Aim4price owner';
+  const ownerName = asText(row.owner_display_name) || ownerBusinessName || 'atASSET owner';
   const partnerBusinessName = asText(row.partner_business_name);
-  const partnerName = asText(row.partner_display_name) || partnerBusinessName || 'Aim4price partner';
+  const partnerName = asText(row.partner_display_name) || partnerBusinessName || 'atASSET partner';
   const assetSnapshot = { ...asRecord(row.asset_snapshot_json) };
 
   if (row.has_asset_logo) {

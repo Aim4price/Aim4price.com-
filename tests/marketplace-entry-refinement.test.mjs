@@ -4,10 +4,10 @@ import test from 'node:test';
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('Marketplace entry uses concise Aim4price wording', async () => {
+test('Marketplace entry uses concise atASSET wording', async () => {
   const source = await read('app/marketplace/page.tsx');
 
-  assert.match(source, /Explore assets on Aim4price/);
+  assert.match(source, /Explore assets on atASSET/);
   assert.match(source, /Discover owner-approved assets or browse machinery currently listed for sale/);
   assert.doesNotMatch(source, /Choose an option/);
   assert.doesNotMatch(source, /Choose where you want to go/);

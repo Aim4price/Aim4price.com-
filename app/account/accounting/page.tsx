@@ -13,7 +13,7 @@ import styles from '../ai-connect/page.module.css';
 import AccountingActions, { type Choice } from './accounting-actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Accounting connections | Aim4price' };
+export const metadata = { title: 'Accounting connections | atASSET' };
 
 const categoriesByName = [...costCategories].sort((a, b) => a.label.localeCompare(b.label, 'en-ZA'));
 

@@ -9,8 +9,8 @@
 .dialog .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
 .dialog .grid button { min-height: 4.25rem; touch-action: manipulation; }
 .dialog .grid button:active:enabled { box-shadow: inset 0 0 0 2px var(--ink); }
-.dialog .grid button[aria-pressed="true"] { background: color-mix(in srgb, #65bf91 24%, var(--app-surface, white)); color: var(--app-text, #173c32); border-color: #438661; }
-.dialog .grid button[aria-pressed="true"] small { color: var(--app-text, #173c32); }
+.dialog .grid button[aria-pressed="true"]:not([data-state]) { background: color-mix(in srgb, #65bf91 24%, var(--app-surface, white)); color: var(--app-text, #173c32); border-color: #438661; }
+.dialog .grid button[aria-pressed="true"]:not([data-state]) small { color: var(--app-text, #173c32); }
 .copy.copy strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .copy.copy small {
   white-space: normal;
@@ -85,12 +85,12 @@
 }
 
 .confirmChoice > footer { gap: .75rem; }
-.dialog.confirmChoice .grid button[aria-pressed="true"] {
+.dialog.confirmChoice .grid button[aria-pressed="true"]:not([data-state]) {
   background: #185e47;
   border-color: #185e47;
   color: white;
 }
-.confirmChoice .grid button[aria-pressed="true"] small { color: #e4f4ec; }
+.confirmChoice .grid button[aria-pressed="true"]:not([data-state]) small { color: #e4f4ec; }
 
 .confirmButton {
   background: #14543f;
@@ -109,7 +109,7 @@
   grid-template-columns: repeat(var(--finance-columns, 1), minmax(0, 1fr));
   gap: .75rem;
 }
-.financeChoices.financeChoices .grid button { min-height: 3.65rem; padding-block: .45rem; }
+.financeChoices.financeChoices .grid > button:not([data-state]), .financeChoices.financeChoices .actionCard > button:first-child:not([data-state]) { min-height: 3.65rem; padding-block: .45rem; }
 .financeChoices.financeChoices > div:has(> .grid) { scrollbar-gutter: auto !important; overflow: visible !important; }
 .financeChoices .grid + nav { margin-top: .75rem; }
 

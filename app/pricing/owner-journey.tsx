@@ -127,7 +127,7 @@ export default function PackageJourney({ offers,onTitleChange, audience = 'owner
       {!detail && step === 1 && <>
         <div className={styles.choices} role="group" aria-label="Setup preference">
           <Choice selected={setup === 'self'} onClick={() => setSetup('self')} title={dealer ? 'Our team will add stock' : 'Upload myself'}>{dealer ? 'Add stock details, photos and documents. No setup fee.' : 'Add my details, photos and documents. No setup fee.'}</Choice>
-          {dealer ? <Choice selected={setup === 'assisted'} onClick={() => setSetup('assisted')} title="Aim4price helps add stock">We add stock from your supplied details, photos and documents.</Choice> : <Choice selected={setup === 'visit' || setup === 'inspection'} onClick={() => { if (setup === 'self') setSetup(null); move(5); }} title="Arrange a visit">{dealer ? 'Help recording stock details, photos and documents.' : 'Help recording machinery and building my register.'}</Choice>}
+          {dealer ? <Choice selected={setup === 'assisted'} onClick={() => setSetup('assisted')} title="atASSET helps add stock">We add stock from your supplied details, photos and documents.</Choice> : <Choice selected={setup === 'visit' || setup === 'inspection'} onClick={() => { if (setup === 'self') setSetup(null); move(5); }} title="Arrange a visit">{dealer ? 'Help recording stock details, photos and documents.' : 'Help recording machinery and building my register.'}</Choice>}
 
         </div>
       </>}
@@ -159,10 +159,10 @@ export default function PackageJourney({ offers,onTitleChange, audience = 'owner
           <Choice icon="stock" selected={customers === 'self'} onClick={() => setCustomers('self')} title="Our stock only"><span className={styles.choiceRate}>No client hosting fee</span><span className={styles.choiceSecondary}>Add client registers whenever you need them.</span></Choice>
           <Choice icon="clients" selected={customers === 'customers'} onClick={() => setCustomers('customers')} title="Stock and client registers"><span className={styles.choiceRate}>From <span className={styles.rate}>{rand(ownerHosting[0].monthly / 4)} per client/month</span></span><span className={styles.choiceSecondary}>25% of normal Owner hosting fees.</span></Choice>
         </div>
-        <div className={styles.clientAssurance}><PricingIcon name="shield" /><p><strong>Your clients stay yours.</strong> Aim4price works through your business.</p><button type="button" onClick={() => openDetail('funding')}>View client hosting rates</button></div>
+        <div className={styles.clientAssurance}><PricingIcon name="shield" /><p><strong>Your clients stay yours.</strong> atASSET works through your business.</p><button type="button" onClick={() => openDetail('funding')}>View client hosting rates</button></div>
       </>}
 
-      {!detail && dealer && step === 7 && <div className={styles.assetChoices} role="group" aria-label="Aim4price assistance">
+      {!detail && dealer && step === 7 && <div className={styles.assetChoices} role="group" aria-label="atASSET assistance">
         {([
           ['none', 'No help needed', 'stock', 'No assistance fee', 'Your team handles setup and records.'],
           ['setup', 'Help getting set up', 'setup', 'From R250/hour', 'Upload help or a custom setup quote.'],
@@ -205,7 +205,7 @@ export default function PackageJourney({ offers,onTitleChange, audience = 'owner
           {admin !== 'self' && <button type="button" onClick={() => openDetail('admin')}>View admin details</button>}
           <button type="button" className={styles.restart} onClick={restart}>Start again</button>
         </div>
-        <div className={styles.summaryFooter}><p><strong>You manage your clients.</strong> Aim4price works through your business.</p><p>Prices in rand · No VAT added · No payment or booking yet.</p></div>
+        <div className={styles.summaryFooter}><p><strong>You manage your clients.</strong> atASSET works through your business.</p><p>Prices in rand · No VAT added · No payment or booking yet.</p></div>
 
       </div>}
 
@@ -238,7 +238,7 @@ export default function PackageJourney({ offers,onTitleChange, audience = 'owner
         {detail === 'billing' && <dl className={styles.billingNotes}>
           <div><dt>Your tools</dt><dd>Asset records, documents, costs, fuel, maintenance, sharing and reports. Self-service uploads are free.</dd></div>
           <div><dt>Your asset limit</dt><dd>Only active assets count. Sold and archived assets are excluded.</dd></div>
-          <div><dt>Account billing</dt><dd>Hosting is billed to your Owner account’s email. Prices are in rand. Aim4price is not VAT registered; no VAT is added.</dd></div>
+          <div><dt>Account billing</dt><dd>Hosting is billed to your Owner account’s email. Prices are in rand. atASSET is not VAT registered; no VAT is added.</dd></div>
           <div><dt>Optional services</dt><dd>Extra costs are confirmed before work starts.</dd></div>
           <div><dt>No commitment yet</dt><dd>No payment or booking is made here.</dd></div>
         </dl>}

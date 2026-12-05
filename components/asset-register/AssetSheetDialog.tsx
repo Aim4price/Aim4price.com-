@@ -29,7 +29,7 @@ const choices = {
     ['multiple', 'Add multiple assets', 'Enter or upload a list', 'green', 'M3 5h18v14H3z M3 10h18M3 14h18M8 5v14'],
   ],
   one: [
-    ['valuation', 'Aim4price Value', 'Add an asset through Aim4price Value', 'blue', 'M3 4v16h18 M6 15l5-5 4 3 6-7'],
+    ['valuation', 'atASSET Value', 'Add an asset through atASSET Value', 'blue', 'M3 4v16h18 M6 15l5-5 4 3 6-7'],
     ['manual', 'Manual Value', 'Manually enter an asset', 'green', 'M4 16l-1 5 5-1L20 8l-4-4z M13 7l4 4'],
   ],
   multiple: [
@@ -303,7 +303,7 @@ export default function AssetSheetDialog({ registerId, registerName, initialStag
       const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'Aim4price-asset-template.xlsx';
+      a.download = 'atASSET-asset-template.xlsx';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }

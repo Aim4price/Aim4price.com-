@@ -301,7 +301,7 @@ export async function getAdminDiscoveryViewDetails(input: {
       viewerLabel:
         cleanText(row.viewer_label) ||
         unknownLabels.get(key) ||
-        (accountUserId ? "Aim4price account" : "Unknown viewer"),
+        (accountUserId ? "atASSET account" : "Unknown viewer"),
       viewerEmail: cleanText(row.viewer_email),
       viewerAccountType: cleanText(row.viewer_account_type),
       viewCount,
@@ -321,7 +321,7 @@ export async function getAdminDiscoveryViewDetails(input: {
       viewerLabel:
         cleanText(row.viewer_label) ||
         unknownLabels.get(key) ||
-        (accountUserId ? "Aim4price account" : "Unknown viewer"),
+        (accountUserId ? "atASSET account" : "Unknown viewer"),
       viewerEmail: cleanText(row.viewer_email),
       viewerAccountType: cleanText(row.viewer_account_type),
       viewedAtIso: cleanIso(row.viewed_at),

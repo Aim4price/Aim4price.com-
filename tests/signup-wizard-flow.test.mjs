@@ -80,9 +80,9 @@ test("signup renders one focused panel at a time", async () => {
   assert.match(accountStep, /name="password"/);
   assert.match(accountStep, /name="confirmPassword"/);
   assert.match(accountStep, /acceptTerms/);
-  assert.match(source, /ariaLabel="What would you like to use Aim4price for\?"/);
+  assert.match(source, /ariaLabel="What would you like to use atASSET for\?"/);
   assert.match(source, /ariaLabel="Which best describes your work\?"/);
-  assert.match(source, /ariaLabel="Who introduced you to Aim4price\?"/);
+  assert.match(source, /ariaLabel="Who introduced you to atASSET\?"/);
   assert.match(source, /ariaLabel="Province"/);
 });
 

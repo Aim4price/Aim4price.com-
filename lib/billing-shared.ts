@@ -1,5 +1,5 @@
 export const BILLING_ISSUER = {
-  name: 'Aim4price', address: '14 Saffraan Ave, Denneoord, George, 6529',
+  name: 'atASSET', address: '14 Saffraan Ave, Denneoord, George, 6529',
   email: 'Aim4price@gmail.com', bank: 'ABSA', accountNumber: '4113 0591 64', vat: 'No VAT applicable',
 } as const;
 export const BILLING_ACCOUNT_TYPES = ['owner', 'business'] as const;
@@ -84,8 +84,8 @@ export function billingContactLinks(invoice: BillingInvoice) {
  if(!/^[1-9]\d{7,14}$/.test(phone))phone='';
  const email=String(invoice.contactEmail??'').trim();
  const validEmail=/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email);
- const subject=invoice.number?`Aim4price invoice ${invoice.number}`:'Aim4price invoice enquiry';
- const body=invoice.status==='draft'?`Hi ${invoice.customer.name},\n\nI am preparing your Aim4price invoice and would like to confirm the details.`:`Hi ${invoice.customer.name},\n\nRegarding your Aim4price invoice ${invoice.number}. You can view your invoice by signing in at https://aim4price.com/billing.`;
+ const subject=invoice.number?`atASSET invoice ${invoice.number}`:'atASSET invoice enquiry';
+ const body=invoice.status==='draft'?`Hi ${invoice.customer.name},\n\nI am preparing your atASSET invoice and would like to confirm the details.`:`Hi ${invoice.customer.name},\n\nRegarding your atASSET invoice ${invoice.number}. You can view your invoice by signing in at https://aim4price.com/billing.`;
  return {whatsapp:phone?`https://wa.me/${phone}?text=${encodeURIComponent(body)}`:null,email:validEmail?`mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`:null};
 }
 

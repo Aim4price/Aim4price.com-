@@ -309,7 +309,7 @@ export async function runServerValuation(input: RunValuationInput, context?: { b
 
   const aim4priceValueExVat = addExtras(baseAim4priceValueExVat, extrasValueExVat);
   const previewValueExVat = aim4priceValueExVat;
-  const previewLabel: Result['previewLabel'] = 'Aim4price Value';
+  const previewLabel: Result['previewLabel'] = 'atASSET Value';
 
   return {
     model,

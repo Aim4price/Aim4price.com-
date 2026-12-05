@@ -1,4 +1,4 @@
-export const assetTemplateGuideTitle = 'Aim4price asset upload guide';
+export const assetTemplateGuideTitle = 'atASSET asset upload guide';
 
 /** Read locally in the browser. Formulas are never evaluated or fetched. */
 export async function readPartsExcel(

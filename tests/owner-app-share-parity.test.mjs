@@ -58,7 +58,7 @@ test('Owner App opens and attaches each canonical report artifact without redraw
   assert.match(picker, /report === 'valuation' && reportFormat === 'pdf'[\s\S]*?return buildOwnerValuationReportSource\(asset, valuationReportHtml\)/);
   assert.match(picker, /body: JSON\.stringify\(\{ html: valuationReportHtml, fileName \}\)/);
   assert.match(picker, /request: \{[\s\S]*?method: 'POST'[\s\S]*?headers: \{ 'Content-Type': 'application\/json' \}/);
-  assert.match(picker, /openCanonicalReportHtml\('Aim4price asset valuation', valuationReportHtml\)/);
+  assert.match(picker, /openCanonicalReportHtml\('atASSET asset valuation', valuationReportHtml\)/);
   assert.doesNotMatch(picker, /fetchExternalShareFile|reportWindow\.location\.replace\(objectUrl\)/);
   assert.match(picker, /source: 'owner-app'/);
   assert.match(picker, /params\.set\('registerIds', asset\.registerId\)/);

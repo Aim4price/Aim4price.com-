@@ -89,7 +89,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ ok: true, document });
   } catch (error) {
-    console.error('Aim4price Document Vault PATCH failed.', error);
+    console.error('atASSET Document Vault PATCH failed.', error);
     return errorResponse(error);
   }
 }
@@ -107,7 +107,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     else await moveAccountDocumentToRecycleBin(owner.userId, documentId);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error('Aim4price Document Vault DELETE failed.', error);
+    console.error('atASSET Document Vault DELETE failed.', error);
     return errorResponse(
       error,
       permanent ? 'The document could not be permanently deleted.' : 'The document could not be moved to the Recycle Bin.',

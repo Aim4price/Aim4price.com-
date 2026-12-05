@@ -450,7 +450,7 @@ function insuredValueExVat(item: AssetRegisterItem): number | null {
 function methodLabel(value: AssetRegisterItem['selectedMethod'] | string | null | undefined): string {
   const normalized = String(value ?? '').trim().toLowerCase();
   if (normalized === 'manual') return 'Manual';
-  return 'Aim4price';
+  return 'atASSET';
 }
 
 function kindLabel(asset: AssetRegisterItem): string {
@@ -578,8 +578,8 @@ function readInsuranceNote(item: AssetRegisterItem): string {
 }
 
 function buildOwnerName(profile: AccountProfileResult | null): string {
-  if (!profile) return 'Aim4price account';
-  return profile.businessName || profile.name || 'Aim4price account';
+  if (!profile) return 'atASSET account';
+  return profile.businessName || profile.name || 'atASSET account';
 }
 
 function buildOwnerAddress(profile: AccountProfileResult | null): string {
@@ -973,7 +973,7 @@ function buildRegisterSummaryXlsxSections(summary: RegisterBasicExportSummary): 
     {
       title: 'Valuation Source',
       rows: [
-        [textCell('Aim4price assets', 'metaLabel'), numberCell(summary.aim4priceAssets.count), moneyCell(summary.aim4priceAssets.valueExVat), moneyCell(moneyInclVatTotal(summary.aim4priceAssets.valueExVat))],
+        [textCell('atASSET assets', 'metaLabel'), numberCell(summary.aim4priceAssets.count), moneyCell(summary.aim4priceAssets.valueExVat), moneyCell(moneyInclVatTotal(summary.aim4priceAssets.valueExVat))],
         [textCell('Manual assets', 'metaLabel'), numberCell(summary.manualAssets.count), moneyCell(summary.manualAssets.valueExVat), moneyCell(moneyInclVatTotal(summary.manualAssets.valueExVat))],
       ],
     },
@@ -1193,7 +1193,7 @@ function buildWorkbookSheet(definition: SheetDefinition, profile: AccountProfile
   const ownerPhone = profile?.phone?.trim() || '';
   const ownerVatNumber = profile?.vatNumber?.trim() || '';
   const rows: XlsxCellValue[][] = [
-    [textCell('Aim4price Asset Register', 'title')],
+    [textCell('atASSET Asset Register', 'title')],
     [textCell(definition.name, 'section')],
     [textCell(definition.description, 'subtitle')],
     [],
@@ -1280,7 +1280,7 @@ function buildAssetGroupsWorkbookSheet(items: AssetRegisterItem[], generatedAt: 
       toColumn: 8,
     },
     rows: [
-      [textCell('Aim4price Asset Groups', 'title')],
+      [textCell('atASSET Asset Groups', 'title')],
       [textCell('Asset group structure and register-value treatment for grouped assets.', 'subtitle')],
       [],
       [textCell('Generated', 'metaLabel'), { value: generatedAt, style: 'date' }],
@@ -1425,7 +1425,7 @@ function addPdfPage(
   state: PdfBuildState,
   continued = false,
   continuedTitle = 'Full Asset Register continued',
-  continuedSubtitle = 'Aim4price asset register PDF',
+  continuedSubtitle = 'atASSET asset register PDF',
 ) {
   state.pages.push([]);
   state.y = PDF_PAGE_HEIGHT - PDF_MARGIN;
@@ -1456,7 +1456,7 @@ function ensurePdfSpace(
   state: PdfBuildState,
   requiredHeight: number,
   continuedTitle = 'Full Asset Register continued',
-  continuedSubtitle = 'Aim4price asset register PDF',
+  continuedSubtitle = 'atASSET asset register PDF',
 ) {
   if (state.y - requiredHeight < PDF_BOTTOM_MARGIN) {
     addPdfPage(state, true, continuedTitle, continuedSubtitle);
@@ -1572,7 +1572,7 @@ function drawPdfSummaryCard(state: PdfBuildState, label: string, value: string, 
 
 function drawPdfReportMark(state: PdfBuildState, x: number, y: number): void {
   drawPdfRect(state, x, y - 46, 46, 46, '1 1 1');
-  drawPdfText(state, 'A4P', x + 10, y - 24, 12, 'F2');
+  drawPdfText(state, 'atASSET', x + 5, y - 24, 9, 'F2');
   drawPdfText(state, 'REPORT', x + 8, y - 36, 5.4, 'F1');
 }
 
@@ -1687,7 +1687,7 @@ function buildFullRegisterPdf(items: AssetRegisterItem[], profile: AccountProfil
 
   addPdfPage(state, false);
 
-  drawPdfText(state, 'Aim4price', PDF_MARGIN, state.y, 13, 'F2');
+  drawPdfText(state, 'atASSET', PDF_MARGIN, state.y, 13, 'F2');
   drawPdfText(state, 'Full Asset Register PDF', PDF_MARGIN, state.y - 28, 24, 'F2');
   drawPdfText(state, `Generated ${formatPdfDate(generatedAt)}`, PDF_PAGE_WIDTH - PDF_MARGIN - 145, state.y, 9, 'F1');
   state.y -= 56;
@@ -1750,7 +1750,7 @@ function buildFullRegisterPdf(items: AssetRegisterItem[], profile: AccountProfil
   state.y -= 18;
   drawPdfWrappedText(
     state,
-    'Values are indicative Aim4price estimates based on replacement price, saved asset information, age, usage, condition and available asset inputs. Values exclude VAT unless stated otherwise. This is not a certified valuation, inspection report or guarantee of selling price.',
+    'Values are indicative atASSET estimates based on replacement price, saved asset information, age, usage, condition and available asset inputs. Values exclude VAT unless stated otherwise. This is not a certified valuation, inspection report or guarantee of selling price.',
     PDF_MARGIN,
     PDF_PAGE_WIDTH - PDF_MARGIN * 2,
     8.2,
@@ -1759,7 +1759,7 @@ function buildFullRegisterPdf(items: AssetRegisterItem[], profile: AccountProfil
   );
 
   state.pages.forEach((page, index) => {
-    page.push(`BT /F1 8 Tf ${pdfNumber(PDF_MARGIN)} ${pdfNumber(24)} Td (${escapePdfText('Powered by Aim4price.com')}) Tj ET`);
+    page.push(`BT /F1 8 Tf ${pdfNumber(PDF_MARGIN)} ${pdfNumber(24)} Td (${escapePdfText('Powered by atASSET')}) Tj ET`);
     page.push(`BT /F1 8 Tf ${pdfNumber(PDF_PAGE_WIDTH - PDF_MARGIN - 62)} ${pdfNumber(24)} Td (${escapePdfText(`Page ${index + 1} of ${state.pages.length}`)}) Tj ET`);
   });
 
@@ -1800,7 +1800,7 @@ function buildRegisterSummaryPdfSections(summary: RegisterBasicExportSummary): R
     {
       title: 'Valuation Source',
       rows: [
-        row('Aim4price assets', summary.aim4priceAssets.count, summary.aim4priceAssets.valueExVat),
+        row('atASSET assets', summary.aim4priceAssets.count, summary.aim4priceAssets.valueExVat),
         row('Manual assets', summary.manualAssets.count, summary.manualAssets.valueExVat),
       ],
     },
@@ -1887,11 +1887,11 @@ async function renderRegisterSummaryReportHtml(
   const registerValueInclVat = formatPdfMoney(moneyInclVatTotal(summary.currentValueExVat));
   const reportTitle = fullReport ? 'Full Asset Register' : 'Asset Register Summary';
   const safeTitle = escapeHtml(`${ownerName} - ${reportTitle}`);
-  const heroMeta = ownerAddress || 'Selected Aim4price asset register';
+  const heroMeta = ownerAddress || 'Selected atASSET asset register';
   const accessNote = reportVisibility.getStore() ? `Only assets permitted for this login are included. ${reportVisibility.getStore()?.hideValues ? 'Values are excluded. ' : ''}` : '';
   const footerDisclaimer = accessNote + (fullReport
     ? 'Values reflect saved asset-register information at export time. Both VAT bases are shown at 15%. This is not a certified valuation, inspection report or guarantee of selling price.'
-    : 'This summary is calculated from grouped asset-register data saved in Aim4price at export time. It excludes individual asset rows, photos and asset-level valuation details. Values are shown excluding VAT and including VAT at 15%. This is not a certified valuation, inspection report or guarantee of selling price.');
+    : 'This summary is calculated from grouped asset-register data saved in atASSET at export time. It excludes individual asset rows, photos and asset-level valuation details. Values are shown excluding VAT and including VAT at 15%. This is not a certified valuation, inspection report or guarantee of selling price.');
 
   return `<!doctype html>
 <html lang="en">
@@ -2442,10 +2442,10 @@ async function renderRegisterSummaryReportHtml(
     <main class="assetReportPage">
       <div class="assetReportInner">
         <header class="assetReportHeader">
-          <div class="assetReportLogoWrap">${logoUrl ? `<img class="assetReportLogo" src="${escapeHtml(logoUrl)}" alt="Aim4price logo" />` : ''}</div>
+          <div class="assetReportLogoWrap">${logoUrl ? `<img class="assetReportLogo" src="${escapeHtml(logoUrl)}" alt="atASSET logo" />` : ''}</div>
           <div class="assetReportDocumentTitle">
             <strong>${escapeHtml(reportTitle)}</strong>
-            <span>Aim4price asset register</span>
+            <span>atASSET asset register</span>
           </div>
           <div class="assetReportHeaderMeta">
             <div class="assetReportMetaLine"><span>Generated</span><strong>${escapeHtml(generatedLabel)}</strong></div>
@@ -2479,7 +2479,7 @@ async function renderRegisterSummaryReportHtml(
 
         <footer class="assetReportFooter">
           <div>
-            <p class="assetReportPowered">Powered by Aim4price.com</p>
+            <p class="assetReportPowered">Powered by atASSET</p>
             <div class="assetReportDisclaimer">${escapeHtml(footerDisclaimer)}</div>
           </div>
           <div class="assetReportPageNumber">Page 1 of 1</div>
@@ -2840,7 +2840,7 @@ function buildRegisterCollectionSummarySheet(
     tabColor: '10382F',
     columns: [32, 44, 12, 22, 22, 26, 26],
     rows: [
-      [textCell('Aim4price Asset Registers Export', 'title')],
+      [textCell('atASSET Asset Registers Export', 'title')],
       [textCell(entityName, 'section')],
       [textCell(buildScopedDescription(scope, bundles.map((bundle) => bundle.register)), 'subtitle')],
       [],
@@ -2900,7 +2900,7 @@ function buildRegisterCollectionAssetsSheet(
         }
       : undefined,
     rows: [
-      [textCell('Aim4price Asset Registers Export', 'title')],
+      [textCell('atASSET Asset Registers Export', 'title')],
       [textCell(entityName, 'section')],
       [textCell(buildScopedDescription(scope, bundles.map((bundle) => bundle.register)), 'subtitle')],
       [],
@@ -2978,7 +2978,7 @@ function drawPdfSourceAssetBlock(state: PdfBuildState, register: AssetRegisterSu
   }, 0);
   const blockHeight = 24 + measuredLineCount * 12.2;
 
-  ensurePdfSpace(state, blockHeight + 10, 'Asset Registers export continued', 'Aim4price asset registers PDF');
+  ensurePdfSpace(state, blockHeight + 10, 'Asset Registers export continued', 'atASSET asset registers PDF');
 
   const topY = state.y;
   drawPdfRect(state, PDF_MARGIN, topY - blockHeight, PDF_PAGE_WIDTH - PDF_MARGIN * 2, blockHeight, index % 2 === 0 ? '0.985 0.992 0.988' : '0.965 0.981 0.974');
@@ -2995,7 +2995,7 @@ function drawRegisterSummaryPdfRow(state: PdfBuildState, bundle: RegisterExportB
   const items = dedupeAssetItems(bundle.items);
   const height = 60;
 
-  ensurePdfSpace(state, height + 8, 'Asset Registers export continued', 'Aim4price asset registers PDF');
+  ensurePdfSpace(state, height + 8, 'Asset Registers export continued', 'atASSET asset registers PDF');
 
   const topY = state.y;
   drawPdfRect(state, PDF_MARGIN, topY - height, PDF_PAGE_WIDTH - PDF_MARGIN * 2, height, '0.975 0.990 0.982');
@@ -3026,7 +3026,7 @@ function buildAssetRegistersPdf(
 
   addPdfPage(state, false);
 
-  drawPdfText(state, 'Aim4price', PDF_MARGIN, state.y, 13, 'F2');
+  drawPdfText(state, 'atASSET', PDF_MARGIN, state.y, 13, 'F2');
   drawPdfText(state, 'Asset Registers Export', PDF_MARGIN, state.y - 28, 24, 'F2');
   drawPdfText(state, `Generated ${formatPdfDate(generatedAt)}`, PDF_PAGE_WIDTH - PDF_MARGIN - 145, state.y, 9, 'F1');
   state.y -= 56;
@@ -3058,7 +3058,7 @@ function buildAssetRegistersPdf(
   state.y -= 18;
   bundles.forEach((bundle) => drawRegisterSummaryPdfRow(state, bundle));
 
-  ensurePdfSpace(state, 46, 'Asset Registers export continued', 'Aim4price asset registers PDF');
+  ensurePdfSpace(state, 46, 'Asset Registers export continued', 'atASSET asset registers PDF');
   drawPdfText(state, 'Asset list by source register', PDF_MARGIN, state.y, 14, 'F2');
   state.y -= 18;
 
@@ -3067,7 +3067,7 @@ function buildAssetRegistersPdf(
 
     bundles.forEach((bundle) => {
       const items = orderGroupedExportAssets(dedupeAssetItems(bundle.items));
-      ensurePdfSpace(state, 48, 'Asset Registers export continued', 'Aim4price asset registers PDF');
+      ensurePdfSpace(state, 48, 'Asset Registers export continued', 'atASSET asset registers PDF');
       const sourceTop = state.y;
       drawPdfRect(state, PDF_MARGIN, sourceTop - 38, PDF_PAGE_WIDTH - PDF_MARGIN * 2, 38, '0.925 0.970 0.950');
       drawPdfText(state, bundle.register.businessName, PDF_MARGIN + 12, sourceTop - 15, 11.5, 'F2');
@@ -3106,12 +3106,12 @@ function buildAssetRegistersPdf(
     state.y -= 18;
   }
 
-  ensurePdfSpace(state, 72, 'Asset Registers export continued', 'Aim4price asset registers PDF');
+  ensurePdfSpace(state, 72, 'Asset Registers export continued', 'atASSET asset registers PDF');
   drawPdfRule(state, state.y);
   state.y -= 18;
   drawPdfWrappedText(
     state,
-    'Values are indicative Aim4price estimates based on replacement price, saved asset information, age, usage, condition and available asset inputs. Values exclude VAT unless stated otherwise. This is not a certified valuation, inspection report or guarantee of selling price.',
+    'Values are indicative atASSET estimates based on replacement price, saved asset information, age, usage, condition and available asset inputs. Values exclude VAT unless stated otherwise. This is not a certified valuation, inspection report or guarantee of selling price.',
     PDF_MARGIN,
     PDF_PAGE_WIDTH - PDF_MARGIN * 2,
     8.2,
@@ -3120,7 +3120,7 @@ function buildAssetRegistersPdf(
   );
 
   state.pages.forEach((page, index) => {
-    page.push(`BT /F1 8 Tf ${pdfNumber(PDF_MARGIN)} ${pdfNumber(24)} Td (${escapePdfText('Powered by Aim4price.com')}) Tj ET`);
+    page.push(`BT /F1 8 Tf ${pdfNumber(PDF_MARGIN)} ${pdfNumber(24)} Td (${escapePdfText('Powered by atASSET')}) Tj ET`);
     page.push(`BT /F1 8 Tf ${pdfNumber(PDF_PAGE_WIDTH - PDF_MARGIN - 62)} ${pdfNumber(24)} Td (${escapePdfText(`Page ${index + 1} of ${state.pages.length}`)}) Tj ET`);
   });
 
@@ -3227,7 +3227,7 @@ async function desktopReport(request: NextRequest, membershipId: string) {
     await auditTeam(getDb(), scope.actor, scope.grant, 'Report downloaded', null, { reportKind: kind, assetCount: selected.length, valuesIncluded: scope.grant.permissions.viewValues });
     return new NextResponse(content, { headers: { ...TEAM_HEADERS,
       'Content-Type': format === 'html' ? 'text/html; charset=utf-8' : 'application/pdf',
-      'Content-Disposition': `inline; filename="aim4price-${kind}-report.${format}"`,
+      'Content-Disposition': `inline; filename="atASSET-${kind}-report.${format}"`,
     } });
   } catch (error) { return teamError(error); }
 }
@@ -3437,7 +3437,7 @@ export async function GET(request: NextRequest) {
         const html = reportKind === 'summary'
           ? await renderRegisterSummaryReportHtml(summaryItems, exportProfile, generatedAt, request.url)
           : await renderFullRegisterReportHtml(bundles, exportProfile, generatedAt, request.url, licenceRows);
-        const fileName = `aim4price-register-summary-${ownerSlug}-${filenameDate}.html`;
+        const fileName = `atASSET-register-summary-${ownerSlug}-${filenameDate}.html`;
 
         await countReport();
 
@@ -3452,7 +3452,7 @@ export async function GET(request: NextRequest) {
             baseUrl: request.url,
             cookie: request.headers.get('cookie') ?? '',
           });
-          const fileName = `aim4price-register-summary-${ownerSlug}-${filenameDate}.pdf`;
+          const fileName = `atASSET-register-summary-${ownerSlug}-${filenameDate}.pdf`;
 
           await countReport();
 
@@ -3472,7 +3472,7 @@ export async function GET(request: NextRequest) {
           baseUrl: request.url,
           cookie: request.headers.get('cookie') ?? '',
         });
-        const fileName = `aim4price-asset-registers-${ownerSlug}-${filenameDate}.pdf`;
+        const fileName = `atASSET-asset-registers-${ownerSlug}-${filenameDate}.pdf`;
 
         await countReport();
 
@@ -3499,8 +3499,8 @@ export async function GET(request: NextRequest) {
       if (licenceRows?.size) workbookSheets.push(audienceSheet('Licensing','Licence paperwork',generatedAt.toISOString().slice(0,10),[...licenceRows.values()]));
       const workbook = createXlsxWorkbook(workbookSheets);
       const fileName = reportKind === 'summary'
-        ? `aim4price-register-summary-${ownerSlug}-${filenameDate}.xlsx`
-        : `aim4price-asset-registers-${ownerSlug}-${filenameDate}.xlsx`;
+        ? `atASSET-register-summary-${ownerSlug}-${filenameDate}.xlsx`
+        : `atASSET-asset-registers-${ownerSlug}-${filenameDate}.xlsx`;
 
       await countReport();
 
@@ -3575,7 +3575,7 @@ export async function GET(request: NextRequest) {
       const html = reportKind === 'summary'
         ? await renderRegisterSummaryReportHtml(items, exportProfile, generatedAt, request.url)
         : await renderFullRegisterReportHtml([{ register, items }], exportProfile, generatedAt, request.url, licenceRows);
-      const fileName = `aim4price-register-summary-${ownerSlug}-${filenameDate}.html`;
+      const fileName = `atASSET-register-summary-${ownerSlug}-${filenameDate}.html`;
 
       await countReport();
 
@@ -3591,7 +3591,7 @@ export async function GET(request: NextRequest) {
           baseUrl: request.url,
           cookie: request.headers.get('cookie') ?? '',
         });
-        const fileName = `aim4price-register-summary-${ownerSlug}-${filenameDate}.pdf`;
+        const fileName = `atASSET-register-summary-${ownerSlug}-${filenameDate}.pdf`;
 
         await countReport();
 
@@ -3611,7 +3611,7 @@ export async function GET(request: NextRequest) {
         baseUrl: request.url,
         cookie: request.headers.get('cookie') ?? '',
       });
-      const fileName = `aim4price-full-asset-register-${ownerSlug}-${filenameDate}.pdf`;
+      const fileName = `atASSET-full-asset-register-${ownerSlug}-${filenameDate}.pdf`;
 
       await countReport();
 
@@ -3633,8 +3633,8 @@ export async function GET(request: NextRequest) {
     const workbook = createXlsxWorkbook(workbookSheets);
     const ownerSlug = pdfFileSlug(buildOwnerName(exportProfile));
     const fileName = reportKind === 'summary'
-      ? `aim4price-register-summary-${ownerSlug}-${filenameDate}.xlsx`
-      : `aim4price-full-asset-register-${ownerSlug}-${filenameDate}.xlsx`;
+      ? `atASSET-register-summary-${ownerSlug}-${filenameDate}.xlsx`
+      : `atASSET-full-asset-register-${ownerSlug}-${filenameDate}.xlsx`;
 
     await countReport();
 

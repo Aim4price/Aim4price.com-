@@ -72,7 +72,7 @@ export default function PricingContent({ signedIn = false, initialAudience = nul
     <div className={styles.serviceStrip}><div><strong>Extra help, when you need it.</strong><p>Setup, admin and success fees are agreed separately.</p></div><div className={styles.serviceActions}><button type="button" aria-haspopup="dialog" onClick={() => showFees()}>Services &amp; success fees</button><button type="button" aria-haspopup="dialog" onClick={() => showFees('commission')}>Partner earnings</button></div></div>
     <div className={styles.closing}>
       <div><h2>Need a hand choosing?</h2><p>We’ll help you find the right account and support.</p></div>
-      <Link className={styles.contactButton} href="/contact-us"><PricingIcon name="support" /><span>Talk to Aim4price</span></Link>
+      <Link className={styles.contactButton} href="/contact-us"><PricingIcon name="support" /><span>Talk to atASSET</span></Link>
     </div>
   </div></div>;
 }

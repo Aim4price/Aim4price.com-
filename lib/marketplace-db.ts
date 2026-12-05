@@ -429,7 +429,7 @@ function buildMarketplaceListingTitle(row: MarketplaceAssetRow, fallbackTitle?: 
     asText(fallbackTitle) ||
     asText(pick(row, ['title', 'name', 'asset_name'])) ||
     `${brandName} ${modelName}`.trim() ||
-    'Aim4price listing';
+    'atASSET listing';
 
   return assetDisplayTitle({ title: baseTitle, modelName,
     familyLabel: pick(row, ['equipment_family_label', 'family_label']),
@@ -443,7 +443,7 @@ async function createMarketplaceListingSnapshot(row: MarketplaceAssetRow): Promi
     const assetId = asText(row.id);
     const userId = asText(row.user_id);
     const { brandName, modelName } = deriveBrandAndModel(row);
-    const rawTitle = asText(pick(row, ['title', 'name', 'asset_name'])) || `${brandName} ${modelName}`.trim() || 'Aim4price listing';
+    const rawTitle = asText(pick(row, ['title', 'name', 'asset_name'])) || `${brandName} ${modelName}`.trim() || 'atASSET listing';
     const title = buildMarketplaceListingTitle(row, rawTitle);
     const imageUrls = buildPhotoList(row);
     const existingSpecs = row.registerAsset?.specsJson ?? pickJsonObject(row.specs_json);
@@ -484,7 +484,7 @@ async function createMarketplaceListingSnapshot(row: MarketplaceAssetRow): Promi
         Math.round(asNumber(pick(row, ['marketplace_price_ex_vat', 'selected_value_ex_vat', 'value']), 0)),
         asText(pick(row, ['marketplace_province'])) || asText(row.profile_province) || null,
         asText(pick(row, ['marketplace_area'])) || asText(row.profile_location) || asText(row.profile_town_city) || null,
-        asText(pick(row, ['marketplace_seller_name'])) || asText(row.profile_name) || asText(row.profile_business_name) || 'Aim4price seller',
+        asText(pick(row, ['marketplace_seller_name'])) || asText(row.profile_name) || asText(row.profile_business_name) || 'atASSET seller',
         asText(pick(row, ['marketplace_seller_company'])) || asText(row.profile_business_name),
         asText(pick(row, ['seller_phone'])) || asText(row.profile_phone),
         asText(pick(row, ['marketplace_seller_email'])) || asText(row.profile_email),
@@ -574,7 +574,7 @@ function buildMarketplaceListing(
   );
   const rawSellerCompany = asText(pick(row, ['marketplace_seller_company', 'seller_company'])) || asText(row.profile_business_name) || undefined;
   const rawSellerName =
-    asText(pick(row, ['marketplace_seller_name', 'seller_name'])) || rawSellerCompany || asText(row.profile_name) || 'Aim4price seller';
+    asText(pick(row, ['marketplace_seller_name', 'seller_name'])) || rawSellerCompany || asText(row.profile_name) || 'atASSET seller';
   const sellerCompany = options.exposeContact ? rawSellerCompany : undefined;
   const sellerName = options.exposeContact ? rawSellerName : PUBLIC_MARKETPLACE_CONTACT_NAME;
   const sellerPhone = options.exposeContact
@@ -638,7 +638,7 @@ function buildMarketplaceListing(
     province,
     area,
     location: explicitProfileLocation || `${area}, ${province}`,
-    sourceName: listingSnapshot ? 'Marketplace advert' : 'Aim4price Asset Register',
+    sourceName: listingSnapshot ? 'Marketplace advert' : 'atASSET Asset Register',
     description,
     sellerName,
     sellerCompany,
@@ -828,7 +828,7 @@ export async function publishAssetRegisterItemToMarketplace(input: {
   }
 
   if (input.requireValuationSource && !pick(row, ['valuation_run_id'])) {
-    throw new Error('Middleman adverts must be created from a completed Aim4price valuation.');
+    throw new Error('Middleman adverts must be created from a completed atASSET valuation.');
   }
 
   const currentAskingPrice = Math.round(
@@ -861,7 +861,7 @@ export async function publishAssetRegisterItemToMarketplace(input: {
   }
 
   const nextNotes = asText(input.marketplaceNotes ?? row.marketplace_notes);
-  const sellerName = asText(input.sellerName) || asText(row.profile_name) || asText(row.profile_business_name) || 'Aim4price seller';
+  const sellerName = asText(input.sellerName) || asText(row.profile_name) || asText(row.profile_business_name) || 'atASSET seller';
   const sellerCompany = asText(input.sellerCompany) || asText(row.profile_business_name);
   const sellerEmail = asText(input.sellerEmail) || asText(row.profile_email);
   const province = asText(input.province) || asText(row.profile_province);

@@ -136,7 +136,7 @@ test('normal PDF actions use canonical browser HTML instead of the server Chromi
   assert.match(maintenance, /selection\.format === 'pdf' \? 'html' : 'xlsx'/);
   assert.match(invoices, /selection\.format === 'pdf' \? 'html' : 'xlsx'/);
   assert.match(ownerPicker, /reportFormat === 'pdf' \? 'html' : reportFormat/);
-  assert.match(ownerPicker, /openCanonicalReportHtml\('Aim4price asset valuation', valuationReportHtml\)/);
+  assert.match(ownerPicker, /openCanonicalReportHtml\('atASSET asset valuation', valuationReportHtml\)/);
   assert.match(dealerMaintenance, /openCanonicalReportUrl\(buildReportUrl\('html'\)\)/);
   assert.match(dealerOwnership, /openCanonicalReportUrl\(buildReportUrl\('html'\)\)/);
   assert.match(reportOpen, /window\.open\('', '_blank'\)/);

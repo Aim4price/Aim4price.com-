@@ -398,7 +398,7 @@ export async function listAccountDocumentAssetOptions(userId: string): Promise<A
     detail: registerAssetDetailLine(asset),
     serialNumber: asset.serialNumber ?? null,
     categoryLabel: assetFamilyLabel(asset),
-    methodLabel: asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price',
+    methodLabel: asset.selectedMethod === 'manual' ? 'Manual' : 'atASSET',
     currentValue: Math.round(
       nullableNumberValue(asset.value)
       ?? nullableNumberValue(asset.selectedValueExVat)

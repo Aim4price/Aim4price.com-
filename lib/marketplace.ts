@@ -289,7 +289,7 @@ function fromPrototypeMarketplaceListing(
     location: listing.location,
     sourceName: listing.sourceName,
     sourceUrl: listing.sourceUrl,
-    description: `${listing.brandName} ${listing.modelName} listed in ${listing.area}, ${listing.province}. Prototype Aim4price marketplace listing.`,
+    description: `${listing.brandName} ${listing.modelName} listed in ${listing.area}, ${listing.province}. Prototype atASSET marketplace listing.`,
     sellerName: seller.sellerName,
     sellerCompany: seller.sellerCompany,
     sellerPhone: seller.sellerPhone,
@@ -398,8 +398,8 @@ function normalizeStoredListing(value: unknown): MarketplaceListing | null {
     location: cleanUnknownText(value.location, `${cleanUnknownText(value.area, 'Undisclosed')}, ${cleanUnknownText(value.province, 'South Africa')}`),
     sourceName: cleanUnknownText(value.sourceName) || undefined,
     sourceUrl: cleanUnknownText(value.sourceUrl) || undefined,
-    description: cleanUnknownText(value.description, `${brandName} ${modelName} listed on the Aim4price marketplace.`),
-    sellerName: cleanUnknownText(value.sellerName, 'Aim4price seller'),
+    description: cleanUnknownText(value.description, `${brandName} ${modelName} listed on the atASSET marketplace.`),
+    sellerName: cleanUnknownText(value.sellerName, 'atASSET seller'),
     sellerCompany: cleanUnknownText(value.sellerCompany) || undefined,
     sellerPhone: cleanUnknownText(value.sellerPhone, '+27 00 000 0000'),
     sellerEmail: cleanUnknownText(value.sellerEmail) || undefined,
@@ -508,7 +508,7 @@ export function publishRegisterItemToMarketplace(
     throw new Error('Tractor assets need a brand and model before publishing.');
   }
 
-  const sellerName = cleanText(input.sellerName, 'Aim4price seller');
+  const sellerName = cleanText(input.sellerName, 'atASSET seller');
   const sellerPhone = cleanText(input.sellerPhone ?? item.sellerPhone, '+27 00 000 0000');
 
   const matchedTractor = findMatchingTractor(item);
@@ -559,7 +559,7 @@ export function publishRegisterItemToMarketplace(
     location: `${area}, ${province}`,
     description: cleanText(
       input.description,
-      item.marketplaceNotes || `${brandName} ${modelName} available on the Aim4price marketplace.`,
+      item.marketplaceNotes || `${brandName} ${modelName} available on the atASSET marketplace.`,
     ),
     sellerName,
     sellerCompany: cleanText(input.sellerCompany),

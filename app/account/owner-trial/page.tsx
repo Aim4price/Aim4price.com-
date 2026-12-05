@@ -32,7 +32,7 @@ export default async function OwnerTrialPage({searchParams}:{searchParams?:{revi
   return <main className={styles.page}><section className={styles.panel}><h1>Owner trial</h1>
     <p>Your trial {expired?'ended':'ends'} on {new Date(end).toLocaleDateString('en-ZA',{timeZone:'Africa/Johannesburg'})}.</p>
     {searchParams?.review && <p role="alert">Review the current plan, billing status and address before submitting again.</p>}
-    {ordered && !(ordered.quote?.requestedWhileHeld && !held)?<p>{ordered.quote?.requestedWhileHeld || held ? 'Your plan selection is saved. No charge was taken.' : 'Your subscription invoice is scheduled. Aim4price will confirm activation after payment.'}</p>:plans.length?<form action={subscribe} className={styles.field}>
+    {ordered && !(ordered.quote?.requestedWhileHeld && !held)?<p>{ordered.quote?.requestedWhileHeld || held ? 'Your plan selection is saved. No charge was taken.' : 'Your subscription invoice is scheduled. atASSET will confirm activation after payment.'}</p>:plans.length?<form action={subscribe} className={styles.field}>
       <fieldset><legend>Choose an Owner subscription</legend>
       {plans.map(plan=><label key={plan.key} style={{display:'block',padding:8}}><input type="radio" name="offer" required style={{width:'auto'}} value={plan.key+':'+plan.version}/> {plan.description} · {money(plan.amountCents)} {plan.interval}</label>)}</fieldset>
       <input type="hidden" name="reviewedHold" value={held?'yes':'no'}/>
@@ -40,7 +40,7 @@ export default async function OwnerTrialPage({searchParams}:{searchParams?:{revi
       <label>Billing address<input name="address" required maxLength={400}/></label>
       <label><input type="checkbox" required name="consent"/> {held?'I confirm this plan selection.':'I accept this subscription price and invoice.'}</label>
       <button className={styles.primary}>Subscribe</button>
-    </form>:<a href="/contact-us">Contact Aim4price about subscribing</a>}
+    </form>:<a href="/contact-us">Contact atASSET about subscribing</a>}
     {expired?<><h2>Your saved assets</h2><div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Register</th><th>Asset</th><th>Serial</th><th>Year</th><th>Value</th></tr></thead><tbody>{assets.map((a,i)=><tr key={i}><td>{a.register}</td><td>{a.asset}</td><td>{a.serial}</td><td>{a.year}</td><td>{money(Math.round(a.valueExVat*100))}</td></tr>)}</tbody></table></div><a href="/account/owner-trial/export">Download register records</a></>:<a href="/asset-register">Open asset register</a>}
   </section></main>;
 }

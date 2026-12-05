@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       assets: ledger.assets,
     });
   } catch (error) {
-    console.error('Aim4price fuel slip save failed.', error);
+    console.error('atASSET fuel slip save failed.', error);
     return NextResponse.json(
       { ok: false, error: error instanceof Error ? error.message : 'The fuel slip could not be saved.' },
       { status: 400 },

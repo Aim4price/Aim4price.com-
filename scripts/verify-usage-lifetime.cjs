@@ -142,7 +142,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.equal(await page.$('[aria-label="Usage unit"]'), null);
  await page.evaluate(()=>mount('km'));await page.waitForSelector('input[type=text]');await fill('input[type=text]','100000');await click('Continue');await page.waitForSelector('#usage-lifetime-title');assert.equal(await page.$eval('input[type=text]',e=>e.value),'300 000');
  await fill('input[type=text]','0');assert(await page.$$eval('button',bs=>bs.find(b=>b.textContent.trim()==='Continue').disabled));
- await click('Use Aim4price default');await click('+ 10 000');assert.equal(await page.$eval('input[type=text]',e=>e.value),'310 000');
+ await click('Use atASSET default');await click('+ 10 000');assert.equal(await page.$eval('input[type=text]',e=>e.value),'310 000');
  await fill('input[type=text]','2000000');await page.screenshot({path:'/tmp/lifetime-modal-km.png'});
  assert(await page.$eval('[data-value-input-surface]',e=>e.scrollWidth<=e.clientWidth+2));
  await page.setViewport({width:390,height:650});await page.screenshot({path:'/tmp/lifetime-modal-mobile.png'});

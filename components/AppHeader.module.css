@@ -4436,35 +4436,27 @@
   background: transparent;
 }
 
-/* Standalone black Aim4price mark used in the global header. */
+/* The full wordmark fits the desktop header; small screens use the stacked symbol. */
 .headerBrandLogo {
   display: block;
-  width: clamp(4.25rem, calc(var(--website-design-vw, 1vw) * 4.6), 4.8rem);
+  width: clamp(5.4rem, calc(var(--website-design-vw, 1vw) * 6.1), 6.5rem);
+  max-width: 100%;
   height: auto;
-  max-height: 3.9rem;
   object-fit: contain;
-  object-position: left center;
-  filter: brightness(0) saturate(100%);
 }
 
-@media (max-width: 1180px) {
-  :global(:where(html:not(:has([data-website-canvas])))) .headerBrandLogo {
-    width: clamp(3.9rem, 7vw, 4.5rem);
-    max-height: 3.6rem;
-  }
+:global(html[data-app-theme='dark']) .headerBrandLogo {
+  content: url('/brand/atasset-wordmark-inverse.png');
 }
 
 @media (max-width: 760px) {
   :global(:where(html:not(:has([data-website-canvas])))) .headerBrandLogo {
-    width: clamp(3.15rem, 13vw, 3.8rem);
-    max-height: 3.1rem;
+    content: url('/brand/atasset-icon.png');
+    width: 2.9rem;
   }
-}
 
-@media (max-width: 390px) {
-  :global(:where(html:not(:has([data-website-canvas])))) .headerBrandLogo {
-    width: clamp(2.9rem, 13vw, 3.3rem);
-    max-height: 2.7rem;
+  :global(html[data-app-theme='dark']:not(:has([data-website-canvas]))) .headerBrandLogo {
+    content: url('/brand/atasset-icon-inverse.png');
   }
 }
 

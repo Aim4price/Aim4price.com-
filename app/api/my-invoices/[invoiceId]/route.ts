@@ -54,7 +54,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }, teamWriteGuard(workspace,'editCosts',{assetId:String(body.assetId || existing.assetId),invoiceId:context.params.invoiceId}));
     return NextResponse.json({ ok: true, invoice: workspace.team && result.invoice ? projectTeamCostRecord(result.invoice, workspace.team.grant.permissions) : result.invoice, duplicateWarnings: workspace.team ? [] : result.duplicateWarnings });
   } catch (error) {
-    console.error('Aim4price My Cost Ledger PATCH failed.', error);
+    console.error('atASSET My Cost Ledger PATCH failed.', error);
     const message = errorMessage(error);
     const status = message.includes('could not be found') ? 404 : 400;
     return NextResponse.json({ ok: false, error: message }, { status });
@@ -82,7 +82,7 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    console.error('Aim4price My Cost Ledger DELETE failed.', error);
+    console.error('atASSET My Cost Ledger DELETE failed.', error);
     return NextResponse.json({ ok: false, error: errorMessage(error) }, { status: 500 });
   }
 }

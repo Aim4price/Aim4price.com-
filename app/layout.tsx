@@ -19,20 +19,20 @@ import './hover-labels.css';
 import '../public/app-theme.css';
 import './asset-register-view-tuning.css';
 
-const brandTitle = 'Aim4price | Asset Intelligence, Management & Pricing';
+const brandTitle = 'atASSET | Asset Intelligence, Management & Pricing';
 const brandDescription =
   'Asset intelligence, management and pricing for South African assets. Value, record, manage and share machinery, vehicles, equipment and property in one connected system.';
 
 export const metadata: Metadata = {
   title: {
     default: brandTitle,
-    template: '%s | Aim4price',
+    template: '%s | atASSET',
   },
   description: brandDescription,
-  applicationName: 'Aim4price',
+  applicationName: 'atASSET',
   openGraph: {
     type: 'website',
-    siteName: 'Aim4price',
+    siteName: 'atASSET',
     title: brandTitle,
     description: brandDescription,
   },
@@ -43,13 +43,13 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon.ico?v=3', sizes: 'any' },
-      { url: '/favicon-16x16.png?v=3', type: 'image/png', sizes: '16x16' },
-      { url: '/favicon-32x32.png?v=3', type: 'image/png', sizes: '32x32' },
-      { url: '/icon.png?v=3', type: 'image/png', sizes: '512x512' },
+      { url: '/favicon.ico?v=4', sizes: 'any' },
+      { url: '/favicon-16x16.png?v=4', type: 'image/png', sizes: '16x16' },
+      { url: '/favicon-32x32.png?v=4', type: 'image/png', sizes: '32x32' },
+      { url: '/icon.png?v=4', type: 'image/png', sizes: '512x512' },
     ],
-    shortcut: ['/favicon.ico?v=3'],
-    apple: [{ url: '/apple-touch-icon.png?v=3', sizes: '180x180', type: 'image/png' }],
+    shortcut: ['/favicon.ico?v=4'],
+    apple: [{ url: '/apple-touch-icon.png?v=4', sizes: '180x180', type: 'image/png' }],
   },
 };
 

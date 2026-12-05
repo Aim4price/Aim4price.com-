@@ -26,7 +26,7 @@ export default function RequestView() {
   }, []);
   return (
     <main className={`${styles.panel} ${styles.page}`}>
-      <h1>Aim4price</h1>
+      <h1>atASSET</h1>
       {view ? (
         <>
           <BusinessLeadView view={view} token={token} />
@@ -34,12 +34,12 @@ export default function RequestView() {
             Email owner
           </a>
           <section className={styles.card}>
-            <h2>More with Aim4price</h2>
+            <h2>More with atASSET</h2>
             <p>
               Subscribe for reports and asset management tools. Owners control
               which additional information they share.
             </p>
-            <a href="/register">Explore Aim4price</a>
+            <a href="/register">Explore atASSET</a>
           </section>
           <a href="/business-network/manage">Manage listing or stop requests</a>
         </>
