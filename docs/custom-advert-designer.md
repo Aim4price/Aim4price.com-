@@ -1,6 +1,8 @@
 # Custom advert designs
 
-In Advert Studio, open **Advert Template → Layout → Create your own**. Start blank or choose **Starter layout**, then move and resize elements. Choose **Use design**, complete the template steps and save. The saved template is available in Create Advert and fills its asset fields and photo slots from each selected advert.
+In Advert Studio, open **Advert Template → Layout**. **Use a template** opens the ready-made gallery. **Build your own** opens the visual editor. Start blank or choose **Starter layout**, then move and resize elements. Choose **Use design**, complete the template steps and save. The saved template is available in Create Advert and fills its asset fields and photo slots from each selected advert.
+
+To recreate an existing advert, open **Paste template code**. **Copy example code** provides a version 1 JSON layout to adapt, including asset photo, title, contact and price fields. Paste the JSON (a JSON Markdown code block also works) and choose **Build template**. Preview the result, choose **Build your own** to edit individual layers, then **Review → Save template**. Reopening **Paste template code** shows the current design, including visual edits. Invalid input leaves the current layout intact.
 
 Supported elements: custom text, asset title/price/year/usage/condition, contact fields, four asset photo slots, embedded uploaded artwork, company logo, rectangles and circles. The editor supports crop position, image fitting, fonts, colours, alignment, layer ordering, duplication, keyboard nudging, and undo/redo. Sizes are landscape (1600×900), square (1080×1080) and portrait (1080×1350).
 
