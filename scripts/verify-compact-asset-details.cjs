@@ -162,10 +162,10 @@ async function checkRegisterActionDialogs(page, width) {
   for (const section of ['finance', 'insurance', 'license', 'accounting']) {
     assert.equal(await page.$(paperworkProgress), null, 'Paperwork menu has no progress stripes');
     await page.click(`[data-asset-paperwork] [data-manage-action="${section}"]`);
-    const tileCaptions = `[data-${section === 'license' ? 'licence' : section}-overview] button[data-state] small`;
-    await page.waitForSelector(tileCaptions, {visible: true});
-    overviews.push(await page.$eval(tileCaptions.replace(/ small$/, ''), cardGeometry));
-    const captions = await page.$$eval(tileCaptions, elements => elements.map(el => {
+    const tiles = `[data-${section === 'license' ? 'licence' : section}-overview] button[data-state]`;
+    await page.waitForSelector(tiles, {visible: true});
+    overviews.push(await page.$eval(tiles, cardGeometry));
+    const captions = await page.$$eval(tiles + ' small', elements => elements.map(el => {
       const style = getComputedStyle(el);
       return {
         font: [style.fontFamily, style.fontSize, style.fontWeight, style.lineHeight],
@@ -620,7 +620,8 @@ async function click(page, text) {
     await page.waitForSelector('[data-manage-action="details"]');
     await page.$eval('[data-manage-action="details"]',e=>e.click());
     await page.$eval('[data-asset-update-section="3"]',e=>e.click());
-    await page.$eval('[data-asset-paperwork] [data-manage-action="finance"]',e=>e.click());
+    await page.waitForSelector('[data-asset-paperwork] [data-manage-action="finance"]', {visible: true});
+    await page.click('[data-asset-paperwork] [data-manage-action="finance"]');
     const financeDialog = '[role="dialog"][aria-label="Update asset"]';
     await openSectionTile(page,'Shared facility');
     await assertFinancePageFits(page,financeDialog);
