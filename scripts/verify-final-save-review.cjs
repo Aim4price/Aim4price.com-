@@ -48,7 +48,7 @@ const fixture=`import React,{useState} from 'react';import AddAssetRegisterPicke
 export default function Fixture(){
 const [finalSaveEditing,setFinalSaveEditing]=useState(false);
 const [savePhotoFiles,setSavePhotoFiles]=useState([]),[savePhotoMode,setSavePhotoMode]=useState('skip'),[requestedRegisterId,setRequestedRegisterId]=useState('farm'),[vatDisplayMode,setVatDisplayMode]=useState('excl');
-const publishedEstimatePhotos=null,ownerAppMode=false,registersLoading=false;
+const completedMarketAssessment=null,publishedEstimatePhotos=null,ownerAppMode=false,registersLoading=false;
 const [registerLoadError,setRegisterLoadError]=useState(''),[finalSaveRegisterOpen,setFinalSaveRegisterOpen]=useState(false),[finalSaveRegisterBusy,setFinalSaveRegisterBusy]=useState(false);
 const [dealerAssetRegisters,setDealerAssetRegisters]=useState([{id:'farm',businessName:'My farm'},{id:'business',businessName:'My business'}]);
 const [userReplacementPrice,setUserReplacementPrice]=useState('9330000');
@@ -89,13 +89,16 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.click('[aria-controls="final-save-edit-values"]');
  await page.$eval('input[aria-label="Upload asset photos"]',input=>{const transfer=new DataTransfer();for(let i=0;i<4;i++)transfer.items.add(new File(['photo fixture'],'photo-'+i+'.png',{type:'image/png'}));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));});
  await page.waitForSelector('[aria-label="Remove photo 4"]');
- const expanded=await page.$eval('[aria-labelledby="final-save-title"]',el=>{const body=el.querySelector('[data-final-save-scroll-body]');return {modalOverflow:el.scrollHeight-el.clientHeight,bodyOverflow:body.scrollHeight-body.clientHeight,footer:el.lastElementChild.getBoundingClientRect().bottom,header:el.querySelector('#final-save-title').getBoundingClientRect().top,height:innerHeight};});
- assert(expanded.modalOverflow<=2);assert(expanded.bodyOverflow>0);assert(expanded.footer<=expanded.height);assert(expanded.header>=0);
- await page.$eval('[data-final-save-scroll-body]',el=>el.scrollTo(0,el.scrollHeight));
- const footerAfter=await page.$eval('[aria-labelledby="final-save-title"]',el=>el.lastElementChild.getBoundingClientRect().bottom);assert(Math.abs(footerAfter-expanded.footer)<1);
+ const checkWholeDialog=async()=>assert(await page.$eval('[data-save-review-body]',body=>{
+   const panel=body.closest('[role=dialog]'),overlay=panel.parentElement;
+   overlay.scrollTop=overlay.scrollHeight;
+   const footer=panel.lastElementChild.getBoundingClientRect();
+   return body.scrollHeight<=body.clientHeight+2 && panel.scrollHeight<=panel.clientHeight+2 && footer.bottom<=innerHeight+2 && footer.top>=0;
+ }),'The whole dialog moves together and its actions are reachable');
+ await checkWholeDialog();
  await page.screenshot({path:'/tmp/save-expanded-spacing.png'});
  await page.setViewport({width:390,height:720});await page.evaluate(()=>{document.getElementById('app').style.zoom='1';document.getElementById('app').style.removeProperty('--website-visible-height');document.getElementById('app').style.removeProperty('--website-visible-width');});
- assert(await page.$eval('[aria-labelledby="final-save-title"]',el=>el.lastElementChild.getBoundingClientRect().bottom<=innerHeight && el.scrollWidth<=el.clientWidth+1));
+ await checkWholeDialog();
  await page.screenshot({path:'/tmp/save-expanded-mobile.png'});
  await page.setViewport({width:1366,height:900});await page.click('[aria-controls="final-save-edit-values"]');
  for(let count=4;count>0;count--){await page.$eval('[aria-label="Remove photo 1"]',el=>el.click());await page.waitForFunction(n=>document.querySelectorAll('[aria-label^="Remove photo "]').length===n,{},count-1);}
@@ -108,7 +111,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.equal(await page.$$eval('[aria-label="Available asset registers"] button',els=>els.length),1);
  await page.click('[aria-label="Available asset registers"] button');
  await page.$$eval('button',els=>els.find(el=>el.textContent==='Continue').click());
- assert.equal(await page.$eval('#final-save-register-name',el=>el.textContent),'My business');
+ await page.waitForFunction(()=>document.querySelector('#final-save-register-name')?.textContent==='My business');
  await page.$$eval('button',els=>els.find(el=>el.textContent==='New user fixture').click());
  await page.click('[aria-labelledby="final-save-register-label final-save-register-name"]');
  await page.waitForSelector('input[placeholder="Example: Bashan Boerdery Pty Ltd"]');
@@ -150,25 +153,21 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  assert.equal(await page.$eval('[data-estimate-price-entry] input',el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
  await page.click('[data-estimate-price-entry] input',{clickCount:3});await page.keyboard.press('Backspace');await page.type('[data-estimate-price-entry] input','25000');
  assert.equal(await page.$eval('[data-estimate-price-entry] input',el=>el.value),'25 000');
- // Expanded editor and four photos: content scrolls, header/footer never leave the modal.
+ // Expanded editor and four photos: the viewport scrolls the whole dialog, with no nested scroll area.
  await page.setViewport({width:1366,height:700});
  await page.evaluate(()=>{document.getElementById('app').style.zoom='1.25';document.getElementById('app').style.setProperty('--website-visible-height',innerHeight/1.25+'px');});
- const checkPinned=async()=>assert(await page.$eval('[aria-labelledby="final-save-title"]',el=>{
-   const r=el.getBoundingClientRect(),close=el.querySelector('[data-modal-close]').getBoundingClientRect(),footer=el.lastElementChild.getBoundingClientRect(),body=el.querySelector('[data-save-review-body]');
-   return el.scrollHeight<=el.clientHeight+2&&r.top>=0&&r.bottom<=innerHeight+1&&close.top>=r.top&&footer.bottom<=r.bottom&&body.scrollHeight>body.clientHeight;
- }),'Only the body overflows; header, close and footer stay visible');
- await checkPinned();
+ await checkWholeDialog();
  await page.screenshot({path:'/tmp/save-expanded-top.png'});
- await page.$eval('[data-save-review-body]',el=>el.scrollTop=el.scrollHeight);
- await checkPinned();
+ await page.$eval('[data-save-review-body]',el=>el.closest('[role=dialog]').parentElement.scrollTop=el.scrollHeight);
+ await checkWholeDialog();
  await page.screenshot({path:'/tmp/save-expanded-bottom.png'});
  await page.setViewport({width:390,height:844});
  await page.evaluate(()=>{document.getElementById('app').style.zoom='1';document.getElementById('app').style.removeProperty('--website-visible-height');});
- await checkPinned();
+ await checkWholeDialog();
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.screenshot({path:'/tmp/save-expanded-mobile.png'});
  await page.setViewport({width:1366,height:900});
- await page.$eval('[data-save-review-body]',el=>el.scrollTop=0);
+ await page.$eval('[data-save-review-body]',el=>el.closest('[role=dialog]').parentElement.scrollTop=0);
  await page.click('[aria-controls="final-save-edit-values"]');
  await page.screenshot({path:'/tmp/save-review.png'});
  await page.$$eval('button',els=>els.find(e=>e.textContent==='Advert fixture').click());

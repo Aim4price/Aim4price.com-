@@ -102,7 +102,7 @@ test('valuation Create Advert publishes in the background and downloads the matc
   assert.match(valuation, /downloadMarketplaceAd\(blob, marketplaceAdFilename\(listing\.title\)\)/);
   assert.match(valuation, /The JPEG advert downloaded and the listing is live on Marketplace/);
   assert.doesNotMatch(valuation, /router\.push\(`\$\{marketplacePath\}.*createAd=1/);
-  assert.match(valuation, /Owner listings use the standard Aim4price Marketplace advert design/);
+  assert.match(valuation, /brandKitId: defaultBrandKit\?\.id \?\? ''/);
   assert.match(valuation, /resolvedAccountType === 'dealer'/);
   assert.match(valuation, /moveMarketplacePhoto/);
   assert.match(valuation, /Main photo/);
@@ -130,7 +130,7 @@ test('valuation advert photos support file drop, drag reorder and accessible ord
   assert.match(valuation, /disabled=\{isPublishingMarketplace \|\| index === 0\} aria-label="Move photo earlier"/);
   assert.match(valuation, /disabled=\{isPublishingMarketplace \|\| index === marketplacePhotoFiles\.length - 1\} aria-label="Move photo later"/);
   assert.match(valuation, /disabled=\{isPublishingMarketplace\} aria-label="Remove photo"/);
-  assert.match(valuation, /Drag them into order, or use the arrows\. The first photo becomes the main image\./);
+  assert.match(valuation, /The first photo is your advert’s cover\./);
   assert.match(valuation, /aria-label="Move photo earlier"/);
   assert.match(valuation, /aria-label="Move photo later"/);
   assert.match(valuation, /for \(const file of files\)[\s\S]*?compressReportPhoto\(file\)[\s\S]*?formData\.append\('files', blob,/);

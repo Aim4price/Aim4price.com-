@@ -41,8 +41,9 @@ function add(file){
 
 
 add('components/ValuationPdfOptions');
-const fixture=`import React,{useState} from 'react';import Options from 'components/ValuationPdfOptions';
-export default function Fixture(){const [open,setOpen]=useState(true),[value,setValue]=useState('R 150 000'),[stale,setStale]=useState(false);return <><button id="reopen" onClick={()=>setOpen(true)}>Open</button><button id="missing" onClick={()=>{setValue(null);setStale(false);}}>Missing</button><button id="stale" onClick={()=>{setValue(null);setStale(true);}}>Stale</button>{open?<Options idealValue="R 180 000" replacementValue="R 350 000" marketValue={value} stale={stale} busy={false} error="" onClose={()=>setOpen(false)} onCalculate={()=>{window.calculated=true;setValue('R 160 000');}} onDownload={include=>{window.downloadChoice=include;setOpen(false);}}/>:null}</>}`;
+add('app/valuation/EstimateReportPhotos');
+const fixture=`import React,{useState} from 'react';import Options from 'components/ValuationPdfOptions';import Photos from 'app/valuation/EstimateReportPhotos';
+export default function Fixture(){const [open,setOpen]=useState(true),[value,setValue]=useState('R 150 000'),[stale,setStale]=useState(false);return <><Photos/><button data-result-action="download-pdf" id="reopen" onClick={()=>setOpen(true)}>Open</button><button id="missing" onClick={()=>{setValue(null);setStale(false);}}>Missing</button><button id="stale" onClick={()=>{setValue(null);setStale(true);}}>Stale</button>{open?<Options idealValue="R 180 000" replacementValue="R 350 000" marketValue={value} stale={stale} busy={false} error="" onClose={()=>setOpen(false)} onCalculate={()=>{window.calculated=true;setValue('R 160 000');}} onDownload={include=>{window.downloadChoice=include;setOpen(false);}}/>:null}</>}`;
 modules.fixture=ts.transpileModule(fixture,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
@@ -63,9 +64,17 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForSelector('dialog[open]');
  assert.equal(await page.$eval('[role=switch]',el=>el.getAttribute('aria-checked')),'true');
  assert(await page.$eval('dialog',el=>el.scrollHeight<=el.clientHeight+2));
+ await page.waitForSelector('[data-report-photo-slot] input[type=file]');
+ await page.$eval('[data-report-photo-slot] input',input=>{
+   const transfer=new DataTransfer();
+   transfer.items.add(new File(['fixture'],'asset.png',{type:'image/png'}));
+   input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+ });
+ await page.waitForSelector('[alt="Report photo 1"]');
  await page.screenshot({path:'/tmp/pdf-options.png'});
  await page.click('[role=switch]');await page.$$eval('footer button',els=>els[1].click());assert.equal(await page.evaluate(()=>window.downloadChoice),false);
  await page.click('#reopen');assert.equal(await page.$eval('[role=switch]',el=>el.getAttribute('aria-checked')),'false');
+ await page.waitForSelector('[alt="Report photo 1"]');
  await page.keyboard.press('Escape');await page.click('#missing');await page.click('#reopen');assert.equal(await page.$('[role=switch]'),null);
  await page.$$eval('footer button',els=>els[1].click());assert.equal(await page.evaluate(()=>window.downloadChoice),false);
  await page.click('#stale');await page.click('#reopen');

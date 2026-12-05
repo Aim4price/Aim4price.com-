@@ -25,8 +25,7 @@ function photoId(file: File): string {
 }
 
 function findReportPhotoHost(): HTMLElement | null {
-  const pdfButton = document.querySelector<HTMLButtonElement>(PDF_ACTION_SELECTOR);
-  return pdfButton?.parentElement ?? null;
+  return document.querySelector<HTMLElement>('[data-report-photo-slot]');
 }
 
 function isEstimatePdfForm(form: HTMLFormElement): boolean {
@@ -66,12 +65,13 @@ export default function EstimateReportPhotos() {
   }, []);
 
   useLayoutEffect(() => {
-    let previousHost: HTMLElement | null = null;
+    let previousAction: Element | null = null;
 
     const syncHost = () => {
       const nextHost = findReportPhotoHost();
-      if (!nextHost && previousHost) clearPhotos();
-      previousHost = nextHost;
+      const action = document.querySelector(PDF_ACTION_SELECTOR);
+      if (previousAction && action !== previousAction) clearPhotos();
+      previousAction = action;
       setPortalHost((current) => current === nextHost ? current : nextHost);
     };
 

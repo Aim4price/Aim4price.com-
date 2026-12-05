@@ -6,6 +6,7 @@ import AnnualReviewNotice from '../../components/AnnualReviewNotice';
 import { redirect } from "next/navigation";
 import { requireActivePageAccess } from "../../lib/account-access";
 import { listAssetRegisters } from "../../lib/asset-registers";
+import ValuationSavedNotice from '../../components/ValuationSavedNotice';
 import AssetRegisterClient from "./asset-register-client";
 import AssetRegisterOverview from "./asset-register-overview";
 import DealerRegisterGateway from "./dealer-register-gateway";
@@ -15,7 +16,7 @@ export const runtime = "nodejs";
 export default async function AssetRegisterPage({
   searchParams,
 }: {
-  searchParams?: { dealerView?: string; registerId?: string };
+  searchParams?: { dealerView?: string; registerId?: string; convertedAssetId?: string };
 }) {
   const personal = await getAnyServerSession();
   const managed = personal?.user ? null : await getManagedTeamActor();
@@ -47,6 +48,7 @@ export default async function AssetRegisterPage({
             dealerRegisterMode="dealer"
             registerManagementHref="/asset-registers"
           />
+          <ValuationSavedNotice assetId={searchParams?.convertedAssetId} />
           <AssetRegisterOverview />
         </>
       );
@@ -61,6 +63,7 @@ export default async function AssetRegisterPage({
             dealerRegisterMode="client"
             registerManagementHref="/asset-registers"
           />
+          <ValuationSavedNotice assetId={searchParams?.convertedAssetId} />
           <AssetRegisterOverview />
         </>
       );
@@ -80,6 +83,7 @@ export default async function AssetRegisterPage({
             dealerRegisterMode={dealerRegisterMode}
             registerManagementHref="/asset-registers"
           />
+          <ValuationSavedNotice assetId={searchParams?.convertedAssetId} />
           <AssetRegisterOverview />
         </>
       );
@@ -96,6 +100,7 @@ export default async function AssetRegisterPage({
   return (
     <>
       <AssetRegisterClient />
+      <ValuationSavedNotice assetId={searchParams?.convertedAssetId} />
       <AssetRegisterOverview />
     </>
   );

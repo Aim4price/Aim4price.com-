@@ -15612,17 +15612,7 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 .finalSaveReview .finalSaveRegisterControl .finalSaveRegisterChevron { width:18px; height:18px; }
 .finalSaveRegisterButton:disabled { opacity:.6; cursor:wait; }
 
-/* Expanded save review: only the content scrolls; the title and actions stay visible. */
-.finalSaveModal.finalSaveReview { display:flex; flex-direction:column; overflow:hidden; max-height:calc(var(--website-visible-height, 100dvh) - 40px); }
-.finalSaveModal.finalSaveReview > .finalSaveHeader,
-.finalSaveModal.finalSaveReview > .finalSaveActions { flex-shrink:0; }
-.finalSaveScrollBody { display:flex; flex-direction:column; gap:20px; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-gutter:stable; padding:4px 16px 8px 4px; margin:0 -8px 0 -4px; scrollbar-width:thin; scrollbar-color:var(--app-muted,#7b9c8e) transparent; }
 .finalSaveScrollBody > * { flex-shrink:0; }
-.finalSaveScrollBody::-webkit-scrollbar { width:10px; }
-.finalSaveScrollBody::-webkit-scrollbar-track { background:var(--app-surface-soft,#edf4f0); border-radius:999px; margin-block:6px; }
-.finalSaveScrollBody::-webkit-scrollbar-thumb { background:#7b9c8e; border:2px solid var(--app-surface-soft,#edf4f0); border-radius:999px; }
-.finalSaveScrollBody::-webkit-scrollbar-thumb:hover { background:#477461; }
-.finalSaveScrollBody::-webkit-scrollbar-button { display:none; }
 .finalSaveModal.finalSaveReview .finalSaveEdit { padding:18px; border-radius:16px; background:var(--app-surface-soft,#f3f8f5); display:grid; gap:16px; }
 .finalSaveModal.finalSaveReview .finalReplacementPanel { padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; gap:16px; }
 .finalSaveReview .finalSaveEdit .resultPriceParts { margin:0; padding:14px 0 0; background:transparent; border-top:1px solid var(--app-line,#c6dcd0); border-radius:0; }
@@ -15643,19 +15633,22 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 }
 
 /* Expanded price editing and photo previews scroll between fixed controls. */
-.finalSaveOverlay.finalSaveReviewOverlay {
-  overflow: hidden !important;
-  padding: 24px;
+.finalSaveOverlay.finalSaveReviewOverlay,
+.advertOverlay[open] {
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  overflow:auto !important; overscroll-behavior:contain; padding:16px; box-sizing:border-box;
 }
-.finalSaveModal.finalSaveReview.finalSaveReview {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  max-height: min(880px, calc(var(--website-visible-height, 100dvh) - 48px));
-  padding: 0;
-  gap: 0;
-  overflow: hidden !important;
+.advertOverlay {
+  position:fixed; inset:0; width:var(--website-visible-width,100vw); height:var(--website-visible-height,100dvh);
+  max-width:none; max-height:none; margin:0; border:0; background:transparent;
 }
+.advertOverlay::backdrop { background:var(--modal-backdrop-color,#17332db3); backdrop-filter:blur(8px); }
+.finalSaveModal.finalSaveReview.finalSaveReview,
+.advertOverlay .marketplacePublishModal {
+  flex:none; margin:auto; width:min(920px,100%); max-width:100%; max-height:none !important;
+  overflow:visible !important; scrollbar-gutter:auto; box-sizing:border-box;
+}
+.finalSaveModal.finalSaveReview.finalSaveReview { display:flex; flex-direction:column; padding:0; gap:0; }
 .finalSaveReview.finalSaveReview .finalSaveHeader {
   flex-shrink: 0;
   padding: 26px 80px 20px 28px;
@@ -15665,13 +15658,9 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
   display: flex;
   flex-direction: column;
   margin: 0;
-  gap: 20px;
-  min-height: 0;
-  padding: 20px 28px 24px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-gutter: stable;
-  overscroll-behavior: contain;
+  gap: 12px;
+  padding: 16px 28px;
+  overflow: visible;
 }
 .finalSaveReview.finalSaveReview .finalSaveActions {
   flex-shrink: 0;
@@ -15679,6 +15668,7 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
   padding: 16px 28px;
   border-top: 1px solid var(--app-line, #d8e6de);
   background: var(--app-surface, #fff);
+  border-radius: 0 0 24px 24px;
 }
 .finalSaveReview .finalSaveClose { z-index: 1; }
 .finalSaveReview.finalSaveReview .finalSaveEdit {
@@ -15742,6 +15732,7 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 /* Keep native layout overrides from changing the Asset details subtitle typography. */
 @layer valuation-subheaders {
   .subheader,
+  .page [data-valuation-subheader],
   .stepText,
   .currentHint,
   .identityFieldHint,
@@ -15775,4 +15766,37 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 .appValuation .estimateModeGrid .sectorBigCard,
 .resultPrimaryActionButton {
   --valuation-subheader-ink: currentColor;
+}
+
+.finalSaveReview .finalSaveDetailsGrid { display:block; }
+.changeRegister { margin-inline-start:auto; font-size:.85rem; }
+.editResultDetails { align-self:flex-start; width:fit-content; background:transparent; color:var(--app-text,#18573e); border:0; padding:8px 0; font:inherit; font-weight:650; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.advertOverlay .marketplacePublishPanel, .advertOverlay .marketplacePhotoPanel { margin-block:12px; }
+.advertOverlay .marketplacePhotoGrid { grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr)); }
+.advertOverlay .marketplacePhotoThumb { max-height:100px; }
+.advertReview { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding-block:18px; }
+.advertReview img { width:96px; height:72px; border-radius:10px; object-fit:cover; }
+.advertReview div { flex:1; min-width:min(200px,100%); }
+.advertReview p { margin:4px 0; overflow-wrap:anywhere; }
+.advertOverlay .marketplacePublishHeader { padding-inline-end:52px; }
+.page [data-valuation-footer] { display:flex; flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.page [data-valuation-footer] > button { min-height:48px; min-width:min(134px,44%); border-radius:14px; font:inherit; font-weight:700; padding:10px 18px; }
+.page [data-valuation-footer] > button:first-child:not(:last-child) { margin-inline-end:auto; color:var(--app-text,#183e31); border:1px solid var(--app-info-line,#9ab8ce); background:var(--app-info-soft,#e8f1f7); }
+.page [data-valuation-footer] > button:last-child { margin-inline-start:auto; color:#fff; border:1px solid #195c45; background:#195c45; }
+.page [data-valuation-footer] > button:disabled { opacity:.6; }
+
+.page [data-valuation-picker] { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; overflow:auto !important; }
+.page [data-valuation-picker] > :is(form,section,[role=dialog]) { flex:none; margin-block:auto; max-height:none !important; overflow:visible !important; }
+.page [data-valuation-picker] [aria-label="Available asset registers"] { height:auto; max-height:none; overflow:visible; }
+.page [data-valuation-picker] [data-valuation-footer] { width:100%; }
+@media (max-width:640px) {
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveSummaryGrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveSummaryCard { padding:10px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveSummaryCard strong { font-size:1.15rem; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveRegisterControl { min-height:48px; padding:10px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveScrollBody { padding:12px 16px; gap:10px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveHeader { padding:18px 64px 12px 16px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .finalSaveReview .finalSaveActions { padding:12px 16px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .advertOverlay [data-valuation-footer] { display:flex; flex-flow:row wrap; }
+  :global(:where(html:not(:has([data-website-canvas])))) .page .advertOverlay [data-valuation-footer] button { width:auto; flex:0 1 auto; }
 }

@@ -116,3 +116,6 @@
 .searchToolbar .searchWrap { flex: 1 1 16rem; min-width: 0; margin-bottom: 0; }
 .addUmbrella { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 3.3rem; padding: .78rem 1.15rem; border: 1px solid var(--app-info-line, #cadae6); border-radius: 1rem; background: var(--app-info-soft, #f2f6fa); color: var(--app-text, #17362c); font-weight: 750 !important; }
 .addUmbrella:hover:not(:disabled) { border-color: var(--app-accent, #147052); background: var(--app-surface-soft, #f0faf5); }
+
+.registerPages { display:flex; justify-content:center; align-items:center; gap:12px; margin-block:8px; }
+.registerPages button { border:1px solid var(--app-line,#c6dcd0); border-radius:10px; padding:8px 14px; color:inherit; background:var(--app-surface,#fff); font:inherit; }

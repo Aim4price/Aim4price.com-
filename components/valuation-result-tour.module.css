@@ -4,10 +4,10 @@
 .launch button:active { background:#e7f2ec; }
 .launchIcon { display:grid; place-items:center; width:32px; height:32px; flex-shrink:0; border-radius:10px; background:#e8f3ed; color:#21674c; }
 .launch svg { width:20px; height:20px; }
-.overlay { position:fixed; inset:0; width:var(--website-visible-width, 100vw); height:var(--website-visible-height, 100dvh); max-width:none; max-height:none; margin:0; padding:0; border:0; background:transparent; overflow:hidden; color:#183d30; }
+.overlay { position:fixed; inset:0; width:var(--website-visible-width, 100vw); height:var(--website-visible-height, 100dvh); max-width:none; max-height:none; margin:0; padding:0; border:0; background:transparent; overflow:auto; color:#183d30; }
 .overlay::backdrop { background:transparent; }
 .spotlight { position:fixed; border:2px solid #8fc8ad; border-radius:16px; box-shadow:0 0 0 max(var(--website-visible-width, 100vw), var(--website-visible-height, 100dvh)) rgb(12 33 26 / 58%); pointer-events:none; transition:top .2s ease,left .2s ease,width .2s ease,height .2s ease; }
-.card { position:fixed; width:min(380px,calc(var(--website-visible-width, 100vw) - 32px)); max-height:calc(var(--website-visible-height, 100dvh) - 32px); overflow:auto; background:#fff; padding:22px; border:1px solid #dce8e1; border-radius:18px; box-shadow:0 12px 40px #102c3433; animation:appear .2s ease; }
+.card { position:absolute; box-sizing:border-box; width:min(380px,calc(var(--website-visible-width, 100vw) - 32px)); background:#fff; padding:22px; border:1px solid #dce8e1; border-radius:18px; box-shadow:0 12px 40px #102c3433; animation:appear .2s ease; }
 .top { display:flex; align-items:center; justify-content:space-between; gap:16px; color:#385748; font-size:.875rem; font-weight:600; }
 .card h2 { font-size:1.2rem; line-height:1.3; margin:16px 0 10px; }
 .card p { font-size:.95rem; line-height:1.5; margin:0 0 14px; color:#354f42; font-weight:600; }
@@ -31,7 +31,7 @@
 .top { padding-bottom:2px; }
 .actions { border-top:1px solid #e3ece7; padding-top:16px; }
 .actions button { min-width:72px; }
-.card { scrollbar-width:thin; scrollbar-color:#9dbdab transparent; }
+
 
 .launch button { min-height:42px; padding:10px 16px; border-radius:12px; border:1px solid var(--app-line,#b9d1c4); background:var(--app-surface,#fff); color:var(--app-text,#174f3e); font-size:.82rem; font-weight:850; line-height:1.3; box-shadow:none; }
 .launchIcon { width:20px; height:20px; border-radius:0; background:transparent; color:inherit; }

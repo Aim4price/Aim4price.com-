@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { ownerAppCan, ownerAppCanAccessAsset, requireOwnerAppPageAccess } from '../../../../lib/owner-app-access';
 import OwnerAppNav from '../../owner-app-nav';
 import styles from '../../owner-app.module.css';
+import ValuationSavedNotice from '../../../../components/ValuationSavedNotice';
 import OwnerAssetDetailClient from './owner-asset-detail-client';
 
 export const runtime = 'nodejs';
@@ -14,6 +15,7 @@ export default async function OwnerAssetDetailPage({ params, searchParams }: { p
   return (
     <main className={styles.page}>
       <OwnerAppNav backHref="/owner-app/assets" backLabel="My Assets" />
+      <ValuationSavedNotice assetId={params.assetId} />
       <OwnerAssetDetailClient assetId={params.assetId} />
     </main>
   );
