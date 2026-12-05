@@ -41,7 +41,7 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
       {key:'vatBasis', label:'Purchase VAT basis', options:accountingVatOptions},
     ],
     [
-      {key:'depreciates', label:'Does depreciation apply?', options:['Yes','No','Unknown'], when:['treatment','Fixed asset']},
+      {key:'depreciates', label:'Does depreciation apply?', options:['Yes','No','Not started yet','Unknown'], when:['treatment','Fixed asset']},
       {key:'available', label:'Available for use', type:'date', when:['depreciates','Yes']},
       {key:'start', label:'Depreciation start date', type:'date', when:['depreciates','Yes']},
       {key:'method', label:'Depreciation method', when:['depreciates','Yes']},
@@ -189,7 +189,7 @@ export function validateAnswers(section: PaperworkSection, input: unknown): Answ
   const fields = [...paperworkFields[section].flat(), ...(section === 'accounting' ? bookFields : [])];
   const result: Answers = {};
   for (const [key, raw] of Object.entries(input)) {
-    if ((section==='finance' && (key==='showPaymentTerms' || key==='showSettlementQuote')) || (section==='accounting' && key==='showBookFigures')) {
+    if ((section==='finance' && (key==='showPaymentTerms' || key==='showSettlementQuote' || key==='financeStatusConfirmed')) || (section==='accounting' && key==='showBookFigures')) {
       if (raw!=='Yes' && raw!=='No') throw Error('Invalid paperwork selection.');
       result[key]=raw;
       continue;

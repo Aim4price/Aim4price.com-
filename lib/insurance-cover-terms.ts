@@ -43,3 +43,9 @@ export function describeCoverTerm(term:CoverTerm) {
     term.declared && 'Declared value '+rand(term.declared),term.excess && 'Excess '+term.excess,term.wording,
     term.effective && 'Effective '+term.effective,term.confirmed && 'Confirmed '+term.confirmed].filter(Boolean).join(' · ');
 }
+
+// Vehicle values belong to the previous own-damage cover; wording and dates still apply.
+export function withoutVehicleValues(term:CoverTerm):CoverTerm {
+  const {basis,limit,percent,declared,...remaining}=term;
+  return remaining;
+}

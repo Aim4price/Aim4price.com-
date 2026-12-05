@@ -45,3 +45,22 @@ export function purchaseInclVat(net: string, recordedGross?: string) {
   if (recordedGross && Number(purchaseExVat(recordedGross)) === Number(net)) return recordedGross;
   return String(Number((Number(net) * standardVatMultiplier).toFixed(2)));
 }
+
+export const depreciationStatusChoices = [
+  {value:'current',label:'Being depreciated',description:'Depreciation is being recorded'},
+  {value:'finished',label:'Fully depreciated',description:'The asset has reached the end of its depreciation schedule'},
+  {value:'future',label:'Not started yet',description:'Depreciation is expected to start later'},
+  {value:'none',label:'Does not apply',description:'The asset is not depreciated in the books'},
+  {value:'unknown',label:'To confirm with my accountant',description:'Come back when the status is known'},
+] as const;
+
+export function depreciationStatus(a:Record<string,string>) {
+  if (a.depreciates === 'Yes') {
+    if (a.fullyDepreciated === 'Yes') return 'finished';
+    if (a.fullyDepreciated === 'No') return 'current';
+    return '';
+  }
+  if (a.depreciates === 'Not started yet') return 'future';
+  if (a.depreciates === 'No') return 'none';
+  return a.depreciates === 'Unknown' ? 'unknown' : '';
+}

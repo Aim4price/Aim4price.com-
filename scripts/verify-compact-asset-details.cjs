@@ -106,7 +106,8 @@ async function openSectionTile(page, topic, section='finance') {
 }
 
 async function returnToOverview(page, section='finance') {
-  await click(page,'Back to overview');
+  const edited=await page.$$eval('button',buttons=>buttons.some(b=>b.textContent.trim()==='Save and return'));
+  await click(page,edited ? 'Save and return':'Back to overview');
   await page.waitForSelector('[data-'+section+'-overview]');
 }
 
@@ -772,7 +773,7 @@ async function click(page, text) {
       await page.waitForSelector(options,{hidden:true});
     }
     await treatment('Ask my accountant');
-    assert.equal(await page.$eval('[data-accounting-section="Accounting treatment"]',el=>el.dataset.state),'partial');
+    assert.equal(await page.$eval('[data-accounting-section="Accounting treatment"]',el=>el.dataset.state),'deferred');
     await treatment('Inventory');
     assert.ok((await accountingTiles()).includes('Book figures'));
     assert.ok(!(await accountingTiles()).includes('Depreciation'));
@@ -789,7 +790,13 @@ async function click(page, text) {
       await page.click(group+' button[title="'+answer+'"]');
       await click(page,'Save choice');
     };
-    await chooseAccountingAnswer('Does depreciation apply?','Yes');
+    await chooseAccountingAnswer('Depreciation status','Fully depreciated');
+    await chooseAccountingAnswer('Still in use?','Yes');
+    await accountingOverview();
+    assert.equal(accountingAnswers.fullyDepreciated,'Yes');
+    assert.equal(accountingAnswers.inUse,'Yes');
+    await openAccounting('Asset status');
+    await chooseAccountingAnswer('Depreciation status','Being depreciated');
     await chooseAccountingAnswer('Disposal status','Disposed');
     await accountingOverview();
     assert.ok((await accountingTiles()).includes('Depreciation'));
@@ -931,11 +938,15 @@ async function click(page, text) {
     await click(page,'Save status');
     await page.waitForSelector('[data-finance-section="Finance status"][data-state="complete"]');
     await openSectionTile(page,'Agreement details');
-    const paymentToggle = await page.waitForFunction(()=>[...document.querySelectorAll('label')].find(el=>el.textContent.startsWith('Payment terms'))?.querySelector('input'));
-    await paymentToggle.asElement().click();
+    assert.equal(await page.$('button[aria-label^="Outstanding balance VAT"]'),null);
+    await page.click('button[aria-label^="What does this agreement cover?"]');
+    await click(page,'This asset only');
+    await click(page,'Save type');
     await returnToOverview(page);
-    await page.waitForSelector('[data-finance-section="Payment terms"]');
-    assert.equal(await page.$('[data-finance-section="Settlement quote"]'),null);
+    await openSectionTile(page,'Payment terms');
+    await returnToOverview(page);
+    await openSectionTile(page,'Settlement quote');
+    await returnToOverview(page);
     await openPaperwork('finance');
     await page.waitForSelector('[data-finance-section="Payment terms"]');
     console.log('PASS progressive finance sections and persistence on reopening');
@@ -998,7 +1009,9 @@ async function click(page, text) {
     const level='Agricultural motor cover level', basis='Agricultural motor limit basis';
     await chooseAgriculturalDetail(level,'Comprehensive');
     await chooseAgriculturalDetail(basis,'First loss');
-    await click(page,'Enter first-loss limit');
+    await returnToOverview(page,'insurance');
+    assert.equal(await page.$eval('[data-insurance-section="Terms and limits"]',el=>el.dataset.state),'partial');
+    await openSectionTile(page,'Terms and limits','insurance');
     const limitDialog='[role=dialog]:has(> footer button[type=submit][form])';
     await page.type(limitDialog+' input[placeholder="As stated"]','50000');
     await click(page,'Apply terms');
@@ -1010,25 +1023,31 @@ async function click(page, text) {
     await openSectionTile(page,'Policy schedule','insurance');
     await page.waitForSelector('button[aria-label="'+basis+' — First loss"]');
     await chooseAgriculturalDetail(basis,'Full value');
+    await click(page,'Keep existing limit');
+    await returnToOverview(page,'insurance');
+    assert.equal(JSON.parse(insuranceAnswers.coverTerms)[0].limit,'50000');
+    await openSectionTile(page,'Policy schedule','insurance');
+    await chooseAgriculturalDetail(basis,'First loss');
+    await click(page,'Clear existing limit');
     await chooseAgriculturalDetail(level,'Third party only');
+    assert.equal(await page.$('button[aria-label^="Agricultural motor limit basis"]'),null);
     await returnToOverview(page,'insurance');
     assert.ok(!(await tileNames()).includes('Sum insured'),'Liability-only cover omits asset value');
     await openSectionTile(page,'Terms and limits','insurance');
     await financeInput('Liability limit');
-    await click(page,'Choose cover');
-    await page.click('[role=group][aria-label="Cover terms"] button[title="Agricultural motor"]');
+    await click(page,'Edit Agricultural motor terms');
     const termDialog='[role=dialog]:has(> footer button[type=submit][form])';
     await page.waitForSelector(termDialog+' fieldset input');
     assert.deepEqual(await page.$$eval(termDialog+' legend',nodes=>nodes.map(el=>el.textContent)),
-      ['Limit basis','Scheduled limits','Policy wording','Schedule dates']);
+      ['Liability terms','Policy wording','Schedule dates']);
     await page.type(termDialog+' input[maxlength="600"]','Test wording');
     await click(page,'Apply terms');
     await returnToOverview(page,'insurance');
-    assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'Full value',limit:'50000',wording:'Test wording'}]);
+    assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',wording:'Test wording'}]);
     await openPaperwork('insurance');
     assert.equal(await page.$eval('[data-insurance-section="Notes"] small',el=>el.textContent),'Review at renewal');
     await insuranceStatus('Unknown');
-    assert.equal(await page.$eval('[data-insurance-section="Insurance status"]',el=>el.dataset.state),'partial');
+    assert.equal(await page.$eval('[data-insurance-section="Insurance status"]',el=>el.dataset.state),'deferred');
     await insuranceStatus('Not applicable');
     assert.deepEqual(await tileNames(),['Insurance status','Notes','Documents']);
     console.log('PASS owner insurance sections, explicit status, notes, documents, group and individual listing, zero and liability-only cover');

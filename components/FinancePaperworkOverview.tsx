@@ -18,6 +18,8 @@ export type FinanceOverviewContext = {
   facility?: {members: number; balance: string; day: string; changed: boolean};
 };
 const ready = (caption: string): SectionSummary => ({state:'ready', caption});
+const optional = (caption:string):SectionSummary => ({state:'optional',caption});
+const deferred = (caption:string):SectionSummary => ({state:'deferred',caption});
 const partial = (caption: string): SectionSummary => ({state:'partial', caption});
 const complete = (caption: string): SectionSummary => ({state:'complete', caption});
 
@@ -30,14 +32,14 @@ function describe(section: FinanceSection, draft: AssetStatusDraft, status: Asse
   const pending = (keys: (keyof AssetStatusDraft)[]) => !saved || keys.some(key => saved[key] !== draft[key]);
   switch (section) {
     case 'Finance status':
-      if (status === 'unknown') return context.statusRecorded ? partial('To confirm') : ready('Choose finance status');
+      if (status === 'unknown') return context.statusRecorded ? deferred('Finance status to confirm') : partial('Choose finance status');
       if (pending(status === 'yes' ? ['financeStatus','financeType'] : ['financeStatus'])) return partial(financeLabels[status] + ' · Awaiting save');
       return complete([financeLabels[status], status === 'yes' && coverage].filter(Boolean).join(' · '));
     case 'Agreement details':
+      if (status==='yes' && !coverage) return draft.financeType==='unknown' ? deferred('Agreement scope to confirm') : partial('Choose which assets the agreement covers');
       if (balance && !group && !a.balanceDate) return partial('Add the statement date');
       if (!balance && !group && a.balanceDate && status === 'yes') return partial('Add the outstanding balance');
-      if (!lender) return draft.financeReferenceNumber || balance ? partial('Add the financier') : ready('Add lender and reference');
-      if (status === 'yes' && !coverage) return partial('Confirm which assets are covered');
+      if (!lender) return draft.financeReferenceNumber || balance ? partial('Add the financier') : partial('Add the financier name');
       if (pending(['financierName','financeReferenceNumber','financeType','financeCurrentOutstandingExVat'])) return partial('Agreement details awaiting save');
       return complete([lender, draft.financeReferenceNumber].filter(Boolean).join(' · '));
     case 'Shared facility': {
@@ -51,12 +53,13 @@ function describe(section: FinanceSection, draft: AssetStatusDraft, status: Asse
     }
     case 'Security':
       if (a.pledged === 'No') return complete(a.released ? 'Released · ' + a.released : 'No current pledge');
-      if (a.pledged === 'Unknown') return partial('Confirm with the lender');
-      if (a.pledged !== 'Yes') return ready('Is this asset pledged as security?');
-      if (!a.securityPurpose || a.securityPurpose === 'Unsure') return partial('Confirm what the asset secures');
+      if (a.pledged === 'Unknown') return deferred('Pledge to confirm with lender');
+      if (a.pledged !== 'Yes') return partial('Confirm whether this asset is pledged');
+      if (a.securityPurpose==='Unsure') return deferred('Security purpose to confirm');
+      if (!a.securityPurpose) return partial('Confirm what the asset secures');
       if (a.securityPurpose === 'Another loan or facility' && !a.securityPurposeOther) return partial('Describe the secured facility');
       if (a.securityAmountBasis === 'Amount stated' && !a.securityAmount) return partial('Add the secured amount');
-      if (a.securityAmountBasis === 'Unknown') return partial('Confirm the secured amount');
+      if (a.securityAmountBasis === 'Unknown') return deferred('Secured amount to confirm');
       return complete(a.securityPurpose === 'An overdraft' ? 'Pledged against an overdraft' :
         a.securityPurpose === ownFinancePledge ? 'Secures this finance agreement' : a.securityPurposeOther || a.securityPurpose);
     case 'Payment terms': {
@@ -65,7 +68,7 @@ function describe(section: FinanceSection, draft: AssetStatusDraft, status: Asse
       if (!frequency && !amount) {
         const started = [draft.financeOriginalAmountExVat, draft.financeInterestRatePercent, draft.financeTermMonths,
           draft.financeBalloonPaymentExVat, a.agreementStart, a.agreementEnd, a.nextPayment].some(Boolean);
-        return started ? partial('Add instalment and frequency') : ready('Add instalment and frequency');
+        return started ? partial('Add instalment and frequency') : optional('Add payment terms');
       }
       if (!frequency) return partial('Add the payment frequency');
       if (!amount) return partial('Add the instalment amount');
@@ -74,18 +77,18 @@ function describe(section: FinanceSection, draft: AssetStatusDraft, status: Asse
       return complete((frequency === 'Other' ? a.paymentFrequencyOther : frequency) + ' · R ' + amount);
     }
     case 'Settlement quote':
-      if (!a.quote && !a.quoteExpiry) return ready('Add quote amount and expiry');
+      if (!a.quote && !a.quoteExpiry) return optional('Add a settlement quote');
       if (!a.quote) return partial('Add the quote amount');
       if (!a.quoteExpiry) return partial('Add the quote expiry date');
       return complete('Expires ' + a.quoteExpiry);
     case 'Notes':
-      if (!draft.financeNote.trim()) return ready('Add a finance note');
+      if (!draft.financeNote.trim()) return optional('Add a finance note');
       if (pending(['financeNote'])) return partial('Finance note awaiting save');
       return complete(draft.financeNote.trim());
     case 'Documents':
       if (context.queuedDocuments) return partial('Documents awaiting upload');
       return context.documents ? complete(context.documents + (context.documents === 1 ? ' document attached' : ' documents attached')) :
-        ready('Attach finance documents');
+        optional('Attach finance documents');
   }
 }
 
