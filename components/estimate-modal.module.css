@@ -34,6 +34,45 @@
   color: var(--app-muted, #617483);
   white-space: normal;
 }
+/* The icon sits beside the title and its description as a single block. */
+.iconHeader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon title close" "icon description close";
+  align-items: center;
+  gap: 2px 16px;
+}
+.iconHeader > :first-child { grid-area: icon; }
+.iconHeader > [data-estimate-modal-title] { grid-area: title; align-self: end; }
+.surface.surface .iconHeader > p { grid-area: description; align-self: start; margin: 0; }
+.iconHeader > [data-modal-close] { grid-area: close; align-self: start; }
+.iconHeader > [data-kind] {
+  align-self: stretch;
+  justify-self: start;
+  width: auto;
+  height: auto;
+  min-width: 4rem;
+  min-height: 4rem;
+  max-width: 6rem;
+  max-height: 6rem;
+  aspect-ratio: 1;
+}
+.iconHeader > [data-kind] svg { width: 2rem; height: 2rem; }
+
+@media (max-width: 640px) {
+  :global(:where(html:not(:has([data-website-canvas])))) .iconHeader {
+    grid-template-areas: "icon title close" "icon description description";
+    column-gap: .65rem;
+  }
+  :global(:where(html:not(:has([data-website-canvas])))) .iconHeader > [data-kind] {
+    align-self: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 0;
+    min-height: 0;
+  }
+  :global(:where(html:not(:has([data-website-canvas])))) .iconHeader > [data-kind] svg { width: 1.5rem; height: 1.5rem; }
+}
 .surface.surface :is(input:not([type='range']):not([type='checkbox']):not([type='radio']), select, textarea) {
   font-family: inherit;
   font-size: 1rem;

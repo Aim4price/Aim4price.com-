@@ -16,20 +16,18 @@
   backdrop-filter: var(--modal-backdrop-filter, blur(5px));
 }
 
-.header, .header h3, .unknown, .actions, .actions button, .endpoints {
+.unknown, .actions, .actions button, .endpoints {
   display: flex;
   align-items: center;
 }
 
-.header, .actions, .endpoints { justify-content: space-between; }
-.header { gap: .75rem; }
+.actions, .endpoints { justify-content: space-between; }
+.header { margin-bottom: 1.35rem; }
 .dialog .header [data-estimate-modal-title] {
-  gap: .85rem;
   color: inherit;
   font-size: clamp(1.45rem, calc(var(--website-design-vw, 1vw) * 3), 2.2rem);
 }
 .header h3:focus { outline: none; }
-.hint { margin: .7rem 0 1.35rem; }
 
 .panel {
   padding: clamp(1rem, 4%, 1.75rem);
