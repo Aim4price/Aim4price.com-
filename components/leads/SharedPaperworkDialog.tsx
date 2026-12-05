@@ -20,7 +20,6 @@ export default function SharedPaperworkDialog({title,subtitle,assetId,endpoint,f
   const saved = useRef(false);
   const [busy,setBusy] = useState(false);
   const [footer,setFooter] = useState<HTMLDivElement|null>(null);
-  const [progress,setProgress] = useState<HTMLDivElement|null>(null);
   const close = () => exit.current?.();
   const dialog = useLeadDialog(close,busy);
   useEffect(()=>{
@@ -42,13 +41,12 @@ export default function SharedPaperworkDialog({title,subtitle,assetId,endpoint,f
         </div></div>
         <button type="button" className={`${account.modalCloseButton} ${account.passwordModalCloseButton}`}
           onClick={close} disabled={busy} aria-label={'Back to '+name+' management'} data-modal-close="true"><span aria-hidden="true">×</span></button>
-        <div ref={setProgress} className={layout.progressSlot}/>
       </div>
       <div className={`${styles.modalScrollBody} ${styles.manualStepScrollBody} ${layout.pagedBody}`}>
         <form className={`${styles.modalForm} ${styles.manualAssetForm} ${styles.manualStepForm}`} onSubmit={e=>e.preventDefault()}>
           <SharedPaperworkFields section={section} sharedRecord={{finance,accounting,endpoint:endpoint+'/role-paperwork?action='+encodeURIComponent(accounting?.action ?? finance?.action ?? 'licence'),
             setSaving:setBusy,returnToPaperwork:()=>onClose(saved.current),onPersisted:()=>{saved.current=true;}}}
-            documentControls={{[section]:documents}} exitRef={exit} isSavingAssetStatus={busy} footerHost={footer} progressHost={progress}/>
+            documentControls={{[section]:documents}} exitRef={exit} isSavingAssetStatus={busy} footerHost={footer}/>
         </form>
       </div>
       <div className={styles.assetUpdateFooter}>

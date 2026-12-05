@@ -321,8 +321,8 @@
   width: min(var(--website-dialog-reference-width, 100%), 78rem) !important;
 }
 .pagedDialog:has([data-finance-slide]) .pagedBody.pagedBody {
-  flex: 0 0 auto !important; min-height: 0 !important; max-height: none !important;
-  overflow: visible !important; scrollbar-gutter: auto !important;
+  flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important;
+  overflow: hidden auto !important; overscroll-behavior: contain; scrollbar-gutter: stable !important;
 }
 .pagedDialog:has([data-finance-slide]) > header,
 .pagedDialog:has([data-finance-slide]) > div:first-child { padding-block: .75rem !important; }

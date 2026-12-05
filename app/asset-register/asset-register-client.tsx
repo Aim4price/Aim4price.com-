@@ -115,8 +115,6 @@ import { assetCanReceiveFuel } from '../../lib/asset-fuel-eligibility';
 
 import CompactChoicePages from '../../components/CompactChoicePages';
 import pickerStyles from '../../components/AssetPicker.module.css';
-import {paperworkCardLayout} from '../../components/asset-register/paperworkCardLayout';
-import {useDialogPageSize} from '../../components/asset-register/useDialogPageSize';
 import financeLayout from '../../components/AssetPaperworkFields.module.css';
 import AssetSerialNumber from '../../components/AssetSerialNumber';
 import VatPriceInput from '../../components/VatPriceInput';
@@ -5821,7 +5819,6 @@ export default function AssetRegisterClient({
   const [assetDetailFocusTarget, setAssetDetailFocusTarget] = useState<AssetDetailEditTarget | null>(null);
   const [assetStatusEditView, setAssetStatusEditView] = useState<AssetStatusEditView>('hub');
   const [reportRequest,setReportRequest] = useState<{mode:'summary'|'download';audience?:Audience} | null>(null);
-  const [paperworkProgressHost, setPaperworkProgressHost] = useState<HTMLDivElement | null>(null);
   const paperworkExitRef = useRef<(() => void) | null>(null);
   const [paperworkFooter, setPaperworkFooter] = useState<HTMLDivElement | null>(null);
   const [assetStatusAdvancedOpen, setAssetStatusAdvancedOpen] = useState(false);
@@ -8559,8 +8556,6 @@ export default function AssetRegisterClient({
   },[facilityAssetId,facilityAttempt]);
 
   const bulkFinanceAssetIdSet = useMemo(() => new Set(bulkFinanceAssetIds), [bulkFinanceAssetIds]);
-  const [bulkFinancePage, setBulkFinancePage] = useState(0);
-  const financeList = useDialogPageSize(bulkFinanceAssetPickerOpen, paperworkCardLayout.rowHeight, 385, 6);
   const visibleBulkFinanceAssets = useMemo(() => {
     const query = normalizeRegisterSearchText(bulkFinanceAssetSearch);
     if (!query) return assets;
@@ -8571,9 +8566,6 @@ export default function AssetRegisterClient({
       money(asset.value),
     ].join(' ')).includes(query));
   }, [assets, bulkFinanceAssetSearch]);
-
-  const bulkFinancePages = Math.max(1, Math.ceil(visibleBulkFinanceAssets.length / financeList.size));
-  const financePageIndex = Math.min(bulkFinancePage, bulkFinancePages - 1);
 
   const currentAssetAutosaveSignature = useMemo(
     () => buildAssetAutosaveSignature(assetDraft, assetStatusDraft, pendingPhotoFiles, [], mainPhotoSelection),
@@ -17652,9 +17644,6 @@ export default function AssetRegisterClient({
                 <AssetFlowProgress label="Asset details progress" steps={assetDetailsPages}
                   current={assetDetailsPageIndex} reviewed={reviewedDetailPages} />
               )}
-              {editingAsset && isAssetStatusFocusedView && (
-                <div ref={setPaperworkProgressHost} className={updateStyles.progressSlot} />
-              )}
             </div>
 
             {showAssetUpdateMenu ? (
@@ -18309,7 +18298,6 @@ export default function AssetRegisterClient({
                           facility.savedMembers.length !== bulkFinanceAssetIds.length || facility.savedMembers.some(id => !bulkFinanceAssetIdSet.has(id)),
                       } : undefined,
                     } : undefined}
-                    progressHost={paperworkProgressHost}
                     footerHost={paperworkFooter}
                     exitRef={paperworkExitRef}
                     assetStatusDraft={assetStatusDraft}
@@ -18343,7 +18331,7 @@ export default function AssetRegisterClient({
                       <div className={styles.bulkFinanceLinkCard}>
                         <span>{facility ? bulkFinanceAssetIds.length + ' selected' : 'Group assets'}</span>
                         <button type="button" className={styles.bulkFinanceChooseButton} disabled={!facility}
-                          onClick={() => {setBulkFinancePage(0); setBulkFinanceAssetSearch(''); setBulkFinanceAssetPickerOpen(true);}}>
+                          onClick={() => { setBulkFinanceAssetSearch(''); setBulkFinanceAssetPickerOpen(true);}}>
                           <strong>Choose assets</strong><AssetChooseIcon />
                         </button>
                         {facility && bulkFinanceAssetIds.length < 2 && <small>Choose at least two assets.</small>}
@@ -20486,7 +20474,7 @@ export default function AssetRegisterClient({
                       className={styles.pdfAssetSearchInput}
                       type="search"
                       value={bulkFinanceAssetSearch}
-                      onChange={event => {setBulkFinanceAssetSearch(event.target.value); setBulkFinancePage(0);}}
+                      onChange={event => setBulkFinanceAssetSearch(event.target.value)}
                       placeholder="Search assets..."
                       aria-label="Search assets for bulk finance"
                     />
@@ -20495,8 +20483,8 @@ export default function AssetRegisterClient({
                       <button type="button" className={styles.secondaryButton} onClick={() => setBulkFinanceAssetIds([editingAsset.id])} disabled={bulkFinanceAssetIds.length <= 1}>Clear</button>
                     </div>
                   </div>
-                  <div ref={financeList.ref} className={styles.pdfAssetDownloadList} data-asset-choice-list="true">
-                    {visibleBulkFinanceAssets.length ? visibleBulkFinanceAssets.slice(financePageIndex * financeList.size, (financePageIndex + 1) * financeList.size).map((asset) => {
+                  <div className={styles.pdfAssetDownloadList} data-asset-choice-list="true">
+                    {visibleBulkFinanceAssets.length ? visibleBulkFinanceAssets.map((asset) => {
                       const selected = bulkFinanceAssetIdSet.has(asset.id);
                       const required = asset.id === editingAsset.id;
                       return (
@@ -20513,11 +20501,6 @@ export default function AssetRegisterClient({
                   </div>
                 </section>
                 <div className={`${styles.formActions} ${styles.exportActions} ${styles.pdfAssetDownloadActions}`} data-asset-choice-footer="true">
-                  {bulkFinancePages > 1 && <nav aria-label="Asset pages" className={financeLayout.pager}>
-                    <button type="button" disabled={financePageIndex === 0} onClick={()=>setBulkFinancePage(financePageIndex-1)}>Back</button>
-                    <span aria-live="polite">{financePageIndex+1} / {bulkFinancePages}</span>
-                    <button type="button" disabled={financePageIndex+1 === bulkFinancePages} onClick={()=>setBulkFinancePage(financePageIndex+1)}>Next</button>
-                  </nav>}
                   <button type="button" className={styles.primaryButton} data-asset-choice-action="primary" onClick={() => setBulkFinanceAssetPickerOpen(false)}>Done · {bulkFinanceAssetIds.length}</button>
                 </div>
               </div>

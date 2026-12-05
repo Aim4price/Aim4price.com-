@@ -101,16 +101,12 @@ async function openSectionTile(page, topic, section='finance') {
   const board = '[data-'+section+'-overview]';
   const tile = '[data-'+section+'-section="'+topic+'"]';
   await page.waitForSelector(board);
-  // Start at the first set on narrow displays. Returning to the board remembers the last topic.
-  while (!(await page.$(tile)) && await page.$(board+' nav button:first-child:not(:disabled)')) await click(page,'Previous');
-  while (!(await page.$(tile)) && await page.$(board+' nav button:last-child:not(:disabled)')) await click(page,'More sections');
   await page.waitForSelector(tile+':enabled');
   await page.click(tile);
 }
 
 async function returnToOverview(page, section='finance') {
-  const short = await page.evaluate(()=>[...document.querySelectorAll('button')].some(el=>el.textContent.trim()==='Overview' && el.getBoundingClientRect().width));
-  await click(page,short ? 'Overview' : 'Back to overview');
+  await click(page,'Back to overview');
   await page.waitForSelector('[data-'+section+'-overview]');
 }
 
@@ -193,12 +189,9 @@ async function checkRegisterActionDialogs(page, width) {
     const tiles = `[data-${section === 'license' ? 'licence' : section}-overview] button[data-state]`;
     await page.waitForSelector(tiles, {visible: true});
     const overviewNav = tiles.split(' button')[0] + ' nav';
-    for (;;) {
-      await checkPaperworkCards(tiles);
-      if (!await page.$(overviewNav+' button:last-child:enabled')) break;
-      await click(page,'More sections');
-    }
-    while (await page.$(overviewNav+' button:first-child:enabled')) await click(page,'Previous');
+    assert.equal(await page.$(overviewNav),null);
+    await checkPaperworkCards(tiles);
+    await checkPaperworkScroll(page,'[role="dialog"][aria-label="Update asset"]');
     overviews.push(await page.$eval(tiles, cardGeometry));
     const captions = await page.$$eval(tiles + ' small', elements => elements.map(el => {
       const style = getComputedStyle(el);
@@ -303,21 +296,27 @@ async function checkChangeFooter(page, label) {
   assert.ok(Math.abs(back.y - primary.y) <= 1 && primary.x > back.right && primary.x - back.right < primary.width / 3);
 }
 
-async function assertFinancePageFits(page, selector) {
-  const overflow = await page.$eval(selector, dialog => {
+async function checkPaperworkScroll(page, selector) {
+  const result = await page.$eval(selector, dialog => {
     const box = dialog.getBoundingClientRect();
-    if (box.top < -2 || box.bottom > innerHeight + 2 || box.left < -2 || box.right > innerWidth + 2) return 'dialog bounds';
-    for (const node of [dialog, ...dialog.querySelectorAll('*')]) {
-      if (!node.clientHeight || !node.clientWidth) continue;
-      const style = getComputedStyle(node);
-      if (style.overflowY === 'scroll' || (style.overflowY === 'auto' && node.scrollHeight > node.clientHeight + 2)) return node.className;
-      if (!node.matches('button, input:not([type=hidden])') || style.position === 'absolute') continue;
-      const control = node.getBoundingClientRect();
-      if (control.bottom > box.bottom + 2 || control.top < box.top - 2) return node.textContent || node.tagName;
+    const body = dialog.querySelector('[data-asset-choice-list], [class*="pagedBody"]');
+    if (!body) return 'Missing scrolling content';
+    if (box.top < -2 || box.bottom > innerHeight+2 || box.left < -2 || box.right > innerWidth+2) return 'Dialog outside viewport';
+    if (body.scrollWidth > body.clientWidth+2) return 'Horizontal overflow';
+    const footer = dialog.lastElementChild;
+    const before = footer.getBoundingClientRect().top;
+    const limit = body.scrollHeight-body.clientHeight;
+    if (limit>2) {
+      if (!['scroll','auto'].includes(getComputedStyle(body).overflowY)) return 'Content cannot scroll';
+      if (parseFloat(getComputedStyle(body,'::-webkit-scrollbar').width)<16) return 'Scrollbar is too thin';
+      body.scrollTop = limit;
+      const reached = Math.abs(body.scrollTop-limit)<2;
+      body.scrollTop = 0;
+      if (!reached || Math.abs(footer.getBoundingClientRect().top-before)>1) return 'Cannot scroll independently to last item';
     }
     return null;
   });
-  assert.equal(overflow, null, 'All Finance controls fit without scrolling');
+  assert.equal(result,null,selector);
 }
 
 async function click(page, text) {
@@ -663,27 +662,20 @@ async function click(page, text) {
     await page.click('[data-asset-paperwork] [data-manage-action="finance"]');
     const financeDialog = '[role="dialog"][aria-label="Update asset"]';
     await openSectionTile(page,'Shared facility');
-    await assertFinancePageFits(page,financeDialog);
+    await checkPaperworkScroll(page,financeDialog);
     await page.waitForSelector('[data-finance-slide] button:not(:disabled) > strong');
     await page.$eval('[data-finance-slide] button > strong',e=>e.click());
     const groupDialog = '[aria-labelledby="bulk-finance-assets-title"]';
-    await page.waitForSelector(groupDialog+' nav');
-    const visited = new Set();
-    for (;;) {
-      await assertFinancePageFits(page,groupDialog);
-      const titles = await page.$$eval(groupDialog+' [data-asset-choice-copy] strong',nodes=>nodes.map(n=>n.textContent));
-      for (const title of titles) visited.add(title);
-      const next = await page.$(groupDialog+' nav button:last-child:not(:disabled)');
-      if (!next) break;
-      await next.click();
-      await page.waitForFunction(first => document.querySelector('[data-asset-choice-list] [data-asset-choice-copy] strong')?.textContent!==first,{},titles[0]);
-    }
-    assert.equal(visited.size,assets.length);
+    await page.waitForSelector(groupDialog+' [data-asset-choice-row]');
+    assert.equal(await page.$(groupDialog+' nav'),null);
+    await checkPaperworkScroll(page,groupDialog);
+    const choices = await page.$$eval(groupDialog+' [data-asset-choice-copy] strong',nodes=>nodes.map(n=>n.textContent));
+    assert.equal(new Set(choices).size,assets.length);
     await click(page,'Select all');
     await click(page,'Done');
     assert.match(await page.$eval('[data-finance-slide]',e=>e.textContent),/25 selected/);
     await returnToOverview(page);
-    await assertFinancePageFits(page,financeDialog);
+    await checkPaperworkScroll(page,financeDialog);
     await openSectionTile(page,'Shared facility');
     assert.match(await page.$eval('[data-finance-slide]',e=>e.textContent),/25 selected/);
     assert.deepEqual(mutations,Array(4).fill('POST /api/asset-register/1/tracking'),'Only explicit pairing requests mutate data');
@@ -746,13 +738,13 @@ async function click(page, text) {
       return caption?.textContent && caption.scrollWidth <= caption.clientWidth + 1;
     })));
     await click(page,'Units of production'); await click(page,'Save method');
-    await click(page,'Next'); await expectAccountingStep('Depreciation terms');
-    assert.equal(accountingAnswers.start,accountingAnswers.available);
-    const terms = await page.$eval(accountingFields,el=>el.textContent);
+    await expectAccountingStep('Depreciation terms');
+    const terms = await page.$eval(accountingFields+'[aria-label="Depreciation terms"]',el=>el.textContent);
     assert.match(terms,/Expected lifetime units/i);
     assert.match(terms,/Unit of measure/i);
     assert.doesNotMatch(terms,/Useful life in years/i);
     await accountingOverview();
+    assert.equal(accountingAnswers.start,accountingAnswers.available);
     await openAccounting('Notes');
     await page.type(accountingFields+' textarea','Reviewed with accountant');
     await accountingOverview();
@@ -883,7 +875,7 @@ async function click(page, text) {
     for (const width of [1920,390]) {
       await page.setViewport({width,height:width===1920 ? 1080 : 844});
       await openPaperwork('finance');
-      await assertFinancePageFits(page,financeDialog);
+      await checkPaperworkScroll(page,financeDialog);
       if (width===1920) {
         assert.deepEqual(await page.$$eval('[data-finance-section]',els=>els.map(el=>el.dataset.financeSection)),['Finance status',...topics]);
         assert.equal(await page.$eval('[data-finance-section="Security"]',el=>el.dataset.state),'complete');
@@ -891,23 +883,19 @@ async function click(page, text) {
       }
       for (const topic of topics) {
         await openSectionTile(page,topic);
-        for (;;) {
-          await page.waitForSelector(financeSlide);
-          await assertFinancePageFits(page,financeDialog);
-          for (const trigger of await page.$$(financeSlide+' button[aria-haspopup="dialog"]')) {
-            const label = await trigger.evaluate(el=>el.getAttribute('aria-label')?.split(' —')[0]);
-            if (!label || label==='Open calendar' || visitedFinance.has(label) || width!==1920) continue;
-            await trigger.click();
-            const options = '[role=dialog] [role=group][aria-label="'+label+'"] button';
-            await page.waitForSelector(options,{visible:true});
-            assert.ok(await page.$$eval(options,els=>els.every(el=>el.querySelector('small')?.textContent.trim())),label+' option captions');
-            assert.ok(await page.$eval(options,el=>el.closest('[role=dialog]').querySelector('header p')?.textContent.trim()),label+' dialog subheader');
-            await page.$eval(options,el=>Array.from(el.closest('[role=dialog]').querySelectorAll('button')).find(b=>b.textContent.trim()==='Back').click());
-            await page.waitForSelector(options,{hidden:true});
-            visitedFinance.add(label);
-          }
-          if (!await page.evaluate(()=>[...document.querySelectorAll('button')].some(el=>el.getBoundingClientRect().width && el.textContent.trim()==='Next'))) break;
-          await click(page,'Next');
+        await page.waitForSelector(financeSlide);
+        await checkPaperworkScroll(page,financeDialog);
+        for (const trigger of await page.$$(financeSlide+' button[aria-haspopup="dialog"]')) {
+          const label = await trigger.evaluate(el=>el.getAttribute('aria-label')?.split(' —')[0]);
+          if (!label || label==='Open calendar' || visitedFinance.has(label) || width!==1920) continue;
+          await trigger.click();
+          const options = '[role=dialog] [role=group][aria-label="'+label+'"] button';
+          await page.waitForSelector(options,{visible:true});
+          assert.ok(await page.$$eval(options,els=>els.every(el=>el.querySelector('small')?.textContent.trim())),label+' option captions');
+          assert.ok(await page.$eval(options,el=>el.closest('[role=dialog]').querySelector('header p')?.textContent.trim()),label+' dialog subheader');
+          await page.$eval(options,el=>Array.from(el.closest('[role=dialog]').querySelectorAll('button')).find(b=>b.textContent.trim()==='Back').click());
+          await page.waitForSelector(options,{hidden:true});
+          visitedFinance.add(label);
         }
         await click(page,'Back to overview');
       }
@@ -994,7 +982,6 @@ async function click(page, text) {
     assert.ok(!(await tileNames()).includes('Sum insured'));
     await openSectionTile(page,'Group cover','insurance');
     await (await financeInput('Group reference')).type('Fleet A');
-    await click(page,'Next');
     await page.waitForSelector('fieldset[aria-label="Group limit"]');
     await returnToOverview(page,'insurance');
     await chooseListing('Individually');

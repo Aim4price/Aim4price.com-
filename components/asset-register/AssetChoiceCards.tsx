@@ -7,7 +7,7 @@ import type { ModalSelectOption } from '../AssetModalSelect';
 import cards from '../../app/my-invoices/cost-categories.module.css';
 import AssetOptionIcon from './AssetOptionIcon';
 import { useDialogPageSize } from './useDialogPageSize';
-import { PaperworkCardContext, paperworkCardLayout } from './paperworkCardLayout';
+import { PaperworkCardContext } from './paperworkCardLayout';
 import actionStyles from './RegisterActionButton.module.css';
 import layout from '../AssetPaperworkFields.module.css';
 import field from '../AssetDetailChoiceField.module.css';
@@ -69,9 +69,8 @@ export function AssetChoiceDialog<T extends string>({ title, subtitle = '', sing
   renderOptionAction?: (option: ModalSelectOption<T>) => ReactNode;
 }) {
   const paperwork = useContext(PaperworkCardContext);
-  const paged = paperwork || Boolean(singleLine);
-  const {ref, size} = useDialogPageSize(paged, paperwork ? paperworkCardLayout.rowHeight : 78, subtitle ? 260 : 216, 5,
-    paperwork ? paperworkCardLayout.columnWidth : 273, paperwork ? paperworkCardLayout.maxColumns : undefined);
+  const paged = !paperwork && Boolean(singleLine);
+  const {ref, size} = useDialogPageSize(paged, 78, subtitle ? 260 : 216, 5, 273);
   const [first, setFirst] = useState(() => Math.max(0, options.findIndex(option => option.value === value)));
   const pageSize = paged ? size : Math.max(1, options.length);
   const page = Math.min(Math.floor(first / pageSize), Math.max(0, Math.ceil(options.length / pageSize) - 1));
@@ -80,7 +79,7 @@ export function AssetChoiceDialog<T extends string>({ title, subtitle = '', sing
   return createPortal(<LeadActionDialog title={title} assetTitle={subtitle} busy={busy} className={`${cards.categoryDialog} ${styles.dialog} ${paged ? styles.financeChoices : ''} ${confirmAction ? styles.confirmChoice : ''}`}
       closeLabel={`Close ${title} choices`} onClose={onClose}
       footer={<><button type="button" className={styles.back} disabled={busy} onClick={onBack}>Back</button>{confirmAction}</>}>
-      <div ref={ref} className={`${cards.cards} ${styles.grid}`} role="group" aria-label={title}>
+      <div ref={ref} className={`${cards.cards} ${styles.grid} ${paperwork ? layout.paperworkGrid : ''}`} role="group" aria-label={title}>
         {options.slice(start, start + pageSize).map((option, index) => {
           const action = renderOptionAction?.(option);
           const selected = selectedValues ? selectedValues.includes(option.value) : value === option.value;

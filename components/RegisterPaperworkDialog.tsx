@@ -3,7 +3,7 @@ import SharedPaperworkDialog from './leads/SharedPaperworkDialog';
 import { useEffect, useState, useRef } from 'react';
 import { createPortal } from './WebsitePortal';
 import SharedPaperworkDocuments from './documents/SharedPaperworkDocuments';
-import AssetFlowProgress from './asset-register/AssetFlowProgress';
+import {PaperworkCardContext} from './asset-register/paperworkCardLayout';
 import LeadActionDialog from './leads/LeadActionDialog';
 import { RegisterPaperworkField } from './RegisterPaperworkRecord';
 import type {RegisterAsset} from '../app/asset-register/asset-register-client';
@@ -11,7 +11,7 @@ import { actionFields, paperworkFields, validateAnswers, visibleQuestion, type A
 import ui from './AssetPaperworkFields.module.css';
 import styles from '../app/asset-register/page.module.css';
 
-const insurancePages = [['insuranceStatus','listing'],['insuranceInsurerName','insurancePolicyNumber'],['insuranceRenewalDate','section'],
+const insuranceGroups = [['insuranceStatus','listing'],['insuranceInsurerName','insurancePolicyNumber'],['insuranceRenewalDate','section'],
     ['cover'],['coverTerms'],['usualLocation'],['group','assetGroupAmount'],['scheduledAmount'],['basis','excess'],['liabilityLimit'],['insuranceNote']];
 type Props = {
   asset:{id:string;title:string}; subtitle?:string; section:'insurance'|'finance'|'accounting'; canUploadDocuments?:boolean; canDownload?:boolean;
@@ -38,16 +38,12 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [attempt,setAttempt] = useState(0);
-  const [reviewedPages,setReviewedPages] = useState<string[]>([]);
-  const [pageIndex,setPageIndex] = useState(0);
-  const permitted=actionFields(section,share.action);
+  const permitted=actionFields(section,share.action).filter(key=>!record?.allowedFields || record.allowedFields.includes(key));
   const endpoint = '/api/asset-share-links/'+share.token+'/assets/'+asset.id+'/role-paperwork?action='+encodeURIComponent(share.action);
   useEffect(() => {
     const controller = new AbortController();
     savedOnPage.current=false;
     setConflicts([]);
-    setPageIndex(0);
-    setReviewedPages([]);
     setRecord(null);
     setError('');
     fetch(endpoint,{signal:controller.signal,cache:'no-store'}).then(async response => {
@@ -65,14 +61,14 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
     else if (savedOnPage.current) onSaved();
     else onClose();
   }
-  async function save(advance = false) {
+  async function save(keepOpen = false) {
     if (!record || saving.current || conflicts.length) return;
     saving.current=true;
     setBusy(true);
     try {
-      const answers = validateAnswers(section,Object.fromEntries(Object.entries(record.answers).filter(([key])=>key!=='sharedFacility' && permitted.includes(key) && visibleQuestion(fields.find(field=>field.key===key)!,record.answers))));
+      const answers = validateAnswers(section,Object.fromEntries(Object.entries(record.answers).filter(([key])=>permitted.includes(key) && fields.some(field=>field.key===key && visibleQuestion(field,record.answers)))));
       const changes = Object.fromEntries(Object.entries(answers).filter(([key,value])=>value!==(initial.current[key] ?? '')));
-      if (!Object.keys(changes).length) {if(advance) advancePage();else if(savedOnPage.current) onSaved();else onClose();return;}
+      if (!Object.keys(changes).length) {if (!keepOpen) { if (savedOnPage.current) onSaved(); else onClose(); } return;}
       const response = await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({version:record.version,answers:changes})});
       const result = await response.json();
@@ -87,7 +83,7 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
         throw Error(clash.length ? 'Another edit changed the same information. Review the saved and entered values.' : 'Newer information loaded. Your edits are ready to save.');
       }
       if (!response.ok) throw Error(result.error || 'Could not save paperwork.');
-      if (advance) {
+      if (keepOpen) {
         savedOnPage.current=true;
         initial.current={...record.answers};
         setRecord({...record,version:result.version});
@@ -98,35 +94,20 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
         initial.current=latest.answers;
         setRecord(latest);
         setError('');
-        advancePage();
       } else onSaved(result.item);
     } catch (error) { setError(error instanceof Error ? error.message : 'Could not save paperwork. Try again.'); }
     finally {saving.current=false;setBusy(false);}
   }
   const fields = paperworkFields.insurance.flat();
-  const topics = insurancePages;
-  const focusedTopic = share.field ? topics.find(keys=>keys.includes(share.field!)) : undefined;
+  const focusedTopic = share.field ? insuranceGroups.find(keys=>keys.includes(share.field!)) : undefined;
   const applicable = record ? fields.filter(field=>permitted.includes(field.key) && visibleQuestion(field,record.answers)
     && (!share.field || (permitted.includes(share.field) && focusedTopic?.includes(field.key)))) : [];
-  const pages = (focusedTopic ? [focusedTopic] : topics).map(keys=>({id:keys[0],fields:keys.flatMap(key=>applicable.filter(field=>field.key===key))})).filter(topic=>topic.fields.length>0);
-  if (!share.field && canUploadDocuments && pages.length) pages.push({id:'documents',fields:[]});
-  const page = Math.max(0,Math.min(pageIndex,pages.length-1));
-  const visibleFields = pages[page]?.fields ?? [];
-  function advancePage() {
-    const id=pages[page]?.id;
-    setReviewedPages(previous=>previous.includes(id) ? previous : [...previous,id]);
-    setPageIndex(page+1);
-  }
-  return createPortal(<LeadActionDialog className={ui.partnerFinance} title="Listing and cover details" assetTitle={asset.title} onClose={exit} busy={busy}
-    progress={<AssetFlowProgress label="Paperwork progress" current={page} reviewed={reviewedPages}
-      steps={pages.map(topic => ({id: topic.id, label: topic.id==='documents' ? 'Documents' : topic.fields[0].label}))} />}
+  const visibleFields = (focusedTopic ? [focusedTopic] : insuranceGroups).flatMap(keys=>keys.flatMap(key=>applicable.filter(field=>field.key===key)));
+  const dirty = record && Object.entries(record.answers).some(([key,value])=>value !== (initial.current[key] ?? ''));
+  return createPortal(<PaperworkCardContext.Provider value><LeadActionDialog className={ui.partnerFinance} title="Listing and cover details" assetTitle={asset.title} onClose={exit} busy={busy}
     footer={<>
-      {record && applicable.length>0 && <button type="button" className={styles.secondaryButton} disabled={busy || Boolean(conflicts.length)} onClick={exit}>Save and exit</button>}
-      {page>0 && <button type="button" className={styles.secondaryButton} disabled={busy} onClick={()=>{setError('');setPageIndex(page-1);}}>Back</button>}
-      {record && !applicable.length &&
-        <button type="button" className={styles.primaryButton} onClick={onClose}>Done</button>}
-      {page + 1 < pages.length && <button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void save(true)}>{busy ? <><span aria-hidden="true" className={ui.spinner}/> Saving…</> : 'Next'}</button>}
-      {page + 1 >= pages.length && record && applicable.length > 0 && <button type="button" className={styles.primaryButton} disabled={busy} onClick={()=>void save()}>{busy && <span aria-hidden="true" className={ui.spinner} />}{busy ? 'Saving…' : 'Done'}</button>}
+      {dirty && <button type="button" className={styles.secondaryButton} disabled={busy || Boolean(conflicts.length)} onClick={()=>void save(true)}>Save changes</button>}
+      {record && <button type="button" className={styles.primaryButton} disabled={busy || Boolean(conflicts.length)} onClick={exit}>{busy ? 'Saving…' : 'Done'}</button>}
     </>}>
     {conflicts.length>0 && record && <div role="group">{conflicts.map(key=><p key={key}>{fields.find(f=>f.key===key)?.label || key} · Saved: {initial.current[key] || 'Empty'} · Yours: {record.answers[key] || 'Empty'}</p>)}
       <button type="button" onClick={()=>{setConflicts([]);setError('');}}>Keep my edits</button>
@@ -136,13 +117,14 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
     {!record ? error ? <button type="button" onClick={() => setAttempt(attempt+1)}>Retry</button> : <p role="status"><span aria-hidden="true" className={ui.spinner} />Loading paperwork…</p> :
       <div data-finance-slide className={ui.editor}><fieldset className={ui.fields} disabled={busy}>
         {share.field && permitted.length>0 && !applicable.length && <p>This detail is no longer available to edit.</p>}
-        {pages[page]?.id==='documents' && <div className={ui.wide}>
-          <SharedPaperworkDocuments section={section} assetId={asset.id} assetTitle={asset.title} specialist canView
-            allowDownload={canDownload} endpoint={`/api/asset-share-links/${share.token}/assets/${asset.id}/documents`}/>
-        </div>}
         {visibleFields.map(field =>
           <RegisterPaperworkField insurance={{answers:record.answers,change}} coverProfile={record.answers.coverProfile} pagedChoices key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
         )}
+        {!share.field && canUploadDocuments && applicable.length>0 && <div className={ui.wide}>
+          <h3 className={ui.heading}>Documents</h3>
+          <SharedPaperworkDocuments section={section} assetId={asset.id} assetTitle={asset.title} specialist canView
+            allowDownload={canDownload} endpoint={`/api/asset-share-links/${share.token}/assets/${asset.id}/documents`}/>
+        </div>}
       </fieldset></div>}
-  </LeadActionDialog>,document.body);
+  </LeadActionDialog></PaperworkCardContext.Provider>,document.body);
 }
