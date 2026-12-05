@@ -15118,14 +15118,16 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 .finalEstimateLayout .resultFinalActions { background: var(--app-surface, #fff); border: 1px solid var(--app-line, #d5e4dc); box-shadow: none; }
 .finalEstimateLayout .resultFinalActionsCopy h3 { font-size: 1.1rem; line-height: 1.4; }
 .finalEstimateLayout .resultFinalActionsButtons > button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 16px; text-align: left; min-height: 82px; white-space: normal; }
-.resultActionIcon { border-radius: 12px; background: #ffffff26; }
+.resultActionIcon { border-radius: 12px; }
 .resultActionCopy { display: grid; gap: 5px; min-width: 0; }
 .resultActionCopy strong { font-size: .93rem; line-height: 1.35; }
 .resultActionCopy small { font-size: .76rem; font-weight: 400; line-height: 1.45; }
 .finalEstimateLayout .resultPdfActionButton, .finalEstimateLayout .resultAlternateActionButton { background: var(--app-surface, #fff); color: var(--app-text, #173e33); border: 1px solid var(--app-line, #d5e4dc); box-shadow: none; }
 .resultActionIcon[data-kind='save'] { background: #e6f4ed; color: #176447; }
 .resultActionIcon[data-kind='pdf'] { background: #eaf3ff; color: #2868ab; }
-.resultActionIcon[data-kind='advert'] { background: #fff2df; color: #976321; }
+.resultActionIcon[data-kind='advert'] { background: #fff2d9; color: #92580e; }
+.resultActionIcon[data-kind='replacement'] { background: #f1eafa; color: #62408a; }
+.resultActionIcon[data-kind='market'] { background: #daf5f1; color: #12695f; }
 .finalEstimateLayout .resultFinalActionsButtons > button:hover:not(:disabled) { border-color: #619c7f; box-shadow: 0 3px 12px #174f3e12; }
 .finalEstimateLayout .resultFinalActionsButtons > button:focus-visible { outline: 3px solid #50a77d; outline-offset: 3px; }
 @media (max-width: 680px) {
@@ -15524,22 +15526,25 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
   align-content: center;
   gap: 12px;
 }
-.resultFinalActionsButtons .resultActionIcon,
-.finalEstimateLayout .priceComparisonCard .resultReplacementHeading > .detailIcon {
+.finalEstimateLayout .resultFinalActionsButtons > button {
+  grid-template-columns: clamp(3rem, 4.75vw, 4.25rem) minmax(0, 1fr);
+}
+.resultActionIcon {
   position: relative;
   align-self: stretch;
-  width: 100%;
-  height: auto;
+  justify-self: center;
+  aspect-ratio: 1;
+  min-width: min(100%, 2.75rem);
+  max-width: 100%;
 }
-.resultActionIcon svg,
-.finalEstimateLayout .resultReplacementHeading > .detailIcon svg {
+.resultActionIcon svg {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 60%;
-  height: 60%;
-  max-width: 2.1rem;
-  max-height: 2.1rem;
+  width: 72%;
+  height: 72%;
+  max-width: 3rem;
+  max-height: 3rem;
 }
 .resultSupportingGrid .priceComparisonCard h3 { margin: 0; font-size: .95rem; line-height: 1.35; }
 .resultSupportingGrid .priceComparisonCard .resultReplacementHeading p { margin: 5px 0 0; font-size: .78rem; line-height: 1.4; }

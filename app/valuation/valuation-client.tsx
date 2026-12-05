@@ -9113,14 +9113,35 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     );
   }
 
-  function renderResultActionIcon(kind: 'save' | 'pdf' | 'advert') {
-    return <span className={styles.resultActionIcon} data-kind={kind} aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" focusable="false">
-        {kind === 'save' ? <><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z" /><path d="M7 3v6h10V3M7 21v-8h10v8" /></>
-          : kind === 'pdf' ? <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6M12 11v7m-3-3 3 3 3-3" /></>
-          : <><path d="m3 10 17-6v16L3 14v-4ZM7 15l2 6h4l-2-5M20 9l2-1M20 15l2 1" /></>}
-      </svg>
-    </span>;
+  function renderResultActionIcon(kind: 'save' | 'pdf' | 'advert' | 'replacement' | 'market') {
+    return (
+      <span className={styles.resultActionIcon} data-kind={kind} aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+          {kind === 'save' && <>
+            <path d="M3 12V7a2 2 0 0 1 2-2h7l3.5 4H24a2 2 0 0 1 2 2v1" />
+            <rect x="3" y="11" width="26" height="16" rx="2.5" />
+            <path d="M17 19h7m-3.5-3.5v7" />
+          </>}
+          {kind === 'pdf' && <>
+            <path d="M7 3h12l7 7v17a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" />
+            <path d="M18 3v8h8M15.5 15v9m-4-4 4 4 4-4" />
+          </>}
+          {kind === 'advert' && <>
+            <path d="M4.5 12H10l12-6v19l-12-5H5a4 4 0 0 1-.5-8Z" />
+            <path d="M10 12v8m-4 0 2 7h4l-2-7M26 10l2.5-2M26 15.5h4M26 21l2.5 2" />
+          </>}
+          {kind === 'replacement' && <>
+            <path d="m3 15 8.5-5 8.5 5v10l-8.5 5L3 25Z" />
+            <path d="m3 15 8.5 5 8.5-5m-8.5 5v10M12 5a11 11 0 0 1 16 8m-4-2 4 3 2-4" />
+          </>}
+          {kind === 'market' && <>
+            <path d="m3.5 16.5 13-13a3 3 0 0 1 2.1-.9H27a2.4 2.4 0 0 1 2.4 2.4v8.4a3 3 0 0 1-.9 2.1l-13 13a2.5 2.5 0 0 1-3.5 0l-8.5-8.5a2.5 2.5 0 0 1 0-3.5Z" />
+            <circle cx="24" cy="8" r="1.4" fill="currentColor" stroke="none" />
+            <path d="M10.5 19v2m4-5v5m4-8v6" />
+          </>}
+        </svg>
+      </span>
+    );
   }
 
   function renderResultStep() {
@@ -9385,7 +9406,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           {(isGeneric && genericResult) || tractorResult ? (
             <section data-value-tour="replacement" className={`${styles.resultReplacementSummary} ${styles.priceComparisonCard}`}>
               <div className={styles.resultReplacementHeading}>
-                {renderDetailIcon('extras')}
+                {renderResultActionIcon('replacement')}
                 <div><h3>Replacement price</h3><p>Cost to replace this asset today</p></div>
               </div>
               <button type="button" className={modalStyles.adjustButton}
@@ -9432,7 +9453,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           </div>
           <section data-value-tour="saleability" className={`${styles.saleabilitySummary} ${styles.priceComparisonCard}`} aria-label="Realistic Market Value">
             <div className={styles.resultReplacementHeading}>
-              {renderDetailIcon('usage')}
+              {renderResultActionIcon('market')}
               <div><h3>Realistic Market Value</h3><p>Likely selling value</p></div>
             </div>
             <button data-value-tour-focus type="button" aria-label={currentMarketPrice !== null ? 'Update Realistic Market Value' : 'Calculate Realistic Market Value'} onClick={() => setSaleabilityOpen(true)}>{currentMarketPrice !== null ? 'Update' : 'Calculate'}</button>
