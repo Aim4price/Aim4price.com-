@@ -679,16 +679,13 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.click(licenceGrid+' [data-manage-action="details"]');
  await page.waitForSelector(licenceFields,{visible:true});
  assert.equal(await page.$eval(licenceEditor+' h3',e=>e.textContent),'John Deere 5075E');
- assert.deepEqual(await page.$$eval(licenceFields+' > *',els=>els.map(el=>el.firstElementChild.textContent)),
+ assert.deepEqual(await page.$$eval(licenceFields+' > :not(legend)',els=>els.map(el=>el.firstElementChild.textContent)),
    ['Licence status','Registration number','Licence type','Licence disc expiry date']);
  await page.type(licenceFields+' input[value="CAW 001"]',' 002');
- await click('Next');
  await page.waitForSelector(licenceEditor+' fieldset[aria-label="Licence notes"]');
- await click('Back');
- await page.waitForSelector(licenceFields+' input[value="CAW 001 002"]');
- await click('Next');
- await click('Next');
  await page.waitForSelector(licenceEditor+' fieldset[aria-label="Choose files"]');
+ assert.equal(await page.$$eval(licenceEditor+' button',nodes=>nodes.some(button=>button.textContent.trim()==='Next')),false);
+ await page.waitForSelector(licenceFields+' input[value="CAW 001 002"]');
  await click('Done');
  await page.waitForSelector(licenceGrid,{visible:true});
  await page.click(licenceGrid+' [data-manage-action="details"]');
