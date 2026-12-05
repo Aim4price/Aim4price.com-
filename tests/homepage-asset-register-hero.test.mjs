@@ -148,7 +148,8 @@ test('homepage plays one slower timed tour, stays on its final feature, then fol
   assert.match(hero, /className=\{styles\.storyHeroGrid\}[\s\S]*?onFocusCapture=\{handleStoryFocus\}/);
 
   assert.equal((hero.match(/className=\{styles\.storyHeroLogo\}/g) ?? []).length, 1);
-  assert.match(hero, /className=\{styles\.storyHeroLogo\}[\s\S]*?src="\/brand\/atasset-icon\.png"[\s\S]*?unoptimized[\s\S]*?className=\{styles\.storyHeroLogoImage\}/);
+  assert.match(hero, /<mask id="home-brand-cutout"[^>]*>\s*<image href="\/brand\/atasset-icon-inverse\.png"/);
+  assert.match(hero, /<rect[^>]+fill="currentColor" mask="url\(#home-brand-cutout\)"/);
   assert.match(hero, /<div ref=\{assetMotionRef\} className=\{styles\.assetStageMotion\}>[\s\S]*?<Preview/);
   assert.doesNotMatch(hero, /shouldRenderPreview|\{shouldRenderPreview \?/);
 

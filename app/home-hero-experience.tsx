@@ -5,7 +5,6 @@ import { attachHomeStorySwipe } from '../lib/home-story-swipe';
 import { attachHomeStoryScroll } from '../lib/home-story-scroll';
 import { homeStoryPositionCorrection, homeStoryScrollTravel } from '../lib/home-story-position';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   useCallback,
@@ -606,15 +605,14 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
               </div>
 
               <button type="button" className={styles.storyHeroLogo} data-story-start aria-label="Start homepage animation" onClick={startStory}>
-                <Image
-                  src="/brand/atasset-icon.png"
-                  alt=""
-                  width={300}
-                  height={299}
-                  unoptimized
-                  className={styles.storyHeroLogoImage}
-                  priority
-                />
+                <svg className={styles.storyHeroLogoImage} viewBox="0 0 300 299" aria-hidden="true" focusable="false">
+                  <defs>
+                    <mask id="home-brand-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="299">
+                      <image href="/brand/atasset-icon-inverse.png" width="300" height="299" />
+                    </mask>
+                  </defs>
+                  <rect width="300" height="299" fill="currentColor" mask="url(#home-brand-cutout)" />
+                </svg>
               </button>
 
               <div ref={assetMotionRef} className={styles.assetStageMotion}>
