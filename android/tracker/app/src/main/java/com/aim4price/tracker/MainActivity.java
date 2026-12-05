@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.os.*;
 import android.provider.Settings;
 import android.view.*;
+import android.view.inputmethod.EditorInfo;
 import android.widget.*;
 import org.json.*;
 import java.util.UUID;
@@ -71,6 +72,19 @@ public class MainActivity extends Activity {
    EditText code=new EditText(this);code.setHint("XXXX-XXXX-XXXX-XXXX");code.setTypeface(android.graphics.Typeface.MONOSPACE);code.setTextSize(19);code.setPadding(dp(16),dp(14),dp(16),dp(14));var input=surface(SOFT,12);input.setStroke(dp(1),0xffb9d1c2);code.setBackground(input);code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);TextView label=text("Pairing code",15,INK);applyFont(label,650);label.setPadding(0,dp(24),0,dp(10));box.addView(label);code.setTextColor(INK);code.setHintTextColor(MUTED);code.setSingleLine(true);code.setText(scannedCode);box.addView(code);
    TextView help=text("Scan the QR code on atASSET, or enter your pairing code above.",14,MUTED);help.setPadding(0,dp(12),0,dp(8));box.addView(help);
    Button pair=new Button(this);pair.setText("Connect phone");box.addView(pair);styleButton(pair,true);pair.setOnClickListener(v->{String value=code.getText().toString().trim().replace("-","").toUpperCase(java.util.Locale.ROOT);if(!value.matches("[A-F0-9]{16}")){connectionError="Enter the full pairing code shown on atASSET.";status.setText(connectionError);return;}p.edit().putBoolean("active",false).apply();stopService(new Intent(this,TrackingService.class));pair.setEnabled(false);pair.setText("Connecting…");connectionError="Connecting…";var executor=Executors.newSingleThreadExecutor();executor.execute(()->{try{TrackerStore saved=new TrackerStore(this);saved.getWritableDatabase();JSONObject r=TrackerApi.post("/api/tracking/pair",new JSONObject().put("code",value).put("name",Build.MANUFACTURER+" "+Build.MODEL),null);saved.rememberConnection(r.getString("token"),r.getString("assetId"),r.getString("assetTitle"));saved.retryConnections();p.edit().putString("assetId",r.getString("assetId")).putString("token",r.getString("token")).putString("title",r.getString("assetTitle")).putBoolean("active",false).remove("session").remove("issue").remove("gpsIssue").remove("sync").remove("lastGpsAt").remove("lastUploadAt").apply();UploadJobService.schedule(this);runOnUiThread(()->{scannedCode="";connectionError="";draw();});}catch(Exception e){runOnUiThread(()->{connectionError=e.getMessage();status.setText(connectionError);pair.setText("Try again");pair.setEnabled(true);});}finally{executor.shutdown();}});});
+   code.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+   code.setOnEditorActionListener((field, actionId, event) -> {
+    if (event != null) {
+     if (event.getKeyCode() != KeyEvent.KEYCODE_ENTER && event.getKeyCode() != KeyEvent.KEYCODE_NUMPAD_ENTER) return false;
+     if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() != 0) return true;
+    } else if (actionId != EditorInfo.IME_ACTION_GO && actionId != EditorInfo.IME_ACTION_NEXT
+               && actionId != EditorInfo.IME_ACTION_DONE && actionId != EditorInfo.IME_NULL) {
+     return false;
+    }
+    if (pair.isEnabled()) pair.performClick();
+    return true;
+   });
+
   }else{
    gpsStatus=text("",14,MUTED);syncStatus=text("",14,MUTED);queueStatus=text("",14,MUTED);issueStatus=text("",14,0xff9b4d2d);
    box.addView(gpsStatus);box.addView(syncStatus);box.addView(queueStatus);box.addView(issueStatus);
