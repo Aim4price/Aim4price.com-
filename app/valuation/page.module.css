@@ -15527,7 +15527,7 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
   gap: 12px;
 }
 .finalEstimateLayout .resultFinalActionsButtons > button {
-  grid-template-columns: clamp(3rem, 4.75vw, 4.25rem) minmax(0, 1fr);
+  grid-template-columns: clamp(3rem, 20%, 4.25rem) minmax(0, 1fr);
 }
 .resultActionIcon {
   position: relative;
