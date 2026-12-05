@@ -152,6 +152,23 @@ async function checkRegisterActionDialogs(page, width) {
   for (const section of ['finance', 'insurance', 'license', 'accounting']) {
     assert.equal(await page.$(paperworkProgress), null, 'Paperwork menu has no progress stripes');
     await page.click(`[data-asset-paperwork] [data-manage-action="${section}"]`);
+    if (section === 'accounting') {
+      await openSectionTile(page,'Accounting treatment',section);
+      const options='[role=group][aria-label="How is this recorded in your books?"]';
+      await page.waitForSelector(options,{visible:true});
+      assert.ok(await page.$eval(options,el=>el.closest('[role=dialog]').querySelector('header p').textContent.trim()));
+      await click(page,'Back');
+      assert.equal(await page.$(paperworkProgress),null);
+      for (const topic of ['Acquisition details','Notes','Documents']) {
+        await openSectionTile(page,topic,section);
+        await page.waitForSelector('fieldset[aria-label="'+topic+'"]');
+        await checkPaperworkLabels();
+        await returnToOverview(page,section);
+      }
+      await click(page,'Done');
+      await page.waitForSelector(paperworkChoices);
+      continue;
+    }
     if (section === 'finance' || section === 'insurance') {
       const status = section==='finance' ? 'Finance status' : 'Insurance status';
       await openSectionTile(page,status,section);
@@ -187,18 +204,14 @@ async function checkRegisterActionDialogs(page, width) {
     }
     for (let step = 1; step < count; step++) {
       assert.equal(await page.$('[data-asset-paperwork] input[type=file]'), null, section + ' offers uploads on the final slide');
-      if (section === 'accounting' && step === count - 1) {
-        await page.waitForSelector('[data-asset-paperwork] fieldset[aria-label="Accounting notes"] textarea', {visible:true});
-      }
       await click(page, 'Next');
     }
-    const uploadTitle = section === 'accounting' || section === 'finance' ? 'Documents' : 'Choose files';
+    const uploadTitle = 'Choose files';
     const uploadSlide = `[data-asset-paperwork] fieldset[aria-label="${uploadTitle}"]`;
     await page.waitForSelector(uploadSlide, {visible:true});
     assert.deepEqual(await page.$$eval(uploadSlide + ' :is(input,textarea,select)', fields => fields.map(field => field.type)), ['file']);
     assert.equal(await page.$eval(uploadSlide + ' button', button => button.textContent), 'Browse files');
-    if (section === 'finance' || section === 'accounting') await click(page, 'Done');
-    else await click(page, 'Exit');
+    await click(page,'Exit');
     await page.waitForSelector(paperworkChoices, {visible:true});
   }
   await page.click('[aria-label="Back to update asset menu"]');
@@ -294,7 +307,7 @@ async function click(page, text) {
     const financeAnswers = {};
     let insuranceAnswers = {insuranceStatus:'Insured',...siteContext(assets[0],'')};
     let insuranceVersion = '';
-    const accountingAnswers = {available:'2026-12-01',treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',disposition:'Held'};
+    let accountingAnswers = {available:'2026-12-01',treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',disposition:'Held'};
     const {buildFinanceSpecsUpdate} = require('../tests/helpers/load-ts.cjs')('lib/shared-asset-status-input.ts');
     await page.setRequestInterception(true);
     page.on('request', request => {
@@ -311,7 +324,9 @@ async function click(page, text) {
           return request.respond({contentType:'application/json',body:JSON.stringify({members:['1','2'],version:'test',balance:'0',day:''})});
         }
         if (request.method() === 'PUT' && url.pathname === '/api/asset-register/1/paperwork' && url.searchParams.get('section') === 'accounting') {
-          Object.assign(accountingAnswers,JSON.parse(request.postData()).answers);
+          const patch = JSON.parse(request.postData()).answers;
+          if (patch.treatment && patch.treatment !== accountingAnswers.treatment) accountingAnswers.depreciates='';
+          Object.assign(accountingAnswers,patch);
           return request.respond({contentType:'application/json',body:JSON.stringify({answers:accountingAnswers,version:'updated'})});
         }
         if (request.method() === 'PUT' && url.pathname === '/api/asset-register/1/paperwork' && url.searchParams.get('section') === 'insurance') {
@@ -612,7 +627,7 @@ async function click(page, text) {
         await page.waitForSelector(selector,{visible:true});
         await page.$eval(selector,button=>button.click());
       }
-      await page.waitForSelector(section === 'finance' || section === 'insurance' ? '[data-'+section+'-overview]' : paperworkProgress,{visible:true});
+      await page.waitForSelector(section === 'license' ? paperworkProgress : '[data-'+section+'-overview]',{visible:true});
     }
     async function financeInput(label) {
       const field=await page.waitForFunction(text=>Array.from(document.querySelectorAll('[data-finance-slide] label'))
@@ -622,12 +637,11 @@ async function click(page, text) {
     await openPaperwork('accounting');
     const accountingFields = '[data-asset-paperwork] fieldset';
     const expectAccountingStep = title=>page.waitForSelector(accountingFields+'[aria-label="'+title+'"]');
-    await expectAccountingStep('Classification');
-    assert.equal(await page.$eval(paperworkProgress,el=>el.children.length),7);
-    await page.click(accountingFields+' input[type=checkbox]');
-    await click(page,'Next');
+    const openAccounting = topic=>openSectionTile(page,topic,'accounting');
+    const accountingOverview = ()=>returnToOverview(page,'accounting');
+    const accountingTiles = ()=>page.$$eval('[data-accounting-section]',buttons=>buttons.map(el=>el.dataset.accountingSection));
+    await openAccounting('Book figures');
     await expectAccountingStep('Book figures');
-    assert.equal(await page.$eval(paperworkProgress,el=>el.children.length),8);
     await page.click('button[aria-label^="Carrying amount VAT"]');
     const vatOptions = '[role=group][aria-label="Carrying amount VAT"] button';
     await page.waitForSelector(vatOptions);
@@ -636,7 +650,9 @@ async function click(page, text) {
     assert.ok(await page.$$eval(vatOptions,nodes=>nodes.every(n=>n.querySelector('small')?.textContent)));
     await click(page,'No VAT'); await click(page,'Save basis');
     await page.type(accountingFields+' input[inputmode=decimal]','0');
-    await click(page,'Next');
+    await accountingOverview();
+    assert.equal(await page.$eval('[data-accounting-section="Book figures"]',el=>el.dataset.state),'partial');
+    await openAccounting('Acquisition details');
     await expectAccountingStep('Acquisition details');
     assert.equal(accountingAnswers.carrying,'0');
     assert.equal(accountingAnswers.carryingVat,'No VAT');
@@ -644,8 +660,9 @@ async function click(page, text) {
     await click(page,'Attach a purchase document');
     await expectAccountingStep('Documents');
     await click(page,'Back'); await expectAccountingStep('Acquisition details');
-    await click(page,'Next'); await expectAccountingStep('Asset status');
-    await click(page,'Next'); await expectAccountingStep('Depreciation details');
+    await accountingOverview();
+    await openAccounting('Depreciation');
+    await expectAccountingStep('Depreciation details');
     const startDate = accountingFields+' input[aria-label="Depreciation start date"]';
     assert.equal(await page.$eval(startDate,input=>input.value),'');
     await click(page,'Use ready-for-use date');
@@ -664,17 +681,59 @@ async function click(page, text) {
     assert.match(terms,/Expected lifetime units/i);
     assert.match(terms,/Unit of measure/i);
     assert.doesNotMatch(terms,/Useful life in years/i);
-    await click(page,'Next'); await expectAccountingStep('Accounting notes');
+    await accountingOverview();
+    await openAccounting('Notes');
     await page.type(accountingFields+' textarea','Reviewed with accountant');
-    await click(page,'Next'); await expectAccountingStep('Documents');
+    await accountingOverview();
     assert.equal(accountingAnswers.note,'Reviewed with accountant');
-    await click(page,'Back'); await expectAccountingStep('Accounting notes');
-    assert.equal(await page.$eval(accountingFields+' textarea',el=>el.value),'Reviewed with accountant');
-    await click(page,'Exit');
+    await openAccounting('Documents'); await expectAccountingStep('Documents');
+    assert.equal(await page.$(accountingFields+' textarea'),null);
+    await accountingOverview();
     await openPaperwork('accounting');
-    await click(page,'Next'); await expectAccountingStep('Book figures');
+    await openAccounting('Notes');
+    assert.equal(await page.$eval(accountingFields+' textarea',el=>el.value),'Reviewed with accountant');
+    await accountingOverview();
+    await openAccounting('Book figures');
     assert.equal(await page.$eval(accountingFields+' input[inputmode=decimal]',el=>el.value),'0');
-    console.log('PASS compact accounting flow, optional book figures, zero amount, VAT choices, method terms and document shortcut');
+
+    accountingAnswers={};
+    await openPaperwork('accounting');
+    assert.deepEqual(await accountingTiles(),['Accounting treatment']);
+    async function treatment(label) {
+      await openAccounting('Accounting treatment');
+      const options='[role=group][aria-label="How is this recorded in your books?"]';
+      await page.waitForSelector(options);
+      assert.ok(await page.$$eval(options+' button',els=>els.every(el=>el.querySelector('small')?.textContent.trim())));
+      await page.click(options+' button[title="'+label+'"]');
+      await click(page,'Save choice');
+      await page.waitForSelector(options,{hidden:true});
+    }
+    await treatment('Ask my accountant');
+    assert.equal(await page.$eval('[data-accounting-section="Accounting treatment"]',el=>el.dataset.state),'partial');
+    await treatment('Inventory');
+    assert.ok((await accountingTiles()).includes('Book figures'));
+    assert.ok(!(await accountingTiles()).includes('Depreciation'));
+    await treatment('Expensed');
+    assert.ok(!(await accountingTiles()).includes('Book figures'));
+    await treatment('Fixed asset');
+    assert.equal(await page.$eval('[data-accounting-section="Accounting treatment"]',el=>el.dataset.state),'complete');
+    assert.ok(!(await accountingTiles()).includes('Depreciation'));
+    await openAccounting('Asset status');
+    const chooseAccountingAnswer=async (label,answer)=>{
+      await page.click('button[aria-label^="'+label+' —"]');
+      const group='[role=group][aria-label="'+label+'"]';
+      assert.ok(await page.$eval(group,el=>el.closest('[role=dialog]').querySelector('header p').textContent.trim()));
+      await page.click(group+' button[title="'+answer+'"]');
+      await click(page,'Save choice');
+    };
+    await chooseAccountingAnswer('Does depreciation apply?','Yes');
+    await chooseAccountingAnswer('Disposal status','Disposed');
+    await accountingOverview();
+    assert.ok((await accountingTiles()).includes('Depreciation'));
+    assert.ok((await accountingTiles()).includes('Disposal details'));
+    await openAccounting('Disposal details');
+    await expectAccountingStep('Disposal details');
+    console.log('PASS accounting treatment, status-dependent sections, separate notes/documents, date shortcut, zero amounts and VAT choices');
     await openPaperwork('license');
     assert.match(await page.$eval('[data-asset-paperwork]',section=>section.textContent),/Disc expired 30 Nov 2001/);
     await openPaperwork('finance');

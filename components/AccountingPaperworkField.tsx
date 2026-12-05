@@ -35,6 +35,19 @@ const accountingCaptions: Record<string, Record<string, string>> = {
   },
 };
 
+export const accountingHints:Record<string,string> = {
+  inUse:'Is the business still using this asset?',
+  disposition:'Choose the current disposal status in your records.',
+  depreciates:'Check whether depreciation applies under the recorded accounting treatment.',
+  fullyDepreciated:'Does the asset schedule show that depreciation is complete?',
+  method:'Choose the method used in the asset’s depreciation schedule.',
+  acquisitionDate:'Use the date the business acquired the asset.',
+  available:'When was the asset ready for use by the business?',
+  start:'Use the depreciation start date recorded in the books.',
+  bookDate:'Use the date the book figures relate to.',
+  disposalDate:'Use the date the disposal was recorded.',
+};
+
 export function accountingChoiceCaption(key: string, value: string) {
   return accountingCaptions[key]?.[value] ?? (key === 'method' ? 'Previously recorded method' : undefined);
 }
@@ -75,7 +88,7 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
     <label htmlFor={id}>{label}</label>
     <div className={layout.vatValueRow}>
       {insurance ? <AssetVatPicker explainBasis label={label+' VAT'} value={basis} onChange={setBasis}/> :
-        <AssetChoiceCards label={label+' VAT'} hideLabel singleLine wrapDescriptions confirmLabel="Save basis" className={layout.vatValueSelect}
+        <AssetChoiceCards label={label+' VAT'} hideLabel singleLine wrapDescriptions subtitle="Choose the VAT basis of the amount you are entering." confirmLabel="Save basis" className={layout.vatValueSelect}
           value={basis} compactLabel={basis === 'Including VAT' ? 'Incl. VAT' : basis === 'Excluding VAT' ? 'Excl. VAT' : basis || 'Choose VAT'}
           options={accountingVatOptions.map(value=>({value,label:value,description:vatCaptions[value]}))} onChange={setBasis}/>}
       <div className={layout.currencyControl}><span aria-hidden="true">R</span>
@@ -93,39 +106,49 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
 }
 
 export function AccountingTreatmentField({answers, change}: Omit<Props,'field'>) {
-  const [stage,setStage] = useState<''|'choice'|'other'|'manual'>('');
-  const [pending,setPending] = useState('');
-  const [name,setName] = useState('');
-  const id = useId();
+  const [open,setOpen] = useState(false);
   const current=answers.treatment || '';
-  const title='How is this recorded in your books?';
-  const label=(value:string)=>value==='Needs review' ? 'Ask my accountant' : value;
-  const shown=current==='Other' && answers.customTreatment ? answers.customTreatment : label(current);
-  const options=treatmentChoices(answers.specialistTreatment,current).map(value=>({value,label:label(value),description:descriptions[value]}));
-  function save(value:string,custom='') {
-    change('treatment',value);
-    if (custom || answers.customTreatment) change('customTreatment',custom);
-    setStage('');
-  }
+  const shown=current==='Other' && answers.customTreatment ? answers.customTreatment : choiceLabel(current);
   return <div className={ui.field}>
     <span>Accounting treatment</span>
-    <button type="button" className={fieldStyle.trigger + ' ' + choice.questionTrigger} data-answered={Boolean(current)} aria-haspopup="dialog" aria-expanded={Boolean(stage)}
-      aria-label={'Accounting treatment — '+(shown || 'Choose an option')} onClick={()=>{setPending(current);setName(answers.customTreatment || '');setStage('choice');}}>
+    <button type="button" className={fieldStyle.trigger + ' ' + choice.questionTrigger} data-answered={Boolean(current)} aria-haspopup="dialog" aria-expanded={open}
+      aria-label={'Accounting treatment — '+(shown || 'Choose an option')} onClick={()=>setOpen(true)}>
       <span>{shown || 'Choose an option'}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
     </button>
-    {stage==='choice' && <AssetChoiceDialog title={title} singleLine wrapDescriptions value={pending} options={options} onClose={()=>setStage('')} onBack={()=>setStage('')}
-      onSelect={value=>{setPending(value);if(value==='Other')setStage('other');}}
-      confirmAction={<button type="button" className={choice.confirmButton} disabled={!pending} onClick={()=>pending==='Other' ? setStage('other') : save(pending)}>Save choice</button>}/>}
-    {stage==='other' && <AssetChoiceDialog title="Other treatment" singleLine wrapDescriptions value="" options={[
-      ...(answers.customTreatment ? [{value:'saved',label:answers.customTreatment,description:'Current treatment'}] : []),
-      {value:'manual',label:'Enter manually',description:'Treatment name'},
-    ]} onSelect={value=>value==='saved' ? save('Other',answers.customTreatment) : setStage('manual')} onBack={()=>setStage('choice')} onClose={()=>setStage('')}/>}
-    {stage==='manual' && createPortal(<LeadActionDialog title="Enter treatment" assetTitle="" busy={false} onClose={()=>setStage('')}
-      footer={<><button type="button" className={choice.back} onClick={()=>setStage('other')}>Back</button>
-        <button type="submit" form={id} className={choice.confirmButton} disabled={!name.trim()}>Save treatment</button></>}>
-      <form id={id} onSubmit={event=>{event.preventDefault();if(name.trim())save('Other',name.trim());}}>
-        <label className={choice.typeName + ' ' + ui.manualField}><span>Treatment name</span><input autoFocus required maxLength={80} value={name} onChange={event=>setName(event.target.value)}/></label>
-      </form>
-    </LeadActionDialog>,document.body)}
+    {open && <AccountingTreatmentDialog answers={answers} onClose={()=>setOpen(false)} onSave={(value,custom)=>{
+      change('treatment',value);
+      if (custom || answers.customTreatment) change('customTreatment',custom);
+      setOpen(false);
+    }}/>}
   </div>;
+}
+
+const choiceLabel = (value:string) => value==='Needs review' ? 'Ask my accountant' : value;
+
+export function AccountingTreatmentDialog({answers,onSave,onClose,busy=false,error}: {
+  answers:Answers; onSave:(value:string,custom:string)=>void; onClose:()=>void; busy?:boolean; error?:string;
+}) {
+  const current = answers.treatment || '';
+  const [stage,setStage] = useState<'choice'|'other'|'manual'>('choice');
+  const [pending,setPending] = useState(current);
+  const [name,setName] = useState(answers.customTreatment || '');
+  const id = useId();
+  const options=treatmentChoices(answers.specialistTreatment,current).map(value=>({value,label:choiceLabel(value),description:descriptions[value]}));
+  if (stage==='choice') return <AssetChoiceDialog title="How is this recorded in your books?" subtitle="Choose the treatment used for this asset in your accounts."
+    singleLine wrapDescriptions value={pending} options={options} busy={busy} error={error} onClose={onClose} onBack={onClose}
+    onSelect={value=>{setPending(value);if(value==='Other')setStage('other');}}
+    confirmAction={<button type="button" className={choice.confirmButton} disabled={busy || !pending} onClick={()=>pending==='Other' ? setStage('other') : onSave(pending,'')}>Save choice</button>}/>;
+  if (stage==='other') return <AssetChoiceDialog title="Other treatment" subtitle="Select the saved treatment or enter its name as it appears in the books."
+    singleLine wrapDescriptions busy={busy} error={error} value="" options={[
+      ...(answers.customTreatment ? [{value:'saved',label:answers.customTreatment,description:'Current treatment'}] : []),
+      {value:'manual',label:'Enter manually',description:'Enter the treatment name'},
+    ]} onSelect={value=>value==='saved' ? onSave('Other',answers.customTreatment) : setStage('manual')} onBack={()=>setStage('choice')} onClose={onClose}/>;
+  return createPortal(<LeadActionDialog title="Enter treatment" assetTitle="Use the name shown in the accounting records." busy={busy} onClose={onClose}
+    footer={<><button type="button" disabled={busy} className={choice.back} onClick={()=>setStage('other')}>Back</button>
+      <button type="submit" form={id} className={choice.confirmButton} disabled={busy || !name.trim()}>Save treatment</button></>}>
+    <form id={id} onSubmit={event=>{event.preventDefault();if(!busy && name.trim())onSave('Other',name.trim());}}>
+      <label className={choice.typeName + ' ' + ui.manualField}><span>Treatment name</span><input autoFocus required disabled={busy} maxLength={80} value={name} onChange={event=>setName(event.target.value)}/></label>
+      {error && <p role="alert">{error}</p>}
+    </form>
+  </LeadActionDialog>,document.body);
 }

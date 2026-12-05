@@ -7,7 +7,7 @@ import type { RegisterAsset } from '../app/asset-register/asset-register-client'
 import AssetVatPicker from './asset-register/AssetVatPicker';
 import AssetNetAmountField from './asset-register/AssetNetAmountField';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
-import {PaperworkMoneyField, AccountingTreatmentField, accountingChoiceCaption} from './AccountingPaperworkField';
+import {PaperworkMoneyField, AccountingTreatmentField, accountingHints, accountingChoiceCaption} from './AccountingPaperworkField';
 import InsuranceCoverTermsField from './InsuranceCoverTermsField';
 import InsuranceCoverField from './InsuranceCoverField';
 import InsuranceLocationField from './InsuranceLocationField';
@@ -142,7 +142,7 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
   if (moneyRecord && field.type === 'money') return <PaperworkMoneyField field={field} {...moneyRecord} />;
   if (accounting && field.key === 'start') return <div className={ui.field}>
     <span>{field.label}</span>
-    <DateInput aria-label={field.label} value={value} onValueChange={onChange}/>
+    <DateInput calendarHint={accountingHints.start} aria-label={field.label} value={value} onValueChange={onChange}/>
     {accounting.answers.available && accounting.answers.available !== value && <div>
       <button type="button" className={ui.textAction} onClick={()=>onChange(accounting.answers.available)}>Use ready-for-use date</button>
     </div>}
@@ -151,11 +151,11 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
   if (field.key === 'cover') return <InsuranceCoverField label={field.label} value={value} profile={coverProfile} onChange={onChange} />;
   if (field.basisFor || field.key==='vatBasis') return <div className={ui.field}><span>{field.label}</span>
     <AssetVatPicker label={field.label} value={value} disabled={disabled} onChange={onChange}/></div>;
-  if (field.key==='method') return <AssetChoiceCards singleLine wrapDescriptions className={ui.field} label={field.label} value={value}
+  if (field.key==='method') return <AssetChoiceCards subtitle={accountingHints.method} singleLine wrapDescriptions className={ui.field} label={field.label} value={value}
     options={[...depreciationMethods,...(value && !depreciationMethods.includes(value) ? [value] : [])].map(name=>({value:name,label:name,description:accountingChoiceCaption('method',name)}))}
     confirmLabel="Save method" onChange={onChange}/>;
   const choiceCopy = finance ? financeChoiceCopy[field.key] : insurance && field.key==='listing' ? listingCopy : undefined;
-  if (field.options) return <AssetChoiceCards disabled={disabled} singleLine={pagedChoices} subtitle={choiceCopy?.subtitle} wrapDescriptions={Boolean(accounting || choiceCopy)} className={ui.field} label={field.label} value={value}
+  if (field.options) return <AssetChoiceCards disabled={disabled} singleLine={pagedChoices} subtitle={accounting ? accountingHints[field.key] : choiceCopy?.subtitle} wrapDescriptions={Boolean(accounting || choiceCopy)} className={ui.field} label={field.label} value={value}
     options={field.options.map(value => ({ value, label: value, description:accounting ? accountingChoiceCaption(field.key,value) : choiceCopy?.captions[value] }))} confirmLabel="Save choice" onChange={onChange} />;
   if (field.type === 'money' && (field.key.endsWith('ExVat') || field.key === 'scheduledInstalment')) {
     return <AssetNetAmountField explainBasis={finance} label={field.label.replace(/ (excl\.|excluding) VAT$/i,'')} value={value}
@@ -169,7 +169,7 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
     insuranceRenewalDate:'Renewal date',section:'Schedule item',available:'Date ready for use'};
   return <label className={`${styles.field} ${ui.field} ${note ? ui.wide : ''}`}>
     <span>{shortLabels[field.key] || field.label}</span>
-    {field.type === 'date' ? <DateInput calendarHint={finance ? financeDateHints[field.key] : insurance && field.key==='insuranceRenewalDate' ? 'Use the renewal date on the current policy schedule.' : undefined} value={value} onValueChange={onChange} /> : note
+    {field.type === 'date' ? <DateInput calendarHint={accounting ? accountingHints[field.key] : finance ? financeDateHints[field.key] : insurance && field.key==='insuranceRenewalDate' ? 'Use the renewal date on the current policy schedule.' : undefined} value={value} onValueChange={onChange} /> : note
       ? <textarea rows={3} value={value} maxLength={2000} placeholder="Optional" onChange={event => onChange(event.target.value)} />
       : <input value={value} inputMode={field.type ? 'decimal' : 'text'} maxLength={2000}
         placeholder={field.key === 'assetClass' ? 'e.g. Plant and machinery' : 'Optional'} onChange={event => onChange(field.key === 'licenseRegistrationNumber' ? event.target.value.toUpperCase() : event.target.value)} />}
