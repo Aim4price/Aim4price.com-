@@ -100,6 +100,7 @@ function readTrustedOrigins(authBaseUrl: string): string[] {
       ...configuredOrigins,
       "https://aim4price.com",
       "https://www.aim4price.com",
+      "https://www.atasset.co.za",
       "http://localhost:3000",
       "http://localhost:3001",
     ]),

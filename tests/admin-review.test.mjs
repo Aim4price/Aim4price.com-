@@ -32,7 +32,7 @@ test('admin mutations reject missing/untrusted origins and accept configured pub
           const response = middleware({ method, nextUrl: new URL(`http://internal:3000/api/admin/${path}`), headers: new Headers(origin ? { origin } : {}) });
           assert.equal(response.status, 403, `${method} ${path} origin=${origin}`);
         }
-        for (const origin of ['https://aim4price.com', 'https://www.aim4price.com']) {
+        for (const origin of ['https://aim4price.com', 'https://www.aim4price.com', 'https://www.atasset.co.za']) {
           const response = middleware({ method, nextUrl: new URL(`http://internal:3000/api/admin/${path}`), headers: new Headers({ origin }) });
           assert.equal(response.status, 200);
           assert.match(response.headers.get('cache-control'), /private, no-store/);

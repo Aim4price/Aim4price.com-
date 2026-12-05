@@ -24,6 +24,12 @@ function authOptions(onDelete, getDb = () => ({})) {
     './admin-usage-events': {}, './signup-workspace-context': {},
   }).auth;
 }
+test('sign-in accepts callbacks on both public website domains', () => {
+  const { trustedOrigins } = authOptions();
+  for (const origin of ['https://www.atasset.co.za', 'https://www.aim4price.com']) {
+    assert.ok(trustedOrigins.includes(origin), origin);
+  }
+});
 test('self-service and auth database deletion hooks reject the admin before workspace cleanup', async () => {
   let cleanupCalls = 0;
   const options = authOptions(async () => cleanupCalls++);

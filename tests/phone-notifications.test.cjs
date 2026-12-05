@@ -215,6 +215,7 @@ test('notification writes accept the public origin behind Railway but reject for
   const {isTrustedNotificationRequest:check}=load('lib/notification-request-origin.ts');
   const request=(origin,extra={})=>new Request('http://internal-railway:3000/api/app-notifications',{method:'POST',headers:{...(origin?{origin}:{}),...extra}});
   assert.equal(check(request('https://www.aim4price.com')),true);
+  assert.equal(check(request('https://www.atasset.co.za')),true);
   assert.equal(check(request('https://aim4price.com')),true);
   for(const origin of [null,'null','https://evil.test','https://www.aim4price.com.evil.test','http://www.aim4price.com'])assert.equal(check(request(origin,{'x-forwarded-host':'www.aim4price.com','x-forwarded-proto':'https'})),false);
 });

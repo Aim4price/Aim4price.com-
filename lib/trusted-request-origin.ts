@@ -16,6 +16,7 @@ export function isTrustedRequestOrigin(origin: string | null, requestOrigin: str
   const trusted = [
     'https://aim4price.com',
     'https://www.aim4price.com',
+    'https://www.atasset.co.za',
     process.env.NEXT_PUBLIC_SITE_URL,
     process.env.BETTER_AUTH_URL,
     process.env.BETTER_AUTH_TRUSTED_ORIGINS,
