@@ -79,8 +79,8 @@ test('new free estimates retain normalized inputs and calculated outputs', () =>
   assert.match(eventLogger, /selectedValueExVat: result\.aim4priceValueExVat/);
   assert.match(eventLogger, /const specs = valuation\.specsJson \?\? result\.specsJson/);
   assert.match(genericRoute, /const valuationInput: GenericValuationInput/);
-  assert.match(genericRoute, /recordGenericValuationForAdminSafely\(\{\s*userId: await getUsageUserId\(\),\s*valuationInput,\s*result/);
-  assert.match(tractorRoute, /recordTractorValuationForAdminSafely\(\{\s*userId: await getUsageUserId\(\),\s*valuationInput: input,\s*result/);
+  assert.match(genericRoute, /recordGenericValuationForAdminSafely\(\{\s*userId,\s*valuationInput,\s*result/);
+  assert.match(tractorRoute, /recordTractorValuationForAdminSafely\(\{\s*userId,\s*valuationInput: input,\s*result/);
 });
 
 test('tractor estimates retain the usage path and percentage originally entered', () => {

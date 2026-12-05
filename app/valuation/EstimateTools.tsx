@@ -9,10 +9,35 @@ import valuationStyles from './page.module.css';
 
 const money = (value: number) => `R ${value.toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-export default function EstimateTools({ report, busy, error, onApply }: {
+type SettingsProps = {
   report: EstimateBreakdown; busy: boolean; error: string;
   onApply: (settings: PrivateEstimateSettings | null) => Promise<boolean>;
-}) {
+};
+
+export default function EstimateTools({ report, busy, error, onApply }: Omit<SettingsProps, 'onApply'> & { onApply?: SettingsProps['onApply'] }) {
+  return <section className={styles.tools} aria-label="Estimate calculation">
+    {onApply && <EstimateSettings report={report} busy={busy} error={error} onApply={onApply} />}
+    <details className={styles.breakdown} open>
+      <summary>Calculation breakdown</summary>
+      {report.settings ? <p className={styles.customNote}>Manually adjusted estimate. Your settings apply to this estimate only.</p> : null}
+      <div className={styles.tableScroll}>
+        <table><caption>All amounts exclude VAT. Each percentage applies to the preceding balance.</caption>
+          <thead><tr><th>Adjustment</th><th>% change</th><th>Rand change</th><th>Balance</th></tr></thead>
+          <tbody>{report.rows.map((row, index) => <tr key={index}>
+            <th scope="row">{row.label}</th>
+            <td>{row.percent === null ? 'N/A' : `${row.percent > 0 ? '+' : ''}${Number(row.percent.toFixed(4))}%`}</td>
+            <td>{index === 0 ? 'N/A' : `${row.change < 0 ? '−' : '+'}${money(Math.abs(row.change))}`}</td>
+            <td>{money(row.value)}</td>
+          </tr>)}</tbody>
+          <tfoot><tr><th colSpan={3}>Final estimate (excl. VAT)</th><td>{money(report.total)}</td></tr></tfoot>
+        </table>
+      </div>
+      <ul className={styles.notes}>{report.notes.map((note, i) => <li key={i}>{note}</li>)}</ul>
+    </details>
+  </section>;
+}
+
+function EstimateSettings({ report, busy, error, onApply }: SettingsProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [open, setOpen] = useState(false);
@@ -44,27 +69,10 @@ export default function EstimateTools({ report, busy, error, onApply }: {
     if (await onApply(reset ? null : settings)) setOpen(false);
   }
 
-  return <section className={styles.tools} aria-label="Estimate calculation tools">
+  return <>
     <div className={styles.heading}>
       <button type="button" onClick={openSettings} disabled={busy}>Estimate settings</button>
     </div>
-    <details className={styles.breakdown}>
-      <summary>Calculation breakdown</summary>
-      {report.settings ? <p className={styles.customNote}>Manually adjusted estimate. Your settings apply to this estimate only.</p> : null}
-      <div className={styles.tableScroll}>
-        <table><caption>All amounts exclude VAT. Each percentage applies to the preceding balance.</caption>
-          <thead><tr><th>Adjustment</th><th>% change</th><th>Rand change</th><th>Balance</th></tr></thead>
-          <tbody>{report.rows.map((row, index) => <tr key={index}>
-            <th scope="row">{row.label}</th>
-            <td>{row.percent === null ? 'N/A' : `${row.percent > 0 ? '+' : ''}${Number(row.percent.toFixed(4))}%`}</td>
-            <td>{index === 0 ? 'N/A' : `${row.change < 0 ? '−' : '+'}${money(Math.abs(row.change))}`}</td>
-            <td>{money(row.value)}</td>
-          </tr>)}</tbody>
-          <tfoot><tr><th colSpan={3}>Final estimate (excl. VAT)</th><td>{money(report.total)}</td></tr></tfoot>
-        </table>
-      </div>
-      <ul className={styles.notes}>{report.notes.map((note, i) => <li key={i}>{note}</li>)}</ul>
-    </details>
     <dialog ref={dialog} className={`${styles.dialog} ${modalStyles.surface}`} onCancel={(event) => { event.preventDefault(); if (!busy) setOpen(false); }}
       onClick={(event) => { const box = dialog.current?.getBoundingClientRect(); if (!busy && box && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) setOpen(false); }}
       aria-labelledby="estimate-settings-title">
@@ -118,5 +126,5 @@ export default function EstimateTools({ report, busy, error, onApply }: {
         </footer>
       </form>
     </dialog>
-  </section>;
+  </>;
 }

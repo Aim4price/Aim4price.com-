@@ -1078,11 +1078,11 @@ export async function POST(request: NextRequest) {
     let breakdown: EstimateBreakdown | null = null;
     if (isPlainRecord(rawPayload) && (rawPayload.estimateBreakdownToken || rawPayload.includeBreakdown === true)) {
       const session = await getAnyServerSession();
-      if (!session?.user?.id || !canUseEstimateBreakdown(session.user.email)) {
-        return NextResponse.json({ error: 'Breakdown is not available for this account.' }, { status: 403 });
-      }
-      breakdown = verifyEstimateBreakdown(rawPayload.estimateBreakdownToken, session.user.id);
+      breakdown = verifyEstimateBreakdown(rawPayload.estimateBreakdownToken, session?.user?.id ?? null);
       if (!breakdown) throw new Error('Run the estimate again to include its calculation details.');
+      if (breakdown.settings && !(session?.user?.id && canUseEstimateBreakdown(session.user.email))) {
+        return NextResponse.json({ error: 'Custom estimate settings are not available for this account.' }, { status: 403 });
+      }
       if (readNumber(rawPayload.selectedValueExVat) !== breakdown.total) {
         throw new Error('The breakdown does not match this estimate. Recalculate and try again.');
       }
@@ -1097,7 +1097,7 @@ export async function POST(request: NextRequest) {
       }
     }
     const baseHtml = renderValuationReportHtml(payload);
-    const html = breakdown ? appendEstimateBreakdownHtml(baseHtml, breakdown, isPlainRecord(rawPayload) && rawPayload.includeBreakdown === true) : baseHtml;
+    const html = breakdown ? appendEstimateBreakdownHtml(baseHtml, breakdown, isPlainRecord(rawPayload) && rawPayload.includeBreakdown !== false) : baseHtml;
 
     return meteredReport(new NextResponse(html, {
       status: 200,
