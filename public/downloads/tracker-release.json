@@ -1,10 +1,11 @@
 {
-  "version": "0.10",
-  "versionCode": 10,
-  "file": "aim4price-tracker-0.10.apk",
-  "sha256": "7977c147623264420f4e26bf449c589f00124a96ee175a68e8f1b1b662c78242",
+  "version": "0.11",
+  "versionCode": 11,
+  "file": "atASSET-tracker-0.11.apk",
+  "sha256": "9b64c09d850bce7f8f1f54ea531f07fd18d0fd931c9ff6dd61214b91a485da63",
   "certificateSha256": "468e26fa42fbc1b5181157b506222184c800acacd33cb8917998fa0fbeb4c326",
   "aliases": [
+    "aim4price-tracker-0.10.apk",
     "aim4price-tracker-0.9.apk",
     "aim4price-tracker-0.8.apk",
     "aim4price-tracker-0.7.apk",
