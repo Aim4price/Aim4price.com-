@@ -90,7 +90,7 @@
 }
 .groupPicker.groupPicker.groupPicker.groupPicker[data-asset-choice-modal] [data-asset-choice-row] {
   box-sizing: border-box; min-height: 5.75rem !important; padding: .8rem 1rem !important;
-  background: var(--app-info-soft, #e8f1f8) !important;
+  background: var(--app-info-soft, #e5eef7) !important;
 }
 .groupPicker.groupPicker.groupPicker.groupPicker[data-asset-choice-modal] [data-asset-choice-selected="true"] {
   background: #195e47 !important; color: white !important; border-color: #195e47 !important;
@@ -231,8 +231,8 @@
 .paperworkCard.paperworkCard[data-state] {
   min-height: 5.75rem;
   padding-block: .8rem;
-  background: var(--app-info-soft, #e8f1f8);
-  border-color: var(--app-info-line, #9dbbd2);
+  background: var(--app-info-soft, #e5eef7);
+  border-color: var(--app-info-line, #85b0dc);
   color: var(--app-text, #173d32);
 }
 .paperworkCard.paperworkCard[data-state=complete] { --ink: #24614a; background: #195e47; color: white; border-color: #195e47; }
