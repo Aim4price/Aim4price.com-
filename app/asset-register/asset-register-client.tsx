@@ -16846,7 +16846,6 @@ export default function AssetRegisterClient({
                         {hasActivity && (
                           <details className={styles.assetActivity} onClick={event => event.stopPropagation()}>
                             <summary className={styles.assetActivitySummary}>
-                              <strong>Activity</strong>
                               <span className={styles.badgeRow}>
                                 {latestIssueNoteStatus && <span className={`${styles.badge} ${styles.badgeIssueNote}`}>{issues.length === 1 ? '1 open issue' : `${issues.length} open issues`}</span>}
                                 {openPartnerNote && <span className={`${styles.badge} ${styles.badgeInfo} ${partnerNoteToneClass}`}>{partnerNotes.length === 1 ? partnerNoteLabel : `${partnerNotes.length} partner notes`}</span>}
