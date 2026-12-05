@@ -134,7 +134,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
 export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, finance, insurance, disabled, pagedChoices = false }: {
   disabled?: boolean;
   finance?: boolean;
-  insurance?: {answers: Answers; change: (key: string, value: string) => void; changeSite?:(site:string,alsoSave:boolean)=>void};
+  insurance?: {answers: Answers; initialCover?:string; change: (key: string, value: string) => void; changeSite?:(site:string,alsoSave:boolean)=>void};
   accounting?: {answers: Answers; change: (key: string, value: string) => void};
   field: PaperworkField; value: string; onChange: (value: string) => void; pagedChoices?: boolean; coverProfile?: string;
 }) {
@@ -149,14 +149,14 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
       <button type="button" className={ui.textAction} onClick={()=>onChange(accounting.answers.available)}>Use ready-for-use date</button>
     </div>}
   </div>;
-  if (field.key==='coverTerms' && insurance) return <InsuranceCoverTermsField covers={(insurance.answers.cover || '').split('\n').filter(name=>!(JSON.parse(insurance.answers.ownerManagedCovers || '[]') as string[]).includes(name)).join('\n')} value={value} onChange={onChange} allowGroup={Boolean(insurance.changeSite)}/>;
+  if (field.key==='coverTerms' && insurance) return <InsuranceCoverTermsField covers={(insurance.answers.cover || '').split('\n').filter(name=>!(JSON.parse(insurance.answers.ownerManagedCovers || '[]') as string[]).includes(name)).join('\n')} value={value} onChange={onChange} allowGroup={Boolean(insurance.changeSite)} motorLevel={insurance.answers.agriculturalMotorLevel} initialCover={insurance.initialCover}/>;
   if (field.key === 'agriculturalMotorLevel' && insurance) {
     const ownerManaged = (JSON.parse(insurance.answers.ownerManagedCovers || '[]') as string[]).includes(agriculturalMotor);
     return <>
       <AssetChoiceCards label={field.label} className={ui.field} value={value} onChange={onChange}
         singleLine wrapDescriptions subtitle={agriculturalMotorLevelCopy.subtitle} placeholder="Choose the cover level"
         options={field.options!.map(value=>({value,label:value,description:agriculturalMotorLevelCopy.captions[value]}))}/>
-      {!ownerManaged && <AgriculturalMotorBasis value={insurance.answers.coverTerms || ''} allowGroup={Boolean(insurance.changeSite)}
+      {!ownerManaged && value && value!=='To confirm' && value!=='Third party only' && <AgriculturalMotorBasis value={insurance.answers.coverTerms || ''} allowGroup={Boolean(insurance.changeSite)}
         onChange={terms=>insurance.change('coverTerms',terms)}/>}
     </>;
   }

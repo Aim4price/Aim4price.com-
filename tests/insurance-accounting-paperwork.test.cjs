@@ -186,6 +186,11 @@ test('changing insurance status preserves history and keeps group limits attache
     assert.equal(editedElsewhere.vatBasis,'Excluding VAT');
     version=await save({insuredValueExVat:'115',vatBasis:'Including VAT'},version);
     assert.equal(live.insuredValueExVat,'100');
+    const damageTerms=JSON.stringify([{cover:'Agricultural motor',basis:'First loss',limit:'50000',excess:'1000'}]);
+    version=await save({cover:'Agricultural motor',agriculturalMotorLevel:'Comprehensive',coverTerms:damageTerms},version);
+    version=await save({agriculturalMotorLevel:'Third party only'},version);
+    const liability=await store.readPaperwork('owner',id,'insurance');
+    assert.deepEqual(JSON.parse(liability.answers.coverTerms),[{cover:'Agricultural motor',excess:'1000'}]);
     await save({insuranceStatus:'Not insured'},version);
     assert.equal((await store.readPaperwork('owner',id,'insurance')).answers.scheduledAmount,'');
     const limits=await db.query('SELECT DISTINCT ON(scope) scope[3] AS reference,amount FROM insurance_group_limit_history ORDER BY scope,id DESC');
@@ -300,4 +305,20 @@ test('explicitly confirming the default insurance answer records it on the asset
   const note=paperworkFields.insurance.flat().find(field=>field.key==='insuranceNote');
   assert.equal(visibleQuestion(note,current,true),true);
   assert.equal(visibleQuestion(note,current),false);
+});
+
+test('paperwork overviews preserve the purchase basis and distinguish deferred, optional and missing details',()=>{
+  const {accountingTile}=load('components/accounting-paperwork-overview.ts');
+  const {insuranceTile}=load('components/insurance-paperwork-overview.ts');
+  const context={documents:0,queuedDocuments:0,statusRecorded:true};
+  const acquisition={acquisitionCost:'100000',acquisitionGross:'115000',acquisitionDate:'2026-12-01'};
+  for(const [vatBasis, caption] of [['Including VAT','R 115 000 incl. VAT'],['Excluding VAT','R 100 000 excl. VAT'],['No VAT','R 100 000 no VAT']]) {
+    assert.ok(accountingTile('Acquisition details',{...acquisition,vatBasis},context).caption.replace(/\s/g,' ').endsWith(caption));
+  }
+  assert.equal(accountingTile('Accounting treatment',{treatment:'Needs review'},context).state,'deferred');
+  assert.equal(insuranceTile('Notes',{},true,context).state,'optional');
+  const a={cover:'Agricultural motor',agriculturalMotorLevel:'Comprehensive'};
+  for (const [terms,state] of [[{basis:'First loss'},'partial'],[{basis:'First loss',percent:'25'},'complete'],[{basis:'To confirm'},'deferred']]) {
+    assert.equal(insuranceTile('Terms and limits',{...a,coverTerms:JSON.stringify([{cover:a.cover,...terms}])},true,context).state,state);
+  }
 });

@@ -1,5 +1,5 @@
 import {liabilityOnly} from './asset-insurance-cover';
-import {coverTerms} from './insurance-cover-terms';
+import {coverTerms,withoutVehicleValues} from './insurance-cover-terms';
 import {insuranceGroupScope} from './insurance-group-scope';
 import {isNoBase, siteContextKeys} from './asset-site';
 import {writeAssetSite} from './asset-site-db';
@@ -117,6 +117,12 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
           terms=[...terms,...restricted];
         }
         terms=terms.filter(term=>names.has(term.cover));
+        if (next.agriculturalMotorLevel==='Third party only' && (Object.hasOwn(answers,'agriculturalMotorLevel') || Object.hasOwn(answers,'coverTerms'))) {
+          terms=terms.map(term=>{
+            if (term.cover!=='Agricultural motor' || (action && term.scope==='Group')) return term;
+            return withoutVehicleValues(term);
+          }).filter(term=>Object.keys(term).length>1);
+        }
         next.coverTerms=terms.length ? JSON.stringify(terms) : '';
         if (Object.hasOwn(answers,'usualLocation') && isNoBase(next.usualLocation) && next.usualLocation !== current.answers.usualLocation && current.answers.siteAllowsNoBase === 'no')
           throw Error('This field does not apply to a fixed site.');

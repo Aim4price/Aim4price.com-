@@ -29,7 +29,7 @@ async function handle(request:NextRequest,{params}:Context) {
           if((!showFigures && financeFigureField(key)) || isRetiredPaperworkField(section,key))return false;
           if(section==='license' && key==='licenseNote' && !licenceShowsRegistration(parseLicenceStatus(answers.licenseStatus) ?? 'unknown'))return false;
           if(section==='insurance' && (key==='requested' || key==='coverTerms'))return false;
-          if(['bookDraft','groupLimit','sharedFacility','showBookFigures','showPaymentTerms','showSettlementQuote'].includes(key))return false;
+          if(['bookDraft','groupLimit','sharedFacility','showBookFigures','showPaymentTerms','showSettlementQuote','financeStatusConfirmed'].includes(key))return false;
           if(key==='financeCurrentOutstandingExVat' && answers.sharedFacility==='Yes')return false;
           if(key==='insuredValueExVat' && answers.listing==='Under a group')return false;
           return value!==(previous?.[key] ?? '');

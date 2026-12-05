@@ -45,7 +45,7 @@ export const coverCaptions: Record<string,string> = {
 export const agriculturalMotorLevelCopy = {
   subtitle:'Which level of agricultural motor cover does the schedule show for this asset?',
   captions:{
-    Comprehensive:'Comprehensive motor cover on the schedule',
+    Comprehensive:'The schedule lists comprehensive cover for this tractor',
     'Third party, fire & theft':'Liability, fire and theft cover',
     'Third party only':'Liability to other parties',
     'To confirm':'Check the level with the insurer',
