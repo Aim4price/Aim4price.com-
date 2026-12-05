@@ -317,6 +317,9 @@
   background: var(--app-surface, white);
 }
 
+.pagedDialog.pagedDialog:has([data-finance-slide]) {
+  width: min(var(--website-dialog-reference-width, 100%), 78rem) !important;
+}
 .pagedDialog:has([data-finance-slide]) .pagedBody.pagedBody {
   flex: 0 0 auto !important; min-height: 0 !important; max-height: none !important;
   overflow: visible !important; scrollbar-gutter: auto !important;

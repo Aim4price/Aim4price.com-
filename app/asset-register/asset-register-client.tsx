@@ -17663,7 +17663,10 @@ export default function AssetRegisterClient({
                     <RegisterActionButton key={section.step} type="button" className={`${styles.optionActionButton} ${styles.ownerCommandAction} ${section.step === 2 ? styles.optionFeaturedButton : ''}`}
                       data-manage-action={section.step === 2 ? 'details' : section.step === 3 ? 'documents' : 'addPhotos'}
                       data-access-restricted={desktopAccess && (section.step === 3 || (section.step === 2 && !(desktopAccess.data.permissions.editDetails || desktopAccess.data.permissions.updateUsage))) ? "true" : undefined}
-                      data-asset-update-section={section.step} onClick={() => openAssetFormSection(section.step)}
+                      data-asset-update-section={section.step} onClick={event => {
+                        if (section.step === 3) assetFlow.start(event.currentTarget, 'Opening paperwork…', () => openAssetFormSection(3));
+                        else openAssetFormSection(section.step);
+                      }}
                       autoFocus={section.step === updateMenuFocus}>
                       <AssetUpdateSectionIcon section={section.step === 2 ? 'details' : section.step === 3 ? 'paperwork' : 'documents'} className={styles.buttonIcon} />
                       <span>
