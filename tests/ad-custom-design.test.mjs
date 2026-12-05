@@ -24,35 +24,6 @@ test('untrusted designs have bounded dimensions, counts, text, images and safe f
   assert.equal(new Set(d.elements.map(e => e.id)).size, 40);
   for (const e of d.elements) { assert.ok(e.width <= 1600 && e.height >= 24 && e.y >= 0); assert.equal(e.field, undefined); assert.equal(e.image, ''); assert.equal(e.text.length, 1000); }
 });
-test('pasted template code builds native editable layers and survives a saved snapshot', () => {
-  const { parseAdTemplateCode, EXAMPLE_TEMPLATE_CODE } = loadTs('lib/ad-custom-code.ts');
-  const design = parseAdTemplateCode('```json\n' + EXAMPLE_TEMPLATE_CODE + '\n```');
-  assert.deepEqual(design.elements.map(e => e.kind), ['photo', 'text', 'text', 'text']);
-  assert.equal(design.elements[1].field, 'title');
-  design.elements[1].x = 100;
-  const saved = brandApi.sanitizeAdBrandKitInput({ name: 'Dealer layout', customDesign: design });
-  assert.deepEqual(parseAdTemplateCode(JSON.stringify(saved.customDesign)), design);
-  const fullWidth = parseAdTemplateCode(JSON.stringify({ ...design, elements: [{ kind: 'photo', width: 1600 }] }));
-  assert.equal(fullWidth.elements[0].x, 0);
-});
-
-test('invalid template code reports errors before replacing the current layout', () => {
-  const { parseAdTemplateCode } = loadTs('lib/ad-custom-code.ts');
-  const document = { version: 1, size: 'square', elements: [{ kind: 'text', text: 'Available' }] };
-  for (const [input, message] of [
-    ['', /first/], ['<div>Advert</div>', /JSON/], ['null', /version 1/],
-    [JSON.stringify({ ...document, version: 2 }), /version 1/],
-    [JSON.stringify({ ...document, size: 'banner' }), /size/],
-    [JSON.stringify({ ...document, elements: [] }), /1 and 40/],
-    [JSON.stringify({ ...document, elements: Array(41).fill({ kind: 'photo' }) }), /1 and 40/],
-    [JSON.stringify({ ...document, elements: [{ kind: 'video' }] }), /Layer 1/],
-    [JSON.stringify({ ...document, elements: [{ kind: 'text', field: 'missing' }] }), /data field/],
-    [JSON.stringify({ ...document, elements: [{ kind: 'photo', image: 'https:\/\/example.com\/photo.png' }] }), /embedded/],
-    [JSON.stringify({ ...document, elements: [{ kind: 'photo', photoIndex: 4 }] }), /photoIndex/],
-    [' '.repeat(2_500_001), /too large/],
-  ]) assert.throws(() => parseAdTemplateCode(input), message);
-});
-
 test('resize preserves proportions and required photo slots exclude uploaded artwork', () => {
   const d = example(); d.elements[0].photoIndex = 3;
   assert.equal(customDesignPhotoCount(d), 4);

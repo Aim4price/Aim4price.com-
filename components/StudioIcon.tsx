@@ -3,7 +3,6 @@ import styles from './AdStudioClient.module.css';
 export type StudioIconName =
   | 'box'
   | 'share'
-  | 'code'
   | 'copy'
   | 'styles'
   | 'plus'
@@ -52,7 +51,6 @@ export default function StudioIcon({ name }: { name: StudioIconName }) {
         </>
       ) : null}
       {name === 'share' ? <><circle {...strokeProps} cx="18" cy="5" r="3" /><circle {...strokeProps} cx="6" cy="12" r="3" /><circle {...strokeProps} cx="18" cy="19" r="3" /><path {...strokeProps} d="m8.6 10.5 6.8-4m-6.8 7 6.8 4" /></> : null}
-      {name === 'code' ? <path {...strokeProps} d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18" /> : null}
       {name === 'copy' ? <><rect {...strokeProps} x="8" y="8" width="12" height="13" rx="2" /><path {...strokeProps} d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3" /></> : null}
       {name === 'download' ? <path {...strokeProps} d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4" /> : null}
       {name === 'plus' ? <path {...strokeProps} d="M12 5v14M5 12h14" /> : null}

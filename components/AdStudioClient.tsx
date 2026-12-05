@@ -31,7 +31,7 @@ import {
 } from '../lib/marketplace-ad-renderer';
 import styles from './AdStudioClient.module.css';
 import AdvertCreator from './AdvertCreator';
-import AdStudioLayoutChoices from './AdStudioLayoutChoices';
+import AdDesignEditor from './AdDesignEditor';
 import { customDesignPhotoCount } from '../lib/ad-custom-design';
 import StudioIcon, { type StudioIconName } from './StudioIcon';
 import registerStyles from '../app/asset-register/page.module.css';
@@ -798,11 +798,15 @@ export default function AdStudioClient({ initialMode = 'home', dealerAppMode = f
               {activeStep === 2 ? (
                 <section aria-labelledby="studio-layout-title">
                   <div className={styles.stepIntro}>
-                    <h2 id="studio-layout-title">How would you like to start?</h2>
-                    <p>Current layout · {draft.customDesign ? 'Custom design' : selectedTemplate.name}</p>
+                    <h2 id="studio-layout-title">Choose a layout</h2>
+                    <p>Choose a ready-made layout or arrange your own advert.</p>
                   </div>
-                  <AdStudioLayoutChoices value={draft.customDesign} content={previewContent} disabled={!canManage || saving}
-                    onChange={design => update('customDesign', design)}>
+                  <div className={styles.customDesignOption}>
+                    <AdDesignEditor value={draft.customDesign} content={previewContent} disabled={!canManage || saving} onChange={design => update('customDesign', design)} />
+                    {draft.customDesign ? <p className={styles.customDesignStatus}><StudioIcon name="check" />Your custom design is selected.</p> : null}
+                  </div>
+                  <fieldset className={styles.stepFieldset} disabled={!canManage || saving}>
+                    <legend className={styles.srOnly}>Advert layout</legend>
                     <div className={styles.templateGrid}>
                       {AD_TEMPLATE_OPTIONS.map((template) => (
                         <button
@@ -829,7 +833,7 @@ export default function AdStudioClient({ initialMode = 'home', dealerAppMode = f
                         </button>
                       ))}
                     </div>
-                  </AdStudioLayoutChoices>
+                  </fieldset>
                 </section>
               ) : null}
 

@@ -38,7 +38,7 @@ export function normalizeAdCustomDesign(value: unknown): AdCustomDesign | null {
     elements.push({
       id: uniqueId,
       kind: e.kind as AdDesignElement['kind'], width, height,
-      x: number(e.x, Math.min(40, w - width), 0, w - width), y: number(e.y, Math.min(40, h - height), 0, h - height),
+      x: number(e.x, 40, 0, w - width), y: number(e.y, 40, 0, h - height),
       text: typeof e.text === 'string' ? e.text.slice(0, 1000) : '',
       field: Object.hasOwn(AD_DESIGN_FIELDS, String(e.field)) ? e.field as AdDesignField : undefined,
       photoIndex: Math.round(number(e.photoIndex, 0, 0, 3)), image,
