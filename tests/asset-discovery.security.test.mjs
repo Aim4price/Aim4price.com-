@@ -283,12 +283,13 @@ test("Refresh remains white in every interaction state", () => {
   assert.match(css, /background: #ffffff !important/);
 });
 
-test("owner and dealer Discovery keep the Overview controls above the results table", () => {
+test("owner and dealer Discovery follow the Overview layout", () => {
   assert.match(client, /styles\.compactAppSurface/);
   assert.match(client, /mobileStyles\.overviewIntro/);
   assert.match(client, /mobileStyles\.overviewSearch/);
   assert.match(client, /mobileStyles\.overviewSectionHeading/);
-  assert.match(client, /<table className=\{resultStyles\.table\}/);
+  assert.match(client, /mobileStyles\.overviewList/);
+  assert.match(client, /mobileStyles\.overviewCard/);
   assert.match(client, /styles\.discoveryFilterRow/);
   assert.match(client, /"Available assets"/);
   assert.match(dealerDiscoveryPage, /<AssetDiscoveryClient dealerAppMode \/>/);
@@ -306,12 +307,11 @@ test("owner and dealer Discovery keep the Overview controls above the results ta
   assert.match(css, /background: linear-gradient\(180deg, #cf4e4e 0%, #a92f2f 100%\)/);
 });
 
-test("Discovery rows have a text-only Open button linked to their details dialog", () => {
+test("dealer Discovery Open actions use the visible Overview treatment", () => {
   const open = client.slice(client.indexOf("function renderOpenControl("), client.indexOf("function openDiscoveryPhotoModal("));
-  assert.match(open, /aria-haspopup="dialog"/);
-  assert.match(open, /aria-controls=\{`discovery-details-\$\{asset\.id\}/);
-  assert.match(open, />\s*Open\s*<\/button>/);
-  assert.doesNotMatch(open, /<svg/);
+  assert.match(open, /documentStyles\.disclosureAction/);
+  assert.match(open, /m6 9 6 6 6-6/);
+  assert.doesNotMatch(open, /actionGreen|openLeadButton/);
 });
 
 test("Discovery and Marketplace pages do not render the old switch", () => {
