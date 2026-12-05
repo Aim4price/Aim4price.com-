@@ -113,7 +113,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
 (async()=>{const browser=await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH||await chromium.executablePath(),args:['--no-sandbox'],headless:true});try{
 const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
 await page.setViewport({width:1366,height:900});
-await page.setContent('<style>*{box-sizing:border-box}body{font-family:Arial}'+sheets.join('\n')+'</style><div id="app"></div>');
+await page.setContent('<style>*{box-sizing:border-box}body{font-family:Arial}'+fs.readFileSync(path.join(root,'app/modal-scrollbars.css'),'utf8')+sheets.join('\n')+'</style><div id="app"></div>');
 await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});await page.addScriptTag({content:runtime+"ReactDOM.createRoot(document.getElementById('app')).render(React.createElement(require('fixture').default));"});
 const click=async text=>{await page.waitForFunction(t=>[...document.querySelectorAll('button')].some(b=>b.textContent.trim()===t),{},text);await page.$$eval('button',(buttons,t)=>buttons.find(b=>b.textContent.trim()===t).click(),text);};
 await page.waitForSelector('#usage-lifetime-title');
@@ -163,7 +163,28 @@ await page.screenshot({path:'/tmp/shared-replacement.png'});
 await click('Recalculate estimate');await page.waitForFunction(()=>Math.abs(JSON.parse(document.querySelector('#applied').textContent).replacement-225000)<.01);
 await page.setViewport({width:390,height:844});
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow on mobile');
-assert(await page.$eval('dialog[aria-label="Replacement price"]',el=>el.scrollHeight<=el.clientHeight+2),'Replacement scroll is contained in its body');
+const editorSelector = 'dialog[open][aria-label="Replacement price"]';
+for (const [width, height] of [[1440, 656], [390, 844], [360, 420]]) {
+  await page.setViewport({width, height});
+  const layout = await page.$eval(editorSelector, editor => ({
+    copy: editor.innerText,
+    scrollbar: getComputedStyle(editor).scrollbarWidth,
+    nestedScroll: [...editor.querySelectorAll('*')].some(el =>
+      el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)),
+    overflow: editor.scrollHeight - editor.clientHeight
+  }));
+  assert.doesNotMatch(layout.copy, /What would a comparable new asset cost today|Enter the asset price before extras/);
+  assert.equal(layout.scrollbar, 'none');
+  assert.equal(layout.nestedScroll, false);
+  if (height >= 600) assert(layout.overflow <= 2, `Replacement editor overflows by ${layout.overflow}px at ${width}×${height}`);
+  await page.focus(editorSelector + ' [data-modal-close]');
+  await page.focus(editorSelector + ' [class*="replacementInputActions"] button:last-child');
+  assert(await page.$eval(editorSelector, editor => {
+    const button = document.activeElement.getBoundingClientRect(), box = editor.getBoundingClientRect();
+    return button.top >= box.top && button.bottom <= box.bottom + 1;
+  }), 'Recalculate must be reachable even on a short screen');
+}
+await page.setViewport({width:390,height:844});
 await click('Year');
 await page.waitForSelector('input[aria-label="Manufacturing year"]');
 assert.equal(await page.$$eval('input[type="text"]',els=>els.length),1);
