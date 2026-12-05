@@ -32,23 +32,18 @@ function NumberField({ label, value, min, max, onCommit }: { label: string; valu
   }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} /></label>;
 }
 
-type Props = { value?: AdCustomDesign | null; content: MarketplaceAdContent; disabled?: boolean; onChange: (design: AdCustomDesign) => void };
+type Props = {
+  value?: AdCustomDesign | null;
+  content: MarketplaceAdContent;
+  onChange: (design: AdCustomDesign) => void;
+  onClose: () => void;
+};
+
 export default function AdDesignEditor(props: Props) {
-  const [open, setOpen] = useState(false);
-  return <>
-    <button type="button" disabled={props.disabled} className={styles.launch}
-      aria-label={props.value ? 'Open design editor' : 'Create your own'} onClick={() => setOpen(true)}>
-      <span className={styles.launchIcon} aria-hidden="true"><StudioIcon name="palette" /></span>
-      <span className={styles.launchCopy}>
-        <strong>{props.value ? 'Open design editor' : 'Create your own'}</strong>
-        <span>{props.value ? 'Move, resize and style your advert.' : 'Start blank or customise a starter layout.'}</span>
-      </span>
-      <span className={styles.launchArrow} aria-hidden="true"><StudioIcon name="next" /></span>
-    </button>
-    {open && createPortal(<DesignWorkspace {...props} onClose={() => setOpen(false)} />, document.body)}
-  </>;
+  return createPortal(<DesignWorkspace {...props} />, document.body);
 }
-function DesignWorkspace({ value, content, onChange, onClose }: Props & { onClose: () => void }) {
+
+function DesignWorkspace({ value, content, onChange, onClose }: Props) {
   const initial = useRef(normalizeAdCustomDesign(value) ?? createAdCustomDesign());
   const [design, setDesign] = useState(initial.current);
   const current = useRef(design); current.current = design;
