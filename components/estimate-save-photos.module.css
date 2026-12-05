@@ -1,37 +1,24 @@
-.photos { display:grid; gap:12px; min-width:0; }
-.heading { display:flex; align-items:center; gap:10px; }
-.heading strong { font-size:1rem; color:var(--app-text,#174f3e); }
-.heading span { font-size:.82rem; color:var(--app-muted,#61756e); }
-.actions { display:flex; flex-wrap:wrap; gap:10px; }
-.actions button,.upload { display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:10px 14px; border:1px solid var(--app-line,#c6dcd0); border-radius:12px; background:var(--app-surface,#fff); color:var(--app-text,#174f3e); font:inherit; font-size:.85rem; font-weight:750; cursor:pointer; }
-.actions button[aria-pressed=true] { background:var(--app-success-soft,#e9f4ed); border-color:#6fa78b; }
-.upload { position:relative; overflow:hidden; }
-.upload input { position:absolute; width:100%; height:100%; inset:0; opacity:0; cursor:pointer; }
-.actions button:focus-visible,.upload:focus-within { outline:3px solid #71ab8e; outline-offset:3px; }
-.previews { display:flex; gap:10px; flex-wrap:wrap; padding:4px; }
-.previews > div { position:relative; }
-.previews img { width:76px; height:60px; object-fit:cover; border-radius:10px; }
-.previews button { position:absolute; top:-6px; right:-6px; width:26px; height:26px; border:1px solid #bcd4c6; border-radius:50%; background:var(--app-surface,#fff); color:var(--app-danger,#9a3535); font-size:19px; font-weight:750; cursor:pointer; }
-.photos p { margin:0; color:var(--app-danger,#a13232); font-size:.85rem; }
-
-.actions:empty { display:none; }
-.upload { display:flex; min-height:78px; padding:14px; gap:14px; background:var(--app-success-soft,#f1f7f4); border-style:dashed; }
-.upload > svg { width:28px; height:28px; flex-shrink:0; }
-.uploadCopy { display:grid; gap:3px; min-width:0; }
-.uploadCopy strong { font-size:.9rem; }
-.uploadCopy small,.help { color:var(--app-muted,#61756e); font-size:.78rem; font-weight:500; }
-.browse { margin-left:auto; padding:8px 14px; background:var(--app-surface,#fff); border:1px solid var(--app-line,#b9d1c4); border-radius:10px; font-size:.82rem; }
-.photos { gap:10px; }
-.previews img { width:60px; height:45px; }
-
-/* Keep thumbnails and remove controls comfortably separated. */
-.photos { gap:14px; }
-.previews { gap:14px; padding:6px 4px 4px; }
-.previews > div { padding:4px; border:1px solid var(--app-line,#c6dcd0); border-radius:14px; background:var(--app-surface,#fff); }
-.previews img { display:block; width:76px; height:60px; border-radius:10px; }
-.previews button { display:grid; place-items:center; top:-6px; right:-6px; width:28px; height:28px; line-height:1; box-shadow:0 2px 6px #14392f18; }
-.previews button:focus-visible { outline:2px solid var(--app-accent,#34775c); outline-offset:2px; }
-.actions { gap:8px; }
-.actions button { min-height:36px; padding:8px 12px; font-size:.78rem; }
-
-.previews button { padding:0; }
+.photos { min-width: 0; }
+.upload { position: relative; overflow: hidden; }
+.upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.upload:focus-within, .actions button:focus-visible, .previews button:focus-visible { outline: 3px solid var(--app-accent, #43836a); outline-offset: 2px; }
+.actions, .previews { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 16px 12px; }
+.actions:empty { display: none; }
+.actions button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--app-line, #c6dcd0);
+  border-radius: 10px;
+  background: var(--app-surface, #fff);
+  color: var(--app-text, #174f3e);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.actions button[aria-pressed=true] { background: var(--app-success-soft, #e9f4ed); border-color: #6fa78b; }
+.previews { gap: 14px; padding-top: 4px; }
+.previews > div { position: relative; padding: 4px; border: 1px solid var(--app-line, #c6dcd0); border-radius: 14px; }
+.previews img { display: block; width: 76px; height: 60px; object-fit: cover; border-radius: 10px; }
+.previews button { position: absolute; display: grid; place-items: center; top: -6px; right: -6px; width: 28px; height: 28px; padding: 0; border: 1px solid var(--app-line, #bcd4c6); border-radius: 50%; background: var(--app-surface, #fff); color: var(--app-danger, #9a3535); font-size: 19px; line-height: 1; cursor: pointer; }
+.photos p { margin: 0 16px 12px; color: var(--app-danger, #a13232); font-size: .85rem; }

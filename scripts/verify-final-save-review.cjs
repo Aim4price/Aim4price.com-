@@ -42,9 +42,9 @@ function add(file){
 const client=fs.readFileSync(path.join(root,'app/valuation/valuation-client.tsx'),'utf8');
 const start=client.indexOf("      {finalSaveIntent && !conversionAssetId && !saveMarketChoice");
 const markup=client.slice(start,client.indexOf('      /> : null}',start)+'      /> : null}'.length);
-add('components/asset-register/AddAssetRegisterPicker');add('components/EstimateSavePhotos');add('app/valuation/EstimatePriceInput');add('app/valuation/page.module.css');add('components/estimate-modal.module.css');
+add('components/asset-register/AddAssetRegisterPicker');add('components/EstimateSavePhotos');add('components/asset-register/AssetDetailIcon');add('app/valuation/EstimatePriceInput');add('app/valuation/page.module.css');add('components/estimate-modal.module.css');
 const breakdown=client.slice(client.indexOf('  function renderResultReplacementBreakdown()'),client.indexOf('  function getCurrentResultReplacementPriceExVat()'));
-const fixture=`import React,{useState} from 'react';import AddAssetRegisterPicker from 'components/asset-register/AddAssetRegisterPicker';import EstimateSavePhotos from 'components/EstimateSavePhotos'; import EstimatePriceInput from 'app/valuation/EstimatePriceInput';import styles from 'app/valuation/page.module.css';import modalStyles from 'components/estimate-modal.module.css';
+const fixture=`import React,{useState} from 'react';import registerStyles from 'components/valuation-register-review.module.css';import AssetDetailIcon from 'components/asset-register/AssetDetailIcon';import AddAssetRegisterPicker from 'components/asset-register/AddAssetRegisterPicker';import EstimateSavePhotos from 'components/EstimateSavePhotos'; import EstimatePriceInput from 'app/valuation/EstimatePriceInput';import styles from 'app/valuation/page.module.css';import modalStyles from 'components/estimate-modal.module.css';
 export default function Fixture(){
 const [finalSaveEditing,setFinalSaveEditing]=useState(false);
 const [savePhotoFiles,setSavePhotoFiles]=useState([]),[savePhotoMode,setSavePhotoMode]=useState('skip'),[requestedRegisterId,setRequestedRegisterId]=useState('farm'),[vatDisplayMode,setVatDisplayMode]=useState('excl');
@@ -53,7 +53,8 @@ const [registerLoadError,setRegisterLoadError]=useState(''),[finalSaveRegisterOp
 const [dealerAssetRegisters,setDealerAssetRegisters]=useState([{id:'farm',businessName:'My farm'},{id:'business',businessName:'My business'}]);
 const [userReplacementPrice,setUserReplacementPrice]=useState('9330000');
 const [finalSaveIntent,setFinalSaveIntent]=useState('asset-register');
-const finalSaveTitle=finalSaveIntent==='marketplace'?'Create advert':'Save to Asset Register',finalSaveDescription=finalSaveIntent==='marketplace'?'Check your values before creating the advert.':'Review your values and choose where to save.',finalSaveCta=finalSaveIntent==='marketplace'?'Save and continue':'Save asset';
+const savingToRegister=finalSaveIntent==='asset-register',registerMarketValue=null;
+const finalSaveTitle=finalSaveIntent==='marketplace'?'Create advert':'Save to Asset Register',finalSaveDescription=finalSaveIntent==='marketplace'?'Check your values before creating the advert.':'Choose where to save this asset and its valuation.',finalSaveCta=finalSaveIntent==='marketplace'?'Save and continue':'Save asset';
 const conversionAssetId=null,saveMarketChoice=null,isDealerAccount=false,saveLoading=false,replacementRecalculateLoading=false,advancedRecalculateLoading=false,basicEstimateActive=true,finalSaveInputPrice=Number(userReplacementPrice),finalSaveCanConfirm=true,finalSaveHasPendingReplacementPrice=false,finalSaveError='',headlineValue=4625068,finalSaveReplacementPrice=9330000;
 const closeFinalSaveModal=()=>{},recalculateFinalReplacementPrice=()=>{},confirmFinalSaveAction=()=>{},getVatDisplayLabel=mode=>mode==='incl'?'VAT included':'VAT excluded',getVatDisplayValue=(v,mode)=>mode==='incl'?v*1.15:v,money=v=>'R '+String(Math.round(v)).replace(/\\B(?=(\\d{3})+(?!\\d))/g,' ');
 const resultState={kind:'generic',result:{specsJson:{basic_extra_replacement_price_ex_vat:0}}},getCurrentResultReplacementPriceExVat=()=>9330000;
@@ -79,6 +80,20 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.addStyleTag({content:fs.readFileSync(path.join(root,'public/app-theme.css'),'utf8')});
  await page.waitForSelector('#final-save-title');
  assert(await page.$eval('[aria-labelledby="final-save-title"]',el=>el.scrollHeight<=el.clientHeight+2));
+ const assertCompactReview = async () => assert(await page.$eval('[aria-labelledby="final-save-title"]', panel => {
+   const bounds = panel.getBoundingClientRect(), actions = panel.querySelector('[data-valuation-footer]'), footer = actions.getBoundingClientRect();
+   const back = actions.firstElementChild.getBoundingClientRect(), save = actions.lastElementChild.getBoundingClientRect();
+   return bounds.top >= 0 && bounds.bottom <= innerHeight && footer.bottom <= innerHeight && panel.scrollWidth <= panel.clientWidth + 1
+     && Math.abs(back.left - footer.left) < 2 && Math.abs(save.right - footer.right) < 2;
+ }), 'Register, values, options and save actions fit together');
+ await assertCompactReview();
+ assert(await page.$eval('#final-save-title', title => {
+   const icon = title.previousElementSibling.getBoundingClientRect(), sub = title.nextElementSibling.getBoundingClientRect();
+   return icon.right <= title.getBoundingClientRect().left && icon.right <= sub.left && Math.abs(icon.height - (sub.bottom - title.getBoundingClientRect().top)) < 14;
+ }), 'Save icon is aligned with the title and subtitle');
+ await page.setViewport({width:390,height:720});
+ await assertCompactReview();
+ await page.setViewport({width:1366,height:900});
  await page.screenshot({path:'/tmp/save-simple.png'});
  await page.evaluate(()=>{document.getElementById('app').style.zoom='1.25';document.getElementById('app').style.setProperty('--website-visible-height',innerHeight/1.25+'px');document.getElementById('app').style.setProperty('--website-visible-width',innerWidth/1.25+'px');});
  assert(await page.$eval('[aria-labelledby="final-save-title"]',el=>el.scrollHeight<=el.clientHeight+2),'Compact review fits at enlarged website zoom');
@@ -104,7 +119,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  for(let count=4;count>0;count--){await page.$eval('[aria-label="Remove photo 1"]',el=>el.click());await page.waitForFunction(n=>document.querySelectorAll('[aria-label^="Remove photo "]').length===n,{},count-1);}
  // Use the real shared picker and creation form; mock only the HTTP boundary.
  await page.evaluate(()=>{window.registerRequests=[];window.failRegister=false;window.fetch=async(url,options)=>{window.registerRequests.push(JSON.parse(options.body));return {ok:!window.failRegister,json:async()=>window.failRegister?{ok:false,error:'Please try again.'}:{ok:true,register:{id:'new',businessName:'New farm'},registers:[{id:'new',businessName:'New farm'}]}};};});
- await page.click('[aria-labelledby="final-save-register-label final-save-register-name"]');
+ await page.click('#final-save-register-trigger');
  await page.waitForSelector('[aria-label="Search asset registers"]');
  await page.screenshot({path:'/tmp/save-register-picker.png'});
  await page.type('[aria-label="Search asset registers"]','business');
@@ -113,13 +128,13 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.$$eval('button',els=>els.find(el=>el.textContent==='Continue').click());
  await page.waitForFunction(()=>document.querySelector('#final-save-register-name')?.textContent==='My business');
  await page.$$eval('button',els=>els.find(el=>el.textContent==='New user fixture').click());
- await page.click('[aria-labelledby="final-save-register-label final-save-register-name"]');
+ await page.click('#final-save-register-trigger');
  await page.waitForSelector('input[placeholder="Example: Bashan Boerdery Pty Ltd"]');
  await page.screenshot({path:'/tmp/save-register-create.png'});
  assert.equal(await page.$('[aria-label="Search asset registers"]'),null,'New users open the standard create form directly');
  await page.keyboard.press('Escape');
  await page.waitForSelector('#final-save-title');
- await page.click('[aria-labelledby="final-save-register-label final-save-register-name"]');
+ await page.click('#final-save-register-trigger');
  await page.type('input[placeholder="Example: Bashan Boerdery Pty Ltd"]','New farm');
  await page.evaluate(()=>window.failRegister=true);
  await page.click('button[type="submit"]');
