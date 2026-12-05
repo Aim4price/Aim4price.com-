@@ -4,6 +4,7 @@ import {useState} from 'react';
 import AssetDetailIcon from './asset-register/AssetDetailIcon';
 import AssetOptionIcon from './asset-register/AssetOptionIcon';
 import {useDialogPageSize} from './asset-register/useDialogPageSize';
+import actionStyles from './asset-register/RegisterActionButton.module.css';
 import ui from './AssetPaperworkFields.module.css';
 
 export type SectionSummary = {state:'ready'|'partial'|'complete'; caption:string};
@@ -27,7 +28,7 @@ export default function PaperworkSectionOverview<T extends string>({kind, tiles,
             state === 'complete' ? <AssetOptionIcon value="yes" className={ui.completeIcon}/> :
             topic === 'Payment terms' ? <AssetDetailIcon kind="year"/> : topic === 'Documents' ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v6h5"/></svg> :
             <AssetOptionIcon value={icon}/>}
-          <span><strong>{topic}</strong><small>{caption}</small></span>
+          <span><strong>{topic}</strong><small className={actionStyles.caption}>{caption}</small></span>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
         </button>;
       })}

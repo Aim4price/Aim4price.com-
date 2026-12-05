@@ -233,7 +233,7 @@
 .financeTiles > button:disabled { cursor: wait; }
 .financeTiles span { display: grid; gap: .2rem; min-width: 0; }
 .financeTiles strong { font-size: 1rem; line-height: 1.25; }
-.financeTiles small { font-size: .84rem; line-height: 1.3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.financeTiles small { color: inherit; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .financeTiles svg { width: 100%; height: auto; stroke: currentColor; stroke-width: 1.75; fill: none; }
 .financeTiles .completeIcon { border: 1.7px solid currentColor; border-radius: 50%; padding: .15rem; box-sizing: border-box; }
 .partialRing { width: 1.35rem; height: 1.35rem; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; }

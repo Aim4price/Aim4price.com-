@@ -152,6 +152,21 @@ async function checkRegisterActionDialogs(page, width) {
   for (const section of ['finance', 'insurance', 'license', 'accounting']) {
     assert.equal(await page.$(paperworkProgress), null, 'Paperwork menu has no progress stripes');
     await page.click(`[data-asset-paperwork] [data-manage-action="${section}"]`);
+    const tileCaptions = `[data-${section === 'license' ? 'licence' : section}-overview] button[data-state] small`;
+    await page.waitForSelector(tileCaptions, {visible: true});
+    const captions = await page.$$eval(tileCaptions, elements => elements.map(el => {
+      const style = getComputedStyle(el);
+      return {
+        font: [style.fontFamily, style.fontSize, style.fontWeight, style.lineHeight],
+        color: style.color, stateColor: getComputedStyle(el.closest('button')).color, opacity: style.opacity,
+      };
+    }));
+    for (const caption of captions) {
+      const context = width + 'px ' + section + ' section caption';
+      assert.deepEqual(caption.font, paperwork[0].font[1], context + ' matches the Paperwork chooser');
+      assert.equal(caption.color, caption.stateColor, context + ' uses the card foreground');
+      assert.equal(caption.opacity, '1', context + ' is fully opaque');
+    }
     if (section === 'accounting') {
       await openSectionTile(page,'Accounting treatment',section);
       const options='[role=group][aria-label="How is this recorded in your books?"]';
