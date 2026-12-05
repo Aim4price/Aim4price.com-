@@ -82,7 +82,7 @@ test('temporary report photos are appended as a branded second page without crop
 
 test('Get Estimate mounts an in-memory photo picker and routes the existing PDF action through the enhancer', async () => {
   const [page, picker, enhancedRoute, config, photoPreparation] = await Promise.all([
-    read('app/valuation/page.tsx'),
+    read('app/valuation/valuation-client.tsx'),
     read('app/valuation/EstimateReportPhotos.tsx'),
     read('app/api/valuation/report-enhanced/route.ts'),
     read('next.config.mjs'),

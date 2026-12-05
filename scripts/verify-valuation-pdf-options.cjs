@@ -1,4 +1,4 @@
-/* Result walkthrough browser checks with synthetic assets; no real writes. */
+/* Exercise the PDF dialog and photo handoff with a synthetic estimate. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const ts=require('typescript'),postcss=require('postcss'),puppeteer=require('puppeteer-core'),chromium=require('@sparticuz/chromium');
 const root=path.resolve(__dirname,'..'),modules={},sheets=[];
@@ -42,8 +42,38 @@ function add(file){
 
 add('components/ValuationPdfOptions');
 add('app/valuation/EstimateReportPhotos');
-const fixture=`import React,{useState} from 'react';import Options from 'components/ValuationPdfOptions';import Photos from 'app/valuation/EstimateReportPhotos';
-export default function Fixture(){const [open,setOpen]=useState(true),[value,setValue]=useState('R 150 000'),[stale,setStale]=useState(false);return <><Photos/><button data-result-action="download-pdf" id="reopen" onClick={()=>setOpen(true)}>Open</button><button id="missing" onClick={()=>{setValue(null);setStale(false);}}>Missing</button><button id="stale" onClick={()=>{setValue(null);setStale(true);}}>Stale</button>{open?<Options idealValue="R 180 000" replacementValue="R 350 000" marketValue={value} stale={stale} busy={false} error="" onClose={()=>setOpen(false)} onCalculate={()=>{window.calculated=true;setValue('R 160 000');}} onDownload={include=>{window.downloadChoice=include;setOpen(false);}}/>:null}</>}`;
+const fixture = `
+import React, { useState } from 'react';
+import Options from 'components/ValuationPdfOptions';
+import Photos from 'app/valuation/EstimateReportPhotos';
+
+export default function Fixture() {
+  const [open, setOpen] = useState(true);
+  const [value, setValue] = useState(null);
+  const [stale, setStale] = useState(false);
+  const [breakdown, setBreakdown] = useState(true);
+
+  function download(includeMarketValue) {
+    const form = document.createElement('form');
+    form.action = '/api/valuation/report';
+    const input = document.createElement('input');
+    input.name = 'payload';
+    input.value = JSON.stringify({ includeMarketValue, includeBreakdown: breakdown });
+    form.append(input);
+    form.submit();
+    setOpen(false);
+  }
+
+  return <>
+    <Photos />
+    <button data-result-action="download-pdf" id="reopen" onClick={() => setOpen(true)}>Open</button>
+    <button id="stale" onClick={() => { setValue(null); setStale(true); }}>Stale</button>
+    {open && <Options idealValue="R 4 829 625" replacementValue="R 13 250 000" marketValue={value}
+      stale={stale} busy={false} error="" includeBreakdown={breakdown} breakdownBusy={false}
+      onBreakdownChange={setBreakdown} onClose={() => setOpen(false)}
+      onCalculate={() => setValue('R 160 000')} onDownload={download} />}
+  </>;
+}`;
 modules.fixture=ts.transpileModule(fixture,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
@@ -56,30 +86,100 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
 
 
 
-(async()=>{const browser=await puppeteer.launch({executablePath:await chromium.executablePath(),args:['--no-sandbox'],headless:true});try{
- const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewport({width:1366,height:900});
- await page.setRequestInterception(true);page.on('request',r=>r.respond({status:200,contentType:'text/html',body:'<div id="app"></div>'}));await page.goto('https://fixture.test');
- await page.addStyleTag({content:'*{box-sizing:border-box}body{font-family:Arial}'+sheets.join('\n')});
- await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});await page.addScriptTag({content:runtime+"ReactDOM.createRoot(document.getElementById('app')).render(React.createElement(require('fixture').default));"});
- await page.waitForSelector('dialog[open]');
- assert.equal(await page.$eval('[role=switch]',el=>el.getAttribute('aria-checked')),'true');
- assert(await page.$eval('dialog',el=>el.scrollHeight<=el.clientHeight+2));
- await page.waitForSelector('[data-report-photo-slot] input[type=file]');
- await page.$eval('[data-report-photo-slot] input',input=>{
-   const transfer=new DataTransfer();
-   transfer.items.add(new File(['fixture'],'asset.png',{type:'image/png'}));
-   input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
- });
- await page.waitForSelector('[alt="Report photo 1"]');
- await page.screenshot({path:'/tmp/pdf-options.png'});
- await page.click('[role=switch]');await page.$$eval('footer button',els=>els[1].click());assert.equal(await page.evaluate(()=>window.downloadChoice),false);
- await page.click('#reopen');assert.equal(await page.$eval('[role=switch]',el=>el.getAttribute('aria-checked')),'false');
- await page.waitForSelector('[alt="Report photo 1"]');
- await page.keyboard.press('Escape');await page.click('#missing');await page.click('#reopen');assert.equal(await page.$('[role=switch]'),null);
- await page.$$eval('footer button',els=>els[1].click());assert.equal(await page.evaluate(()=>window.downloadChoice),false);
- await page.click('#stale');await page.click('#reopen');
- await page.$$eval('section button',els=>els.find(el=>el.textContent==='Update market value').click());assert.equal(await page.evaluate(()=>window.calculated),true);
- await page.click('[role=switch]');await page.$$eval('footer button',els=>els[1].click());assert.equal(await page.evaluate(()=>window.downloadChoice),true);
- await page.click('#reopen');await page.setViewport({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert(await page.$eval('dialog',el=>el.getBoundingClientRect().bottom<=innerHeight));
- assert.deepEqual(errors,[]);console.log('PASS PDF inclusion toggle, preference, missing/stale assessment, download choices, desktop/mobile fit');
-}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1});
+(async () => {
+  const browser = await puppeteer.launch({ executablePath: await chromium.executablePath(), args: ['--no-sandbox'], headless: true });
+  try {
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setViewport({ width: 1366, height: 768 });
+    await page.setRequestInterception(true);
+    page.on('request', request => {
+      if (request.url().startsWith('blob:')) return request.continue();
+      return request.respond({ status: 200, contentType: 'text/html', body: '<!doctype html><div id="app"></div>' });
+    });
+    await page.goto('https://fixture.test');
+    await page.addStyleTag({ content: '*{box-sizing:border-box}body{font-family:Arial}' + sheets.join('\n') });
+    await page.addScriptTag({ content: react });
+    await page.addScriptTag({ content: reactDOM });
+    await page.evaluate(() => {
+      HTMLFormElement.prototype.submit = function () {
+        window.report = JSON.parse(this.elements.namedItem('payload').value);
+      };
+    });
+    await page.addScriptTag({ content: runtime + "ReactDOM.createRoot(document.getElementById('app')).render(React.createElement(require('fixture').default));" });
+
+    const breakdown = '[role="switch"][aria-label="Include valuation breakdown"]';
+    const market = '[role="switch"][aria-label="Include Realistic Market Value"]';
+    const photoInput = '[data-report-photo-slot] input[type=file]';
+    const checked = selector => page.$eval(selector, el => el.getAttribute('aria-checked'));
+    async function download() {
+      await page.evaluate(() => { window.report = null; });
+      await page.click('footer button:last-child');
+      await page.waitForFunction(() => window.report !== null);
+      return page.evaluate(() => window.report);
+    }
+    async function assertFit() {
+      const fits = await page.$eval('dialog[open]', dialog => {
+        const footer = dialog.querySelector('footer').getBoundingClientRect();
+        return dialog.scrollHeight <= dialog.clientHeight + 1 && dialog.scrollWidth <= dialog.clientWidth + 1
+          && footer.bottom <= innerHeight + 1 && footer.left >= 0 && footer.right <= innerWidth + 1;
+      });
+      assert(fits, 'All report controls must fit ' + JSON.stringify(page.viewport()));
+    }
+
+    await page.waitForSelector(photoInput);
+    assert.equal(await checked(breakdown), 'true');
+    assert.equal(await page.$(market), null);
+    await assertFit();
+    assert.deepEqual(await download(), { includeMarketValue: false, includeBreakdown: true });
+    await page.click('#reopen');
+    await page.click(breakdown);
+    await page.click('[aria-label="Calculate market value"]');
+    assert.equal(await checked(market), 'true');
+    await page.click(market);
+
+    await page.$eval(photoInput, input => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 8;
+      const bytes = Uint8Array.from(atob(canvas.toDataURL().split(',')[1]), char => char.charCodeAt(0));
+      const transfer = new DataTransfer();
+      for (let index = 1; index <= 4; index++) transfer.items.add(new File([bytes], 'photo' + index + '.png', { type: 'image/png' }));
+      input.files = transfer.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.waitForSelector('[alt="Report photo 4"]');
+    for (const [width, height] of [[1280, 720], [390, 844], [320, 667]]) {
+      await page.setViewport({ width, height });
+      await assertFit();
+    }
+    await page.setViewport({ width: 1366, height: 768 });
+    await page.evaluate(() => { document.documentElement.style.zoom = '1.06'; document.documentElement.style.setProperty('--website-visible-height', (innerHeight / 1.06) + 'px'); document.documentElement.style.setProperty('--website-visible-width', (innerWidth / 1.06) + 'px'); });
+    await assertFit();
+    const report = await download();
+    assert.equal(report.includeBreakdown, false);
+    assert.equal(report.includeMarketValue, false);
+    assert.equal(report.reportPhotos.length, 4);
+    assert(report.reportPhotos.every(photo => photo.startsWith('data:image/jpeg;')));
+
+    await page.click('#reopen');
+    assert.equal(await checked(market), 'false');
+    await page.click('[aria-label="Remove report photo 2"]');
+    assert.equal((await page.$$('[alt^="Report photo"]')).length, 3);
+    await page.$$eval('[data-estimate-report-photos] button', buttons => buttons.find(button => button.textContent === 'Clear photos').click());
+    await page.click('footer button:first-child');
+    assert.equal(await page.$('dialog[open]'), null);
+    await page.click('#stale');
+    await page.click('#reopen');
+    await page.click('[aria-label="Update market value"]');
+    await page.click(market);
+    assert.deepEqual(await download(), { includeMarketValue: true, includeBreakdown: false });
+    await page.click('#reopen');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.$('dialog[open]'), null);
+    assert.deepEqual(errors, []);
+    console.log('PASS PDF choices, market assessment, four-photo submission and responsive layout');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
