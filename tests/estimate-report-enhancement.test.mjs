@@ -17,7 +17,7 @@ function baseReportHtml() {
   <body>
     <main class="assetReportPage">
       <div class="assetReportInner">
-        <img class="assetReportLogo" src="data:image/png;base64,QUFBQQ==" alt="Aim4price logo" />
+        <img class="assetReportLogo" src="data:image/png;base64,QUFBQQ==" alt="atASSET logo" />
         <div class="assetReportPageNumber">Page 1 of 1</div>
       </div>
     </main>

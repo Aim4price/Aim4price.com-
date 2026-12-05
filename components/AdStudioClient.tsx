@@ -319,7 +319,7 @@ export default function AdStudioClient({ initialMode = 'home', dealerAppMode = f
       const blob = await new Promise<Blob>((resolve, reject) => {
         canvas.toBlob((result) => result ? resolve(result) : reject(new Error('PNG export failed.')), 'image/png');
       });
-      downloadMarketplaceAd(blob, 'aim4price-advert-preview.png');
+      downloadMarketplaceAd(blob, 'atASSET-advert-preview.png');
     } catch {
       setPreviewDownloadError('Could not download the PNG. Please try again.');
     } finally {

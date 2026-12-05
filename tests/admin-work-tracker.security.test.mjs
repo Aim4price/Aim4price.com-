@@ -36,7 +36,7 @@ const adminClient = read("app/admin/admin-client.tsx");
 const report = read("lib/admin-work-tracker-report.ts");
 const ownerCode = readTree("app/owner-app");
 
-test("every tracker surface independently requires the real Aim4price Admin session", () => {
+test("every tracker surface independently requires the real atASSET Admin session", () => {
   assert.match(api, /getAnyServerSession/);
   assert.match(api, /isAim4priceAdminEmail/);
   assert.match(reportApi, /getAnyServerSession/);

@@ -860,7 +860,7 @@ function ownerStorageLabel(status: OwnerStorageStatus): string {
 
 function captureMethodLabel(source: InvoiceSource): string {
   if (source === 'fuel_slip') return 'Fuel Slip';
-  return source === 'automatic' ? 'Aim4price verified capture' : 'Manual entry';
+  return source === 'automatic' ? 'atASSET verified capture' : 'Manual entry';
 }
 
 function buildEmptyDraft(source: InvoiceSource, defaultSupplierName = ''): InvoiceDraft {
@@ -2839,7 +2839,7 @@ export default function MyInvoicesClient({
     try {
       if (sharedFlow) {
         const request = await sharedFlow.capture(await prepareInvoiceUpload(automaticUploadPages),captureNote.trim(),selectedCategory);
-        sharedFlow.onSaved(`${request.referenceCode} received. Aim4price will capture, verify and allocate it within 24 hours.`);
+        sharedFlow.onSaved(`${request.referenceCode} received. atASSET will capture, verify and allocate it within 24 hours.`);
         return;
       }
       const formData = new FormData();
@@ -2856,14 +2856,14 @@ export default function MyInvoicesClient({
       const data = (await response.json()) as CaptureRequestResponse & { code?: string };
       if (data.code === 'CAPTURE_DAILY_LIMIT') { captureAllowance.markBlocked(); return; }
       if (!response.ok || !data.ok || !data.request) {
-        throw new Error(data.error || 'The invoice/photo could not be sent for Aim4price capture.');
+        throw new Error(data.error || 'The invoice/photo could not be sent for atASSET capture.');
       }
 
       setCaptureRequests((current) => [data.request!, ...current.filter((request) => request.id !== data.request!.id)]);
       finishModal();
       setNotice({
         tone: 'success',
-        message: `${data.request.referenceCode} received. Aim4price will capture, verify and allocate it within 24 hours.`,
+        message: `${data.request.referenceCode} received. atASSET will capture, verify and allocate it within 24 hours.`,
       });
     } catch (error) {
       if (error instanceof Error && error.message === 'CAPTURE_DAILY_LIMIT') { captureAllowance.markBlocked(); return; }
@@ -3095,7 +3095,7 @@ export default function MyInvoicesClient({
     const data = await response.json() as CaptureRequestResponse;
     if (!response.ok || !data.ok || !data.request) throw new Error(data.error || 'Your reply could not be sent.');
     setCaptureRequests((current) => current.map((item) => item.id === request.id ? data.request! : item));
-    setNotice({ tone: 'success', message: 'Reply sent to Aim4price.' });
+    setNotice({ tone: 'success', message: 'Reply sent to atASSET.' });
   }
 
   async function fetchCaptureRequests(): Promise<CaptureRequestStatusItem[] | null> {
@@ -3689,7 +3689,7 @@ export default function MyInvoicesClient({
                       <span className={styles.assetInfo} data-asset-choice-copy="true">
                         <strong>{asset.title}</strong>
                         {asset.meta && <small data-asset-choice-meta="true">{asset.meta}</small>}
-                        <AssetPickerDetail>{asset.categoryLabel} · {asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price'}</AssetPickerDetail>
+                        <AssetPickerDetail>{asset.categoryLabel} · {asset.selectedMethod === 'manual' ? 'Manual' : 'atASSET'}</AssetPickerDetail>
                         <AssetSerialNumber value={asset.serialNumber} />
                       </span>
                       <span className={styles.assetValue} data-asset-choice-value="true">
@@ -4072,7 +4072,7 @@ export default function MyInvoicesClient({
                 </span>
                 <span className={styles.choiceTitleBlock}>
                   <strong>Automatic upload</strong>
-                  <small>Upload a photo or PDF. Aim4price captures and allocates it within 24 hours.</small>
+                  <small>Upload a photo or PDF. atASSET captures and allocates it within 24 hours.</small>
                 </span>
                 <span className={styles.costChoiceArrow} aria-hidden="true">
                   <ChevronRightIcon />
@@ -4148,7 +4148,7 @@ export default function MyInvoicesClient({
                         {asset.ownerName ? <small data-asset-choice-meta="true">{asset.ownerName}</small> : null}
                         <strong>{asset.title}</strong>
                         {asset.meta && <small data-asset-choice-meta="true">{asset.meta}</small>}
-                        <AssetPickerDetail>{asset.categoryLabel} · {asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price'}</AssetPickerDetail>
+                        <AssetPickerDetail>{asset.categoryLabel} · {asset.selectedMethod === 'manual' ? 'Manual' : 'atASSET'}</AssetPickerDetail>
                         <AssetSerialNumber value={asset.serialNumber} />
                       </span>
                       <span className={styles.assetValue} data-asset-choice-value="true">
@@ -4533,7 +4533,7 @@ export default function MyInvoicesClient({
                     {flow === 'asset-manual' ? <ManualCostAssetDetails asset={asset} /> : (
                       <>
                     {asset.meta && <small data-asset-choice-meta="true">{asset.meta}</small>}
-                    <AssetPickerDetail>{asset.categoryLabel} · {asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price'}</AssetPickerDetail>
+                    <AssetPickerDetail>{asset.categoryLabel} · {asset.selectedMethod === 'manual' ? 'Manual' : 'atASSET'}</AssetPickerDetail>
                     <AssetSerialNumber value={asset.serialNumber} />
                       </>
                     )}
@@ -4576,7 +4576,7 @@ export default function MyInvoicesClient({
               <section className={captureAttachmentStyles.panel}>
                 {captureUploadPage === 'files' ? <>
                 <h3>Invoice or photos</h3>
-                <p>Upload the document for Aim4price to capture and allocate.</p>
+                <p>Upload the document for atASSET to capture and allocate.</p>
                 <CaptureUploadDropzone
                   title="Drop invoice or photos here or browse"
                   description="One PDF or up to 12 photos of the same invoice · PDF, JPG, PNG or WebP · 12 MB per file"
@@ -4603,7 +4603,7 @@ export default function MyInvoicesClient({
                   <textarea value={captureNote} onChange={(event) => setCaptureNote(event.target.value)} maxLength={1000} rows={2} placeholder="For example, split between Tractor 1 and Tractor 2." disabled={isExtracting} />
                 </label>
                 )}
-                <div className={captureAttachmentStyles.info}><p>Aim4price will capture, verify and allocate it within 24 hours.</p>
+                <div className={captureAttachmentStyles.info}><p>atASSET will capture, verify and allocate it within 24 hours.</p>
                 <p role="status">{captureAllowance.label}</p></div>
                 {captureAllowance.error ? <p role="alert">{captureAllowance.error} <button type="button" className={styles.secondaryButton} onClick={captureAllowance.retry}>Try again</button></p> : null}
                 {captureUploadError ? <p className={styles.noticeError} role="alert">{captureUploadError}</p> : null}

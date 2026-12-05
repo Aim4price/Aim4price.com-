@@ -17,7 +17,7 @@ test('Dealer App sessions are role-bound and use a persistent renewable cookie',
   assert.match(login, /if \(await getDealerAppSession\(\)\)/);
 });
 
-test('Dealer App sessions are shared safely across the Aim4price hostnames', () => {
+test('Dealer App sessions are shared safely across the atASSET hostnames', () => {
   const session = read('lib/dealer-app-session.ts');
   const logout = read('app/api/dealer/logout/route.ts');
 

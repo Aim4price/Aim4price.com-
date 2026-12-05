@@ -22,7 +22,7 @@ export default function ValuationPdfOptions({ idealValue, replacementValue, mark
     <header className={styles.header}><h2 id="pdf-options-title" data-estimate-modal-title>Download PDF</h2><p id="pdf-options-description">Choose what to include in your report.</p></header>
     <div className={styles.body}>
       <div className={styles.values}>
-        <div><span>Aim4price Ideal Value</span><strong>{idealValue}</strong></div>
+        <div><span>atASSET Ideal Value</span><strong>{idealValue}</strong></div>
         <div><span>Replacement Value</span><strong>{replacementValue}</strong></div>
       </div>
       <small className={styles.basis}>Included in every report · VAT excluded</small>

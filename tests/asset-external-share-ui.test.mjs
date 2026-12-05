@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-test('Share Asset opens Copy link, inside and outside Aim4price choices before sharing', async () => {
+test('Share Asset opens Copy link, inside and outside atASSET choices before sharing', async () => {
   const [client, component] = await Promise.all([
     readFile(new URL('../app/asset-register/asset-register-client.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../components/asset-register/AssetExternalShare.tsx', import.meta.url), 'utf8'),
@@ -15,8 +15,8 @@ test('Share Asset opens Copy link, inside and outside Aim4price choices before s
   assert.match(client, /onInside=\{\(\) => setAssetShareDestination\('inside'\)\}/);
   assert.match(client, /onOutside=\{\(\) => \{ directoryShareReturnRef\.current = null; setExternalBusinessRecipient\(null\); setDirectoryShareAssetIds\(null\); setAssetShareDestination\('outside'\); \}\}/);
   assert.match(component, /<strong>Copy link<\/strong>/);
-  assert.match(component, /<strong>Inside Aim4price<\/strong>/);
-  assert.match(component, /<strong>Outside Aim4price<\/strong>/);
+  assert.match(component, /<strong>Inside atASSET<\/strong>/);
+  assert.match(component, /<strong>Outside atASSET<\/strong>/);
 });
 
 test('outside sharing stays in one simple modal with optional photos, controlled reports and two send actions', async () => {
@@ -88,7 +88,7 @@ test('the official filled WhatsApp glyph is used instead of a custom outline han
   assert.doesNotMatch(component, /function WhatsAppIcon[\s\S]*?<path fill="currentColor" stroke="none" d="M8\.05 6\.95/);
 });
 
-test('the existing internal partner choices remain in the inside Aim4price path', async () => {
+test('the existing internal partner choices remain in the inside atASSET path', async () => {
   const client = await readFile(new URL('../app/asset-register/asset-register-client.tsx', import.meta.url), 'utf8');
 
   assert.match(client, /assetShareDestination === 'outside'[\s\S]*?assetShareInsideFlow/);

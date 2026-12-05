@@ -1075,7 +1075,7 @@ function buildExtractionDebugPreview(sourceText: string, draft: FuelSlipExtracti
   const fuelTypeCandidate = bestCandidate(candidates.fuelType);
 
   const lines = [
-    'Aim4price fuel slip extraction debug',
+    'atASSET fuel slip extraction debug',
     '',
     'Selected fields:',
     `Supplier: ${formatDebugValue(draft.supplierName) || 'not found'}`,

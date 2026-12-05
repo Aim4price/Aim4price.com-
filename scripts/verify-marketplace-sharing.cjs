@@ -77,7 +77,7 @@ const appCode='const sources='+JSON.stringify(modules)+',cache={};'+
   await page.evaluate(()=>{window.shared=null;Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.shared={files:data.files.map(f=>f.name),text:data.text};}})});
   await click('Back');await click('Send Marketplace Ad Details');await page.waitForFunction(()=>document.querySelector('dialog')?.textContent.includes('Share files'));await page.screenshot({path:'/tmp/share-files-'+width+'.png'});await click('Share files');
   assert.deepEqual(await page.evaluate(()=>shared.files),['advert-photo-1.png','advert-photo-2.png','advert-photo-3.png']);assert((await page.evaluate(()=>shared.text)).includes('**082 328 1614**'));
-  await click('Back');await click('Send Ad');await page.waitForSelector('img[alt="Aim4price ad preview"]');await click('Share files');
+  await click('Back');await click('Send Ad');await page.waitForSelector('img[alt="atASSET ad preview"]');await click('Share files');
   assert.deepEqual(await page.evaluate(()=>shared.files),['ad.jpg']);assert.equal(await page.evaluate(()=>shared.text),undefined);
   await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog'));assert.equal(await page.$eval('#app',e=>e.style.visibility),'');
  }

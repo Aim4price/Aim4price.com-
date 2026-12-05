@@ -15,7 +15,7 @@ export function buildLocationHistoryWorkbook(items:LocationReportEntry[],options
   {value:index+1,style:'integer'},date(item.recordedAt),item.capturedAt?date(item.capturedAt):'',{value:item.latitude,style:'coordinate'},{value:item.longitude,style:'coordinate'},item.source,{value:item.accuracy,style:'decimal'},item.actor,item.note,{value:'Open location',style:'link',hyperlink:maps(item)},item.id
  ])];
  return createXlsxWorkbook([
-  {name:'Report summary',columns:[25,95],rows:[[{value:'Location history report',style:'title'}],[{value:'Aim4price | Asset Map Tracking',style:'subtitle'}],[],['Asset',options.title],['Serial / VIN',options.serial||'Not recorded'],['Registration / plate',options.registration||'Not recorded'],['Year model',options.year||'Not recorded'],['Make',options.brand||'Not recorded'],['Model',options.model||'Not recorded'],['Category',options.category||'Not recorded'],['Asset reference',options.assetCode||'Not recorded'],['Asset ID',options.assetId],['Period (South Africa)',period(options)],['Generated (SAST)',date(options.generatedAt)],['Location records',{value:items.length,style:'integer'}],[],['About this report',evidence]],merges:[{fromRow:1,fromColumn:1,toRow:1,toColumn:2},{fromRow:2,fromColumn:1,toRow:2,toColumn:2}],rowHeights:{17:65},tabColor:'197454'},
+  {name:'Report summary',columns:[25,95],rows:[[{value:'Location history report',style:'title'}],[{value:'atASSET | Asset Map Tracking',style:'subtitle'}],[],['Asset',options.title],['Serial / VIN',options.serial||'Not recorded'],['Registration / plate',options.registration||'Not recorded'],['Year model',options.year||'Not recorded'],['Make',options.brand||'Not recorded'],['Model',options.model||'Not recorded'],['Category',options.category||'Not recorded'],['Asset reference',options.assetCode||'Not recorded'],['Asset ID',options.assetId],['Period (South Africa)',period(options)],['Generated (SAST)',date(options.generatedAt)],['Location records',{value:items.length,style:'integer'}],[],['About this report',evidence]],merges:[{fromRow:1,fromColumn:1,toRow:1,toColumn:2},{fromRow:2,fromColumn:1,toRow:2,toColumn:2}],rowHeights:{17:65},tabColor:'197454'},
   {name:'Location records',rows,columns:[8,27,32,17,17,32,24,30,48,22,40],freezeRow:1,autoFilter:{fromRow:1,fromColumn:1,toRow:rows.length,toColumn:headers.length},orientation:'landscape',tabColor:'197454'},assetPhotoSheet(options)
  ]);
 }
@@ -43,8 +43,8 @@ export function buildLocationHistoryHtml(items:LocationReportEntry[],options:Rep
  <div class="screenBar"><span>Save or print this report.</span><div class="screenActions"><button id="close" type="button">Close</button><button id="print" type="button">Save PDF / Print</button></div></div>
  <main class="assetMapReportPage">
  <header class="topbar">
-   <div class="logoWrap">${options.logoUrl?`<img class="logo" src="${escape(options.logoUrl)}" alt="Account logo"/>`:'<div class="brand">Aim4price</div>'}</div>
-   <div class="documentTitle"><strong>Asset Location History Report</strong><span>Aim4price recorded location history</span></div>
+   <div class="logoWrap">${options.logoUrl?`<img class="logo" src="${escape(options.logoUrl)}" alt="Account logo"/>`:'<div class="brand">atASSET</div>'}</div>
+   <div class="documentTitle"><strong>Asset Location History Report</strong><span>atASSET recorded location history</span></div>
    <div class="headerMeta"><div><span>Generated</span><strong>${escape(generatedDate)}</strong></div><div><span>Time</span><strong>${escape(generatedTime)} SAST</strong></div><div><span>Scope</span><strong>${escape(options.title)}</strong></div></div>
  </header>
  <section class="hero"><div class="identity"><p class="kicker">Asset Map Tracking</p><h1>${escape(options.title)}</h1><p><strong>Serial / VIN:</strong> ${escape(options.serial||'Not recorded')}</p><p><strong>Period:</strong> ${escape(period(options))}</p>${assetReferenceDetails(options)}</div>
@@ -56,7 +56,7 @@ export function buildLocationHistoryHtml(items:LocationReportEntry[],options:Rep
  <div class="legend"><b>Green: latest observation</b><span>Blue: earlier observations</span><span>Pin numbers match the history below. Overlapping positions may share a pin location.</span></div>
  <section class="history"><div class="sectionHead"><h2>Location History</h2><span>Newest first · All times SAST</span></div><table><colgroup><col style="width:6%"/><col style="width:25%"/><col style="width:29%"/><col style="width:40%"/></colgroup><thead><tr><th>Pin</th><th>Recorded / captured</th><th>Source / recorded by</th><th>Coordinates / location note</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No location records in this period.</td></tr>'}</tbody></table></section>
  ${assetPhotoSection(options,options.title)}
- <footer class="footer"><div><strong>Powered by Aim4price.com</strong><p>${escape(evidence)}</p></div><div><strong>Aim4price Asset Intelligence</strong><p>Asset ID: ${escape(options.assetId)}</p></div></footer></main><script>
+ <footer class="footer"><div><strong>Powered by atASSET</strong><p>${escape(evidence)}</p></div><div><strong>atASSET Asset Intelligence</strong><p>Asset ID: ${escape(options.assetId)}</p></div></footer></main><script>
  ${HISTORY_PRINT_SCRIPT}
  </script></body></html>`;
 }

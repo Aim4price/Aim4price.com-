@@ -14,7 +14,7 @@ test('Owner App exposes the estimate update from both asset value summaries', ()
   assert.match(ownerAsset, /onClick=\{\(\) => void requestRevalue\(false\)\}/);
 });
 
-test('A stale Aim4price estimate becomes a red one-tap update', () => {
+test('A stale atASSET estimate becomes a red one-tap update', () => {
   assert.match(ownerAsset, /valuationNeedsUpdate \?\? asset\.specsJson\.valuation_needs_update/);
   assert.match(ownerAsset, /className=\{`\$\{styles\.detailValueUpdateButton\} \$\{styles\.detailValueUpdateButtonAttention\}`\}/);
   assert.match(ownerAsset, /onClick=\{\(\) => void updateEstimateNow\(\)\}/);

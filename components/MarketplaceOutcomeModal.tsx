@@ -44,7 +44,7 @@ const OUTCOME_OPTIONS: Array<{ value: MarketplaceOutcomeReason; label: string }>
 const REMOVAL_STEPS: Array<{ step: RemovalStep; label: string }> = [
   { step: 1, label: 'Outcome' },
   { step: 2, label: 'Details' },
-  { step: 3, label: 'Aim4price impact' },
+  { step: 3, label: 'atASSET impact' },
   { step: 4, label: 'Information' },
 ];
 
@@ -257,7 +257,7 @@ export default function MarketplaceOutcomeModal({
     }
 
     if (step === 3 && aim4priceHelped === null) {
-      setError('Please tell us whether Aim4price helped with this outcome.');
+      setError('Please tell us whether atASSET helped with this outcome.');
       return;
     }
 
@@ -281,7 +281,7 @@ export default function MarketplaceOutcomeModal({
     }
 
     if (aim4priceHelped === null) {
-      setError('Please tell us whether Aim4price helped with this outcome.');
+      setError('Please tell us whether atASSET helped with this outcome.');
       return;
     }
 
@@ -363,9 +363,9 @@ export default function MarketplaceOutcomeModal({
             </header>
             <p id={descriptionId}>
               {assetId ? (
-                <>Continue to tell Aim4price what happened to <strong>{listing.title}</strong>. The advert is withdrawn from Marketplace and your showroom; the saved asset and valuation remain available.</>
+                <>Continue to tell atASSET what happened to <strong>{listing.title}</strong>. The advert is withdrawn from Marketplace and your showroom; the saved asset and valuation remain available.</>
               ) : (
-                <>Continue to tell Aim4price what happened to <strong>{listing.title}</strong>. The advert is withdrawn from Marketplace and your showroom; its outcome history remains available.</>
+                <>Continue to tell atASSET what happened to <strong>{listing.title}</strong>. The advert is withdrawn from Marketplace and your showroom; its outcome history remains available.</>
               )}
             </p>
             <div className={styles.selectedAdvert}>
@@ -512,10 +512,10 @@ export default function MarketplaceOutcomeModal({
                 <section className={styles.step} aria-labelledby="advert-removal-impact-title">
                   <div className={styles.impactCard}>
                     <div className={styles.stepHeader}>
-                      <strong id="advert-removal-impact-title" ref={stepHeadingRef} tabIndex={-1}>Did Aim4price help with this outcome in any way?</strong>
-                      <small>Pricing, the valuation, Marketplace or another Aim4price feature may have helped you decide, negotiate or complete the outcome.</small>
+                      <strong id="advert-removal-impact-title" ref={stepHeadingRef} tabIndex={-1}>Did atASSET help with this outcome in any way?</strong>
+                      <small>Pricing, the valuation, Marketplace or another atASSET feature may have helped you decide, negotiate or complete the outcome.</small>
                     </div>
-                    <div className={styles.helpGrid} role="group" aria-label="Did Aim4price help with this outcome in any way?">
+                    <div className={styles.helpGrid} role="group" aria-label="Did atASSET help with this outcome in any way?">
                       {[
                         { value: true, label: 'Yes' },
                         { value: false, label: 'No' },
@@ -549,7 +549,7 @@ export default function MarketplaceOutcomeModal({
                     <div><dt>Advert</dt><dd>{listing.title}</dd></div>
                     <div><dt>Outcome</dt><dd>{outcomeLabel(reason)}</dd></div>
                     <div><dt>Final amount excl. VAT</dt><dd>{isCompletedDeal ? (finalSalePriceExVat !== null ? money(finalSalePriceExVat) : 'Not recorded') : 'Not applicable'}</dd></div>
-                    <div><dt>Aim4price helped</dt><dd>{aim4priceHelped ? 'Yes' : 'No'}</dd></div>
+                    <div><dt>atASSET helped</dt><dd>{aim4priceHelped ? 'Yes' : 'No'}</dd></div>
                   </dl>
                   <div className={styles.informationCard}>
                     <strong>{assetId ? 'Withdraw advert and keep asset' : 'Withdraw advert'}</strong>

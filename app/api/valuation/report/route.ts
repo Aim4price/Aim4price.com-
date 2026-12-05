@@ -66,7 +66,7 @@ type NormalizedValuationReport = {
 const AIM4PRICE_EMAIL = 'aim4price@gmail.com';
 const AIM4PRICE_PHONE = '0625721650';
 const FOOTER_DISCLAIMER =
-  'Values are indicative Aim4price estimates based on replacement price, saved asset information, age, usage, condition and available asset inputs. This is not a certified appraisal, inspection report or guarantee of selling price.';
+  'Values are indicative atASSET estimates based on replacement price, saved asset information, age, usage, condition and available asset inputs. This is not a certified appraisal, inspection report or guarantee of selling price.';
 async function getValuationReportLogoUrl(request: NextRequest): Promise<string> {
   const session = await getServerSession({ allowOwnerApp: true, allowDealerApp: true });
   const rawLogoUrl = session?.user?.id
@@ -170,10 +170,10 @@ function normalizeReportRows(value: unknown): ValuationReportKeyValue[] {
     .filter(isPlainRecord)
     .map((row) => {
       const label = normalizeSpaces(row.label)
-        .replace(/Marketplace\s+Value/gi, 'Aim4price Value')
+        .replace(/Marketplace\s+Value/gi, 'atASSET Value')
         .replace(/^Year(?:\s+Model)?$/i, 'Model year')
         .replace(/^Replacement\s+Price(?:\s*\(excl\. VAT\))?$/i, 'Replacement price');
-      const value = normalizeSpaces(row.value).replace(/Marketplace\s+Value/gi, 'Aim4price Value');
+      const value = normalizeSpaces(row.value).replace(/Marketplace\s+Value/gi, 'atASSET Value');
 
       return {
         label,
@@ -190,9 +190,9 @@ function normalizeReportRows(value: unknown): ValuationReportKeyValue[] {
 }
 
 function normalizeSelectedMethodLabel(value: unknown): string {
-  const cleaned = readString(value, 'Aim4price Value');
-  if (/market/i.test(cleaned)) return 'Aim4price Value';
-  if (/aim4price/i.test(cleaned)) return 'Aim4price Value';
+  const cleaned = readString(value, 'atASSET Value');
+  if (/market/i.test(cleaned)) return 'atASSET Value';
+  if (/(?:atasset|aim4price)/i.test(cleaned)) return 'atASSET Value';
   return cleaned;
 }
 
@@ -257,7 +257,7 @@ function normalizePayload(value: unknown, logoUrl: string): NormalizedValuationR
 
   const generatedAt = readDate(value.generatedAt);
   const generatedLabel = formatReportDate(generatedAt);
-  const machineTitle = readString(value.machineTitle, 'Aim4price estimate');
+  const machineTitle = readString(value.machineTitle, 'atASSET estimate');
   const familyLabel = readString(value.familyLabel, readString(value.sectorLabel, 'Asset'));
   const brandName = readString(value.brandName);
   const selectedMethodLabel = normalizeSelectedMethodLabel(value.selectedMethodLabel);
@@ -281,7 +281,7 @@ function normalizePayload(value: unknown, logoUrl: string): NormalizedValuationR
   pushRow(fallbackAssetRows, 'Estimate Path', valuationPath);
 
   const fallbackClientRows: ValuationReportKeyValue[] = [
-    { label: 'Business Name', value: 'Aim4price' },
+    { label: 'Business Name', value: 'atASSET' },
     { label: 'Contact Details', value: AIM4PRICE_PHONE },
     { label: 'Business Email', value: AIM4PRICE_EMAIL },
   ];
@@ -291,7 +291,7 @@ function normalizePayload(value: unknown, logoUrl: string): NormalizedValuationR
     { label: 'Generated', value: generatedLabel },
   ];
 
-  const fileName = `Aim4price-Estimate-${pdfFileSlug(machineTitle)}.pdf`;
+  const fileName = `atASSET-Estimate-${pdfFileSlug(machineTitle)}.pdf`;
 
   const assetDetailRows = normalizeReportRows(value.assetDetailRows);
   const clientRows = normalizeReportRows(value.clientRows);
@@ -345,7 +345,7 @@ function renderMarketValueSummary(rows: ValuationReportKeyValue[]): string {
   if (!price) {
     return `<div class="assetReportMarketSummary">
       <strong>Market value not calculated</strong>
-      <p>This report shows the Aim4price Ideal Value only.</p>
+      <p>This report shows the atASSET Ideal Value only.</p>
       <p>Calculate Realistic Market Value in Value Asset to estimate a selling value for your circumstances.</p>
     </div>`;
   }
@@ -954,10 +954,10 @@ function renderValuationReportHtml(payload: NormalizedValuationReport): string {
     <main class="assetReportPage">
       <div class="assetReportInner">
         <header class="assetReportHeader">
-          <div class="assetReportLogoWrap"><img class="assetReportLogo" src="${escapeHtml(payload.logoUrl)}" alt="Aim4price logo" /></div>
+          <div class="assetReportLogoWrap"><img class="assetReportLogo" src="${escapeHtml(payload.logoUrl)}" alt="atASSET logo" /></div>
           <div class="assetReportDocumentTitle">
             <strong>Asset Estimate Report</strong>
-            <span>Aim4price estimate report</span>
+            <span>atASSET estimate report</span>
           </div>
           <div class="assetReportHeaderMeta">
             <div class="assetReportMetaLine"><span>Generated</span><strong>${escapeHtml(payload.generatedLabel)}</strong></div>
@@ -1011,7 +1011,7 @@ function renderValuationReportHtml(payload: NormalizedValuationReport): string {
 
         <footer class="assetReportFooter">
           <div>
-            <p class="assetReportPowered">Powered by Aim4price.com</p>
+            <p class="assetReportPowered">Powered by atASSET</p>
             <div class="assetReportDisclaimer">${escapeHtml(FOOTER_DISCLAIMER)}</div>
           </div>
           <div class="assetReportPageNumber">Page 1 of 1</div>

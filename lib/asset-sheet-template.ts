@@ -18,7 +18,7 @@ function shadeHeader(row: Row, color: string) {
 
 export function buildAssetTemplate() {
   const workbook = new Workbook();
-  workbook.creator = 'Aim4price';
+  workbook.creator = 'atASSET';
   const assets = workbook.addWorksheet('Assets', {
     views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }],
     properties: { defaultRowHeight: 21, tabColor: { argb: green } },
@@ -71,7 +71,7 @@ export function buildAssetTemplate() {
   band(assetTemplateGuideTitle, green);
   instruction('Where to start', 'Enter one asset per row on the Assets tab. Give it a name, or enter both Brand and Model.');
   instruction('What to fill in', 'Fill in the details you know. Leave unknown values blank. Paperwork and notes are optional.');
-  instruction('Values in rand', 'Choose Including VAT or Excluding VAT in Aim4price. If your columns use different VAT settings, choose Set VAT per column.');
+  instruction('Values in rand', 'Choose Including VAT or Excluding VAT in atASSET. If your columns use different VAT settings, choose Set VAT per column.');
   instruction('Usage', 'Pair each reading with hours, km or %. For a percentage, enter a whole number from 0 to 100.');
   instruction('When you are ready', 'Upload the workbook or paste the rows with their headings. Review up to ' + maxAssets + ' assets per upload.');
   guide.addRow([]);

@@ -97,7 +97,7 @@ export default function ReportDownloadFlow({ pdfOnly = false, costStep, formatOp
             <button type="button" className={picker.secondary} onClick={()=>setSearch('')}>Clear</button>
           </div>
           <div data-asset-choice-list="true">{assets.filter(asset=>`${asset.title} ${asset.serialNumber || ''}`.toLowerCase().includes(search.trim().toLowerCase())).map(asset=><button type="button" key={asset.id} data-asset-choice-row="true" onClick={()=>{setSelection(s=>({...s,assetId:asset.id}));setStep(costStep ? 'costs' : 'timeline');}}>
-            <span data-asset-choice-copy="true"><strong>{asset.title}</strong>{asset.meta ? <small data-asset-choice-meta="true">{asset.meta}</small> : null}{asset.selectedMethod ? <AssetPickerDetail>{asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price'}</AssetPickerDetail> : null}<AssetSerialNumber value={asset.serialNumber} /></span>
+            <span data-asset-choice-copy="true"><strong>{asset.title}</strong>{asset.meta ? <small data-asset-choice-meta="true">{asset.meta}</small> : null}{asset.selectedMethod ? <AssetPickerDetail>{asset.selectedMethod === 'manual' ? 'Manual' : 'atASSET'}</AssetPickerDetail> : null}<AssetSerialNumber value={asset.serialNumber} /></span>
             <span data-asset-choice-value="true"><AssetChooseIcon /></span>
           </button>)}{!assets.some(asset=>`${asset.title} ${asset.serialNumber || ''}`.toLowerCase().includes(search.trim().toLowerCase())) ? <div className={picker.empty}>No saved assets found.</div> : null}</div>
         </> : step === 'costs' ? costStep?.content : step === 'timeline' ? <div className={`${styles.fields} ${budgetPeriods ? styles.budgetFields : ''} ${compactTimeline || costStep ? styles.compactFields : ''}`}>

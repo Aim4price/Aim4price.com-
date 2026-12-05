@@ -1127,7 +1127,7 @@ async function optionalCompletedScanHistory(assetIds:string[]):Promise<ScanMaint
     // deployed schemas. They enrich reports, but must never block the current
     // maintenance report from opening.
     console.warn(
-      'Aim4price completed maintenance scan history could not be loaded.',
+      'atASSET completed maintenance scan history could not be loaded.',
       error instanceof Error ? error.message : error,
     );
     return [];

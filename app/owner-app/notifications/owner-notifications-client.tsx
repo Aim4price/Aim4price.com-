@@ -388,7 +388,7 @@ export default function OwnerNotificationsClient({ viewerId: _viewerId }: { view
         return;
       }
       if (!response.ok || !payload?.ok) {
-        throw new Error(payload?.error || 'Aim4price could not retry this valuation.');
+        throw new Error(payload?.error || 'atASSET could not retry this valuation.');
       }
 
       const succeeded = payload.outcome === 'accepted_revalued';
@@ -397,13 +397,13 @@ export default function OwnerNotificationsClient({ viewerId: _viewerId }: { view
         tone: succeeded ? 'success' : 'warning',
         message: payload.message || (
           succeeded
-            ? 'Aim4price recalculated the asset and saved the latest estimate.'
-            : 'Aim4price could not complete the recalculation.'
+            ? 'atASSET recalculated the asset and saved the latest estimate.'
+            : 'atASSET could not complete the recalculation.'
         ),
       });
       if (!succeeded) setReloadToken((current) => current + 1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Aim4price could not retry this valuation.');
+      setError(cause instanceof Error ? cause.message : 'atASSET could not retry this valuation.');
     } finally {
       setProcessingCorrectionIds((current) => {
         const next = new Set(current);

@@ -1286,7 +1286,7 @@ function leadDisplayFacts(lead: AssetLead) {
 }
 
 function ownerDisplayName(lead: AssetLead): string {
-  return lead.ownerContactName || lead.ownerBusinessName || lead.ownerName || 'Aim4price owner';
+  return lead.ownerContactName || lead.ownerBusinessName || lead.ownerName || 'atASSET owner';
 }
 
 function ownerPhone(lead: AssetLead): string {
@@ -1466,7 +1466,7 @@ function formatPartnerNoteType(value: unknown): string {
 }
 
 function partnerNoteAuthor(note: LeadPartnerNote): string {
-  return asText(note.partnerBusinessName) || asText(note.partnerName) || 'Aim4price partner';
+  return asText(note.partnerBusinessName) || asText(note.partnerName) || 'atASSET partner';
 }
 
 function partnerNoteLabel(note: LeadPartnerNote, index: number): string {
@@ -1493,7 +1493,7 @@ function buildLeadPartnerNoteRows(lead: AssetLead): ReportKeyValue[] {
 }
 
 function leadFollowUpSubject(lead: AssetLead): string {
-  return isFullRegisterLead(lead) ? 'your full Aim4price asset register' : assetTitle(lead);
+  return isFullRegisterLead(lead) ? 'your full atASSET asset register' : assetTitle(lead);
 }
 
 function buildClientRows(lead: AssetLead): Array<{ label: string; value: string }> {
@@ -1515,7 +1515,7 @@ function buildMethodCards(lead: AssetLead): ReportMethodCard[] {
 
   if (aim4priceValue !== null) {
     cards.push({
-      label: 'Aim4price value',
+      label: 'atASSET value',
       value: formatCurrency(aim4priceValue),
       note: 'Calculated platform value excluding VAT.',
       selected: selected === 'aim4price' || selected === 'market',
@@ -1601,7 +1601,7 @@ function downloadFullRegisterLead(lead: AssetLead, reportKind: PdfReportKind = '
     logoUrl: asText(snapshot?.logoUrl),
     generatedAt: formatDate(new Date().toISOString()),
     reportTitle: `${reportOption.label} Report`,
-    reportSubtitle: 'Aim4price full asset register lead',
+    reportSubtitle: 'atASSET full asset register lead',
     valueLabel: isFullReport ? 'Register Value' : 'Filtered Register Value',
     assetSectionTitle: reportOption.sectionTitle,
     emptyStateMessage: reportOption.emptyLabel,
@@ -1627,7 +1627,7 @@ function downloadFullRegisterLead(lead: AssetLead, reportKind: PdfReportKind = '
       { label: 'Value ex VAT', value: formatCurrency(reportValue), note: 'Filtered report total excluding VAT.' },
       { label: 'Value incl VAT', value: formatCurrency(reportValueInclVat), note: 'Filtered report total including 15% VAT.' },
       { label: 'Replacement ex VAT', value: formatCurrency(reportReplacementValue), note: `${formatCurrency(reportReplacementValueInclVat)} incl. VAT.` },
-      { label: 'Aim4price values', value: String(aim4priceStats.count), note: `${formatCurrency(aim4priceStats.value)} total value.` },
+      { label: 'atASSET values', value: String(aim4priceStats.count), note: `${formatCurrency(aim4priceStats.value)} total value.` },
       { label: 'Manual assets', value: String(manualAssetStats.count), note: `${formatCurrency(manualAssetStats.value)} entered manually.` },
       { label: 'Insured assets', value: String(insuredStats.count), note: `${formatCurrency(insuredStats.value)} marked insured.` },
       { label: 'Financed assets', value: String(financedStats.count), note: `${formatCurrency(financedStats.value)} marked financed.` },
@@ -1698,7 +1698,7 @@ function downloadLeadAsset(lead: AssetLead, reportKind: PdfReportKind = 'full', 
       { label: 'Phone', value: ownerPhone(lead) || '—' },
       { label: 'Business email', value: ownerEmail(lead) || '—' },
     ],
-    footerNote: 'Lead asset valuation PDF. This lead is for private partner follow-up outside Aim4price.',
+    footerNote: 'Lead asset valuation PDF. This lead is for private partner follow-up outside atASSET.',
   }, target);
 
   return Boolean(didOpen);
@@ -2895,16 +2895,16 @@ export default function LeadsClient({
       return;
     }
 
-    const message = encodeURIComponent(`Good day ${ownerDisplayName(lead)}, I received your Aim4price ${formatLeadDisplayType(lead).toLowerCase()} for ${leadFollowUpSubject(lead)}.`);
+    const message = encodeURIComponent(`Good day ${ownerDisplayName(lead)}, I received your atASSET ${formatLeadDisplayType(lead).toLowerCase()} for ${leadFollowUpSubject(lead)}.`);
     window.open(`https://wa.me/${phone}?text=${message}`, '_blank', 'noopener,noreferrer');
   }
 
   function buildLeadEmailSubject(lead: AssetLead): string {
-    return `Aim4price lead: ${leadFollowUpSubject(lead)}`;
+    return `atASSET lead: ${leadFollowUpSubject(lead)}`;
   }
 
   function buildLeadEmailBody(lead: AssetLead): string {
-    return `Good day ${ownerDisplayName(lead)},\n\nI received your Aim4price ${formatLeadDisplayType(lead).toLowerCase()} for ${leadFollowUpSubject(lead)}.\n\nKind regards`;
+    return `Good day ${ownerDisplayName(lead)},\n\nI received your atASSET ${formatLeadDisplayType(lead).toLowerCase()} for ${leadFollowUpSubject(lead)}.\n\nKind regards`;
   }
 
   const emailDraftLeadRef = useRef<string | null>(null);
@@ -3437,7 +3437,7 @@ export default function LeadsClient({
             {renderRegisterStatRow('Replacement value', formatCurrency(replacementValue))}
             {renderRegisterStatRow('Assets licensed', licensedCount)}
             {renderRegisterStatRow('Assets financed', financedCount)}
-            {renderRegisterStatRow('Aim4price assets', aim4priceCount)}
+            {renderRegisterStatRow('atASSET assets', aim4priceCount)}
             {renderRegisterStatRow('Assets insured', insuredCount)}
             {renderRegisterStatRow('Manual assets', manualAssetCount)}
           </div>
@@ -3861,7 +3861,7 @@ export default function LeadsClient({
               <article className={`${styles.leadSummaryCard} ${styles.leadSummaryCardDone}`}>
                 <span>Handled</span>
                 <strong>{completedLeadCount}</strong>
-                <small>Reviewed and handed off outside Aim4price.</small>
+                <small>Reviewed and handed off outside atASSET.</small>
               </article>
             </div>
           ) : null}

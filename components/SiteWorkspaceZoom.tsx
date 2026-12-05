@@ -160,7 +160,7 @@ export default function SiteWorkspaceZoom({ children, footer, operational }: {
     if (native || !canvas) return;
     const bindControls = () => {
       syncOverlayWidths();
-      const header = canvas.querySelector('a[aria-label="Go to Aim4price home"]')?.closest('header');
+      const header = canvas.querySelector('a[aria-label="Go to atASSET home"]')?.closest('header');
       const zoomHost = canvas.querySelector('[data-admin-zoom-host]') ?? header?.querySelector('[data-website-zoom-host]');
       setControlHost(zoomHost instanceof HTMLElement ? zoomHost : null);
     };
@@ -235,7 +235,7 @@ export default function SiteWorkspaceZoom({ children, footer, operational }: {
   } as CSSProperties;
   const percentage = Math.round(scale * 100);
   const controls = (
-    <div className={`${styles.controls} ${showIntro ? styles.controlsIntro : ''}`} role="toolbar" aria-label="Aim4price page size controls"
+    <div className={`${styles.controls} ${showIntro ? styles.controlsIntro : ''}`} role="toolbar" aria-label="atASSET page size controls"
       data-site-workspace-zoom-controls data-zoom-preference={preference.mode}>
       <button type="button" className={styles.zoomButton} onClick={() => changeScale(-WEBSITE_SCALE_STEP)}
         disabled={scale <= WEBSITE_MIN_MANUAL_SCALE} aria-haspopup="dialog" aria-expanded={showZoom} aria-label="Zoom out" data-tooltip="Zoom out">−</button>
@@ -265,8 +265,8 @@ export default function SiteWorkspaceZoom({ children, footer, operational }: {
           <button type="button" data-modal-close="true" aria-label="Close rotation prompt and continue in portrait" onClick={continueInPortrait} />
         </div>
         <Image
-          src="/brand/aim4price-mark-black.png"
-          alt="Aim4price"
+          src="/brand/atasset-icon.png"
+          alt="atASSET"
           width={660}
           height={515}
           priority
@@ -274,7 +274,7 @@ export default function SiteWorkspaceZoom({ children, footer, operational }: {
         />
         <h2 id="aim4price-landscape-title" className={styles.landscapeTitle}>Turn screen sideways</h2>
         <p id="aim4price-landscape-description" className={styles.landscapeDescription}>
-          We’re proud to pack Aim4price with detailed asset data. For the best experience, turn your phone sideways to give tables, reports and tools more room. The site will open automatically.
+          We’re proud to pack atASSET with detailed asset data. For the best experience, turn your phone sideways to give tables, reports and tools more room. The site will open automatically.
         </p>
 
         <div className={styles.landscapeRotateStage} aria-hidden="true">

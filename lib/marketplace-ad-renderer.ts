@@ -16,7 +16,7 @@ import {
 
 export const MARKETPLACE_AD_WIDTH = 1600;
 export const MARKETPLACE_AD_HEIGHT = 900;
-const AIM4PRICE_STANDARD_WATERMARK_SRC = '/brand/aim4price-mark-black.png';
+const AIM4PRICE_STANDARD_WATERMARK_SRC = '/brand/atasset-icon.png';
 
 export type MarketplaceAdContent = {
   title: string;
@@ -172,7 +172,7 @@ function equipmentMeta(content: MarketplaceAdContent): string {
 
 function fallbackMarketplaceBrand(listing: MarketplaceListing): AdBrandSnapshot {
   return {
-    name: 'Aim4price standard',
+    name: 'atASSET standard',
     templateId: 'showcase',
     logoUrl: '',
     primaryColor: DEFAULT_AD_BRAND_COLORS.primary,
@@ -196,7 +196,7 @@ function resolveMarketplaceBrand(
   if (design !== 'aim4price-marketplace') return savedBrand;
   return {
     ...savedBrand,
-    name: 'Aim4price standard',
+    name: 'atASSET standard',
     templateId: 'showcase',
     primaryColor: DEFAULT_AD_BRAND_COLORS.primary,
     secondaryColor: DEFAULT_AD_BRAND_COLORS.secondary,
@@ -688,7 +688,7 @@ function drawAim4priceCredit(context: CanvasRenderingContext2D, x: number, y: nu
   context.globalAlpha = .74;
   context.font = '800 15px Montserrat, Inter, Arial, sans-serif';
   context.textAlign = 'right';
-  context.fillText('Powered by Aim4price.com', x, y);
+  context.fillText('Powered by atASSET', x, y);
   context.restore();
 }
 

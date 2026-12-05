@@ -7,7 +7,7 @@ import SharedEnquiryAccess from '../../../components/SharedEnquiryAccess';
 import { sharingPlan } from '../../../lib/sharing-foundation';
 import { getAccountProfile } from '../../../lib/account-profile';
 import BusinessSignup from './business-signup';
-export const metadata = { title: 'Free account | Aim4price' };
+export const metadata = { title: 'Free account | atASSET' };
 export const dynamic = 'force-dynamic';
 export default async function JoinPage({searchParams}:{searchParams?:{returnTo?:string;mode?:string}}) {
  const returnTo=sharedEnquiryReturnTo(searchParams?.returnTo);

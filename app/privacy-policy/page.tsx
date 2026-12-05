@@ -12,7 +12,7 @@ const PRIVACY_EMAIL = 'aim4price@gmail.com';
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'How Aim4price handles personal information across accounts, Asset Registers, reports and permission-based collaboration.',
+    'How atASSET handles personal information across accounts, Asset Registers, reports and permission-based collaboration.',
 };
 
 const contents = [
@@ -20,7 +20,7 @@ const contents = [
   ['information', 'Information we collect'],
   ['sources', 'Where information comes from'],
   ['purposes', 'Why we use information'],
-  ['improvement', 'Improving Aim4price with data'],
+  ['improvement', 'Improving atASSET with data'],
   ['collaboration', 'Access and collaboration'],
   ['visibility', 'Marketplace and QR visibility'],
   ['sharing', 'Service providers and sharing'],
@@ -66,7 +66,7 @@ export default async function PrivacyPolicyPage() {
           <h1>Privacy Policy</h1>
           <p>
             How personal information moves through owner-controlled Asset Registers,
-            permission-based collaboration and the services that support Aim4price.
+            permission-based collaboration and the services that support atASSET.
           </p>
         </div>
       </section>
@@ -90,13 +90,13 @@ export default async function PrivacyPolicyPage() {
           <article className={styles.article}>
             <div className={styles.metaRow}>
               <span>Last updated: {LAST_UPDATED}</span>
-              <span>Applies to Aim4price websites, accounts and related services</span>
+              <span>Applies to atASSET websites, accounts and related services</span>
             </div>
 
             <div className={styles.rolePanel}>
               <strong>The key privacy distinction</strong>
               <p>
-                Aim4price operates the platform, while an owner or organisation controls who may
+                atASSET operates the platform, while an owner or organisation controls who may
                 access its Asset Register. A professional invited into a record is also responsible
                 for using that information lawfully and only for the agreed purpose.
               </p>
@@ -105,13 +105,13 @@ export default async function PrivacyPolicyPage() {
             <section id="scope" className={styles.section}>
               <h2>1. Scope and responsibility</h2>
               <p>
-                Aim4price is the trading name used by Kuyler Chris Geldenhuys, an individual
-                operating in South Africa. Aim4price is not currently an incorporated company or a
-                VAT-registered vendor. In this policy, "Aim4price", "we" and "us" refer to that
+                atASSET is the trading name used by Kuyler Chris Geldenhuys, an individual
+                operating in South Africa. atASSET is not currently an incorporated company or a
+                VAT-registered vendor. In this policy, "atASSET", "we" and "us" refer to that
                 operator. Contact: aim4price@gmail.com; telephone +27 62 572 1650.
               </p>
               <p>
-                This policy covers our website, Aim4price Manager, Dealer or Supplier, and Middleman
+                This policy covers our website, atASSET Manager, Dealer or Supplier, and Middleman
                 experiences, estimates, Asset Registers, Document Vault, budgets, costs, fuel,
                 maintenance, reports, Advert Studio, showrooms, Discovery and Marketplace,
                 and professional workspaces where enabled. It also applies to people whose
@@ -156,7 +156,7 @@ export default async function PrivacyPolicyPage() {
                 and Manager users; professional collaborators; uploaded documents and photos;
                 past public invoice contributors; and your use of the platform. Catalogue research,
                 public business listings and user-supplied market information may also inform the
-                service. A public business listing does not mean the business is an Aim4price
+                service. A public business listing does not mean the business is an atASSET
                 subscriber or has authorised marketing.
               </p>
               <p>
@@ -166,7 +166,7 @@ export default async function PrivacyPolicyPage() {
               <p>
                 If you supply information about another person, you must have a lawful basis, give
                 any required notice and obtain any required permission. This obligation does not
-                remove Aim4price's own privacy responsibilities. Only provide records reasonably
+                remove atASSET's own privacy responsibilities. Only provide records reasonably
                 needed for the selected service.
               </p>
             </section>
@@ -198,7 +198,7 @@ export default async function PrivacyPolicyPage() {
             </section>
 
             <section id="improvement" className={styles.section}>
-              <h2>4.1. Using data to improve Aim4price</h2>
+              <h2>4.1. Using data to improve atASSET</h2>
               <p>
                 We may analyse asset specifications, age, usage, condition, replacement-price
                 inputs, estimate results, maintenance and cost patterns, and user-reported listing
@@ -247,7 +247,7 @@ export default async function PrivacyPolicyPage() {
                 An owner or authorised administrator selects sharing and staff permissions.
                 Depending on those permissions, Dealer or Supplier accounts, Middlemen, Manager users, accountants,
                 insurers, financiers or other professionals may receive relevant asset details,
-                documents, contact information or workflow history. Authorised Aim4price staff may
+                documents, contact information or workflow history. Authorised atASSET staff may
                 access records to provide requested capture and support, maintain the service,
                 investigate security issues and perform the limited administration and improvement
                 described here. Private from other customers does not mean inaccessible to the
@@ -273,7 +273,7 @@ export default async function PrivacyPolicyPage() {
               <p>
                 Publishing a listing, showroom or advert can disclose selected asset details,
                 prices, photos, business branding and seller contact or location information to the
-                public. These may be indexed, downloaded or reshared outside Aim4price. Review both
+                public. These may be indexed, downloaded or reshared outside atASSET. Review both
                 the selected fields and the contents of uploaded files before publishing. Publicly
                 available information is still subject to applicable privacy law.
               </p>
@@ -323,7 +323,7 @@ export default async function PrivacyPolicyPage() {
             <section id="integrations" className={styles.section}>
               <h2>8. Document capture and external services</h2>
               <p>
-                Uploading for Aim4price capture authorises necessary access by capture staff to
+                Uploading for atASSET capture authorises necessary access by capture staff to
                 read, match, allocate and verify the submitted material. Processing may include
                 extraction tools, security checks and owner approval. Verification of capture is not
                 certification that an invoice, claim or underlying transaction is genuine. Source
@@ -332,9 +332,9 @@ export default async function PrivacyPolicyPage() {
               </p>
               <p>
                 External business referrals can send the asset information and contact details
-                selected for the enquiry to a business outside Aim4price. Check the recipient and
+                selected for the enquiry to a business outside atASSET. Check the recipient and
                 scope. A Google Business link, directory entry or external provider is not
-                necessarily connected to or endorsed by Aim4price.
+                necessarily connected to or endorsed by atASSET.
               </p>
               <p>
                 Where a connection to another system is offered, the access, purpose and external
@@ -484,7 +484,7 @@ export default async function PrivacyPolicyPage() {
               </p>
               <p>
                 Estimates, price projections, matching and other automated outputs support human
-                decisions. Aim4price does not make final lending, insurance, legal or employment
+                decisions. atASSET does not make final lending, insurance, legal or employment
                 decisions. You can ask us to review an apparent input or processing error and
                 explain the relevant estimate assumptions. Any future automated decision with legal
                 or substantial effects requires the safeguards applicable to that processing.
@@ -505,7 +505,7 @@ export default async function PrivacyPolicyPage() {
                 We may need to verify your identity and authority before completing a request. A
                 request may also be limited where another person&apos;s rights or a legal retention duty
                 applies. We will explain the outcome and applicable review or complaint options.
-                A person does not need an Aim4price account to exercise their privacy rights.
+                A person does not need an atASSET account to exercise their privacy rights.
               </p>
             </section>
 
@@ -518,7 +518,7 @@ export default async function PrivacyPolicyPage() {
                 <a href="https://inforegulator.org.za/complaints/">Information Regulator of South Africa</a> (enquiries@inforegulator.org.za; 010 023 5200). You do not have to resolve a POPIA complaint with us first.
               </p>
               <p>
-                We may update this policy as Aim4price and its account roles develop. Material changes
+                We may update this policy as atASSET and its account roles develop. Material changes
                 will be brought to affected users' attention as required before the new processing starts.
                 New purposes are not retrospectively authorised by changing this page. Where consent is
                 required, we will seek it separately. The date above identifies this policy version.

@@ -828,7 +828,7 @@ function buildAssetUsageValue(asset: RegisterAsset): string {
 }
 
 function methodLabel(value: unknown): string {
-  return String(value ?? "").trim().toLowerCase() === "manual" ? "Manual" : "Aim4price";
+  return String(value ?? "").trim().toLowerCase() === "manual" ? "Manual" : "atASSET";
 }
 
 function assetStatusDateLabel(asset: RegisterAsset): string {
@@ -1657,7 +1657,7 @@ export default function AssetRegistersClient({
       const didOpen = openCanonicalReportUrl(url);
 
       if (!didOpen) {
-        throw new Error("The register summary PDF window was blocked. Allow pop-ups for Aim4price, then try again.");
+        throw new Error("The register summary PDF window was blocked. Allow pop-ups for atASSET, then try again.");
       }
 
       setNotice({ tone: "success", message: "Register summary PDF opened." });
@@ -1837,7 +1837,7 @@ export default function AssetRegistersClient({
       logoUrl: registerLogoForReport(targetRegisters),
       generatedAt: formatReportDate(new Date()),
       reportTitle,
-      reportSubtitle: "Aim4price asset register",
+      reportSubtitle: "atASSET asset register",
       valueLabel: activeExportScope === "combined" ? "Merged Register Value" : "Register Value",
       assetSectionTitle: buildExportAssetSectionTitle(activeExportScope),
       emptyStateMessage: "No saved assets are currently available for this report.",
@@ -1859,14 +1859,14 @@ export default function AssetRegistersClient({
         { label: "Value ex VAT", value: money(reportValue), note: "Filtered report total excluding VAT." },
         { label: "Value incl VAT", value: money(reportValueInclVat), note: "Filtered report total including 15% VAT." },
         { label: "Replacement value", value: money(reportReplacementValue), note: `${reportReplacementPricedCount} assets · ${money(reportReplacementValueInclVat)} incl. VAT.` },
-        { label: "Aim4price values", value: String(reportAim4priceStats.count), note: `${money(reportAim4priceStats.value)} total value.` },
+        { label: "atASSET values", value: String(reportAim4priceStats.count), note: `${money(reportAim4priceStats.value)} total value.` },
         { label: "Insured assets", value: String(reportInsuredStats.count), note: `${money(reportInsuredValue)} insured value excl. VAT · ${money(reportInsuredValueInclVat)} incl. VAT.` },
         { label: "Financed assets", value: String(reportFinancedStats.count), note: `${money(reportFinancedStats.value)} marked financed.` },
         { label: "Licensed assets", value: String(reportLicensedStats.count), note: `${money(reportLicensedStats.value)} marked licensed.` },
       ],
       rows,
       footerNote:
-        "Values are indicative estimates based on saved Aim4price asset-register information and available pricing inputs. Values exclude VAT unless stated otherwise. This is not a certified valuation, inspection report or guarantee of selling price. Final values remain subject to physical inspection, documents, attachments, condition, location and live market demand.",
+        "Values are indicative estimates based on saved atASSET asset-register information and available pricing inputs. Values exclude VAT unless stated otherwise. This is not a certified valuation, inspection report or guarantee of selling price. Final values remain subject to physical inspection, documents, attachments, condition, location and live market demand.",
     });
 
     if (!didOpen) {

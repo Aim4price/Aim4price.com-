@@ -219,7 +219,7 @@ export function buildAssetMaintenanceOwnerDetails(
     asText(profile?.name) ||
     asText(fallbackUser.name) ||
     fallbackEmail ||
-    'Aim4price account';
+    'atASSET account';
 
   return {
     businessName,
@@ -387,8 +387,8 @@ export function buildAssetMaintenanceReportHtml(options: AssetMaintenanceReportO
   const heroTitle = options.selectedAsset?.title || options.assetLabel || 'All selected assets';
   const heroMeta = options.selectedAsset?.meta || `${formatCount(options.summary.totalCount)} maintenance records - ${options.reportScopeLabel}`;
   const logo = options.logoUrl
-    ? `<img class="assetReportLogo" src="${escapeHtml(options.logoUrl)}" alt="Aim4price logo" />`
-    : '<div class="assetReportLogoFallback">A4P</div>';
+    ? `<img class="assetReportLogo" src="${escapeHtml(options.logoUrl)}" alt="atASSET logo" />`
+    : '<div class="assetReportLogoFallback">atASSET</div>';
 
   return `<!doctype html>
 <html lang="en">
@@ -420,7 +420,7 @@ ${!options.xlsxUrl ? REPORT_TOOLBAR_HTML : REPORT_TOOLBAR_HTML.replace('<button 
   </section>
   <section class="statusGrid"><div><span>Overdue</span><strong>${formatCount(options.summary.overdueCount)}</strong></div><div><span>Due / Due Soon</span><strong>${formatCount(options.summary.dueCount + options.summary.dueSoonCount)}</strong></div><div><span>Scheduled</span><strong>${formatCount(Math.max(0, options.summary.openCount - options.summary.dueCount - options.summary.dueSoonCount - options.summary.overdueCount))}</strong></div><div><span>Completed</span><strong>${formatCount(options.summary.doneCount)}</strong></div></section>
   ${renderMaintenanceGroups(options.records)}
-  <footer class="footer"><div><strong>Powered by Aim4price.com</strong><p>Maintenance records are based on information captured by the account user. This operational report supports planning and record keeping; it is not a certified mechanical inspection, warranty, compliance or safety certificate.</p></div><strong class="footerPage">Maintenance Report</strong></footer>
+  <footer class="footer"><div><strong>Powered by atASSET</strong><p>Maintenance records are based on information captured by the account user. This operational report supports planning and record keeping; it is not a certified mechanical inspection, warranty, compliance or safety certificate.</p></div><strong class="footerPage">Maintenance Report</strong></footer>
 </main>
 <script>
   (function () {

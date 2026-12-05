@@ -20,8 +20,8 @@ test("publishes Contact Us with actionable founder details and the supplied port
 test("keeps contact focused on support and links to About Us for product details", () => {
   assert.match(contactPage, /href="\/about-us"/);
   assert.match(contactPage, /Need help getting started/);
-  assert.doesNotMatch(contactPage, /fairer financing|insurance pricing|better cover|OUR DIRECTION|WHY AIM4PRICE EXISTS/);
-  assert.doesNotMatch(contactPage, />\s*(?:CONTACT AIM4PRICE|FOUNDER|PHONE|EMAIL)\s*</);
+  assert.doesNotMatch(contactPage, /fairer financing|insurance pricing|better cover|OUR DIRECTION|WHY atASSET EXISTS/);
+  assert.doesNotMatch(contactPage, />\s*(?:CONTACT atASSET|FOUNDER|PHONE|EMAIL)\s*</);
 });
 
 test("uses dedicated contact styling and exposes keyboard focus for contact actions", () => {

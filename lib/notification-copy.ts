@@ -44,7 +44,7 @@ export function normalizeNotificationCopy<T extends {id: string; title: string; 
   if (item.id.startsWith('asset-discovery-owner:') && title === '#1 priority · Discovery enquiry') {
     title = 'Someone is interested in your asset';
   }
-  if (item.id.startsWith('billing-invoice:') && title === 'New Aim4price.com invoice') {
+  if (item.id.startsWith('billing-invoice:') && (title === 'New atASSET invoice' || title === 'New Aim4price.com invoice')) {
     // Historical snapshots do not establish the current payment balance.
     title = 'Invoice issued';
   }

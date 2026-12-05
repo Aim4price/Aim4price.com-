@@ -537,7 +537,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
       }
     >
       <h1 id="home-hero-title" className={styles.heroA11yTitle}>
-        {variant ? `Aim4price.com for ${variant.label}` : 'Aim4price.com asset management software built for South Africa'}
+        {variant ? `atASSET for ${variant.label}` : 'atASSET asset management software built for South Africa'}
       </h1>
 
       <div className={styles.heroStory}>
@@ -558,7 +558,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
                 >
                   <p className={styles.heroBrandTitle}>
                     <span>
-                      Aim4price.com
+                      atASSET
                       <span className={styles.openingProgress} aria-hidden="true">
                         {isDesktopStory && storyStep === 'brand' && isAutoplaying &&
                           !isPaused && !isManuallyControlled && !hasAutoplayFinished &&
@@ -607,10 +607,10 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
 
               <button type="button" className={styles.storyHeroLogo} data-story-start aria-label="Start homepage animation" onClick={startStory}>
                 <Image
-                  src="/brand/aim4price-mark-black.png"
+                  src="/brand/atasset-icon.png"
                   alt=""
-                  width={660}
-                  height={515}
+                  width={300}
+                  height={299}
                   unoptimized
                   className={styles.storyHeroLogoImage}
                   priority
@@ -641,7 +641,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
               <aside
                 ref={narrativeRef}
                 className={styles.featureNarrative}
-                aria-label="What Aim4price helps you do"
+                aria-label="What atASSET helps you do"
               >
                 {HERO_STAGES.map((question) => {
                   const feature = (variant?.features ?? FEATURE_STORIES)[question];
@@ -718,7 +718,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
             <button
               type="button"
               className={styles.storyScrollCue}
-              aria-label="Scroll down to explore Aim4price"
+              aria-label="Scroll down to explore atASSET"
               onClick={handleScrollCue}
             >
               <span className={styles.scrollCueLabel}>Scroll to explore</span>

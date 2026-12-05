@@ -886,7 +886,7 @@ export default function PartsClient({
                       </section>
                       <section aria-labelledby="parts-invitations-title" className={styles.accessSection}>
                         <div className={styles.accessHeading}><h3 id="parts-invitations-title">Invitations</h3><span>{invites.length} {invites.length === 1 ? "invitation" : "invitations"}</span></div>
-                        {invites.length === 0 ? <div className={styles.accessEmpty}><Icon kind="share" /><div><strong>No invitations yet</strong><p>Use Share list to invite a dealer or supplier by link or inside Aim4price.</p></div></div> : invites.map(i=>{
+                        {invites.length === 0 ? <div className={styles.accessEmpty}><Icon kind="share" /><div><strong>No invitations yet</strong><p>Use Share list to invite a dealer or supplier by link or inside atASSET.</p></div></div> : invites.map(i=>{
                           const status = i.consumed_at ? "Accepted" : i.revoked_at ? "Revoked" : new Date(i.expires_at).getTime() < Date.now() ? "Expired" : "Pending";
                           return <article key={i.id} className={styles.accessCard}>
                             <div className={styles.accessIdentity}><strong>{i.email || "Private invitation link"}</strong><span>{i.role === "admin" ? "Administrator" : i.role === "contributor" ? "Contributor" : "Viewer"} · Expires {date(i.expires_at)}</span></div>
@@ -1115,8 +1115,8 @@ export default function PartsClient({
               >
                 <Icon kind="building" />
                 <span>
-                  <strong>Inside Aim4price</strong>
-                  <small>Share with an Aim4price dealer or supplier</small>
+                  <strong>Inside atASSET</strong>
+                  <small>Share with an atASSET dealer or supplier</small>
                 </span>
               </button>
             </div>
@@ -1194,7 +1194,7 @@ export default function PartsClient({
                 </div>
                 <p>
                   {channel === "direct"
-                    ? "Only this account can accept the share inside Aim4price."
+                    ? "Only this account can accept the share inside atASSET."
                     : "Only this email can accept the link. They sign in, verify their email and wait for your approval."}
                 </p>
 
@@ -1228,7 +1228,7 @@ export default function PartsClient({
                       else {
                         setModal(null);
                         setNotice(
-                          "Shared inside Aim4price. The recipient can accept it in Parts Stock or Leads.",
+                          "Shared inside atASSET. The recipient can accept it in Parts Stock or Leads.",
                         );
                       }
                       setRefresh((n) => n + 1);
@@ -1237,7 +1237,7 @@ export default function PartsClient({
                 >
                   {channel === "link"
                     ? "Create sharing link"
-                    : "Share inside Aim4price"}
+                    : "Share inside atASSET"}
                 </button>)}
             </div>
             {feedback}

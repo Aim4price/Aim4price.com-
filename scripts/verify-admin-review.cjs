@@ -112,8 +112,8 @@ const evidence=path.join(root,'.next/admin-review-validation');
      assert.equal(JSON.parse(request.postData()).action,'send_setup');
      return ++inviteAttempts === 1 ? respond({error:'Email delivery failed'},503) : respond({ok:true});
    }
-   if(url.includes('/api/billing/invoices/'))return previewFailure?respond({error:'Preview unavailable'},503):request.respond({contentType:'text/html',body:fs.existsSync(path.join(root,'.next/billing-validation/invoice.html'))?fs.readFileSync(path.join(root,'.next/billing-validation/invoice.html'),'utf8'):'<!doctype html><html><body><h1>Aim4price Invoice</h1><p>ABSA · No VAT applicable</p></body></html>'});
-   if(url.endsWith('/brand/aim4price-mark-black.png')) return request.respond({contentType:'image/png',body:fs.readFileSync(path.join(root,'public/brand/aim4price-mark-black.png'))});
+   if(url.includes('/api/billing/invoices/'))return previewFailure?respond({error:'Preview unavailable'},503):request.respond({contentType:'text/html',body:fs.existsSync(path.join(root,'.next/billing-validation/invoice.html'))?fs.readFileSync(path.join(root,'.next/billing-validation/invoice.html'),'utf8'):'<!doctype html><html><body><h1>atASSET Invoice</h1><p>ABSA · No VAT applicable</p></body></html>'});
+   if(url.endsWith('/brand/atasset-icon.png')) return request.respond({contentType:'image/png',body:fs.readFileSync(path.join(root,'public/brand/atasset-icon.png'))});
    if(url.includes('/api/admin/users/owner/qr-labels'))return respond({ok:true,assets:[{...asset,hasQr:true,registerName:'Farm equipment'}]});
    if(url.includes('/api/admin/billing')) {
     if(request.method()==='POST'){billingRequests.push(JSON.parse(request.postData()));return respond({ok:true,id:'fixture'});}
@@ -350,7 +350,7 @@ const evidence=path.join(root,'.next/admin-review-validation');
    await page.click('[aria-label="Open Admin navigation"]');
    await page.setViewport({width:1440,height:1000});
    await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
-   assert.equal(await page.$eval('[aria-label="Aim4price Admin dashboard"] img',img=>img.complete && img.naturalWidth>0),true,'Actual Aim4price logo loads');
+   assert.equal(await page.$eval('[aria-label="atASSET Admin dashboard"] img',img=>img.complete && img.naturalWidth>0),true,'Actual atASSET logo loads');
    assert.equal(await page.$eval('#admin-workspace-content h1',e=>getComputedStyle(e).fontWeight),'800');
    console.log('PASS logo, typography, sidebar and drawer resize/focus');
    return;
@@ -516,7 +516,7 @@ const evidence=path.join(root,'.next/admin-review-validation');
    await page.$$eval('button',els=>{const button=els.find(e=>e.textContent==='Suspend account');button.focus();button.click();});
    await page.waitForSelector('dialog[open]');
    assert.equal(await page.$$eval('dialog[open] button',els=>els.find(e=>e.textContent==='Confirm suspension').disabled),true);
-   await page.type('dialog[open] textarea','Payment is outstanding. Please contact Aim4price to resolve this invoice.');
+   await page.type('dialog[open] textarea','Payment is outstanding. Please contact atASSET to resolve this invoice.');
    await page.click('dialog[open] input[type="checkbox"]');
    assert.equal(await page.$$eval('dialog[open] button',els=>els.find(e=>e.textContent==='Confirm suspension').disabled),false);
    assert.equal(await page.$eval('dialog[open]',e=>e.getBoundingClientRect().right<=innerWidth),true);
@@ -606,7 +606,7 @@ const evidence=path.join(root,'.next/admin-review-validation');
    await page.screenshot({path:path.join(evidence,`account-modal-wide-${width}.png`),fullPage:true});
   }
   const savedUsers=props.accounts.initialUsers;
-  props.accounts.initialUsers=[{...user,userId:'protected-admin',name:'Aim4price administrator',email:'Aim4price@Gmail.com'}];
+  props.accounts.initialUsers=[{...user,userId:'protected-admin',name:'atASSET administrator',email:'Aim4price@Gmail.com'}];
   props.accounts.initialAccountId='protected-admin';await open('accounts');
   await page.waitForSelector('[aria-labelledby="admin-account-action-modal-title"]');
   assert.equal(await page.$$eval('[aria-labelledby="admin-account-action-modal-title"] button',els=>els.some(el=>el.textContent.trim()==='Delete account')),false);

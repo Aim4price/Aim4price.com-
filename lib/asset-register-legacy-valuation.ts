@@ -69,7 +69,7 @@ type RecoveryAsset = {
   replacementPriceExVat?: number | null; lifeWorkedPercent?: number | null; equipmentFamilyId?: number | null;
 };
 export function legacyValuationRecoveryReason(asset: RecoveryAsset): string | null {
-  if (normalizeSavedValuationMethod(asset.selectedMethod) === 'manual') return 'Save an Aim4price estimate to replace the manual value.';
+  if (normalizeSavedValuationMethod(asset.selectedMethod) === 'manual') return 'Save an atASSET estimate to replace the manual value.';
   if (asset.valuationRunId) return null;
   const specs = asset.specsJson ?? {};
   if (!asset.condition) return 'Add the asset condition to calculate a Basic estimate.';

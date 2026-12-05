@@ -70,7 +70,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  });
  const click=async text=>{await page.waitForFunction(text=>[...document.querySelectorAll('button')].some(b=>b.textContent.trim()===text&&!b.disabled),{},text);await page.evaluate(text=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===text).click(),text);};
  await page.waitForSelector('textarea');await page.click('input[type=checkbox]');
- await page.waitForFunction(()=>document.body.textContent.includes('1 PDF · 20 photos and 1 Aim4price report'));
+ await page.waitForFunction(()=>document.body.textContent.includes('1 PDF · 20 photos and 1 atASSET report'));
  await page.$eval('textarea',e=>{e.focus();e.setSelectionRange(e.value.length,e.value.length);});await page.keyboard.type(' EDITED MESSAGE');
  await click('WhatsApp');await page.waitForSelector('dialog[open]');await page.click('[data-share-consent]');await click('Continue to WhatsApp');
  await page.waitForFunction(()=>window.sent.length===1);

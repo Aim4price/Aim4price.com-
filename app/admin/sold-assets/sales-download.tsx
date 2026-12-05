@@ -36,7 +36,7 @@ export function SalesDownload({rows, selected, owners, owner, changeOwner, sourc
       const link = document.createElement('a');
       link.href = url;
       const ownerName = (owners.get(owner) || 'all-owners').replace(/[^\p{L}\p{N} -]/gu,'').slice(0,80);
-      link.download = `Aim4price-${source}-${ownerName}.${format}`;
+      link.download = `atASSET-${source}-${ownerName}.${format}`;
       link.click();
       window.setTimeout(()=>URL.revokeObjectURL(url),60000);
     } catch (e) { setError(e instanceof Error ? e.message : 'Download failed. Please retry.'); }
@@ -55,7 +55,7 @@ export function SalesDownload({rows, selected, owners, owner, changeOwner, sourc
         {[...owners].sort((a,b)=>a[1].localeCompare(b[1])).map(([id,name])=><option key={id} value={id}>{name}</option>)}
       </AdminSelect></label>
       <div><span>Total sold excl. VAT</span><strong>{saleMoney(totals.soldValue)}</strong></div>
-      <div><span>Aim4price-assisted sales excl. VAT</span><strong>{saleMoney(totals.assistedValue)}</strong></div>
+      <div><span>atASSET-assisted sales excl. VAT</span><strong>{saleMoney(totals.assistedValue)}</strong></div>
     </div>
     {totals.missing>0 && <p>{totals.missing} sold {totals.missing===1?'asset has':'assets have'} no recorded sale price.</p>}
     {error && <p role="alert">{error}</p>}

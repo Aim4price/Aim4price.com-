@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       }],
     });
   } catch (error) {
-    console.error('Aim4price petrol-station fuel slip upload failed.', error);
+    console.error('atASSET petrol-station fuel slip upload failed.', error);
     return NextResponse.json({ ok: false, error: 'The fuel slip photo could not be uploaded.' }, { status: 500 });
   }
 }

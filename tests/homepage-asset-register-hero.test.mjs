@@ -44,8 +44,8 @@ test('homepage plays one slower timed tour, stays on its final feature, then fol
   assert.equal(openingSteps.length + featureSteps.length, 8);
 
   assert.match(hero, /^'use client';/);
-  assert.match(hero, /Aim4price\.com asset management software built for South Africa/);
-  assert.match(hero, /<span>\s*Aim4price\.com\s*<span className=\{styles\.openingProgress\}/);
+  assert.match(hero, /atASSET asset management software built for South Africa/);
+  assert.match(hero, /<span>\s*atASSET\s*<span className=\{styles\.openingProgress\}/);
   assert.match(hero, /'Asset Management Software'/);
   assert.match(hero, /'built for South Africa\.'/);
   assert.match(hero, /Know what you own\./);
@@ -57,7 +57,7 @@ test('homepage plays one slower timed tour, stays on its final feature, then fol
 
   assert.match(hero, /<a[\s\S]*?href="#choose-role"[\s\S]*?className=\{styles\.primaryCta\}[\s\S]*?onClick=\{handleRoleSkip\}[\s\S]*?Get started/);
   assert.match(hero, /<Link href="\/valuation" className=\{styles\.secondaryCta\}>[\s\S]*?Value my asset/);
-  assert.doesNotMatch(hero, /heroAudienceCta|heroSectors|Choose how you’ll use Aim4price|Agriculture|Construction|Industrial|Motor/);
+  assert.doesNotMatch(hero, /heroAudienceCta|heroSectors|Choose how you’ll use atASSET|Agriculture|Construction|Industrial|Motor/);
   assert.match(hero, /useState\(0\)/);
   assert.match(hero, /useState<QuestionKey>\('worth'\)/);
   assert.match(hero, /data-story-step=\{storyStep\}/);
@@ -148,7 +148,7 @@ test('homepage plays one slower timed tour, stays on its final feature, then fol
   assert.match(hero, /className=\{styles\.storyHeroGrid\}[\s\S]*?onFocusCapture=\{handleStoryFocus\}/);
 
   assert.equal((hero.match(/className=\{styles\.storyHeroLogo\}/g) ?? []).length, 1);
-  assert.match(hero, /className=\{styles\.storyHeroLogo\}[\s\S]*?src="\/brand\/aim4price-mark-black\.png"[\s\S]*?unoptimized[\s\S]*?className=\{styles\.storyHeroLogoImage\}/);
+  assert.match(hero, /className=\{styles\.storyHeroLogo\}[\s\S]*?src="\/brand\/atasset-icon\.png"[\s\S]*?unoptimized[\s\S]*?className=\{styles\.storyHeroLogoImage\}/);
   assert.match(hero, /<div ref=\{assetMotionRef\} className=\{styles\.assetStageMotion\}>[\s\S]*?<Preview/);
   assert.doesNotMatch(hero, /shouldRenderPreview|\{shouldRenderPreview \?/);
 
@@ -171,7 +171,7 @@ test('homepage plays one slower timed tour, stays on its final feature, then fol
     assert.match(featureStories, new RegExp(copy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   }
   assert.doesNotMatch(featureStories, /[—–]/);
-  assert.match(hero, /<aside[\s\S]*?className=\{styles\.featureNarrative\}[\s\S]*?aria-label="What Aim4price helps you do"/);
+  assert.match(hero, /<aside[\s\S]*?className=\{styles\.featureNarrative\}[\s\S]*?aria-label="What atASSET helps you do"/);
   assert.match(hero, /HERO_STAGES\.map\(\(question\) =>/);
   assert.match(hero, /data-active=\{isActive \? 'true' : 'false'\}/);
   assert.match(hero, /aria-hidden=\{!isActive \|\| storyMode !== 'features'\}/);
@@ -214,7 +214,7 @@ test('homepage plays one slower timed tour, stays on its final feature, then fol
     ],
   );
 
-  assert.match(preview, /role="tablist"[\s\S]*?aria-label="Explore the Aim4price asset record"/);
+  assert.match(preview, /role="tablist"[\s\S]*?aria-label="Explore the atASSET asset record"/);
   assert.doesNotMatch(preview, /aria-orientation=/);
   assert.match(preview, /role="tab"/);
   assert.match(preview, /aria-selected=\{isActive\}/);
@@ -286,7 +286,7 @@ test('homepage plays one slower timed tour, stays on its final feature, then fol
     preview.indexOf('function WorthPreview()'),
     preview.indexOf('function ManagePreview()'),
   );
-  assert.doesNotMatch(worthPreview, /Aim4price estimate|Confidence: High|Updated 01 Sept 2026/);
+  assert.doesNotMatch(worthPreview, /atASSET estimate|Confidence: High|Updated 01 Sept 2026/);
   assert.match(worthPreview, /2023 Toyota Hilux Single&#160;Cab/);
   assert.match(worthPreview, /R 237 150/);
   assert.doesNotMatch(worthPreview, /R 239 454/);
@@ -374,7 +374,7 @@ test('homepage plays one slower timed tour, stays on its final feature, then fol
     styles.indexOf('/* === Living Asset Record homepage hero, September 2026 === */'),
   );
   const storyHeroStart = styles.indexOf(
-    '/* === Timed and scroll-led Aim4price homepage story, September 2026 === */',
+    '/* === Timed and scroll-led atASSET homepage story, September 2026 === */',
   );
   const storyHeroStyles = styles.slice(storyHeroStart);
 

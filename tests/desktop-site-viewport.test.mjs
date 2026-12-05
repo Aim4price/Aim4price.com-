@@ -74,7 +74,7 @@ test('the Home hero keeps reliable playback without a mobile-only video asset', 
 
   assert.match(videoSource, /src="\/brand\/AIM4PRICE\.mp4"/);
   assert.match(videoSource, /playsInline/);
-  assert.doesNotMatch(videoSource, /AIM4PRICE-mobile\.mp4|media="\(max-width:/);
+  assert.doesNotMatch(videoSource, /atASSET-mobile\.mp4|media="\(max-width:/);
   assert.match(styleSource, /\.heroVideoPlay\s*\{[^}]*display:\s*inline-flex/s);
 });
 

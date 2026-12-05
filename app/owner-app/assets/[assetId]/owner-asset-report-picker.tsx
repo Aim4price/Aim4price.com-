@@ -153,7 +153,7 @@ export function buildOwnerValuationReportSource(
     id: `owner-report:pdf:valuation:${asset.id}:${(htmlHash >>> 0).toString(36)}`,
     kind: 'report',
     label: `${REPORT_TITLES.valuation} · PDF`,
-    description: 'Aim4price asset valuation',
+    description: 'atASSET asset valuation',
     fileName,
     url: '/api/reports/render-pdf',
     contentType: 'application/pdf',
@@ -237,7 +237,7 @@ export default function OwnerAssetReportPicker({
       id: `owner-report:${reportFormat}:${url}`,
       kind: 'report',
       label: `${REPORT_TITLES[report]}${filterMeta.labelSuffix} · ${reportFormat === 'pdf' ? 'PDF' : 'Excel'}`,
-      description: `Aim4price ${REPORT_TITLES[report].toLowerCase()}`,
+      description: `atASSET ${REPORT_TITLES[report].toLowerCase()}`,
       fileName,
       url,
       contentType: reportFormat === 'pdf'
@@ -266,7 +266,7 @@ export default function OwnerAssetReportPicker({
     if (!valuationReportHtml) return;
     setReportError('');
 
-    if (!openCanonicalReportHtml('Aim4price asset valuation', valuationReportHtml)) {
+    if (!openCanonicalReportHtml('atASSET asset valuation', valuationReportHtml)) {
       setReportError('Please allow pop-ups to open this report.');
       return;
     }
@@ -361,14 +361,14 @@ export default function OwnerAssetReportPicker({
   if (mode === 'attach') {
     return (
       <div className={`${styles.reportFilterDialog} ${downloadStyles.backdrop}`} role="dialog" aria-modal="true" aria-labelledby="owner-share-report-title">
-        <button type="button" className={styles.reportFilterBackdrop} onClick={onDismiss} aria-label="Close Aim4price reports" data-download-shade="true" />
+        <button type="button" className={styles.reportFilterBackdrop} onClick={onDismiss} aria-label="Close atASSET reports" data-download-shade="true" />
         <section className={`${styles.reportFilterModal} ${styles.ownerShareReportModal} ${downloadStyles.dialog}`} data-download-dialog="true">
           <div className={styles.reportFilterModalHeader} data-download-header="true">
             <div>
-              <h2 id="owner-share-report-title">{selectedReportDetails?.title || 'Add Aim4price report'}</h2>
+              <h2 id="owner-share-report-title">{selectedReportDetails?.title || 'Add atASSET report'}</h2>
               {!selectedReport ? <p>Choose a report to attach.</p> : null}
             </div>
-            <button type="button" onClick={onDismiss} aria-label="Close Aim4price reports" data-modal-close="true">×</button>
+            <button type="button" onClick={onDismiss} aria-label="Close atASSET reports" data-modal-close="true">×</button>
           </div>
           {selectedReport ? filters : <>{reportList}<footer data-download-footer="true"><button type="button" onClick={onDismiss}>Cancel</button></footer></>}
         </section>

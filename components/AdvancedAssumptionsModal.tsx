@@ -33,7 +33,7 @@ export default function AdvancedAssumptionsModal({ open, busy, locked, error, ch
         <button type="button" data-modal-close className={modal.close} disabled={busy} onClick={onClose} aria-label="Close advanced assumptions">×</button>
       </header>
       <div className={styles.body}>
-        {locked ? <p className={styles.note}>Editing requires an active Aim4price account.</p> : null}
+        {locked ? <p className={styles.note}>Editing requires an active atASSET account.</p> : null}
         {children}
         {error ? <p className={styles.error} role="alert">{error}</p> : null}
       </div>

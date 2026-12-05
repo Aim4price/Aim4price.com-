@@ -13,7 +13,7 @@ export async function GET() {
   } catch { return json({ok:false,error:'Could not load notifications. Please try again.'},503); }
 }
 export async function PATCH(request: Request) {
-  if (!isTrustedNotificationRequest(request)) return json({ok:false,error:'Open notifications from Aim4price.'},403);
+  if (!isTrustedNotificationRequest(request)) return json({ok:false,error:'Open notifications from atASSET.'},403);
   const who=await currentPushIdentity();
   if (!who || who.app==='owner') return json({ok:false,error:'Please sign in to your app.'},401);
   try {

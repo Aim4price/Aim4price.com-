@@ -159,7 +159,7 @@ export async function POST(request: Request) {
         console.error('Assisted fuel slip orphan upload cleanup failed.', cleanupError);
       });
     }
-    console.error('Aim4price assisted fuel slip intake failed.', error);
+    console.error('atASSET assisted fuel slip intake failed.', error);
     const message = error instanceof Error ? error.message : '';
     if (message === CAPTURE_LIMIT_CODE) return NextResponse.json({ ok: false, code: CAPTURE_LIMIT_CODE, error: 'Today’s capture allowance has been used. Please request assistance or enter this manually.' }, { status: 429 });
     const safeMessage = message && !message.startsWith('CAPTURE_')

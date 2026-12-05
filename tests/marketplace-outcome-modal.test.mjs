@@ -18,7 +18,7 @@ test('shared Marketplace outcome dialog records a complete removal outcome', asy
     assert.match(source, new RegExp(`'${reason}'`));
   }
 
-  assert.match(source, /Did Aim4price help with this outcome in any way\?/);
+  assert.match(source, /Did atASSET help with this outcome in any way\?/);
   assert.match(source, /aim4priceHelped === null/);
   assert.match(source, /reason === 'other' && notes\.trim\(\)\.length < 3/);
   assert.match(source, /reason === 'sold' \|\| reason === 'traded'/);
@@ -49,7 +49,7 @@ test('advert removal mirrors the Asset Register confirmation and four-step dispo
   assert.match(source, /Yes, remove advert/);
   assert.match(source, /setStage\('wizard'\)/);
 
-  for (const step of ['Outcome', 'Details', 'Aim4price impact', 'Information']) {
+  for (const step of ['Outcome', 'Details', 'atASSET impact', 'Information']) {
     assert.match(source, new RegExp(`label: '${step}'`));
   }
 
@@ -57,7 +57,7 @@ test('advert removal mirrors the Asset Register confirmation and four-step dispo
   assert.match(source, /aria-current=\{item\.step === step \? 'step'/);
   assert.match(source, /step === 1[\s\S]*?What happened to this advert\?/);
   assert.match(source, /step === 2[\s\S]*?\{detailsHeading\(reason\)\}/);
-  assert.match(source, /step === 3[\s\S]*?Did Aim4price help with this outcome in any way\?/);
+  assert.match(source, /step === 3[\s\S]*?Did atASSET help with this outcome in any way\?/);
   assert.match(source, /step === 4[\s\S]*?Review what will happen/);
   assert.match(source, /Withdraw advert and keep asset/);
   assert.match(source, /Your saved asset, valuation and history stay available/);

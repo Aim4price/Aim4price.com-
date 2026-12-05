@@ -48,7 +48,7 @@ export function mapTeamGrant(row: TeamGrantRow): TeamGrant {
 export async function requireTeamActor(): Promise<TeamActor> {
     if (await currentAppRealm() === 'owner') {
       const actor = await managerTeamActor();
-      if (!actor) throw new TeamAccessError('Sign in to Aim4price Manager.', 401);
+      if (!actor) throw new TeamAccessError('Sign in to atASSET Manager.', 401);
       return actor;
     }
     const session = await getAnyServerSession();
@@ -233,7 +233,7 @@ export async function saveTeamGrant(actor: TeamActor, body: Record<string, unkno
     }
 
     const password = typeof body.password === 'string' ? body.password : '';
-    if (loginType === 'existing' && password) throw new TeamAccessError('Existing users keep their own Aim4price password.', 400);
+    if (loginType === 'existing' && password) throw new TeamAccessError('Existing users keep their own atASSET password.', 400);
     const passwordHash = password ? await hashTeamPassword(password) : null;
     const client = await getDb().connect();
     try {
@@ -252,7 +252,7 @@ export async function saveTeamGrant(actor: TeamActor, body: Record<string, unkno
             if (!current || (current.email || '') !== email || (current.username || '') !== username)
                 throw new TeamAccessError('Team member unavailable.', 404);
             if (loginType && (current.managed_login ? loginType !== 'managed' : loginType !== 'existing')) throw new TeamAccessError('A login type cannot be changed. Add a separate user instead.', 400);
-            if (!current.managed_login && passwordHash) throw new TeamAccessError('Existing users keep their own Aim4price password.', 400);
+            if (!current.managed_login && passwordHash) throw new TeamAccessError('Existing users keep their own atASSET password.', 400);
             if (current.version !== body.version)
                 throw new TeamAccessError('This access changed. Refresh before saving.', 409);
             row = (await client.query(`UPDATE team_access SET display_name=$3,scope=$4,register_ids=$5::jsonb,asset_ids=$6::jsonb,document_ids=$7::jsonb,permissions=$8::jsonb,expires_at=$9,document_access=coalesce($10,document_access),excluded_document_ids=coalesce($11::jsonb,excluded_document_ids),version=version+1,updated_at=now() WHERE id=$1 AND owner_id=$2 RETURNING *`, [current.id, actor.id, displayName, scope, JSON.stringify(registerIds), JSON.stringify(assetIds), JSON.stringify(documentIds), JSON.stringify(permissions), expiresAt, documentAccess ?? null, excludedDocumentIds === null ? null : JSON.stringify(excludedDocumentIds)])).rows[0];
@@ -270,7 +270,7 @@ export async function saveTeamGrant(actor: TeamActor, body: Record<string, unkno
         if (partsListIds !== undefined) row = (await client.query('UPDATE team_access SET parts_list_ids=$2::jsonb WHERE id=$1 RETURNING *', [row.id, JSON.stringify(partsListIds)])).rows[0];
         if (fuelStorageIds !== undefined) row = (await client.query('UPDATE team_access SET fuel_storage_ids=$2::jsonb WHERE id=$1 RETURNING *', [row.id, fuelStorageIds === null ? null : JSON.stringify(fuelStorageIds)])).rows[0];
         const existingLogin = (await client.query('SELECT id FROM "user" WHERE lower(email)=$1 ORDER BY id LIMIT 1', [email])).rows[0];
-        if (!body.id && loginType === 'existing' && !existingLogin) throw new TeamAccessError('No Aim4price account is registered with this email. Check the email or choose Create desktop login.', 400);
+        if (!body.id && loginType === 'existing' && !existingLogin) throw new TeamAccessError('No atASSET account is registered with this email. Check the email or choose Create desktop login.', 400);
         if (row.managed_login || (!body.id && (loginType === 'managed' || !existingLogin))) {
             if (!row.managed_login && !passwordHash) throw new TeamAccessError('Enter an initial password for this new desktop user.', 400);
             if (passwordHash) {

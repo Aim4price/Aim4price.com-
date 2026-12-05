@@ -31,7 +31,7 @@ test("shares the approved origin story and attributes it to Kuyler Chris Geldenh
 
 test("uses sentence case labels and preserves the website canvas layout", () => {
   assertNoWebsiteReflow(stylesSource, "app/about-us/about-us.module.css");
-  assert.doesNotMatch(pageSource, />\s*(?:ABOUT AIM4PRICE|FOUNDER|OUR MISSION|OUR VISION)\s*</);
+  assert.doesNotMatch(pageSource, />\s*(?:ABOUT atASSET|FOUNDER|OUR MISSION|OUR VISION)\s*</);
   assert.doesNotMatch(stylesSource, /text-transform:\s*uppercase/);
   assert.equal(pageSource.includes("\u2014"), false);
   assert.equal(stylesSource.includes("\u2014"), false);

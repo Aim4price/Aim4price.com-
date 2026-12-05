@@ -41,7 +41,7 @@ export async function saveAccountListing(user:{id:string;email?:string|null;emai
    const id=prior?.business_id||randomUUID();
    if(!prior) {
     const duplicate=(await db.query('SELECT id FROM business_network WHERE lower(email)=lower($1)',[user.email])).rows[0];
-    if(duplicate) throw new Error('This email already has a directory listing. Contact Aim4price to connect it to your account.');
+    if(duplicate) throw new Error('This email already has a directory listing. Contact atASSET to connect it to your account.');
     await db.query("INSERT INTO business_network(id,email,name,status,details,invited_by,accepted_at) VALUES($1,lower($2),$3,'invited',$4,$5,now())",[id,user.email,details.name,JSON.stringify(details),user.id]);
     await db.query('INSERT INTO account_directory_listings(user_id,business_id,logo_data) VALUES($1,$2,$3)',[user.id,id,logo]);
    } else {
@@ -51,6 +51,6 @@ export async function saveAccountListing(user:{id:string;email?:string|null;emai
    }
   }
   await db.query('COMMIT');
- } catch(e) {await db.query('ROLLBACK');if((e as {code?:string}).code==='23505')throw new Error('This business already has a directory listing. Contact Aim4price.');throw e;} finally{db.release();}
+ } catch(e) {await db.query('ROLLBACK');if((e as {code?:string}).code==='23505')throw new Error('This business already has a directory listing. Contact atASSET.');throw e;} finally{db.release();}
  return readAccountListing(user.id);
 }

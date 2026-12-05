@@ -853,10 +853,15 @@ export async function ensurePartnerAccessTables(): Promise<void> {
   await partnerAccessTablesPromise;
 }
 
+function partnerBrandText(userId: string, value: string | null) {
+  const text = asText(value);
+  return userId.startsWith('aim4price-assistance-') ? text.replace(/\bAim4price\b/g, 'atASSET') : text;
+}
+
 function mapPartnerRow(row: AccountPartnerProfileRow): PartnerDirectoryEntry {
   const partnerType = normalizePartnerType(row.account_type) ?? 'dealer';
-  const businessName = asText(row.business_name);
-  const displayName = asText(row.display_name) || businessName || 'Aim4price business';
+  const businessName = partnerBrandText(row.user_id, row.business_name);
+  const displayName = partnerBrandText(row.user_id, row.display_name) || businessName || 'atASSET business';
 
   return {
     userId: row.user_id,
@@ -872,7 +877,7 @@ function mapPartnerRow(row: AccountPartnerProfileRow): PartnerDirectoryEntry {
     logoUrl: sanitizePartnerImageUrl(row.logo_url),
     websiteUrl: sanitizePartnerWebsiteUrl(row.website_url),
     extraPhotoUrls: [],
-    description: asText(row.partner_description),
+    description: partnerBrandText(row.user_id, row.partner_description),
     latitude: asNumber(row.partner_latitude),
     longitude: asNumber(row.partner_longitude),
     serviceRadiusKm: asInteger(row.partner_service_radius_km),
@@ -900,9 +905,9 @@ function distanceKm(
 function mapLeadRow(row: LeadRow): AssetLead {
   const leadType = normalizeLeadType(row.lead_type) ?? 'finance';
   const ownerBusinessName = asText(row.owner_business_name);
-  const ownerName = asText(row.owner_display_name) || ownerBusinessName || 'Aim4price owner';
-  const partnerBusinessName = asText(row.partner_business_name);
-  const partnerName = asText(row.partner_display_name) || partnerBusinessName || 'Aim4price partner';
+  const ownerName = asText(row.owner_display_name) || ownerBusinessName || 'atASSET owner';
+  const partnerBusinessName = partnerBrandText(row.partner_user_id, row.partner_business_name);
+  const partnerName = partnerBrandText(row.partner_user_id, row.partner_display_name) || partnerBusinessName || 'atASSET partner';
   const assetSnapshot = { ...asRecord(row.asset_snapshot_json) };
 
   if (row.has_asset_logo) {
@@ -1141,8 +1146,8 @@ function mapAssetPartnerNoteAttachment(row: Pick<AssetPartnerNoteRow, 'id' | 'at
 }
 
 function mapAssetPartnerNoteRow(row: AssetPartnerNoteRow): AssetPartnerNote {
-  const partnerBusinessName = asText(row.partner_business_name);
-  const partnerName = asText(row.partner_display_name) || partnerBusinessName || 'Aim4price partner';
+  const partnerBusinessName = partnerBrandText(row.partner_user_id, row.partner_business_name);
+  const partnerName = partnerBrandText(row.partner_user_id, row.partner_display_name) || partnerBusinessName || 'atASSET partner';
 
   return {
     id: row.id,
@@ -1625,7 +1630,7 @@ export async function createAssetLead(input: {
   const registerLogoUrl = await getAssetRegisterReportLogoUrl(input.ownerUserId, asset.registerId).catch(() => '');
 
   const ownerProfile = await getAccountProfile({ id: input.ownerUserId, name: input.ownerName, email: input.ownerEmail });
-  const ownerContactName = ownerProfile.businessName || ownerProfile.name || input.ownerName || 'Aim4price owner';
+  const ownerContactName = ownerProfile.businessName || ownerProfile.name || input.ownerName || 'atASSET owner';
   const ownerContactPhone = ownerProfile.phone;
   const ownerContactEmail = ownerProfile.marketplaceEmail;
 

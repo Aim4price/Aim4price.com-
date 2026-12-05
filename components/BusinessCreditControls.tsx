@@ -50,7 +50,7 @@ export function UpgradeBusiness({businessId}:{businessId?:string}) {
  }
  return <><button className={styles.button} onClick={()=>setOpen(true)}>{businessId?'Activate Paid Business':'Upgrade to Paid Business'}</button>
  {open&&<ShareDisclosureDialog title={businessId?'Activate Paid Business?':'Upgrade to Paid Business'} titleId={id} closeLabel="Close" onClose={()=>setOpen(false)}>
- <p>{businessId?'Confirm that the subscription has been arranged. This lifts the monthly credit limit for this business.':'Request an upgrade for this account. Aim4price will contact you to agree the subscription before activation.'}</p>
+ <p>{businessId?'Confirm that the subscription has been arranged. This lifts the monthly credit limit for this business.':'Request an upgrade for this account. atASSET will contact you to agree the subscription before activation.'}</p>
  {error&&<p role="alert">{error}</p>}<button disabled={busy} className={styles.button} onClick={()=>void submit()}>{busy?'Saving…':businessId?'Confirm subscription':'Request upgrade'}</button>
  </ShareDisclosureDialog>}</>;
 }
@@ -71,7 +71,7 @@ function InviteActions({ inviteLink, showLabels = false }: { inviteLink: string;
   const [copied, setCopied] = useState(false);
   const fieldId = useId();
   const inviteUrl = new URL(inviteLink, window.location.origin).href;
-  const inviteMessage = encodeURIComponent(`Join me on Aim4price to value and manage your assets: ${inviteUrl}`);
+  const inviteMessage = encodeURIComponent(`Join me on atASSET to value and manage your assets: ${inviteUrl}`);
 
   async function copyInvite() {
     try {
@@ -90,7 +90,7 @@ function InviteActions({ inviteLink, showLabels = false }: { inviteLink: string;
   );
 
   return (
-    <div className={showLabels ? creditStyles.shareChoices : creditStyles.inviteActions} role="group" aria-label="Share Aim4price">
+    <div className={showLabels ? creditStyles.shareChoices : creditStyles.inviteActions} role="group" aria-label="Share atASSET">
       {showLabels ? (
         <div className={creditStyles.shareLinkSection}>
           <label htmlFor={fieldId}>Your invite link</label>
@@ -107,7 +107,7 @@ function InviteActions({ inviteLink, showLabels = false }: { inviteLink: string;
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 11.8a8.8 8.8 0 0 1-13 7.7L3 21l1.4-4.7a8.8 8.8 0 1 1 16.4-4.5Z"/><path d="M8 7.7c-.8 1.1.3 3.4 2.2 5.4 2 2 4.2 3.1 5.5 2.2l.8-1.5-2.5-1.2-.9 1c-1.6-.8-2.5-1.8-3.2-3.2l.9-.9-1.1-2.4Z" fill="currentColor" stroke="none"/></svg>
         {showLabels && <span>WhatsApp</span>}
       </a>
-      <a href={'mailto:?subject=Your%20Aim4price%20invite&body=' + inviteMessage} aria-label="Share invite by email" title="Share by email">
+      <a href={'mailto:?subject=Your%20atASSET%20invite&body=' + inviteMessage} aria-label="Share invite by email" title="Share by email">
         <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>
         {showLabels && <span>Email</span>}
       </a>
@@ -123,12 +123,12 @@ export function ShareAim4priceButton({ inviteLink, className, icon }: { inviteLi
 
   return (
     <>
-      <button type="button" className={className} aria-haspopup="dialog" data-tooltip="Invite someone to Aim4price with your personal link." data-tooltip-style="description" onClick={() => setOpen(true)}>
-        {icon}<strong>Share Aim4price</strong>
+      <button type="button" className={className} aria-haspopup="dialog" data-tooltip="Invite someone to atASSET with your personal link." data-tooltip-style="description" onClick={() => setOpen(true)}>
+        {icon}<strong>Share atASSET</strong>
       </button>
       {open && (
         <ShareDisclosureDialog
-          title="Share Aim4price"
+          title="Share atASSET"
           className={creditStyles.shareDialog}
           titleId={titleId}
           descriptionId={descriptionId}
@@ -171,12 +171,12 @@ export function BusinessSubscriptionButton({plan,className,icon,credits=false,in
    finally{setBusy(false);}
  }
  const subscriptionAction = fullAccess ? <><p><strong>Paid Business Account</strong>{plan.paidSince && <> · Active since {new Date(plan.paidSince).toLocaleDateString('en-ZA',{timeZone:'Africa/Johannesburg'})}</>}</p>
- <p>Aim4price Admin manages your subscription. Contact us to change your plan.</p><a href="/contact-us" className={styles.button}>Contact Aim4price</a></> :
- plan.pending ? <p>Aim4price has received your request. Your Free Business Account stays active until the upgrade is confirmed.</p> :
+ <p>atASSET Admin manages your subscription. Contact us to change your plan.</p><a href="/contact-us" className={styles.button}>Contact atASSET</a></> :
+ plan.pending ? <p>atASSET has received your request. Your Free Business Account stays active until the upgrade is confirmed.</p> :
  plan.owner ? <><p>Choose a plan for staff access and unlimited credits. No charge is taken today. We’ll contact you before activation.</p>
  <fieldset className={creditStyles.planChoices}><legend>Business plan</legend>{offers.map(offer=><label key={offer.key}><input type="radio" name={titleId+'-offer'} checked={selected===offer.key} onChange={()=>setSelected(offer.key||'')}/>{offer.description} · {money(offer.amountCents)} {offer.interval}</label>)}</fieldset>
  <button type="button" disabled={busy || !selected} onClick={()=>void requestUpgrade()} className={styles.button}>{busy?'Requesting…':'Request upgrade'}</button></> :
- plan.limit === null ? <><p>Contact Aim4price to request an upgrade for this account.</p><a className={styles.button} href="/contact-us">Contact Aim4price</a></> :
+ plan.limit === null ? <><p>Contact atASSET to request an upgrade for this account.</p><a className={styles.button} href="/contact-us">Contact atASSET</a></> :
  <p>Your business owner can request an upgrade.</p>;
  return <><button type="button" className={credits ? className + ' ' + creditStyles.card : className}
    aria-haspopup="dialog" onClick={()=>{setError('');setOpen(true);}}>

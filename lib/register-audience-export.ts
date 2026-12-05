@@ -59,7 +59,7 @@ async function partnerSummaryHtml(report:AudienceReport, presentation:NonNullabl
     <div class="asOf">Paperwork as at<br><strong>${escape(licenceDisplayDate(report.date))}</strong></div></header>
     <div class="assetReportOverview"><div class="assetReportIdentity"><span class="assetReportKicker">Asset register</span>
     <h2 class="assetReportTitle">${escape(report.businessName || 'Selected assets')}</h2></div><div class="assetReportValuationCard">${highlights}</div></div>
-    ${sections}<footer class="assetReportFooter">Powered by Aim4price.com</footer></body></html>`;
+    ${sections}<footer class="assetReportFooter">Powered by atASSET</footer></body></html>`;
 }
 
 export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',summary:boolean, reportName = '', documentBase?:string) {
@@ -108,5 +108,5 @@ export async function audienceExport(report:AudienceReport,format:'pdf'|'xlsx',s
       </style></head><body><h1>${escape(title)}</h1><p>${report.businessName?escape(report.businessName)+' · ':''}${escape(report.date)}</p>${content}</body></html>`);
   }
   return new Response(new Uint8Array(buffer),{headers:{'Content-Type':format==='xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/pdf',
-    'Content-Disposition':`attachment; filename="Aim4price-${roleTitle.replaceAll(' ','-')}.${format}"`,'Cache-Control':'private, no-store'}});
+    'Content-Disposition':`attachment; filename="atASSET-${roleTitle.replaceAll(' ','-')}.${format}"`,'Cache-Control':'private, no-store'}});
 }

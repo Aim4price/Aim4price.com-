@@ -377,7 +377,7 @@ const appCode =
     assert.ok(
       await page.evaluate(
         () =>
-          document.body.innerText.includes("Inside Aim4price") &&
+          document.body.innerText.includes("Inside atASSET") &&
           document.body.innerText.includes("Share link"),
       ),
     );
@@ -1286,7 +1286,7 @@ const appCode =
     await page.$eval('[aria-label="Requested quantity for 003-PAGE"]',e=>{const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(e,'5');e.dispatchEvent(new Event('input',{bubbles:true}));});
     await click("Previous");
     assert.equal(await page.$eval('[aria-label="Requested quantity for 002-XYZ"]',e=>e.value),'3');
-    await click("Aim4price");
+    await click("atASSET");
     await page.waitForSelector("textarea");
     await page.screenshot({path:path.join(output,'multi-enquiry.png')});
     await page.setViewport({width:390,height:844});
@@ -1294,10 +1294,10 @@ const appCode =
     await page.addStyleTag({content:':root{--app-text:#e1eee6;--app-text-muted:#a9bcb0;--app-surface:#15251d;--app-surface-soft:#1d3025;--app-border:#375345;--app-background:#0d1912}'});
     assert.equal(await page.$eval('[role=dialog] tbody strong',e=>getComputedStyle(e).color),'rgb(225, 238, 230)');
     await page.screenshot({path:path.join(output,'enquiry-dark-phone.png')});
-    assert.ok(await page.evaluate(()=>{const r=[...document.querySelectorAll('[role=dialog] button')].find(e=>e.textContent.includes('Send via Aim4price')).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'Send action remains visible on phone');
+    assert.ok(await page.evaluate(()=>{const r=[...document.querySelectorAll('[role=dialog] button')].find(e=>e.textContent.includes('Send via atASSET')).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'Send action remains visible on phone');
     await page.setViewport({width:1440,height:1000});
 
-    await click("Send via Aim4price");
+    await click("Send via atASSET");
     await page.waitForFunction(() =>
       document.body.innerText.includes("Enquiry sent."),
     );
@@ -1314,7 +1314,7 @@ const appCode =
     );
     await page.goto("https://example.test/parts");
     await click("Share");
-    await click("Inside Aim4price");
+    await click("Inside atASSET");
     await page.waitForFunction(()=>document.body.innerText.includes('Buyer Dealer'));
     await click('Details');
     assert.ok(await page.$('dialog[open] dl'),'Directory business details expand inline');
@@ -1515,7 +1515,7 @@ const appCode =
     const setSharedQuantity=async(value)=>page.$eval('[aria-label="Requested quantity for 001-ABC"]',(e,value)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,value);e.dispatchEvent(new Event('input',{bubbles:true}));},value);
     await setSharedQuantity('0');
     assert.equal(await page.$eval('a[href^="mailto:"]',e=>e.getAttribute('aria-disabled')),'true');
-    await click('Aim4price');
+    await click('atASSET');
     assert.ok(await page.$eval('[role=dialog] footer button:last-child',e=>e.disabled),'Invalid quantities cannot be sent');
     await click('Back');await setSharedQuantity('2');
     assert.ok(await page.$eval('a[href^="mailto:"]',e=>decodeURIComponent(e.href).includes('001-ABC — quantity 2')));
@@ -1525,14 +1525,14 @@ const appCode =
     assert.ok(await page.$eval('[role=dialog]',e=>e.scrollWidth<=e.clientWidth+1),'Shared contact modal fits the phone');
     await page.screenshot({path:path.join(output,'shared-parts-contact-phone.png')});
     await page.setViewport({width:1440,height:900});
-    await click('Aim4price');await page.waitForSelector('[role=dialog] textarea');
+    await click('atASSET');await page.waitForSelector('[role=dialog] textarea');
     await click('Back');assert.equal(await page.$eval('[aria-label="Requested quantity for 001-ABC"]',e=>e.value),'2');
-    await click('Aim4price');await click('Send via Aim4price');await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
+    await click('atASSET');await click('Send via atASSET');await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
     assert.ok(sharedActions.some(a=>a.action==='enquire'&&a.message.includes('001-ABC — quantity 2')));
     shareContactDetails=false;
     await page.click('button[aria-label^="Open "]');await page.waitForSelector('[role=dialog]');
     assert.equal(await page.$('a[href^="tel:"]'),null);assert.equal(await page.$('a[href^="mailto:"]'),null);
-    assert.ok(await page.$('[aria-label="Contact dealer or supplier"] button'),'Aim4price is available when no phone or email is supplied');
+    assert.ok(await page.$('[aria-label="Contact dealer or supplier"] button'),'atASSET is available when no phone or email is supplied');
     await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
     shareContactDetails=true;shareContactAllowed=false;
     await page.click('button[aria-label^="Open "]');

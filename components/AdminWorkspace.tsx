@@ -60,9 +60,9 @@ export default function AdminWorkspace({ children }: { children: ReactNode }) {
   return <div className={`${styles.workspace} ${collapsed ? styles.collapsed : ''}`}>
     <a className={styles.skipLink} href="#admin-workspace-content">Skip to page content</a>
     <aside className={styles.sidebar} aria-label="Admin workspace">
-      <Link href="/admin/dashboard" className={styles.brand} aria-label="Aim4price Admin dashboard"><img className={styles.brandLogo} src="/brand/aim4price-mark-black.png" alt="" width={660} height={515} /><span className={styles.brandText}>Aim4price<small>Admin workspace</small></span></Link>
+      <Link href="/admin/dashboard" className={styles.brand} aria-label="atASSET Admin dashboard"><img className={styles.brandLogo} src="/brand/atasset-icon.png" alt="" width={660} height={515} /><span className={styles.brandText}>atASSET<small>Admin workspace</small></span></Link>
       {navigation(collapsed)}
-      <div className={styles.sidebarFooter}><img className={styles.adminAvatar} src="/brand/aim4price-mark-black.png" alt="" width={660} height={515} /><span className={styles.adminIdentity}>Administrator<small>Aim4price</small></span><button type="button" className={styles.collapseButton} onClick={toggleSidebar} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+      <div className={styles.sidebarFooter}><img className={styles.adminAvatar} src="/brand/atasset-icon.png" alt="" width={660} height={515} /><span className={styles.adminIdentity}>Administrator<small>atASSET</small></span><button type="button" className={styles.collapseButton} onClick={toggleSidebar} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d={collapsed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} />
         </svg>
@@ -78,7 +78,7 @@ export default function AdminWorkspace({ children }: { children: ReactNode }) {
       <div id="admin-workspace-content" className={styles.pageContent} tabIndex={-1}>{children}</div>
     </div>
     <dialog ref={drawer} className={styles.drawer} aria-label="Admin navigation" onClose={() => { if (window.matchMedia('(max-width: 980px)').matches) menuButton.current?.focus(); }} onClick={event => { if (event.target === event.currentTarget) drawer.current?.close(); }}>
-      <div className={styles.drawerHeader}><span className={styles.drawerBrand}><img src="/brand/aim4price-mark-black.png" alt="" width={660} height={515} /><strong>Aim4price Admin</strong></span><button type="button" className={styles.collapseButton} data-modal-close aria-label="Close Admin navigation" onClick={() => drawer.current?.close()}>×</button></div>
+      <div className={styles.drawerHeader}><span className={styles.drawerBrand}><img src="/brand/atasset-icon.png" alt="" width={660} height={515} /><strong>atASSET Admin</strong></span><button type="button" className={styles.collapseButton} data-modal-close aria-label="Close Admin navigation" onClick={() => drawer.current?.close()}>×</button></div>
       {navigation()}
     </dialog>
   </div>;

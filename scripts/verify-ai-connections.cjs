@@ -58,7 +58,7 @@ const evidence=path.join(root,'.next/ai-connection-validation');
   await page.evaluate(()=>Array.from(document.querySelectorAll('#ai-connect-panel button')).find(b=>b.querySelector('strong')?.textContent==='ChatGPT').click());
   await page.click('button::-p-text(Connect yourself)');
   await page.waitForSelector('a[href="https://chatgpt.com/plugins/aim4price-test"]');
-  assert.equal(await page.$eval('a[href="https://chatgpt.com/plugins/aim4price-test"]',e=>e.textContent),'Already have access to our plugin? Install Aim4price instead.');
+  assert.equal(await page.$eval('a[href="https://chatgpt.com/plugins/aim4price-test"]',e=>e.textContent),'Already have access to our plugin? Install atASSET instead.');
   assert.ok((await page.$eval('#ai-connect-panel',e=>e.textContent)).includes('Copy address'));
   await page.screenshot({path:path.join(evidence,'owner-published-handover.png')});
   await render(base,true);
@@ -96,7 +96,7 @@ const evidence=path.join(root,'.next/ai-connection-validation');
   await page.click('button::-p-text(ChatGPT)');
   await page.waitForSelector('button::-p-text(Connect yourself)');
   await page.screenshot({path:path.join(evidence,'connection-methods.png')});
-  await page.click('button::-p-text(Connect with Aim4price Admin)');
+  await page.click('button::-p-text(Connect with atASSET Admin)');
   await page.waitForSelector('#ai-help-title');
   assert.ok(await page.$eval('a[href^="https://wa.me/"]', a => new URL(a.href).searchParams.get('text').includes('ChatGPT')));
   for (const viewport of [{width:1280,height:650},{width:390,height:844}]) {
@@ -105,7 +105,7 @@ const evidence=path.join(root,'.next/ai-connection-validation');
     await page.screenshot({path:path.join(evidence,`assisted-setup-${viewport.width}.png`)});
     await page.click('button::-p-text(Connection options)');
     await verifySetupFit('Connection options');
-    await page.click('button::-p-text(Connect with Aim4price Admin)');
+    await page.click('button::-p-text(Connect with atASSET Admin)');
   }
   await page.setViewport({width:1280,height:1000});
   await page.click('button::-p-text(Connection options)');
@@ -114,7 +114,7 @@ const evidence=path.join(root,'.next/ai-connection-validation');
   assert.equal(await page.$eval('#ai-connect-panel a[target="_blank"]', a=>a.href), 'https://gemini.google.com/customize/connectors');
   assert.ok((await page.$eval('#ai-connect-panel', e=>e.textContent)).includes('This provider is not enabled here yet.'));
   await page.click('button::-p-text(Connection options)');
-  await page.click('button::-p-text(Connect with Aim4price Admin)');
+  await page.click('button::-p-text(Connect with atASSET Admin)');
   assert.ok(await page.$eval('a[href^="mailto:"]', a => decodeURIComponent(a.href).includes('Gemini')));
   await page.click('button::-p-text(Connection options)');
   await page.click('button::-p-text(Change assistant)');
@@ -232,7 +232,7 @@ const evidence=path.join(root,'.next/ai-connection-validation');
       await page.screenshot({path:path.join(evidence,`${accountType}-consent-${width}.png`),fullPage:true});
     }
   }
-  await render({message:'Your Aim4price account is not active. Contact Aim4price Admin to review your account status.'});
+  await render({message:'Your atASSET account is not active. Contact atASSET Admin to review your account status.'});
   assert.ok((await page.$eval('main', e=>e.textContent)).includes('not active'));
   assert.equal(await page.$('[aria-label="AI connection actions"] button[aria-haspopup="dialog"]'),null);
   assert.ok(!(await page.$eval('main',e=>e.textContent)).includes('Questions you can ask'));

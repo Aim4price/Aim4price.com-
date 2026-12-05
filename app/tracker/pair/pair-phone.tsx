@@ -6,7 +6,7 @@ export default function PairPhone(){
  const consumed=useRef(false);
  const [code,setCode]=useState<string|null>(null),[ready,setReady]=useState(false);
  useEffect(()=>{if(consumed.current)return;consumed.current=true;setCode(normalizeTrackerCode(window.location.hash.slice(1)));window.history.replaceState(null,'',window.location.pathname);setReady(true);},[]);
- return <main className={styles.page}><section className={styles.card}><p className={styles.brand}>Aim4price Tracker</p><h1>Connect this phone</h1>{!ready?<p>Reading pairing code…</p>:code?<>
+ return <main className={styles.page}><section className={styles.card}><p className={styles.brand}>atASSET Tracker</p><h1>Connect this phone</h1>{!ready?<p>Reading pairing code…</p>:code?<>
  <p>Open the tracker, check the code and tap <strong>Connect</strong>. Then tap <strong>Activate</strong> to start recording.</p>
  <a className={styles.primary} href={trackerPairingIntent(code)!}>Open Tracker →</a>
  <p className={styles.label}>Or enter this code in the app</p><output className={styles.code}>{code}</output>

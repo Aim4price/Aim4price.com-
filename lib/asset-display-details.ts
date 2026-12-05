@@ -5,7 +5,7 @@ import { formatResolvedAssetUsage, resolveAssetUsage } from './asset-usage';
 export function assetValueMethodLabel(value: unknown): string {
   switch (String(value ?? '').trim().toLowerCase()) {
     case 'aim4price':
-    case 'market': return 'Aim4price';
+    case 'market': return 'atASSET';
     case 'manual': return 'Manual';
     case 'department': return 'Department';
     default: return 'Saved';

@@ -65,13 +65,13 @@ test('listing-only adverts can close without inventing an asset reference', () =
   assert.match(marketplaceStore, /listingSnapshot: true/);
 });
 
-test('every removal requires an explicit Aim4price yes or no answer', () => {
+test('every removal requires an explicit atASSET yes or no answer', () => {
   assert.match(outcomeStore, /typeof input\.aim4priceHelped !== 'boolean'/);
   assert.match(outcomeStore, /MARKETPLACE_OUTCOME_HELP_RESPONSE_REQUIRED/);
   assert.match(outcomeStore, /outcomeReason === 'other' && outcomeNote\.length < 3/);
   assert.match(outcomeStore, /outcomeReason !== 'sold' && outcomeReason !== 'traded'/);
   assert.match(outcomeStore, /outcomeReason === 'other' && outcomeNote\.length < 3/);
-  assert.match(outcomeApi, /Please tell us whether Aim4price helped with this outcome\./);
+  assert.match(outcomeApi, /Please tell us whether atASSET helped with this outcome\./);
   assert.match(outcomeApi, /allowDealerApp: true, allowOwnerApp: true/);
   assert.match(outcomeApi, /dealerRoleCan\(session\.dealerApp\.role, 'marketplace'\)/);
   assert.match(outcomeApi, /sellerUserId: session\.user\.id/);

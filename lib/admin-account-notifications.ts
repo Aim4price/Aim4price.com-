@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { getDb } from "./db";
 import { ensureNotificationInboxTables } from "./notification-inbox";
 
-export const DEFAULT_ADMIN_NOTIFICATION_TITLE = "Message from Aim4price";
+export const DEFAULT_ADMIN_NOTIFICATION_TITLE = "Message from atASSET";
 export const MAX_ADMIN_NOTIFICATION_TITLE_LENGTH = 120;
 export const MAX_ADMIN_NOTIFICATION_BODY_LENGTH = 1_200;
 export const ADMIN_NOTIFICATION_AUDIENCES = [

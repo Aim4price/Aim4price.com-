@@ -381,7 +381,7 @@ test('desktop creation and reactivation stay silent; only manual invitation send
  const reactivated=await route.POST({body:{id:revoked.body.member.id,version:revoked.body.member.version,action:'reinvite',sendInvitation:true}});
  assert.equal(reactivated.status,200);assert.equal(reactivated.body.member.status,'active');assert.equal(emails.length,0);
  const manual=await route.POST({body:{id:reactivated.body.member.id,version:reactivated.body.member.version,action:'send-invitation'}});
- assert.equal(manual.status,200);assert.equal(manual.body.member.status,'active');assert.ok(!emails[0].text.includes('accept'));assert.equal(emails.length,1);assert.equal(emails[0].to,member.email);assert.ok(emails[0].text.includes('existing Aim4price account'));assert.ok(!JSON.stringify(emails).includes('Do-not-email-this-password'));
+ assert.equal(manual.status,200);assert.equal(manual.body.member.status,'active');assert.ok(!emails[0].text.includes('accept'));assert.equal(emails.length,1);assert.equal(emails[0].to,member.email);assert.ok(emails[0].text.includes('existing atASSET account'));assert.ok(!JSON.stringify(emails).includes('Do-not-email-this-password'));
  const stale=await route.POST({body:{id:reactivated.body.member.id,version:reactivated.body.member.version,action:'send-invitation'}});
  assert.equal(stale.status,409);assert.equal(emails.length,1);
  const managed=await route.POST({body:{...f.input,email:'',username:'new.staff',loginType:'managed',action:'save',password:'Initial-password-123',sendInvitation:true}});
@@ -561,7 +561,7 @@ test('Management account direct visits to My access return to Account before loa
 
 test('explicit existing-account access never creates a desktop password or silently changes login type',async()=>{
  const f=await setup();try{
- await assert.rejects(f.invite({loginType:'existing',email:'missing@example.com'}),/No Aim4price account/);
+ await assert.rejects(f.invite({loginType:'existing',email:'missing@example.com'}),/No atASSET account/);
  assert.equal((await f.db.query('SELECT count(*)::int AS n FROM team_access')).rows[0].n,0);
  await assert.rejects(f.invite({loginType:'existing',password:'Must-not-be-used'}),/keep their own/);
  const grant=await f.invite({loginType:'existing'});

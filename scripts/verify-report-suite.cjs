@@ -62,7 +62,7 @@ const asset = {
   createdAtIso: date.toISOString(), updatedAtIso: date.toISOString(),
 };
 const profile = { businessName: 'Demonstration Farm', email: 'owner@example.com', phone: '012 345 6789', addressLine1: 'George', logoUrl: logo };
-const base = { title: 'Report', subtitle: 'Aim4price asset register', generatedAt, ownerEmail: ownerDetails.businessEmail, ownerDetails, logoUrl: logo, assetLabel: asset.title, selectedAsset: null, dateRangeLabel: 'All dates', xlsxUrl: '/api/maintenance/report?format=xlsx' };
+const base = { title: 'Report', subtitle: 'atASSET asset register', generatedAt, ownerEmail: ownerDetails.businessEmail, ownerDetails, logoUrl: logo, assetLabel: asset.title, selectedAsset: null, dateRangeLabel: 'All dates', xlsxUrl: '/api/maintenance/report?format=xlsx' };
 
 function saveWorkbook(name, sheets) {
   const workbook = load('lib/simple-xlsx.ts').createXlsxWorkbook(sheets);
@@ -78,13 +78,13 @@ async function fixtures() {
     valueLabel: 'Current value', value: 'R 219 725', valueNote: 'Excl. VAT', statusLabel: 'Saved',
     facts: [{ label: 'Serial / VIN', value: asset.serialNumber }, { label: 'Replacement price', value: 'R 650 000' }],
     photoUrls: photos, notes: [{ label: 'Notes', value: 'A long asset note. '.repeat(30) }],
-    methodCards: [{ label: 'Aim4price', value: 'R 219 725', note: 'Saved value', selected: true }],
+    methodCards: [{ label: 'atASSET', value: 'R 219 725', note: 'Saved value', selected: true }],
   });
   reports['register-umbrella'] = shared.buildAssetRegisterSummaryReportHtml({
     logoUrl: logo, generatedAt, ownerName: 'Demonstration Farm', ownerMeta: 'George',
     intro: 'Selected umbrella assets', valueLabel: 'Ideal value', registerValue: 'R 4 394 500',
     stats: [{ label: 'Assets', value: '20' }], rows: Array.from({ length: 20 }, (_, i) => ({
-      asset: asset.title + ' ' + (i+1), type: 'Tractor', method: 'Aim4price',
+      asset: asset.title + ' ' + (i+1), type: 'Tractor', method: 'atASSET',
       detail: 'Umbrella: Farm equipment', value: 'R 219 725', realisticSellingPrice: i % 3 ? 'R 180 000' : 'N/A', replacementPrice: 'R 650 000',
       status: 'Saved', serial: asset.serialNumber, year: '2021', usage: '6 720 hours', condition: 'Good',
     })),
@@ -96,7 +96,7 @@ async function fixtures() {
     valueLabel:'Ideal value', registerValue:'R 653 950', realisticSellingPrice:'R 536 000', sellingAssessmentNote:'2 of 2 assets assessed',
     stats:[{label:'Assets',value:'2'},{label:'Replacement value',value:'R 4 600 000',note:'R 5 290 000 incl. VAT'},{label:'Insured assets',value:'0',note:'R 0 insured value excl. VAT'},{label:'Financed assets',value:'1',note:'R 307 450 asset value excl. VAT'}],
     rows:[{asset:'1995 Volvo EC 24 OBLC',value:'R 346 500',realisticSellingPrice:'R 284 000',replacementPrice:'R 3 500 000',usage:'14 000 hours',condition:'Good',serial:'EC240V11609',insured:'No',financed:'No',licensed:'N/A'},
-      {asset:'2017 JCB 3DX',value:'R 307 450',realisticSellingPrice:'R 252 000',replacementPrice:'R 1 100 000',usage:'8 853 hours',condition:'Used',serial:'SKB 16',licenseRegistrationNumber:'CAW 67982',insured:'No',financed:'Yes',licensed:'Yes'}].map(row=>({...row,type:'Demonstration Farm',method:'Aim4price',updated:'Updated 29 Oct 2026',photoUrl:photos[0]}))
+      {asset:'2017 JCB 3DX',value:'R 307 450',realisticSellingPrice:'R 252 000',replacementPrice:'R 1 100 000',usage:'8 853 hours',condition:'Used',serial:'SKB 16',licenseRegistrationNumber:'CAW 67982',insured:'No',financed:'Yes',licensed:'Yes'}].map(row=>({...row,type:'Demonstration Farm',method:'atASSET',updated:'Updated 29 Oct 2026',photoUrl:photos[0]}))
   });
   const maintenance = load('lib/asset-maintenance-report.ts');
   const maintenanceOptions = { ...base, reportScopeLabel: 'All maintenance',
@@ -209,13 +209,13 @@ async function fixtures() {
   const valuation = load('app/api/valuation/report/route.ts', ['normalizePayload', 'renderValuationReportHtml']);
   reports.estimate = valuation.renderValuationReportHtml(valuation.normalizePayload({
     machineTitle: asset.title, sectorLabel: 'Agriculture', familyLabel: 'Tractors',
-    selectedMethodLabel: 'Aim4price', selectedValueExVat: 219725, replacementPriceExVat: 650000,
+    selectedMethodLabel: 'atASSET', selectedValueExVat: 219725, replacementPriceExVat: 650000,
     yearSummary: '2021', usageSummary: '6 720 hours', conditionSummary: 'Good', generatedAt: date.toISOString(),
   }, logo));
 
   const admin = load('lib/admin-work-tracker-report.ts');
   reports.retainer = admin.buildAdminWorkReportHtml({ client: { name: 'Demonstration Farm', accountType: 'owner' },
-    generatedAt: date, history: { period: 'month', startIso: '2026-09-01T00:00:00Z', endIso: '2026-10-01T00:00:00Z', sessions: [] } }).replace('/brand/aim4price-mark-black.png', logo);
+    generatedAt: date, history: { period: 'month', startIso: '2026-09-01T00:00:00Z', endIso: '2026-10-01T00:00:00Z', sessions: [] } }).replace('/brand/atasset-wordmark-outline.png', logo);
   const fuelSlips = load('lib/fuel-slip-export.ts');
   const slipRecords = Array.from({ length: 35 }, (_, i) => ({
     documentDate: '2026-09-14', supplierName: 'Demonstration Supplier', targetType: 'asset',
@@ -248,7 +248,7 @@ async function fixtures() {
         assert.ok(html.includes('Save PDF / Print'), name+' standard print button');
         assert.ok(html.includes('window.close()'), name+' close button');
       }
-      assert.ok(html.includes('Powered by Aim4price.com'), name+' branded footer');
+      assert.ok(html.includes('Powered by atASSET'), name+' branded footer');
       await page.setJavaScriptEnabled(false); // Do not auto-open native print dialogs.
       await page.setRequestInterception(true);
       page.on('request', request => {
@@ -308,7 +308,7 @@ async function fixtures() {
       assert.equal(pageTexts.length, pages, name+' PDF text page count');
       if (name === 'full-register') assert.ok(pageTexts[0].includes('Register Values'), 'full register must not leave a mostly empty cover');
       assert.ok(pageTexts.every(text => text.trim().length > 0), name+' blank PDF page');
-      assert.ok(extracted.includes('Powered by Aim4price.com'), name+' missing printed footer');
+      assert.ok(extracted.includes('Powered by atASSET'), name+' missing printed footer');
       assert.doesNotMatch(extracted, /Page 0\b/, name+' invalid page counter');
       // Render every printed page for artifact review, plus compact first/last
       // previews in logs for remote review of page breaks and footers.

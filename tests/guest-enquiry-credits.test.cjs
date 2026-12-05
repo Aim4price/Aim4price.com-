@@ -44,7 +44,7 @@ test('guest and account verification emails share the brand and escape links',()
  const brand=load('lib/email-brand.ts',{}),{buildAccessEmail}=load('lib/access-email.ts',{'./email-brand':brand});
  for(const input of [{code:'123456'},{url:'https://aim4price.test/verify?a=1&b="2"'}]){
   const email=buildAccessEmail({...input,origin:'https://aim4price.test'});
-  assert.match(email.html,/Aim4price.com/);assert.match(email.html,/Asset Intelligence &amp; Management/);assert.match(email.html,/aim4price-mark-black.png/);
+  assert.match(email.html,/atASSET/);assert.match(email.html,/Asset Intelligence &amp; Management/);assert.match(email.html,/atasset-icon.png/);
  }
  assert.match(buildAccessEmail({url:'https://example.test/?q="',origin:'https://aim4price.test'}).html,/q=&quot;/);
 });

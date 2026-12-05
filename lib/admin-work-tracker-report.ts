@@ -208,7 +208,7 @@ export function buildAdminWorkReportHtml(input: {
   <main class="paper">
     <header class="header">
       <div>
-        <img src="/brand/aim4price-mark-black.png" alt="Aim4price" style="width:22mm;height:18mm;object-fit:contain;margin-bottom:8px" />
+        <img src="/brand/atasset-wordmark-outline.png" alt="atASSET" style="width:22mm;height:18mm;object-fit:contain;margin-bottom:8px" />
         <h1>${escapeHtml(periodLabel)} Retainer Work Report</h1>
         <p>A clear summary of platform areas worked on during the selected period.</p>
       </div>
@@ -237,7 +237,7 @@ export function buildAdminWorkReportHtml(input: {
     </section>
 
     <footer>
-      <div><strong>Powered by Aim4price.com</strong><br />This report is generated and supplied manually. It is not a live access log.</div>
+      <div><strong>Powered by atASSET</strong><br />This report is generated and supplied manually. It is not a live access log.</div>
       <div>Generated ${escapeHtml(formatDate(generatedAt.toISOString()))} · Africa/Johannesburg</div>
     </footer>
   </main>

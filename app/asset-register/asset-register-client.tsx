@@ -333,7 +333,7 @@ function createDisposalDraft(): DisposalDraft {
 const DISPOSAL_WIZARD_STEPS = [
   { id: 'outcome', label: 'Outcome' },
   { id: 'details', label: 'Details' },
-  { id: 'impact', label: 'Aim4price impact' },
+  { id: 'impact', label: 'atASSET impact' },
   { id: 'information', label: 'Information' },
 ] as const;
 
@@ -1109,7 +1109,7 @@ type RevalueAssetApiResponse = {
 };
 
 const STAGED_DEPRECIATION_NOTICE_MESSAGE =
-  'Estimate checked. The value is unchanged for now because Aim4price depreciation works in stages. The price will move down once the next depreciation stage is reached.';
+  'Estimate checked. The value is unchanged for now because atASSET depreciation works in stages. The price will move down once the next depreciation stage is reached.';
 
 function roundedEstimateValue(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -1522,7 +1522,7 @@ const ASSET_FILTER_OPTIONS: AssetFilterOption[] = [
   { value: 'lowest-value', label: 'Lowest current value' },
   { value: 'highest-replacement-price', label: 'Highest replacement price' },
   { value: 'lowest-replacement-price', label: 'Lowest replacement price' },
-  { value: 'aim4price-value', label: 'Aim4price Value' },
+  { value: 'aim4price-value', label: 'atASSET Value' },
   { value: 'manual-value', label: 'Manual value' },
   { value: 'marketplace', label: 'Marketplace' },
   { value: 'property', label: PROPERTY_ASSET_LABEL },
@@ -1536,7 +1536,7 @@ const ASSET_FILTER_GROUPS: FilterGroup<AssetFilterKey>[] = [
   { label: 'Finance', section: 'status', options: [{ value: 'financed', label: 'Financed' }, { value: 'not-financed', label: 'Not financed' }] },
   { label: 'Licensing', section: 'status', options: [{ value: 'licensed', label: 'Licensed' }, { value: 'not-licensed', label: 'Not licensed' }, { value: 'license-not-applicable', label: 'N/A' }] },
   { label: 'Map', section: 'status', options: [{ value: 'mapped', label: 'Mapped' }, { value: 'not-mapped', label: 'Not mapped' }] },
-  { label: 'Valuation', section: 'details', options: [{ value: 'aim4price-value', label: 'Aim4price' }, { value: 'manual-value', label: 'Manual' }] },
+  { label: 'Valuation', section: 'details', options: [{ value: 'aim4price-value', label: 'atASSET' }, { value: 'manual-value', label: 'Manual' }] },
   { label: 'Marketplace', section: 'details', options: [{ value: 'marketplace', label: 'Listed' }] },
   { label: 'Property', section: 'details', options: [{ value: 'property', label: 'Property' }, { value: 'no-property', label: 'Other assets' }] },
 ];
@@ -2782,7 +2782,7 @@ function assetStatusDateLabel(asset: RegisterAsset): string {
 function methodLabel(value: AssetMethod | string | null | undefined): string {
   const normalized = String(value ?? '').trim().toLowerCase();
   if (normalized === 'manual') return 'Manual';
-  return 'Aim4price';
+  return 'atASSET';
 }
 
 function kindLabel(value: AssetKind): string {
@@ -4395,7 +4395,7 @@ function createMarketplaceDraft(asset: RegisterAsset, profile: AccountProfile | 
       profile?.marketplaceSellerName?.trim() ||
       profile?.name?.trim() ||
       profile?.businessName?.trim() ||
-      'Aim4price seller',
+      'atASSET seller',
     sellerCompany: asset.marketplaceSellerCompany?.trim() || profile?.businessName?.trim() || '',
     sellerPhone: asset.sellerPhone?.trim() || profile?.marketplacePhone?.trim() || profile?.phone?.trim() || '',
     sellerEmail: asset.marketplaceSellerEmail?.trim() || profile?.marketplaceEmail?.trim() || '',
@@ -4984,8 +4984,8 @@ function assetCountLabel(count: number): string {
 }
 
 function buildOwnerName(profile: AccountProfile | null): string {
-  if (!profile) return 'Aim4price account';
-  return profile.businessName || profile.name || 'Aim4price account';
+  if (!profile) return 'atASSET account';
+  return profile.businessName || profile.name || 'atASSET account';
 }
 
 function buildCombinedAssetRegisterShareName(
@@ -4996,22 +4996,22 @@ function buildCombinedAssetRegisterShareName(
     profile?.businessName
       || registers.find((register) => register.isPrimary)?.businessName
       || profile?.name
-      || 'Aim4price',
+      || 'atASSET',
   )
     .replace(/\s+combined asset registers?$/i, '')
     .trim();
 
-  return `${savedBusinessName || 'Aim4price'} Combined Asset Register`;
+  return `${savedBusinessName || 'atASSET'} Combined Asset Register`;
 }
 
 function buildOwnerMeta(profile: AccountProfile | null): string {
-  if (!profile) return 'Aim4price asset register summary';
+  if (!profile) return 'atASSET asset register summary';
 
   const location = [profile.townCity, profile.province].filter(Boolean).join(', ');
   const address = [profile.addressLine1, profile.addressLine2].filter(Boolean).join(', ');
   const parts = [profile.marketplaceEmail, profile.phone, location, address].filter(Boolean);
 
-  return parts.join(' • ') || 'Aim4price asset register summary';
+  return parts.join(' • ') || 'atASSET asset register summary';
 }
 
 function toAbsoluteUrl(value?: string | null): string | null {
@@ -5177,7 +5177,7 @@ async function preparePrintableImageUrl(value?: string | null, options: Printabl
 }
 
 async function prepareReportLogo(businessLogoUrl: string | undefined, register: AssetRegisterSummary | null): Promise<string> {
-  const fallback = '/brand/aim4price-mark-black.png';
+  const fallback = '/brand/atasset-wordmark-outline.png';
   const candidates = [selectReportLogoUrl(businessLogoUrl, null), selectReportLogoUrl('', register), fallback];
   for (const candidate of candidates.filter(Boolean)) {
     const embedded = await preparePrintableImageUrl(candidate, {
@@ -5418,7 +5418,7 @@ function buildAssetSheetMethodCards(asset: RegisterAsset): ReportMethodCard[] {
 
   if (asset.aim4priceValueExVat !== null) {
     cards.push({
-      label: 'Aim4price',
+      label: 'atASSET',
       value: money(asset.aim4priceValueExVat),
       note: 'Pricing engine output.',
       selected: asset.selectedMethod === 'aim4price',
@@ -5599,7 +5599,7 @@ function assetPartnerNotes(asset: RegisterAsset): OpenPartnerNote[] {
 }
 
 function partnerNoteAuthor(note: OpenPartnerNote): string {
-  return note.partnerBusinessName || note.partnerName || 'Aim4price partner';
+  return note.partnerBusinessName || note.partnerName || 'atASSET partner';
 }
 
 function partnerNoteReportLabel(note: OpenPartnerNote, index: number, assetTitle?: string): string {
@@ -5629,7 +5629,7 @@ function buildAssetPartnerNoteRows(asset: RegisterAsset, includeAssetTitle = fal
 
 
 function quotePartnerName(partner: PartnerDirectoryEntry): string {
-  return partner.businessName || partner.displayName || 'Aim4price business';
+  return partner.businessName || partner.displayName || 'atASSET business';
 }
 
 function quotePartnerLocation(partner: PartnerDirectoryEntry): string {
@@ -8878,10 +8878,10 @@ export default function AssetRegisterClient({
           id: 'valuation',
           tabLabel: 'Valuation',
           title: 'Valuation source',
-          description: 'Aim4price and manually added assets.',
+          description: 'atASSET and manually added assets.',
           rows: [
             {
-              label: 'Aim4price assets',
+              label: 'atASSET assets',
               count: registerBasicSummary.aim4priceAssets.count.toLocaleString('en-ZA'),
               ...moneyPair(registerBasicSummary.aim4priceAssets.valueExVat),
             },
@@ -9997,7 +9997,7 @@ export default function AssetRegisterClient({
 
   function startManualAssetConversion() {
     if (!eligibleConversionFamily) {
-      setAssetSettingsError('Only saved manual assets can be converted to Aim4price valued assets.');
+      setAssetSettingsError('Only saved manual assets can be converted to atASSET valued assets.');
       return;
     }
 
@@ -10019,7 +10019,7 @@ export default function AssetRegisterClient({
 
   function requestAim4priceUsageOverrideSetting() {
     if (!isSavedAim4priceAsset(editingAsset)) {
-      setAssetSettingsError('Only saved Aim4price valued assets can use this setting.');
+      setAssetSettingsError('Only saved atASSET valued assets can use this setting.');
       return;
     }
 
@@ -10048,7 +10048,7 @@ export default function AssetRegisterClient({
 
   async function confirmAim4priceUsageOverrideSetting() {
     if (!isSavedAim4priceAsset(editingAsset)) {
-      setAssetSettingsError('Only saved Aim4price valued assets can use this setting.');
+      setAssetSettingsError('Only saved atASSET valued assets can use this setting.');
       setPendingUsageOverride(null);
       return;
     }
@@ -12341,7 +12341,7 @@ export default function AssetRegisterClient({
       return;
     }
     if (['sold', 'traded_in', 'scrapped'].includes(disposalDraft.reason) && !disposalDraft.aim4priceOutcomeInfluence) {
-      setNotice({ tone: 'error', message: 'Tell us whether Aim4price helped with this outcome.' });
+      setNotice({ tone: 'error', message: 'Tell us whether atASSET helped with this outcome.' });
       return;
     }
     if (disposalTransferAvailable(disposalDraft.reason) && !disposalDraft.transferAction) {
@@ -12349,7 +12349,7 @@ export default function AssetRegisterClient({
         tone: 'error',
         message: disposalDraft.reason === 'traded_in'
           ? 'Choose whether to archive the trade-in or send it to the dealer or supplier inventory.'
-          : 'Choose whether to archive the sold asset or send it to another Aim4price account.',
+          : 'Choose whether to archive the sold asset or send it to another atASSET account.',
       });
       return;
     }
@@ -12372,7 +12372,7 @@ export default function AssetRegisterClient({
       return;
     }
     if (disposalWizardStep === 3 && disposalImpactRequired(disposalDraft.reason) && !disposalDraft.aim4priceOutcomeInfluence) {
-      setNotice({ tone: 'error', message: 'Tell us whether Aim4price helped with this outcome.' });
+      setNotice({ tone: 'error', message: 'Tell us whether atASSET helped with this outcome.' });
       return;
     }
     setNotice(null);
@@ -12387,12 +12387,12 @@ export default function AssetRegisterClient({
   async function copyAssetTransferDetails() {
     if (!assetTransferReceipt) return;
     const message = [
-      `Aim4price asset transfer: ${assetTransferReceipt.assetTitle}`,
+      `atASSET asset transfer: ${assetTransferReceipt.assetTitle}`,
       `${assetTransferReceipt.assetIdentifierLabel}: ${assetTransferReceipt.assetIdentifier}`,
       `Transfer code: ${assetTransferReceipt.transferCode}`,
       assetTransferReceipt.transferReason === 'traded_in'
-        ? 'Open Dealer or Supplier → Asset Register → Claim asset in Aim4price.'
-        : 'Open Account → Asset transfers in Aim4price and choose Receive an asset.',
+        ? 'Open Dealer or Supplier → Asset Register → Claim asset in atASSET.'
+        : 'Open Account → Asset transfers in atASSET and choose Receive an asset.',
     ].join('\n');
     try {
       await navigator.clipboard.writeText(message);
@@ -12803,7 +12803,7 @@ export default function AssetRegisterClient({
         setIsPricingModalOpen(false);
       }
 
-      const updateLabel = 'Aim4price value';
+      const updateLabel = 'atASSET value';
       const marketplaceNote = isLiveOnMarketplace(asset) ? ' Marketplace asking price was not changed.' : '';
       const message = savedRevalueValueStayedTheSame(data, asset)
         ? `${STAGED_DEPRECIATION_NOTICE_MESSAGE}${data.warning ? ` ${data.warning}` : ''}${marketplaceNote}`
@@ -12967,7 +12967,7 @@ export default function AssetRegisterClient({
       pricingReturnAssetRef.current = null;
       setIsPricingModalOpen(false);
 
-      const updateLabel = 'Aim4price value';
+      const updateLabel = 'atASSET value';
       const marketplaceNote = isLiveOnMarketplace(asset) ? ' Marketplace asking price was not changed.' : '';
       const replacementNote = shouldPersistReplacementPrice && replacementPriceExVat !== null
         ? ` Replacement price saved at ${money(replacementPriceExVat)}.`
@@ -13110,7 +13110,7 @@ export default function AssetRegisterClient({
         error?: string;
       } | null;
       if (!response.ok || !data?.ok) {
-        throw new Error(data?.error ?? 'Aim4price could not retry this valuation.');
+        throw new Error(data?.error ?? 'atASSET could not retry this valuation.');
       }
 
       const succeeded = data.outcome === 'accepted_revalued';
@@ -13130,8 +13130,8 @@ export default function AssetRegisterClient({
         tone: succeeded ? 'success' : 'warning',
         message: data.message || (
           succeeded
-            ? 'Aim4price recalculated the asset and saved the latest estimate.'
-            : 'Aim4price could not complete the recalculation.'
+            ? 'atASSET recalculated the asset and saved the latest estimate.'
+            : 'atASSET could not complete the recalculation.'
         ),
       });
       if (succeeded) {
@@ -13142,7 +13142,7 @@ export default function AssetRegisterClient({
     } catch (error) {
       setNotice({
         tone: 'error',
-        message: error instanceof Error ? error.message : 'Aim4price could not retry this valuation.',
+        message: error instanceof Error ? error.message : 'atASSET could not retry this valuation.',
       });
     } finally {
       setBusyDealerCorrectionId(null);
@@ -13311,8 +13311,8 @@ export default function AssetRegisterClient({
 
     if (reportWindow) {
       reportWindow.opener = null;
-      reportWindow.document.title = 'Preparing Aim4price valuation report';
-      reportWindow.document.body.textContent = 'Preparing your Aim4price report…';
+      reportWindow.document.title = 'Preparing atASSET valuation report';
+      reportWindow.document.body.textContent = 'Preparing your atASSET report…';
     }
 
     const businessProfile = accountProfile ?? await ensureAccountProfile();
@@ -13341,7 +13341,7 @@ export default function AssetRegisterClient({
       ownerProfile?.businessName?.trim() ||
       ownerProfile?.marketplaceSellerName?.trim() ||
       ownerProfile?.name?.trim() ||
-      'Aim4price client';
+      'atASSET client';
     const ownerBusinessEmail = ownerProfile?.marketplaceEmail?.trim() || ownerProfile?.email?.trim() || '—';
     const ownerContactDetails = ownerProfile?.marketplacePhone?.trim() || ownerProfile?.phone?.trim() || '—';
     const ownerLocationAddress = profileAddress || ownerProfile?.marketplaceLocation?.trim() || '—';
@@ -13413,7 +13413,7 @@ export default function AssetRegisterClient({
       value: money(asset.value),
       valueNote: !reportRules.market ? 'VAT excluded' : `VAT excluded · Realistic selling price: ${marketPrice}${marketAssessment?.needsReview ? ' · Update needed' : ''}`,
       statusLabel: assetStatusDateLabel(asset),
-      issuerName: 'Aim4price',
+      issuerName: 'atASSET',
       issuerAddress: 'Saved asset register data',
       issuerPhone: '',
       issuerEmail: 'aim4price@gmail.com',
@@ -13430,13 +13430,13 @@ export default function AssetRegisterClient({
       notes: [],
       methodCards,
       footerNote:
-        'Aim4price Value reflects asset details and depreciation assumptions. Realistic Market Value also considers demand and selling circumstances, so it may be higher or lower. Values are indicative estimates based on saved asset-register information and available pricing inputs. This is not a certified valuation, inspection report or guarantee of selling price. Final value remains subject to physical inspection, documentation, attachments, condition, location and live market demand.',
+        'atASSET Value reflects asset details and depreciation assumptions. Realistic Market Value also considers demand and selling circumstances, so it may be higher or lower. Values are indicative estimates based on saved asset-register information and available pricing inputs. This is not a certified valuation, inspection report or guarantee of selling price. Final value remains subject to physical inspection, documentation, attachments, condition, location and live market demand.',
     };
     const reportHtml = buildAssetSheetReportHtml(reportPayload);
     const fileName = `${shareFileSlug(asset.title, 'asset')}-valuation.pdf`;
     const reportSource = buildExternalReportSource({
       label: `${asset.title} valuation · PDF`,
-      description: 'Aim4price asset valuation report',
+      description: 'atASSET asset valuation report',
       fileName,
       url: '/api/reports/render-pdf',
       format: 'pdf',
@@ -13534,7 +13534,7 @@ export default function AssetRegisterClient({
     if (externalShareReportScope === 'asset') {
       addExternalShareReport(buildExternalReportSource({
         label: `${reportLabel}${filterMeta.labelSuffix} · Excel`,
-        description: `Aim4price ${reportLabel.toLowerCase()}`,
+        description: `atASSET ${reportLabel.toLowerCase()}`,
         fileName,
         url: reportUrl,
         format: 'xlsx',
@@ -13719,7 +13719,7 @@ export default function AssetRegisterClient({
       const filterMeta = buildReportAttachmentFilterMeta(filters);
       addExternalShareReport(buildExternalReportSource({
         label: `${reportLabel}${filterMeta.labelSuffix} · PDF`,
-        description: `Aim4price ${reportLabel.toLowerCase()}`,
+        description: `atASSET ${reportLabel.toLowerCase()}`,
         fileName: `${shareFileSlug(asset.title, 'asset')}-fuel-report${filterMeta.fileSuffix}.pdf`,
         url: reportUrl,
         format: 'pdf',
@@ -13779,7 +13779,7 @@ export default function AssetRegisterClient({
       const filterMeta = buildReportAttachmentFilterMeta(filters);
       addExternalShareReport(buildExternalReportSource({
         label: `${reportLabel}${filterMeta.labelSuffix} · PDF`,
-        description: `Aim4price ${reportLabel.toLowerCase()}`,
+        description: `atASSET ${reportLabel.toLowerCase()}`,
         fileName: `${shareFileSlug(asset.title, 'asset')}-maintenance-report${filterMeta.fileSuffix}.pdf`,
         url: reportUrl,
         format: 'pdf',
@@ -13817,7 +13817,7 @@ export default function AssetRegisterClient({
       const filterMeta = buildReportAttachmentFilterMeta(filters);
       addExternalShareReport(buildExternalReportSource({
         label: `${reportLabel}${filterMeta.labelSuffix} · PDF`,
-        description: `Aim4price ${reportLabel.toLowerCase()}`,
+        description: `atASSET ${reportLabel.toLowerCase()}`,
         fileName: `${shareFileSlug(asset.title, 'asset')}-depreciation-report${filterMeta.fileSuffix}.pdf`,
         url: reportUrl,
         format: 'pdf',
@@ -13851,7 +13851,7 @@ export default function AssetRegisterClient({
       const reportUrl = buildAssetOwnershipReportUrl(asset, filters, format);
       addExternalShareReport(buildExternalReportSource({
         label: `Cost of Ownership${filterMeta.labelSuffix} · ${isPdf ? 'PDF' : 'Excel'}`,
-        description: 'Aim4price ownership costs and VAT report',
+        description: 'atASSET ownership costs and VAT report',
         fileName: `${shareFileSlug(asset.title, 'asset')}-cost-of-ownership${filterMeta.fileSuffix}.${isPdf ? 'pdf' : 'xlsx'}`,
         url: reportUrl,
         format: isPdf ? 'pdf' : 'xlsx',
@@ -14330,7 +14330,7 @@ export default function AssetRegisterClient({
       const didOpen = openCanonicalReportUrl(url);
 
       if (!didOpen) {
-        throw new Error('The register summary PDF window was blocked. Allow pop-ups for Aim4price, then try again.');
+        throw new Error('The register summary PDF window was blocked. Allow pop-ups for atASSET, then try again.');
       }
 
       setNotice({ tone: 'success', message: 'Register summary PDF opened.' });
@@ -14508,8 +14508,8 @@ export default function AssetRegisterClient({
 
     if (reportWindow) {
       reportWindow.opener = null;
-      reportWindow.document.title = 'Preparing Aim4price asset report';
-      reportWindow.document.body.textContent = 'Preparing your Aim4price report…';
+      reportWindow.document.title = 'Preparing atASSET asset report';
+      reportWindow.document.body.textContent = 'Preparing your atASSET report…';
     }
 
     const reportName = overrideEntityName.trim() || exportEntityName.trim() || activeRegister?.businessName || 'Asset Register';
@@ -14555,7 +14555,7 @@ export default function AssetRegisterClient({
       logoUrl: reportLogoUrl,
       generatedAt: formatDate(new Date().toISOString()),
       reportTitle: `${reportName} - ${reportOption.label} Report`,
-      reportSubtitle: 'Aim4price asset register',
+      reportSubtitle: 'atASSET asset register',
       valueLabel: 'Ideal value',
       assetSectionTitle: reportOption.sectionTitle,
       emptyStateMessage: reportOption.emptyLabel,
@@ -14625,13 +14625,13 @@ export default function AssetRegisterClient({
         };
       }),
       footerNote:
-        'Values are indicative estimates based on saved Aim4price asset-register information and available pricing inputs. Values exclude VAT unless stated otherwise. This is not a certified valuation, inspection report or guarantee of selling price. Final values remain subject to physical inspection, documents, attachments, condition, location and live market demand.',
+        'Values are indicative estimates based on saved atASSET asset-register information and available pricing inputs. Values exclude VAT unless stated otherwise. This is not a certified valuation, inspection report or guarantee of selling price. Final values remain subject to physical inspection, documents, attachments, condition, location and live market demand.',
     };
     const reportHtml = buildAssetRegisterSummaryReportHtml(reportPayload);
     const fileName = `${shareFileSlug(`${reportName}-${reportOption.label}`)}.pdf`;
     const reportSource = buildExternalReportSource({
       label: `${reportName} · ${reportOption.label} · PDF`,
-      description: `${reportAssets.length} ${reportAssets.length === 1 ? 'asset' : 'assets'} in an Aim4price report`,
+      description: `${reportAssets.length} ${reportAssets.length === 1 ? 'asset' : 'assets'} in an atASSET report`,
       fileName,
       url: '/api/reports/render-pdf',
       format: 'pdf',
@@ -14789,7 +14789,7 @@ export default function AssetRegisterClient({
       const reportName = options.entityName?.trim() || exportEntityName.trim() || activeRegister?.businessName || 'Asset Register';
       addExternalShareReport(buildExternalReportSource({
         label: `${reportName} · Excel`,
-        description: 'Aim4price asset register workbook',
+        description: 'atASSET asset register workbook',
         fileName: `${shareFileSlug(reportName, 'asset-register')}.xlsx`,
         url: reportUrl,
         format: 'xlsx',
@@ -14891,7 +14891,7 @@ export default function AssetRegisterClient({
     if (externalShareReportScope === 'group') {
       addExternalShareReport(buildExternalReportSource({
         label: `${group.name} · Excel`,
-        description: 'Aim4price asset group workbook',
+        description: 'atASSET asset group workbook',
         fileName,
         url: reportUrl,
         format: 'xlsx',
@@ -14983,7 +14983,7 @@ export default function AssetRegisterClient({
       const fileName = `${shareFileSlug(group.name, 'asset-group')}-${reportKind}-report${filterMeta.fileSuffix}.${isPdf ? 'pdf' : 'xlsx'}`;
       addExternalShareReport(buildExternalReportSource({
         label: `${reportLabel}${filterMeta.labelSuffix} · ${isPdf ? 'PDF' : 'Excel'}`,
-        description: `Aim4price ${group.name} ${reportLabel.toLowerCase()}`,
+        description: `atASSET ${group.name} ${reportLabel.toLowerCase()}`,
         fileName,
         url: reportUrl,
         format: isPdf ? 'pdf' : 'xlsx',
@@ -15780,7 +15780,7 @@ export default function AssetRegisterClient({
 
                 <div className={`${styles.summaryTile} ${styles.metricSummaryTile} ${styles.heroSummaryTile}`}>
                   <div className={styles.heroSummaryHead}>
-                    <span className={styles.heroSummaryTitle}>Aim4price valued equipment</span>
+                    <span className={styles.heroSummaryTitle}>atASSET valued equipment</span>
                   </div>
 
                   <div className={styles.heroSummaryValueRow}>
@@ -16311,7 +16311,7 @@ export default function AssetRegisterClient({
                             <h2>{asset.title}</h2>{asset.specsJson?.includeInRegisterTotal === false ? <small>Excluded from register total</small> : asset.registerIncludedInCombinedTotals === false ? <small>Register excluded from combined totals</small> : null}
                             <p>{buildAssetMeta(asset)}</p>
                             <div className={styles.assetMetaRow}>
-                              <span className={styles.assetValueMethodLabel}>{asset.selectedMethod === 'manual' ? 'Manual value' : asset.selectedMethod === 'aim4price' ? 'Aim4price Value' : `${methodLabel(asset.selectedMethod)} value`}</span>
+                              <span className={styles.assetValueMethodLabel}>{asset.selectedMethod === 'manual' ? 'Manual value' : asset.selectedMethod === 'aim4price' ? 'atASSET Value' : `${methodLabel(asset.selectedMethod)} value`}</span>
                               <span className={styles.assetSavedDateLabel}>{assetStatusDateLabel(asset)}</span>
                             </div>
 
@@ -16878,8 +16878,8 @@ export default function AssetRegisterClient({
                                           : dealerAssetCorrection.sourceType === 'external' ? 'Business update awaiting your approval' : 'Dealer or Supplier update awaiting your approval'}</strong>
                                       <p>{dealerCorrectionRevaluationAlert
                                         ? dealerAssetCorrection.revaluationStatus === 'failed'
-                                          ? dealerAssetCorrection.revaluationFailureMessage || 'Aim4price could not recalculate this asset automatically.'
-                                          : 'Aim4price is still recalculating this asset. A safe retry becomes available if the attempt is interrupted.'
+                                          ? dealerAssetCorrection.revaluationFailureMessage || 'atASSET could not recalculate this asset automatically.'
+                                          : 'atASSET is still recalculating this asset. A safe retry becomes available if the attempt is interrupted.'
                                         : dealerCorrectionDescription(dealerAssetCorrection)}</p>
                                       <small>{dealerCorrectionRevaluationAlert
                                         ? 'The accepted replacement price remains saved regardless of the valuation result.'
@@ -16927,7 +16927,7 @@ export default function AssetRegisterClient({
                               ) : null}
 
                               {partnerNotes.map((openPartnerNote) => {
-                                const partnerNoteAuthor = openPartnerNote.partnerBusinessName || openPartnerNote.partnerName || 'Aim4price partner'; const partnerNoteToneClass = quoteToneClassForPartnerType(openPartnerNote.partnerType);
+                                const partnerNoteAuthor = openPartnerNote.partnerBusinessName || openPartnerNote.partnerName || 'atASSET partner'; const partnerNoteToneClass = quoteToneClassForPartnerType(openPartnerNote.partnerType);
                                 return (
                                 <div key={openPartnerNote.id} className={`${styles.partnerNoteBanner} ${partnerNoteToneClass}`} data-message-banner>
                                   <AssetMessageReader title={`Note from ${partnerNoteAuthor}`} assetTitle={asset.title} className={styles.partnerNoteText} actions={canUseOwnerOnlyAssetActions ? (
@@ -17222,9 +17222,9 @@ export default function AssetRegisterClient({
             <div className={`${styles.modalHeader} ${styles.optionsModalHeader} ${styles.assetQuoteModalHeader} ${styles.registerShareModalHeader}`}>
               <div className={styles.modalHeaderText}>
                 <h3 id="asset-register-share-title" tabIndex={-1}>{assetShareDestination === 'inside'
-                  ? 'Share inside Aim4price'
+                  ? 'Share inside atASSET'
                   : assetShareDestination === 'outside'
-                    ? 'Share outside Aim4price'
+                    ? 'Share outside atASSET'
                     : `Share ${activeShareName}`}</h3>
                 <p>{assetShareDestination === 'choice'
                   ? 'Choose where to share.'
@@ -18606,7 +18606,7 @@ export default function AssetRegisterClient({
                   >
                     <TrendIcon className={styles.assetSettingsOptionIcon} />
                     <span>
-                      <strong>Aim4price Valuation</strong>
+                      <strong>atASSET Valuation</strong>
                       <small>Value this asset</small>
                     </span>
                   </button>}
@@ -18679,8 +18679,8 @@ export default function AssetRegisterClient({
                 <section className={styles.assetSettingsSection}>
                   <div className={styles.assetSettingsSectionCopy}>
                     <span>Conversion</span>
-                    <h4>Aim4price Valuation</h4>
-                    <p>Complete a normal Aim4price estimate. The manual asset is only changed after the final Save succeeds.</p>
+                    <h4>atASSET Valuation</h4>
+                    <p>Complete a normal atASSET estimate. The manual asset is only changed after the final Save succeeds.</p>
                   </div>
 
                   <div className={styles.assetSettingsActions}>
@@ -18690,7 +18690,7 @@ export default function AssetRegisterClient({
                       onClick={startManualAssetConversion}
                       disabled={isAssetSettingsBusy}
                     >
-                      Start Aim4price conversion
+                      Start atASSET conversion
                     </button>
                   </div>
                 </section>
@@ -18854,7 +18854,7 @@ export default function AssetRegisterClient({
 
             <div className={`${styles.modalScrollBody} ${styles.assetSettingsBody} ${advancedStyles.body}`}>
               <p className={styles.assetSettingsConfirmCopy}>
-                The current manual asset will stay unchanged while you complete the estimate. It will only become an Aim4price valued asset after you click Save on the final result page.
+                The current manual asset will stay unchanged while you complete the estimate. It will only become an atASSET valued asset after you click Save on the final result page.
               </p>
             </div>
 
@@ -18925,9 +18925,9 @@ export default function AssetRegisterClient({
                 <h3 id="asset-quote-title" tabIndex={-1}>{selectedQuoteOption
                   ? (financeAudience === 'Financier' ? 'Choose a financier.' : financeAudience === 'Accountant' ? 'Choose an accountant.' : selectedQuoteOption.mapTitle)
                   : assetShareDestination === 'inside'
-                    ? 'Share inside Aim4price'
+                    ? 'Share inside atASSET'
                     : assetShareDestination === 'outside'
-                      ? 'Share outside Aim4price'
+                      ? 'Share outside atASSET'
                       : `Share ${quoteAsset?.title || 'asset'}`}</h3>
                 {!selectedQuoteOption ? (
                   <p>{assetShareDestination === 'choice'
@@ -18965,7 +18965,7 @@ export default function AssetRegisterClient({
                 ) : assetShareDestination === 'outside' ? (
                   <AssetExternalShare
                     recipient={externalBusinessRecipient ?? undefined}
-                    shareName={quoteAsset?.title || 'Aim4price asset'}
+                    shareName={quoteAsset?.title || 'atASSET asset'}
                     assets={quoteExternalShareAssets}
                     reportFiles={externalShareReportFiles}
                     onAddAim4priceReport={openAssetShareReports}
@@ -19037,7 +19037,7 @@ export default function AssetRegisterClient({
                               <article key={partner.userId} className={`${directoryStyles.row} ${selectedQuotePartnerIds.includes(partner.userId) ? directoryStyles.selected : ''}`}>
                                 <div className={directoryStyles.identity}>
                                   {partner.logoUrl ? <img src={partner.logoUrl} alt="" /> : <span className={directoryStyles.initial} aria-hidden="true">{quotePartnerName(partner).charAt(0)}</span>}
-                                  <div><strong>{quotePartnerName(partner)}</strong><small>{partner.isExternalBusiness ? 'Directory listing' : 'Aim4price account'}</small></div>
+                                  <div><strong>{quotePartnerName(partner)}</strong><small>{partner.isExternalBusiness ? 'Directory listing' : 'atASSET account'}</small></div>
                                 </div>
                                 <div className={directoryStyles.description}><span>{quotePartnerLocation(partner)}</span><small>{quotePartnerServicesDisplay(partner)}</small></div>
                                 <div className={directoryStyles.rowActions}>
@@ -19316,21 +19316,21 @@ export default function AssetRegisterClient({
                               <p>
                                 {isFullRegisterQuoteLead
                                   ? isAssetGroupShare
-                                    ? `By sending this request, you allow Aim4price to share ${activeShareName}, its grouped asset information and your saved business contact details with the selected ${selectedQuotePartners.length === 1 ? 'company' : 'companies'}.`
+                                    ? `By sending this request, you allow atASSET to share ${activeShareName}, its grouped asset information and your saved business contact details with the selected ${selectedQuotePartners.length === 1 ? 'company' : 'companies'}.`
                                     : selectedQuoteOption.leadType === 'replacement_quote'
-                                      ? `By continuing, you allow Aim4price to share the selected assets and your saved business contact details with the selected ${selectedQuotePartners.length === 1 ? 'dealer' : 'dealers'}. Ongoing access uses the permissions shown and can be revoked.`
-                                      : `By sending this request, you allow Aim4price to share a once-off full Asset Register snapshot, saved valuation details and your saved business contact details with the selected ${selectedQuotePartners.length === 1 ? 'company' : 'companies'}.`
-                                  : `By sending this request, you allow Aim4price to share this selected asset, its saved valuation details and your saved business contact details with the selected ${selectedQuotePartners.length === 1 ? 'company' : 'companies'}.`}
+                                      ? `By continuing, you allow atASSET to share the selected assets and your saved business contact details with the selected ${selectedQuotePartners.length === 1 ? 'dealer' : 'dealers'}. Ongoing access uses the permissions shown and can be revoked.`
+                                      : `By sending this request, you allow atASSET to share a once-off full Asset Register snapshot, saved valuation details and your saved business contact details with the selected ${selectedQuotePartners.length === 1 ? 'company' : 'companies'}.`
+                                  : `By sending this request, you allow atASSET to share this selected asset, its saved valuation details and your saved business contact details with the selected ${selectedQuotePartners.length === 1 ? 'company' : 'companies'}.`}
                                 {' '}This is only a lead request and does not create a finance, insurance, valuation or sales agreement.
                               </p>
                               <p>
                                 {isFullRegisterQuoteLead
                                   ? isAssetGroupShare
-                                    ? `You confirm that you may share every grouped asset in this group and understand that the selected ${selectedQuotePartners.length === 1 ? 'company may' : 'companies may'} contact you outside Aim4price.`
+                                    ? `You confirm that you may share every grouped asset in this group and understand that the selected ${selectedQuotePartners.length === 1 ? 'company may' : 'companies may'} contact you outside atASSET.`
                                     : selectedQuoteOption.leadType === 'replacement_quote'
-                                    ? `You confirm that you may share the selected asset information and understand that the selected ${selectedQuotePartners.length === 1 ? 'dealer or supplier may' : 'dealers or suppliers may'} contact you outside Aim4price.`
-                                    : `You confirm that you have permission to share the complete register information and understand that the selected ${selectedQuotePartners.length === 1 ? 'company may' : 'companies may'} contact you outside Aim4price.`
-                                  : `You confirm that you have permission to share this asset information and understand that the selected ${selectedQuotePartners.length === 1 ? 'company may' : 'companies may'} contact you outside Aim4price.`}
+                                    ? `You confirm that you may share the selected asset information and understand that the selected ${selectedQuotePartners.length === 1 ? 'dealer or supplier may' : 'dealers or suppliers may'} contact you outside atASSET.`
+                                    : `You confirm that you have permission to share the complete register information and understand that the selected ${selectedQuotePartners.length === 1 ? 'company may' : 'companies may'} contact you outside atASSET.`
+                                  : `You confirm that you have permission to share this asset information and understand that the selected ${selectedQuotePartners.length === 1 ? 'company may' : 'companies may'} contact you outside atASSET.`}
                               </p>
                               {selectedQuoteOption.leadType === 'replacement_quote' && quoteTrackMaintenance ? (
                                 <p>The selected {selectedQuotePartners.length === 1 ? 'dealer or supplier will' : 'dealers or suppliers will'} receive ongoing Maintenance Tracker access with the permissions you selected. Enabled maintenance schedules take effect immediately. Serial-number and replacement-price changes still require your approval.</p>
@@ -20607,14 +20607,14 @@ export default function AssetRegisterClient({
 
               {disposalWizardStep === 3 ? <section className={`${disposalStyles.step} ${disposalLayout.step}`} aria-labelledby="asset-disposal-impact-title">
                 <div className={`${disposalStyles.stepHeader} ${disposalLayout.stepHeader}`}>
-                    <strong id="asset-disposal-impact-title">Did Aim4price help with this outcome?</strong>
+                    <strong id="asset-disposal-impact-title">Did atASSET help with this outcome?</strong>
                     <small>Consider pricing, reports, asset history or Marketplace.</small>
                 </div>
                 {disposalImpactRequired(disposalDraft.reason) ? <div className={disposalLayout.transferFlow}>
-                  <div className={disposalLayout.answers} role="group" aria-label="Did Aim4price help with this outcome in any way?">
+                  <div className={disposalLayout.answers} role="group" aria-label="Did atASSET help with this outcome in any way?">
                     {([['yes', 'Yes'], ['no', 'No'], ['unsure', 'Not sure']] as const).map(([value, label]) => <button key={value} type="button" className={`${disposalStyles.helpButton} ${disposalDraft.aim4priceOutcomeInfluence === value ? disposalStyles.helpButtonSelected : ''}`} aria-pressed={disposalDraft.aim4priceOutcomeInfluence === value} onClick={() => setDisposalDraft((current) => ({ ...current, aim4priceOutcomeInfluence: value }))}>{label}</button>)}
                   </div>
-                </div> : <div className={disposalStyles.informationCard}><strong>No Aim4price impact answer is needed</strong><p>This question is only required for sold, traded-in and scrapped assets. Continue to review what happens to the information.</p></div>}
+                </div> : <div className={disposalStyles.informationCard}><strong>No atASSET impact answer is needed</strong><p>This question is only required for sold, traded-in and scrapped assets. Continue to review what happens to the information.</p></div>}
               </section> : null}
 
               {disposalWizardStep === 4 && disposalInformationView === 'summary' ? <section className={`${disposalStyles.step} ${disposalLayout.step}`} aria-labelledby="asset-disposal-information-title">
@@ -20622,7 +20622,7 @@ export default function AssetRegisterClient({
                     <strong id="asset-disposal-information-title" tabIndex={-1} data-disposal-heading>Review the outcome</strong>
                     <small>Review the outcome before saving. Private account information is never sent with an asset.</small>
                 </div>
-                <dl className={`${disposalStyles.summary} ${disposalLayout.summary}`}><div><dt>Outcome</dt><dd>{disposalReasonLabel(disposalDraft.reason)}</dd></div>{disposalDraft.reason !== 'mistake_duplicate' ? <><div><dt>Date</dt><dd>{disposalDraft.disposalDate}</dd></div><div><dt>Amount (excl. VAT)</dt><dd>{disposalDraft.disposalAmountExVat ? `R ${Number(disposalDraft.disposalAmountExVat).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Not recorded'}</dd></div></> : null}{disposalImpactRequired(disposalDraft.reason) ? <div><dt>Aim4price helped</dt><dd>{disposalDraft.aim4priceOutcomeInfluence === 'yes' ? 'Yes' : disposalDraft.aim4priceOutcomeInfluence === 'no' ? 'No' : 'Not sure'}</dd></div> : null}</dl>
+                <dl className={`${disposalStyles.summary} ${disposalLayout.summary}`}><div><dt>Outcome</dt><dd>{disposalReasonLabel(disposalDraft.reason)}</dd></div>{disposalDraft.reason !== 'mistake_duplicate' ? <><div><dt>Date</dt><dd>{disposalDraft.disposalDate}</dd></div><div><dt>Amount (excl. VAT)</dt><dd>{disposalDraft.disposalAmountExVat ? `R ${Number(disposalDraft.disposalAmountExVat).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : 'Not recorded'}</dd></div></> : null}{disposalImpactRequired(disposalDraft.reason) ? <div><dt>atASSET helped</dt><dd>{disposalDraft.aim4priceOutcomeInfluence === 'yes' ? 'Yes' : disposalDraft.aim4priceOutcomeInfluence === 'no' ? 'No' : 'Not sure'}</dd></div> : null}</dl>
                 {disposalTransferAvailable(disposalDraft.reason) ? <p className={disposalLayout.reviewHint}>Next, choose whether to keep the portable asset record or send it to the receiving account.</p> : disposalDraft.reason === 'mistake_duplicate' ? <p className={disposalLayout.notice}>Deleting this asset removes it from shared links, recipient inboxes and maintenance tracking. Its final snapshot and deletion audit are retained.</p> : <div className={disposalStyles.informationCard}><strong>Archive and retain history</strong><p>The asset leaves active totals while its lifecycle event, final snapshot and reporting history remain available.</p></div>}
               </section> : null}
 
@@ -20666,7 +20666,7 @@ export default function AssetRegisterClient({
               </div>
               <div className={styles.assetSaleTransferNote}>
                 <strong>{assetTransferReceipt.transferReason === 'traded_in' ? 'Dealer or Supplier instructions' : 'Buyer instructions'}</strong>
-                <small>{assetTransferReceipt.transferReason === 'traded_in' ? 'Sign in to the Aim4price Dealer or Supplier App, open Asset Register → Claim asset, and enter the identifier with this code.' : 'Sign in to Aim4price, open Account → Claim or send an asset, and enter the identifier with this code.'}</small>
+                <small>{assetTransferReceipt.transferReason === 'traded_in' ? 'Sign in to the atASSET Dealer or Supplier App, open Asset Register → Claim asset, and enter the identifier with this code.' : 'Sign in to atASSET, open Account → Claim or send an asset, and enter the identifier with this code.'}</small>
               </div>
               <div className={`${styles.assetSettingsActions} ${styles.assetTransferReceiptActions}`}>
                 <button type="button" className={styles.secondaryButton} onClick={() => void copyAssetTransferDetails()}>Copy details</button>
@@ -20692,7 +20692,7 @@ export default function AssetRegisterClient({
           >
             <div className={`${styles.modalHeader} ${styles.exportModalHeader}`} data-asset-choice-header={exportStep === 'pdf-assets' ? 'true' : undefined} data-download-header="true">
               <div className={styles.modalHeaderText}>
-                <h3 id="export-title" tabIndex={-1}>{isAttachingExternalReport ? 'Add Aim4price report' : 'Export asset register'}</h3>
+                <h3 id="export-title" tabIndex={-1}>{isAttachingExternalReport ? 'Add atASSET report' : 'Export asset register'}</h3>
                 <p>{isAttachingExternalReport ? 'Choose a report to attach.' : 'Choose which assets to include.'}</p>
               </div>
 

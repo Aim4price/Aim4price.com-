@@ -20,7 +20,7 @@ export default async function OwnerAddAssetPage() {
         <section className={mobile.intro}><h1>Add asset</h1><p>Choose how you would like to add it.</p></section>
         <section className={mobile.rows} aria-label="Add asset options">
           <Link className={mobile.row} href="/owner-app/valuation?from=assets" prefetch={false}>
-            <OwnerIcon name="valuation" /><span><strong>Aim4price Value</strong><small>Calculate a value, then save your asset.</small></span>
+            <OwnerIcon name="valuation" /><span><strong>atASSET Value</strong><small>Calculate a value, then save your asset.</small></span>
           </Link>
 
           <Link className={mobile.row} href="/owner-app/assets/add/manual" prefetch={false}>

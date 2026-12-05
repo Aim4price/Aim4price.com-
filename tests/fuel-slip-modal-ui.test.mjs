@@ -67,7 +67,7 @@ test('fuel entry and review surfaces share the canonical cost wizard shell', () 
   assert.doesNotMatch(reviewModal, /Raw OCR and parser debug/);
 });
 
-test('Aim4price capture is an upload-only step with no operational-detail requirements', () => {
+test('atASSET capture is an upload-only step with no operational-detail requirements', () => {
   const extraction = sliceBetween(client, 'async function handleFuelSlipExtract()', 'function preventFuelSlipImplicitSubmit');
 
   assert.match(extraction, /formData\.append\('file', fuelSlipUploadFile\)/);
@@ -78,7 +78,7 @@ test('Aim4price capture is an upload-only step with no operational-detail requir
   assert.match(uploadModal, /aria-modal="true"/);
   assert.match(uploadModal, /styles\.formModal[\s\S]*?styles\.costUploadModal/);
   assert.match(uploadModal, /Automatic upload/);
-  assert.match(uploadModal, /Aim4price captures, verifies and allocates/);
+  assert.match(uploadModal, /atASSET captures, verifies and allocates/);
   assert.match(uploadModal, /<section className=\{captureAttachmentStyles\.panel\}>[\s\S]*?Fuel slip or photo/);
   assert.match(uploadModal, /<CaptureUploadDropzone[\s\S]*?onFiles=\{handleFuelSlipUploadFiles\}/);
   assert.match(uploadModal, /disabled=\{isSaving \|\| isExtractingFuelSlip\}/);

@@ -84,7 +84,7 @@ export default function RegisterAudienceReport({ids,audience,mode,onClose,token,
       if (r.status === 409) throw Error('The register has changed. Refresh the summary and download again.');
       if (!r.ok) throw Error('Could not download this report.');
       const url=URL.createObjectURL(await r.blob());
-      const a=document.createElement('a'); a.href=url; a.download=presentation ? 'Aim4price-'+presentation.title.replaceAll(' ','-')+'-'+date+'.'+format : 'Aim4price-'+audienceDisplayLabel(audience).replaceAll(' ','-')+'-'+mode+'.'+format; a.click();
+      const a=document.createElement('a'); a.href=url; a.download=presentation ? 'atASSET-'+presentation.title.replaceAll(' ','-')+'-'+date+'.'+format : 'atASSET-'+audienceDisplayLabel(audience).replaceAll(' ','-')+'-'+mode+'.'+format; a.click();
       setTimeout(()=>URL.revokeObjectURL(url),1000);
     } catch(e){setError((e as Error).message);} finally {setBusy(false);}
   }

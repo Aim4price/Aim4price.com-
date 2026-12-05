@@ -12,7 +12,7 @@ export async function startGuestLogin(input:Record<string,unknown>, ip:string) {
  const email=businessEmail(input.email),businessName=businessText(input.businessName),contactName=businessText(input.contactName);
  if(businessName.length>200||contactName.length>150)throw new Error('Enter your business name and contact name.');
  await limitBusinessAction(`guest-login-ip:${ip}`,20);await limitBusinessAction(`guest-login-email:${email}`,5);
- if(!process.env.RESEND_API_KEY)throw new Error('This email verification service is unavailable. Please contact Aim4price.');
+ if(!process.env.RESEND_API_KEY)throw new Error('This email verification service is unavailable. Please contact atASSET.');
  await ensureGuestLeadSchema();
  const code=String(randomInt(100000,1000000));
  await getDb().query(`INSERT INTO guest_login_codes(email,code_hash,profile,expires_at) VALUES($1,$2,$3,now()+interval '10 minutes') ON CONFLICT(email) DO UPDATE SET code_hash=excluded.code_hash,profile=excluded.profile,expires_at=excluded.expires_at`,[email,hash(`${email}:${code}`),JSON.stringify({businessName,contactName})]);

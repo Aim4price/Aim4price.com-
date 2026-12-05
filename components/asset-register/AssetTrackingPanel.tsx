@@ -148,7 +148,7 @@ export default function AssetTrackingPanel({ assetId, assetTitle, onBack }: { as
       {(!device||replace)&&<>
       <div className={styles.wizardHeading} data-tracker-step={phoneStep + 1}>
         <span className={styles.wizardStep}>Step {phoneStep + 1} of 3</span>
-        <h4 ref={phoneHeading} tabIndex={-1}>{['Prepare your phone', 'Install Aim4price Tracker', 'Connect to this asset'][phoneStep]}</h4>
+        <h4 ref={phoneHeading} tabIndex={-1}>{['Prepare your phone', 'Install atASSET Tracker', 'Connect to this asset'][phoneStep]}</h4>
         {(phoneStep !== 2 || !code) && <p>{['A simple Android phone stays with the asset. Here’s what it needs.', 'Send the app link to the phone you’ll keep with this asset.', 'Open Tracker on the phone and scan or enter your pairing code.'][phoneStep]}</p>}
       </div>
       {phoneStep === 0 && <PhoneTrackingRequirements/>}

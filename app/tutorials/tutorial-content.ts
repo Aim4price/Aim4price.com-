@@ -92,11 +92,11 @@ export const tutorials: Tutorial[] = [
     "category": "start",
     "id": "capture",
     "title": "Upload assistance",
-    "description": "Record information yourself or submit documents for Aim4price capture.",
+    "description": "Record information yourself or submit documents for atASSET capture.",
     "where": "Asset Register / Add Asset; asset / Add cost",
     "steps": [
       "Choose manual entry to enter the details yourself.",
-      "Choose Aim4price upload to request capture assistance.",
+      "Choose atASSET upload to request capture assistance.",
       "Submit readable documents, then check the capture status and completed record."
     ],
     "example": "When paperwork builds up after a busy week, submit readable documents for capture and check the completed records before using them.",
@@ -408,7 +408,7 @@ export const tutorials: Tutorial[] = [
     "id": "invoice-capture",
     "title": "Invoice capture",
     "description": "Use the invoice itself to start recording an expense.",
-    "where": "Asset / Add cost / Aim4price upload",
+    "where": "Asset / Add cost / atASSET upload",
     "steps": [
       "Select the correct asset and upload a readable invoice.",
       "Review the submitted document and requested details.",
@@ -420,7 +420,7 @@ export const tutorials: Tutorial[] = [
     "href": "/my-invoices",
     "action": "Open Cost Ledger",
     "keywords": " Submit an invoice for capture",
-    "question": "Can Aim4price capture an invoice for me?",
+    "question": "Can atASSET capture an invoice for me?",
     "guideTitle": "Submit an invoice for capture",
     "videoOutcome": "Start a cost record from the invoice itself."
   },
@@ -658,11 +658,11 @@ export const tutorials: Tutorial[] = [
   {
     "category": "sharing",
     "id": "inside",
-    "title": "Share inside Aim4price",
+    "title": "Share inside atASSET",
     "description": "Send an asset to a dealer, supplier or other business through the platform.",
-    "where": "Asset or asset group / Share / Inside Aim4price",
+    "where": "Asset or asset group / Share / Inside atASSET",
     "steps": [
-      "Open Share on an asset or asset group and choose Share inside Aim4price.",
+      "Open Share on an asset or asset group and choose Share inside atASSET.",
       "Find the recipient in the business directory. Use Business not listed if you need to invite them.",
       "Choose the access settings, check the recipient and confirm the share."
     ],
@@ -671,17 +671,17 @@ export const tutorials: Tutorial[] = [
     "audience": "Owner",
     "href": "/asset-register",
     "action": "Open Asset Register",
-    "keywords": " Share inside Aim4price business directory invite business not listed",
-    "question": "How do I work with a business through Aim4price?",
-    "guideTitle": "Share with an Aim4price business",
+    "keywords": " Share inside atASSET business directory invite business not listed",
+    "question": "How do I work with a business through atASSET?",
+    "guideTitle": "Share with an atASSET business",
     "videoOutcome": "Give the intended recipient the access they need."
   },
   {
     "category": "sharing",
     "id": "outside",
     "title": "WhatsApp & email",
-    "description": "Prepare asset information for a conversation outside Aim4price.",
-    "where": "Asset or asset group / Share / Outside Aim4price",
+    "description": "Prepare asset information for a conversation outside atASSET.",
+    "where": "Asset or asset group / Share / Outside atASSET",
     "steps": [
       "Choose the assets and information to include.",
       "Review the message, photos and available document options.",
@@ -695,7 +695,7 @@ export const tutorials: Tutorial[] = [
     "keywords": "send email whatsapp photos PDF Share through WhatsApp or email",
     "question": "How do I send asset information by WhatsApp or email?",
     "guideTitle": "Share by WhatsApp or email",
-    "videoOutcome": "Prepare clear asset information to send outside Aim4price."
+    "videoOutcome": "Prepare clear asset information to send outside atASSET."
   },
   {
     "category": "sharing",
@@ -889,32 +889,32 @@ export const tutorials: Tutorial[] = [
   {
     "category": "market",
     "id": "sell",
-    "title": "Sell with Aim4price",
+    "title": "Sell with atASSET",
     "description": "Understand the asset-sale service and its fees before discussing a sale.",
     "where": "Footer / Asset Sale Fees",
     "steps": [
       "Open the asset-sale fees page.",
       "Review how the service works and the published fee structure.",
-      "Contact Aim4price to discuss your asset and agree the next steps."
+      "Contact atASSET to discuss your asset and agree the next steps."
     ],
-    "example": "Discuss a machine you want to replace with Aim4price so you can agree the sale approach, scope and fees before proceeding.",
+    "example": "Discuss a machine you want to replace with atASSET so you can agree the sale approach, scope and fees before proceeding.",
     "note": "Confirm the agreed scope and fees before proceeding.",
     "audience": "Owner",
     "href": "/selling-fees",
     "action": "View asset sale fees",
-    "keywords": " Sell with Aim4price",
-    "question": "How can Aim4price help me sell an asset?",
+    "keywords": " Sell with atASSET",
+    "question": "How can atASSET help me sell an asset?",
     "guideTitle": "Explore the asset-sale service",
     "videoOutcome": "Understand the process and fees before proceeding."
   },
   {
     "category": "connections",
     "id": "owner-app",
-    "title": "Aim4price Manager",
+    "title": "atASSET Manager",
     "description": "Reach your asset records while you are away from your desk.",
-    "where": "Account / Aim4price Manager",
+    "where": "Account / atASSET Manager",
     "steps": [
-      "Open the Aim4price Manager setup from Account.",
+      "Open the atASSET Manager setup from Account.",
       "Follow the sign-in and device instructions provided.",
       "Open an asset and use the available Manage actions to record work."
     ],
@@ -922,10 +922,10 @@ export const tutorials: Tutorial[] = [
     "note": "App access and available actions follow your account setup.",
     "audience": "Owner",
     "href": "/account/owner-app",
-    "action": "Open Aim4price Manager setup",
-    "keywords": " Use the Aim4price Manager",
+    "action": "Open atASSET Manager setup",
+    "keywords": " Use the atASSET Manager",
     "question": "Can I manage my assets away from my desk?",
-    "guideTitle": "Set up the Aim4price Manager",
+    "guideTitle": "Set up the atASSET Manager",
     "videoOutcome": "Reach asset records while away from your desk."
   },
   {

@@ -24,11 +24,11 @@ test('authenticated report responses become actual File objects and keep the ser
     requests.push({ url, init });
     return new Response(new Blob(['%PDF-1.7 test'], { type: 'application/pdf' }), {
       status: 200,
-      headers: { 'content-disposition': "attachment; filename*=UTF-8''Aim4price%20Valuation.pdf" },
+      headers: { 'content-disposition': "attachment; filename*=UTF-8''atASSET%20Valuation.pdf" },
     });
   });
 
-  assert.equal(file.name, 'Aim4price Valuation.pdf');
+  assert.equal(file.name, 'atASSET Valuation.pdf');
   assert.equal(file.type, 'application/pdf');
   assert.equal(await file.text(), '%PDF-1.7 test');
   assert.deepEqual(requests, [{
@@ -142,10 +142,10 @@ test('the canonical endpoint filename wins even when a share-only filename was r
     preferSourceFileName: true,
   }, async () => new Response(new Blob(['%PDF-1.7'], { type: 'application/pdf' }), {
     status: 200,
-    headers: { 'content-disposition': 'attachment; filename="aim4price-full-asset-register.pdf"' },
+    headers: { 'content-disposition': 'attachment; filename="atASSET-full-asset-register.pdf"' },
   }));
 
-  assert.equal(file.name, 'aim4price-full-asset-register.pdf');
+  assert.equal(file.name, 'atASSET-full-asset-register.pdf');
 });
 
 test('generic binary downloads receive the known MIME type required by mobile share targets', async () => {

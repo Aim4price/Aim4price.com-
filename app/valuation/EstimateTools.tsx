@@ -113,7 +113,7 @@ export default function EstimateTools({ report, busy, error, onApply }: {
         <p className={styles.notice}>Custom estimates are labelled in the result and PDF. Salvage floors still apply. Platform defaults are never changed.</p>
         {(localError || error) && <p role="alert" className={styles.error}>{localError || error}</p>}
         <footer className={`${styles.actions} ${modalStyles.actions}`}>
-          <button type="button" disabled={busy} onClick={() => void apply(true)}>Reset to Aim4price defaults</button>
+          <button type="button" disabled={busy} onClick={() => void apply(true)}>Reset to atASSET defaults</button>
           <button className={modalStyles.primary} type="submit" disabled={busy}>{busy ? 'Recalculating...' : 'Apply and recalculate'}</button>
         </footer>
       </form>

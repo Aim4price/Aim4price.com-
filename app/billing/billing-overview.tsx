@@ -9,7 +9,7 @@ export default function BillingOverview({invoices,total,page,preparing}:{invoice
  return <><AppHeader active="none"/><main className={styles.page}>
   <div className={styles.shell}>
    <header className={styles.header}>
-    <div><span className={styles.eyebrow}>Aim4price Billing</span><h1>Your invoices</h1><p>Invoices, payment details and recorded payments.</p></div>
+    <div><span className={styles.eyebrow}>atASSET Billing</span><h1>Your invoices</h1><p>Invoices, payment details and recorded payments.</p></div>
     <Link className={styles.button} href="/account">My account</Link>
    </header>
    <section className={styles.panel} aria-label="Your invoices">
@@ -19,7 +19,7 @@ export default function BillingOverview({invoices,total,page,preparing}:{invoice
     {!invoices.length&&!preparing?<div className={styles.empty}><h3>No invoices yet</h3><p>Issued invoices and their payment details will appear here.</p></div>:null}
     {page>1||page*50<total?<ListPagination label="Invoice pages" page={page} pageCount={Math.ceil(total / 50)} pageHrefPrefix="/billing?page=" />:null}
    </section>
-   <p className={styles.note}>Payments appear once verified by Aim4price. Questions? <a href="mailto:Aim4price@gmail.com">Email billing support</a>.</p>
+   <p className={styles.note}>Payments appear once verified by atASSET. Questions? <a href="mailto:Aim4price@gmail.com">Email billing support</a>.</p>
   </div>
  </main></>;
 }

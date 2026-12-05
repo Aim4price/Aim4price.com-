@@ -57,7 +57,7 @@ export async function eligibleAccount(
       throw new ConnectionError(
         403,
         "access_denied",
-        "An Aim4price administrator account is required.",
+        "An atASSET administrator account is required.",
       );
     if (row.verified !== "true")
       throw new ConnectionError(
@@ -68,12 +68,12 @@ export async function eligibleAccount(
     return {
       accountType: "admin" as const,
       id: String(row.id),
-      name: String(row.name || "Aim4price Admin"),
+      name: String(row.name || "atASSET Admin"),
       email: String(row.email),
     };
   }
   if (userId.startsWith("aim4price-assistance-"))
-    throw new ConnectionError(403, "direct_account_required", "Sign in with your own Aim4price account to connect an assistant.");
+    throw new ConnectionError(403, "direct_account_required", "Sign in with your own atASSET account to connect an assistant.");
   const row = (
     await db.query(
       `SELECT u.id,u.name,u.email,p.account_type,p.account_status,
@@ -86,13 +86,13 @@ export async function eligibleAccount(
   ).rows[0];
   // Direct website account principals only; never promote a staff session.
   if (!row)
-    throw new ConnectionError(403, "account_required", "Complete your Aim4price account setup before connecting.");
+    throw new ConnectionError(403, "account_required", "Complete your atASSET account setup before connecting.");
   if (isAim4priceAdminEmail(row.email))
     throw new ConnectionError(403, "admin_connection_required", "Use the Admin AI connections page for this administrator account.");
   if (!["owner", "dealer", "business"].includes(row.account_type) || isMiddlemanAccountSubtype(row.account_subtype))
     throw new ConnectionError(403, "unsupported_account_type", "AI connections are available for Owner and Business accounts. This account type is not supported yet.");
   if (row.account_status !== "active")
-    throw new ConnectionError(403, "inactive_account", "Your Aim4price account is not active. Contact Aim4price Admin to review your account status.");
+    throw new ConnectionError(403, "inactive_account", "Your atASSET account is not active. Contact atASSET Admin to review your account status.");
   if (row.account_type !== "business" && row.plan !== "desktop")
     throw new ConnectionError(403, "desktop_required", "Your Owner or Business account needs desktop access to connect an AI assistant.");
   if (row.account_type === "business") {
@@ -346,7 +346,7 @@ export async function authenticateToken(
     throw new ConnectionError(
       401,
       "invalid_token",
-      "Connect your Aim4price account to continue.",
+      "Connect your atASSET account to continue.",
     );
   const grant = (
     await db.query(
@@ -358,7 +358,7 @@ export async function authenticateToken(
     throw new ConnectionError(
       401,
       "invalid_token",
-      "Reconnect your Aim4price account.",
+      "Reconnect your atASSET account.",
     );
   let selected: ConnectionConfig;
   try {

@@ -76,7 +76,7 @@ function buildAttachmentLine(options: ExternalAssetShareCopyOptions): string {
   const reportCount = Math.max(0, Math.floor(Number(options.attachedReportCount) || 0));
   const attachments = [
     photoCount ? `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}` : '',
-    reportCount ? `${reportCount} Aim4price ${reportCount === 1 ? 'report' : 'reports'}` : '',
+    reportCount ? `${reportCount} atASSET ${reportCount === 1 ? 'report' : 'reports'}` : '',
   ].filter(Boolean);
 
   return attachments.length ? `Attachments: ${attachments.join(', ')}` : '';
@@ -87,14 +87,14 @@ export function buildExternalAssetShareCopy(
   assets: ExternalAssetShareItem[],
   options: ExternalAssetShareCopyOptions = {},
 ): ExternalAssetShareCopy {
-  const safeShareName = cleanText(shareName) || cleanText(assets[0]?.title) || 'Aim4price asset';
+  const safeShareName = cleanText(shareName) || cleanText(assets[0]?.title) || 'atASSET asset';
   const shareableAssets = assets;
   const subject = shareableAssets.length === 1
     ? `${shareableAssets[0].title} asset details`
     : `${safeShareName} asset details`;
   const attachmentLine = buildAttachmentLine(options);
   const body = [
-    'AIM4PRICE ASSET DETAILS',
+    'atASSET ASSET DETAILS',
     ...(shareableAssets.length > 1 ? [safeShareName, `${shareableAssets.length} assets`] : []),
     '',
     ...shareableAssets.flatMap((asset, index) => [
@@ -104,7 +104,7 @@ export function buildExternalAssetShareCopy(
     ...(options.shareUrl ? ['', 'View asset details:', options.shareUrl] : []),
     ...(attachmentLine ? ['', attachmentLine] : []),
     '',
-    'Shared from Aim4price. Values are saved estimates and remain subject to inspection.',
+    'Shared from atASSET. Values are saved estimates and remain subject to inspection.',
   ].filter((line, index, all) => line !== '' || (index > 0 && all[index - 1] !== ''));
 
   return {

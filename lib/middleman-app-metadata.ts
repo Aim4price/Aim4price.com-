@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const middlemanAppMetadata: Metadata = {
-  applicationName: 'Aim4price Middleman App',
-  title: 'Aim4price Middleman',
+  applicationName: 'atASSET Middleman App',
+  title: 'atASSET Middleman',
   description: 'Get estimates, discover assets, browse Marketplace and manage adverts and your showroom.',
   manifest: '/middleman/manifest.webmanifest?v=2',
   icons: {

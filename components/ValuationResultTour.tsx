@@ -5,7 +5,7 @@ import {websiteLogicalRect, websiteVisibleViewport} from '../lib/website-canvas'
 import styles from './valuation-result-tour.module.css';
 
 const steps = [
-  {target:'value', label:'Your value', title:'Your Aim4price Ideal Value', text:'An estimate based on your asset details, replacement price and depreciation.', action:'Too high or too low? Check the inputs first. This is a guide, not a guaranteed selling price.'},
+  {target:'value', label:'Your value', title:'Your atASSET Ideal Value', text:'An estimate based on your asset details, replacement price and depreciation.', action:'Too high or too low? Check the inputs first. This is a guide, not a guaranteed selling price.'},
   {target:'replacement', label:'Replacement', title:'Check the replacement price', text:'What would a comparable new asset cost today? This is the starting point for your estimate.', action:'Choose Adjust to correct the price. Check the VAT basis and include your extras.'},
   {target:'saleability', label:'Market value', title:'Understand the market value', text:'Demand, selling method and time available can move the likely selling value above or below your Ideal Value.', action:'Choose Calculate or Update to assess your selling circumstances. Your Ideal Value stays unchanged.'},
   {target:'details', label:'Asset details', title:'Check your asset details', text:'Review the year, usage, condition and popularity shown here.', action:'Use the earlier steps to correct anything that does not match your asset, then calculate again.'},
@@ -37,7 +37,7 @@ export default function ValuationResultTour({assumptionItems = ['Expected lifeti
     const visible = steps.filter(step => document.querySelector<HTMLElement>(`[data-value-tour="${step.target}"]`)?.getClientRects().length);
     if (!visible.length) return;
     const tailored=visible.map(step => step.target==='assumptions' && document.querySelector('[data-value-tour="assumptions"][data-value-tour-readonly="true"]')
-      ? {...step, action:'Editing expected lifetime requires an active Aim4price account. You can still correct your asset details and replacement price to improve this estimate.'}
+      ? {...step, action:'Editing expected lifetime requires an active atASSET account. You can still correct your asset details and replacement price to improve this estimate.'}
       : step);
     setAvailable(tailored); setIndex(0); setBox(null); setActive(true);
   }

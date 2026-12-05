@@ -117,7 +117,7 @@ export default function MaintenanceChecklistBrowser({ assets, initialAssetId, on
           {filteredAssets.length ? filteredAssets.map((item) => <button type="button" key={item.id} data-asset-choice-row="true" onClick={() => { setAssetId(item.id); setSelected(new Set()); setChoosingAsset(false); }}>
             <span data-asset-choice-copy="true"><strong>{item.title}</strong>
               {item.meta ? <small data-asset-choice-meta="true">{item.meta}</small> : null}
-              {item.selectedMethod ? <AssetPickerDetail>{item.selectedMethod === 'manual' ? 'Manual' : 'Aim4price'}</AssetPickerDetail> : null}
+              {item.selectedMethod ? <AssetPickerDetail>{item.selectedMethod === 'manual' ? 'Manual' : 'atASSET'}</AssetPickerDetail> : null}
               <AssetSerialNumber value={item.serialNumber} />
             </span>
             <span data-asset-choice-value="true"><AssetChooseIcon /></span>

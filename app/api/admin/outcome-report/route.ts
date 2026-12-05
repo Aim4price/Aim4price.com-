@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
   const bytes = pdf ? await createOutcomePdf(source, rows) : createOutcomeWorkbook(source, rows);
   return new Response(new Uint8Array(bytes), {headers:{
     'Cache-Control':'private, no-store',
-    'Content-Disposition':`attachment; filename="Aim4price-${body.source}-outcomes.${body.format}"`,
+    'Content-Disposition':`attachment; filename="atASSET-${body.source}-outcomes.${body.format}"`,
     'Content-Type':pdf ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   }});
 }

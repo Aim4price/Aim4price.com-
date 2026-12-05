@@ -6,7 +6,7 @@ import AssetSerialNumber from '../../components/AssetSerialNumber';
 export default function ManualCostAssetDetails({ asset }: { asset: AssetOption }) {
   return <>
     {asset.meta && <small data-asset-choice-meta="true">{asset.meta}</small>}
-    <AssetPickerDetail>{asset.categoryLabel} · {asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price'}</AssetPickerDetail>
+    <AssetPickerDetail>{asset.categoryLabel} · {asset.selectedMethod === 'manual' ? 'Manual' : 'atASSET'}</AssetPickerDetail>
     <AssetSerialNumber value={asset.serialNumber} />
   </>;
 }

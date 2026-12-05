@@ -6,7 +6,7 @@ import styles from './BuyerDemand.module.css';
 
 const ratings = ['Very low', 'Low', 'Average', 'High', 'Very high'] as const;
 export const demandQuestion = 'How sought-after is this make and model in your market?';
-export const demandHint = 'Aim4price assesses age and condition separately.';
+export const demandHint = 'atASSET assesses age and condition separately.';
 
 export function demandSummary(rating: number) {
   return `${rating} / 5 · ${ratings[rating - 1]}`;

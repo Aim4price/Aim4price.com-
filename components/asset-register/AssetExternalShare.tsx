@@ -163,7 +163,7 @@ function credentialsForUrl(url: string): RequestCredentials {
 function attachmentSummary(photoCount: number, reportCount: number): string {
   const parts = [
     photoCount ? `${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}` : '',
-    reportCount ? `${reportCount} Aim4price ${reportCount === 1 ? 'report' : 'reports'}` : '',
+    reportCount ? `${reportCount} atASSET ${reportCount === 1 ? 'report' : 'reports'}` : '',
   ].filter(Boolean);
   return parts.length ? parts.join(' and ') : 'No attachments selected';
 }
@@ -188,15 +188,15 @@ export function AssetShareDestinationPicker({
       <button type="button" className={choiceStyles.card} onClick={onInside} disabled={disabled}>
         <span className={choiceStyles.icon}><Aim4priceIcon /></span>
         <span className={choiceStyles.copy}>
-          <strong>Inside Aim4price</strong>
-          <small>Share with an Aim4price partner</small>
+          <strong>Inside atASSET</strong>
+          <small>Share with an atASSET partner</small>
         </span>
       </button>
 
       <button type="button" className={choiceStyles.card} data-tone="outside" onClick={onOutside} disabled={disabled}>
         <span className={choiceStyles.icon}><OutsideIcon /></span>
         <span className={choiceStyles.copy}>
-          <strong>Outside Aim4price</strong>
+          <strong>Outside atASSET</strong>
           <small>Share via WhatsApp or Email</small>
         </span>
       </button>
@@ -476,7 +476,7 @@ export default function AssetExternalShare({
       : usePdf ? `1 PDF · ${attachmentSummary(selectedPhotoCount, reportFiles.length)}` : attachmentSummary(selectedPhotoCount, reportFiles.length);
 
   return (
-    <section className={styles.externalPanel} aria-label="Share outside Aim4price">
+    <section className={styles.externalPanel} aria-label="Share outside atASSET">
       {recipient ? <div className={styles.shareContext}><strong>To: {recipient.name}</strong><small>{recipient.email} {recipient.phone}</small></div> : null}
       <div className={styles.shareContext}>
         <strong>{assets.length === 1 ? assets[0]?.title : shareName}</strong>
@@ -521,7 +521,7 @@ export default function AssetExternalShare({
           </button>
 
           {reportFiles.length ? (
-            <div className={styles.attachedReports} aria-label="Attached Aim4price reports">
+            <div className={styles.attachedReports} aria-label="Attached atASSET reports">
               {reportFiles.map((report) => (
                 <div key={report.id} className={styles.attachedReport}>
                   <span className={styles.reportFileIcon}><ReportsIcon /></span>

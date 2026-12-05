@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 export function GET() {
   return NextResponse.json({
     id: '/apps/aim4price-owner',
-    name: 'Aim4price Manager',
+    name: 'atASSET Manager',
     short_name: 'Manager',
     description: 'Manage assets, work, fuel and records with access controlled by your account holder.',
     start_url: '/owner-app/login?source=owner-app',

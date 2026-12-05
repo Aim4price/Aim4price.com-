@@ -49,8 +49,8 @@ export default function CaptureAllowanceModal({ endpoint, ledger, onClose }: Pro
       </div>
       <div className={styles.modalDivider} />
       <div className={styles.formModalScrollBody}><section className={styles.uploadPanel}>
-        {sent ? <p role="status">Aim4price has received your request. We’ll contact you to discuss the volume, timing and hourly cost before any additional work starts.</p> : <>
-          <p>Aim4price is happy to help. You’ve used today’s 10 credits for this ledger. Request assistance for a larger upload and we’ll agree on the work and hourly cost with you first.</p>
+        {sent ? <p role="status">atASSET has received your request. We’ll contact you to discuss the volume, timing and hourly cost before any additional work starts.</p> : <>
+          <p>atASSET is happy to help. You’ve used today’s 10 credits for this ledger. Request assistance for a larger upload and we’ll agree on the work and hourly cost with you first.</p>
           <p>You can still enter records and upload documents manually. Your allowance resets at midnight, South African time.</p>
           <label className={styles.captureNoteField}><span>Anything we should know? <small>Optional</small></span>
             <textarea rows={3} maxLength={1000} value={note} disabled={busy} onChange={event => setNote(event.target.value)} placeholder={`For example, I have 40 ${ledger === 'Cost' ? 'invoices' : 'fuel slips'} to capture.`} /></label>

@@ -400,5 +400,5 @@ export function buildMarketplaceShareDescription(listing: MarketplaceListing): s
     specLine,
   ].filter(Boolean);
 
-  return `${details.join(' · ')}. View this listing on Aim4price.`;
+  return `${details.join(' · ')}. View this listing on atASSET.`;
 }

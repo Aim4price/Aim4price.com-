@@ -11,7 +11,7 @@ import WorkspaceGrid from './workspace-grid';
 import styles from './workspace.module.css';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title:'Workspace | Aim4price', robots:{index:false,follow:false} };
+export const metadata = { title:'Workspace | atASSET', robots:{index:false,follow:false} };
 
 export default async function WorkspacePage() {
   const session = await getServerSession({requireActive:false});

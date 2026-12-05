@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
     const data = await listAssetMaintenanceData(userId, parseFilters(request));
     return NextResponse.json({ ok: true, ...data });
   } catch (error) {
-    console.error('Aim4price Asset Maintenance GET failed.', error);
+    console.error('atASSET Asset Maintenance GET failed.', error);
     return NextResponse.json({ ok: false, error: errorMessage(error) }, { status: 500 });
   }
 }
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ ok: true, record, ...data });
   } catch (error) {
-    console.error('Aim4price Asset Maintenance POST failed.', error);
+    console.error('atASSET Asset Maintenance POST failed.', error);
     const message = errorMessage(error);
     const status = message.includes('asset') || message.includes('Field Manager') ? 404 : 400;
     return NextResponse.json({ ok: false, error: message }, { status });

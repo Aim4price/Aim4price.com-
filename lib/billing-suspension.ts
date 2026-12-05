@@ -32,5 +32,5 @@ export async function getBillingSuspension(userId: string) {
   const row = (await getDb().query(`select i.*,p.suspension_reason from account_profiles p
     join aim4price_billing_invoices i on i.id=p.billing_suspension_invoice_id and i.user_id=p.user_id
     where p.user_id=$1 and p.account_status='suspended' and i.status<>'draft'`, [userId])).rows[0];
-  return row ? { reason: String(row.suspension_reason || 'Please contact Aim4price to review your account access.'), invoice: mapInvoice(row) } : null;
+  return row ? { reason: String(row.suspension_reason || 'Please contact atASSET to review your account access.'), invoice: mapInvoice(row) } : null;
 }

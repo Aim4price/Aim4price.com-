@@ -90,7 +90,7 @@ test("admin users and pricing metrics share one logical storage ledger", () => {
 });
 
 test("the dashboard prioritises headline metrics and collapses optional detail", () => {
-  assert.doesNotMatch(dashboard, /Live Aim4price activity/);
+  assert.doesNotMatch(dashboard, /Live atASSET activity/);
   assert.match(dashboard, /id="overview-heading">Overview/);
   assert.match(dashboard, /id="accounts-heading">Accounts/);
   assert.match(dashboard, /id="product-heading">Product/);

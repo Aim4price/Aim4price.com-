@@ -33,7 +33,7 @@ export default function AutomaticBilling({supportsHostedRegisters,account,custom
   }catch(e){setError((e as Error).message);}
  }
  return <section className={styles.panel} aria-label="Automatic billing settings" onChange={()=>setDirty(true)}>
-  <div className={styles.sectionHeading}><div><h2>Automatic billing</h2><p className={styles.muted}>Agree the charges once. Aim4price creates and emails each scheduled invoice.</p></div><span className={styles.draftLabel}>{agreement?.enabled?'Enabled':agreement?'Paused':'Not set up'}</span></div>
+  <div className={styles.sectionHeading}><div><h2>Automatic billing</h2><p className={styles.muted}>Agree the charges once. atASSET creates and emails each scheduled invoice.</p></div><span className={styles.draftLabel}>{agreement?.enabled?'Enabled':agreement?'Paused':'Not set up'}</span></div>
   {automationPaused?<p className={styles.error}>The billing worker is paused in server settings. Scheduled invoices will not run until it is enabled.</p>:null}
   {agreement?.lastError?<p role="alert" className={styles.error}>{agreement.lastError}</p>:null}
   {error?<p role="alert" className={styles.error}>{error}</p>:null}

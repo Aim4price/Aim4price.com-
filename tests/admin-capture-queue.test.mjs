@@ -34,7 +34,7 @@ const [
   read("lib/capture-requests.ts"),
 ]);
 
-test("Capture Queue page and every API route require Aim4price admin access", () => {
+test("Capture Queue page and every API route require atASSET admin access", () => {
   assert.match(page, /requireAdminPageAccess\(\)/);
   assert.match(access, /getAnyServerSession\(\)/);
   assert.match(access, /isAim4priceAdminEmail\(session\.user\.email\)/);

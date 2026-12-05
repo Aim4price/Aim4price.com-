@@ -16,7 +16,7 @@ export async function GET() {
   catch { return json({ok:false,error:'Could not load listing alerts.'},503); }
 }
 export async function POST(request:Request) {
-  if(!isTrustedNotificationRequest(request))return json({ok:false,error:'Open Marketplace from Aim4price.'},403);
+  if(!isTrustedNotificationRequest(request))return json({ok:false,error:'Open Marketplace from atASSET.'},403);
   const who=await identity();
   if(!who)return json({ok:false,error:'Listing alerts are not available for this app user.'},403);
   let watch;

@@ -159,7 +159,7 @@ export function buildMyInvoicesOwnerDetails(
     asText(profile?.name) ||
     asText(fallbackUser.name) ||
     fallbackEmail ||
-    'Aim4price account';
+    'atASSET account';
 
   return {
     businessName,
@@ -226,7 +226,7 @@ function invoiceBlockText(invoice: MyInvoiceRecord, blockType: 'maintenance' | '
 
 function invoiceSourceLabel(invoice: MyInvoiceRecord): string {
   if (invoice.source === 'fuel_slip') return 'Fuel Slip';
-  if (invoice.source === 'automatic') return 'Aim4price captured';
+  if (invoice.source === 'automatic') return 'atASSET captured';
   return 'Manual';
 }
 
@@ -437,7 +437,7 @@ export function buildMyInvoicesReportHtml(options: MyInvoicesReportOptions): str
   const updatedLabel = latestInvoiceDateLabel(options);
   const heroTitle = options.selectedAsset?.title || 'All selected assets';
   const heroMeta = options.selectedAsset ? options.selectedAsset.meta : `${formatCount(options.summary.invoiceCount)} invoice records • ${options.dateRangeLabel}`;
-  const reportSubtitle = options.subtitle || 'Aim4price asset register';
+  const reportSubtitle = options.subtitle || 'atASSET asset register';
   const disclaimer = 'Cost of Ownership records are based on invoices manually entered or uploaded by the account user. This report is an operational ownership-cost summary and not a certified accounting, tax or mechanical audit report.';
 
   return `<!doctype html>
@@ -445,7 +445,7 @@ export function buildMyInvoicesReportHtml(options: MyInvoicesReportOptions): str
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(options.title)} - Aim4price</title>
+    <title>${escapeHtml(options.title)} - atASSET</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -1239,7 +1239,7 @@ export function buildMyInvoicesReportHtml(options: MyInvoicesReportOptions): str
 
         <footer class="assetReportFooter">
           <div>
-            <p class="assetReportPowered">Powered by Aim4price.com</p>
+            <p class="assetReportPowered">Powered by atASSET</p>
             <div class="assetReportDisclaimer">${escapeHtml(disclaimer)}</div>
           </div>
         </footer>

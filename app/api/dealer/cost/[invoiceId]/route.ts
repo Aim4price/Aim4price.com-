@@ -51,7 +51,7 @@ export async function PATCH(request: NextRequest, route: RouteContext) {
       duplicateWarnings: result.duplicateWarnings,
     });
   } catch (error) {
-    console.error('Aim4price Dealer Costs PATCH failed.', error);
+    console.error('atASSET Dealer Costs PATCH failed.', error);
     const message = errorMessage(error);
     const status = message.includes('not found') || message.includes('not currently shared') ? 404 : 400;
     return NextResponse.json({ ok: false, error: message }, { status });
@@ -74,7 +74,7 @@ export async function DELETE(_request: NextRequest, route: RouteContext) {
       message: 'Cost removed from your dealer or supplier records. The owner has been asked whether to keep or delete their copy.',
     });
   } catch (error) {
-    console.error('Aim4price Dealer Costs DELETE failed.', error);
+    console.error('atASSET Dealer Costs DELETE failed.', error);
     return NextResponse.json({ ok: false, error: errorMessage(error) }, { status: 403 });
   }
 }

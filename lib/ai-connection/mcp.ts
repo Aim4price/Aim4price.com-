@@ -146,8 +146,8 @@ export async function handleMcp(
             serverInfo: {
               name:
                 config.audience === "admin"
-                  ? "Aim4price Admin read-only"
-                  : "Aim4price read-only",
+                  ? "atASSET Admin read-only"
+                  : "atASSET read-only",
               version: "2.0.0",
             },
             instructions:

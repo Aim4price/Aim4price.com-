@@ -378,7 +378,7 @@ export async function partsInvitePin(
 ) {
   if (actor.staff)
     throw new PartsError(
-      "Use the business owner’s Aim4price login to accept an invitation.",
+      "Use the business owner’s atASSET login to accept an invitation.",
       403,
     );
   const raw = str(token, 128);
@@ -429,7 +429,7 @@ export async function partsInvitePin(
       const code = String(randomInt(100000, 1000000));
       if (!process.env.RESEND_API_KEY)
         throw new PartsError(
-          "Email delivery is not configured. Contact Aim4price.",
+          "Email delivery is not configured. Contact atASSET.",
           503,
         );
       await sendAim4priceEmail({

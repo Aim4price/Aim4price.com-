@@ -222,7 +222,7 @@ function usageOptionsForAsset(asset: MissingFuelAsset): UsageOption[] {
 function assetPickerDetail(asset: MissingFuelAsset): string {
   return [
     asset.assetTypeLabel || 'Asset',
-    asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price',
+    asset.selectedMethod === 'manual' ? 'Manual' : 'atASSET',
   ].filter(Boolean).join(' • ');
 }
 

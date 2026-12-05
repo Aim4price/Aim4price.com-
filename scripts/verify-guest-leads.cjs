@@ -47,7 +47,7 @@ export default function Validation(){
  {mode==='inside'&&<InsideShareDialog titleId="fixture-inside" subject="Test asset" onClose={()=>setMode('find')} options={['finance','insurance','replacement_quote','license_renewal'].map((id,i)=>({id,title:['Finance & accounting','Insurance','Dealer or Supplier','Licence renewal'][i],description:['Accountant, financier or bank','Insurer or broker','Sold or looks after your asset','Renewal date required'][i],icon:<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 20V8l8-5 8 5v12ZM9 20v-8h6v8"/></svg>,onSelect:()=>setMode('find')}))}/>}
  {mode==='accept'&&<BusinessAcceptanceForm/>}
  {mode==='compose'&&<><button onClick={()=>{setSelection('two');setLink('')}}>Change report selection</button><GuestLeadComposer selectionKey={selection} assetIds={['10000000-0000-4000-8000-000000000001']} includePhotos={true} recipient={{name:'George Workshop',email:'business@example.com',phone:''}} reports={[{label:'Valuation report',file:new File(['%PDF-1.4 fixture'],'valuation.pdf',{type:'application/pdf'})}]} ready onChange={setLink}/><output data-link>{link}</output></>}
- {mode==='recipient'&&<><button onClick={()=>setAccess('approval-required')}>Fixture verified</button><button onClick={()=>setAccess('read-only')}>Fixture read-only</button><button onClick={()=>setAccess('request-access')}>Fixture request access</button><button onClick={()=>setAccess('active')}>Fixture activated</button><button onClick={()=>setAccess('owner')}>Fixture owner</button><SharedAssetCards request={<SharedEnquiryRequest sender="Aim4price.com" request="Please review the shared assets."/>} share={{createdAt:'2026-09-26',assets:[{assetId:reportAsset.id,title:'Test bakkie',serialNumber:'TEST-1',yearModel:2022,usage:'100 km',condition:'Good',valueExVat:200000,replacementPriceExVat:300000,photoUrls:[],publicUrl:null}]}} enquiry={{token:'g'.repeat(43),permissions:{reports:true,serialNumber:true,replacementPrice:true,documents:true},reports:[{id:'10000000-0000-4000-8000-000000000002',label:'Valuation report'}],access}}/></>}
+ {mode==='recipient'&&<><button onClick={()=>setAccess('approval-required')}>Fixture verified</button><button onClick={()=>setAccess('read-only')}>Fixture read-only</button><button onClick={()=>setAccess('request-access')}>Fixture request access</button><button onClick={()=>setAccess('active')}>Fixture activated</button><button onClick={()=>setAccess('owner')}>Fixture owner</button><SharedAssetCards request={<SharedEnquiryRequest sender="atASSET" request="Please review the shared assets."/>} share={{createdAt:'2026-09-26',assets:[{assetId:reportAsset.id,title:'Test bakkie',serialNumber:'TEST-1',yearModel:2022,usage:'100 km',condition:'Good',valueExVat:200000,replacementPriceExVat:300000,photoUrls:[],publicUrl:null}]}} enquiry={{token:'g'.repeat(43),permissions:{reports:true,serialNumber:true,replacementPrice:true,documents:true},reports:[{id:'10000000-0000-4000-8000-000000000002',label:'Valuation report'}],access}}/></>}
 
  {mode==='external'&&<AssetExternalShare shareName="Test tractor" assets={[{assetId:'10000000-0000-4000-8000-000000000001',title:'Test tractor',photoUrls:[],serialNumber:'TEST-1',yearModel:2022,usage:'120 hours',condition:'Good',replacementPriceExVat:500000,valueExVat:300000,publicUrl:null}]} recipient={{name:'George Workshop',email:'business@example.com',phone:'27820000000'}} reportFiles={[{id:'pdf',kind:'report',label:'Valuation report',description:'Selected report',fileName:'valuation.pdf',url:'/api/fixture-pdf',contentType:'application/pdf'}]} onAddAim4priceReport={()=>{}} onRemoveAim4priceReport={()=>{}}/>}
  {mode==='find'&&<><BusinessDirectoryTools senderName="X Farms" assetIds={['10000000-0000-4000-8000-000000000001']} includePhotos={false} reportAssets={[reportAsset]} onChooseReport={(_id,done)=>{reportDone.current=done;setReportOpen(true);}}/>
@@ -206,7 +206,7 @@ export default function Validation(){
   await click('asset');
   await page.waitForFunction(()=>document.querySelectorAll('[role="dialog"] strong').length===3);
   const cards=await page.$$eval('[role="dialog"] button:has(strong)',nodes=>nodes.map(n=>({text:n.querySelector('strong').textContent,x:n.getBoundingClientRect().x,y:n.getBoundingClientRect().y,width:n.getBoundingClientRect().width})));
-  assert.deepEqual(cards.map(c=>c.text),['Copy link','Inside Aim4price','Outside Aim4price']);
+  assert.deepEqual(cards.map(c=>c.text),['Copy link','Inside atASSET','Outside atASSET']);
   assert.ok(cards.every(c=>Math.abs(c.width-cards[0].width)<1&&Math.abs(c.y-cards[0].y)<1));
   await page.screenshot({path:path.join(output,'send-link-options.png')});
   await click('Copy link');
@@ -413,7 +413,7 @@ export default function Validation(){
     const measure=()=>page.$eval('[role=dialog] button:has(strong)',button=>{const title=button.querySelector('strong'),description=button.querySelector('small'),icon=button.querySelector('svg');const t=title.getBoundingClientRect(),d=description.getBoundingClientRect(),i=icon.getBoundingClientRect();return {title:getComputedStyle(title).fontSize,description:getComputedStyle(description).fontSize,gap:d.top-t.bottom,stacked:i.bottom<t.top,centred:Math.abs((i.left+i.right-t.left-t.right)/2)<3};});
     const before=await measure();assert.ok(before.stacked&&before.centred,'Destination icon sits above its centred title');
     await page.screenshot({path:path.join(output,`share-${kind}-${width}.png`),fullPage:true});
-    await click('Inside Aim4price');await page.waitForFunction(()=>document.body.textContent.includes('Choose who to share with.'));
+    await click('Inside atASSET');await page.waitForFunction(()=>document.body.textContent.includes('Choose who to share with.'));
     const after=await measure();assert.equal(before.title,after.title);assert.equal(before.description,after.description);assert.ok(after.gap<=6,'Title and description stay close');assert.ok(after.stacked&&after.centred);
     await page.screenshot({path:path.join(output,`share-inside-${width}.png`),fullPage:true});
     await page.click('[aria-label="Back to share options"]');
@@ -516,7 +516,7 @@ export default function Validation(){
    await click('find');await click('external');
    assert.equal(await page.$('[data-share-consent]'),null,'Disclosure is not inline in the attachment screen');
    await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent==='WhatsApp'&&!b.disabled));
-   const externalText=await page.$eval('[aria-label="Share outside Aim4price"]',e=>e.textContent);
+   const externalText=await page.$eval('[aria-label="Share outside atASSET"]',e=>e.textContent);
    assert.doesNotMatch(externalText,/Create lead link|Create asset link|Message & attachments|Lead page|View asset details:/);
    await page.evaluate(()=>{
     window.__opened=[];window.__nativeShares=[];
@@ -546,7 +546,7 @@ export default function Validation(){
    assert.equal(sent.opened.length,0,'No message-only URL silently drops the selected report');
    for(const payload of sent.native){
     assert.match(payload.text,/Serial number: TEST-1/);
-    assert.match(payload.text,/Attachments: 1 Aim4price report/);
+    assert.match(payload.text,/Attachments: 1 atASSET report/);
     assert.doesNotMatch(payload.text,/asset-share|View asset details:/);
     assert.deepEqual(payload.files,[{name:'valuation.pdf',type:'application/pdf',body:'%PDF-1.4 fixture'}]);
    }

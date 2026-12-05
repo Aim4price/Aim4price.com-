@@ -52,7 +52,7 @@ test('Admin can filter every outcome without hiding No answers', () => {
 
 test('Admin outcome rows retain essential sale evidence and closing context', () => {
   assert.match(client, /Price evidence/);
-  assert.match(client, /Aim4price/);
+  assert.match(client, /atASSET/);
   assert.match(client, /Showroom/);
   assert.match(client, /Marketplace/);
   assert.match(client, /totalViewsAtClose/);
@@ -100,7 +100,7 @@ test('Outcome styles cover both ledgers with readable record text and no pills',
   assert.match(styles, /\.tableScroller td \{ white-space: nowrap; overflow-wrap: anywhere;/);
 });
 
-test('Admin Asset Outcomes keeps the white responsive Aim4price layout', () => {
+test('Admin Asset Outcomes keeps the white responsive atASSET layout', () => {
   assert.match(styles, /font-family: Montserrat/);
   assert.match(styles, /background: #ffffff/);
   assert.match(styles, /\.tableScroller/);

@@ -73,8 +73,8 @@ export async function decideAssetValue(ownerId:string,assetId:string,actor:{id:s
  if(!['override','approve','decline','replacement','restoreManual','resetAim4price','declineReplacement'].includes(kind))throw Error('Choose a valid value action.');
  await ensureValueRequests();await ensureSharedAssetActivity();
  const initial=await getAssetRegisterItemById(ownerId,assetId);if(!initial)throw Error('Asset unavailable.');
- if(kind==='restoreManual'&&initial.selectedMethod!=='manual')throw Error('Choose Return to Aim4price for an automatically valued asset.');
- if(kind==='resetAim4price'&&initial.selectedMethod==='manual')throw Error('Manual assets need a supported Aim4price valuation before automatic values can be used.');
+ if(kind==='restoreManual'&&initial.selectedMethod!=='manual')throw Error('Choose Return to atASSET for an automatically valued asset.');
+ if(kind==='resetAim4price'&&initial.selectedMethod==='manual')throw Error('Manual assets need a supported atASSET valuation before automatic values can be used.');
  const restoreId=kind==='restoreManual'?valueRequestId(body.historyId):null;
  const history=restoreId?(await getDb().query("SELECT before_data FROM shared_asset_activity WHERE id=$1::uuid AND owner_id=$2 AND asset_id=$3::uuid AND action LIKE 'Value %'",[restoreId,ownerId,assetId])).rows[0]:null;
  if(restoreId&&(!history||typeof history.before_data?.amount!=='number'))throw Error('This history entry has no restorable manual value.');
@@ -94,7 +94,7 @@ export async function decideAssetValue(ownerId:string,assetId:string,actor:{id:s
   const raw=await revalueAssetRegisterItem({userId:ownerId,assetId,previewOnly:true,ignoreApprovedBaseline:true,replacementPriceExVat:replacementPrice});rawModel=raw.newValueExVat;
   if(!(rawModel>0))throw Error('This asset needs a supported positive depreciation calculation before a baseline can be set.');
  }
- if(kind==='resetAim4price'){amount=rawModel!;if(body.expectedValue!==amount)throw Error('This Aim4price calculation changed. Preview it again before confirming.');}
+ if(kind==='resetAim4price'){amount=rawModel!;if(body.expectedValue!==amount)throw Error('This atASSET calculation changed. Preview it again before confirming.');}
  if(kind==='replacement'&&body.mode==='recalculate'){
   if(rawModel===null)throw Error('Manual values use Override current value. Choose Keep current value here.');
   amount=applyApprovedValueBaseline(rawModel,initial.specsJson);
@@ -120,7 +120,7 @@ export async function decideAssetValue(ownerId:string,assetId:string,actor:{id:s
    saved=await saveApprovedAssetValue(client,asset,amount,kind==='resetAim4price'?null:baseline,replacementPrice);
   }
   if(proposalId)await client.query('UPDATE asset_value_requests SET status=$2,decided_by=$3,decision_reason=$4,decided_at=now() WHERE id=$1::uuid',[proposalId,kind==='approve'?'approved':'declined',actor.id,reason]);
-  await recordSharedAssetActivity(client,{id,ownerId,assetId,actorId:actor.id,actorName:actor.name,action:`Value ${kind==='declineReplacement'?'replacement suggestion declined':kind==='approve'?'suggestion approved':kind==='decline'?'suggestion declined':kind==='replacement'?'replacement changed':kind==='restoreManual'?'manual value restored':kind==='resetAim4price'?'returned to Aim4price':'overridden'}`,before:{amount:asset.value,replacementPrice:asset.replacementPriceExVat,baseline:readApprovedValueBaseline(asset.specsJson)},after});
+  await recordSharedAssetActivity(client,{id,ownerId,assetId,actorId:actor.id,actorName:actor.name,action:`Value ${kind==='declineReplacement'?'replacement suggestion declined':kind==='approve'?'suggestion approved':kind==='decline'?'suggestion declined':kind==='replacement'?'replacement changed':kind==='restoreManual'?'manual value restored':kind==='resetAim4price'?'returned to atASSET':'overridden'}`,before:{amount:asset.value,replacementPrice:asset.replacementPriceExVat,baseline:readApprovedValueBaseline(asset.specsJson)},after});
   await client.query('COMMIT');
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
  if(saved)await captureAssetDepreciationLogEntry({asset:saved,previousAsset:initial,eventType:'approved_value_changed',eventSource:'owner-value-review',metadata:{actorId:actor.id,actorName:actor.name,...after}}).catch(e=>console.error('Saved value; depreciation timeline refresh failed',e));
@@ -128,7 +128,7 @@ export async function decideAssetValue(ownerId:string,assetId:string,actor:{id:s
 }
 
 export async function previewAim4priceReset(ownerId:string,assetId:string){
- const asset=await getAssetRegisterItemById(ownerId,assetId);if(!asset)throw Error('Asset unavailable.');if(asset.selectedMethod==='manual')throw Error('Manual assets need a supported Aim4price valuation first.');
+ const asset=await getAssetRegisterItemById(ownerId,assetId);if(!asset)throw Error('Asset unavailable.');if(asset.selectedMethod==='manual')throw Error('Manual assets need a supported atASSET valuation first.');
  const result=await revalueAssetRegisterItem({userId:ownerId,assetId,previewOnly:true,ignoreApprovedBaseline:true});
  return {revision:asset.updatedAtIso,currentValue:asset.value,recalculatedValue:result.newValueExVat};
 }

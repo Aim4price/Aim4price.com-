@@ -14,7 +14,7 @@ export async function POST() {
   return NextResponse.json(
     {
       ok: false,
-      error: 'Automatic invoice reading has been retired. Send the invoice for Aim4price capture instead.',
+      error: 'Automatic invoice reading has been retired. Send the invoice for atASSET capture instead.',
       captureEndpoint: '/api/dealer/capture-requests/invoice',
     },
     {

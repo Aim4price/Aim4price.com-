@@ -1473,7 +1473,7 @@ function matchesSearch(storage: FuelLedgerStorage, searchTerm: string): boolean 
 function fuelSlipAssetDetail(asset: FuelLedgerAsset): string {
   return [
     asset.assetTypeLabel || 'Asset',
-    asset.selectedMethod === 'manual' ? 'Manual' : 'Aim4price',
+    asset.selectedMethod === 'manual' ? 'Manual' : 'atASSET',
   ].filter(Boolean).join(' • ');
 }
 
@@ -2808,14 +2808,14 @@ export default function FuelClient({
       if (data.code === 'CAPTURE_DAILY_LIMIT') { captureAllowance.markBlocked(); return; }
 
       if (!response.ok || !data.ok || !data.request) {
-        throw new Error(data.error || 'The fuel slip could not be sent for Aim4price capture.');
+        throw new Error(data.error || 'The fuel slip could not be sent for atASSET capture.');
       }
 
       setCaptureRequests((current) => [data.request!, ...current.filter((request) => request.id !== data.request!.id)]);
       closeFuelSlipFlow({ force: true });
       setNotice({
         tone: 'success',
-        message: `${data.request.referenceCode} received. Aim4price will capture, verify and allocate it within 24 hours.`,
+        message: `${data.request.referenceCode} received. atASSET will capture, verify and allocate it within 24 hours.`,
       });
     } catch (error) {
       if (fuelSlipExtractionRequestRef.current !== extractionRequest) return;
@@ -4517,7 +4517,7 @@ export default function FuelClient({
                 </span>
                 <span className={styles.choiceTitleBlock}>
                   <strong>Automatic upload</strong>
-                  <small>Aim4price captures and allocates within 24 hours.</small>
+                  <small>atASSET captures and allocates within 24 hours.</small>
                 </span>
                 <span className={styles.fuelSlipChoiceArrow} aria-hidden="true">
                   <ChevronRightIcon />
@@ -4617,7 +4617,7 @@ export default function FuelClient({
             <div className={`${styles.formModalScrollBody} ${wizardStyles.body} ${captureAttachmentStyles.body}`}>
               <section className={captureAttachmentStyles.panel}>
                 <h3>Fuel slip or photo</h3>
-                <p>Aim4price captures, verifies and allocates your fuel slip within 24 hours.</p>
+                <p>atASSET captures, verifies and allocates your fuel slip within 24 hours.</p>
                 <CaptureUploadDropzone
                   title="Drop fuel slip here or browse"
                   description="One PDF or photo · PDF, JPG, PNG or WebP · 12 MB per file"

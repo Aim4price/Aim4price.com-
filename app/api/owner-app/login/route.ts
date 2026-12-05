@@ -27,7 +27,7 @@ function genericError(status = 401) {
 export async function POST(request: NextRequest) {
   if ((await getAnyServerSession())?.user?.id) {
     return NextResponse.json(
-      { ok: false, error: 'Sign out of the current Aim4price account before using an Manager App username.' },
+      { ok: false, error: 'Sign out of the current atASSET account before using an Manager App username.' },
       { status: 409 },
     );
   }
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
     redirectTo: '/owner-app',
     welcome: {
       displayName: row!.display_name || row!.username,
-      companyName: profile.businessName || profile.displayName || profile.name || 'Aim4price',
+      companyName: profile.businessName || profile.displayName || profile.name || 'atASSET',
       logoUrl: profile.logoUrl || '/icon.png',
     },
   });

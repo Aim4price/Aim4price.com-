@@ -166,7 +166,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const data = await listAssetMaintenanceData(userId, parseFilters(request));
     return NextResponse.json({ ok: true, ...result, ...data });
   } catch (error) {
-    console.error('Aim4price Asset Maintenance complete failed.', error);
+    console.error('atASSET Asset Maintenance complete failed.', error);
     const message = errorMessage(error);
     const status = message.includes('could not be found') ? 404 : 400;
     return NextResponse.json({ ok: false, error: message }, { status });
@@ -213,7 +213,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const data = await listAssetMaintenanceData(userId, parseFilters(request));
     return NextResponse.json({ ok: true, ...result, ...data });
   } catch (error) {
-    console.error('Aim4price Asset Maintenance status toggle failed.', error);
+    console.error('atASSET Asset Maintenance status toggle failed.', error);
     const message = errorMessage(error);
     const status = message.includes('could not be found') ? 404 : 400;
     return NextResponse.json({ ok: false, error: message }, { status });

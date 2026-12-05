@@ -813,11 +813,11 @@ export default function AccountClient({
   const directoryCopy = partnerDirectoryCopy(audience, directorySubtype);
   const showMarketplaceContact = isFreeBusiness || isLoading || isOwnerAccount || isDealerAccount;
   const accountDisplayName =
-    profileDraft.displayName.trim() || profile?.name || "Aim4price user";
+    profileDraft.displayName.trim() || profile?.name || "atASSET user";
   const profileInitials = useMemo(
     () =>
       buildInitials(
-        accountDisplayName || profileDraft.businessName || "Aim4price",
+        accountDisplayName || profileDraft.businessName || "atASSET",
       ),
     [accountDisplayName, profileDraft.businessName],
   );
@@ -1746,7 +1746,7 @@ export default function AccountClient({
                       <button
                         type="button"
                         className={styles.quickActionButton}
-                        onClick={openAssetTransfersPage} data-tooltip="Claim an asset or send it to a different Aim4price account." data-tooltip-style="description"
+                        onClick={openAssetTransfersPage} data-tooltip="Claim an asset or send it to a different atASSET account." data-tooltip-style="description"
                       >
                         <QuickActionIcon name="claim" />
                         <strong>Claim or send an asset</strong>
@@ -1803,7 +1803,7 @@ export default function AccountClient({
                       </button>
                     ) : null}
 
-                    {(isOwnerAccount || (isDealerAccount && !isMiddlemanAccount) || normalizedAccountType === "business") ? <Link className={styles.quickActionButton} href="/account/ai-connect" data-tooltip="Connect an AI assistant to read the Aim4price data you allow." data-tooltip-style="description"><QuickActionIcon name="connections" /><strong>AI connections</strong></Link> : null}
+                    {(isOwnerAccount || (isDealerAccount && !isMiddlemanAccount) || normalizedAccountType === "business") ? <Link className={styles.quickActionButton} href="/account/ai-connect" data-tooltip="Connect an AI assistant to read the atASSET data you allow." data-tooltip-style="description"><QuickActionIcon name="connections" /><strong>AI connections</strong></Link> : null}
                     {showAccounting && <Link className={styles.quickActionButton} href="/account/accounting" prefetch={false}><QuickActionIcon name="connections" /><strong>Accounting connections</strong></Link>}
                   </div>
                 </section>
@@ -1879,14 +1879,14 @@ export default function AccountClient({
                   </button>}
 
                   {!shareBelowOverview && shareButton}
-                  {isMiddlemanAccount || isMiddlemanAccountSubtype(initialProfile?.accountSubtype) ? <Link href="/contact-us" className={styles.quickActionButton}><QuickActionIcon name="subscription" /><strong>Contact Aim4price</strong></Link>
+                  {isMiddlemanAccount || isMiddlemanAccountSubtype(initialProfile?.accountSubtype) ? <Link href="/contact-us" className={styles.quickActionButton}><QuickActionIcon name="subscription" /><strong>Contact atASSET</strong></Link>
                     : ownerBilling || (subscription && (subscription.fullAccess ?? subscription.paidSince)) ? <button type="button" className={styles.quickActionButton} onClick={() => openActionModal("subscription")}><QuickActionIcon name="subscription" /><strong>Manage subscription</strong></button>
                     : subscription ? <BusinessSubscriptionButton plan={subscription} className={styles.quickActionButton} icon={<QuickActionIcon name="subscription" />} />
                     : isOwnerAccount && initialProfile?.trialEndsAt && <Link href="/account/owner-trial" className={styles.quickActionButton}><QuickActionIcon name="subscription" /><strong>Subscribe</strong></Link>}
 
-                  <button type="button" className={styles.quickActionButton} onClick={() => openActionModal("invoices")} data-tooltip="View and download your Aim4price invoices." data-tooltip-style="description">
+                  <button type="button" className={styles.quickActionButton} onClick={() => openActionModal("invoices")} data-tooltip="View and download your atASSET invoices." data-tooltip-style="description">
                     <QuickActionIcon name="invoices" />
-                    <strong>Aim4price invoices</strong>
+                    <strong>atASSET invoices</strong>
                   </button>
 
                 </div>
@@ -1995,7 +1995,7 @@ export default function AccountClient({
                 {ownerBilling?.interval && <p>Billing interval · {ownerBilling.interval}</p>}
                 {ownerBilling?.held && <p>Billing is on hold. No charge will be taken.</p>}
                 {subscription?.paidSince && <p>Active since {new Date(subscription.paidSince).toLocaleDateString('en-ZA',{timeZone:'Africa/Johannesburg'})}</p>}
-                <p><Link href="/contact-us">Contact Aim4price</Link> to change your plan or billing interval.</p>
+                <p><Link href="/contact-us">Contact atASSET</Link> to change your plan or billing interval.</p>
                 <button type="button" className={styles.ghostButton} onClick={() => setActiveAccountModal("invoices")}>View invoices</button>
               </>}</div>
               <div className={styles.modalActions}>
@@ -2223,7 +2223,7 @@ export default function AccountClient({
                     <section className={`${styles.wizardStepPanel} ${styles.fullWidth}`}>
                       <div className={styles.modalSectionHeading}>
                         <strong><SettingsDetailIcon name="person" />Contact information</strong>
-                        <p>How Aim4price and customers identify and contact this business.</p>
+                        <p>How atASSET and customers identify and contact this business.</p>
                       </div>
 
                       <div className={styles.wizardFieldGrid}>
@@ -2824,7 +2824,7 @@ export default function AccountClient({
                         <label className={styles.field} key={field.key}><span>{field.label}</span><span className={styles.settingsInput}><SettingsDetailIcon name={field.icon} /><input value={profileDraft[field.key]} onChange={event => setProfileDraft(current => ({ ...current, [field.key]: event.target.value }))} placeholder={field.placeholder} /></span></label>
                       ))}
                     </div>
-                    <p className={styles.fieldHint}>{sharedAccount ? "Aim4price reviews your listing before publication." : "Also updates your business contact details."}</p>
+                    <p className={styles.fieldHint}>{sharedAccount ? "atASSET reviews your listing before publication." : "Also updates your business contact details."}</p>
                   </section>
                 ) : null}
 
@@ -2916,7 +2916,7 @@ export default function AccountClient({
               <div className={styles.modalHeader}>
                 <h2 id="delete-account-modal-title">Confirm permanent removal</h2>
                 <p id="delete-account-modal-description">
-                  This removes your full Aim4price workspace, including saved
+                  This removes your full atASSET workspace, including saved
                   valuations, asset register items and account details.
                 </p>
                 <button

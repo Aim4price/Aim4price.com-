@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
       return errorResponse(error.message, error.status);
     }
 
-    console.error('Failed to render shared Aim4price report:', error);
+    console.error('Failed to render shared atASSET report:', error);
     return errorResponse('The report could not be prepared. Please try again.', 503);
   }
 }

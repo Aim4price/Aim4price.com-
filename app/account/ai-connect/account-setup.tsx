@@ -58,7 +58,7 @@ export default function AccountSetup() {
   return (
     <div className={styles.accountSetup}>
       <div className={styles.setupHeading}>
-        <div><strong>Start with your Aim4price account</strong><p>Check which account you’re signed into for connection setup.</p></div>
+        <div><strong>Start with your atASSET account</strong><p>Check which account you’re signed into for connection setup.</p></div>
         <button type="button" onClick={checkAccount} disabled={status === 'loading'} aria-expanded={status !== 'idle'} aria-controls="connection-account-details">
           {status === 'loading' ? 'Checking…' : status === 'idle' ? 'Check my account' : 'Check again'}
         </button>
@@ -66,8 +66,8 @@ export default function AccountSetup() {
       <div id="connection-account-details" aria-live="polite" aria-busy={status === 'loading'}>
         {status === 'signed-out' && <div className={styles.setupResult}>
           <strong>Sign in to continue</strong>
-          <p>No Aim4price website sign-in was found. Sign in to your Aim4price account, then return here to check it.</p>
-          <Link className={styles.primary} href="/auth?accountAccess=desktop&returnTo=%2Faccount%2Fai-connect#login">Sign in to Aim4price →</Link>
+          <p>No atASSET website sign-in was found. Sign in to your atASSET account, then return here to check it.</p>
+          <Link className={styles.primary} href="/auth?accountAccess=desktop&returnTo=%2Faccount%2Fai-connect#login">Sign in to atASSET →</Link>
         </div>}
         {status === 'error' && <p role="alert">We couldn’t check your account. Please try again.</p>}
         {account && <div className={styles.setupResult}>
@@ -77,7 +77,7 @@ export default function AccountSetup() {
             <dl>{Object.entries(account).map(([key, value]) => <div key={key}><dt>{({ id: 'Account ID', email: 'Email', accountType: 'Account type', sharingPlan: 'Access plan' } as Record<string, string>)[key]}</dt><dd>{value}</dd></div>)}</dl>
           </details>
           <button type="button" onClick={copyAccount}>Copy account details</button>
-          <p className={styles.note}>Share these details with the Aim4price Admin helping with setup. They contain no password or access token.</p>
+          <p className={styles.note}>Share these details with the atASSET Admin helping with setup. They contain no password or access token.</p>
           {copyMessage && <p role="status">{copyMessage}</p>}
         </div>}
       </div>

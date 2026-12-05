@@ -351,6 +351,6 @@ export function calculateRefinedSaleability(
       answers.sellingPriority,
     ),
     priceDifferenceFromValuationExVat: recommendedAskingPriceExVat - safeValuation,
-    note: `The Aim4price valuation remains ${roundSellingPrice(safeValuation).toLocaleString('en-ZA')} excl. VAT. This is a separate selling-price guide, not a new valuation.${specialistWarning}`,
+    note: `The atASSET valuation remains ${roundSellingPrice(safeValuation).toLocaleString('en-ZA')} excl. VAT. This is a separate selling-price guide, not a new valuation.${specialistWarning}`,
   };
 }

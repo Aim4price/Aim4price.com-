@@ -369,7 +369,7 @@ export async function authorizeOwnerAppScanAccess(
 
   const ownerAccess = await getOwnerAppAccess();
   if (!ownerAccess) {
-    return { ok: false, status: 401, error: "Aim4price Manager login is required.", pinRequired: false };
+    return { ok: false, status: 401, error: "atASSET Manager login is required.", pinRequired: false };
   }
   if (!ownerAppCanAccessAsset(ownerAccess, normalizedAssetId)) return { ok: false, status: 404, error: 'Asset unavailable.', pinRequired: false };
   if (!ownerAppCan(ownerAccess, 'recordMaintenance') && !ownerAppCan(ownerAccess, 'completeMaintenance') && !ownerAppCan(ownerAccess, 'updateUsage')) {
@@ -513,7 +513,7 @@ export async function authorizeScanAccess(
   }
 
   if (options.fieldManagerHint === true) {
-    return { ok: false, status: 410, error: "Open Aim4price Manager and sign in again.", pinRequired: false };
+    return { ok: false, status: 410, error: "Open atASSET Manager and sign in again.", pinRequired: false };
   }
 
   return authorizePublicQrScanAccess(request, publicAssetCode);
@@ -577,5 +577,5 @@ export async function hasOwnerOrValidScanSession(
 
 /** Old QR links fail closed instead of falling through to a different signed-in identity. */
 export async function retiredAppScanAccess(..._args: unknown[]): Promise<AuthorizedScanAccess | UnauthorizedScanAccess> {
-  return { ok: false, status: 410, error: 'Open Aim4price Manager and sign in again.', pinRequired: false };
+  return { ok: false, status: 410, error: 'Open atASSET Manager and sign in again.', pinRequired: false };
 }

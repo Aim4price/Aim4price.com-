@@ -73,7 +73,7 @@ const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSyn
  const browser=await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH||await chromium.executablePath(),headless:true,pipe:true,ignoreDefaultArgs:["--hide-scrollbars"],args:["--no-sandbox","--disable-setuid-sandbox","--disable-dev-shm-usage","--disable-gpu"]});
  try{
   const page=await browser.newPage();let verificationRequests=0;const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setRequestInterception(true);
-  page.on('request',request=>{const url=request.url();if(url.endsWith('/api/billing/plans'))return request.respond({status:503,contentType:'application/json',body:'{}'});if(url.endsWith('/api/auth/sign-up/email')){const payload=JSON.parse(request.postData());assert.equal(payload.accountType,'business');assert.equal(payload.accountSubtype,'contributor');assert.equal(payload.acceptedTerms,true);return request.respond({contentType:'application/json',body:'{"ok":true}'});}if(url.endsWith('/api/auth/send-verification-email'))return request.respond({status:++verificationRequests%2?503:200,contentType:'application/json',body:'{}'});if(url.endsWith('/api/guest-access'))return request.respond({contentType:'application/json',body:'{"ok":true}'});if(url.startsWith('https://billing.test/asset-share/'))return request.respond({contentType:'text/html',body:'<h1>Shared enquiry</h1>'});if(url.endsWith('/api/auth/sign-out')){assert.equal(request.method(),'POST');return request.respond({contentType:'application/json',body:'{}'});}if(url.endsWith('/api/auth/get-session'))return request.respond({contentType:'application/json',body:'null'});if(new URL(url).origin==='https://billing.test'&&new URL(url).pathname==='/auth')return request.respond({contentType:'text/html',body:'<h1>Login</h1>'});if(url.includes('/brand/invoice-drop-hero.webp'))return request.respond({contentType:'image/webp',body:fs.readFileSync(path.join(root,'public/brand/invoice-drop-hero.webp'))});if(url.includes('/brand/aim4price-mark-black.png'))return request.respond({contentType:'image/png',body:fs.readFileSync(path.join(root,'public/brand/aim4price-mark-black.png'))});if(url.includes('/api/billing/invoices/'))return request.respond({contentType:'text/html',body:html});if(url.includes('/api/billing/invoices?'))return request.respond({contentType:'application/json',body:JSON.stringify({invoices:Array.from({length:8},(_,i)=>({...invoice,id:invoice.id.slice(0,-1)+i,number:'A4P-2026-00000'+(i+1)})),total:8,preparing:false})});if(url.startsWith('data:'))return request.continue();if(url==='https://billing.test/')return request.respond({contentType:'text/html',body:'<html></html>'});return request.abort();});
+  page.on('request',request=>{const url=request.url();if(url.endsWith('/api/billing/plans'))return request.respond({status:503,contentType:'application/json',body:'{}'});if(url.endsWith('/api/auth/sign-up/email')){const payload=JSON.parse(request.postData());assert.equal(payload.accountType,'business');assert.equal(payload.accountSubtype,'contributor');assert.equal(payload.acceptedTerms,true);return request.respond({contentType:'application/json',body:'{"ok":true}'});}if(url.endsWith('/api/auth/send-verification-email'))return request.respond({status:++verificationRequests%2?503:200,contentType:'application/json',body:'{}'});if(url.endsWith('/api/guest-access'))return request.respond({contentType:'application/json',body:'{"ok":true}'});if(url.startsWith('https://billing.test/asset-share/'))return request.respond({contentType:'text/html',body:'<h1>Shared enquiry</h1>'});if(url.endsWith('/api/auth/sign-out')){assert.equal(request.method(),'POST');return request.respond({contentType:'application/json',body:'{}'});}if(url.endsWith('/api/auth/get-session'))return request.respond({contentType:'application/json',body:'null'});if(new URL(url).origin==='https://billing.test'&&new URL(url).pathname==='/auth')return request.respond({contentType:'text/html',body:'<h1>Login</h1>'});if(url.includes('/brand/invoice-drop-hero.webp'))return request.respond({contentType:'image/webp',body:fs.readFileSync(path.join(root,'public/brand/invoice-drop-hero.webp'))});if(url.includes('/brand/atasset-icon.png'))return request.respond({contentType:'image/png',body:fs.readFileSync(path.join(root,'public/brand/atasset-icon.png'))});if(url.includes('/api/billing/invoices/'))return request.respond({contentType:'text/html',body:html});if(url.includes('/api/billing/invoices?'))return request.respond({contentType:'application/json',body:JSON.stringify({invoices:Array.from({length:8},(_,i)=>({...invoice,id:invoice.id.slice(0,-1)+i,number:'A4P-2026-00000'+(i+1)})),total:8,preparing:false})});if(url.startsWith('data:'))return request.continue();if(url==='https://billing.test/')return request.respond({contentType:'text/html',body:'<html></html>'});return request.abort();});
   const font=fs.readFileSync(path.join(root,'public/fonts/montserrat-latin.woff')).toString('base64');
   for(const width of [390,1440]){
    await page.setViewport({width,height:1000});
@@ -82,7 +82,7 @@ const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSyn
     await page.setContent('<style>@font-face{font-family:Montserrat;src:url(data:font/woff;base64,'+font+')}*{box-sizing:border-box}body{margin:0;font:16px Montserrat,Arial,sans-serif;background:#f2f6f3;--website-design-vw:1vw;--website-design-vh:12px;--shell-narrow-width:min(calc(100% - 32px),1100px);--website-visible-height:100dvh;--text-strong:#173c32;--modal-backdrop-color:rgba(12,32,26,.58);--modal-backdrop-filter:blur(7px)}button,input,textarea{font:inherit}'+sheets.join('\n')+'</style><div id="app"></div>');
     await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});
     const account='const styles=require("app/account/page.module.css");const child=React.createElement(require("app/account/account-invoices").default);ReactDOM.createRoot(document.getElementById("app")).render(React.createElement("section",{className:[styles.modalCard,styles.accountActionModalCardNarrow,styles.accountScrollableModalCard,styles.passwordModalCard,styles.billingModal].join(" "),style:{width:"min(760px,calc(100% - 32px))",margin:"32px auto",maxHeight:"850px",background:"white",borderRadius:"12px",overflow:"hidden"}},React.createElement(require("app/account/account-modal-scroller").default,{label:"Invoice list"},React.createElement("div",{className:styles.modalHeader},React.createElement("h2",null,"Your invoices"),React.createElement("p",null,"View your invoices and recorded payments.")),child)));';
-    const suspended='const footerStyles=require("components/AppFooter.module.css");ReactDOM.createRoot(document.getElementById("app")).render(React.createElement(React.Fragment,null,React.createElement(require("components/AppPatternBackground").default,null,React.createElement(require("app/pending-payment/PendingAccessClient").default,'+JSON.stringify({email:'customer@example.test',statusLabel:mode==='pending'?'Pending approval':'Suspended',isSuspended:mode!=='pending',suspension:mode==='suspended-unlinked'||mode==='pending'?null:{reason:'Payment remains outstanding. Please settle the linked invoice and contact Aim4price so we can review your access.',invoice:mode==='suspended-void'?{...invoice,status:'void'}:invoice}})+')),React.createElement("footer",{className:footerStyles.footer},React.createElement("div",{className:footerStyles.footerDock},"Footer"))));';
+    const suspended='const footerStyles=require("components/AppFooter.module.css");ReactDOM.createRoot(document.getElementById("app")).render(React.createElement(React.Fragment,null,React.createElement(require("components/AppPatternBackground").default,null,React.createElement(require("app/pending-payment/PendingAccessClient").default,'+JSON.stringify({email:'customer@example.test',statusLabel:mode==='pending'?'Pending approval':'Suspended',isSuspended:mode!=='pending',suspension:mode==='suspended-unlinked'||mode==='pending'?null:{reason:'Payment remains outstanding. Please settle the linked invoice and contact atASSET so we can review your access.',invoice:mode==='suspended-void'?{...invoice,status:'void'}:invoice}})+')),React.createElement("footer",{className:footerStyles.footer},React.createElement("div",{className:footerStyles.footerDock},"Footer"))));';
     const billing='ReactDOM.createRoot(document.getElementById("app")).render(React.createElement(require("app/billing/billing-overview").default,'+JSON.stringify({invoices:[invoice,{...invoice,id:invoice.id.slice(0,-1)+'2',number:'A4P-2026-000002',paidCents:39900}],total:2,page:1,preparing:false})+'));';
     const switchPage='require("app/auth/page").default({}).then(view=>ReactDOM.createRoot(document.getElementById("app")).render(view));';
     if(mode.startsWith('signup-'))await page.evaluate(type=>history.replaceState(null,'','/auth?accountType='+type+'#signup'),mode.slice(7));
@@ -93,7 +93,7 @@ const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSyn
     if(mode==='pending'){
      assert.equal(await page.$eval('h1',e=>e.textContent),'Pending approval');
      assert.equal(await page.$eval('a[href="/billing"]',e=>e.textContent.includes('View invoices')),true);
-     assert.doesNotMatch(await page.$eval('main',e=>e.textContent),/Back to home|Contact Aim4price/);
+     assert.doesNotMatch(await page.$eval('main',e=>e.textContent),/Back to home|Contact atASSET/);
     }
     if(mode==='billing'){
      assert.equal(await page.$$eval('article',els=>els.length),2);
@@ -132,8 +132,8 @@ const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSyn
      assert.equal(await page.$$eval(features,els=>els.some(e=>e.textContent.includes('Received assets'))),false);
      assert.equal(await page.$$eval(features,els=>els.some(e=>/invoice drop/i.test(e.textContent))),false);
      assert.equal(await page.$$eval(features,els=>els.some(e=>e.textContent.includes('Field Manager'))),false,'Retired app is not offered');
-     assert.equal(await page.$$eval(features,els=>els.filter(e=>e.textContent.includes('Aim4price Manager')).length),1,'One consolidated Manager guide');
-     assert.equal(await page.$eval('#owner-feature-title',e=>e.textContent),'Welcome to Aim4price.');
+     assert.equal(await page.$$eval(features,els=>els.filter(e=>e.textContent.includes('atASSET Manager')).length),1,'One consolidated Manager guide');
+     assert.equal(await page.$eval('#owner-feature-title',e=>e.textContent),'Welcome to atASSET.');
      if(width>=1000)assert.ok(await page.evaluate(()=>Math.abs(document.querySelector('aside').getBoundingClientRect().height-document.querySelector('#owner-feature-panel').getBoundingClientRect().height)<2),'Welcome and list have equal heights');
      await page.screenshot({path:path.join(evidence,'owner-welcome-'+width+'.png'),fullPage:false});
      assert.ok(await page.$('[aria-label="Introduction video not yet available"]'));
@@ -142,7 +142,7 @@ const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSyn
      assert.match(await page.$eval('#owner-feature-title',e=>e.textContent),/How do I start/);
      if(width>=1000)assert.ok(await page.evaluate(()=>Math.abs(document.querySelector('aside').getBoundingClientRect().height-document.querySelector('#owner-feature-panel').getBoundingClientRect().height)<2),'Feature and list have equal heights');
      await page.$$eval('button',els=>els.find(e=>e.textContent==='Welcome · Start here').click());
-     assert.equal(await page.$eval('#owner-feature-title',e=>e.textContent),'Welcome to Aim4price.');
+     assert.equal(await page.$eval('#owner-feature-title',e=>e.textContent),'Welcome to atASSET.');
      await page.$$eval(features,els=>els[0].click());
      assert.ok(await page.$('[aria-label="Video not yet available"]'));
      assert.equal(await page.$('video'),null,'No empty video players');
@@ -164,7 +164,7 @@ const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSyn
      await page.$$eval('button',els=>els.find(e=>e.textContent==='Show all features').click());
      assert.equal(await page.$$eval(features,els=>els.length),43);
      assert.equal(await page.$$eval(features,els=>els.some(e=>e.textContent.includes('Field Manager'))),false,'Retired app is not offered');
-     assert.equal(await page.$$eval(features,els=>els.filter(e=>e.textContent.includes('Aim4price Manager')).length),1,'One consolidated Manager guide');
+     assert.equal(await page.$$eval(features,els=>els.filter(e=>e.textContent.includes('atASSET Manager')).length),1,'One consolidated Manager guide');
      await page.click('[aria-label="Choose feature category"]');
      await page.$$eval('[role="option"]',els=>els.find(e=>e.textContent.includes('Getting started')).click());
      assert.equal(await page.$$eval(features,els=>els.length),3);
@@ -349,7 +349,7 @@ const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSyn
      await choose('[aria-label="Customer registers"] button:last-child');
      await clickText('Continue');
      await page.screenshot({path:path.join(evidence,`dealer-support-options-${width}.png`)});
-     await page.$$eval('[aria-label="Aim4price assistance"] button',els=>els.find(e=>e.textContent.startsWith('Monthly admin help')).click());
+     await page.$$eval('[aria-label="atASSET assistance"] button',els=>els.find(e=>e.textContent.startsWith('Monthly admin help')).click());
      await clickText('Continue');
      await choose('[aria-label="Admin package"] button');
      await clickText('See my package');
@@ -360,7 +360,7 @@ const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSyn
      assert.equal(await page.$eval('[data-recurring-admin]',e=>e.textContent),'+ R399/month admin');
      await page.screenshot({path:path.join(evidence,`dealer-yearly-summary-${width}.png`)});
      await page.click('[aria-label="Change setup"]');
-     await page.$$eval('[aria-label="Aim4price assistance"] button',els=>els.find(e=>e.textContent.startsWith('Help getting set up')).click());
+     await page.$$eval('[aria-label="atASSET assistance"] button',els=>els.find(e=>e.textContent.startsWith('Help getting set up')).click());
      await clickText('Continue');
      await choose('[aria-label="Setup assistance"] button:first-child');
      assert.equal(await page.$$eval('[aria-label="Setup assistance"] button[aria-pressed="true"]',els=>els.length),1);
@@ -374,7 +374,7 @@ const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSyn
      assert.equal(await page.$$eval('[aria-label="Customer registers"] button[aria-pressed="true"]',els=>els.length),0,'Restart clears customer selection');
      await choose('[aria-label="Customer registers"] button:first-child');
      await clickText('Continue');
-     await choose('[aria-label="Aim4price assistance"] button:first-child');
+     await choose('[aria-label="atASSET assistance"] button:first-child');
      await clickText('See my package');
      assert.equal(await page.$eval('[data-dealer-package-price]',e=>e.textContent),'R199/month hosting');
      assert.match(await page.$eval('[data-dealer-journey]',e=>e.textContent),/No setup fee.*No client hosting fee.*No admin fee/);
@@ -471,7 +471,7 @@ const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSyn
      const settledStep=async id=>page.waitForFunction(id=>document.activeElement===document.querySelector('[aria-labelledby="'+id+'"]'),{},id);
      const typeField=async(name,value)=>{const selector='input[name="'+name+'"]';await page.type(selector,value);assert.equal(await page.$eval(selector,e=>e.value),value,'Signup field '+name+' receives every character');};
      await page.waitForFunction(type=>document.querySelector('input[name="accountType"]')?.value===type,{},mode.slice(7));
-     await page.click('button[aria-label^="What would you like to use Aim4price for?"]');
+     await page.click('button[aria-label^="What would you like to use atASSET for?"]');
      await page.waitForSelector('[role="option"]');
      assert.deepEqual(await page.$$eval('[role="option"]',els=>els.map(e=>e.querySelector('span').textContent)),['Owner','Business']);
      await page.keyboard.press('Escape');

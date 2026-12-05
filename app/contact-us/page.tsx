@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Contact Us",
   description:
-    "Contact Aim4price for help getting started, using your account or managing your assets. Call 062 572 1650 or email aim4price@gmail.com.",
+    "Contact atASSET for help getting started, using your account or managing your assets. Call 062 572 1650 or email aim4price@gmail.com.",
 };
 
 function PhoneIcon() {
@@ -54,7 +54,7 @@ export default async function ContactUsPage() {
                 Let&apos;s talk.
               </h1>
               <p className={styles.heroText}>
-                Need help getting started, using Aim4price or choosing the right
+                Need help getting started, using atASSET or choosing the right
                 workspace?
                 <span className={styles.contactInvitation}>Get in touch.</span>
               </p>
@@ -82,12 +82,12 @@ export default async function ContactUsPage() {
                   <span className={`${styles.contactIcon} ${styles.whatsAppIcon}`}>
                     <WhatsAppIcon />
                   </span>
-                  <span className={styles.contactValue}><span className={styles.contactLabel}>WhatsApp</span>Chat to Aim4price</span>
+                  <span className={styles.contactValue}><span className={styles.contactLabel}>WhatsApp</span>Chat to atASSET</span>
                 </a>
               </address>
 
               <p className={styles.contactNote}>
-                New to Aim4price?{" "}
+                New to atASSET?{" "}
                 <Link href="/about-us" className={styles.textLink}>
                   See what it does
                 </Link>

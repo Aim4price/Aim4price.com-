@@ -19,7 +19,7 @@ const evidence = path.join(__dirname, '../.next/qr-label-validation');
 
 (async () => {
   fs.mkdirSync(evidence, { recursive: true });
-  const fallback = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, '../public/brand/aim4price-mark-black.png')).toString('base64');
+  const fallback = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, '../public/brand/atasset-icon.png')).toString('base64');
   const customLogo = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" rx="16" fill="#10382f"/><text x="60" y="74" fill="white" font-family="Arial" font-size="36" text-anchor="middle">KG</text></svg>').toString('base64');
   const qrImageUrl = await QRCode.toDataURL('https://www.aim4price.com/scan/A4P-LABEL-TEST', { width: 640, margin: 4, errorCorrectionLevel: 'M' });
   const options = { accountName: 'Kuyler Farms', assetTitle: '2022 New Holland TT4.90 4WD Openstation', yearModel: 2022, modelName: 'TT4.90 4WD Openstation', serialNumber: 'NH-TT490-2022-001309', qrImageUrl, logoUrl: customLogo, fallbackLogoUrl: fallback };
