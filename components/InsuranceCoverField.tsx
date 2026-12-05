@@ -1,6 +1,7 @@
 'use client';
 
 import {useId,useState} from 'react';
+import {coverCaptions} from './insurance-paperwork-copy';
 import {insuranceCoverOptions,toggleCover} from '../lib/asset-insurance-cover';
 import {AssetChoiceDialog} from './asset-register/AssetChoiceCards';
 import AssetOptionIcon from './asset-register/AssetOptionIcon';
@@ -52,13 +53,13 @@ export default function InsuranceCoverField({label, profile, value, onChange}: {
       <span>{entries.length > 1 ? entries.length+' selected' : entries[0] || 'Choose cover'}</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
     </button>
-    {mode==='choices' && <AssetChoiceDialog singleLine title={label} value="" selectedValues={customChoices.length ? [...selected,'other'] : selected}
-      options={[...options.map(value=>({value,label:value})),{value:'other',label:'Other wording'}]} onClose={close} onBack={close}
+    {mode==='choices' && <AssetChoiceDialog singleLine wrapDescriptions title={label} subtitle="Select the cover types named for this asset on the schedule." value="" selectedValues={customChoices.length ? [...selected,'other'] : selected}
+      options={[...options.map(value=>({value,label:value,description:coverCaptions[value]})),{value:'other',label:'Other wording',description:'Use the insurer’s own wording'}]} onClose={close} onBack={close}
       onSelect={key=>key==='other' ? setMode('other') : setSelected(current=>toggleCover(current,key))}
       error={cover.length>limit ? limitMessage : undefined}
       confirmAction={<button type="button" className={buttons.confirmButton} disabled={cover.length>limit}
         onClick={()=>{onChange(cover);close();}}>Save cover</button>} />}
-    {mode==='other' && <AssetChoiceDialog title="Other wording" singleLine={customChoices.length>0} value=""
+    {mode==='other' && <AssetChoiceDialog title="Other wording" subtitle="Add or edit a cover name from the policy schedule." wrapDescriptions singleLine={customChoices.length>0} value=""
       options={[...customChoices,{value:'manual',label:'Enter manually',description:'New policy wording'}]}
       onBack={()=>setMode('choices')} onClose={()=>setMode('choices')}
       onSelect={key=>edit(key==='manual' ? null : Number(key))}
@@ -67,7 +68,7 @@ export default function InsuranceCoverField({label, profile, value, onChange}: {
         onClick={()=>setSelected(current=>current.filter((_,index)=>index!==Number(option.value)))}>
         <AssetOptionIcon value="trash"/>
       </button>}/>}
-    {mode==='manual' && createPortal(<LeadActionDialog title="Enter policy wording" assetTitle="" onClose={()=>setMode('other')}
+    {mode==='manual' && createPortal(<LeadActionDialog title="Enter policy wording" assetTitle="Enter the cover name exactly as it appears on the schedule." onClose={()=>setMode('other')}
       footer={<><button type="button" className={buttons.back} onClick={()=>setMode('other')}>Back</button>
         <button type="submit" form={formId} className={controls.primaryButton} disabled={!wording.trim() || overLimit}>Save wording</button></>}>
       <form id={formId} onSubmit={event=>{event.preventDefault();if (wording.trim() && !overLimit) {setSelected(edited);setMode('choices');}}}>

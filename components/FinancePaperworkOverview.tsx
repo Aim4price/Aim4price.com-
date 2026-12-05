@@ -1,13 +1,9 @@
 'use client';
 
-import {useState} from 'react';
 import {financeLabels, ownFinancePledge, type AssetFinanceStatus} from '../lib/asset-finance-status';
 import type {Answers} from '../lib/register-paperwork';
 import type {AssetStatusDraft} from './AssetPaperworkFields';
-import AssetDetailIcon from './asset-register/AssetDetailIcon';
-import AssetOptionIcon from './asset-register/AssetOptionIcon';
-import {useDialogPageSize} from './asset-register/useDialogPageSize';
-import ui from './AssetPaperworkFields.module.css';
+import PaperworkSectionOverview, {type SectionSummary} from './PaperworkSectionOverview';
 
 const sections = {
   'Finance status': 'receipt', 'Agreement details': 'briefcase', 'Shared facility': 'box',
@@ -21,12 +17,11 @@ export type FinanceOverviewContext = {
   queuedDocuments: number;
   facility?: {members: number; balance: string; day: string; changed: boolean};
 };
-type Tile = {state: 'ready'|'partial'|'complete'; caption: string};
-const ready = (caption: string): Tile => ({state:'ready', caption});
-const partial = (caption: string): Tile => ({state:'partial', caption});
-const complete = (caption: string): Tile => ({state:'complete', caption});
+const ready = (caption: string): SectionSummary => ({state:'ready', caption});
+const partial = (caption: string): SectionSummary => ({state:'partial', caption});
+const complete = (caption: string): SectionSummary => ({state:'complete', caption});
 
-function describe(section: FinanceSection, draft: AssetStatusDraft, status: AssetFinanceStatus, a: Answers, context: FinanceOverviewContext): Tile {
+function describe(section: FinanceSection, draft: AssetStatusDraft, status: AssetFinanceStatus, a: Answers, context: FinanceOverviewContext): SectionSummary {
   const group = draft.financeType === 'bulk_group';
   const saved = context.savedDraft;
   const balance = draft.financeCurrentOutstandingExVat.trim();
@@ -96,32 +91,8 @@ function describe(section: FinanceSection, draft: AssetStatusDraft, status: Asse
 
 export default function FinancePaperworkOverview({topics, draft, status, answers, context, busy, onOpen, lastSection}: {
   topics: FinanceSection[]; draft: AssetStatusDraft; status: AssetFinanceStatus; answers: Answers; context: FinanceOverviewContext;
-  busy: boolean; onOpen: (topic: FinanceSection) => void; lastSection?: FinanceSection;
+  busy: boolean; onOpen: (topic: FinanceSection) => void; lastSection?: string;
 }) {
-  const grid = useDialogPageSize(true, 78, 300, 8, 260);
-  const [first, setFirst] = useState(Math.max(0, topics.indexOf(lastSection ?? 'Finance status')));
-  const page = Math.min(Math.floor(first / grid.size), Math.ceil(topics.length / grid.size) - 1);
-  const start = page * grid.size;
-  return <div ref={grid.ref} className={ui.financeOverview} data-finance-overview>
-    <div className={ui.financeTiles}>
-      {topics.slice(start, start + grid.size).map(topic => {
-        const {state, caption} = describe(topic, draft, status, answers, context);
-        const stateLabel = state === 'complete' ? 'Complete' : state === 'partial' ? 'In progress' : '';
-        return <button type="button" aria-haspopup={topic === 'Finance status' ? 'dialog' : undefined} key={topic} data-finance-section={topic} data-state={state} disabled={busy}
-          aria-label={[topic, stateLabel, caption].filter(Boolean).join(' — ')} onClick={()=>onOpen(topic)}>
-          {state === 'partial' ? <i aria-hidden="true" className={ui.partialRing}/> :
-            state === 'complete' ? <AssetOptionIcon value="yes" className={ui.completeIcon}/> :
-            topic === 'Payment terms' ? <AssetDetailIcon kind="year"/> : topic === 'Documents' ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v6h5"/></svg> :
-            <AssetOptionIcon value={sections[topic]}/>}
-          <span><strong>{topic}</strong><small>{caption}</small></span>
-          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
-        </button>;
-      })}
-    </div>
-    {topics.length > grid.size && <nav className={ui.pager} aria-label="Finance sections">
-      <button type="button" disabled={page === 0} onClick={()=>setFirst(start-grid.size)}>Previous</button>
-      <span>{page+1} / {Math.ceil(topics.length/grid.size)}</span>
-      <button type="button" disabled={start + grid.size >= topics.length} onClick={()=>setFirst(start+grid.size)}>More sections</button>
-    </nav>}
-  </div>;
+  const tiles = topics.map(title=>({title, icon:sections[title], ...describe(title,draft,status,answers,context)}));
+  return <PaperworkSectionOverview kind="Finance" tiles={tiles} busy={busy} onOpen={onOpen} lastSection={lastSection}/>;
 }

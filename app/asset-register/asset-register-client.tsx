@@ -3219,7 +3219,7 @@ function buildAssetStatusDraftFromAsset(asset: RegisterAsset): AssetStatusDraft 
     insuranceInsurerName: insuranceStatus === 'yes' ? readSpecsText(asset, ['insuranceInsurerName', 'insurance_insurer_name']) : '',
     insurancePolicyNumber: insuranceStatus === 'yes' ? readSpecsText(asset, ['insurancePolicyNumber', 'insurance_policy_number']) : '',
     insuranceRenewalDate: insuranceStatus === 'yes' ? readSpecsText(asset, ['insuranceRenewalDate', 'insurance_renewal_date']) : '',
-    insuranceNote: insuranceStatus === 'yes' ? readInsuranceNote(asset) : '',
+    insuranceNote: readInsuranceNote(asset),
     licenseStatus,
     licenseRegistrationNumber: readLicenseRegistrationNumber(asset),
     licenseRenewalDate: readSpecsText(asset, ['licenseRenewalDate', 'license_renewal_date', 'licenceRenewalDate', 'licence_renewal_date']),
@@ -3340,10 +3340,10 @@ function buildStatusSpecsFragment(draft: AssetStatusDraft, licenseApplicable: bo
     insurance_policy_number: insuranceStatus === 'yes' ? statusOptionalText(draft.insurancePolicyNumber) : '',
     insuranceRenewalDate: insuranceStatus === 'yes' ? statusOptionalText(draft.insuranceRenewalDate) : '',
     insurance_renewal_date: insuranceStatus === 'yes' ? statusOptionalText(draft.insuranceRenewalDate) : '',
-    insuranceNote: insuranceStatus === 'yes' ? statusOptionalText(draft.insuranceNote) : '',
-    insurance_note: insuranceStatus === 'yes' ? statusOptionalText(draft.insuranceNote) : '',
-    insuredNote: insuranceStatus === 'yes' ? statusOptionalText(draft.insuranceNote) : '',
-    insured_note: insuranceStatus === 'yes' ? statusOptionalText(draft.insuranceNote) : '',
+    insuranceNote: statusOptionalText(draft.insuranceNote),
+    insurance_note: statusOptionalText(draft.insuranceNote),
+    insuredNote: statusOptionalText(draft.insuranceNote),
+    insured_note: statusOptionalText(draft.insuranceNote),
     licenseStatus,
     license_status: licenseStatus,
     licensedStatus: licenseStatus,
@@ -4330,7 +4330,7 @@ function buildDraftFromAsset(asset: RegisterAsset): AssetDraft {
     licenseStatus,
     licenseRegistrationNumber: readLicenseRegistrationNumber(asset),
     financeNote: ['yes', 'paid'].includes(financeStatus) ? asset.financeNote : '',
-    insuranceNote: insuranceStatus === 'yes' ? insuranceNote : '',
+    insuranceNote: insuranceNote,
     photos: normalizePhotos(asset.photos),
     documents: assetDocuments(asset),
     yearModel: asset.yearModel === null || typeof asset.yearModel === 'undefined' ? '' : String(asset.yearModel),
@@ -10107,7 +10107,7 @@ export default function AssetRegisterClient({
       insuranceStatus,
       isInsured: insuranceStatus === 'yes',
       insuredValue: insuranceStatus === 'yes' ? nextStatusDraft.insuredValueExVat : '',
-      insuranceNote: insuranceStatus === 'yes' ? nextStatusDraft.insuranceNote : '',
+      insuranceNote: nextStatusDraft.insuranceNote,
       licenseStatus,
       isLicensed: licenseStatus === 'yes',
       licenseRegistrationNumber: normalizeLicenseRegistrationText(nextStatusDraft.licenseRegistrationNumber),
@@ -10298,7 +10298,7 @@ export default function AssetRegisterClient({
         insuranceInsurerName: draft.insuranceStatus === 'yes' ? statusOptionalText(draft.insuranceInsurerName) : '',
         insurancePolicyNumber: draft.insuranceStatus === 'yes' ? statusOptionalText(draft.insurancePolicyNumber) : '',
         insuranceRenewalDate: draft.insuranceStatus === 'yes' ? statusOptionalText(draft.insuranceRenewalDate) : '',
-        insuranceNote: draft.insuranceStatus === 'yes' ? statusOptionalText(draft.insuranceNote) : '',
+        insuranceNote: statusOptionalText(draft.insuranceNote),
         specsJson: statusSpecsJson,
       };
     }
@@ -18273,6 +18273,13 @@ export default function AssetRegisterClient({
                           setAssetStatusDraft(status);
                         }
                       },
+                    } : undefined}
+                    insuranceOverview={!desktopAccess && assetStatusEditView === 'insurance' ? {
+                      draft: !editingAsset,
+                      statusRecorded: Boolean(editingAsset && readSpecsText(editingAsset,['insuranceStatus','insurance_status','insuredStatus','insured_status'])),
+                      documents: editorVaultDocuments.filter(doc=>paperworkDocumentMatches('insurance',doc)).length +
+                        assetDraft.documents.filter(doc=>doc.category === normalizeAssetDocumentCategory('insurance')).length,
+                      queuedDocuments: stagedDocuments.filter(doc=>paperworkDocumentMatches('insurance',doc)).length,
                     } : undefined}
                     financeOverview={!desktopAccess && assetStatusEditView === 'finance' ? {
                       savedDraft: editingAsset ? buildAssetStatusDraftFromAsset(editingAsset) : undefined,

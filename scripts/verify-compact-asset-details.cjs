@@ -97,9 +97,9 @@ async function checkProgress(page, current, reviewed, count = 5, selector = deta
   assert.deepEqual(state, {position: current + 1, count, current: [current], reviewed, fits: true, text: ''});
 }
 
-async function openFinanceTile(page, topic) {
-  const board = '[data-finance-overview]';
-  const tile = '[data-finance-section="'+topic+'"]';
+async function openSectionTile(page, topic, section='finance') {
+  const board = '[data-'+section+'-overview]';
+  const tile = '[data-'+section+'-section="'+topic+'"]';
   await page.waitForSelector(board);
   // Start at the first set on narrow displays. Returning to the board remembers the last topic.
   while (!(await page.$(tile)) && await page.$(board+' nav button:first-child:not(:disabled)')) await click(page,'Previous');
@@ -108,10 +108,10 @@ async function openFinanceTile(page, topic) {
   await page.click(tile);
 }
 
-async function returnToFinanceOverview(page) {
+async function returnToOverview(page, section='finance') {
   const short = await page.evaluate(()=>[...document.querySelectorAll('button')].some(el=>el.textContent.trim()==='Overview' && el.getBoundingClientRect().width));
   await click(page,short ? 'Overview' : 'Back to overview');
-  await page.waitForSelector('[data-finance-overview]');
+  await page.waitForSelector('[data-'+section+'-overview]');
 }
 
 async function checkRegisterActionDialogs(page, width) {
@@ -152,11 +152,23 @@ async function checkRegisterActionDialogs(page, width) {
   for (const section of ['finance', 'insurance', 'license', 'accounting']) {
     assert.equal(await page.$(paperworkProgress), null, 'Paperwork menu has no progress stripes');
     await page.click(`[data-asset-paperwork] [data-manage-action="${section}"]`);
-    if (section === 'finance') {
-      await openFinanceTile(page,'Finance status');
-      await page.waitForSelector('[role=group][aria-label="Finance status"]');
+    if (section === 'finance' || section === 'insurance') {
+      const status = section==='finance' ? 'Finance status' : 'Insurance status';
+      await openSectionTile(page,status,section);
+      await page.waitForSelector('[role=group][aria-label="'+status+'"]');
       await click(page,'Back');
       assert.equal(await page.$(paperworkProgress),null);
+      if (section==='insurance') {
+        await openSectionTile(page,'Usual location',section);
+        assert.ok((await checkPaperworkLabels()).includes('Where is it usually parked?'));
+        await returnToOverview(page,section);
+        await openSectionTile(page,'Policy details',section);
+        assert.ok((await checkPaperworkLabels()).includes('Insurer name'));
+        await returnToOverview(page,section);
+        await openSectionTile(page,'Documents',section);
+        assert.equal(await page.$eval('[data-asset-paperwork] fieldset button',el=>el.textContent),'Browse files');
+        await returnToOverview(page,section);
+      }
       await click(page,'Done');
       await page.waitForSelector(paperworkChoices);
       continue;
@@ -169,15 +181,9 @@ async function checkRegisterActionDialogs(page, width) {
     if (count > 1) {
       await click(page, 'Next');
       await checkProgress(page, 1, [0], count, paperworkProgress);
-      const labels = await checkPaperworkLabels();
-      if (section === 'insurance') {
-        assert.ok(labels.includes('Where is it usually parked?'));
-        await click(page, 'Next');
-        assert.ok((await checkPaperworkLabels()).includes('Insurer name'));
-        await click(page, 'Back');
-      }
+      await checkPaperworkLabels();
       await click(page, 'Back');
-      await checkProgress(page, 0, section === 'insurance' ? [0, 1] : [0], count, paperworkProgress);
+      await checkProgress(page, 0, [0], count, paperworkProgress);
     }
     for (let step = 1; step < count; step++) {
       assert.equal(await page.$('[data-asset-paperwork] input[type=file]'), null, section + ' offers uploads on the final slide');
@@ -192,7 +198,6 @@ async function checkRegisterActionDialogs(page, width) {
     assert.deepEqual(await page.$$eval(uploadSlide + ' :is(input,textarea,select)', fields => fields.map(field => field.type)), ['file']);
     assert.equal(await page.$eval(uploadSlide + ' button', button => button.textContent), 'Browse files');
     if (section === 'finance' || section === 'accounting') await click(page, 'Done');
-    else if (section === 'insurance') await page.click('[aria-label="Back to paperwork"]');
     else await click(page, 'Exit');
     await page.waitForSelector(paperworkChoices, {visible:true});
   }
@@ -287,6 +292,8 @@ async function click(page, text) {
     const mutations = [];
     const financeWrites = [];
     const financeAnswers = {};
+    let insuranceAnswers = {insuranceStatus:'Insured',...siteContext(assets[0],'')};
+    let insuranceVersion = '';
     const accountingAnswers = {available:'2026-12-01',treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',disposition:'Held'};
     const {buildFinanceSpecsUpdate} = require('../tests/helpers/load-ts.cjs')('lib/shared-asset-status-input.ts');
     await page.setRequestInterception(true);
@@ -307,6 +314,13 @@ async function click(page, text) {
           Object.assign(accountingAnswers,JSON.parse(request.postData()).answers);
           return request.respond({contentType:'application/json',body:JSON.stringify({answers:accountingAnswers,version:'updated'})});
         }
+        if (request.method() === 'PUT' && url.pathname === '/api/asset-register/1/paperwork' && url.searchParams.get('section') === 'insurance') {
+          const patch=JSON.parse(request.postData()).answers;
+          Object.assign(insuranceAnswers,patch);
+          if (patch.insuranceStatus) assets[0].specsJson.insuranceStatus=patch.insuranceStatus;
+          insuranceVersion = String(Number(insuranceVersion)+1);
+          return request.respond({contentType:'application/json',body:JSON.stringify({answers:insuranceAnswers,version:insuranceVersion})});
+        }
         if (request.method() === 'PUT' && url.pathname === '/api/asset-register/1/paperwork' && url.searchParams.get('section') === 'finance') {
           const patch = JSON.parse(request.postData()).answers;
           Object.assign(financeAnswers,patch);
@@ -314,9 +328,9 @@ async function click(page, text) {
           return request.respond({contentType:'application/json',body:JSON.stringify({answers:financeAnswers,version:'updated'})});
         }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/paperwork') {
-          const answers = {license: {licenseStatus: 'Licensed',licenseRenewalDate:assets[0].specsJson.licenseRenewalDate}, insurance: {insuranceStatus: 'Insured', ...siteContext(assets[0], '')},
+          const answers = {license: {licenseStatus: 'Licensed',licenseRenewalDate:assets[0].specsJson.licenseRenewalDate}, insurance: insuranceAnswers,
             accounting: accountingAnswers, finance: financeAnswers}[url.searchParams.get('section')];
-          return request.respond({contentType: 'application/json', body: JSON.stringify({answers, version: 'test'})});
+          return request.respond({contentType: 'application/json', body: JSON.stringify({answers, version:url.searchParams.get('section')==='insurance' ? insuranceVersion : 'test'})});
         }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/usual-site') {
           return request.respond({contentType:'application/json',body:JSON.stringify(siteContext(assets[0],''))});
@@ -562,7 +576,7 @@ async function click(page, text) {
     await page.$eval('[data-asset-update-section="3"]',e=>e.click());
     await page.$eval('[data-asset-paperwork] [data-manage-action="finance"]',e=>e.click());
     const financeDialog = '[role="dialog"][aria-label="Update asset"]';
-    await openFinanceTile(page,'Shared facility');
+    await openSectionTile(page,'Shared facility');
     await assertFinancePageFits(page,financeDialog);
     await page.waitForSelector('[data-finance-slide] button:not(:disabled) > strong');
     await page.$eval('[data-finance-slide] button > strong',e=>e.click());
@@ -582,9 +596,9 @@ async function click(page, text) {
     await click(page,'Select all');
     await click(page,'Done');
     assert.match(await page.$eval('[data-finance-slide]',e=>e.textContent),/25 selected/);
-    await returnToFinanceOverview(page);
+    await returnToOverview(page);
     await assertFinancePageFits(page,financeDialog);
-    await openFinanceTile(page,'Shared facility');
+    await openSectionTile(page,'Shared facility');
     assert.match(await page.$eval('[data-finance-slide]',e=>e.textContent),/25 selected/);
     assert.deepEqual(mutations,Array(4).fill('POST /api/asset-register/1/tracking'),'Only explicit pairing requests mutate data');
     assets[0].kind = 'tractor';
@@ -598,7 +612,7 @@ async function click(page, text) {
         await page.waitForSelector(selector,{visible:true});
         await page.$eval(selector,button=>button.click());
       }
-      await page.waitForSelector(section === 'finance' ? '[data-finance-overview]' : paperworkProgress,{visible:true});
+      await page.waitForSelector(section === 'finance' || section === 'insurance' ? '[data-'+section+'-overview]' : paperworkProgress,{visible:true});
     }
     async function financeInput(label) {
       const field=await page.waitForFunction(text=>Array.from(document.querySelectorAll('[data-finance-slide] label'))
@@ -664,7 +678,7 @@ async function click(page, text) {
     await openPaperwork('license');
     assert.match(await page.$eval('[data-asset-paperwork]',section=>section.textContent),/Disc expired 30 Nov 2001/);
     await openPaperwork('finance');
-    await openFinanceTile(page,'Agreement details');
+    await openSectionTile(page,'Agreement details');
     const balance=await financeInput('Outstanding balance');
     assert.equal(await balance.evaluate(input=>input.value),'12 345.67');
     // A lender updates the balance after the owner has opened this form.
@@ -680,7 +694,7 @@ async function click(page, text) {
     await Promise.all([response(),editedBalance.type('12345,67')]);
     assert.equal(financeWrites.at(-1).financeCurrentOutstandingExVat,12345.67);
     await openPaperwork('finance');
-    await openFinanceTile(page,'Agreement details');
+    await openSectionTile(page,'Agreement details');
     assert.equal(await (await financeInput('Outstanding balance')).evaluate(input=>input.value),'12 345.67');
     console.log('PASS owner finance balance round trip, concurrent lender update and licence expiry notice');
     Object.assign(financeAnswers,{pledged:'Yes',securityPurpose:'An overdraft',securityAmountBasis:'No separate amount stated',
@@ -698,7 +712,7 @@ async function click(page, text) {
         assert.match(await page.$eval('[data-finance-section="Agreement details"]',el=>el.textContent),/Add the statement date/);
       }
       for (const topic of topics) {
-        await openFinanceTile(page,topic);
+        await openSectionTile(page,topic);
         for (;;) {
           await page.waitForSelector(financeSlide);
           await assertFinancePageFits(page,financeDialog);
@@ -725,7 +739,7 @@ async function click(page, text) {
     console.log('PASS finance section navigation, mobile layout, separate notes and documents, and option captions');
     await page.setViewport({width:1920,height:1080});
     await openPaperwork('finance');
-    await openFinanceTile(page,'Security');
+    await openSectionTile(page,'Security');
     const releaseDialog = '[role=dialog]:has(> header h2)';
     await click(page,'Record security release');
     await click(page,'Cancel');
@@ -746,19 +760,84 @@ async function click(page, text) {
     for (const key of Object.keys(financeAnswers)) delete financeAnswers[key];
     await openPaperwork('finance');
     assert.deepEqual(await page.$$eval('[data-finance-section]',els=>els.map(el=>el.dataset.financeSection)),['Finance status']);
-    await openFinanceTile(page,'Finance status');
+    await openSectionTile(page,'Finance status');
     await page.click('[role=group][aria-label="Finance status"] button[title="Financed"]');
     await click(page,'Save status');
     await page.waitForSelector('[data-finance-section="Finance status"][data-state="complete"]');
-    await openFinanceTile(page,'Agreement details');
+    await openSectionTile(page,'Agreement details');
     const paymentToggle = await page.waitForFunction(()=>[...document.querySelectorAll('label')].find(el=>el.textContent.startsWith('Payment terms'))?.querySelector('input'));
     await paymentToggle.asElement().click();
-    await returnToFinanceOverview(page);
+    await returnToOverview(page);
     await page.waitForSelector('[data-finance-section="Payment terms"]');
     assert.equal(await page.$('[data-finance-section="Settlement quote"]'),null);
     await openPaperwork('finance');
     await page.waitForSelector('[data-finance-section="Payment terms"]');
     console.log('PASS progressive finance sections and persistence on reopening');
+    insuranceAnswers = {insuranceStatus:'Not insured',coverProfile:'tractor',...siteContext(assets[0],'')};
+    await openPaperwork('insurance');
+    const tileNames=()=>page.$$eval('[data-insurance-section]',els=>els.map(el=>el.dataset.insuranceSection));
+    assert.deepEqual(await tileNames(),['Insurance status'],'An unconfirmed database default is not a recorded answer');
+    async function insuranceStatus(choice) {
+      await openSectionTile(page,'Insurance status','insurance');
+      const options='[role=group][aria-label="Insurance status"] button';
+      assert.ok(await page.$$eval(options,els=>els.every(el=>el.querySelector('small')?.textContent)));
+      await page.click(options+'[title="'+choice+'"]');
+      await click(page,'Save status');
+      await page.waitForSelector(options,{hidden:true});
+    }
+    const chooseListing=async choice=>{
+      await openSectionTile(page,'Policy schedule','insurance');
+      await page.click('button[aria-label^="How is it listed? —"]');
+      const options='[role=group][aria-label="How is it listed?"] button';
+      assert.ok(await page.$$eval(options,els=>els.every(el=>el.querySelector('small')?.textContent)));
+      await page.click(options+'[title="'+choice+'"]');
+      await click(page,'Save choice');
+      await returnToOverview(page,'insurance');
+    };
+    await insuranceStatus('Not insured');
+    await openPaperwork('insurance');
+    assert.equal(await page.$eval('[data-insurance-section="Insurance status"]',el=>el.dataset.state),'complete');
+    assert.deepEqual(await tileNames(),['Insurance status','Notes','Documents']);
+    await openSectionTile(page,'Notes','insurance');
+    await page.type('[aria-label="Notes"] textarea','Review at renewal');
+    await returnToOverview(page,'insurance');
+    assert.equal(insuranceAnswers.insuranceNote,'Review at renewal');
+    await insuranceStatus('Insured');
+    assert.ok((await tileNames()).includes('Policy schedule'));
+    await chooseListing('Individually');
+    assert.ok((await tileNames()).includes('Sum insured'));
+    assert.ok(!(await tileNames()).includes('Group cover'));
+    await openSectionTile(page,'Sum insured','insurance');
+    await page.type('[aria-label="Sum insured"] input[inputmode=decimal]','0');
+    await returnToOverview(page,'insurance');
+    assert.equal(insuranceAnswers.scheduledAmount,'0');
+    await chooseListing('Under a group');
+    assert.ok((await tileNames()).includes('Group cover'));
+    assert.ok(!(await tileNames()).includes('Sum insured'));
+    await openSectionTile(page,'Group cover','insurance');
+    await (await financeInput('Group reference')).type('Fleet A');
+    await click(page,'Next');
+    await page.waitForSelector('fieldset[aria-label="Group limit"]');
+    await returnToOverview(page,'insurance');
+    await chooseListing('Individually');
+    await openSectionTile(page,'Policy schedule','insurance');
+    await page.click('button[aria-label^="Confirmed cover type —"]');
+    const coverOptions='[role=group][aria-label="Confirmed cover type"] button';
+    assert.ok(await page.$$eval(coverOptions,els=>els.every(el=>el.querySelector('small')?.textContent)));
+    await page.click(coverOptions+'[title="Third party only"]');
+    await click(page,'Save cover');
+    await returnToOverview(page,'insurance');
+    assert.ok(!(await tileNames()).includes('Sum insured'),'Liability-only cover omits asset value');
+    await openSectionTile(page,'Terms and limits','insurance');
+    await financeInput('Liability limit');
+    await returnToOverview(page,'insurance');
+    await openPaperwork('insurance');
+    assert.equal(await page.$eval('[data-insurance-section="Notes"] small',el=>el.textContent),'Review at renewal');
+    await insuranceStatus('Unknown');
+    assert.equal(await page.$eval('[data-insurance-section="Insurance status"]',el=>el.dataset.state),'partial');
+    await insuranceStatus('Not applicable');
+    assert.deepEqual(await tileNames(),['Insurance status','Notes','Documents']);
+    console.log('PASS owner insurance sections, explicit status, notes, documents, group and individual listing, zero and liability-only cover');
     assert.deepEqual(errors,[]);
     console.log('PASS details pages, visible controls, no scrolling at 1920/1366/430, back navigation, 106% tracking setup including 125% browser sizing, visible pairing headings, app sharing, back navigation and no accidental mutations');
   } finally {

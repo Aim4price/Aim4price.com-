@@ -226,8 +226,10 @@ function buildInsuranceSpecsUpdate(body: StatusRequestBody, insuranceStatus: Ass
   applyPair(specs, 'insuranceInsurerName', 'insurance_insurer_name', insurerName);
   applyPair(specs, 'insurancePolicyNumber', 'insurance_policy_number', policyNumber);
   applyPair(specs, 'insuranceRenewalDate', 'insurance_renewal_date', renewalDate);
-  applyPair(specs, 'insuranceNote', 'insurance_note', insuranceNote);
-  applyPair(specs, 'insuredNote', 'insured_note', insuranceNote);
+  if (isInsured && body.insuranceNote !== undefined) {
+    applyPair(specs, 'insuranceNote', 'insurance_note', insuranceNote);
+    applyPair(specs, 'insuredNote', 'insured_note', insuranceNote);
+  }
 
   return specs;
 }

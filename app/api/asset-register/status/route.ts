@@ -177,7 +177,7 @@ function buildInsuranceSpecsUpdate(body: StatusRequestBody, insuranceStatus: Ass
   const insurerName = isInsured ? normalizeOptionalText(body.insuranceInsurerName) : '';
   const policyNumber = isInsured ? normalizeOptionalText(body.insurancePolicyNumber) : '';
   const renewalDate = isInsured ? normalizeOptionalDate(body.insuranceRenewalDate, 'Insurance renewal date') : '';
-  const insuranceNote = isInsured ? normalizeOptionalText(body.insuranceNote, 1000) : '';
+  const insuranceNote = normalizeOptionalText(body.insuranceNote, 2000);
   const specs: Record<string, unknown> = {};
 
   applyPair(specs, 'insuranceStatus', 'insurance_status', insuranceStatus);
@@ -189,8 +189,10 @@ function buildInsuranceSpecsUpdate(body: StatusRequestBody, insuranceStatus: Ass
   applyPair(specs, 'insuranceInsurerName', 'insurance_insurer_name', insurerName);
   applyPair(specs, 'insurancePolicyNumber', 'insurance_policy_number', policyNumber);
   applyPair(specs, 'insuranceRenewalDate', 'insurance_renewal_date', renewalDate);
-  applyPair(specs, 'insuranceNote', 'insurance_note', insuranceNote);
-  applyPair(specs, 'insuredNote', 'insured_note', insuranceNote);
+  if (body.insuranceNote !== undefined) {
+    applyPair(specs, 'insuranceNote', 'insurance_note', insuranceNote);
+    applyPair(specs, 'insuredNote', 'insured_note', insuranceNote);
+  }
 
   return specs;
 }

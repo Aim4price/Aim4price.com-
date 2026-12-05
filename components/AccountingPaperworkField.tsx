@@ -74,7 +74,7 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
   return <div className={`${ui.field} ${layout.vatValueField}`}>
     <label htmlFor={id}>{label}</label>
     <div className={layout.vatValueRow}>
-      {insurance ? <AssetVatPicker label={label+' VAT'} value={basis} onChange={setBasis}/> :
+      {insurance ? <AssetVatPicker explainBasis label={label+' VAT'} value={basis} onChange={setBasis}/> :
         <AssetChoiceCards label={label+' VAT'} hideLabel singleLine wrapDescriptions confirmLabel="Save basis" className={layout.vatValueSelect}
           value={basis} compactLabel={basis === 'Including VAT' ? 'Incl. VAT' : basis === 'Excluding VAT' ? 'Excl. VAT' : basis || 'Choose VAT'}
           options={accountingVatOptions.map(value=>({value,label:value,description:vatCaptions[value]}))} onChange={setBasis}/>}
