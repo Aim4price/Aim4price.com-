@@ -1,5 +1,6 @@
 'use client';
 import {useState} from 'react';
+import {termCopy} from './insurance-paperwork-copy';
 import {coverTerms,coverTermChoices,type CoverTerm} from '../lib/insurance-cover-terms';
 import {AssetChoiceDialog} from './asset-register/AssetChoiceCards';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
@@ -31,8 +32,9 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
     } catch(e) {setError(e instanceof Error ? e.message : 'Check the terms.');}
   }
   function choice(key:keyof typeof coverTermChoices,label:string) {
-    return <AssetChoiceCards singleLine className={ui.field} label={label} value={draft[key] || ''}
-      options={coverTermChoices[key].filter(v=>v!=='Group' || allowGroup).map(v=>({value:v,label:v}))}
+    const copy:{subtitle:string;captions:Record<string,string>} = termCopy[key];
+    return <AssetChoiceCards singleLine wrapDescriptions subtitle={copy.subtitle} className={ui.field} label={label} value={draft[key] || ''}
+      options={coverTermChoices[key].filter(v=>v!=='Group' || allowGroup).map(v=>({value:v,label:v,description:copy.captions[v]}))}
       confirmLabel="Save choice" onChange={text=>change(key,text)}/>;
   }
   function amount(key:'limit'|'declared',label:string) {
@@ -40,17 +42,17 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
   }
   if (!names.length) return <div className={ui.field}><span>Cover terms</span><p>The owner manages these group terms.</p></div>;
   return <div className={ui.field}><span>Cover terms</span><button type="button" className={controls.secondaryButton} onClick={()=>setStep(0)}>Choose cover</button>
-    {step===0 && <AssetChoiceDialog title="Cover terms" singleLine value="" options={names.map(name=>({value:name,label:name,description:terms.find(t=>t.cover===name)?.basis}))}
+    {step===0 && <AssetChoiceDialog title="Cover terms" subtitle="Choose a confirmed cover to record its limits, wording or dates." singleLine wrapDescriptions value="" options={names.map(name=>({value:name,label:name,description:terms.find(t=>t.cover===name)?.basis || (terms.some(t=>t.cover===name) ? 'Review recorded terms' : 'Add terms from the schedule')}))}
       onSelect={name=>{setDraft(terms.find(t=>t.cover===name) || {cover:name});setStep(1);}} onClose={close} onBack={close}/>}
-    {step>0 && createPortal(<LeadActionDialog title={['','','Scheduled limits','Policy wording','Schedule dates'][step] || 'Limit basis'} assetTitle={draft.cover} onClose={close}
+    {step>0 && createPortal(<LeadActionDialog title={['','','Scheduled limits','Policy wording','Schedule dates'][step] || 'Limit basis'} assetTitle={draft.cover} assetSubtitle={['','Choose how the limit is set and where it applies.','Enter only the limits stated for this cover.','Record the wording and excess specific to this cover.','Use the dates stated for this cover.'][step]} onClose={close}
       footer={<><button type="button" className={controls.secondaryButton} onClick={()=>setStep(step-1)}>Back</button>
       <button type="button" className={controls.primaryButton} onClick={advance}>{step<4?'Next':'Apply terms'}</button></>}>
       <div className={ui.fields}>{step===1 ? <>{choice('basis','Basis')}{choice('scope','Applies to')}{choice('period','Limit period')}</>
         : step===2 ? <>{amount('limit','Limit')}<label className={ui.field}><span>Limit (%)</span><input inputMode="decimal" value={draft.percent || ''} onChange={e=>change('percent',e.target.value)}/></label>{amount('declared','Declared value at risk')}</>
         : step===3 ? <><label className={ui.field}><span>Policy wording</span><input maxLength={600} value={draft.wording || ''} onChange={e=>change('wording',e.target.value)}/></label>
         <label className={ui.field}><span>Cover excess</span><input maxLength={600} value={draft.excess || ''} onChange={e=>change('excess',e.target.value)}/></label>
-        </> : <><label className={ui.field}><span>Effective from</span><DateInput value={draft.effective || ''} onValueChange={text=>change('effective',text)}/></label>
-        <label className={ui.field}><span>Last confirmed</span><DateInput value={draft.confirmed || ''} onValueChange={text=>change('confirmed',text)}/></label></>}</div>
+        </> : <><label className={ui.field}><span>Effective from</span><DateInput calendarHint="When did these cover terms take effect?" value={draft.effective || ''} onValueChange={text=>change('effective',text)}/></label>
+        <label className={ui.field}><span>Last confirmed</span><DateInput calendarHint="When were these terms last confirmed?" value={draft.confirmed || ''} onValueChange={text=>change('confirmed',text)}/></label></>}</div>
       {error && <p role="alert">{error}</p>}
     </LeadActionDialog>,document.body)}
   </div>;

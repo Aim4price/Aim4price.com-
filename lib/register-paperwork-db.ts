@@ -74,6 +74,7 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
         !financeQuestionApplies('settled',current.answers.financeStatus,current.answers.sharedFacility==='Yes'))
       throw Error('This field does not apply to the current finance status.');
     if(actor!==owner && current.answers.sharedFacility==='Yes' && answers.financeCurrentOutstandingExVat!==undefined && answers.financeCurrentOutstandingExVat!==current.answers.financeCurrentOutstandingExVat)throw Error('Record a facility balance in the finance agreement.');
+    const confirmedInsuranceStatus = section === 'insurance' && Object.hasOwn(answers,'insuranceStatus');
     const groupLimitPatch = answers.groupLimit;
     const bookUpdate = section === 'accounting' && bookFields.some(field=>Object.hasOwn(answers,field.key));
     if (section === 'insurance' || section === 'accounting') {
@@ -95,8 +96,14 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
           !next.acquisitionCost || Number(purchaseExVat(next.acquisitionGross)) !== Number(next.acquisitionCost))) next.acquisitionGross = '';
       const fields = [...paperworkFields[section].flat(),...(section === 'accounting' ? bookFields : [])];
       for (const field of fields) {
-        if (visibleQuestion(field,next)) continue;
+        const ownerNote = section === 'insurance' && field.key === 'insuranceNote';
+        if (visibleQuestion(field,next,ownerNote && actor === owner && !action)) continue;
         if (answers[field.key]) throw Error('This field does not apply to the selection: '+field.label+'.');
+        // A partner updating an inactive policy cannot replace or clear the owner's note.
+        if (ownerNote) {
+          next.insuranceNote = current.answers.insuranceNote || '';
+          continue;
+        }
         const pendingListing=field.insurance==='individual' && next.insuranceStatus==='Insured' && next.listing!=='Under a group' && !liabilityOnly(next);
         if ((section === 'insurance' && !pendingListing) || ['proceeds','proceedsVat','disposalDate','disposalReference'].includes(field.key)) next[field.key] = '';
       }
@@ -200,7 +207,7 @@ export async function savePaperwork(owner: string, assetId: string, actor: strin
     for (const key of siteContextKeys) delete answers[key];
     delete answers.coverProfile;
     delete answers.specialistTreatment;
-    await applyLivePaperwork(db,owner,assetId,section,current.answers,answers);
+    await applyLivePaperwork(db,owner,assetId,section,current.answers,answers,confirmedInsuranceStatus);
     if (bookUpdate) answers.bookDraft=(answers.bookDate && answers.carrying) ? 'No' : 'Yes';
     if (bookUpdate && answers.bookDraft==='No' && (current.answers.bookDraft==='Yes' || bookFields.some(({key}) => (answers[key] ?? '') !== (current.answers[key] ?? '')))) {
       await db.query(`INSERT INTO asset_accounting_value_snapshots(owner_user_id,asset_register_item_id,accounting_book_value,

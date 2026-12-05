@@ -36,6 +36,11 @@ export default function AssetSitePicker({context,value,target,allowAssetUpdate,o
     ...(siteAllowsNoBase !== 'no' ? [{value:'none' as const,label:noUsualBase}] : []),
     ...((target==='asset' ? assetSite : value) ? [{value:'clear' as const,label:target==='asset'?'Clear usual location':'Clear policy location'}] : []),
   ];
+  const captions:Partial<Record<Step,string>> = {
+    base:'Use the usual location saved on the asset', pin:'Use the position already on the map',
+    manual:'Enter a farm, premises or street address', map:'Pin the insured site on the map',
+    none:'This asset has no regular base', clear:'Remove the location from this insurance record',
+  };
   function choose(next:Step) {
     setStep(next); setError('');
     setAlsoSave(false);
@@ -61,9 +66,11 @@ export default function AssetSitePicker({context,value,target,allowAssetUpdate,o
     } finally {setBusy(false);}
   }
 
-  if (step==='choices') return <AssetChoiceDialog singleLine title={title} value="" options={options}
+  if (step==='choices') return <AssetChoiceDialog singleLine wrapDescriptions={target==='insurance'} title={title}
+    subtitle={target==='insurance' ? 'Choose the usual location to record for insurance.' : undefined} value=""
+    options={target==='insurance' ? options.map(option=>({...option,description:captions[option.value]})) : options}
     onClose={onClose} onBack={onClose} onSelect={choose}/>;
-  return createPortal(<LeadActionDialog title={title} assetTitle="" className={form.dialog} busy={busy}
+  return createPortal(<LeadActionDialog title={title} assetTitle={target==='insurance' ? captions[step] || '' : ''} className={form.dialog} busy={busy}
     onClose={onClose} closeLabel="Close location choice" footer={<>
       <button type="button" className={styles.secondaryButton} disabled={busy} onClick={()=>setStep('choices')}>Back</button>
       <button type="button" className={styles.primaryButton} disabled={busy || (!selected && step!=='clear')} onClick={()=>void save()}>

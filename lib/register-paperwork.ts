@@ -143,7 +143,8 @@ export const bookFields: PaperworkField[] = [
   {key:'accumulatedVat', label:'Depreciation VAT basis', options:accountingVatOptions, basisFor:'accumulated'},
 ];
 
-export function visibleQuestion(field: PaperworkField, answers: Answers): boolean {
+export function visibleQuestion(field: PaperworkField, answers: Answers, ownerInsuranceNote = false): boolean {
+  if (ownerInsuranceNote && field.key === 'insuranceNote') return true;
   if (['methodOther','depreciationRate','estimatedUnits','unitName'].includes(field.key) && (!canDepreciate(answers.treatment) || answers.depreciates!=='Yes')) return false;
   if (field.key==='life' && answers.method==='Units of production') return false;
   if (field.key==='financeMonthlyPaymentExVat') return answers.paymentFrequency==='Monthly' || !answers.paymentFrequency && Boolean(answers.financeMonthlyPaymentExVat);

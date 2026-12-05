@@ -18,6 +18,8 @@ import { RegisterPaperworkField, usePaperworkRecord } from './RegisterPaperworkR
 import { actionFields, bookFields, paperworkFields, visibleQuestion, type PaperworkSection } from '../lib/register-paperwork';
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetNetAmountField from './asset-register/AssetNetAmountField';
+import PaperworkSectionOverview from './PaperworkSectionOverview';
+import {insuranceTile,type InsuranceOverviewContext,type InsuranceSection} from './insurance-paperwork-overview';
 import FinancePaperworkOverview, {type FinanceOverviewContext, type FinanceSection} from './FinancePaperworkOverview';
 import AssetChoiceCards, {AssetChoiceDialog} from './asset-register/AssetChoiceCards';
 import { useDialogPageSize } from './asset-register/useDialogPageSize';
@@ -103,6 +105,7 @@ type Props = {
   summaries: Record<Section, string>;
   documentControls?: Partial<Record<PaperworkSection, ReactNode>>;
   financeOverview?: FinanceOverviewContext;
+  insuranceOverview?: InsuranceOverviewContext;
   bulkFinanceControl?: ReactNode;
   facilityBalanceControl?: ReactNode;
   facilityDateControl?: ReactNode;
@@ -170,7 +173,7 @@ export default function AssetPaperworkFields(props: Props) {
 
 type TextFieldKey = Exclude<keyof AssetStatusDraft, 'financeStatus' | 'insuranceStatus' | 'licenseStatus' | 'financeType'>;
 type FieldOptions = { kind?: 'amount' | 'percent' | 'months' | 'registration'; placeholder?: string };
-type PaperworkPage = { topic?: FinanceSection; title: string; fields: ReactNode; security?: boolean; requiresFacility?: boolean };
+type PaperworkPage = { insuranceTopic?: InsuranceSection; topic?: FinanceSection; title: string; fields: ReactNode; security?: boolean; requiresFacility?: boolean };
 
 function isSecurityField(key: string) {
   return key === 'pledged' || key === 'facility' || key === 'released' || key.startsWith('security');
@@ -208,15 +211,17 @@ function PaperworkEditor(props: EditorProps) {
   const endpoint = sharedRecord?.endpoint ?? (ownerContext && `/api/asset-register/${encodeURIComponent(ownerContext.assetId)}/paperwork?section=${section}`);
   const partner = sharedRecord?.finance;
   const accounting = sharedRecord?.accounting;
-  const record = usePaperworkRecord(endpoint, section, Boolean(partner));
+  const record = usePaperworkRecord(endpoint, section, Boolean(partner), Boolean(form?.insuranceOverview && ownerContext));
   const ownerPaperwork = sharedRecord ?? ownerContext;
   const [reviewedPages, setReviewedPages] = useState<string[]>([]);
   const [pageTitle, setPageTitle] = useState(partner?.action==='agreement' ? 'Agreement' : '');
   const board = section === 'finance' ? form?.financeOverview : undefined;
-  const [openTopic,setOpenTopic] = useState<FinanceSection>();
-  const [statusSelection,setStatusSelection] = useState<FinanceStatusChoice>();
+  const insuranceBoard = section === 'insurance' ? form?.insuranceOverview : undefined;
+  const hasBoard = Boolean(board || insuranceBoard);
+  const [openTopic,setOpenTopic] = useState<FinanceSection|InsuranceSection>();
+  const [statusSelection,setStatusSelection] = useState<FinanceStatusChoice|''>();
   const [statusConfirmed,setStatusConfirmed] = useState(false);
-  const lastTopic = useRef<FinanceSection>();
+  const lastTopic = useRef<FinanceSection|InsuranceSection>();
   const layout = useDialogPageSize(true, 140, section === 'finance' ? 300 : 250, section === 'finance' ? 3 : 2, 355);
   const roomy = layout.size >= 4;
   const [termsChoice, setTermsChoice] = useState<boolean>();
@@ -239,7 +244,7 @@ function PaperworkEditor(props: EditorProps) {
     const value = partner ? record.answers[key] ?? '' : draft?.[key] ?? '';
     const update = form?.updateAssetStatusDraftField ?? record.change;
     if (kind === 'amount') {
-      return <AssetNetAmountField explainBasis={section === 'finance'} wholeRand={section === 'insurance'} key={key} label={label.replace(/ (excl\.|excluding) VAT$/i,'')} value={value} className={ui.field}
+      return <AssetNetAmountField explainBasis={section === 'finance' || Boolean(insuranceBoard)} wholeRand={section === 'insurance'} key={key} label={label.replace(/ (excl\.|excluding) VAT$/i,'')} value={value} className={ui.field}
         onChange={value=>key === 'insuredValueExVat' ? form?.handleInsuredValueChange(value) : update(key,value)}/>;
     }
     const numeric = kind === 'percent' || kind === 'months';
@@ -263,7 +268,7 @@ function PaperworkEditor(props: EditorProps) {
     return (
       <label className={`${styles.field} ${ui.field}`}>
         <span>{label} {section !== 'finance' && <small>(optional)</small>}</span>
-        <DateInput calendarHint={section === 'finance' ? financeDateHints.agreementEnd : undefined} value={draft[key]} onValueChange={value => update(key, value)} />
+        <DateInput calendarHint={section === 'finance' ? financeDateHints.agreementEnd : insuranceBoard ? 'Use the renewal date on the current policy schedule.' : undefined} value={draft[key]} onValueChange={value => update(key, value)} />
       </label>
     );
   }
@@ -282,7 +287,7 @@ function PaperworkEditor(props: EditorProps) {
       const field = definitions.find(field => field.key === key);
       if (section === 'finance' && !financeApplies(key)) return [];
       if (accounting && !record.allowedFields?.includes(key)) return [];
-      if (!field || !visibleQuestion(field, record.answers)) return [];
+      if (!field || !visibleQuestion(field, record.answers, Boolean(insuranceBoard))) return [];
       return <RegisterPaperworkField finance={section==='finance'} disabled={section==='finance' && Boolean(field.options) && (isSavingAssetStatus || (ownerContext?.assetSavePending && !isSecurityField(key)) || Boolean(partner && key==='pledged' && record.saved.pledged==='Yes'))} insurance={section==='insurance' ? record : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license'} key={key} field={key === 'securityPurpose' && !['yes','paid'].includes(statusChoice)
         ? {...field, options: field.options?.filter(option => option !== ownFinancePledge)} : field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
         onChange={value => {
@@ -310,6 +315,15 @@ function PaperworkEditor(props: EditorProps) {
   const licenceStatus = ownerPaperwork && section === 'license'
     ? parseLicenceStatus(record.answers.licenseStatus) ?? 'unknown' : draft?.licenseStatus ?? 'unknown';
   let showNotes = false;
+  const insuranceStatus = ownerPaperwork ? record.answers.insuranceStatus :
+    QUICK_INSURANCE_STATUS_OPTIONS.find(option=>option.value===draft?.insuranceStatus)?.label;
+  const insuranceRecorded = statusConfirmed || Boolean(insuranceBoard?.statusRecorded || insuranceStatus==='Insured');
+  const insuranceTopics: InsuranceSection[] = ['Insurance status'];
+  function insuranceSection(topic: InsuranceSection, title:string, ...keys:string[]) {
+    const start = pages.length;
+    questions(title,...keys);
+    for (const page of pages.slice(start)) page.insuranceTopic = topic;
+  }
   if (section === 'finance') {
     const active = statusChoice === 'yes';
     const paid = statusChoice === 'paid';
@@ -418,35 +432,57 @@ function PaperworkEditor(props: EditorProps) {
     if (partner) financePage('Finance notes','financeNote');
   } else if (section === 'insurance' && form && draft) {
     const {setAssetInsuranceStatus} = form;
-    const status = ownerPaperwork ? record.answers.insuranceStatus : QUICK_INSURANCE_STATUS_OPTIONS.find(o=>o.value===draft.insuranceStatus)?.label;
-    const insured = status === 'Insured';
-    const value = QUICK_INSURANCE_STATUS_OPTIONS.find(o=>o.label===status)?.value ?? 'unknown';
+    const insured = insuranceStatus === 'Insured';
+    const value = QUICK_INSURANCE_STATUS_OPTIONS.find(o=>o.label===insuranceStatus)?.value ?? 'unknown';
     showNotes = insured;
-    pages.push({title:'Insurance', fields:<>
-      <AssetChoiceCards singleLine confirmLabel="Save status" className={ui.field} label="Insurance status" value={value}
-        options={QUICK_INSURANCE_STATUS_OPTIONS} onChange={next=>{
-          if (!ownerPaperwork) {setAssetInsuranceStatus(next);return;}
-          const label = QUICK_INSURANCE_STATUS_OPTIONS.find(option=>option.value===next)!.label;
-          record.change('insuranceStatus',label);
-        }} />
-      {ownerPaperwork ? questionFields('listing') : insured && <>
-        {field('insuredValueExVat','Insured amount excluding VAT',{kind:'amount'})}
-        {field('insuranceInsurerName','Insurer name')}
-      </>}
-    </>});
-    if (ownerPaperwork) {
-      questions('Usual location','usualLocation');
-      questions('Policy details','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate');
-      questions('Schedule','section','cover');
-      questions('Cover terms','coverTerms');
-      questions('Group cover','group','assetGroupAmount');
-      questions('Group limit','groupLimit');
-      questions('Scheduled value','scheduledAmount');
-      questions('Policy terms','basis','excess','liabilityLimit');
-      if (insured) questions('Insurance notes','insuranceNote');
-    } else if (insured) pages.push({title:'Policy details',fields:<>
-      {field('insurancePolicyNumber','Policy number')}{date('insuranceRenewalDate','Renewal / expiry date')}
-    </>});
+    if (insuranceBoard) {
+      if (ownerContext) {
+        insuranceSection('Policy schedule','Policy schedule','listing','section','cover');
+        insuranceSection('Policy details','Policy details','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate');
+        insuranceSection('Sum insured','Sum insured','scheduledAmount');
+        insuranceSection('Group cover','Group cover','group','assetGroupAmount');
+        insuranceSection('Group cover','Group limit','groupLimit');
+        insuranceSection('Terms and limits','Policy terms','basis','excess','liabilityLimit');
+        insuranceSection('Terms and limits','Cover terms','coverTerms');
+        insuranceSection('Usual location','Usual location','usualLocation');
+        if (insuranceRecorded || record.answers.insuranceNote) insuranceSection('Notes','Notes','insuranceNote');
+      } else {
+        // Before the asset exists, use the same draft fields that the add-asset form can persist.
+        if (insured) pages.push(
+          {insuranceTopic:'Policy details',title:'Policy details',fields:<>{field('insuranceInsurerName','Insurer name')}{field('insurancePolicyNumber','Policy number')}{date('insuranceRenewalDate','Renewal date')}</>},
+          {insuranceTopic:'Sum insured',title:'Sum insured',fields:field('insuredValueExVat','Sum insured',{kind:'amount'})},
+        );
+        if (insuranceRecorded || draft.insuranceNote) pages.push({insuranceTopic:'Notes',title:'Notes',fields:
+          <label className={ui.field}><span>Insurance note</span><textarea rows={3} maxLength={2000} value={draft.insuranceNote}
+            placeholder="Optional" onChange={e=>form.updateAssetStatusDraftField('insuranceNote',e.target.value)}/></label>});
+      }
+    } else {
+      pages.push({title:'Insurance', fields:<>
+        <AssetChoiceCards singleLine confirmLabel="Save status" className={ui.field} label="Insurance status" value={value}
+          options={QUICK_INSURANCE_STATUS_OPTIONS} onChange={next=>{
+            if (!ownerPaperwork) {setAssetInsuranceStatus(next);return;}
+            const label = QUICK_INSURANCE_STATUS_OPTIONS.find(option=>option.value===next)!.label;
+            record.change('insuranceStatus',label);
+          }} />
+        {ownerPaperwork ? questionFields('listing') : insured && <>
+          {field('insuredValueExVat','Insured amount excluding VAT',{kind:'amount'})}
+          {field('insuranceInsurerName','Insurer name')}
+        </>}
+      </>});
+      if (ownerPaperwork) {
+        questions('Usual location','usualLocation');
+        questions('Policy details','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate');
+        questions('Schedule','section','cover');
+        questions('Cover terms','coverTerms');
+        questions('Group cover','group','assetGroupAmount');
+        questions('Group limit','groupLimit');
+        questions('Scheduled value','scheduledAmount');
+        questions('Policy terms','basis','excess','liabilityLimit');
+        if (insured) questions('Insurance notes','insuranceNote');
+      } else if (insured) pages.push({title:'Policy details',fields:<>
+        {field('insurancePolicyNumber','Policy number')}{date('insuranceRenewalDate','Renewal / expiry date')}
+      </>});
+    }
   } else if (section === 'license') {
     showNotes = licenceShowsRegistration(licenceStatus);
     pages.push({
@@ -504,7 +540,7 @@ function PaperworkEditor(props: EditorProps) {
     if (note) pages.push({topic:'Notes',title:board ? 'Notes' : 'Finance notes',fields:note});
   } else if (section === 'license' && ownerPaperwork) {
     questions('Licence notes','licenseNote');
-  } else if ((section === 'license' || (section === 'insurance' && !ownerPaperwork)) && showNotes && form && draft) {
+  } else if ((section === 'license' || (section === 'insurance' && !ownerPaperwork && !insuranceBoard)) && showNotes && form && draft) {
     const update = form.updateAssetStatusDraftField;
     const label = PAPERWORK_LABELS[section];
     const key = `${section}Note` as const;
@@ -515,7 +551,7 @@ function PaperworkEditor(props: EditorProps) {
   }
 
   if (documentControls?.[section] && (!accounting || (!accounting.field && pages.length>0)) && (!partner || (pages.length>0 && !partner.field && partner.action!=='settle'))) {
-    pages.push({topic:'Documents',title:section === 'accounting' || section === 'finance' ? 'Documents' : 'Choose files', fields:<div className={ui.wide}>{documentControls[section]}</div>});
+    pages.push({topic:'Documents',insuranceTopic:'Documents',title:section === 'accounting' || section === 'finance' || insuranceBoard ? 'Documents' : 'Choose files', fields:<div className={ui.wide}>{documentControls[section]}</div>});
   }
 
   if (accounting && !pages.length) pages.push({title:'Accounting',fields:<p>This question does not apply to this asset.</p>});
@@ -535,15 +571,29 @@ function PaperworkEditor(props: EditorProps) {
     }
     pages = pages.filter(item => item.topic === openTopic);
   }
-  const atOverview = Boolean(board && !pages.length);
+  if (insuranceBoard) {
+    for (const {insuranceTopic} of pages) {
+      if (insuranceTopic === 'Documents' && !insuranceRecorded && !insuranceBoard.documents && !insuranceBoard.queuedDocuments) continue;
+      if (insuranceTopic && !insuranceTopics.includes(insuranceTopic)) insuranceTopics.push(insuranceTopic);
+    }
+    pages = pages.filter(page=>page.insuranceTopic === openTopic);
+  }
+  const atOverview = hasBoard && !pages.length;
   function returnToOverview() {
     setOpenTopic(undefined);
     setPageTitle('');
   }
-  function openFinanceTopic(topic: FinanceSection) {
+  function openBoardTopic(topic: FinanceSection|InsuranceSection) {
     lastTopic.current = topic;
     if (topic === 'Finance status') setStatusSelection(statusChoice);
+    else if (topic === 'Insurance status') setStatusSelection(insuranceRecorded ?
+      QUICK_INSURANCE_STATUS_OPTIONS.find(o=>o.label===insuranceStatus)?.value ?? 'unknown' : '');
     else { setPageTitle(''); setOpenTopic(topic); }
+  }
+
+  function cancelInsuranceChoice() {
+    record.discardChange('insuranceStatus');
+    setStatusSelection(undefined);
   }
 
   // Keep the same topic when a resize combines fields into a larger slide.
@@ -602,7 +652,7 @@ function PaperworkEditor(props: EditorProps) {
   function exitSection() {
     if (busy || ownerContext?.assetSavePending) return;
     if (loading) ownerPaperwork?.returnToPaperwork();
-    else void navigate(board && !atOverview ? returnToOverview : finish);
+    else void navigate(hasBoard && !atOverview ? returnToOverview : finish);
   }
 
   useLayoutEffect(() => {
@@ -627,7 +677,7 @@ function PaperworkEditor(props: EditorProps) {
   }
 
   const sectionBlocked = busy || loading || Boolean(ownerContext?.assetSavePending);
-  const navigation = board ? (
+  const navigation = hasBoard ? (
     <div className={styles.assetUpdateFooterActions}>
       {ownerContext?.retryAssetSave && <button type="button" className={styles.secondaryButton} onClick={ownerContext.retryAssetSave}>Retry save</button>}
       {loading && <button type="button" className={styles.secondaryButton} onClick={exitSection}>Exit</button>}
@@ -660,6 +710,24 @@ function PaperworkEditor(props: EditorProps) {
   );
   return (
     <>
+      {insuranceBoard && statusSelection !== undefined && <AssetChoiceDialog title="Insurance status" subtitle={insuranceStatus === 'Insured' && statusSelection !== 'yes' ?
+          'Saving this status clears the current policy and cover details. Your notes and documents stay with the asset.' :
+          'What is the current cover status of this asset?'}
+        singleLine wrapDescriptions options={QUICK_INSURANCE_STATUS_OPTIONS} value={statusSelection} busy={sectionBlocked}
+        onSelect={setStatusSelection} onBack={cancelInsuranceChoice} onClose={cancelInsuranceChoice}
+        error={record.error} confirmAction={<button type="button" className={styles.primaryButton} disabled={sectionBlocked || !statusSelection} onClick={()=>{
+          const selected = QUICK_INSURANCE_STATUS_OPTIONS.find(option=>option.value===statusSelection);
+          if (!selected) return;
+          if (ownerContext && insuranceRecorded && record.saved.insuranceStatus === selected.label) {
+            cancelInsuranceChoice();
+            return;
+          }
+          void navigate(()=>{
+            if (!ownerContext) form?.setAssetInsuranceStatus(selected.value);
+            setStatusConfirmed(true);
+            setStatusSelection(undefined);
+          }, ownerContext ? {insuranceStatus:selected.label} : undefined);
+        }}>Save status</button>} />}
       {board && statusSelection !== undefined && <AssetChoiceDialog title="Finance status" subtitle="How is this asset financed today?"
         singleLine wrapDescriptions options={QUICK_FINANCE_STATUS_OPTIONS} value={statusSelection} busy={sectionBlocked}
         onSelect={setStatusSelection} onBack={()=>setStatusSelection(undefined)} onClose={()=>setStatusSelection(undefined)}
@@ -667,7 +735,7 @@ function PaperworkEditor(props: EditorProps) {
           setStatusSelection(undefined);
           setStatusConfirmed(true);
           if (statusChoice === 'yes' && statusSelection === 'paid') { setSettlementDate(''); setSettlementOpen(true); }
-          else form?.setAssetFinanceStatus(statusSelection);
+          else if (statusSelection) form?.setAssetFinanceStatus(statusSelection);
         }}>Save status</button>} />}
       {confirmEvent?.key==='settled' && <SettlementConfirmation busy={busy} error={record.error}
         onClose={()=>setConfirmEvent(undefined)} onConfirm={()=>void confirmEvent.proceed()}/>}
@@ -696,13 +764,13 @@ function PaperworkEditor(props: EditorProps) {
             form?.setAssetFinanceStatus('paid');
           }
         }} />}
-      {progressHost && !loading && !board && createPortal(
+      {progressHost && !loading && !hasBoard && createPortal(
         <AssetFlowProgress label="Paperwork progress" steps={pages.map(({title}) => ({id: title, label: title}))}
           current={current} reviewed={reviewedPages} />,
         progressHost,
       )}
       <div ref={layout.ref} className={ui.editor}>
-        <h4 ref={heading} tabIndex={-1} className={ui.heading}>{atOverview ? 'Finance paperwork' : page?.title}</h4>
+        <h4 ref={heading} tabIndex={-1} className={ui.heading}>{atOverview ? (insuranceBoard ? 'Insurance paperwork' : 'Finance paperwork') : page?.title}</h4>
         {uploadPage && !loading && <button type="button" className={ui.textAction} disabled={busy}
           onClick={()=>void navigate(()=>{
             purchaseDocumentReturn.current = page.title;
@@ -717,7 +785,12 @@ function PaperworkEditor(props: EditorProps) {
           ? <button type="button" className={styles.secondaryButton} onClick={record.retry}>Retry</button>
           : <p role="status">Loading paperwork…</p>
           : board && draft && atOverview ? <FinancePaperworkOverview topics={topics} draft={draft} status={statusChoice}
-            answers={record.answers} context={statusConfirmed ? {...board,statusRecorded:true} : board} busy={sectionBlocked} onOpen={openFinanceTopic} lastSection={lastTopic.current}/>
+            answers={record.answers} context={statusConfirmed ? {...board,statusRecorded:true} : board} busy={sectionBlocked} onOpen={openBoardTopic} lastSection={lastTopic.current}/>
+          : insuranceBoard && draft && atOverview ? <PaperworkSectionOverview kind="Insurance" busy={sectionBlocked} onOpen={openBoardTopic} lastSection={lastTopic.current}
+            tiles={insuranceTopics.map(topic=>insuranceTile(topic, ownerContext ? record.saved : {
+              insuranceInsurerName:draft.insuranceInsurerName, insurancePolicyNumber:draft.insurancePolicyNumber, insuranceRenewalDate:draft.insuranceRenewalDate,
+              insuranceNote:draft.insuranceNote, scheduledAmount:draft.insuredValueExVat, vatBasis:'Excluding VAT', insuranceStatus:insuranceStatus || '',
+            }, insuranceRecorded, insuranceBoard))}/>
           : <fieldset className={section === 'finance' ? `${ui.fields} ${ui.financeFields}` : ui.fields} disabled={isSavingAssetStatus} aria-label={page?.title}>{page?.fields}</fieldset>}
       </div>
       {footerHost ? createPortal(navigation, footerHost) : navigation}

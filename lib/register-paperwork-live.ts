@@ -55,7 +55,7 @@ export async function livePaperwork(owner:string,id:string,section:PaperworkSect
   return answers;
 }
 
-export async function applyLivePaperwork(db:PoolClient,owner:string,id:string,section:PaperworkSection,previous:Answers,next:Answers) {
+export async function applyLivePaperwork(db:PoolClient,owner:string,id:string,section:PaperworkSection,previous:Answers,next:Answers,confirmedInsuranceStatus=false) {
   const specs:Record<string,unknown>={};
   const patch:UpdateAssetRegisterItemStatusDetailsInput={assetId:id,specsJson:specs};
   function pair(key:string,value:unknown){specs[key]=value;specs[key.replace(/[A-Z]/g,c=>'_'+c.toLowerCase())]=value;}
@@ -63,7 +63,8 @@ export async function applyLivePaperwork(db:PoolClient,owner:string,id:string,se
     // An undated invoice stays in paperwork until its acquisition date is confirmed.
     if (section==='accounting' && key==='acquisitionCost' && !next.acquisitionDate) continue;
     const confirmingPurchase=section==='accounting' && key==='acquisitionCost' && !previous.acquisitionDate && next.acquisitionDate && next.acquisitionCost;
-    if(!confirmingPurchase && (previous[key] || '')===(next[key] || ''))continue;
+    // Confirming the default 'Not insured' must record an explicit status on the asset.
+    if(!confirmingPurchase && !(key==='insuranceStatus' && confirmedInsuranceStatus) && (previous[key] || '')===(next[key] || ''))continue;
     const text=next[key] || '';
     if(key===section+'Status') {
       const status=Object.entries(statusLabels[section]).find(([,label])=>label===text)?.[0] || 'unknown';

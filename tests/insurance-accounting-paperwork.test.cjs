@@ -257,3 +257,19 @@ test('partial answers use the selected depreciation method, licence subtype and 
   assert.ok(!actionFields('finance','agreement').includes('financeStatus'));
   assert.deepEqual(actionFields('finance','confirmStatus'),['financeStatus']);
 });
+
+test('explicitly confirming the default insurance answer records it on the asset and preserves owner notes',async()=>{
+  let patch;
+  const {applyLivePaperwork}=load('lib/register-paperwork-live.ts',{
+    './asset-register-db':{updateAssetRegisterItemStatusDetails:async(_owner,item)=>{patch=item;}},
+    './asset-site-db':{},'./db':{},'./asset-lifecycle':{},
+  });
+  const current={insuranceStatus:'Not insured',insuranceNote:'Revisit in March'};
+  await applyLivePaperwork({},'owner','asset','insurance',current,{...current},true);
+  assert.equal(patch.specsJson.insuranceStatus,'no');
+  assert.equal(patch.isInsured,false);
+  assert.equal(Object.hasOwn(patch.specsJson,'insuranceNote'),false);
+  const note=paperworkFields.insurance.flat().find(field=>field.key==='insuranceNote');
+  assert.equal(visibleQuestion(note,current,true),true);
+  assert.equal(visibleQuestion(note,current),false);
+});
