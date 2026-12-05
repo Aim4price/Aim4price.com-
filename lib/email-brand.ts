@@ -11,3 +11,9 @@ export function buildEmailBrandHeader(logoUrl: string): string {
     </tr></table>
   </td></tr>`;
 }
+
+export function brandEmailSender(address: string): string {
+  const sender = address.trim();
+  if (/^[^\s<>,;]+@[^\s<>,;]+$/.test(sender)) return `atASSET <${sender}>`;
+  return sender.replace(/^("?)Aim4price(?:\.com)?(?=[\s"<])(?=[^<>]*<)/i, '$1atASSET');
+}

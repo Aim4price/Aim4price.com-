@@ -591,7 +591,7 @@ export function buildAdminAssetNameTemplateFileName(email: string): string {
     .replace(/[^a-z0-9._-]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-  return `aim4price-${safeEmail || "user"}-asset-name-template.csv`;
+  return `atASSET-${safeEmail || "user"}-asset-name-template.csv`;
 }
 
 export async function previewAdminAssetNameCsv(

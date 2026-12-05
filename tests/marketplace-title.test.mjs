@@ -34,3 +34,12 @@ test('marketplace cards and history snapshots use the stored advert title', () =
   assert.equal(build({title:'Register tractor',marketplace_title:'Tractor for sale'}), 'Tractor for sale');
   assert.equal(build({title:'Register tractor'}), 'Register tractor');
 });
+
+test('saved Marketplace defaults display the current brand and preserve seller wording and addresses', () => {
+  const display = module.exports.marketplaceDisplayCopy;
+  assert.equal(display('Aim4price listing'), 'atASSET listing');
+  assert.equal(display('Aim4price seller'), 'atASSET seller');
+  assert.equal(display('Tractor listed from a current Aim4price estimate.'), 'Tractor listed from a current atASSET estimate.');
+  assert.equal(display('Tractor available on the Aim4price marketplace.'), 'Tractor available on the atASSET marketplace.');
+  assert.equal(display('Workshop formerly known as Aim4price. Visit www.aim4price.com.'), 'Workshop formerly known as Aim4price. Visit www.aim4price.com.');
+});

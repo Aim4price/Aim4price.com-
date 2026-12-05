@@ -12,13 +12,13 @@ const dealerMetadata: Metadata = {
   applicationName: 'atASSET Dealer or Supplier App',
   title: 'atASSET Dealer or Supplier',
   description: 'Simple Dealer or Supplier App access to leads, maintenance, discovery, estimates and Marketplace.',
-  manifest: '/dealer/manifest.webmanifest?v=6',
+  manifest: '/dealer/manifest.webmanifest?v=7',
   icons: {
     icon: [
-      { url: '/dealer-icon-192-dark.png?v=1', sizes: '192x192', type: 'image/png' },
-      { url: '/dealer-icon-512-dark.png?v=1', sizes: '512x512', type: 'image/png' },
+      { url: '/dealer-icon-192-dark.png?v=2', sizes: '192x192', type: 'image/png' },
+      { url: '/dealer-icon-512-dark.png?v=2', sizes: '512x512', type: 'image/png' },
     ],
-    apple: [{ url: '/dealer-apple-touch-icon-dark.png?v=1', sizes: '180x180', type: 'image/png' }],
+    apple: [{ url: '/dealer-apple-touch-icon-dark.png?v=2', sizes: '180x180', type: 'image/png' }],
   },
   appleWebApp: {
     capable: true,

@@ -272,7 +272,7 @@ export default function AdvertCreator({ kits, fallbackBrand, estimateHref, estim
       const canvas = document.createElement('canvas');
       await renderMarketplaceAdCanvas(canvas, content, { useBestPhotoFit: false, requireImages: true });
       const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error('PNG export failed')), 'image/png'));
-      const name = `${details.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'advert'}-aim4price.png`;
+      const name = `${details.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'advert'}-atASSET.png`;
       const file = new File([blob], name, { type: 'image/png' });
       if (share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: details.title, text: shareText });

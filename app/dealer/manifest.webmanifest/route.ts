@@ -24,19 +24,19 @@ export function GET(request: Request) {
       },
       icons: [
         {
-          src: middleman ? '/middleman-icon-192.png?v=1' : '/dealer-icon-192-dark.png?v=1',
+          src: middleman ? '/middleman-icon-192.png?v=2' : '/dealer-icon-192-dark.png?v=2',
           sizes: '192x192',
           type: 'image/png',
           purpose: 'any maskable',
         },
         {
-          src: middleman ? '/middleman-icon-512.png?v=1' : '/dealer-icon-512-dark.png?v=1',
+          src: middleman ? '/middleman-icon-512.png?v=2' : '/dealer-icon-512-dark.png?v=2',
           sizes: '512x512',
           type: 'image/png',
           purpose: 'any maskable',
         },
         {
-          src: middleman ? '/middleman-apple-touch-icon.png?v=1' : '/dealer-apple-touch-icon-dark.png?v=1',
+          src: middleman ? '/middleman-apple-touch-icon.png?v=2' : '/dealer-apple-touch-icon-dark.png?v=2',
           sizes: '180x180',
           type: 'image/png',
           purpose: 'any',

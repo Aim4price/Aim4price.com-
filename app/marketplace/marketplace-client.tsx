@@ -982,16 +982,6 @@ async function copyTextToClipboard(value: string): Promise<void> {
   document.body.removeChild(textarea);
 }
 
-function sanitizeDownloadFilename(value: string): string {
-  return (
-    value
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'aim4price-marketplace-ad'
-  );
-}
-
 function resolveCanvasImageSource(src: string): string {
   const value = String(src ?? '').trim();
 

@@ -1324,7 +1324,7 @@ export function marketplaceAdFilename(title: string): string {
   const safe = clean(title)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'aim4price-advert';
+    .replace(/^-+|-+$/g, '') || 'advert';
   return `${safe}-atASSET-ad.jpg`;
 }
 

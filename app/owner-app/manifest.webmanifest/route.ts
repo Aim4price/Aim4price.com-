@@ -18,9 +18,9 @@ export function GET() {
     categories: ['business', 'productivity'],
     launch_handler: { client_mode: 'navigate-new' },
     icons: [
-      { src: '/owner-app-icon-192.png?v=2', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-      { src: '/owner-app-icon-512.png?v=2', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
-      { src: '/owner-app-apple-icon.png?v=2', sizes: '180x180', type: 'image/png', purpose: 'any' },
+      { src: '/owner-app-icon-192.png?v=3', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+      { src: '/owner-app-icon-512.png?v=3', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+      { src: '/owner-app-apple-icon.png?v=3', sizes: '180x180', type: 'image/png', purpose: 'any' },
     ],
   }, { headers: { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-store' } });
 }

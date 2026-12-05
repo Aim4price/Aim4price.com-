@@ -501,7 +501,7 @@ function safeDownloadFileName(value: string): string {
     .replace(/[^a-z0-9._-]+/g, "-")
     .replace(/^-+|-+$/g, "");
 
-  return safe || "atASSET-qr-labels.pdf";
+  return safe ? `atASSET-${safe}` : "atASSET-qr-labels.pdf";
 }
 
 function readContentDispositionFileName(
@@ -1254,7 +1254,7 @@ export default function AdminClient({
 
       const blob = await response.blob();
       const fallbackFileName = safeDownloadFileName(
-        `aim4price-${qrModal.user.email || qrModal.user.name}-qr-labels.pdf`,
+        `${qrModal.user.email || qrModal.user.name}-qr-labels.pdf`,
       );
       const fileName = readContentDispositionFileName(
         response.headers.get("content-disposition"),
@@ -1343,7 +1343,7 @@ export default function AdminClient({
 
       const blob = await response.blob();
       const fallbackFileName = safeDownloadFileName(
-        `aim4price-${modalUser.email || modalUser.name}-asset-name-template.csv`,
+        `${modalUser.email || modalUser.name}-asset-name-template.csv`,
       );
       const fileName = readContentDispositionFileName(
         response.headers.get("content-disposition"),

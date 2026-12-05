@@ -881,8 +881,8 @@ function mapPartnerRow(row: AccountPartnerProfileRow): PartnerDirectoryEntry {
     latitude: asNumber(row.partner_latitude),
     longitude: asNumber(row.partner_longitude),
     serviceRadiusKm: asInteger(row.partner_service_radius_km),
-    brandFocus: asText(row.partner_brand_focus),
-    services: asText(row.partner_services),
+    brandFocus: partnerBrandText(row.user_id, row.partner_brand_focus),
+    services: partnerBrandText(row.user_id, row.partner_services),
     isActivePartner: asText(row.account_status).toLowerCase() === 'active',
   };
 }
