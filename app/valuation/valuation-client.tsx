@@ -9919,9 +9919,9 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 </div>
               )}
               <div className={savingToRegister ? registerStyles.summary : registerStyles.contents}>
-                <div className={`${styles.finalSaveValueToolbar} ${savingToRegister ? registerStyles.toolbar : ''}`}>
+                <div className={savingToRegister ? registerStyles.toolbar : styles.finalSaveValueToolbar}>
                   <strong>Values</strong>
-                  <div className={`${styles.finalSaveToolbarActions} ${savingToRegister ? registerStyles.controls : ''}`}>
+                  <div className={savingToRegister ? registerStyles.controls : styles.finalSaveToolbarActions}>
                     <button type="button" className={styles.finalSaveEditButton} aria-expanded={finalSaveEditing || finalSaveHasPendingReplacementPrice} aria-controls="final-save-edit-values" onClick={() => setFinalSaveEditing(value => !value)}>
                       Edit values
                     </button>

@@ -91,8 +91,14 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    const icon = title.previousElementSibling.getBoundingClientRect(), sub = title.nextElementSibling.getBoundingClientRect();
    return icon.right <= title.getBoundingClientRect().left && icon.right <= sub.left && Math.abs(icon.height - (sub.bottom - title.getBoundingClientRect().top)) < 14;
  }), 'Save icon is aligned with the title and subtitle');
- await page.setViewport({width:390,height:720});
- await assertCompactReview();
+ for (const viewport of [{width:390,height:720}, {width:320,height:660}]) {
+   await page.setViewport(viewport);
+   await assertCompactReview();
+   assert(await page.$eval('[aria-label="Save values VAT basis"]', toggle => {
+     const toolbar = toggle.parentElement.parentElement;
+     return toolbar.querySelector('strong').getBoundingClientRect().bottom <= toggle.getBoundingClientRect().top;
+   }), 'Values heading stays above the VAT selector on phones');
+ }
  await page.setViewport({width:1366,height:900});
  await page.screenshot({path:'/tmp/save-simple.png'});
  await page.evaluate(()=>{document.getElementById('app').style.zoom='1.25';document.getElementById('app').style.setProperty('--website-visible-height',innerHeight/1.25+'px');document.getElementById('app').style.setProperty('--website-visible-width',innerWidth/1.25+'px');});
