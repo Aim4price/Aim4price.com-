@@ -2,7 +2,7 @@
 
 import {useId,useState} from 'react';
 import {coverCaptions} from './insurance-paperwork-copy';
-import {insuranceCoverOptions,toggleCover} from '../lib/asset-insurance-cover';
+import {insuranceCoverOptions,tractorScheduleOptions,toggleCover} from '../lib/asset-insurance-cover';
 import {AssetChoiceDialog} from './asset-register/AssetChoiceCards';
 import AssetOptionIcon from './asset-register/AssetOptionIcon';
 import LeadActionDialog from './leads/LeadActionDialog';
@@ -15,7 +15,8 @@ import buttons from './asset-register/AssetChoiceCards.module.css';
 export default function InsuranceCoverField({label, profile, value, onChange}: {
   label:string; profile?:string; value:string; onChange:(value:string)=>void;
 }) {
-  const options = insuranceCoverOptions(profile);
+  const tractor = profile === 'tractor';
+  const options = tractor ? tractorScheduleOptions(value) : insuranceCoverOptions(profile);
   const [mode,setMode] = useState<'closed'|'choices'|'other'|'manual'>('closed');
   const [selected,setSelected] = useState<string[]>([]);
   const [editing,setEditing] = useState<number | null>(null);
@@ -53,7 +54,7 @@ export default function InsuranceCoverField({label, profile, value, onChange}: {
       <span>{entries.length > 1 ? entries.length+' selected' : entries[0] || 'Choose cover'}</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
     </button>
-    {mode==='choices' && <AssetChoiceDialog singleLine wrapDescriptions title={label} subtitle="Select the cover types named for this asset on the schedule." value="" selectedValues={customChoices.length ? [...selected,'other'] : selected}
+    {mode==='choices' && <AssetChoiceDialog singleLine wrapDescriptions title={label} subtitle={tractor ? "Choose the policy sections and covers shown for this tractor." : "Select the cover types named for this asset on the schedule."} value="" selectedValues={customChoices.length ? [...selected,'other'] : selected}
       options={[...options.map(value=>({value,label:value,description:coverCaptions[value]})),{value:'other',label:'Other wording',description:'Use the insurer’s own wording'}]} onClose={close} onBack={close}
       onSelect={key=>key==='other' ? setMode('other') : setSelected(current=>toggleCover(current,key))}
       error={cover.length>limit ? limitMessage : undefined}

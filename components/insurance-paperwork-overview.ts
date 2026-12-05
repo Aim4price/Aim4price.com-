@@ -1,4 +1,5 @@
 import type {Answers} from '../lib/register-paperwork';
+import {agriculturalMotor} from '../lib/asset-insurance-cover';
 import {coverTerms} from '../lib/insurance-cover-terms';
 import type {SectionSummary, SectionTile} from './PaperworkSectionOverview';
 
@@ -26,6 +27,10 @@ export function insuranceTile(title: InsuranceSection, a: Answers, recorded: boo
         if (a.listing==='Unknown' || (!a.listing && (a.section || covers.length))) return partial('Confirm how the asset is listed');
         if (!a.listing) return ready('Choose listing and cover');
         if (!covers.length) return partial('Add the cover shown on the schedule');
+        if (covers.includes(agriculturalMotor)) {
+          if (!a.agriculturalMotorLevel || a.agriculturalMotorLevel==='To confirm') return partial('Confirm the agricultural motor cover level');
+          if (covers.length===1) return complete(agriculturalMotor+' · '+a.agriculturalMotorLevel);
+        }
         return complete(a.listing+' · '+(covers.length===1 ? covers[0] : covers.length+' covers'));
       case 'Policy details':
         if (!a.insuranceInsurerName && !a.insurancePolicyNumber && !a.insuranceRenewalDate) return ready('Add insurer and policy number');

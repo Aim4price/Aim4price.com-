@@ -29,6 +29,14 @@ export function coverTerms(raw?:string): CoverTerm[] {
   return entries as CoverTerm[];
 }
 
+export function replaceCoverTerm(terms: CoverTerm[], draft: CoverTerm) {
+  const next = terms.filter(term => term.cover !== draft.cover);
+  if (Object.entries(draft).some(([key,value]) => key !== 'cover' && value)) next.push(draft);
+  const raw = next.length ? JSON.stringify(next) : '';
+  coverTerms(raw);
+  return raw;
+}
+
 export function describeCoverTerm(term:CoverTerm) {
   const rand=(amount:string)=>'R '+Number(amount).toLocaleString('en-ZA',{maximumFractionDigits:2}).replace(/[,\u00a0\u202f]/g,' ');
   return [term.basis,term.limit && rand(term.limit),term.percent && term.percent+'%',term.scope,term.period,

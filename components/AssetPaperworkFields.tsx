@@ -441,6 +441,7 @@ function PaperworkEditor(props: EditorProps) {
     if (insuranceBoard) {
       if (ownerContext) {
         insuranceSection('Policy schedule','Policy schedule','listing','section','cover');
+        insuranceSection('Policy schedule','Agricultural motor','agriculturalMotorLevel');
         insuranceSection('Policy details','Policy details','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate');
         insuranceSection('Sum insured','Sum insured','scheduledAmount');
         insuranceSection('Group cover','Group cover','group','assetGroupAmount');
@@ -476,6 +477,7 @@ function PaperworkEditor(props: EditorProps) {
         questions('Usual location','usualLocation');
         questions('Policy details','insuranceInsurerName','insurancePolicyNumber','insuranceRenewalDate');
         questions('Schedule','section','cover');
+        questions('Agricultural motor','agriculturalMotorLevel');
         questions('Cover terms','coverTerms');
         questions('Group cover','group','assetGroupAmount');
         questions('Group limit','groupLimit');
