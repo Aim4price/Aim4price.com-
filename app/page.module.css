@@ -2845,7 +2845,7 @@
   display: block;
   width: clamp(15.5rem, calc(var(--website-design-vw) * 16), 19rem);
   height: auto;
-  object-fit: contain;
+  color: #000;
   filter: drop-shadow(0 1.2rem 0.8rem rgba(12, 67, 49, 0.16));
 }
 
@@ -3721,5 +3721,5 @@ button.storyHeroLogo:focus-visible, .featureCountdown button:focus-visible { out
 :global(html[data-background='dark']) .storyScrollCue,
 :global(html[data-background='dark']) .featureCountdown > span { color: #d7e6de; }
 :global(html[data-background='dark']) .featureNarrativeCount strong { color: #98dec0; }
-:global(html[data-background='dark']) .storyHeroLogoImage { content: url('/brand/atasset-icon-inverse.png'); }
+:global(html[data-background='dark']) .storyHeroLogoImage { color: #fff; }
 :global(html[data-background='dark']) .storyScrollCue:focus-visible { outline-color: #98dec0; }
