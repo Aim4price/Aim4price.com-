@@ -141,14 +141,50 @@ function reportRequest(body) { return new NextRequest('https://aim4price.test/ap
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
 }); }
 
-test('report route checks identity, signature, selected value and opt-in', async () => {
+test('guest and signed-in valuations supply the displayed breakdown and its default PDF appendix', async () => {
+  process.env.BETTER_AUTH_SECRET = 'test-only-breakdown-secret';
+  const body = { modelId: 'tractor', sectorKey: 'agricultural', familyKey: 'tractor', brandSlug: 'test', year: 2020, hours: 2000, condition: 'good' };
+  const calculated = generic();
+  const tractorPrice = calculateEngineHoursValue({ replacementPriceExVat: 100000, yearModel: body.year, hours: body.hours, maxLifetimeHours: 10000, condition: body.condition }).finalValueExVat;
+  const mocks = {
+    '../../../lib/auth-session': { getAnyServerSession: async () => session },
+    '../../../lib/admin-valuation-events': { recordGenericValuationForAdminSafely: async () => {}, recordTractorValuationForAdminSafely: async () => {} },
+    '../../../lib/generic-valuation': { runGenericValuation: async () => ({ ...calculated, replacementPriceBasis: 'user',
+      userReplacementCalculation: calculated.selectedCalculation, aim4priceReplacementCalculation: generic({ replacementPriceExVat: 200000, aim4priceValueExVat: 108000 }).selectedCalculation }) },
+    '../../../lib/server-valuation': { runServerValuation: async () => ({ model: {brandName: 'Test', modelName: 'Tractor'}, maxLifetimeHours: 10000,
+      replacementPriceUsedExVat: 100000, aim4priceValueExVat: tractorPrice, replacementPriceBasis: 'aim4price' }) },
+  };
+  for (const kind of ['tractor', 'generic']) {
+    const route = loadRoute(`app/api/${kind}-valuations/route.ts`, mocks);
+    for (const user of [null, { id: 'owner', email: 'owner@example.com' }]) {
+      session = user ? { user } : null;
+      const response = await route.POST(reportRequest(body));
+      assert.equal(response.status, 200);
+      const { result } = await response.json();
+      assert.equal(result.estimateInput, undefined);
+      const totals = kind === 'tractor' ? {aim4price: tractorPrice} : {aim4price: 108000, user: 54000};
+      for (const [basis, total] of Object.entries(totals)) {
+        const { report, token } = result.breakdowns[basis];
+        assert.equal(report.rows.at(-1).value, total);
+        const pdf = await reportRoute.POST(reportRequest({ selectedValueExVat: total, estimateBreakdownToken: token }));
+        assert.equal(pdf.status, 200);
+        const html = await pdf.text();
+        assert.match(html, /Page 2 of 2/);
+        assert.match(html, /Starting replacement price/);
+        assert.match(html, /Final estimate/);
+      }
+    }
+  }
+});
+
+test('report route checks identity, signature, selected value and opt-out', async () => {
   process.env.BETTER_AUTH_SECRET = 'test-only-breakdown-secret';
   const report = genericEstimateBreakdown(generic());
   const estimateBreakdownToken = signEstimateBreakdown(report, 'allowed');
   const payload = { selectedValueExVat: report.total, machineTitle: report.title, estimateBreakdownToken, includeBreakdown: true };
-  for (const email of [null, 'aim4price@gmail.com', 'someone@gmail.com', 'staff@aim4price.com']) {
-    session = email ? { user: { id: 'allowed', email } } : null;
-    assert.equal((await reportRoute.POST(reportRequest(payload))).status, 403);
+  for (const user of [null, { id: 'another-owner', email: 'owner@example.com' }]) {
+    session = user ? { user } : null;
+    assert.equal((await reportRoute.POST(reportRequest(payload))).status, 400);
   }
   session = { user: { id: 'allowed', email: 'kallageldenhuys@gmail.com' } };
   const response = await reportRoute.POST(reportRequest(payload));
@@ -164,6 +200,8 @@ test('report route checks identity, signature, selected value and opt-in', async
   const marked = await (await reportRoute.POST(reportRequest({ ...payload, includeBreakdown: false, estimateBreakdownToken: signEstimateBreakdown(customized, 'allowed') }))).text();
   assert.match(marked, /Manually adjusted estimate/);
   assert.match(marked, /Age depreciation/);
+  session = { user: { id: 'allowed', email: 'owner@example.com' } };
+  assert.equal((await reportRoute.POST(reportRequest({ ...payload, estimateBreakdownToken: signEstimateBreakdown(customized, 'allowed') }))).status, 403);
 });
 
 test('both valuation endpoints reject unauthorized settings before running calculations', async () => {

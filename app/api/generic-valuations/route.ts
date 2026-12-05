@@ -95,15 +95,6 @@ function isAdvancedValidationError(error: unknown): boolean {
     || error.message.startsWith('Popularity must');
 }
 
-async function getUsageUserId(): Promise<string | null> {
-  try {
-    const session = await getAnyServerSession();
-    return session?.user?.id ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export async function POST(request: NextRequest) {
   const throttled = publicValuationThrottle(request, 'calculation');
   if (throttled) return throttled;
@@ -166,24 +157,25 @@ export async function POST(request: NextRequest) {
       advancedAssumptions: body.advancedAssumptions ?? null,
     };
     const result = await runGenericValuation(valuationInput);
-    const breakdownSession = await getAnyServerSession();
-    if (breakdownSession?.user?.id && canUseEstimateBreakdown(breakdownSession.user.email)) {
-      result.estimateInput = { ...valuationInput };
-      result.breakdowns = {};
-      for (const [basis, calculation] of [['aim4price', result.aim4priceReplacementCalculation], ['user', result.userReplacementCalculation]] as const) {
-        if (!calculation) continue;
-        const report = genericEstimateBreakdown({ ...result, selectedCalculation: calculation });
-        const token = signEstimateBreakdown(report, breakdownSession.user.id);
-        if (report && token) result.breakdowns[basis] = { report, token };
-      }
-      result.breakdownToken = result.breakdowns[result.replacementPriceBasis]?.token;
-    }
-
+    const session = await getAnyServerSession();
+    const userId = session?.user?.id ?? null;
     await recordGenericValuationForAdminSafely({
-      userId: await getUsageUserId(),
+      userId,
       valuationInput,
       result,
     });
+
+    if (userId && canUseEstimateBreakdown(session?.user?.email)) {
+      result.estimateInput = { ...valuationInput };
+    }
+    result.breakdowns = {};
+    for (const [basis, calculation] of [['aim4price', result.aim4priceReplacementCalculation], ['user', result.userReplacementCalculation]] as const) {
+      if (!calculation) continue;
+      const report = genericEstimateBreakdown({ ...result, selectedCalculation: calculation });
+      const token = signEstimateBreakdown(report, userId);
+      if (report && token) result.breakdowns[basis] = { report, token };
+    }
+    result.breakdownToken = result.breakdowns[result.replacementPriceBasis]?.token;
 
     return NextResponse.json({ ok: true, result });
   } catch (error) {

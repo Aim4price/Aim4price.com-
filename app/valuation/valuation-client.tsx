@@ -1957,7 +1957,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   const [valuationLoading, setValuationLoading] = useState(false);
   const [replacementRecalculateLoading, setReplacementRecalculateLoading] = useState(false);
   const [vatDisplayMode, setVatDisplayMode] = useState<VatDisplayMode>('excl');
-  const [includeBreakdown, setIncludeBreakdown] = useState(false);
+  const [includeBreakdown, setIncludeBreakdown] = useState(true);
   const [advancedLifetimeUsage, setAdvancedLifetimeUsage] = useState('');
   const [advancedConditionFactorPercent, setAdvancedConditionFactorPercent] = useState('');
   const [advancedRecalculateLoading, setAdvancedRecalculateLoading] = useState(false);
@@ -2534,7 +2534,10 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     otherExtraName,
     basicUsageNotRequired,
   ]);
-  const activeBreakdown = breakdownAccess ? resultState?.result.breakdowns?.[replacementPriceBasis] : undefined;
+  const breakdownBasis = resultState?.kind === 'generic'
+    ? getGenericCalculation(resultState.result, replacementPriceBasis)?.replacementPriceBasis
+    : resultState?.result.replacementPriceBasis;
+  const activeBreakdown = breakdownBasis ? resultState?.result.breakdowns?.[breakdownBasis] : undefined;
   const headlineValue = getHeadlineValue(resultState, selectedMethod, replacementPriceBasis);
   const headlineDisplayValue = getVatDisplayValue(headlineValue, vatDisplayMode);
   const headlineVatLabel = getVatDisplayLabel(vatDisplayMode);
@@ -9282,7 +9285,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 </strong>
               </div>
             </div>
-            <button type="button" className={styles.editResultDetails} onClick={() => handleWizardStepJump(4)}>Edit asset details</button>
           </section>
 
 
@@ -9304,7 +9306,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 isSignedIn ? (
                   <button
                     type="button"
-                    className={styles.resultPrimaryActionButton}
+                    className={styles.resultAlternateActionButton}
                     onClick={() => void saveConversionToAssetRegister()}
                     disabled={saveLoading || replacementRecalculateLoading || advancedRecalculateLoading || !canSaveToAssetRegister || headlineValue === null || !conversionPrefillLoaded}
                   >
@@ -9322,7 +9324,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                       {ownerAppMode ? (
                         <button
                           type="button"
-                          className={styles.resultPrimaryActionButton}
+                          className={styles.resultAlternateActionButton}
                           onClick={saveToAssetRegister}
                           disabled={saveLoading || isPublishingMarketplace || replacementRecalculateLoading || advancedRecalculateLoading || !canSaveToAssetRegister || headlineValue === null}
                         >
@@ -9333,7 +9335,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                       {isDealerAccount ? (
                         <button
                           type="button"
-                          className={styles.resultPrimaryActionButton}
+                          className={styles.resultAlternateActionButton}
                           onClick={openDealerRegisterDestination}
                           disabled={saveLoading || isPublishingMarketplace || replacementRecalculateLoading || advancedRecalculateLoading || !canSaveToAssetRegister || headlineValue === null}
                         >
@@ -9342,7 +9344,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                       ) : !compactAppMode ? (
                         <button
                           type="button"
-                          className={styles.resultPrimaryActionButton}
+                          className={styles.resultAlternateActionButton}
                           onClick={saveToAssetRegister}
                           disabled={saveLoading || isPublishingMarketplace || replacementRecalculateLoading || advancedRecalculateLoading || !canSaveToAssetRegister || headlineValue === null}
                         >
@@ -9352,7 +9354,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                     </>
                   ) : (
                     <div className={styles.resultSignedOutNotice}>
-                      <p>{breakdownAccess ? 'Download your estimate, with an optional calculation breakdown.' : 'Value your assets for free. Create an account or sign in to save this asset, build your asset register and automatically track its value as it ages.'}</p>
+                      <p>Value your assets for free. Create an account or sign in to save this asset, build your asset register and automatically track its value as it ages.</p>
                     </div>
                   )}
                   <button
@@ -9460,16 +9462,14 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
             </section>
           ) : null}
 
-          {breakdownAccess && activeBreakdown ? <div data-value-tour="assumptions">
           {breakdownAccess && activeBreakdown && (getResultUsageMetricType(resultState) === 'km' || getResultUsageMetricType(resultState) === 'hours') && getResultMaxLifetimeUsage(resultState) ?
-            <section className={`${styles.resultReplacementSummary} ${styles.resultLifetimeRow}`}>
+            <section data-value-tour="assumptions" className={`${styles.resultReplacementSummary} ${styles.resultLifetimeRow}`}>
               <div className={styles.resultLifetimeLabel}>{renderDetailIcon('usage')}<div><strong>Expected lifetime</strong><p>{formatPlainNumber(getResultMaxLifetimeUsage(resultState)!)} {getResultUsageMetricType(resultState) === 'km' ? 'km' : 'hours'}</p></div></div>
               <button type="button" className={modalStyles.adjustButton} aria-haspopup="dialog" onClick={openFinalLifetimeModal}>Adjust</button>
             </section> : null}
-          {breakdownAccess && activeBreakdown ? <div><EstimateTools report={activeBreakdown.report}
+          {activeBreakdown ? <EstimateTools report={activeBreakdown.report}
             busy={valuationLoading || replacementRecalculateLoading || advancedRecalculateLoading}
-            error={advancedError} onApply={applyPrivateEstimateSettings} /></div> : null}
-          </div> : null}
+            error={advancedError} onApply={breakdownAccess ? applyPrivateEstimateSettings : undefined} /> : null}
         </div>
 
         <p className={styles.resultDisclaimer}>Based on the details and replacement price you choose. A guide, not a confirmed selling price, certified valuation or inspection.</p>
@@ -9484,7 +9484,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           onCalculate={() => { setPdfOptionsOpen(false); setPdfMarketReturn(true); setSaleabilityOpen(true); }}
           onDownload={downloadValuationPdf}
         >
-          {breakdownAccess && activeBreakdown ? (
+          {activeBreakdown ? (
             <label className={styles.breakdownPdfOption}>
               <input type="checkbox" checked={includeBreakdown} disabled={pdfLoading || advancedRecalculateLoading}
                 onChange={event => setIncludeBreakdown(event.target.checked)} />

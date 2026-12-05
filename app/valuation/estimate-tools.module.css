@@ -7,14 +7,14 @@
 .breakdown { border-top: 1px solid #d7e0da; }
 .breakdown summary { padding: 16px 18px; font-weight: 700; cursor: pointer; background: #faf8f0; }
 .breakdown summary span { font-size: 11px; font-weight: 450; margin-left: 8px; }
-.tableScroll { overflow-x: auto; padding: 12px 18px; }
-.tableScroll table { border-collapse: collapse; font-size: 12px; width: 100%; min-width: 490px; }
-.tableScroll caption { text-align: left; padding: 0 0 12px; font-size: 11px; color: #5b6d64; }
+.tableScroll { padding: 12px 18px; }
+.tableScroll table { border-collapse: collapse; font-size: 12px; width: 100%; overflow-wrap: anywhere; }
+.tableScroll caption { text-align: left; padding: 0 0 12px; font-size: 11px; color: var(--app-muted, #5b6d64); }
 .tableScroll td, .tableScroll th { padding: 11px 7px; border-bottom: 1px solid #e1e7e3; text-align: right; font-variant-numeric: tabular-nums; }
 .tableScroll th:first-child { text-align: left; }
 .tableScroll tbody th { font-weight: 550; }
-.tableScroll tfoot { font-weight: 750; background: #f1f6f2; }
-.notes { margin: 0; padding: 6px 32px 20px; font-size: 11px; color: #53675b; line-height: 1.7; }
+.tableScroll tfoot { font-weight: 750; background: var(--app-surface-soft, #f1f6f2); }
+.notes { margin: 0; padding: 6px 32px 20px; font-size: 11px; color: var(--app-muted, #53675b); line-height: 1.7; }
 .dialog { box-sizing: border-box; width: 640px; max-width: calc(var(--website-design-width, 100%) - 32px); max-height: calc(var(--website-visible-height, 100dvh) - 48px); overflow: auto; padding: 24px; border: 1px solid #cedbd2; border-radius: 16px; color: #19352b; background: #fff; box-shadow: 0 24px 80px #001c2040; font: inherit; }
 .dialog::backdrop { background: #061b16ad; }
 .modalHeader { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 22px; }
@@ -61,8 +61,11 @@
 /* Compact calculation controls, matching the final-value cards. */
 .tools { border: 1px solid var(--app-line, #c9dfd2); border-radius: 18px; background: var(--app-surface, #fff); color: var(--app-text, #19352b); }
 .tools .heading button { min-height: 42px; border-radius: 12px; white-space: nowrap; }
-.breakdown summary { padding: 22px; padding-right: 205px; min-height: 72px; }
+.breakdown summary { padding: 22px; min-height: 64px; }
+.heading ~ .breakdown summary { padding-right: 205px; }
 @media (max-width: 600px) {
   :global(:where(html:not(:has([data-website-canvas])))) .heading { position: static; padding: 14px 18px 0; justify-content: flex-end; }
-  :global(:where(html:not(:has([data-website-canvas])))) .breakdown summary { padding: 18px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .tools .breakdown summary { padding: 18px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .tableScroll { padding: 8px; }
+  :global(:where(html:not(:has([data-website-canvas])))) .tableScroll :is(th, td) { padding: 8px 3px; }
 }

@@ -194,15 +194,6 @@ function isAdvancedValidationError(error: unknown): boolean {
     || error.message.startsWith('Popularity must');
 }
 
-async function getUsageUserId(): Promise<string | null> {
-  try {
-    const session = await getAnyServerSession();
-    return session?.user?.id ?? null;
-  } catch {
-    return null;
-  }
-}
-
 async function handleValuation(input: RunValuationInput | null) {
   if (!input) {
     return badRequest('modelId, year, hours and condition are required.');
@@ -222,20 +213,23 @@ async function handleValuation(input: RunValuationInput | null) {
 
   try {
     const result = await runServerValuation(input);
-    const breakdownSession = await getAnyServerSession();
-    if (breakdownSession?.user?.id && canUseEstimateBreakdown(breakdownSession.user.email)) {
-      result.estimateInput = { ...input };
-      const report = tractorEstimateBreakdown(result, input);
-      const token = signEstimateBreakdown(report, breakdownSession.user.id);
-      result.breakdownToken = token;
-      if (token) result.breakdowns = { [result.replacementPriceBasis]: { report, token } };
-    }
-
+    const session = await getAnyServerSession();
+    const userId = session?.user?.id ?? null;
     await recordTractorValuationForAdminSafely({
-      userId: await getUsageUserId(),
+      userId,
       valuationInput: input,
       result,
     });
+
+    if (userId && canUseEstimateBreakdown(session?.user?.email)) {
+      result.estimateInput = { ...input };
+    }
+    if (result.aim4priceValueExVat != null) {
+      const report = tractorEstimateBreakdown(result, input);
+      const token = signEstimateBreakdown(report, userId);
+      result.breakdownToken = token;
+      if (token) result.breakdowns = { [result.replacementPriceBasis]: { report, token } };
+    }
 
     return NextResponse.json<TractorValuationApiResponse>({
       ok: true,
