@@ -64,22 +64,21 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.screenshot({path:'/tmp/result-tour-desktop.png'});
  await click('Next');await page.waitForFunction(()=>document.querySelector('#value-tour-title').textContent==='Check the replacement price');
  await click('Back');await page.waitForFunction(()=>document.querySelector('#value-tour-title').textContent==='Your Aim4price Ideal Value');
- await click('Next');await click('Next');await click('Next');
- await page.waitForFunction(()=>document.querySelector('#value-tour-title').textContent==='Check your asset details');
- await click('Next');await page.waitForFunction(()=>document.querySelector('#value-tour-title').textContent==='Fine-tune your estimate');
- assert(await page.evaluate(()=>document.querySelector('dialog').textContent.includes('5 of 5') && !document.querySelector('dialog').textContent.includes('Quick guide')));
+ await click('Next');await click('Next');
+ await page.waitForFunction(()=>document.querySelector('#value-tour-title').textContent==='Understand the market value');
+ assert(await page.evaluate(()=>document.querySelector('dialog').textContent.includes('3 of 3')));
  await page.waitForFunction(()=>!document.querySelector('dialog').getAnimations({subtree:true}).some(a=>a.playState==='running'));
- await page.screenshot({path:'/tmp/result-tour-assumptions.png'});
+ await page.screenshot({path:'/tmp/result-tour-market.png'});
  assert(await page.evaluate(()=>{
-   const spotlight=document.querySelector('dialog > div').getBoundingClientRect();
+   const spotlight=document.querySelector('dialog > [aria-hidden=true]')?.getBoundingClientRect();
    const panel=document.querySelector('#value-tour-title').parentElement.getBoundingClientRect();
-   return spotlight.height>20 && (panel.right<=spotlight.left || panel.left>=spotlight.right || panel.bottom<=spotlight.top || panel.top>=spotlight.bottom);
- }), 'The final step must highlight a visible control without covering it');
+   return panel.top>=0 && panel.bottom<=innerHeight && (!spotlight || spotlight.height>20 && (panel.right<=spotlight.left || panel.left>=spotlight.right || panel.bottom<=spotlight.top || panel.top>=spotlight.bottom));
+ }), 'The market explanation fits and any visible spotlight remains unobstructed');
 
- assert(await page.evaluate(()=>document.querySelector('#value-tour-description').textContent.includes('total hours or kilometres')));
+ assert(await page.evaluate(()=>document.querySelector('#value-tour-description').textContent.includes('your selling circumstances')));
  await page.click('[data-modal-close]');
  assert.equal(await page.$('dialog[open]'),null);
- await click('Explain my value');await click('Next');await click('Next');await click('Next');await click('Next');
+ await click('Explain my value');await click('Next');await click('Next');
  await click('Done');assert.equal(await page.$('dialog[open]'),null);
  assert(await page.evaluate(()=>document.activeElement?.getAttribute('aria-haspopup')==='dialog'));
  await click('Explain my value');await page.waitForSelector('dialog[open]');
@@ -97,12 +96,12 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await finish();
  await page.evaluate(()=>document.querySelector('[data-value-tour="replacement"]').remove());
  await click('Explain my value');await page.waitForSelector('dialog[open]');
- assert(await page.evaluate(()=>document.querySelector('dialog').textContent.includes('1 of 4')));
+ assert(await page.evaluate(()=>document.querySelector('dialog').textContent.includes('1 of 2')));
  await click('Next');await page.waitForFunction(()=>document.querySelector('#value-tour-title').textContent==='Understand the market value');
 
  await finish();
  await page.setViewport({width:1366,height:768});
- for (const scale of [0.6,1,1.2]) {
+ for (const scale of [0.6,1,1.06,1.2]) {
    await page.evaluate(scale=>{
      const main=document.querySelector('main');
      main.dataset.websiteCanvas='';main.dataset.websiteScale=String(scale);
@@ -124,11 +123,6 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    await finish();
  }
 
- await page.evaluate(()=>document.querySelector('[data-value-tour="assumptions"]').dataset.valueTourReadonly='true');
- await click('Explain my value');await page.waitForSelector('dialog[open]');
- await click('Next');await click('Next');await click('Next');
- await page.waitForFunction(()=>document.querySelector('#value-tour-description').textContent.includes('requires an active Aim4price account'));
- await finish();
  // Match the result page's main column and right action column.
  await page.setViewport({width:1600,height:900});
  await page.evaluate(()=>{

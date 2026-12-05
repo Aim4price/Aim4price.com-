@@ -136,19 +136,12 @@ assert(priceLayout.fits);
 if (Number(process.env.VIEWPORT_WIDTH || 393) <= 430) assert(priceLayout.stacked, 'Breakdown follows price controls on phones');
 if (Number(process.env.VIEWPORT_WIDTH || 393) >= 1280) assert(priceLayout.sideBySide, 'Desktop shows the breakdown beside the price');
 
-await page.type('input[placeholder="Enter price"]','460000');await click('Get my estimate');await shot('confirmation');if(process.env.DETAILS_ONLY==='1'){assert.deepEqual(errors,[]);console.log('PASS all valuation detail screens');return;}await click('I understand, get my estimate');await page.waitForSelector('dialog[open]');await shot('tour-value');await click('Next');await shot('tour-replacement');await click('Next');await shot('tour-market');await click('Next');await shot('tour-details');if(extended){await click('Next');await shot('tour-assumptions');}await click('Done');await shot('result');
-await page.click('[data-value-tour="replacement"] > button');await shot('replacement-edit');await click('Cancel');
+await page.type('input[placeholder="Enter price"]','460000');await click('Get my estimate');await shot('confirmation');if(process.env.DETAILS_ONLY==='1'){assert.deepEqual(errors,[]);console.log('PASS all valuation detail screens');return;}await click('I understand, get my estimate');await page.waitForSelector('dialog[open]');await shot('tour-value');await click('Next');await shot('tour-replacement');await click('Next');await shot('tour-market');await click('Done');await shot('result');
+await page.$eval('[data-value-tour="replacement"] > button',button=>button.click());await shot('replacement-edit');await click('Cancel');
 assert(await page.$$eval('[class*=resultPriceParts] dd',els=>els.length===3&&els.every(e=>e.scrollWidth<=e.clientWidth+1 && e.getBoundingClientRect().height<35)),'Replacement amounts stay on one line');
-if(appMode==='middleman') { assert(!(await page.evaluate(()=>document.body.innerText)).includes('Save to Asset Register'),'Middleman has no register action'); assert(await page.$eval('[data-result-action="create-ad"]',e=>!e.disabled),'Middleman can create an advert without a register'); }if(appMode==='owner'){await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Save to My Assets')).click());await shot('save-choice');
-await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Save with Ideal Value only')).click());await shot('save-review');assert(await page.$eval('[data-final-save-scroll-body]',e=>{
-  const overflows=e.scrollHeight>e.clientHeight+1;
-  e.scrollTop=e.scrollHeight;
-  const body=e.getBoundingClientRect(),destination=e.querySelector('#final-save-register-trigger').getBoundingClientRect();
-  return ['auto','scroll'].includes(getComputedStyle(e).overflowY)
-    && (!overflows||e.scrollTop>0)
-    && destination.top>=body.top-1&&destination.bottom<=body.bottom+1
-    && destination.top>=0&&destination.bottom<=innerHeight;
-}),'Save destination is visible, with scrolling when content overflows');await shot('save-destination');
+if(appMode==='middleman') { assert(!(await page.evaluate(()=>document.body.innerText)).includes('Save to Asset Register'),'Middleman has no register action'); assert(await page.$eval('[data-result-action="create-ad"]',e=>!e.disabled),'Middleman can create an advert without a register'); }if(appMode==='owner'){await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Save to My Assets')).click());await shot('save-review');
+assert(await page.$eval('[data-save-review-body]',body=>body.scrollHeight<=body.clientHeight+2 && Boolean(body.firstElementChild.querySelector('#final-save-register-trigger'))),'Register comes first and the review body has no internal scrollbar');
+await shot('save-destination');
 await page.click('#final-save-register-trigger');await page.waitForSelector('input[aria-label="Search asset registers"]');await shot('register-picker');
 await page.type('input[aria-label="Search asset registers"]','Farm register 11');
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Farm register 11')).click());await click('Continue');
@@ -166,14 +159,23 @@ await page.waitForSelector('dialog[open][aria-labelledby="pdf-options-title"]');
 await shot('pdf-options');
 await click('Close PDF options');
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.startsWith('Save to My Assets')).click());
-await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Calculate market value')).click());}else{await click('Calculate Realistic Market Value');}await shot('market-route');
+await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Add Realistic Market Value')).click());}else{await click('Calculate Realistic Market Value');}await shot('market-route');
 const choice=async text=>{await page.waitForFunction(t=>[...document.querySelectorAll('[aria-labelledby="saleability-title"] button')].some(b=>b.innerText.includes(t)),{},text);await page.evaluate(t=>[...document.querySelectorAll('[aria-labelledby="saleability-title"] button')].find(b=>b.innerText.includes(t)).click(),text);};await choice('Sell directly');await shot('market-time');await choice('Within 30 days');await shot('market-location');await choice('South Africa');await shot('market-demand');await choice('Normal');await shot('market-supply');await choice('A few');await page.waitForFunction(()=>document.body.innerText.includes('260,000'));await shot('market-result');
 if(appMode==='owner') {
- await click('Done');await click('Close final save step');await page.click('[data-result-action="create-ad"]');await click('Save and continue');
- await page.waitForSelector('form[class*="marketplacePublishModal"]');await shot('advert-top');
- assert(await page.$eval('form[class*="marketplacePublishModal"]',e=>{e.scrollTop=e.scrollHeight;return e.scrollTop>0&&['auto','scroll'].includes(getComputedStyle(e).overflowY);}),'Advert must scroll to its actions');
- await shot('advert-bottom');
- assert(await page.$eval('form[class*="marketplacePublishModal"] button[type="submit"]',e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'Advert submit stays reachable');
+ await click('Done');await click('Close final save step');await page.click('[data-result-action="create-ad"]');await page.waitForSelector('#advert-title');
+ const form='form[class*="marketplacePublishModal"]';
+ const next=()=>page.click(form+' button[type="submit"]');
+ const count=saves.length;
+ const asking=await page.$eval('[name=askingPriceExVat]',e=>e.value);
+ await next();await page.waitForFunction(()=>document.querySelector('#advert-title').textContent==='Advert photos');
+ await page.$eval(form+' [data-valuation-footer] button',b=>b.click());
+ assert.equal(await page.$eval('[name=askingPriceExVat]',e=>e.value),asking);
+ await next();await next();await page.waitForFunction(()=>document.querySelector('#advert-title').textContent==='Review and publish');
+ assert.equal(saves.length,count,'Reviewing the advert does not create an asset');
+ await click('Edit seller details');await page.waitForSelector('input[name=sellerName]');
+ await page.$eval(form+' [data-valuation-footer] button',b=>b.click());
+ assert(await page.$eval(form,e=>e.scrollHeight<=e.clientHeight+2),'The advert form has no internal scroll area');
+ await shot('advert-review');
  await click('Close marketplace modal');
 }
 assert.deepEqual(errors,[]);console.log('PASS complete '+appMode+' valuation flow');

@@ -533,3 +533,10 @@ html[data-background='dark'] body { background: #1d302b; }
 .desktopPermissionDialog h2{margin:0 36px 12px 0}.desktopPermissionDialog p{line-height:1.6}.desktopPermissionDialog button{padding:12px 20px;border:1px solid #cbded5;border-radius:14px;background:#ecf5f0;color:#194d3d;font:inherit;font-weight:700;cursor:pointer}
 .desktopPermissionDialog button:first-child{position:absolute;right:16px;top:16px;padding:8px 14px}
 [data-desktop-hidden-value]{filter:blur(5px);user-select:none;pointer-events:none}
+
+.valuation-save-notice {
+  position:fixed; z-index:120; inset-inline:16px; bottom:calc(20px + env(safe-area-inset-bottom));
+  width:fit-content; max-width:calc(100% - 32px); margin:auto; padding:12px 20px;
+  border-radius:14px; background:#165540; color:#fff; box-shadow:0 4px 20px #123d3033;
+  font-weight:650; pointer-events:none;
+}

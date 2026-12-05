@@ -1978,7 +1978,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState('');
   const [saleabilityOpen, setSaleabilityOpen] = useState(false);
-  const [saveMarketChoice, setSaveMarketChoice] = useState<'prompt' | 'calculating' | null>(null);
+  const [saveMarketChoice, setSaveMarketChoice] = useState<'calculating' | null>(null);
   const [completedMarketAssessment, setCompletedMarketAssessment] = useState<{ answers: SaleabilityRefinementAnswers; result: typeof resultState; value: number | null; marketPriceExVat: number } | null>(null);
   const [savedMarketWarning, setSavedMarketWarning] = useState<{ message: string; href: string } | null>(null);
   const [finalSaveIntent, setFinalSaveIntent] = useState<FinalSaveIntent | null>(null);
@@ -1993,9 +1993,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   const [registerLoadError, setRegisterLoadError] = useState('');
   const [savedMarketplaceAssetId, setSavedMarketplaceAssetId] = useState<string | null>(null);
   useEffect(() => {
-    if (saveMarketChoice !== 'prompt' && !savedMarketWarning) return;
-    const dialog = document.querySelector<HTMLElement>(savedMarketWarning
-      ? '[aria-labelledby="market-save-warning"]' : '[aria-labelledby="market-save-title"]');
+    if (!savedMarketWarning) return;
+    const dialog = document.querySelector<HTMLElement>('[aria-labelledby="market-save-warning"]');
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -2003,8 +2002,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     const keydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        if (savedMarketWarning) setSavedMarketWarning(null);
-        else { setSaveMarketChoice(null); setFinalSaveIntent(null); }
+        setSavedMarketWarning(null);
       }
       if (event.key !== 'Tab') return;
       const buttons = Array.from(dialog?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? []);
@@ -2022,7 +2020,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       document.removeEventListener('keydown', keydown);
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
-  }, [saveMarketChoice, savedMarketWarning]);
+  }, [savedMarketWarning]);
 
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [marketplaceMode, setMarketplaceMode] = useState(false);
@@ -2043,6 +2041,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
   const [isDealerClientRegisterPickerOpen, setIsDealerClientRegisterPickerOpen] = useState(false);
   const [dealerClientRegisterSearch, setDealerClientRegisterSearch] = useState('');
   const [adBrandKits, setAdBrandKits] = useState<AdBrandKit[]>([]);
+  const [advertStep, setAdvertStep] = useState<'details' | 'photos' | 'review' | 'seller'>('details');
+  const advertDialog = useRef<HTMLDialogElement>(null);
   const [marketplaceDraft, setMarketplaceDraft] = useState<MarketplacePublishDraft | null>(null);
   const [marketplaceIntroOpen, setMarketplaceIntroOpen] = useState(false);
   const [marketplacePhotoFiles, setMarketplacePhotoFiles] = useState<MarketplacePendingPhoto[]>([]);
@@ -4932,18 +4932,21 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
     setMessage('');
     setFinalSaveError('');
+    if (!userReplacementPrice.trim() && currentReplacementPrice !== null && Number.isFinite(currentReplacementPrice) && currentReplacementPrice > 0) {
+      setUserReplacementPrice(String(currentReplacementPrice));
+    }
+    if (intent === 'marketplace' && !hasPendingReplacementPriceInput()) {
+      startAdvertDraft();
+      return;
+    }
     setSavePhotoFiles(getEstimatePhotoFiles().slice(0, 4));
     setSavePhotoMode(getEstimatePhotoFiles().length ? 'files' : 'skip');
     setFinalSaveEditing(false);
     setFinalSaveIntent(intent);
-    setSaveMarketChoice(intent === 'asset-register' && !conversionAssetId &&
-      !(completedMarketAssessment?.result === resultState && completedMarketAssessment?.value === headlineValue)
-      ? 'prompt' : null);
+    setSaveMarketChoice(null);
     setReplacementPanelOpen(false);
 
-    if (!userReplacementPrice.trim() && currentReplacementPrice !== null && Number.isFinite(currentReplacementPrice) && currentReplacementPrice > 0) {
-      setUserReplacementPrice(String(currentReplacementPrice));
-    }
+
   }
 
   function closeFinalSaveModal() {
@@ -5066,6 +5069,12 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       }
       if (options.redirectToAssetRegister) {
         const focusAssetId = data.assetId ?? conversionAssetId;
+        if (focusAssetId) {
+          try {
+            const registerName = dealerAssetRegisters.find(register => register.id === resolvedTargetRegisterId)?.businessName || (ownerAppMode ? 'My Assets' : 'Asset Register');
+            sessionStorage.setItem('valuation-saved-asset', JSON.stringify({ assetId: focusAssetId, registerName }));
+          } catch { /* The confirmation is optional when session storage is unavailable. */ }
+        }
         {
           if (ownerAppMode) {
             router.push(focusAssetId ? `/owner-app/assets/${encodeURIComponent(focusAssetId)}` : '/owner-app/assets');
@@ -5096,48 +5105,76 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
     }
   }
 
+  function startAdvertDraft() {
+    setFinalSaveIntent(null);
+    setMarketplacePublishError('');
+    clearMarketplacePhotoFiles();
+    setMarketplacePhotoFiles(getEstimatePhotoFiles().slice(0, MAX_MARKETPLACE_PHOTOS).map(file => ({
+      id: createMarketplacePhotoId(), file, previewUrl: URL.createObjectURL(file),
+    })));
+    setAdvertStep('details');
+    setMarketplaceDraft(buildDefaultMarketplaceDraft());
+  }
+
   async function confirmFinalSaveAction() {
     if (!finalSaveIntent) return;
-
-    const isMarketplaceSave = finalSaveIntent === 'marketplace';
-    let photos: string[] = [];
-    if (!isMarketplaceSave) {
-      setSaveLoading(true);
-      setFinalSaveError('');
-      try {
-        photos = savePhotoMode === 'files' ? (await uploadMarketplacePhotos(savePhotoFiles)).urls
-          : savePhotoMode === 'marketplace' && publishedEstimatePhotos?.result === resultState ? publishedEstimatePhotos.urls : [];
-      } catch (error) {
-        setFinalSaveError(error instanceof Error ? error.message : 'Could not upload photos.');
-        setSaveLoading(false);
-        return;
-      }
+    if (finalSaveIntent === 'marketplace') {
+      startAdvertDraft();
+      return;
     }
-    const saved = await saveCurrentValuationToRegister({
-      photos,
-      saveForMarketplace: isMarketplaceSave,
-      redirectToAssetRegister: !isMarketplaceSave,
-      setError: setFinalSaveError,
-    });
+    setSaveLoading(true);
+    setFinalSaveError('');
+    try {
+      const photos = savePhotoMode === 'files' ? (await uploadMarketplacePhotos(savePhotoFiles)).urls
+        : savePhotoMode === 'marketplace' && publishedEstimatePhotos?.result === resultState ? publishedEstimatePhotos.urls : [];
+      await saveCurrentValuationToRegister({ photos, redirectToAssetRegister: true, setError: setFinalSaveError });
+    } catch (error) {
+      setFinalSaveError(error instanceof Error ? error.message : 'Could not save the asset.');
+    } finally {
+      setSaveLoading(false);
+    }
+  }
 
-    setSaveLoading(false);
-    if (!saved) return;
+  const advertOpen = Boolean(marketplaceDraft);
+  useEffect(() => {
+    if (!advertOpen) return;
+    const dialog = advertDialog.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, [advertOpen]);
+  useEffect(() => {
+    if (advertOpen) {
+      advertDialog.current?.scrollTo(0, 0);
+      advertDialog.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    }
+  }, [advertOpen, advertStep]);
 
-    if (isMarketplaceSave) {
-      if (!saved.assetId) {
-        setFinalSaveError('The estimate saved, but no asset id was returned for the marketplace listing.');
+  function backFromAdvertStep() {
+    setMarketplacePublishError('');
+    if (advertStep === 'details') closeMarketplacePublishModal();
+    else setAdvertStep(advertStep === 'seller' ? 'review' : advertStep === 'review' ? 'photos' : 'details');
+  }
+
+  function continueAdvert(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!marketplaceDraft || isPublishingMarketplace) return;
+    setMarketplacePublishError('');
+    if (advertStep === 'details') {
+      if (Math.round(parseMoneyInput(marketplaceDraft.askingPriceExVat) ?? 0) <= 0) {
+        setMarketplacePublishError('Enter an asking price greater than zero.');
         return;
       }
-
-      setSavedMarketplaceAssetId(saved.assetId);
-      setFinalSaveIntent(null);
-      setFinalSaveError('');
-      setMarketplacePublishError('');
-      clearMarketplacePhotoFiles();
-      setMarketplacePhotoFiles(getEstimatePhotoFiles().slice(0, MAX_MARKETPLACE_PHOTOS).map((file) => ({
-        id: createMarketplacePhotoId(), file, previewUrl: URL.createObjectURL(file),
-      })));
-      setMarketplaceDraft(buildDefaultMarketplaceDraft());
+      setAdvertStep('photos');
+    } else if (advertStep === 'review') {
+      if (!marketplaceDraft.sellerName.trim() || !marketplaceDraft.sellerPhone.trim() ||
+          (marketplaceDraft.sellerEmail && !/^[^\s@]+@[^\s@]+$/.test(marketplaceDraft.sellerEmail))) {
+        setAdvertStep('seller');
+        setMarketplacePublishError('Check the contact name, phone and email before publishing.');
+        return;
+      }
+      void publishEstimateToMarketplace(event);
+    } else {
+      setAdvertStep('review');
     }
   }
 
@@ -9187,12 +9224,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               {isSalvageEstimate ? <span className={styles.resultKicker}>Indicative salvage estimate</span> : null}
               {!basicEstimateActive ? <span className={`${styles.resultConfidenceBadge} ${getConfidenceClass(resultState, confidenceContext)}`}>{confidenceText}</span> : null}
             </div> : null}
-            <div className={styles.resultHeroHeader}><div className={styles.resultHeroHeading}>{renderDetailIcon('brand')}<h2 id="valuation-result-heading" tabIndex={-1}>Aim4price Ideal Value</h2></div><ValuationResultTour assumptionItems={breakdownAccess ? [
-                ...(advancedShowLifetimeInput ? ['Expected lifetime — total hours or kilometres.'] : []),
-                'Estimate settings — yearly depreciation, age / usage weighting and rating adjustments.',
-              ] : [
-                ...(advancedShowLifetimeInput ? ['Expected lifetime — total hours or kilometres.'] : []),
-              ]} /></div>
+            <div className={styles.resultHeroHeader}><div className={styles.resultHeroHeading}>{renderDetailIcon('brand')}<h2 id="valuation-result-heading" tabIndex={-1}>Aim4price Ideal Value</h2></div><ValuationResultTour /></div>
             <p className={styles.resultMachineTitle}>{machineTitle}</p>
             <div data-value-tour-focus className={`${styles.resultValueLine} ${resultValueSizeClass}`}>
               <strong className={styles.resultValue}>{money(headlineDisplayValue)}</strong>
@@ -9250,6 +9282,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 </strong>
               </div>
             </div>
+            <button type="button" className={styles.editResultDetails} onClick={() => handleWizardStepJump(4)}>Edit asset details</button>
           </section>
 
 
@@ -9293,7 +9326,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                           onClick={saveToAssetRegister}
                           disabled={saveLoading || isPublishingMarketplace || replacementRecalculateLoading || advancedRecalculateLoading || !canSaveToAssetRegister || headlineValue === null}
                         >
-                          {renderResultActionIcon('save')}<span className={styles.resultActionCopy}><strong>{saveLoading && finalSaveIntent === 'asset-register' ? 'Saving...' : 'Save to My Assets'}</strong><small>Keep and manage this asset</small></span>
+                          {renderResultActionIcon('save')}<span className={styles.resultActionCopy}><strong>{saveLoading && finalSaveIntent === 'asset-register' ? 'Saving...' : 'Save to My Assets'}</strong><small>Save this valuation and its asset details</small></span>
                         </button>
                       ) : null}
 
@@ -9304,7 +9337,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                           onClick={openDealerRegisterDestination}
                           disabled={saveLoading || isPublishingMarketplace || replacementRecalculateLoading || advancedRecalculateLoading || !canSaveToAssetRegister || headlineValue === null}
                         >
-                          {renderResultActionIcon('save')}<span className={styles.resultActionCopy}><strong>{saveLoading && finalSaveIntent === 'asset-register' ? 'Saving...' : 'Save to Asset Register'}</strong><small>Keep and manage this asset</small></span>
+                          {renderResultActionIcon('save')}<span className={styles.resultActionCopy}><strong>{saveLoading && finalSaveIntent === 'asset-register' ? 'Saving...' : 'Save to Asset Register'}</strong><small>Save this valuation and its asset details</small></span>
                         </button>
                       ) : !compactAppMode ? (
                         <button
@@ -9313,7 +9346,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                           onClick={saveToAssetRegister}
                           disabled={saveLoading || isPublishingMarketplace || replacementRecalculateLoading || advancedRecalculateLoading || !canSaveToAssetRegister || headlineValue === null}
                         >
-                          {renderResultActionIcon('save')}<span className={styles.resultActionCopy}><strong>{saveLoading && finalSaveIntent === 'asset-register' ? 'Saving...' : 'Save to Asset Register'}</strong><small>Keep and manage this asset</small></span>
+                          {renderResultActionIcon('save')}<span className={styles.resultActionCopy}><strong>{saveLoading && finalSaveIntent === 'asset-register' ? 'Saving...' : 'Save to Asset Register'}</strong><small>Save this valuation and its asset details</small></span>
                         </button>
                       ) : null}
                     </>
@@ -9329,15 +9362,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                     onClick={() => { setPdfError(''); setPdfOptionsOpen(true); }}
                     disabled={pdfLoading || advancedRecalculateLoading || replacementRecalculateLoading || !resultState || headlineValue === null}
                   >
-                    {renderResultActionIcon('pdf')}<span className={styles.resultActionCopy}><strong>{pdfLoading ? 'Preparing PDF...' : 'Download PDF'}</strong><small>Keep a copy of your estimate</small></span>
+                    {renderResultActionIcon('pdf')}<span className={styles.resultActionCopy}><strong>{pdfLoading ? 'Preparing PDF...' : 'Download PDF'}</strong><small>Choose values and photos for your report</small></span>
                   </button>
-                  {breakdownAccess && activeBreakdown ? (
-                    <label className={styles.breakdownPdfOption}>
-                      <input type="checkbox" checked={includeBreakdown} disabled={pdfLoading || advancedRecalculateLoading}
-                        onChange={(event) => setIncludeBreakdown(event.target.checked)} />
-                      Include breakdown in PDF
-                    </label>
-                  ) : null}
                   {isSignedIn ? (
                       <button
                         type="button"
@@ -9346,7 +9372,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                         onClick={createAdFromEstimate}
                         disabled={saveLoading || isPublishingMarketplace || replacementRecalculateLoading || advancedRecalculateLoading || !canUseMarketplacePublishFlow || (isDealerAccount && !dealerOwnedRegister) || headlineValue === null}
                       >
-                        {renderResultActionIcon('advert')}<span className={styles.resultActionCopy}><strong>{saveLoading && finalSaveIntent === 'marketplace' ? 'Saving...' : isPublishingMarketplace ? 'Creating ad...' : 'Create Ad'}</strong><small>Prepare a Marketplace listing</small></span>
+                        {renderResultActionIcon('advert')}<span className={styles.resultActionCopy}><strong>{saveLoading && finalSaveIntent === 'marketplace' ? 'Saving...' : isPublishingMarketplace ? 'Creating ad...' : 'Create Ad'}</strong><small>Set your asking price and preview the advert</small></span>
                       </button>
                   ) : null}
                 </>
@@ -9457,14 +9483,22 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           onClose={() => setPdfOptionsOpen(false)}
           onCalculate={() => { setPdfOptionsOpen(false); setPdfMarketReturn(true); setSaleabilityOpen(true); }}
           onDownload={downloadValuationPdf}
-        /> : null}
+        >
+          {breakdownAccess && activeBreakdown ? (
+                    <label className={styles.breakdownPdfOption}>
+                      <input type="checkbox" checked={includeBreakdown} disabled={pdfLoading || advancedRecalculateLoading}
+                        onChange={(event) => setIncludeBreakdown(event.target.checked)} />
+                      Include breakdown in PDF
+                    </label>
+                  ) : null}
+        </ValuationPdfOptions> : null}
         <SaleabilityModal
           estimateStyle
           open={saleabilityOpen}
           onClose={() => {
             setSaleabilityOpen(false);
             if (pdfMarketReturn) { setPdfMarketReturn(false); setPdfOptionsOpen(true); }
-            if (saveMarketChoice === 'calculating') setSaveMarketChoice('prompt');
+            if (saveMarketChoice === 'calculating') setSaveMarketChoice(null);
           }}
           initialAnswers={completedMarketAssessment?.result === resultState ? completedMarketAssessment.answers : undefined}
           onComplete={(answers, quote) => {
@@ -9528,9 +9562,9 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         : 'Save to Asset Register';
   const finalSaveDescription = finalSaveIntent === 'marketplace'
     ? 'Check your values before creating the advert.'
-    : 'Review your values and choose where to save.';
+    : 'Choose the register that will hold this asset and its valuation.';
   const finalSaveCta = finalSaveIntent === 'marketplace'
-    ? 'Save and continue'
+    ? 'Continue to advert'
     : 'Save asset';
   const isSectorIntroStep = step === 1 && (!selectedSector || !estimateExperience);
   const showWelcome = welcomeEnabled && !welcomeDismissed && step === 1 && !selectedSector;
@@ -9842,22 +9876,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
           </section>
         </div>
       ) : null}
-      {finalSaveIntent && saveMarketChoice === 'prompt' ? (
-        <div className={styles.finalSaveOverlay} data-website-overlay onClick={closeFinalSaveModal}>
-          <section className={`${styles.finalSaveModal} ${styles.marketSaveModal} ${modalStyles.surface}`} role="dialog" aria-modal="true" aria-labelledby="market-save-title" aria-describedby="market-save-description" onClick={event => event.stopPropagation()}>
-            <button type="button" className={`${styles.finalSaveClose} ${modalStyles.close}`} data-modal-close="true" aria-label="Close" onClick={closeFinalSaveModal}>×</button>
-            <div className={styles.finalSaveHeader}>
-              <h2 id="market-save-title">Add a realistic market value?</h2>
-              <p id="market-save-description">Your Aim4price Ideal Value is ready.<br />See what your asset could sell for in your selling circumstances.</p>
-            </div>
-            <div className={styles.marketSaveChoices}>
-              <button type="button" className={`${styles.marketSaveOption} ${styles.marketSaveRecommended}`} onClick={() => { setSaveMarketChoice('calculating'); setSaleabilityOpen(true); }}><span className={styles.marketSaveIcon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20 13 11 22 2 13 13 2h7v11Z" transform="translate(0 -1)" /><circle cx="16" cy="6" r="1.5" /></svg></span><span className={styles.marketSaveCopy}><strong>Calculate market value</strong><span>Answer a few questions before saving.</span></span><svg className={styles.marketSaveArrow} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
-              <button type="button" className={styles.marketSaveOption} onClick={() => { setCompletedMarketAssessment(null); setSaveMarketChoice(null); }}><span className={styles.marketSaveIcon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z" /><path d="M7 3v6h10V3M7 21v-8h10v8" /></svg></span><span className={styles.marketSaveCopy}><strong>Save with Ideal Value only</strong><span>You can calculate the market value later.</span></span><svg className={styles.marketSaveArrow} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg></button>
-            </div>
-            <p className={styles.marketSaveNote}>Your Aim4price Ideal Value stays unchanged.</p>
-          </section>
-        </div>
-      ) : null}
       {finalSaveIntent && !conversionAssetId && !saveMarketChoice && !finalSaveRegisterOpen ? (
         <div className={`${styles.finalSaveOverlay} ${styles.finalSaveReviewOverlay}`} data-website-overlay onClick={closeFinalSaveModal}>
           <section
@@ -9881,10 +9899,22 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
             <div className={styles.finalSaveHeader}>
               <h2 data-estimate-modal-title id="final-save-title">{finalSaveTitle}</h2>
-              <p id="final-save-description">{finalSaveDescription}</p>
+              <p id="final-save-description" data-valuation-subheader>{finalSaveDescription}</p>
             </div>
 
             <div className={styles.finalSaveScrollBody} data-save-review-body data-final-save-scroll-body="true">
+            {finalSaveIntent === 'asset-register' ? (
+              <div className={styles.finalSaveDestinationColumn}>
+              {!isDealerAccount ? <div className={styles.finalSaveRegister}><span id="final-save-register-label">Save to</span>
+                <button id="final-save-register-trigger" type="button" className={`${styles.finalSaveRegisterControl} ${styles.finalSaveRegisterButton}`} aria-labelledby="final-save-register-label final-save-register-name" aria-haspopup="dialog" disabled={saveLoading || registersLoading || Boolean(registerLoadError)} onClick={() => setFinalSaveRegisterOpen(true)}>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 7V5h7l2 2h9v13H3Z" /></svg>
+                  <span id="final-save-register-name">{registersLoading ? 'Loading registers…' : dealerAssetRegisters.find(register => register.id === requestedRegisterId)?.businessName || (dealerAssetRegisters.length ? 'Choose an asset register' : 'Create an asset register')}</span>
+                  <strong className={styles.changeRegister}>Change</strong>
+                </button>
+              </div> : <div className={styles.finalSaveRegister}><span>Save to</span><strong className={styles.finalSaveRegisterControl}>{ownerAppMode ? 'My Assets' : dealerSaveTargetRegisterName || 'Asset Register'}</strong></div>}
+              {!isDealerAccount && registerLoadError ? <p className={styles.finalSaveError} role="alert">{registerLoadError}</p> : null}
+              </div>
+            ) : null}
             <div className={styles.finalSaveValueToolbar}>
               <strong>Values</strong>
               <div className={styles.finalSaveToolbarActions}>
@@ -9898,11 +9928,11 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
             </div>
             <div className={styles.finalSaveSummaryGrid}>
               <div className={styles.finalSaveSummaryCard}>
-                <span>Current value</span>
+                <span>Aim4price Ideal Value</span>
                 <strong>{money(getVatDisplayValue(headlineValue, vatDisplayMode))}</strong>
               </div>
               <div className={styles.finalSaveSummaryCard}>
-                <span>Replacement value</span>
+                <span>Replacement price</span>
                 <strong>{money(getVatDisplayValue(finalSaveReplacementPrice, vatDisplayMode))}</strong>
               </div>
             </div>
@@ -9940,29 +9970,22 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                   marketplaceSelected={savePhotoMode === 'marketplace'} onMarketplace={() => setSavePhotoMode('marketplace')} />
                 {savePhotoMode === 'marketplace' ? <p>Photos from this asset’s Marketplace advert will be included.</p> : null}
               </fieldset>
-              <div className={styles.finalSaveDestinationColumn}>
-              {!isDealerAccount ? <div className={styles.finalSaveRegister}><span id="final-save-register-label">Save to</span>
-                <button id="final-save-register-trigger" type="button" className={`${styles.finalSaveRegisterControl} ${styles.finalSaveRegisterButton}`} aria-labelledby="final-save-register-label final-save-register-name" aria-haspopup="dialog" disabled={saveLoading || registersLoading || Boolean(registerLoadError)} onClick={() => setFinalSaveRegisterOpen(true)}>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M3 7V5h7l2 2h9v13H3Z" /></svg>
-                  <span id="final-save-register-name">{registersLoading ? 'Loading registers…' : dealerAssetRegisters.find(register => register.id === requestedRegisterId)?.businessName || (dealerAssetRegisters.length ? 'Choose an asset register' : 'Create an asset register')}</span>
-                  <svg className={styles.finalSaveRegisterChevron} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d={dealerAssetRegisters.length ? 'm9 5 7 7-7 7' : 'M12 5v14M5 12h14'} /></svg>
-                </button>
-              </div> : <div className={styles.finalSaveRegister}><span>Save to</span><strong className={styles.finalSaveRegisterControl}>{ownerAppMode ? 'My Assets' : dealerSaveTargetRegisterName || 'Asset Register'}</strong></div>}
-              {!isDealerAccount && registerLoadError ? <p className={styles.finalSaveError} role="alert">{registerLoadError}</p> : null}
-              </div>
             </div> : null}
+            {finalSaveIntent === 'asset-register' && (completedMarketAssessment && completedMarketAssessment.result === resultState && completedMarketAssessment.value === headlineValue ?
+              <p>Realistic Market Value · {money(getVatDisplayValue(completedMarketAssessment.marketPriceExVat, vatDisplayMode))}</p> :
+              <button type="button" className={styles.editResultDetails} onClick={() => { setSaveMarketChoice('calculating'); setSaleabilityOpen(true); }}>Add Realistic Market Value (optional)</button>)}
             {finalSaveError ? <p id="final-save-error" className={styles.finalSaveError} role="alert">{finalSaveError}</p> : null}
 
             </div>
 
-            <div className={`${styles.finalSaveActions} ${modalStyles.actions}`}>
+            <div data-valuation-footer className={`${styles.finalSaveActions} ${modalStyles.actions}`}>
               <button
                 type="button"
                 className={styles.secondaryButton}
                 onClick={closeFinalSaveModal}
                 disabled={saveLoading || replacementRecalculateLoading || advancedRecalculateLoading}
               >
-                Cancel
+                Back
               </button>
               <button
                 type="button"
@@ -10047,10 +10070,12 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
       ) : null}
 
       {marketplaceDraft ? (
-        <div className={styles.marketplacePublishOverlay} data-website-overlay onClick={closeMarketplacePublishModal}>
+        <dialog ref={advertDialog} className={styles.advertOverlay} aria-labelledby="advert-title" aria-describedby="advert-help"
+          onCancel={event => { event.preventDefault(); closeMarketplacePublishModal(); }}
+          onClick={event => { if (event.target === event.currentTarget) closeMarketplacePublishModal(); }}>
           <form
             className={`${styles.marketplacePublishModal} ${modalStyles.surface}`}
-            onSubmit={publishEstimateToMarketplace}
+            onSubmit={continueAdvert}
             onClick={(event) => event.stopPropagation()}
           >
             <button
@@ -10065,26 +10090,24 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
             </button>
 
             <div className={styles.marketplacePublishHeader}>
-              <span>Create advert</span>
-              <h2 data-estimate-modal-title>Confirm and download your advert.</h2>
-              <p>Aim4price publishes the listing in the background, downloads the JPEG and keeps you on this valuation.</p>
+              <span>Marketplace · Step {advertStep === 'details' ? 1 : advertStep === 'photos' ? 2 : 3} of 3</span>
+              <h2 id="advert-title" tabIndex={-1} data-estimate-modal-title>{advertStep === 'details' ? 'Advert details' : advertStep === 'photos' ? 'Advert photos' : advertStep === 'seller' ? 'Seller details' : 'Review and publish'}</h2>
+              <p id="advert-help" data-valuation-subheader>{advertStep === 'details' ? 'Set the asking price buyers will see on Marketplace.' : advertStep === 'photos' ? 'Add up to 12 photos. The first photo is your advert’s cover.' : advertStep === 'seller' ? 'Choose the contact details shown to signed-in buyers.' : 'Publishing lists your asset on Marketplace and downloads a JPEG of the advert.'}</p>
             </div>
 
-            <div className={styles.marketplaceSummaryGrid}>
+            {advertStep === 'details' || advertStep === 'review' ? <div className={styles.marketplaceSummaryGrid}>
               <div className={styles.marketplaceTitlePreview}>
                 <span>Listing title</span>
                 <strong>{buildMarketplaceEstimateTitle()}</strong>
-                <small>Year model, usage and condition are included in the marketplace title.</small>
               </div>
               <div className={styles.marketplaceEstimateValueCard}>
-                <span>Estimate Value</span>
-                <strong>{headlineValue !== null ? money(headlineValue) : 'N/A'}</strong>
+                <span>{advertStep === 'review' ? 'Asking price' : 'Aim4price Ideal Value'}</span>
+                <strong>{money(advertStep === 'review' ? parseMoneyInput(marketplaceDraft.askingPriceExVat) : headlineValue)}</strong>
                 <small>Excl. VAT</small>
               </div>
-            </div>
+            </div> : null}
 
-            <div className={styles.marketplacePublishGrid}>
-              <section className={styles.marketplacePublishPanel}>
+            {advertStep === 'details' ? <section className={styles.marketplacePublishPanel}>
                 {isDealerAccount ? (
                   <label className={styles.marketplaceField}>
                     <span>Brand Kit</span>
@@ -10101,13 +10124,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                       {' '}<a href={dealerAppMode ? `${dealerAppRoot}/ad-studio` : '/ad-studio'}>Open Advert Studio</a>
                     </small>
                   </label>
-                ) : (
-                  <div className={styles.marketplaceField}>
-                    <span>Advert style</span>
-                    <strong>Aim4price standard</strong>
-                    <small>Owner listings use the standard Aim4price Marketplace advert design.</small>
-                  </div>
-                )}
+                ) : null}
                 <label className={styles.marketplaceField}>
                   <span>Asking price excl. VAT</span>
                   <div className={styles.marketplaceCurrencyInput}>
@@ -10134,7 +10151,8 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                   </span>
                 </label>
 
-                <div
+              </section> : null}
+              {advertStep === 'photos' ? <div
                   className={`${styles.marketplacePhotoPanel} ${marketplacePhotoDropActive ? styles.marketplacePhotoPanelDropActive : ''}`}
                   onDragEnter={(event) => {
                     if (isPublishingMarketplace) return;
@@ -10158,7 +10176,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 >
                   <div>
                     <span>Photos</span>
-                    <p>Drop up to {MAX_MARKETPLACE_PHOTOS} photos here. Drag them into order, or use the arrows. The first photo becomes the main image.</p>
+                    <p>Drop photos here or choose them from your device. Drag photos or use the arrow buttons to reorder them.</p>
                   </div>
                   <input
                     ref={marketplacePhotoInputRef}
@@ -10217,14 +10235,16 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                     <div className={styles.marketplaceEmptyPhotos}>No photos uploaded yet.</div>
                   )}
                 </div>
-              </section>
+              : null}
 
-              <section className={styles.marketplacePublishPanel}>
-                <div className={styles.marketplaceSellerHeader}>
-                  <h3>Edit seller details</h3>
-                  <p>Shown to signed-in marketplace users.</p>
+              {advertStep === 'review' ? <section className={styles.advertReview}>
+                {marketplacePhotoFiles[0] ? <img src={marketplacePhotoFiles[0].previewUrl} alt="Advert cover" /> : null}
+                <div><strong>Seller details</strong><p>{[marketplaceDraft.sellerCompany, marketplaceDraft.sellerName, marketplaceDraft.sellerPhone].filter(Boolean).join(' · ') || 'Add a contact name and phone number.'}</p>
+                  <small>{marketplacePhotoFiles.length} photos · Price rating {marketplaceDraft.showDealRating ? 'shown' : 'hidden'}</small>
                 </div>
-
+                <button type="button" className={styles.secondaryButton} onClick={() => setAdvertStep('seller')}>Edit seller details</button>
+              </section> : null}
+              {advertStep === 'seller' ? <section className={styles.marketplacePublishPanel}>
                 <div className={styles.marketplaceSellerGrid}>
                   <label className={`${styles.marketplaceField} ${styles.marketplaceWideField}`}>
                     <span>Business name</span>
@@ -10252,11 +10272,10 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                   </label>
                   <label className={`${styles.marketplaceField} ${styles.marketplaceWideField}`}>
                     <span>Notes</span>
-                    <textarea name="marketplaceNotes" value={marketplaceDraft.marketplaceNotes} onChange={handleMarketplaceDraftChange} rows={4} />
+                    <textarea name="marketplaceNotes" value={marketplaceDraft.marketplaceNotes} onChange={handleMarketplaceDraftChange} rows={2} />
                   </label>
                 </div>
-              </section>
-            </div>
+              </section> : null}
 
             {!isSignedIn ? (
               <div className={styles.marketplaceGuestWarning}>
@@ -10267,18 +10286,18 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
               </div>
             ) : null}
 
-            {marketplacePublishError ? <p className={styles.marketplacePublishError}>{marketplacePublishError}</p> : null}
+            {marketplacePublishError ? <p role="alert" className={styles.marketplacePublishError}>{marketplacePublishError}</p> : null}
 
-            <div className={`${styles.marketplacePublishActions} ${modalStyles.actions}`}>
-              <button type="button" className={styles.secondaryButton} onClick={closeMarketplacePublishModal} disabled={isPublishingMarketplace}>
-                Close
+            <div data-valuation-footer className={`${styles.marketplacePublishActions} ${modalStyles.actions}`}>
+              <button type="button" className={styles.secondaryButton} onClick={backFromAdvertStep} disabled={isPublishingMarketplace}>
+                Back
               </button>
               <button type="submit" className={styles.primaryButton} disabled={isPublishingMarketplace}>
-                {isPublishingMarketplace ? 'Creating advert...' : isSignedIn ? 'Create advert' : 'Create account to publish'}
+                {isPublishingMarketplace ? 'Publishing…' : advertStep === 'review' ? 'Publish advert' : advertStep === 'seller' ? 'Done' : 'Continue'}
               </button>
             </div>
           </form>
-        </div>
+        </dialog>
       ) : null}
 
       {publishedAdvertDownload ? (
@@ -10290,28 +10309,27 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
             aria-labelledby="advert-download-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <span className={styles.marketplaceIntroKicker}>Advert created</span>
             <div data-modal-close-row>
               <h2 data-estimate-modal-title id="advert-download-title">
-              {publishedAdvertDownload.status === 'downloaded' ? 'Your JPEG is ready.' : 'Your listing is live.'}
+              Listing published
             </h2>
               <button type="button" data-modal-close="true" aria-label="Close dialog" onClick={() => setPublishedAdvertDownload(null)} />
             </div>
-            <p>{publishedAdvertDownload.message}</p>
+            <p data-valuation-subheader>{publishedAdvertDownload.message}</p>
             <FacebookAdvertActions key={publishedAdvertDownload.listing.id} listing={publishedAdvertDownload.listing} />
             <div className={styles.marketplaceAdvertSuccessChecklist}>
               <span>✓ Published to Marketplace</span>
               <span>{publishedAdvertDownload.status === 'downloaded' ? '✓ JPEG downloaded' : '! JPEG download needs another try'}</span>
             </div>
-            <div className={`${styles.marketplaceIntroActions} ${modalStyles.actions}`}>
+            <div data-valuation-footer className={`${styles.marketplaceIntroActions} ${modalStyles.actions}`}>
               <button type="button" className={styles.secondaryButton} onClick={() => setPublishedAdvertDownload(null)}>
-                Stay here
+                Back
               </button>
               <a
                 className={styles.secondaryButton}
                 href={`${marketplacePath}?listing=${encodeURIComponent(publishedAdvertDownload.listingReference)}`}
               >
-                View Marketplace
+                View listing
               </a>
               <button
                 type="button"
@@ -10319,7 +10337,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 onClick={() => void retryPublishedAdvertDownload()}
                 disabled={isDownloadingPublishedAdvert}
               >
-                {isDownloadingPublishedAdvert ? 'Creating JPEG...' : 'Download again'}
+                {isDownloadingPublishedAdvert ? 'Creating JPEG...' : 'Download JPEG'}
               </button>
             </div>
           </section>

@@ -120,10 +120,10 @@ test('valuation inputs needed by saved assets are retained without a database mi
 
 
 test('saving offers a deliberate market-price choice and carries only a current completed assessment', () => {
-  assert.match(valuationClient, /Add a realistic market value\?/);
-  assert.match(valuationClient, /Save with Ideal Value only/);
+  assert.match(valuationClient, /Add Realistic Market Value \(optional\)/);
+  assert.doesNotMatch(valuationClient, /Save with Ideal Value only/);
   assert.match(valuationClient, /setSaveMarketChoice\('calculating'\); setSaleabilityOpen\(true\)/);
-  assert.match(valuationClient, /saveMarketChoice === 'calculating'\) setSaveMarketChoice\('prompt'\)/);
+  assert.match(valuationClient, /saveMarketChoice === 'calculating'\) setSaveMarketChoice\(null\)/);
   assert.match(valuationClient, /completedMarketAssessment\?\.result === resultState && completedMarketAssessment.value === headlineValue/);
   assert.match(valuationClient, /savePayload.saleabilityAnswers = completedMarketAssessment.answers/);
   assert.match(modal, /if \(!plan \|\| !validCurrentSaleabilityAnswers\(answers\)\) return/);
