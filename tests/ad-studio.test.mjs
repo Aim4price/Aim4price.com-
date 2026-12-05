@@ -105,14 +105,14 @@ test('valuation Create Advert publishes in the background and downloads the matc
   assert.match(valuation, /brandKitId: defaultBrandKit\?\.id \?\? ''/);
   assert.match(valuation, /resolvedAccountType === 'dealer'/);
   assert.match(valuation, /moveMarketplacePhoto/);
-  assert.match(valuation, /Main photo/);
+  assert.match(valuation, /Cover photo/);
   assert.doesNotMatch(valuation, /saveAndSendToMarketplace/);
 });
 
 test('valuation advert photos support file drop, drag reorder and accessible order controls', async () => {
   const [valuation, css] = await Promise.all([
     read('app/valuation/valuation-client.tsx'),
-    read('app/valuation/page.module.css'),
+    read('components/valuation-advert.module.css'),
   ]);
 
   assert.match(valuation, /const MAX_MARKETPLACE_PHOTOS = 12/);
@@ -126,7 +126,7 @@ test('valuation advert photos support file drop, drag reorder and accessible ord
   assert.match(valuation, /setDraggedMarketplacePhotoId\(photo\.id\)/);
   assert.match(valuation, /event\.dataTransfer\.setData\('text\/plain', photo\.id\)/);
   assert.match(valuation, /draggable=\{!isPublishingMarketplace\}/);
-  assert.match(valuation, /disabled=\{isPublishingMarketplace\}>\s*Upload photos/);
+  assert.match(valuation, /disabled=\{isPublishingMarketplace\}>\s*Choose photos/);
   assert.match(valuation, /disabled=\{isPublishingMarketplace \|\| index === 0\} aria-label="Move photo earlier"/);
   assert.match(valuation, /disabled=\{isPublishingMarketplace \|\| index === marketplacePhotoFiles\.length - 1\} aria-label="Move photo later"/);
   assert.match(valuation, /disabled=\{isPublishingMarketplace\} aria-label="Remove photo"/);
@@ -137,8 +137,8 @@ test('valuation advert photos support file drop, drag reorder and accessible ord
   assert.match(valuation, /const marketplacePhotoFilesRef = useRef<MarketplacePendingPhoto\[]>\(\[\]\)/);
   assert.match(valuation, /useEffect\(\(\) => \{\s*marketplacePhotoFilesRef\.current = marketplacePhotoFiles;\s*}, \[marketplacePhotoFiles\]\)/);
   assert.match(valuation, /useEffect\(\(\) => \(\) => \{\s*marketplacePhotoFilesRef\.current\.forEach\(\(photo\) => URL\.revokeObjectURL\(photo\.previewUrl\)\);\s*}, \[\]\)/);
-  assert.match(css, /\.marketplacePhotoPanelDropActive/);
-  assert.match(css, /\.marketplacePhotoThumbDragging/);
+  assert.match(css, /\.dropZone\[data-active='true'\]/);
+  assert.match(css, /\.tile\[data-dragging='true'\]/);
 });
 
 test('Studio and Marketplace use the same rated WYSIWYG JPEG renderer', async () => {
@@ -987,7 +987,7 @@ test('rating visibility follows the advert through Marketplace, showroom and JPE
     read('lib/marketplace-ad-renderer.ts'),
   ]);
 
-  assert.match(valuation, /Show the atASSET price rating/);
+  assert.match(valuation, /Show atASSET price rating/);
   assert.match(valuation, /showDealRating: marketplaceDraft\.showDealRating/);
   assert.match(route, /showDealRating: body\.showDealRating !== false/);
   assert.match(marketplaceDb, /marketplace_show_deal_rating/);
