@@ -9,7 +9,8 @@ const productionHosts = new Set([
 
 /** Use the published address for links handed to someone else. Keep preview and local links usable. */
 export function publicSiteUrl(path: string, origin = typeof window === 'undefined' ? PUBLIC_SITE_ORIGIN : window.location.origin): string {
-  const url = new URL(path, origin);
+  // Files and embedded previews can have an opaque browser origin.
+  const url = new URL(path, origin === 'null' ? PUBLIC_SITE_ORIGIN : origin);
   if ((url.protocol === 'https:' || url.protocol === 'http:') && productionHosts.has(url.hostname)) {
     return PUBLIC_SITE_ORIGIN + url.pathname + url.search + url.hash;
   }

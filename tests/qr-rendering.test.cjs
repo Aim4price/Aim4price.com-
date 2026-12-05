@@ -203,6 +203,7 @@ test('links copied on either production website preserve the asset, query and fr
   assert.equal(publicSiteUrl(path, origin), 'https://www.atasset.co.za' + path);
   assert.equal(publicSiteUrl(origin + path), 'https://www.atasset.co.za' + path);
  }
+ assert.equal(publicSiteUrl(path, 'null'), 'https://www.atasset.co.za' + path);
  assert.equal(publicSiteUrl(path, 'http://localhost:3000'), 'http://localhost:3000' + path);
  assert.equal(publicSiteUrl(path, 'https://preview.example'), 'https://preview.example' + path);
 });
