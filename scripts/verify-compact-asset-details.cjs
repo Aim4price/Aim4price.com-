@@ -795,6 +795,8 @@ async function click(page, text) {
       await returnToOverview(page,'insurance');
     };
     await insuranceStatus('Not insured');
+    await openPaperwork('insurance');
+    assert.equal(await page.$eval('[data-insurance-section="Insurance status"]',el=>el.dataset.state),'complete');
     assert.deepEqual(await tileNames(),['Insurance status','Notes','Documents']);
     await openSectionTile(page,'Notes','insurance');
     await page.type('[aria-label="Notes"] textarea','Review at renewal');

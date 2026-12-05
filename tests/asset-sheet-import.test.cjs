@@ -88,6 +88,7 @@ test('paperwork and condition mistakes are identified on their own columns', () 
   assert.deepEqual(Object.keys(rowErrors(row,'excluded')).sort(), ['condition','insurance']);
   assert.ok(rowErrors({...blankAsset(), title:'Truck', registration:'CA123'}, '').license);
   assert.ok(rowErrors({...blankAsset(), title:'Truck', insuredValue:'11500'}, 'excluded').insurance);
+  assert.deepEqual(rowErrors({...blankAsset(), title:'Trailer', insurance:'Not insured', insuranceNote:'Review at renewal'}, ''), {});
   assert.deepEqual(rowErrors({...blankAsset(), title:'Truck', finance:'Paid off', financeNote:'Settled in full'}, ''), {});
   for (const finance of ['Bought outright','Paid cash']) {
     const asset = {...blankAsset(), title:'Truck', finance};

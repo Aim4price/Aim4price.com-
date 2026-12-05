@@ -7,7 +7,7 @@ const icons = {
   'Sum insured':'tag', 'Group cover':'box', 'Terms and limits':'receipt', 'Usual location':'place', Notes:'receipt', Documents:'box',
 } as const;
 export type InsuranceSection = keyof typeof icons;
-export type InsuranceOverviewContext = {statusRecorded:boolean; documents:number; queuedDocuments:number};
+export type InsuranceOverviewContext = {statusRecorded:boolean; documents:number; queuedDocuments:number; draft?:boolean};
 
 const ready = (caption:string):SectionSummary=>({state:'ready',caption});
 const partial = (caption:string):SectionSummary=>({state:'partial',caption});
@@ -54,5 +54,9 @@ export function insuranceTile(title: InsuranceSection, a: Answers, recorded: boo
         return context.documents ? complete(context.documents+(context.documents===1?' document attached':' documents attached')) : ready('Upload a schedule or policy document');
     }
   }
-  return {title,icon:icons[title],...summary()};
+  const detail = summary();
+  if (context.draft && detail.state==='complete' && title!=='Documents') {
+    return {title,icon:icons[title],...partial(detail.caption+' · Save with asset')};
+  }
+  return {title,icon:icons[title],...detail};
 }
