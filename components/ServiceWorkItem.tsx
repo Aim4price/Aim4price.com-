@@ -42,12 +42,12 @@ export default function ServiceWorkItem({ itemKey, value, description, selected,
         {onRemove ? <ItemActionButton action="delete" name={value.label} disabled={busy} onClick={onRemove} /> : null}
       </div>
     </div>
-    {editing ? <div className={styles.workEditor} onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); if (event.key === 'Escape') { event.stopPropagation(); setEditor(null); } }}>
+    {editing ? <div data-keyboard-flow className={styles.workEditor} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setEditor(null); } }}>
       <label className={styles.field}><span>Work item</span><input autoFocus aria-label="Work item name" maxLength={160} value={name} onChange={event => setName(event.target.value)} /></label>
       <small>For this record</small>
-      <div className={styles.editorActions}><button type="button" className={styles.cancelButton} onClick={() => setEditor(null)}>Cancel</button><button type="button" className={styles.submitButton} disabled={busy || !validText(name)} onClick={() => { onChange({ ...value, label: name.trim() }); setEditor(null); }}>Save</button></div>
+      <div className={styles.editorActions}><button type="button" className={styles.cancelButton} onClick={() => setEditor(null)}>Cancel</button><button type="button" data-keyboard-action className={styles.submitButton} disabled={busy || !validText(name)} onClick={() => { onChange({ ...value, label: name.trim() }); setEditor(null); }}>Save</button></div>
     </div> : null}
-    {adding ? <div className={styles.workEditor} onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); if (event.key === 'Escape') { event.stopPropagation(); setEditor(null); } }}>
+    {adding ? <div data-keyboard-flow className={styles.workEditor} onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); setEditor(null); } }}>
       <strong>Parts used</strong>
       {partsError ? <p role="alert">{partsError} <button type="button" onClick={reloadParts}>Retry</button></p> : null}
       {referenceParts.length ? <label className={styles.field}><span>Saved parts</span><select aria-label="Choose saved part" value="" disabled={busy} onChange={event => { const saved = referenceParts.find(p => p.id === event.target.value); if (saved) addPart({ name: saved.name, partNumber: saved.partNumber, brand: saved.brand }); }}><option value="">Choose a part…</option>{referenceParts.map(p => <option key={p.id} value={p.id}>{p.name} · {p.partNumber}{p.brand ? ` · ${p.brand}` : ''}</option>)}</select></label> : <small>No saved parts. Enter one below.</small>}
@@ -58,7 +58,7 @@ export default function ServiceWorkItem({ itemKey, value, description, selected,
         <label className={styles.field}><span>Brand</span><input aria-label="Part brand" placeholder="Brand (optional)" maxLength={120} value={part.brand} onChange={event => setPart({ ...part, brand: event.target.value })} /></label>
       </div>
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
-      <div className={styles.editorActions}><button type="button" className={styles.cancelButton} disabled={busy || !part.name.trim() || !part.partNumber.trim()} onClick={() => addPart({ name: part.name.trim(), partNumber: part.partNumber.trim(), brand: part.brand.trim() })}>Add part</button><button type="button" className={styles.submitButton} onClick={() => { if (part.name.trim() || part.partNumber.trim() || part.brand.trim()) { setError('Add the part before closing, or clear its fields.'); return; } setEditor(null); }}>Done</button></div>
+      <div className={styles.editorActions}><button type="button" data-keyboard-action className={styles.cancelButton} disabled={busy || !part.name.trim() || !part.partNumber.trim()} onClick={() => addPart({ name: part.name.trim(), partNumber: part.partNumber.trim(), brand: part.brand.trim() })}>Add part</button><button type="button" className={styles.submitButton} onClick={() => { if (part.name.trim() || part.partNumber.trim() || part.brand.trim()) { setError('Add the part before closing, or clear its fields.'); return; } setEditor(null); }}>Done</button></div>
     </div> : null}
   </div>;
 }

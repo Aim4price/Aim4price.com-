@@ -197,7 +197,7 @@ export default function AssetLocationEditor({location, onSave, siteEndpoint, sho
  {view==='map'&&<AssetLocationPickerMap latitude={lat} longitude={lng} onChange={(a,b)=>{setLat(a);setLng(b);setSaved(false);}}/>}
  <div className={styles.assetSettingsStaticGrid}><label className={styles.assetSettingsField}><span>Latitude</span><input value={lat} inputMode="decimal" onChange={e=>{setLat(e.target.value);setSaved(false)}} onPaste={e=>{const pair=e.clipboardData.getData('text').trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);if(pair){e.preventDefault();setLat(pair[1]);setLng(pair[2])}}} placeholder="-33.924869"/></label><label className={styles.assetSettingsField}><span>Longitude</span><input value={lng} inputMode="decimal" onChange={e=>{setLng(e.target.value);setSaved(false)}} placeholder="18.424055"/></label></div>
  <label className={styles.assetSettingsField}><span>Optional location note</span><textarea rows={2} maxLength={180} value={note} onChange={e=>{setNote(e.target.value);setSaved(false)}} placeholder="Example: Main shed, north camp, client yard"/></label>
- <div className={styles.assetSettingsActions}><button className={styles.primaryButton} type="button" disabled={busy} onClick={manualSave}>{busy?'Saving…':'Save location'}</button></div></>}
+ <div className={styles.assetSettingsActions}><button className={styles.primaryButton} type="button" disabled={busy} data-keyboard-action onClick={manualSave}>{busy?'Saving…':'Save location'}</button></div></>}
  {error&&<p role="alert" className={styles.assetSettingsError}>{error}</p>}{saved&&<p role="status" className={styles.assetSettingsLocationSuccess}>Location saved to the asset.</p>}
  </section>;
 }

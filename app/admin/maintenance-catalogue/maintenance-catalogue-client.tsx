@@ -155,14 +155,14 @@ export default function MaintenanceCatalogueClient() {
         </div>
         <AdminNavigation active="maintenance-catalogue" />
       </header>
-      <div className={styles.page}>
+      <div data-keyboard-flow className={styles.page}>
       <div className={styles.toolbar}>
         <p role="status">
           {message || (data
             ? `${data.families.length} ${data.families.length === 1 ? "family" : "families"} · ${data.profiles.length} ${data.profiles.length === 1 ? "checklist" : "checklists"}`
             : "Loading…")}
         </p>
-        <button className={styles.saveButton} disabled={busy || !dirty} onClick={save}>
+        <button className={styles.saveButton} disabled={busy || !dirty} data-keyboard-action onClick={save}>
           {busy ? "Please wait…" : "Save changes"}
         </button>
         <button disabled={!data || busy} onClick={exportCatalogue}>

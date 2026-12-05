@@ -10,6 +10,7 @@ import SiteWorkspaceZoom from '../components/SiteWorkspaceZoom';
 import { BACKGROUND_PREFERENCE_SCRIPT } from '../lib/background-preference';
 import { APP_THEME_SCRIPT } from '../lib/app-theme';
 import AppThemeSync from '../components/AppThemeSync';
+import KeyboardNavigation from '../components/KeyboardNavigation';
 import StepActionStyles from '../components/StepActionStyles';
 import HoverLabels from '../components/HoverLabels';
 import ScrollbarInteractionGuard from '../components/ScrollbarInteractionGuard';
@@ -84,6 +85,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <ScrollbarInteractionGuard />
         <AppThemeSync />
         <StepActionStyles />
+        <KeyboardNavigation />
         <HoverLabels />
         <div className="appRoot">
           <SiteWorkspaceZoom footer={<AppFooter />} operational={<AdminWorkTrackerBar />}>

@@ -29,7 +29,7 @@ function NumberField({ label, value, min, max, onCommit }: { label: string; valu
   return <label>{label}<input type="number" min={min} max={max} value={draft} onChange={e => setDraft(e.target.value)} onBlur={() => {
     const next = draft.trim() && Number.isFinite(Number(draft)) ? Math.max(min, Math.min(max, Number(draft))) : value;
     setDraft(String(Math.round(next))); onCommit(next);
-  }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} /></label>;
+  }} /></label>;
 }
 
 type Props = { value?: AdCustomDesign | null; content: MarketplaceAdContent; disabled?: boolean; onChange: (design: AdCustomDesign) => void };

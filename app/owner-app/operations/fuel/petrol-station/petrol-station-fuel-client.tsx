@@ -497,7 +497,7 @@ export default function PetrolStationFuelClient({ operatorName, }: PetrolStation
         <i><b style={{ width: `${progress}%` }}/></i>
       </div>
 
-      <section className={styles.stepCard}>
+      <section data-keyboard-flow className={styles.stepCard}>
         <div className={styles.heading}>
           <span>Step {stepIndex + 1} of {STEPS.length}</span>
           <h1>{STEP_TITLES[step]}</h1>
@@ -519,9 +519,9 @@ export default function PetrolStationFuelClient({ operatorName, }: PetrolStation
 
         {!isLoading && !loadError && step !== 'asset' ? (<div className={styles.actions}>
             <button type="button" className={styles.secondaryButton} onClick={previousStep} disabled={isSaving}>Back</button>
-            {step === 'slip' ? (<button type="button" className={styles.primaryButton} onClick={() => void saveFuelCost()} disabled={isSaving}>
+            {step === 'slip' ? (<button type="button" className={styles.primaryButton} data-keyboard-action onClick={() => void saveFuelCost()} disabled={isSaving}>
                 {isSaving ? 'Saving…' : 'Save fuel cost'}
-              </button>) : (<button type="button" className={styles.primaryButton} onClick={nextStep}>Continue</button>)}
+              </button>) : (<button type="button" className={styles.primaryButton} data-keyboard-action onClick={nextStep}>Continue</button>)}
           </div>) : null}
       </section>
     </section>);

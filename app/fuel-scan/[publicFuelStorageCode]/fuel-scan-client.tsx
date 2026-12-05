@@ -1104,11 +1104,11 @@ export default function FuelScanClient({
           </button>
         ) : null}
         {submit ? (
-          <button type="button" className={styles.primaryButton} onClick={handleIssueSubmit} disabled={isSaving || !canContinue}>
+          <button type="button" className={styles.primaryButton} data-keyboard-action onClick={handleIssueSubmit} disabled={isSaving || !canContinue}>
             {isSaving ? 'Saving...' : 'Save fuel'}
           </button>
         ) : (
-          <button type="button" className={styles.primaryButton} onClick={goToNextStep} disabled={!canContinue || isSaving}>
+          <button type="button" className={styles.primaryButton} data-keyboard-action onClick={goToNextStep} disabled={!canContinue || isSaving}>
             Continue
           </button>
         )}
@@ -1228,7 +1228,7 @@ export default function FuelScanClient({
     const projectedLitres = storage && litresNumber !== null && litresNumber > 0 ? storage.currentLitres + litresNumber : null;
 
     return (
-      <section className={styles.stepCard}>
+      <section data-keyboard-flow className={styles.stepCard}>
         <div className={styles.stepTitleBlock}>
           <span>Storage refill</span>
           <h1>Add fuel to tank</h1>
@@ -1262,7 +1262,7 @@ export default function FuelScanClient({
           <button type="button" className={styles.secondaryButton} onClick={returnToChoice} disabled={isSaving}>
             Back
           </button>
-          <button type="button" className={styles.primaryButton} onClick={handleStorageRefillSubmit} disabled={isSaving}>
+          <button type="button" className={styles.primaryButton} data-keyboard-action onClick={handleStorageRefillSubmit} disabled={isSaving}>
             {isSaving ? 'Saving...' : 'Save refill'}
           </button>
         </div>
@@ -1272,7 +1272,7 @@ export default function FuelScanClient({
 
   function renderDipstickNoteStep() {
     return (
-      <section className={styles.stepCard}>
+      <section data-keyboard-flow className={styles.stepCard}>
         <div className={styles.stepTitleBlock}>
           <span>Dipstick note</span>
           <h1>Dipstick note</h1>
@@ -1296,7 +1296,7 @@ export default function FuelScanClient({
           <button type="button" className={styles.secondaryButton} onClick={returnToChoice} disabled={isSaving}>
             Back
           </button>
-          <button type="button" className={styles.primaryButton} onClick={handleDipstickNoteSubmit} disabled={isSaving}>
+          <button type="button" className={styles.primaryButton} data-keyboard-action onClick={handleDipstickNoteSubmit} disabled={isSaving}>
             {isSaving ? 'Saving...' : 'Save note'}
           </button>
         </div>
@@ -1358,7 +1358,7 @@ export default function FuelScanClient({
       const hasMeter = assetHasMeter(selectedAsset);
 
       return (
-        <section className={styles.stepCard}>
+        <section data-keyboard-flow className={styles.stepCard}>
           <div className={styles.stepTitleBlock}>
             <span>Step {issueStepNumber} of {TOTAL_SCAN_PAGES}</span>
             <h1>Update usage</h1>
@@ -1410,7 +1410,7 @@ export default function FuelScanClient({
 
     if (issueStep === 'beforeFuel') {
       return (
-        <section className={styles.stepCard}>
+        <section data-keyboard-flow className={styles.stepCard}>
           <div className={styles.stepTitleBlock}>
             <span>Step {issueStepNumber} of {TOTAL_SCAN_PAGES}</span>
             <h1>Fuel before</h1>
@@ -1424,7 +1424,7 @@ export default function FuelScanClient({
 
     if (issueStep === 'litres') {
       return (
-        <section className={styles.stepCard}>
+        <section data-keyboard-flow className={styles.stepCard}>
           <div className={styles.stepTitleBlock}>
             <span>Step {issueStepNumber} of {TOTAL_SCAN_PAGES}</span>
             <h1>Litres issued</h1>
@@ -1444,7 +1444,7 @@ export default function FuelScanClient({
 
     if (issueStep === 'filledFuel') {
       return (
-        <section className={styles.stepCard}>
+        <section data-keyboard-flow className={styles.stepCard}>
           <div className={styles.stepTitleBlock}>
             <span>Step {issueStepNumber} of {TOTAL_SCAN_PAGES}</span>
             <h1>Fuel after</h1>
@@ -1462,7 +1462,7 @@ export default function FuelScanClient({
 
     if (issueStep === 'work') {
       return (
-        <section className={styles.stepCard}>
+        <section data-keyboard-flow className={styles.stepCard}>
           <div className={styles.stepTitleBlock}>
             <span>Step {issueStepNumber} of {TOTAL_SCAN_PAGES}</span>
             <h1>Activity</h1>
@@ -1482,7 +1482,7 @@ export default function FuelScanClient({
     }
 
     return (
-      <section className={styles.stepCard}>
+      <section data-keyboard-flow className={styles.stepCard}>
         <div className={styles.stepTitleBlock}>
           <span>Step {issueStepNumber} of {TOTAL_SCAN_PAGES}</span>
           <h1>Notes + confirm</h1>

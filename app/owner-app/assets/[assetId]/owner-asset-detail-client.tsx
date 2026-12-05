@@ -1473,7 +1473,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
         <div className={styles.actions}><button type="submit" className={styles.primaryButton} disabled={saving || Boolean(actionBusy) || usageMetric === 'not_applicable'}>{saving ? 'Saving…' : 'Save usage'}</button></div>
       </form> : null}
 
-      {section === 'details' ? <section className={`${styles.section} ${styles.editorSection}`}>
+      {section === 'details' ? <section data-keyboard-flow className={`${styles.section} ${styles.editorSection}`}>
         {editorHeader('Update asset', isOwner ? 'Edit the asset details, usage and values.' : 'Edit the permitted asset details.')}
         <div className={styles.formGrid}>
           <label className={`${styles.field} ${styles.fieldFull}`}><span>Asset name</span><input value={draft.title} onChange={(event) => update('title', event.target.value)} /></label>
@@ -1497,7 +1497,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
           {rules.replacement && (isOwner ? <label className={styles.field}><span>{rules.replacementLabel} excl. VAT</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput value={draft.replacementPriceExVat ?? ''} onValueChange={(value) => update('replacementPriceExVat', parseCurrencyInput(value))} /></span></label> : null)}
           {isOwner ? <label className={`${styles.field} ${styles.fieldFull}`}><span>Notes</span><textarea value={draft.note} onChange={(event) => update('note', event.target.value)} /></label> : null}
         </div>
-        <div className={styles.actions}><button type="button" className={styles.primaryButton} onClick={() => void saveAsset()} disabled={saving || Boolean(actionBusy)}>{saving ? 'Saving…' : 'Save changes'}</button></div>
+        <div className={styles.actions}><button type="button" className={styles.primaryButton} data-keyboard-action onClick={() => void saveAsset()} disabled={saving || Boolean(actionBusy)}>{saving ? 'Saving…' : 'Save changes'}</button></div>
       </section> : null}
 
       {section === 'reports' && !isOwner && membershipId ? <section className={styles.section}><a className={styles.primaryButton} href={`/api/team-workspaces/${encodeURIComponent(membershipId)}/export?assetIds=${encodeURIComponent(assetId)}&format=pdf`} target="_blank" rel="noreferrer">Download asset report</a><p>Only permitted information is included.</p></section> : null}
@@ -1512,7 +1512,7 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
 
       {section === 'pricing' ? <PricingSection assetId={assetId} mode={pricingMode} draft={draft} reload={() => loadDetail(true)} setNotice={setNotice} /> : null}
 
-      {section === 'finance' ? <section className={`${styles.section} ${styles.editorSection}`}>
+      {section === 'finance' ? <section data-keyboard-flow className={`${styles.section} ${styles.editorSection}`}>
         {editorHeader('Finance', 'Manage finance status and information.')}
         <div className={styles.formGrid}>
           <label className={styles.field}><span>Finance status</span><select value={financeStatus} onChange={(event) => updateStatus('finance', event.target.value)}><option value="paid">Paid off</option><option value="outright">{financeLabels.outright}</option>{STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
@@ -1522,19 +1522,19 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
             <label className={`${styles.field} ${styles.fieldFull}`}><span>Finance notes</span><textarea value={draft.financeNote} onChange={(event) => update('financeNote', event.target.value)} /></label>
           </> : null}
         </div>
-        <div className={styles.actions}><button type="button" className={styles.primaryButton} onClick={() => void saveAsset()} disabled={saving || Boolean(actionBusy)}>{saving ? 'Saving…' : 'Save changes'}</button></div>
+        <div className={styles.actions}><button type="button" className={styles.primaryButton} data-keyboard-action onClick={() => void saveAsset()} disabled={saving || Boolean(actionBusy)}>{saving ? 'Saving…' : 'Save changes'}</button></div>
       </section> : null}
 
-      {section === 'insurance' ? <section className={`${styles.section} ${styles.editorSection}`}>
+      {section === 'insurance' ? <section data-keyboard-flow className={`${styles.section} ${styles.editorSection}`}>
         {editorHeader('Insurance', 'Manage insurance status and cover.')}
         <div className={styles.formGrid}>
           <label className={styles.field}><span>Insurance status</span><select value={insuranceStatus} onChange={(event) => updateStatus('insurance', event.target.value)}>{STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
           {insuranceStatus === 'yes' ? <><label className={styles.field}><span>Insured value excl. VAT</span><span className={styles.currencyInput}><span aria-hidden="true">R</span><GroupedCurrencyInput value={draft.insuredValueExVat ?? ''} onValueChange={(value) => update('insuredValueExVat', parseCurrencyInput(value))} /></span></label>{extraInput('insuranceInsurerName', 'Insurer / broker', { fallbackKeys: ['insurance_insurer_name'] })}{extraInput('insurancePolicyNumber', 'Policy number', { fallbackKeys: ['insurance_policy_number'] })}{extraInput('insuranceRenewalDate', 'Renewal date', { type: 'date', fallbackKeys: ['insurance_renewal_date'] })}<label className={`${styles.field} ${styles.fieldFull}`}><span>Insurance notes</span><textarea value={extra('insuranceNote', 'insurance_note')} onChange={(event) => updateSpec('insuranceNote', event.target.value)} /></label></> : null}
         </div>
-        <div className={styles.actions}><button type="button" className={styles.primaryButton} onClick={() => void saveAsset()} disabled={saving || Boolean(actionBusy)}>{saving ? 'Saving…' : 'Save changes'}</button></div>
+        <div className={styles.actions}><button type="button" className={styles.primaryButton} data-keyboard-action onClick={() => void saveAsset()} disabled={saving || Boolean(actionBusy)}>{saving ? 'Saving…' : 'Save changes'}</button></div>
       </section> : null}
 
-      {section === 'licence' && licenceApplies(draft.kind) ? <section className={`${styles.section} ${styles.editorSection}`}>
+      {section === 'licence' && licenceApplies(draft.kind) ? <section data-keyboard-flow className={`${styles.section} ${styles.editorSection}`}>
         {editorHeader('Licence and registration', '')}
         {licenceRecord.error && <p role="alert">{licenceRecord.error} <button type="button" onClick={licenceRecord.retry}>Retry</button></p>}
         {licenceRecord.loaded && <div className={styles.formGrid}>
@@ -1553,11 +1553,11 @@ export default function OwnerAssetDetailClient({ assetId, view = 'summary', sect
 
       {section === 'location' ? <LocationSection draft={draft} location={location} setLocation={setLocation} action={action} busy={Boolean(actionBusy)} /> : null}
 
-      {section === 'media' ? <section className={`${styles.section} ${styles.editorSection}`}>
+      {section === 'media' ? <section data-keyboard-flow className={`${styles.section} ${styles.editorSection}`}>
         {editorHeader('Photos and documents', isOwner ? 'Add, open or remove saved files.' : 'View approved files or add files when permitted.')}
         <div className={styles.mediaGrid}>{draft.photos.map((url, index) => <div className={styles.mediaItem} key={url}><img src={url} alt={`Asset photo ${index + 1}`} /><button type="button" aria-label={`Remove photo ${index + 1}`} title="Remove photo" disabled={!isOwner} onClick={() => update('photos', draft.photos.filter((photo) => photo !== url))}>×</button></div>)}{draft.documents.map((document) => <div className={styles.mediaItem} key={document.id}><a href={document.url} target="_blank" rel="noreferrer">{document.fileName}</a><button type="button" aria-label={`Remove ${document.fileName}`} title="Remove document" disabled={!isOwner} onClick={() => update('documents', draft.documents.filter((entry) => entry.id !== document.id))}>×</button></div>)}</div>
         <div className={styles.manageMediaUploadActions}><label className={styles.detailUploadButton}><span>{actionBusy === 'upload-photo' ? 'Uploading photos…' : 'Add photos'}</span><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event: ChangeEvent<HTMLInputElement>) => void uploadFiles('photo', event.target.files)} disabled={Boolean(actionBusy) || !can('uploadPhotos')} /></label><label className={`${styles.detailUploadButton} ${styles.detailDocumentUploadButton}`}><span>{actionBusy === 'upload-document' ? 'Uploading documents…' : 'Add documents'}</span><input type="file" multiple onChange={(event: ChangeEvent<HTMLInputElement>) => void uploadFiles('document', event.target.files)} disabled={Boolean(actionBusy) || !can('uploadDocuments')} /></label></div>
-        {isOwner ? <div className={styles.actions}><button type="button" className={styles.primaryButton} onClick={() => void saveAsset()} disabled={saving || Boolean(actionBusy)}>{saving ? 'Saving…' : 'Save changes'}</button></div> : null}
+        {isOwner ? <div className={styles.actions}><button type="button" className={styles.primaryButton} data-keyboard-action onClick={() => void saveAsset()} disabled={saving || Boolean(actionBusy)}>{saving ? 'Saving…' : 'Save changes'}</button></div> : null}
       </section> : null}
 
       {section === 'marketplace' ? <MarketplaceSection draft={draft} ownerContext={ownerContext} action={action} busy={Boolean(actionBusy)} /> : null}
