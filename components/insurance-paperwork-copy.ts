@@ -42,6 +42,16 @@ export const coverCaptions: Record<string,string> = {
   'Specified valuables':'Individually listed valuables',
 };
 
+export const agriculturalMotorLevelCopy = {
+  subtitle:'Which level of agricultural motor cover does the schedule show for this asset?',
+  captions:{
+    Comprehensive:'Comprehensive motor cover on the schedule',
+    'Third party, fire & theft':'Liability, fire and theft cover',
+    'Third party only':'Liability to other parties',
+    'To confirm':'Check the level with the insurer',
+  } as Record<string,string>,
+};
+
 export const listingCopy = {
   subtitle:'How does the insurer list this asset on the policy schedule?',
   captions: {

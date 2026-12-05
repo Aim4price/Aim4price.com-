@@ -2,7 +2,7 @@ import {coverTerms,describeCoverTerm} from './insurance-cover-terms';
 import {pledgeFollowUp} from './finance-summary';
 import {insuranceSchedule, scheduledAmountExVat} from './insurance-schedule';
 import {bookVatLabel, purchaseInclVat, treatmentLabel} from './accounting-paperwork';
-import {insuranceStatusLabel,insuranceCoverProfile,liabilityOnly} from './asset-insurance-cover';
+import {agriculturalMotor,insuranceStatusLabel,insuranceCoverProfile,liabilityOnly} from './asset-insurance-cover';
 import {pledgePurpose, assetFinanceStatus,financeLabels,financeQuestionApplies,isGroupFinance} from './asset-finance-status';
 import { reportedLicenceStatus, licenceLabels } from './licence-share-readiness';
 import { licenceReportRow } from './licence-report';
@@ -58,7 +58,12 @@ export function audienceRow(asset:AssetRegisterItem,audience:Audience,answers:An
     // Live agreement terms and notes are read from the asset below, including older records.
     if (field.key === 'insuranceNote' || section==='finance' && field.key.startsWith('finance')) continue;
     if (section === 'finance' && !financeQuestionApplies(field.key,financeStatus,shared,answers)) continue;
-    if (visibleQuestion(field,answers)) row[field.label] = display(field.key === 'cover' ? answers[field.key]?.split('\n').join(' · ') : answers[field.key]);
+    if (visibleQuestion(field,answers)) {
+      const value=answers[field.key];
+      row[field.label]=display(field.key==='cover' ? value?.split('\n').map(name=>
+        name===agriculturalMotor && answers.agriculturalMotorLevel ? name+' ('+answers.agriculturalMotorLevel+')' : name
+      ).join(' · ') : value);
+    }
   }
   if (audience === 'Accountant' && answers.vatBasis === 'Including VAT') {
     const net = answers.acquisitionCost ?? spec(asset,'financeBoughtForExVat');

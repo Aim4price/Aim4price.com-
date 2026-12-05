@@ -8,12 +8,13 @@ import AssetVatPicker from './asset-register/AssetVatPicker';
 import AssetNetAmountField from './asset-register/AssetNetAmountField';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
 import {PaperworkMoneyField, AccountingTreatmentField, accountingHints, accountingChoiceCaption} from './AccountingPaperworkField';
-import InsuranceCoverTermsField from './InsuranceCoverTermsField';
+import InsuranceCoverTermsField, {AgriculturalMotorBasis} from './InsuranceCoverTermsField';
 import InsuranceCoverField from './InsuranceCoverField';
 import InsuranceLocationField from './InsuranceLocationField';
 import DateInput from './DateInput';
 import {firstApplicationCopy, licenceDateHints} from './licence-paperwork-overview';
-import {listingCopy} from './insurance-paperwork-copy';
+import {agriculturalMotor} from '../lib/asset-insurance-cover';
+import {agriculturalMotorLevelCopy,listingCopy} from './insurance-paperwork-copy';
 import { financeChoiceCopy, financeDateHints } from './finance-paperwork-copy';
 import GroupedCurrencyInput from './GroupedCurrencyInput';
 import styles from '../app/asset-register/page.module.css';
@@ -149,7 +150,17 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
     </div>}
   </div>;
   if (field.key==='coverTerms' && insurance) return <InsuranceCoverTermsField covers={(insurance.answers.cover || '').split('\n').filter(name=>!(JSON.parse(insurance.answers.ownerManagedCovers || '[]') as string[]).includes(name)).join('\n')} value={value} onChange={onChange} allowGroup={Boolean(insurance.changeSite)}/>;
-  if (field.key === 'cover') return <InsuranceCoverField label={field.label} value={value} profile={coverProfile} onChange={onChange} />;
+  if (field.key === 'agriculturalMotorLevel' && insurance) {
+    const ownerManaged = (JSON.parse(insurance.answers.ownerManagedCovers || '[]') as string[]).includes(agriculturalMotor);
+    return <>
+      <AssetChoiceCards label={field.label} className={ui.field} value={value} onChange={onChange}
+        singleLine wrapDescriptions subtitle={agriculturalMotorLevelCopy.subtitle} placeholder="Choose the cover level"
+        options={field.options!.map(value=>({value,label:value,description:agriculturalMotorLevelCopy.captions[value]}))}/>
+      {!ownerManaged && <AgriculturalMotorBasis value={insurance.answers.coverTerms || ''} allowGroup={Boolean(insurance.changeSite)}
+        onChange={terms=>insurance.change('coverTerms',terms)}/>}
+    </>;
+  }
+  if (field.key === 'cover') return <InsuranceCoverField label={coverProfile==='tractor' ? 'Policy sections and covers' : field.label} value={value} profile={coverProfile} onChange={onChange} />;
   if (field.basisFor || field.key==='vatBasis') return <div className={ui.field}><span>{field.label}</span>
     <AssetVatPicker label={field.label} value={value} disabled={disabled} onChange={onChange}/></div>;
   if (field.key==='method') return <AssetChoiceCards subtitle={accountingHints.method} singleLine wrapDescriptions className={ui.field} label={field.label} value={value}

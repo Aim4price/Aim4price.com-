@@ -1,7 +1,7 @@
 import {pledgeQuestion, pledgePurposes} from './asset-finance-status';
 import {coverTerms} from './insurance-cover-terms';
 import {accountingTreatments, accountingVatOptions, canDepreciate, hasBookValue} from './accounting-paperwork';
-import {liabilityOnly} from './asset-insurance-cover';
+import {agriculturalMotor, agriculturalMotorLevels, liabilityOnly} from './asset-insurance-cover';
 import { licenceLabels, parseLicenceStatus, type LicenceStatus } from './licence-share-readiness';
 export const audiences = ['Owner', 'Dealer', 'Insurer', 'Financier', 'Accountant', 'Licence renewal partner'] as const;
 export type Audience = typeof audiences[number];
@@ -108,6 +108,7 @@ export const paperworkFields: Record<PaperworkSection, PaperworkField[][]> = {
     {insurance:'active',key:'groupLimit',label:'Group insurance limit',type:'money',when:['listing','Under a group']},
     {insurance:'active',key:'section', label:'Policy section or schedule item'},
     {insurance:'active',key:'cover', label:'Confirmed cover type'},
+    {insurance:'active',key:'agriculturalMotorLevel', label:'Agricultural motor cover level', options:agriculturalMotorLevels},
     {insurance:'active',key:'coverTerms', label:'Cover terms'},
     {insurance:'active',key:'basis', label:'Valuation basis'},
     {insurance:'active',key:'vatBasis', label:'Scheduled amount VAT basis', options:['Excluding VAT','Including VAT','No VAT','Unknown']},
@@ -156,6 +157,7 @@ export function visibleQuestion(field: PaperworkField, answers: Answers, ownerNo
   if (field.key === 'depreciates') return canDepreciate(answers.treatment);
   if (field.insurance && answers.insuranceStatus !== 'Insured') return false;
   if (field.insurance && ['scheduledAmount','insuredValueExVat','assetGroupAmount','basis','vatBasis'].includes(field.key) && liabilityOnly(answers)) return false;
+  if (field.key==='agriculturalMotorLevel' && !answers.cover?.split('\n').includes(agriculturalMotor)) return false;
   if (field.key==='coverTerms' && !answers.cover?.trim()) return false;
   if (field.key === 'groupLimit' && !answers.group?.trim()) return false;
   if (field.key === 'liabilityLimit' && !(liabilityOnly(answers) || /liability|comprehensive motor|agricultural motor|third party/i.test(answers.cover || ''))) return false;

@@ -1,7 +1,10 @@
 // Labels describe schedule entries. Owners can also record their policy's exact wording.
+export const agriculturalMotor = 'Agricultural motor';
+export const agriculturalMotorLevels = ['Comprehensive', 'Third party, fire & theft', 'Third party only', 'To confirm'];
+
 const coverTypes = {
   vehicle: ['Comprehensive motor', 'Third party, fire & theft', 'Third party only', 'Accessories'],
-  tractor: ['Agricultural motor', 'Third party, fire & theft', 'Third party only', 'Machinery damage', 'Machinery breakdown', 'Theft', 'Third-party liability'],
+  tractor: [agriculturalMotor, 'Machinery damage', 'Machinery breakdown', 'Theft', 'Third-party liability'],
   equipment: ['Plant & equipment', 'Accidental damage', 'Machinery breakdown', 'Theft', 'Goods in transit'],
   irrigation: ['Irrigation equipment', 'Storm & wind', 'Electrical damage', 'Machinery breakdown', 'Theft'],
   tools: ['Tools & equipment', 'Portable all risks', 'Theft', 'Goods in transit'],
@@ -26,6 +29,12 @@ type Profile = keyof typeof coverTypes;
 
 export function insuranceCoverOptions(profile?: string): readonly string[] {
   return profile && Object.hasOwn(coverTypes, profile) ? coverTypes[profile as Profile] : coverTypes.general;
+}
+
+// Keep standalone motor choices editable on schedules saved before the tractor level picker.
+export function tractorScheduleOptions(savedCover: string) {
+  const previous = savedCover.split('\n').filter(name => motorSections.includes(name) && name !== agriculturalMotor);
+  return [...coverTypes.tractor, ...new Set(previous)];
 }
 
 export function insuranceCoverProfile(asset: {kind: string; equipmentFamilyKey?: string; equipmentFamilyLabel?: string; specsJson: Record<string, unknown>}): Profile {
@@ -96,5 +105,7 @@ export function toggleCover(selected: string[], key: string): string[] {
 
 export function liabilityOnly(answers: Record<string,string>) {
   const entries = (answers.cover || '').split('\n').filter(Boolean);
-  return !entries.length && answers.coverProfile === 'land' || entries.length > 0 && entries.every(entry=>entry==='Third party only' || /liability$/i.test(entry));
+  return !entries.length && answers.coverProfile === 'land' || entries.length > 0 && entries.every(entry=>
+    entry==='Third party only' || /liability$/i.test(entry) ||
+    (entry===agriculturalMotor && answers.agriculturalMotorLevel==='Third party only'));
 }

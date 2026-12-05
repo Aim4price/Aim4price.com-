@@ -30,6 +30,34 @@ test('cover follows the actual type and subtype, including legacy catalogue keys
   assert.deepEqual(toggleCover(['Livestock theft'],'Livestock mortality'),['Livestock theft','Livestock mortality']);
 });
 
+test('agricultural motor keeps its section, cover level and per-cover limit basis independent',()=>{
+  const {tractorScheduleOptions,liabilityOnly}=load('lib/asset-insurance-cover.ts');
+  const {replaceCoverTerm,coverTerms}=load('lib/insurance-cover-terms.ts');
+  const field=paperworkFields.insurance.flat().find(f=>f.key==='agriculturalMotorLevel');
+  const answers={insuranceStatus:'Insured',cover:'Agricultural motor',listing:'Individually'};
+  assert.ok(visibleQuestion(field,answers));
+  assert.ok(!visibleQuestion(field,{...answers,insuranceStatus:'Not insured'}));
+  assert.ok(!visibleQuestion(field,{...answers,cover:'Machinery damage'}));
+  assert.ok(actionFields('insurance','cover').includes(field.key));
+  assert.deepEqual(validateAnswers('insurance',{[field.key]:'Comprehensive'}),{[field.key]:'Comprehensive'});
+  assert.throws(()=>validateAnswers('insurance',{[field.key]:'First loss'}));
+  assert.ok(!tractorScheduleOptions('').includes('Third party only'));
+  assert.ok(tractorScheduleOptions('Third party only').includes('Third party only'));
+  assert.equal(liabilityOnly({...answers,agriculturalMotorLevel:'Third party only'}),true);
+  assert.equal(liabilityOnly({...answers,cover:'Agricultural motor\nMachinery damage',agriculturalMotorLevel:'Third party only'}),false);
+  const other={cover:'Theft',scope:'Group',limit:'200000'};
+  const agricultural={cover:'Agricultural motor',limit:'0',excess:'1000'};
+  const raw=replaceCoverTerm([other,agricultural],{...agricultural,basis:'First loss'});
+  assert.deepEqual(coverTerms(raw),[other,{...agricultural,basis:'First loss'}]);
+  const insured={...tractor,specsJson:{insuranceStatus:'yes'}};
+  const row=audienceRow(insured,'Insurer',{...answers,agriculturalMotorLevel:'Comprehensive',coverTerms:raw});
+  assert.equal(row[field.label],'Comprehensive');
+  assert.equal(row['Confirmed cover type'],'Agricultural motor (Comprehensive)');
+  assert.match(row['Cover terms · Agricultural motor'],/First loss.*R 0/);
+  const older=audienceRow(insured,'Insurer',answers);
+  assert.notEqual(older[field.label],'Comprehensive');
+});
+
 test('insurance status gates confirmed policy facts and omits retired cover requests',()=>{
   const old={listing:'Under a group',group:'Fleet',cover:'Fire',requested:'Machinery damage',excess:'1500',vatBasis:'Excluding VAT'};
   for(const [status,label] of [['no','Not insured'],['unknown','Unknown'],['not_applicable','Not applicable']]) {
