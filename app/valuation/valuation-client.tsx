@@ -13,7 +13,7 @@ import ValuationPdfOptions from '../../components/ValuationPdfOptions';
 import EstimateSavePhotos from '../../components/EstimateSavePhotos';
 import { splitReplacementTotal } from '../../lib/estimate-replacement';
 import EstimatePriceInput from './EstimatePriceInput';
-import { BuyerDemandChoices, BuyerDemandDialog, demandHint, demandQuestion, demandSummary } from './BuyerDemand';
+import { BuyerDemandChoices, BuyerDemandDialog, demandQuestion, demandSummary } from './BuyerDemand';
 import ManufacturingYearDialog from './ManufacturingYearDialog';
 import ValuationNumberDialog, { DialogAlternative, NumberRange } from './ValuationNumberDialog';
 import numberStyles from './ValuationNumberDialog.module.css';
@@ -6638,25 +6638,27 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
 
     return (
       <div className={`${styles.stepBlock} ${styles.replacementStage}`}>
-        <div className={styles.replacementHeading}>
-          <div>
-            {!editingResult ? <h2 className={styles.stepTitle}>Replacement price</h2> : null}
-            <p className={styles.stepText}>What would a comparable new asset cost today?<br />Enter the asset price before extras.</p>
+        {!editingResult && (
+          <div className={styles.replacementHeading}>
+            <div>
+              <h2 className={styles.stepTitle}>Replacement price</h2>
+              <p className={styles.stepText}>What would a comparable new asset cost today?</p>
+            </div>
+            <button
+              type="button"
+              className={styles.changeSpecificationButton}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setSpecificationDraft(basicSpecLevel || 'standard');
+                const dialog = specificationDialogRef.current;
+                dialog?.showModal();
+                dialog?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+              }}
+            >
+              Change specification
+            </button>
           </div>
-          {!editingResult ? <button
-            type="button"
-            className={styles.changeSpecificationButton}
-            aria-haspopup="dialog"
-            onClick={() => {
-              setSpecificationDraft(basicSpecLevel || 'standard');
-              const dialog = specificationDialogRef.current;
-              dialog?.showModal();
-              dialog?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
-            }}
-          >
-            Change specification
-          </button> : null}
-        </div>
+        )}
 
         <dialog
           ref={replacementHelpDialogRef}
@@ -8835,7 +8837,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                   )}
                   <h3 className={styles.currentTitle}>Buyer demand</h3>
                   <p className={styles.currentHint}>{demandQuestion}</p>
-                  <p className={styles.currentHint}>{demandHint}</p>
                 </div>
               </div>
               <BuyerDemandChoices value={popularityStars} onChange={rating => {
@@ -9399,7 +9400,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 </div>
               {basicEstimateActive && resultState?.kind === 'generic' ? renderResultReplacementBreakdown() : null}
               <dialog ref={replacementPriceDialogRef} className={`${styles.replacementPriceDialog} ${modalStyles.surface}`}
-                aria-label="Replacement price"
+                aria-label="Replacement price" data-hide-scrollbars
                 onClose={() => setReplacementPanelOpen(false)}
                 onCancel={(event) => { if (replacementRecalculateLoading || advancedRecalculateLoading) event.preventDefault(); }}
                 onClick={(event) => {
@@ -9410,9 +9411,9 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 <div className={styles.specificationModalHeader}><h3 data-estimate-modal-title className={styles.detailsModalTitle}>Replacement price</h3>
                 <button type="button" className={`${styles.saveModalClose} ${modalStyles.close}`} aria-label="Close replacement price"
                   disabled={replacementRecalculateLoading} onClick={() => setReplacementPanelOpen(false)} data-modal-close="true">×</button></div>
-                <div className={styles.resultAccordionBody}><fieldset className={styles.sharedLifetimeFields} disabled={replacementRecalculateLoading || advancedRecalculateLoading}>
+                <fieldset className={styles.sharedLifetimeFields} disabled={replacementRecalculateLoading || advancedRecalculateLoading}>
                   {renderBasicReplacementStep(true)}
-                </fieldset></div>
+                </fieldset>
                 {replacementModalError ? <p className={styles.resultActionError} role="alert">{replacementModalError}</p> : null}
                 <div className={`${styles.replacementInputActions} ${modalStyles.actions}`}>
                   <button type="button" className={styles.secondaryButton} disabled={replacementRecalculateLoading} onClick={() => setReplacementPanelOpen(false)}>Cancel</button>

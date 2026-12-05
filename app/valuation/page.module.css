@@ -14377,7 +14377,6 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 .resultDisclaimer { grid-column: 1 / -1; margin: 0; padding-top: 16px; border-top: 1px solid var(--app-line, #d5e4dc); color: var(--app-muted, #64746a); font-size: 0.75rem; line-height: 1.6; }
 .replacementPriceDialog { box-sizing: border-box; margin: auto; width: min(850px, calc(var(--website-design-width, 100%) - 32px)); max-height: calc(var(--website-visible-height, 100dvh) - 48px); padding: 26px; overflow: auto; border: 1px solid var(--app-line, #d5e4dc); border-radius: 20px; background: var(--app-surface, #fff); color: var(--app-text, #173e33); box-shadow: 0 24px 80px #001c2040; }
 .replacementPriceDialog::backdrop { background: var(--modal-backdrop-color, #061b16ad); backdrop-filter: var(--modal-backdrop-filter, blur(8px)); }
-.replacementPriceDialog .resultAccordionBody { width: 100%; padding: 16px 0 0; }
 .replacementPriceDialog .resultAccordionCopy { font-size: 0.85rem; line-height: 1.6; }
 .replacementPriceDialog .replacementInputActions { justify-content: flex-end; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--app-line, #d5e4dc); padding-top: 18px; }
 .replacementPriceDialog .replacementInputActions button { width: auto; min-height: 46px; font-size: 0.85rem; }
@@ -14442,7 +14441,6 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 }
 
 /* Compact adjustment dialog: one price editor and a visible action row. */
-.replacementPriceDialog .resultAccordionBody { padding-top: 10px; gap: 14px; }
 .replacementPriceDialog .resultAccordionCopy { margin: 0; }
 .replacementPriceDialog .replacementInputPanel { padding: 16px; gap: 14px; margin: 0; }
 .replacementPriceDialog .replacementInputActions { margin-top: 0; padding-top: 14px; }
@@ -15169,20 +15167,46 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 .replacementNoticeModal .replacementNoticeIntro p { margin: 0; text-wrap: pretty; }
 .replacementNoticeModal .replacementNoticeDisclaimer { display: block; text-wrap: pretty; }
 
-/* Replacement dialog: fixed close control, inset scroll area and visible actions. */
-.replacementPriceDialog[open] { display: flex; flex-direction: column; overflow: hidden; }
-.replacementPriceDialog .specificationModalHeader { flex: 0 0 auto; align-items: center; gap: 24px; padding-bottom: 16px; }
+/* Let the price controls and footer share one flow on short screens. */
+@media (max-width: 640px) {
+  :global(:where(html:not(:has([data-website-canvas])))) .replacementPriceDialog {
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+}
+.replacementPriceDialog { container-type: inline-size; overscroll-behavior: contain; }
+.replacementPriceDialog .replacementStage { gap: .65rem; }
+.replacementPriceDialog .specificationModalHeader { align-items: center; gap: 24px; padding-bottom: 16px; }
 .replacementPriceDialog .detailsModalTitle { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .replacementPriceDialog .specificationModalHeader > button { position: static; flex-shrink: 0; margin: 0; }
-.replacementPriceDialog > .resultAccordionBody { min-height: 0; overflow-y: auto; padding: 12px 12px 0 0; scrollbar-width: thin; scrollbar-color: #8cafa0 transparent; scrollbar-gutter: stable; overscroll-behavior: contain; }
-.replacementPriceDialog > .resultAccordionBody::-webkit-scrollbar { width: 7px; }
-.replacementPriceDialog > .resultAccordionBody::-webkit-scrollbar-thumb { background: #8cafa0; border: 2px solid transparent; background-clip: padding-box; border-radius: 8px; }
-.replacementPriceDialog > .resultAccordionBody::-webkit-scrollbar-track { margin-block: 10px; }
 .replacementPriceDialog .replacementInputPanel { padding: 16px; gap: 16px; }
 .replacementPriceDialog .replacementFieldsGrid { gap: 12px; }
 .replacementPriceDialog .replacementInputActions { flex: 0 0 auto; margin-top: 12px; padding: 16px 0 4px; background: var(--app-surface, #fff); }
 .replacementPriceDialog .replacementInputActions { align-items: center; }
 .replacementPriceDialog .replacementInputActions > button { margin: 0; min-height: 46px; }
+
+@container (max-width: 32rem) {
+  .replacementPriceDialog .replacementColumns { gap: .65rem; }
+  .replacementPriceDialog :is(.assetPricePanel, .priceBreakdown) { padding: .75rem; gap: .6rem; }
+  .replacementPriceDialog .assetPriceHeading .replacementVatToggle button { padding-inline: .6rem; }
+  .replacementPriceDialog .priceBreakdownRows { padding-top: .5rem; gap: .25rem; }
+  .replacementPriceDialog .priceBreakdownTotal {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 .5rem;
+    padding: .5rem .75rem;
+  }
+  .replacementPriceDialog .priceBreakdownTotal > span { grid-column: 1 / -1; }
+  .replacementPriceDialog .priceBreakdownTotal strong { font-size: 1.25rem; }
+  dialog.replacementPriceDialog[open] > .replacementInputActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    margin-top: .75rem;
+    padding-top: .75rem;
+    gap: .625rem;
+  }
+  dialog.replacementPriceDialog[open] > .replacementInputActions > button { min-width: 0; padding-inline: .6rem; }
+}
 
 /* Keep missing answers clear without blurring button labels. */
 .requiredHint { display: block; margin: 6px 0 0; color: #b42318; font-size: .9rem; font-weight: 650; line-height: 1.4; }
