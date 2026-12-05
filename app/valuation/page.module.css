@@ -15168,6 +15168,12 @@ body:has(.page) [data-value-input-surface]:has(> input:read-write) {
 .replacementNoticeModal .replacementNoticeDisclaimer { display: block; text-wrap: pretty; }
 
 /* Let the price controls and footer share one flow on short screens. */
+@media (max-width: 640px) {
+  :global(:where(html:not(:has([data-website-canvas])))) .replacementPriceDialog {
+    width: calc(100% - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+}
 .replacementPriceDialog { container-type: inline-size; overscroll-behavior: contain; }
 .replacementPriceDialog .replacementStage { gap: .65rem; }
 .replacementPriceDialog .specificationModalHeader { align-items: center; gap: 24px; padding-bottom: 16px; }
