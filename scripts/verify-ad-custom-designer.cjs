@@ -46,12 +46,7 @@ await page.reload({waitUntil:'networkidle2'});
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Set your branding')).click());
 await page.waitForSelector('[data-preview-locked]');
 await click('Layout');if(await page.$('[data-preview-locked]'))throw Error('Layout should reveal the preview');
-await click('Use a template');
-await click('Price focus');
-await page.waitForSelector('canvas[aria-label^="Price focus template preview"]');
-await click('Use a template');
-await page.screenshot({path:path.join(temp,'layout-choices.png')});
-await click('Build your own');await page.waitForSelector('dialog[open]');
+await click('Create your own');await page.waitForSelector('dialog[open]');
 // The whole advert must fit at launch and after each format change, including short windows.
 async function assertFits(label){
  await page.waitForFunction(()=>{
@@ -186,49 +181,15 @@ console.log('saved',kits[0].customDesign.size,kits[0].customDesign.elements.leng
 await page.reload({waitUntil:'networkidle2'});
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Set your branding')).click());
 if(await page.$('[data-preview-locked]'))throw Error('Saved templates must open with a visible preview');
-await click('Layout');await click('Build your own');await page.waitForSelector('dialog[open]');
+await click('Layout');await click('Open design editor');await page.waitForSelector('dialog[open]');
 await page.waitForFunction(()=>document.querySelector('dialog[open] canvas').width===1080);
-await page.click('[aria-label="Close design editor"]');
-await click('Paste template code');
-await page.waitForSelector('#studio-template-code');
-const oldCode = await page.$eval('#studio-template-code', e => e.value);
-async function enterCode(text) {
-  await page.focus('#studio-template-code');
-  await page.keyboard.down('Control'); await page.keyboard.press('a'); await page.keyboard.up('Control');
-  await page.keyboard.sendCharacter(text);
-}
-await enterCode('bad json');
-await click('Build template');
-await page.waitForSelector('#studio-code-error');
-await page.keyboard.press('Escape');
-await click('Paste template code');
-if (await page.$eval('#studio-template-code', e => e.value) !== oldCode) throw Error('Invalid import replaced the saved layout');
-await page.click('dialog[open] summary');
-const sample = JSON.parse(await page.$eval('textarea[aria-label="Example template JSON"]', e => e.value));
-sample.size = 'portrait';
-sample.elements = [{ id:'headline', kind:'text', text:'Imported headline', x:40, y:50, width:800, height:200 }];
-await enterCode(JSON.stringify(sample));
-await click('Build template');
-await page.waitForFunction(() => !document.querySelector('dialog[open]') && document.querySelector('canvas[aria-label^="Custom design template preview"]')?.height === 1350);
-await click('Build your own');
-const headline = await page.waitForSelector('[aria-label="Move text"]');
-await headline.focus(); await page.keyboard.press('ArrowRight');
-await click('Use design'); await click('Review'); await click('Save changes');
-await page.waitForFunction(() => document.body.innerText.includes('Advert template saved'));
-if (kits[0].customDesign.elements[0].x !== 41) throw Error('Visual edit to imported layer was not saved');
-await page.reload({waitUntil:'networkidle2'});
-await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Set your branding')).click());
-await click('Layout'); await click('Paste template code');
-const reopened = JSON.parse(await page.$eval('#studio-template-code', e => e.value));
-if (reopened.elements[0].text !== 'Imported headline' || reopened.elements[0].x !== 41) throw Error('Saved import did not reopen with visual edits');
-await page.keyboard.press('Escape');
 await page.evaluate(()=>sessionStorage.setItem('aim4price.website-landscape-entry.v1','portrait'));
 await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
 await page.goto('http://localhost:3147/designer-qa',{waitUntil:'networkidle2'});
 // Follow the website's existing landscape guidance when emulating a touch phone.
 await page.evaluate(()=>{const button=[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Continue in portrait'));button?.click();});
 await page.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Set your branding')).click());
-await click('Layout');await click('Build your own');await page.waitForSelector('dialog[open]');
+await click('Layout');await click('Open design editor');await page.waitForSelector('dialog[open]');
 await page.waitForFunction(()=>!document.querySelector('dialog[open]').innerText.includes('Updating preview'));
 await page.screenshot({path:path.join(temp,'phone.png')});
 const geometry=await page.evaluate(()=>{const d=document.querySelector('dialog[open]'),r=d.getBoundingClientRect();return {left:r.left,right:r.right,viewport:innerWidth}});

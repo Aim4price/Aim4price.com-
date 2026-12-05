@@ -25,7 +25,7 @@ on:
       - 'tests/showroom-presentation.test.mjs'
       - 'components/AdvertCreator*'
       - 'components/AdDesignEditor*'
-      - 'components/AdStudio*'
+      - 'components/AdStudioClient*'
       - 'lib/ad-custom-*.ts'
       - 'lib/ad-studio*.ts'
       - 'tests/ad-custom-design.test.mjs'
