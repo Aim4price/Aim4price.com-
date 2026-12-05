@@ -47,12 +47,12 @@ test('Desktop entitlement is distinct from business approval and active status',
 test('reset links preserve only a valid enquiry through Better Auth callback nesting',()=>{
  const old=process.env.NEXT_PUBLIC_SITE_URL;process.env.NEXT_PUBLIC_SITE_URL='https://aim4price.com';
  try{
-  const m=load('lib/email.ts',{'./sharing-foundation':{recordSharingUsage:async()=>{}},'./email-brand':load('lib/email-brand.ts'),'./external-share-permissions':load('lib/external-share-permissions.ts')});
+  const m=load('lib/email.ts',{'./public-site-origin':load('lib/public-site-origin.ts',{'./public-site-url':load('lib/public-site-url.ts',{})}),'./sharing-foundation':{recordSharingUsage:async()=>{}},'./email-brand':load('lib/email-brand.ts'),'./external-share-permissions':load('lib/external-share-permissions.ts')});
   const enquiry='/asset-share/'+'a'.repeat(43);
   const callback='https://aim4price.com/reset-password?returnTo='+encodeURIComponent(enquiry);
   const nested='https://aim4price.com/api/auth/reset-password/token?callbackURL='+encodeURIComponent(callback);
   const url=new URL(m.buildAim4priceResetPasswordUrl('secret',nested));
-  assert.equal(url.pathname,'/reset-password');assert.equal(url.searchParams.get('token'),'secret');assert.equal(url.searchParams.get('returnTo'),enquiry);
+  assert.equal(url.origin,'https://www.atasset.co.za');assert.equal(url.pathname,'/reset-password');assert.equal(url.searchParams.get('token'),'secret');assert.equal(url.searchParams.get('returnTo'),enquiry);
   for(const bad of ['https://evil.test','//evil.test','/admin','/asset-share/short','/\\evil.test']){
    const result=new URL(m.buildAim4priceResetPasswordUrl('secret','https://aim4price.com/reset-password?returnTo='+encodeURIComponent(bad)));
    assert.equal(result.searchParams.get('returnTo'),null);

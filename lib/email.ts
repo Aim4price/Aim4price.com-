@@ -19,6 +19,7 @@ function readEnv(name: string): string {
 }
 
 export const getSiteOrigin = configuredPublicSiteOrigin;
+export { publicVerificationUrl } from './public-site-origin';
 
 function getPublicAssetUrl(path: string): string {
   return new URL(path, getSiteOrigin()).toString();

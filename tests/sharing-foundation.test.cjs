@@ -95,7 +95,7 @@ test('email costs distinguish provider acceptance from failure and use a distinc
  const savedFetch=global.fetch,savedKey=process.env.RESEND_API_KEY;const events=[];let ok=true;
  process.env.RESEND_API_KEY='test-only';global.fetch=async()=>new Response(ok?'{}':'rejected',{status:ok?200:503});
  try{
- const mail=load('lib/email.ts',{'./sharing-foundation':{recordSharingUsage:async e=>events.push(e)},'./external-share-permissions':load('lib/external-share-permissions.ts',{}),'./email-brand':load('lib/email-brand.ts',{})});
+ const mail=load('lib/email.ts',{'./public-site-origin':load('lib/public-site-origin.ts',{'./public-site-url':load('lib/public-site-url.ts',{})}),'./sharing-foundation':{recordSharingUsage:async e=>events.push(e)},'./external-share-permissions':load('lib/external-share-permissions.ts',{}),'./email-brand':load('lib/email-brand.ts',{})});
  const input={to:'test@example.test',subject:'test',text:'test',html:'test',usage:{accountId:'owner',actorId:'owner',eventKey:'reminder-one'}};
  await mail.sendAim4priceEmail(input);ok=false;await assert.rejects(mail.sendAim4priceEmail(input),/503/);
  assert.deepEqual(events.map(e=>e.metric),['email_attempt','email_accepted','email_attempt','email_failed']);

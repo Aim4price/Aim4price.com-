@@ -223,3 +223,17 @@ test('server-generated QR codes and email links use the new address with legacy 
   }
  }
 });
+
+test('new verification links return recipients to their original shared asset on atASSET', () => {
+ const {publicVerificationUrl} = load('lib/public-site-origin.ts');
+ const old = 'https://www.aim4price.com';
+ const target = '/asset-share/example?asset=abc%2F123#photos';
+ const link = new URL('/api/auth/verify-email', old);
+ link.searchParams.set('token', 'ex+a/m=ple');
+ link.searchParams.set('callbackURL', old + target);
+ const result = new URL(publicVerificationUrl(link.href));
+ assert.equal(result.origin, 'https://www.atasset.co.za');
+ assert.equal(result.pathname, link.pathname);
+ assert.equal(result.searchParams.get('token'), 'ex+a/m=ple');
+ assert.equal(result.searchParams.get('callbackURL'), 'https://www.atasset.co.za' + target);
+});
