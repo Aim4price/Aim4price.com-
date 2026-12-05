@@ -1,5 +1,5 @@
 'use client';
-import {useId,useState} from 'react';
+import {useId,useRef,useState, type ReactNode} from 'react';
 import {agriculturalMotor} from '../lib/asset-insurance-cover';
 import {termCopy} from './insurance-paperwork-copy';
 import {coverTerms,coverTermChoices,replaceCoverTerm,withoutVehicleValues,type CoverTerm} from '../lib/insurance-cover-terms';
@@ -12,6 +12,8 @@ import DateInput from './DateInput';
 import controls from '../app/asset-register/page.module.css';
 import ui from './AssetPaperworkFields.module.css';
 import cards from '../app/my-invoices/cost-categories.module.css';
+
+import editor from './InsuranceCoverTermsField.module.css';
 
 type TermsProps = {value:string; onChange:(value:string)=>void; allowGroup:boolean};
 
@@ -41,14 +43,68 @@ function LimitBasisPicker({term, onChange, label}:{term:CoverTerm;onChange:(valu
   </>;
 }
 
-export function AgriculturalMotorBasis({value,onChange,allowGroup}:TermsProps) {
+export function AgriculturalMotorBasis({value,onChange,allowGroup,motorLevel}:TermsProps & {motorLevel:string}) {
   const terms = coverTerms(value);
   const term = terms.find(entry => entry.cover === agriculturalMotor) ?? {cover:agriculturalMotor};
   return <>
     <LimitBasisPicker label="Agricultural motor limit basis" term={term} onChange={updated=>onChange(replaceCoverTerm(terms,updated))}/>
     {(term.basis==='First loss' || term.limit || term.percent) && <InsuranceCoverTermsField covers={agriculturalMotor} value={value}
-      onChange={onChange} allowGroup={allowGroup} directCover={agriculturalMotor}/>}
+      onChange={onChange} allowGroup={allowGroup} directCover={agriculturalMotor} motorLevel={motorLevel}/>}
   </>;
+}
+
+type FigureKey = 'limit' | 'percent' | 'declared';
+
+function figureError(key:FigureKey, value='') {
+  if (!value) return '';
+  if (key==='percent') {
+    return /^\d{1,12}(\.\d{1,2})?$/.test(value) && Number(value)<=100 ? '' : 'Enter 0 to 100, with up to two decimal places.';
+  }
+  return /^\d{1,12}(\.\d{1,2})?$/.test(value) ? '' : 'Enter a rand amount with up to 12 digits and two decimal places.';
+}
+
+function FigureField({name,label,value,onChange}:{name:FigureKey;label:string;value?:string;onChange:(value:string)=>void}) {
+  const hintId=useId();
+  const error=figureError(name,value);
+  const props={name,'aria-label':label,'aria-invalid':Boolean(error) || undefined,'aria-describedby':error ? hintId : undefined};
+  return <label className={editor.field}>
+    <span>{label}</span>
+    <span className={editor.figure}>
+      <span aria-hidden="true">{name==='percent' ? '%' : 'R'}</span>
+      {name==='percent'
+        ? <input {...props} inputMode="decimal" value={value ?? ''} onChange={event=>onChange(event.target.value.replace(',','.'))}/>
+        : <GroupedCurrencyInput {...props} value={value} onValueChange={onChange}/>}
+    </span>
+    {error && <small id={hintId} className={ui.fieldError}>{error}</small>}
+  </label>;
+}
+
+function LimitFigures({term,onChange}:{term:CoverTerm;onChange:(key:FigureKey,value:string)=>void}) {
+  const [units,setUnits]=useState<'rand'|'percent'|'both'>(()=>term.percent ? (term.limit ? 'both' : 'percent') : 'rand');
+  const fields=useRef<HTMLElement>(null);
+  const firstLoss=term.basis==='First loss';
+  const limitName=firstLoss ? 'First-loss limit' : 'Scheduled limit';
+  const showRand=units!=='percent', showPercent=units!=='rand';
+  return <section className={editor.limits} ref={fields} aria-label={limitName}>
+    <div className={editor.grid}>
+      {showRand && <FigureField name="limit" label={limitName+' amount'} value={term.limit} onChange={value=>onChange('limit',value)}/>}
+      {showPercent && <FigureField name="percent" label={limitName+' percentage'} value={term.percent} onChange={value=>onChange('percent',value)}/>}
+    </div>
+    {units!=='both' && <button className={ui.textAction} type="button" onClick={()=>{
+      if (term.limit || term.percent) setUnits('both');
+      else setUnits(showRand ? 'percent' : 'rand');
+      const nextField=showRand ? 'percent' : 'limit';
+      requestAnimationFrame(()=>fields.current?.querySelector<HTMLInputElement>('input[name='+nextField+']')?.focus());
+    }}>{showRand ? (term.limit ? 'Add a percentage too' : 'Use a percentage instead') : (term.percent ? 'Add a rand amount too' : 'Use a rand amount instead')}</button>}
+  </section>;
+}
+
+function TermGroup({title,values,children}:{title:string;values:(string|undefined)[];children:ReactNode}) {
+  const count=values.filter(Boolean).length;
+  return <details className={editor.group}>
+    <summary><strong>{title}</strong><small>{count ? count+' recorded' : 'Optional'}</small></summary>
+    <div className={editor.groupBody}>{children}</div>
+  </details>;
 }
 
 export default function InsuranceCoverTermsField({covers,value,onChange,allowGroup,directCover,motorLevel,initialCover}:{
@@ -64,7 +120,16 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
   const close=()=>{setView('closed');setError('');};
   function applyTerms() {
     try {
-      if (invalidPercent && !isLiability) return;
+      if (!isLiability) {
+        const invalid=(['limit','percent','declared'] as const).find(key=>figureError(key,draft[key]));
+        if (invalid) {
+          const input=document.getElementById(formId)?.querySelector<HTMLInputElement>('input[name="'+invalid+'"]');
+          const group=input?.closest('details');
+          if (group) group.open=true;
+          input?.focus();
+          return;
+        }
+      }
       onChange(replaceCoverTerm(terms,isLiability ? withoutVehicleValues(draft) : draft));
       close();
     } catch(e) {setError(e instanceof Error ? e.message : 'Check the terms.');}
@@ -75,16 +140,14 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
       options={coverTermChoices[key].filter(v=>v!=='Group' || allowGroup).map(v=>({value:v,label:v,description:copy.captions[v]}))}
       confirmLabel="Save choice" onChange={text=>change(key,text)}/>;
   }
-  function amount(key:'limit'|'declared',label:string) {
-    return <label className={ui.field}><span>{label} (R)</span><GroupedCurrencyInput value={draft[key] || ''} onValueChange={text=>change(key,text)} placeholder="As stated"/></label>;
-  }
   function editCover(name:string) {
     setDraft(terms.find(term=>term.cover===name) || {cover:name});
     setView('edit');
   }
   const singleCover=directCover || (names.length===1 ? names[0] : '');
   const isLiability=draft.cover==='Third party only' || draft.cover===agriculturalMotor && motorLevel==='Third party only';
-  const invalidPercent=Boolean(draft.percent && (!/^\d{1,3}(\.\d{1,2})?$/.test(draft.percent) || Number(draft.percent)>100));
+  const coverLevel=draft.cover===agriculturalMotor && motorLevel && motorLevel!=='To confirm' ? motorLevel : '';
+  const instruction=draft.basis==='First loss' && !isLiability ? 'Enter the first-loss limit from your schedule.' : 'Use the terms shown on your policy schedule.';
   const directTerm = directCover ? terms.find(term=>term.cover===directCover) : undefined;
   const directLabel = directTerm?.basis==='First loss' ? 'First-loss limit' : 'Scheduled limit';
   const directAmount = [directTerm?.limit && 'R '+Number(directTerm.limit).toLocaleString('en-ZA'),directTerm?.percent && directTerm.percent+'%'].filter(Boolean).join(' · ');
@@ -95,27 +158,37 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
     </button>
     {view==='choose' && <AssetChoiceDialog title="Cover terms" subtitle="Choose a confirmed cover to record its limits, wording or dates." singleLine wrapDescriptions value="" options={names.map(name=>({value:name,label:name,description:terms.find(t=>t.cover===name)?.basis || (terms.some(t=>t.cover===name) ? 'Review recorded terms' : 'Add terms from the schedule')}))}
       onSelect={editCover} onClose={close} onBack={close}/>}
-    {view==='edit' && createPortal(<LeadActionDialog className={cards.categoryDialog} title="Cover terms" assetTitle={draft.cover}
-      assetSubtitle="Enter the limits, wording and dates shown for this cover." onClose={close}
-      footer={<><button type="button" className={controls.secondaryButton} onClick={()=>{setError('');setView(singleCover ? 'closed' : 'choose');}}>Back</button>
-      <button type="submit" form={formId} className={controls.primaryButton}>Apply terms</button></>}>
-      <form id={formId} className={ui.editor} onSubmit={event=>{event.preventDefault();applyTerms();}}>
-        <fieldset className={ui.fields}><legend className={ui.groupHeading}>{isLiability ? 'Liability terms' : 'Limit basis'}</legend>
-          {!isLiability && <LimitBasisPicker label="Basis" term={draft} onChange={setDraft}/>}{choice('scope','Applies to')}{choice('period','Limit period')}
-        </fieldset>
-        {!isLiability && <fieldset className={ui.fields}><legend className={ui.groupHeading}>Scheduled limits</legend>
-          {amount('limit','Limit')}<label className={ui.field}><span>Limit (%)</span><input inputMode="decimal" aria-invalid={invalidPercent || undefined} aria-describedby={invalidPercent ? formId+'-percent' : undefined} value={draft.percent || ''} onChange={e=>change('percent',e.target.value)}/>{invalidPercent && <small id={formId+'-percent'} className={ui.fieldError}>Enter 0 to 100, with up to two decimals.</small>}</label>{amount('declared','Declared value at risk')}
-        </fieldset>}
-        <fieldset className={ui.fields}><legend className={ui.groupHeading}>Policy wording</legend>
-          <label className={ui.field}><span>Policy wording</span><input maxLength={600} value={draft.wording || ''} onChange={e=>change('wording',e.target.value)}/></label>
-          <label className={ui.field}><span>Cover excess</span><input maxLength={600} value={draft.excess || ''} onChange={e=>change('excess',e.target.value)}/></label>
-        </fieldset>
-        <fieldset className={ui.fields}><legend className={ui.groupHeading}>Schedule dates</legend>
-          <label className={ui.field}><span>Effective from</span><DateInput calendarHint="When did these cover terms take effect?" value={draft.effective || ''} onValueChange={text=>change('effective',text)}/></label>
-          <label className={ui.field}><span>Last confirmed</span><DateInput calendarHint="When were these terms last confirmed?" value={draft.confirmed || ''} onValueChange={text=>change('confirmed',text)}/></label>
-        </fieldset>
+    {view==='edit' && createPortal(<LeadActionDialog className={cards.categoryDialog+' '+editor.dialog}
+      title={draft.cover+' terms'} assetTitle={[coverLevel,instruction].filter(Boolean).join(' · ')}
+      onClose={close} footer={<><button type="button" className={controls.secondaryButton} onClick={()=>{setError('');setView(singleCover ? 'closed' : 'choose');}}>Back</button>
+        <button type="submit" form={formId} className={controls.primaryButton}>Apply terms</button></>}>
+      <form id={formId} className={editor.form} onSubmit={event=>{event.preventDefault();applyTerms();}}>
+        {!isLiability && <div className={editor.primary}>
+          <LimitBasisPicker label="Limit basis" term={draft} onChange={setDraft}/>
+          {draft.basis==='First loss' && <LimitFigures term={draft} onChange={change}/>}
+        </div>}
+        {!isLiability && <TermGroup title={draft.basis==='First loss' ? 'Declared value at risk' : 'Scheduled limits and declared value'}
+          values={draft.basis==='First loss' ? [draft.declared] : [draft.limit,draft.percent,draft.declared]}>
+          {draft.basis!=='First loss' && <LimitFigures key={draft.basis} term={draft} onChange={change}/>}
+          <FigureField name="declared" label="Declared value at risk" value={draft.declared} onChange={value=>change('declared',value)}/>
+        </TermGroup>}
+        <TermGroup title="Where and when the limit applies" values={[draft.scope,draft.period]}>
+          <div className={editor.grid}>{choice('scope','Applies to')}{choice('period','Limit period')}</div>
+        </TermGroup>
+        <TermGroup title="Wording and excess" values={[draft.wording,draft.excess]}>
+          <div className={editor.grid}>
+            <label className={editor.field}><span>Policy wording</span><textarea name="wording" maxLength={600} rows={2} value={draft.wording || ''} onChange={e=>change('wording',e.target.value)}/></label>
+            <label className={editor.field}><span>Excess for this cover</span><input name="excess" placeholder="e.g. 5% with a R 2 500 minimum" maxLength={600} value={draft.excess || ''} onChange={e=>change('excess',e.target.value)}/></label>
+          </div>
+        </TermGroup>
+        <TermGroup title="Schedule dates" values={[draft.effective,draft.confirmed]}>
+          <div className={editor.grid}>
+            <label className={editor.field}><span>Effective from</span><DateInput calendarHint="When did these cover terms take effect?" value={draft.effective || ''} onValueChange={text=>change('effective',text)}/></label>
+            <label className={editor.field}><span>Last confirmed</span><DateInput calendarHint="When were these terms last confirmed?" value={draft.confirmed || ''} onValueChange={text=>change('confirmed',text)}/></label>
+          </div>
+        </TermGroup>
+        {error && <p className={ui.fieldError} role="alert">{error}</p>}
       </form>
-      {error && <p role="alert">{error}</p>}
     </LeadActionDialog>,document.body)}
   </div>;
 }

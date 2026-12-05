@@ -1013,12 +1013,46 @@ async function click(page, text) {
     assert.equal(await page.$eval('[data-insurance-section="Terms and limits"]',el=>el.dataset.state),'partial');
     await openSectionTile(page,'Terms and limits','insurance');
     const limitDialog='[role=dialog]:has(> footer button[type=submit][form])';
-    await page.type(limitDialog+' input[placeholder="As stated"]','50000');
+    const amountInput=limitDialog+' input[name="limit"]';
+    const percentInput=limitDialog+' input[name="percent"]';
+    await page.waitForSelector(amountInput,{visible:true});
+    assert.equal(await page.$(percentInput),null);
+    for (const width of [1920,390]) {
+      await page.setViewport({width,height:width===1920 ? 1080 : 844});
+      await page.waitForFunction((selector,width)=>{
+        const dialog=document.querySelector(selector);
+        const footer=dialog?.querySelector('footer');
+        const apply=footer?.querySelector('button[type=submit]');
+        if (!apply) return false;
+        const rect=apply.getBoundingClientRect();
+        return dialog.scrollWidth<=dialog.clientWidth+1 && rect.left>=0 && rect.right<=innerWidth+1 &&
+          (width<500 || rect.width<footer.getBoundingClientRect().width/3);
+      },{},limitDialog,width);
+      assert.ok(await page.$eval(amountInput,el=>parseFloat(getComputedStyle(el).borderRadius)>0));
+    }
+    await click(page,'Use a percentage instead');
+    assert.equal(await page.$(amountInput),null);
+    await page.type(percentInput,'101');
+    await click(page,'Apply terms');
+    assert.equal(await page.$eval(percentInput,el=>el.getAttribute('aria-invalid')),'true');
+    await page.click(percentInput,{clickCount:3});
+    await page.keyboard.press('Backspace');
+    await page.type(percentInput,'12,5');
+    await click(page,'Apply terms');
+    await returnToOverview(page,'insurance');
+    assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'First loss',percent:'12.5'}]);
+    await page.setViewport({width:1920,height:1080});
+    await openSectionTile(page,'Policy schedule','insurance');
+    await click(page,'12.5%');
+    assert.equal(await page.$eval(percentInput,el=>el.value),'12.5');
+    assert.equal(await page.$(amountInput),null);
+    await click(page,'Add a rand amount too');
+    await page.type(amountInput,'50000');
     await click(page,'Apply terms');
     await returnToOverview(page,'insurance');
     assert.equal(insuranceAnswers.cover,'Agricultural motor');
     assert.equal(insuranceAnswers.agriculturalMotorLevel,'Comprehensive');
-    assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'First loss',limit:'50000'}]);
+    assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'First loss',percent:'12.5',limit:'50000'}]);
     await openPaperwork('insurance');
     await openSectionTile(page,'Policy schedule','insurance');
     await page.waitForSelector('button[aria-label="'+basis+' — First loss"]');
@@ -1037,10 +1071,12 @@ async function click(page, text) {
     await financeInput('Liability limit');
     await click(page,'Edit Agricultural motor terms');
     const termDialog='[role=dialog]:has(> footer button[type=submit][form])';
-    await page.waitForSelector(termDialog+' fieldset input');
-    assert.deepEqual(await page.$$eval(termDialog+' legend',nodes=>nodes.map(el=>el.textContent)),
-      ['Liability terms','Policy wording','Schedule dates']);
-    await page.type(termDialog+' input[maxlength="600"]','Test wording');
+    await page.waitForSelector(termDialog+' summary');
+    assert.deepEqual(await page.$$eval(termDialog+' summary strong',nodes=>nodes.map(el=>el.textContent)),
+      ['Where and when the limit applies','Wording and excess','Schedule dates']);
+    assert.equal(await page.$(termDialog+' input[name="declared"]'),null);
+    await page.click(termDialog+' details:has(textarea[name="wording"]) summary');
+    await page.type(termDialog+' textarea[name="wording"]','Test wording');
     await click(page,'Apply terms');
     await returnToOverview(page,'insurance');
     assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',wording:'Test wording'}]);

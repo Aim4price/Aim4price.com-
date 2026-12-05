@@ -156,7 +156,7 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
       <AssetChoiceCards label={field.label} className={ui.field} value={value} onChange={onChange}
         singleLine wrapDescriptions subtitle={agriculturalMotorLevelCopy.subtitle} placeholder="Choose the cover level"
         options={field.options!.map(value=>({value,label:value,description:agriculturalMotorLevelCopy.captions[value]}))}/>
-      {!ownerManaged && value && value!=='To confirm' && value!=='Third party only' && <AgriculturalMotorBasis value={insurance.answers.coverTerms || ''} allowGroup={Boolean(insurance.changeSite)}
+      {!ownerManaged && value && value!=='To confirm' && value!=='Third party only' && <AgriculturalMotorBasis motorLevel={value} value={insurance.answers.coverTerms || ''} allowGroup={Boolean(insurance.changeSite)}
         onChange={terms=>insurance.change('coverTerms',terms)}/>}
     </>;
   }
