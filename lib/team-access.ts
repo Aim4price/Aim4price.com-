@@ -73,10 +73,10 @@ export async function teamIssuerAvailable(id: string, profile: {accountType: str
 }
 export async function requireTeamOwner() {
     const actor = await requireTeamActor();
-    if (actor.managedGrantId) throw new TeamAccessError('Only the business owner can manage desktop users.');
+    if (actor.managedGrantId) throw new TeamAccessError('Only the business owner can manage team members.');
     const profile = await getAccountProfile(actor);
     if (!await teamIssuerAvailable(actor.id, profile))
-        throw new TeamAccessError(profile.accountType === 'business' ? 'Desktop users are available to the owner of an active Paid Business workspace.' : 'Team access requires an active Owner or Business desktop account managed by its account holder.');
+        throw new TeamAccessError(profile.accountType === 'business' ? 'Team management is available to the owner of an active Paid Business workspace.' : 'Team access requires an active Owner or Business account managed by its account holder.');
     await ensureTeamAccessSchema();
     return { actor, profile };
 }

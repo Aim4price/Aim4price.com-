@@ -3,7 +3,7 @@ import { PageHelpHeading } from '../../components/PageHelp';
 import {ShareAim4priceButton,BusinessSubscriptionButton, type BusinessSubscription} from '../../components/BusinessCreditControls';
 
 import { useAccountDirectoryListing } from "../../components/AccountDirectoryListing";
-import QuickActionIcon, { type QuickActionIconName } from "./QuickActionIcon";
+import QuickActionIcon from "./QuickActionIcon";
 import { accountAudience } from "../../lib/register-paperwork";
 import { partnerDirectoryCopy } from "../../lib/partner-directory-copy";
 import AccountModalScroller from "./account-modal-scroller";
@@ -478,16 +478,6 @@ function ModalInlineNotice({ notice }: { notice: AccountNotice | null }) {
     >
       {notice.message}
     </div>
-  );
-}
-
-function LockedBusinessAction({ icon, label }: { icon: QuickActionIconName; label: string }) {
-  return (
-    <button type="button" disabled className={`${styles.quickActionButton} ${styles.lockedBusinessAction}`} aria-label={`${label} — Paid Business`}>
-      <QuickActionIcon name={icon} />
-      <strong>{label}</strong>
-      <span className={styles.businessLock} aria-hidden="true"><QuickActionIcon name="security" /></span>
-    </button>
   );
 }
 
@@ -1763,8 +1753,7 @@ export default function AccountClient({
                   </div>
                   <div className={styles.quickActionList}>
                     {!isFreeBusiness && !(isOwnerAccount || isDealerAccount) && <Link className={styles.quickActionButton} href="/team/access" data-tooltip="View the workspaces and assets shared with you." data-tooltip-style="description"><QuickActionIcon name="connections" /><strong>My access</strong></Link>}
-                    {isFreeBusiness && <LockedBusinessAction icon="fieldManager" label="Desktop users" />}
-                    {!isFreeBusiness && canManageDesktopUsers && !isMiddlemanAccount && <Link className={styles.quickActionButton} href="/account/team-access" data-tooltip="Manage who can use your desktop workspace and what they can access." data-tooltip-style="description"><QuickActionIcon name="fieldManager" /><strong>Desktop users</strong></Link>}
+                    <Link className={styles.quickActionButton} href="/account/team-access" data-tooltip={canManageDesktopUsers ? "Manage team access and install atASSET on this device." : "Install atASSET on this device."} data-tooltip-style="description"><QuickActionIcon name="fieldManager" /><strong>Multiple users</strong></Link>
 
                     {(isOwnerAccount || (isDealerAccount && !isMiddlemanAccount) || normalizedAccountType === "business") ? <Link className={styles.quickActionButton} href="/account/ai-connect" data-tooltip="Connect an AI assistant to read the atASSET data you allow." data-tooltip-style="description"><QuickActionIcon name="connections" /><strong>AI connections</strong></Link> : null}
                     {showAccounting && <Link className={styles.quickActionButton} href="/account/accounting" prefetch={false}><QuickActionIcon name="connections" /><strong>Accounting connections</strong></Link>}

@@ -8,7 +8,7 @@ import {
   WEBSITE_DESIGN_WIDTH, WEBSITE_DESIGN_HEIGHT, WEBSITE_MIN_MANUAL_SCALE,
   WEBSITE_MAX_MANUAL_SCALE, WEBSITE_SCALE_STEP, WEBSITE_PREFERENCE_KEY,
   WEBSITE_OVERLAY_ROOT_ID, WEBSITE_LANDSCAPE_BYPASS_KEY, calculateWebsiteScale,
-  stepWebsiteScale, isNativeWorkspace,
+  stepWebsiteScale, isNativeWorkspace, websiteLayoutHeight,
   type WebsitePreference,
 } from '../lib/website-canvas';
 import { listenToMediaQuery, observePhoneGeometry, phoneNeedsLandscape } from '../lib/website-phone';
@@ -136,7 +136,7 @@ export default function SiteWorkspaceZoom({ children, footer, operational }: {
       if (canvas) canvas.style.setProperty('--website-canvas-left', `${canvas.getBoundingClientRect().left / scale}px`);
     };
     const syncViewport = () => {
-      const height = window.visualViewport?.height ?? window.innerHeight;
+      const height = websiteLayoutHeight();
       canvasRef.current?.style.setProperty('--website-visible-height', `${height / scale}px`);
       canvasRef.current?.style.setProperty('--website-visible-width', `${document.documentElement.getBoundingClientRect().width / scale}px`);
       syncCanvasOrigin();

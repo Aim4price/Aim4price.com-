@@ -1,4 +1,4 @@
-# Desktop users and access
+# Multiple users and access
 
 New emails receive a separate owner-managed desktop login, active immediately. Passwords use salted scrypt hashes; session cookies contain random tokens whose SHA-256 hashes are stored server-side. Passwords are never emailed or returned to the client. Owners share the business-specific `/team?business=…` sign-in link and initial credentials. They can reset these desktop passwords; resets and revocation invalidate existing sessions.
 
@@ -6,7 +6,7 @@ If the email already belongs to a personal Aim4price account, its account ID is 
 
 Legacy pending invitations without a bound personal account should be edited by the owner to assign a password or bind an existing account. The old verified-account acceptance fallback remains for legacy invitations only; newly bound existing accounts need no email verification.
 
-Account → Desktop users is available to eligible active Owner, Dealer and Business desktop account holders without a separate email-verification step. The owner enters a name, exact email address and initial password, selects permissions and asset scope, and may set an expiry (the UI uses end-of-day South Africa time). Invitations use the existing email delivery service; delivery failure leaves a reviewable saved invitation and a copyable `/team` link. The shared business sign-in link alone never grants access.
+Account → Multiple users is available to eligible active Owner, Dealer and Business desktop account holders without a separate email-verification step. The owner enters a name, exact email address and initial password, selects permissions and asset scope, and may set an expiry (the UI uses end-of-day South Africa time). Invitations use the existing email delivery service; delivery failure leaves a reviewable saved invitation and a copyable `/team` link. The shared business sign-in link alone never grants access.
 
 Staff use their owner-created desktop login or their existing personal account. Existing-account invitations are bound to that account ID at creation, and both the ID and email must continue to match. Owner-created logins are bound only to their business grant. Staff do not need a paid desktop plan. The business granting access must retain an active desktop account. The team workspace never replaces the authenticated user with the business owner's identity.
 

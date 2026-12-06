@@ -55,6 +55,7 @@ function add(file){
 add('app/account/team-access/team-access-client');
 add('app/team/team-workspace-client');
 add('components/team/TeamLogin');
+add('lib/web-app-install');
 add('app/team/access/my-access-client');
 const react=fs.readFileSync(path.join(path.dirname(require.resolve('react/package.json')),'umd/react.production.min.js'),'utf8');
 const reactDOM=fs.readFileSync(path.join(path.dirname(require.resolve('react-dom/package.json')),'umd/react-dom.production.min.js'),'utf8');
@@ -74,6 +75,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
   await page.setContent('<style>:root{--website-design-vw:1vw;--website-design-vh:1vh;--shell-width:94%;--text-strong:#173a30}*{box-sizing:border-box}body{margin:0;font-family:Arial;background:#f4f8f6}button,input{font:inherit}'+sheets.join('\n')+'</style><div id="app"></div>');
   await page.addScriptTag({content:react});await page.addScriptTag({content:reactDOM});
   await page.addScriptTag({content:runtime+`;
+    eval(require('lib/web-app-install').WEB_APP_INSTALL_SCRIPT);
     const permissions={viewClientWork:${mode==='client-member'},manageClientEnquiries:${mode==='client-member'},viewValues:false,editDetails:true,updateUsage:true,viewMaintenance:true,completeMaintenance:true,uploadDocuments:true,viewPhotos:false,uploadPhotos:false,exportAssets:true};
     const asset={id:'asset-a',registerId:'register-a',registerName:'Skimmelkrans Boerdery',title:'Landini Super 110',brand:'Landini',model:'Super 110',year:2024,serial:'VIN123',registration:'ABC123',condition:'good',usage:2741,usageMetric:'hours',photoCount:0};
     window.requests=[];window.revoked=false;window.showValues=false;
@@ -95,7 +97,25 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  async function fillLabel(label,value){await page.evaluate((label)=>{const node=Array.from(document.querySelectorAll('label')).find(l=>l.childNodes[0]?.textContent.trim()===label);node.querySelector('input,textarea').setAttribute('data-fill','true');},label);await page.locator('[data-fill=true]').fill(value);await page.$eval('[data-fill=true]',e=>e.removeAttribute('data-fill'));}
  async function assertFits(){assert(await page.$eval('[role=dialog]',el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;}),'Dialog bounds');}
  await mount('login');await fillLabel('Username','staff@farm');await fillLabel('Password','Initial-password-123');await page.evaluate(()=>{window.fetch=async(url,init)=>{window.loginRequest=JSON.parse(init.body);return {ok:false,json:async()=>({error:'Incorrect username or password.'})}}});await click('Sign in');await page.waitForFunction(()=>document.body.textContent.includes('Incorrect username or password.'));assert.deepEqual(await page.evaluate(()=>window.loginRequest),{username:'staff@farm',password:'Initial-password-123',business:'owner-a'});
- await mount('owner');await click('Manage users');await assertFits();await click('View activity');await page.waitForFunction(()=>document.querySelector('[role=dialog] h2')?.textContent==='Team activity');await click('Back to users');await click('Manage');await page.waitForFunction(()=>document.querySelector('[role=dialog] h2')?.textContent === 'Manage Existing user');assert.equal(await page.$$eval('nav[aria-label="User settings"] button',els=>els.length),6);
+ await mount('owner');
+ await page.evaluate(() => {
+   Object.defineProperty(navigator, 'platform', { configurable: true, value: 'iPhone' });
+   Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'iPhone Safari' });
+ });
+ await click('Install atASSET');
+ await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent.includes('Add to Home Screen'));
+ await page.evaluate(() => {
+   const prompt = new Event('beforeinstallprompt', { cancelable: true });
+   prompt.prompt = async () => { window.prompted = (window.prompted || 0) + 1; };
+   prompt.userChoice = Promise.resolve({ outcome: 'dismissed' });
+   window.dispatchEvent(prompt);
+   if (!prompt.defaultPrevented) throw Error('Install prompt was lost');
+ });
+ await click('Install atASSET');
+ await page.waitForFunction(() => window.prompted === 1 && !window.atAssetInstallPrompt);
+ await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
+ await page.waitForFunction(() => ![...document.querySelectorAll('button')].some(b => b.textContent === 'Install atASSET'));
+ await click('Manage users');await assertFits();await click('View activity');await page.waitForFunction(()=>document.querySelector('[role=dialog] h2')?.textContent==='Team activity');await click('Back to users');await click('Manage');await page.waitForFunction(()=>document.querySelector('[role=dialog] h2')?.textContent === 'Manage Existing user');assert.equal(await page.$$eval('nav[aria-label="User settings"] button',els=>els.length),6);
  // Editing actions stay visible even when all permission groups are expanded.
  async function assertEditorControlsVisible(){
    assert(await page.evaluate(()=>{
@@ -135,7 +155,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
 
  await click('Open calendar');await page.waitForSelector('dialog[open]');
  await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
- assert.equal(await page.$eval('[role=dialog] h2',el=>el.textContent),'New desktop user');
+ assert.equal(await page.$eval('[role=dialog] h2',el=>el.textContent),'New user');
  await click('Open calendar');await page.waitForSelector('dialog[open]');await click('Today');
  // Use a future expiry: a UTC runner's Today can already have ended in South Africa.
  await click('Next month');
@@ -182,10 +202,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.setViewport({width:390,height:844});await click('Add user');await assertFits();await fillLabel('Name','Mobile user');await fillLabel('Username','mobile.user');await fillLabel('Initial password','Mobile-password-123');await click('Continue');await page.waitForSelector('input[type=checkbox]');await page.screenshot({path:'.next/team-access-validation/owner-permissions-mobile.png'});
  await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
  await mount('owner');await click('Manage users');await click('Manage');await page.evaluate(async()=>{await Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})))});await page.screenshot({path:'.next/team-access-validation/manage-overview.png'});await page.setViewport({width:390,height:844});await assertFits();await page.screenshot({path:'.next/team-access-validation/manage-overview-mobile.png'});await page.setViewport({width:1440,height:1000});await click('Login status');await page.screenshot({path:'.next/team-access-validation/login-status.png'});await click('Remove user');
- await page.waitForFunction(()=>document.querySelector('[role=dialog] h2')?.textContent==='Remove desktop user?');
+ await page.waitForFunction(()=>document.querySelector('[role=dialog] h2')?.textContent==='Remove user?');
  assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.method==='POST').length),0);
  await click('Cancel');await click('Manage');await click('Login status');await click('Remove user');await assertFits();
- await click('Remove user');await page.waitForFunction(()=>document.body.textContent.includes('No desktop users yet.'));
+ await click('Remove user');await page.waitForFunction(()=>document.body.textContent.includes('No users yet.'));
  assert.deepEqual(await page.evaluate(()=>window.saved),{action:'remove',id:'member-a',version:1});
  await mount('member');await page.waitForFunction(()=>document.body.textContent.includes('Landini Super 110'));await click('Maintenance');await page.waitForSelector('[role=dialog]');await assertFits();assert.equal(await page.evaluate(()=>document.body.textContent.includes('987654')),false);
  await page.waitForFunction(()=>document.body.textContent.includes('Engine service'));await click('Mark completed');await page.waitForSelector('textarea');await page.locator('textarea').fill('Changed engine oil and checked filters.');await fillLabel('Service company','Workshop');await fillLabel('Mechanic','Technician');await click('Confirm completed');await page.waitForFunction(()=>window.requests.some(r=>r.method==='POST'&&r.url.endsWith('/maintenance')));
@@ -237,7 +257,7 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    ]})});window.dispatchEvent(new Event('focus'));
  });
  await page.waitForFunction(()=>document.body.textContent.includes('Middleman workspace'));
- assert(await page.evaluate(()=>document.body.textContent.includes('Desktop users')));
+ assert(await page.evaluate(()=>document.body.textContent.includes('Multiple users')));
  assert.equal(await page.evaluate(()=>document.body.textContent.includes('Business App')),false);
  assert(await page.evaluate(()=>document.body.textContent.includes('Desktop asset access')));
  assert.equal(await page.evaluate(()=>document.body.textContent.includes('Middleman app access')),false);
