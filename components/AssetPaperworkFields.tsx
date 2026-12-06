@@ -19,6 +19,8 @@ import { RegisterPaperworkField, usePaperworkRecord } from './RegisterPaperworkR
 import { actionFields, bookFields, paperworkFields, visibleQuestion, type Answers, type PaperworkSection } from '../lib/register-paperwork';
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetNetAmountField from './asset-register/AssetNetAmountField';
+import StraightLineBookValues, {type BookValueEditor} from './StraightLineBookValues';
+import {usesStraightLine} from '../lib/straight-line-estimate';
 import {AccountingTreatmentDialog} from './AccountingPaperworkField';
 import {accountingSections, accountingTile, accountingHelp, hasDepreciationTerms, hasAccountingDetails, type AccountingDocuments, type AccountingSection} from './accounting-paperwork-overview';
 import PaperworkSectionOverview from './PaperworkSectionOverview';
@@ -250,6 +252,10 @@ function PaperworkEditor(props: EditorProps) {
   const [statusSelection,setStatusSelection] = useState<FinanceStatusChoice|''>();
   const [choosingHistory,setChoosingHistory] = useState(false);
   const [statusConfirmed,setStatusConfirmed] = useState(false);
+  const bookEditor = useRef<BookValueEditor>(null);
+  const [bookLookupBlocked,setBookLookupBlocked] = useState(false);
+  const straightLineBooks = section === 'accounting' && usesStraightLine(record.answers) &&
+    Boolean(accountingBoard || (accounting?.action==='books' && Object.hasOwn(record.answers,'acquisitionCost')));
   const lastTopic = useRef<BoardTopic>();
   const [termsChoice, setTermsChoice] = useState<boolean>();
   const selected = (key:string, fallback:boolean) => record.answers[key] ? record.answers[key] === 'Yes' : fallback;
@@ -359,6 +365,7 @@ function PaperworkEditor(props: EditorProps) {
   }
 
   function accountingSectionHelp(topic: AccountingSection) {
+    if (topic === 'Value in your accounts' && straightLineBooks) return 'Choose a reporting date to estimate the figures, or enter the amounts from your accountant’s register.';
     if (topic === 'Value in your accounts' && record.answers.treatment === 'Fixed asset' &&
         accounting?.field !== 'carrying' && visibleQuestion(bookFields[2], record.answers) &&
         (!accounting || record.allowedFields?.includes('accumulated'))) {
@@ -596,7 +603,10 @@ function PaperworkEditor(props: EditorProps) {
       for (const group of groups.slice(start)) group.accountingTopic = topic;
     }
     if (!accountingBoard) accountingQuestions('Accounting treatment','Classification','treatment','assetClass');
-    if (visibleQuestion(bookFields[0],record.answers)) {
+    if (straightLineBooks && endpoint && (!accounting?.field || bookFields.some(f=>f.key===accounting.field))) {
+      groups.push({accountingTopic:'Value in your accounts',title:'Value in your accounts',fields:
+        <StraightLineBookValues key={endpoint+record.conflicts.join('|')} ref={bookEditor} endpoint={endpoint} answers={record.answers} onBlocked={setBookLookupBlocked}/>});
+    } else if (visibleQuestion(bookFields[0],record.answers)) {
       const keys = accounting?.field === 'carrying' ? ['bookDate','carrying'] : ['bookDate','carrying','accumulated'];
       accountingQuestions('Value in your accounts','Value in your accounts',...keys);
     }
@@ -802,6 +812,17 @@ function PaperworkEditor(props: EditorProps) {
   const sharedEditor = Boolean(sharedRecord || form?.saveSharedDraft);
   const sectionEditor = sharedEditor || (hasBoard ? Boolean(openTopic) : Boolean(ownerContext));
   const securitySaveAvailable = !hasBoard && onlySecurityEdits && !busy && !loading;
+  const confirmingBooks = straightLineBooks && groups.some(g=>g.accountingTopic==='Value in your accounts') &&
+    (Boolean(accountingBoard) || groups.length===1);
+  function saveSection() {
+    const books = bookEditor.current?.confirmedChanges();
+    if (books===null) return;
+    void navigate(()=>{
+      if (form?.saveSharedDraft) return form.saveSharedDraft();
+      if (hasBoard) returnToOverview();
+      else if (!ownerContext?.assetSavePending) finish();
+    },books,false,openTopic);
+  }
   const navigation = (
     <div className={styles.assetUpdateFooterActions}>
       {ownerContext?.retryAssetSave && <button type="button" className={styles.secondaryButton} onClick={ownerContext.retryAssetSave}>Retry save</button>}
@@ -812,12 +833,8 @@ function PaperworkEditor(props: EditorProps) {
         setEventChoice('');
       }}>Back</button>}
       {sectionEditor ? <button type="button" data-paperwork-save className={styles.primaryButton}
-        disabled={(sectionBlocked && !securitySaveAvailable) || incompleteFacility} onClick={()=>void navigate(()=>{
-          if (form?.saveSharedDraft) return form.saveSharedDraft();
-          if (hasBoard) returnToOverview();
-          else if (!ownerContext?.assetSavePending) finish();
-        },undefined,false,openTopic)}>
-        {savingSection || isSavingAssetStatus ? 'Saving…' : 'Save'}
+        disabled={(sectionBlocked && !securitySaveAvailable) || incompleteFacility || bookLookupBlocked} onClick={saveSection}>
+        {savingSection || isSavingAssetStatus ? 'Saving…' : confirmingBooks ? 'Confirm and save' : 'Save'}
       </button> : <button type="button" className={styles.primaryButton} disabled={sectionBlocked || incompleteFacility}
         onClick={()=>void navigate(finish)}>
         {loading ? 'Loading…' : ownerContext?.assetAutosaving || isSavingAssetStatus ? 'Saving…' : 'Done'}

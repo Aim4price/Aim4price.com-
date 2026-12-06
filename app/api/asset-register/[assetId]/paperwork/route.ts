@@ -5,7 +5,7 @@ import { getAssetRegisterAccountAccess } from '../../../../../lib/asset-register
 import { getAssetRegisterItemById } from '../../../../../lib/asset-register-db';
 import { isTrustedRequestOrigin } from '../../../../../lib/trusted-request-origin';
 import { PaperworkValidationError, paperworkFields, validateAnswers, type PaperworkSection } from '../../../../../lib/register-paperwork';
-import { readPaperwork, savePaperwork } from '../../../../../lib/register-paperwork-db';
+import { bookFiguresOnDate, readPaperwork, savePaperwork } from '../../../../../lib/register-paperwork-db';
 
 export const dynamic = 'force-dynamic';
 type Context = { params: { assetId: string } };
@@ -28,6 +28,12 @@ async function access(request: NextRequest, context: Context) {
 export async function GET(request: NextRequest, context: Context) {
   const scope = await access(request,context);
   if (scope instanceof Response) return scope;
+  const date = request.nextUrl.searchParams.get('bookDate');
+  if (date !== null) {
+    if (scope.section !== 'accounting') return reply({error:'Choose Accounting to view book values.'},400);
+    try { return reply({figures:await bookFiguresOnDate(scope.owner,scope.assetId,date)}); }
+    catch (error) { if (error instanceof PaperworkValidationError) return reply({error:error.message},400); throw error; }
+  }
   return reply(await readPaperwork(scope.owner,scope.assetId,scope.section));
 }
 

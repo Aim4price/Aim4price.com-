@@ -378,6 +378,7 @@ async function click(page, text) {
     let rejectAccountingSave=false;
     let rejectCoverSave=false;
     let facilityFixture={members:['1','2'],version:'test',balance:'0',day:''};
+    const bookHistory = new Map();
     let accountingAnswers = {available:'2026-12-01',treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',disposition:'Held'};
     const {buildFinanceSpecsUpdate} = require('../tests/helpers/load-ts.cjs')('lib/shared-asset-status-input.ts');
     await page.setRequestInterception(true);
@@ -406,6 +407,8 @@ async function click(page, text) {
           }
           if (patch.treatment && patch.treatment !== accountingAnswers.treatment) accountingAnswers.depreciates='';
           Object.assign(accountingAnswers,patch);
+          if (patch.bookDate && patch.carrying) bookHistory.set(patch.bookDate,
+            Object.fromEntries(['bookDate','carrying','accumulated','carryingVat','accumulatedVat'].map(key=>[key,patch[key]])));
           return request.respond({contentType:'application/json',body:JSON.stringify({answers:accountingAnswers,version:'updated'})});
         }
         if (request.method() === 'PUT' && url.pathname === '/api/asset-register/1/paperwork' && url.searchParams.get('section') === 'license') {
@@ -431,6 +434,8 @@ async function click(page, text) {
           return request.respond({contentType:'application/json',body:JSON.stringify({answers:financeAnswers,version:'updated'})});
         }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/1/paperwork') {
+          if (url.searchParams.has('bookDate')) return request.respond({contentType:'application/json',
+            body:JSON.stringify({figures:bookHistory.get(url.searchParams.get('bookDate')) || null})});
           const answers = {license:licenceAnswers, insurance: insuranceAnswers,
             accounting: accountingAnswers, finance: financeAnswers}[url.searchParams.get('section')];
           return request.respond({contentType: 'application/json', body: JSON.stringify({answers, version:url.searchParams.get('section')==='insurance' ? insuranceVersion : url.searchParams.get('section')==='license' ? licenceVersion : 'test'})});
@@ -725,7 +730,7 @@ async function click(page, text) {
     const accountingTiles = ()=>page.$$eval('[data-accounting-section]',buttons=>buttons.map(el=>el.dataset.accountingSection));
     await openAccounting('Value in your accounts');
     await expectAccountingStep('Value in your accounts');
-    const accountValueHelp = 'Copy the date, net book value and total depreciation from your accountant’s fixed asset register.';
+    const accountValueHelp = 'Choose a reporting date to estimate the figures';
     assert.ok((await page.$eval('[data-asset-paperwork]',el=>el.textContent)).includes(accountValueHelp));
     await page.click('button[aria-label^="Carrying amount VAT"]');
     const vatOptions = '[role=group][aria-label="Carrying amount VAT"] button';
@@ -804,6 +809,41 @@ async function click(page, text) {
     await accountingOverview();
     await openAccounting('Value in your accounts');
     assert.equal(await page.$eval(accountingFields+' input[inputmode=decimal]',el=>el.value),'0');
+
+    accountingAnswers={treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',start:'2024-01-01',
+      life:'5',residual:'10000',residualVat:'No VAT',acquisitionCost:'110000',vatBasis:'No VAT'};
+    await openPaperwork('accounting');
+    await openAccounting('Value in your accounts');
+    const bookDateInput=accountingFields+' input[aria-label="Reporting date"]';
+    async function fillValue(selector,text) {
+      await page.$eval(selector,el=>{el.focus();el.select();});
+      await page.keyboard.type(text);
+    }
+    const amounts=accountingFields+' input[inputmode="decimal"]';
+    async function chooseBookDate(day,carrying) {
+      await fillValue(bookDateInput,day);
+      await page.waitForFunction((selector,value)=>document.querySelector(selector)?.value===value &&
+        !document.querySelector('[data-paperwork-save]').disabled,{},amounts,carrying);
+    }
+    await chooseBookDate('31/12/2024','90 000.00');
+    assert.match(await page.$eval('[data-book-estimate]',el=>el.innerText),/Accumulated depreciation R 20/);
+    assert.equal(bookHistory.size,0);
+    await fillValue(amounts,'89800');
+    const depreciationInput=await page.$$(amounts);
+    await depreciationInput[1].evaluate(el=>{el.focus();el.select();});
+    await page.keyboard.type('20200');
+    await accountingOverview();
+    assert.equal(bookHistory.get('2024-12-31').carrying,'89800');
+    await openAccounting('Value in your accounts');
+    await chooseBookDate('31/12/2025','70 000.00');
+    assert.equal(bookHistory.size,1);
+    await accountingOverview();
+    await openAccounting('Value in your accounts');
+    await chooseBookDate('31/12/2024','89 800');
+    assert.match(await page.$eval('[data-book-estimate]',el=>el.innerText),/recorded figures/);
+    assert.equal(bookHistory.get('2025-12-31').carrying,'70000.00');
+    assert.equal(bookHistory.get('2024-12-31').accumulated,'20200');
+    console.log('PASS editable straight-line estimates, explicit confirmation and earlier recorded values');
 
     accountingAnswers={};
     await openPaperwork('accounting');
