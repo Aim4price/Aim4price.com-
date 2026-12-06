@@ -15,7 +15,7 @@ import {
   type ComponentType,
 } from 'react';
 import HomeAssetPreview, { type QuestionKey } from './home-asset-preview';
-import HomeOpening, { openingLength, openingTypeDelay } from './home-opening';
+import HomePartnerViews, { openingDescription, openingFrame, openingLength } from './home-opening';
 import styles from './page.module.css';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
@@ -120,6 +120,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
   const [storyStepIndex, setStoryStepIndex] = useState(0);
   const [typedCount, setTypedCount] = useState(0);
   const [staticPartnersOpen, setStaticPartnersOpen] = useState(false);
+  const focusPartnerHeading = useRef(false);
   const [remainingMs, setRemainingMs] = useState(STORY_DURATIONS.brand);
   const clockRef = useRef({ step: 0, remaining: STORY_DURATIONS.brand });
   const [activeQuestion, setActiveQuestion] = useState<QuestionKey>('worth');
@@ -146,7 +147,10 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
 
   const updateStoryStep = useCallback((nextIndex: number) => {
     const safeIndex = clampStoryIndex(nextIndex);
-    if (safeIndex === 0 && storyStepRef.current !== 0) setTypedCount(0);
+    if (safeIndex === 0 && storyStepRef.current !== 0) {
+      setTypedCount(0);
+      focusPartnerHeading.current = false;
+    }
     storyStepRef.current = safeIndex;
     setStoryStepIndex(safeIndex);
     setIsTourFinished(false);
@@ -448,7 +452,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
   useEffect(() => {
     const length = variant ? TOTAL_TAGLINE_LENGTH : openingLength;
     if (!canAutoplay || storyStepIndex !== 0 || isPaused || !isPageVisible || !isHeroVisible || typedCount >= length) return;
-    const delay = !variant ? openingTypeDelay(typedCount)
+    const delay = !variant ? openingFrame(typedCount).delay
       : typedCount === 0 ? 250
       : typedCount === FIRST_TAGLINE_LENGTH ? TAGLINE_HOLD_MS
       : TAGLINE_TYPE_DELAY_MS;
@@ -466,11 +470,12 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
   };
 
   const openPartners = () => {
+    if (isDesktopStory && typedCount < openingLength) return;
+    focusPartnerHeading.current = true;
     if (!isDesktopStory) {
       setStaticPartnersOpen(true);
       return;
     }
-    if (typedCount < openingLength) return;
     claimManualControl();
     alignStoryScroll(1);
     updateStoryStep(1);
@@ -539,13 +544,15 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
   };
 
   const taglineIndex = typedCount > FIRST_TAGLINE_LENGTH ? 1 : 0;
-  const openingTagline = OPENING_TAGLINES[taglineIndex];
-  const taglineTypedCount = typedCount - (taglineIndex === 1 ? FIRST_TAGLINE_LENGTH : 0);
+  const frame = openingFrame(typedCount);
+  const openingTagline = variant ? OPENING_TAGLINES[taglineIndex] : frame.rows;
+  const taglineTypedCount = variant ? typedCount - (taglineIndex === 1 ? FIRST_TAGLINE_LENGTH : 0) : frame.visible;
   const storyStep = HERO_STORY_STEPS[storyStepIndex] ?? HERO_STORY_STEPS[0];
   const storyMode =
     storyStepIndex < 2 ? 'opening' : storyStepIndex === 2 ? 'preview' : 'features';
 
-  const showHomeOpening = !variant && (storyStepIndex < 2 || !isDesktopStory);
+  const showPartners = !variant && (isDesktopStory ? storyStepIndex === 1 : staticPartnersOpen);
+  const openingReady = !isDesktopStory || typedCount >= openingLength;
 
   return (
     <section
@@ -553,7 +560,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
       className={styles.heroSection}
       aria-labelledby="home-hero-title"
       data-story-step={storyStep}
-      data-home-opening={showHomeOpening || undefined}
+      data-partner-views={showPartners || undefined}
       data-motion-paused={isPaused ? 'true' : 'false'}
       data-story-mode={storyMode}
       data-active-question={activeQuestion}
@@ -577,15 +584,14 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
               className={styles.storyHeroGrid}
               onFocusCapture={handleStoryFocus}
             >
-              {showHomeOpening ? (
-                <HomeOpening
-                  expanded={isDesktopStory ? storyStepIndex === 1 : staticPartnersOpen}
-                  count={isDesktopStory ? typedCount : openingLength}
-                  onExpand={openPartners}
-                />
+              {showPartners ? (
+                <HomePartnerViews focusHeading={focusPartnerHeading.current} />
               ) : (
                 <>
                   <div className={styles.heroCopyDeck}>
+                    {!variant && (storyStep === 'brand' || !isDesktopStory) ? (
+                      <p className={styles.heroA11yTitle}>{openingDescription}</p>
+                    ) : null}
                     <div
                       className={[styles.storyCopyLayer, styles.heroBrandCopy].join(' ')}
                       aria-hidden="true"
@@ -594,7 +600,10 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
                         <span>
                           atASSET
                           <span className={styles.openingProgress} aria-hidden="true">
-                            {isDesktopStory && storyStep === 'brand' && isAutoplaying &&
+                            {!variant ? (
+                              <span className={styles.rotatingProgressFill}
+                                style={{ transform: `scaleX(${openingReady ? 1 : typedCount / openingLength})` }} />
+                            ) : isDesktopStory && storyStep === 'brand' && isAutoplaying &&
                               !isPaused && !isManuallyControlled && !hasAutoplayFinished &&
                               isHeroVisible && isPageVisible ? (
                               <span className={styles.openingProgressFill} style={{ animationDuration: `${STORY_DURATIONS.brand}ms` }} />
@@ -603,7 +612,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
                         </span>
                         {openingTagline.map((line, lineIndex) => (
                           <span key={line} className={styles.typedLine}>
-                            <span className={styles.typedReserve}>{line}</span>
+                            <span className={styles.typedReserve}>{line || '\u00a0'}</span>
                             <span className={styles.typedText}>{isDesktopStory
                               ? line.slice(0, Math.max(0, taglineTypedCount - (lineIndex ? openingTagline[0].length : 0)))
                               : line}</span>
@@ -639,7 +648,10 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
                     </div>
                   </div>
 
-                  <button type="button" className={styles.storyHeroLogo} data-story-start aria-label="Start homepage animation" onClick={startStory}>
+                  <button type="button" className={styles.storyHeroLogo} data-story-start
+                    disabled={!variant && !openingReady}
+                    aria-label={variant ? 'Start homepage animation' : 'Explore the views'}
+                    onClick={variant ? startStory : openPartners}>
                     <svg className={styles.storyHeroLogoImage} viewBox="0 0 300 299" aria-hidden="true" focusable="false">
                       <defs>
                         <mask id="home-brand-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="299">
@@ -648,8 +660,8 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
                       </defs>
                       <rect width="300" height="299" fill="currentColor" mask="url(#home-brand-cutout)" />
                     </svg>
+                    {!variant && openingReady ? <span className={styles.exploreViewsCue}>Explore the views</span> : null}
                   </button>
-
                 </>
               )}
 

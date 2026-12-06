@@ -1,23 +1,37 @@
 import { useEffect, useRef } from 'react';
 import styles from './home-opening.module.css';
 
-const lines = [
-  'Asset management software built for South Africa.',
-  'Build your digital asset register.',
-  'Connect your accounting, tracking and AI tools.',
-  'Share your asset records with your business partners.',
-  'Colour in the details together.',
-];
+// Each phrase occupies the original two subtitle rows. Reserve an empty row
+// for shorter phrases so the wordmark, underline and logo stay still.
+const messages = [
+  ['Asset management software', 'built for South Africa.'],
+  ['Build your digital', 'asset register.'],
+  ['Connect your accounting,', 'tracking and AI tools.'],
+  ['Share your asset records', 'with your business partners.'],
+  ['Colour in the details together.', ''],
+] as const;
 
-const openingLines = lines.map((text, index) => ({
-  text,
-  start: lines.slice(0, index).join('').length,
-}));
-export const openingLength = lines.join('').length;
+export const openingDescription = messages.map(rows => rows.join(' ').trim()).join(' ');
 
-export function openingTypeDelay(count: number) {
-  if (openingLines.some(line => line.start === count)) return 220;
-  return count < lines[0].length ? 45 : 21;
+const typingSpeed = 45;
+const readingTime = 1800;
+const blankTime = 240;
+
+// One extra tick between phrases clears the subtitle before typing resumes.
+export const openingLength = messages.reduce((total, rows) => total + rows.join('').length + 1, -1);
+
+export function openingFrame(count: number) {
+  let visible = count;
+  for (const rows of messages) {
+    const length = rows[0].length + rows[1].length;
+    if (visible <= length) {
+      const delay = visible === length ? readingTime : visible === 0 ? blankTime : typingSpeed;
+      return { rows, visible, delay };
+    }
+    visible -= length + 1;
+  }
+  const rows = messages[messages.length - 1];
+  return { rows, visible: rows.join('').length, delay: 0 };
 }
 
 const partners = [
@@ -28,42 +42,18 @@ const partners = [
   { name: 'Accounting', position: styles.accounting },
 ];
 
-type Props = {
-  expanded: boolean;
-  count: number;
-  onExpand: () => void;
-};
-
-export default function HomeOpening({ expanded, count, onExpand }: Props) {
-  const ready = count >= openingLength;
+export default function HomePartnerViews({ focusHeading }: { focusHeading: boolean }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const focusOnExpand = useRef(false);
 
   useEffect(() => {
-    if (expanded && focusOnExpand.current) {
-      headingRef.current?.focus({ preventScroll: true });
-      focusOnExpand.current = false;
-    }
-  }, [expanded]);
+    if (focusHeading) headingRef.current?.focus({ preventScroll: true });
+  }, [focusHeading]);
 
   return (
-    <div className={styles.opening} data-expanded={expanded}>
+    <div className={styles.opening} data-expanded="true">
       <div className={styles.copy}>
-        {expanded ? (
-          <>
-            <h2 ref={headingRef} tabIndex={-1} className={styles.headline}>See your assets<br />through your<br /><em>partners’ eyes.</em></h2>
-            <p className={styles.prompt}>Choose a view to see what each business can contribute.</p>
-          </>
-        ) : (
-          <div className={styles.lines}>
-            {openingLines.map(({ text, start }) => (
-              <p key={text} className={styles.line}>
-                <span className={styles.reserve}>{text}</span>
-                <span aria-hidden="true">{text.slice(0, Math.max(0, count - start))}</span>
-              </p>
-            ))}
-          </div>
-        )}
+        <h2 ref={headingRef} tabIndex={-1} className={styles.headline}>See your assets<br />through your<br /><em>partners’ eyes.</em></h2>
+        <p className={styles.prompt}>Choose a view to see what each business can contribute.</p>
       </div>
 
       <div className={styles.panel}>
@@ -72,19 +62,10 @@ export default function HomeOpening({ expanded, count, onExpand }: Props) {
         </svg>
         <div className={styles.hub}>
           <span className={styles.mark} aria-hidden="true" />
-          {expanded ? <strong className={styles.caption}>Owner overview</strong> : (
-            <button type="button" data-story-start className={styles.explore} disabled={!ready}
-              aria-label="Explore the views"
-              onClick={() => {
-                focusOnExpand.current = true;
-                onExpand();
-              }}>
-              <span className={styles.caption}>Explore the views</span>
-            </button>
-          )}
+          <strong className={styles.caption}>Owner overview</strong>
         </div>
 
-        <ul className={styles.partners} aria-label="Business partners" aria-hidden={!expanded}>
+        <ul className={styles.partners} aria-label="Business partners">
           {partners.map(({ name, position }) => (
             <li key={name} className={position}>
               <span aria-hidden="true" className={styles.tile}>@</span>

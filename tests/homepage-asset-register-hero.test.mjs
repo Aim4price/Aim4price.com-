@@ -93,7 +93,7 @@ test('homepage plays one slower timed tour, stays on its final feature, then fol
   assert.match(hero, /window\.clearTimeout\(timer\)/);
   assert.match(hero, /window\.clearInterval\(countdown\)/);
   assert.match(hero, /data-feature-countdown/);
-  assert.match(hero, /data-story-start aria-label="Start homepage animation" onClick=\{startStory\}/);
+  assert.match(hero, /disabled=\{!variant && !openingReady\}[\s\S]*?onClick=\{variant \? startStory : openPartners\}/);
   assert.match(hero, /document\.addEventListener\('visibilitychange', syncVisibility\)/);
   assert.match(hero, /document\.removeEventListener\('visibilitychange', syncVisibility\)/);
   assert.match(hero, /if \(!section \|\| !\('IntersectionObserver' in window\)\) return undefined/);
