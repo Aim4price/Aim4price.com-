@@ -76,7 +76,7 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  async function click(text){await page.waitForFunction(text=>[...document.querySelectorAll('button')].some(n=>n.textContent.trim()===text||n.querySelector('strong')?.textContent===text),{},text);await page.$$eval('button',(nodes,text)=>nodes.find(n=>n.textContent.trim()===text||n.querySelector('strong')?.textContent===text).click(),text)}
  async function saveSection() {
   await page.click('[data-paperwork-save]:enabled');
-  await page.waitForSelector('[data-paperwork-overview-back]:enabled');
+  await page.waitForSelector('[data-paperwork-save]',{hidden:true});
  }
  async function fill(label,value){
   const handle=await page.waitForFunction(text=>Array.from(document.querySelectorAll('label'))
@@ -107,7 +107,6 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await fill('Policy number','P-123');
  await saveSection();
  await page.waitForFunction(()=>document.body.textContent.includes('Saved to the owner'));
- await page.click('[data-paperwork-overview-back]');
  assert.equal(writes[0].body.section,'insurance');
  assert.equal(writes[0].body.insuranceStatus,'yes');
  assert.equal(writes[0].body.insuredValueExVat,'350000');
@@ -130,7 +129,6 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await fill('Finance term','48');
  await saveSection();
  await page.waitForFunction(()=>document.body.textContent.includes('Saved to the owner'));
- await page.click('[data-paperwork-overview-back]');
  assert.equal(writes[1].body.section,'finance');
  assert.equal(writes[1].body.financeInterestRatePercent,'8.5');
  assert.equal(writes[1].body.financeTermMonths,'48');
@@ -172,7 +170,6 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await page.screenshot({path:'/tmp/shared-settings-license.png'});
  await saveSection();
  await page.waitForFunction(()=>document.body.textContent.includes('Saved to the owner'));
- await page.click('[data-paperwork-overview-back]');
  assert.equal(writes[2].body.section,'license');
  assert.equal(writes[2].body.licenseRegistrationNumber,'TEST123');
  await page.click('[aria-label="Close action form"]');await click('Exit');await click('Location');await click('Enter coordinates');await fill('Latitude','-33.9');await fill('Longitude','18.4');await fill('Optional location note','Workshop');await page.screenshot({path:'/tmp/shared-settings-location.png'});await click('Save location');await page.waitForFunction(()=>document.body.textContent.includes('Location saved to the asset'));assert.equal(writes[3].body.latitude,-33.9);assert.equal(writes[3].body.locationText,'Workshop');
@@ -205,12 +202,13 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await page.waitForSelector(quoteField);
  await fill('Outstanding balance','12500');
  await saveSection();
+ await click('Partner balance');
+ await page.waitForSelector(quoteField);
  await fill('Settlement quote amount','11500');
  await saveSection();
  assert.equal(writes.length,8);
  assert.deepEqual(writes[6].body.answers,{financeCurrentOutstandingExVat:'12500'});
  assert.deepEqual(writes[7].body.answers,{quote:'11500'});
- await page.click('[data-paperwork-overview-back]');
  await page.waitForFunction(()=>!document.querySelector('[data-finance-slide]'));
  assert.equal(writes.length,8,'Returning to the overview does not duplicate earlier saves');
  await click('Partner balance');
@@ -229,8 +227,7 @@ export default function Page(){const [action,setAction]=useState('');return <><b
    const button=await page.waitForFunction(label=>[...document.querySelectorAll('[role=dialog] button')].find(b=>b.textContent===label),{},confirmation);
    assert.equal(writes.length,before,'Settlement and release require confirmation before saving');
    await button.asElement().click();
-   await page.waitForSelector('[data-paperwork-overview-back]:enabled');
-   await page.click('[data-paperwork-overview-back]');
+   await page.waitForSelector('[data-paperwork-save]',{hidden:true});
    await page.waitForSelector('[aria-label="Update finance details"]',{hidden:true});
    assert.deepEqual(writes.at(-1).body.answers,{[key]:'2026-12-02'});
    assert.deepEqual(writes.at(-1).body.expected,{[key]:''});

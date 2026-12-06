@@ -12,7 +12,7 @@ export default function SharedAssetPaperwork({endpoint,onSaved,view,setView,foot
  const [requestId,setRequestId]=useState(()=>crypto.randomUUID());
  useEffect(()=>{const c=new AbortController();fetch(`${endpoint}/paperwork`,{cache:'no-store',signal:c.signal}).then(async r=>{const d=await r.json();if(!r.ok)throw Error(d.error);setDraft(d.draft);setKind(d.kind)}).catch(e=>{if(!c.signal.aborted)setError(e.message)});return()=>c.abort()},[endpoint]);
  function update<K extends keyof AssetStatusDraft>(key:K,value:AssetStatusDraft[K]) {setDraft(d=>d?{...d,[key]:value}:d);setRequestId(crypto.randomUUID());setNotice('');setDirty(true);}
- async function save(section:Section,keepOpen=false) {
+ async function save(section:Section) {
    if (!draft || busy) return false;
    setBusy(true);
    setError('');
@@ -24,7 +24,7 @@ export default function SharedAssetPaperwork({endpoint,onSaved,view,setView,foot
      if (!response.ok) throw Error(result.error || 'Could not save paperwork.');
      setNotice('Saved to the owner’s asset.');
      setDirty(false);
-     if (!keepOpen) setView('hub');
+     setView('hub');
      setRequestId(crypto.randomUUID());
      onSaved?.();
      return true;
@@ -48,6 +48,6 @@ export default function SharedAssetPaperwork({endpoint,onSaved,view,setView,foot
    section, <SharedPaperworkDocuments key={section} {...documents} section={section} endpoint={endpoint+'/documents'}/>,
  ])) : undefined} assetStatusDraft={draft} assetStatusEditView={view} assetLicenseApplicable={licenceApplies(kind)} openAssetStatusEditView={section=>{setView(section);setError('');setNotice('')}} updateAssetStatusDraftField={update}
  setAssetFinanceStatus={v=>update('financeStatus',v)} setAssetFinanceType={v=>update('financeType',v)} setAssetInsuranceStatus={v=>update('insuranceStatus',v)} setAssetLicenseStatus={v=>update('licenseStatus',v)} handleInsuredValueChange={v=>update('insuredValueExVat',v)}
- saveSharedDraft={async()=>!dirty || view!=='hub' && await save(view,true)} sharedDraftDirty={dirty} finishAssetStatusSection={async section=>{await save(section)}} isSavingAssetStatus={busy} assetStatusError={error} summaries={{finance:financeLabels[normalizeFinanceStatusChoice(draft.financeStatus)],insurance:label(draft.insuranceStatus,'Insured','Not insured'),license:licenceLabels[draft.licenseStatus]}} />
+ saveSharedDraft={async()=>{if (view!=='hub' && dirty) await save(view); else setView('hub');}} sharedDraftDirty={dirty} finishAssetStatusSection={async section=>{await save(section)}} isSavingAssetStatus={busy} assetStatusError={error} summaries={{finance:financeLabels[normalizeFinanceStatusChoice(draft.financeStatus)],insurance:label(draft.insuranceStatus,'Insured','Not insured'),license:licenceLabels[draft.licenseStatus]}} />
  </>;
 }

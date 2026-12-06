@@ -20,6 +20,13 @@ import GroupedCurrencyInput from './GroupedCurrencyInput';
 import styles from '../app/asset-register/page.module.css';
 import ui from './AssetPaperworkFields.module.css';
 
+const termCopy: Record<string,[string,string]> = {
+  life:['e.g. 8','How many years does the asset schedule allow for this asset?'],
+  depreciationRate:['e.g. 20','Use the annual percentage on the asset schedule.'],
+  estimatedUnits:['e.g. 10000','Enter the total usage expected over the asset’s useful life.'],
+  unitName:['e.g. hours','Use the same unit as the asset schedule.'],
+};
+
 type RecordVersion = { answers: Answers; version: string; allowedFields?:string[] };
 
 export function usePaperworkRecord(endpoint: string | undefined, section: PaperworkSection, sharedFinance=false, ownerNotes=false) {
@@ -183,6 +190,7 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
     <span>{field.label}</span><GroupedCurrencyInput value={value} maxLength={19} placeholder="Optional" onValueChange={onChange}/>
   </label>;
   const note = field.key === 'financeNote' || field.key === 'note' || field.key === 'licenseNote' || field.key === 'insuranceNote';
+  const term=accounting ? termCopy[field.key] : undefined;
   const shortLabels: Record<string,string> = {
     insuranceRenewalDate:'Renewal date',section:'Schedule item',available:'Date ready for use'};
   return <label className={`${styles.field} ${ui.field} ${note ? ui.wide : ''}`}>
@@ -190,6 +198,7 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
     {field.type === 'date' ? <DateInput calendarHint={accounting ? accountingHints[field.key] : finance ? financeDateHints[field.key] : insurance && field.key==='insuranceRenewalDate' ? 'Use the renewal date on the current policy schedule.' : licenceDateHints[field.key]} value={value} onValueChange={onChange} /> : note
       ? <textarea rows={3} value={value} maxLength={2000} placeholder="Optional" onChange={event => onChange(event.target.value)} />
       : <input value={value} inputMode={field.type ? 'decimal' : 'text'} maxLength={2000}
-        placeholder={field.key === 'assetClass' ? 'e.g. Plant and machinery' : 'Optional'} onChange={event => onChange(field.key === 'licenseRegistrationNumber' ? event.target.value.toUpperCase() : event.target.value)} />}
+        placeholder={term?.[0] || (field.key === 'assetClass' ? 'e.g. Plant and machinery' : 'Optional')} onChange={event => onChange(field.key === 'licenseRegistrationNumber' ? event.target.value.toUpperCase() : event.target.value)} />}
+    {term && <small className={ui.fieldHelp}>{term[1]}</small>}
   </label>;
 }

@@ -15,7 +15,7 @@ import cards from '../app/my-invoices/cost-categories.module.css';
 
 import editor from './InsuranceCoverTermsField.module.css';
 
-export type CoverTermSaveControls = {save:(value:string)=>Promise<boolean>; backToOverview:()=>void; error?:string};
+export type CoverTermSaveControls = {save:(value:string)=>Promise<boolean>; error?:string};
 type TermsProps = {coverTermSave?:CoverTermSaveControls; value:string; onChange:(value:string)=>void; allowGroup:boolean};
 
 function LimitBasisPicker({term, onChange, label}:{term:CoverTerm;onChange:(value:CoverTerm)=>void;label:string}) {
@@ -117,12 +117,10 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
   const [error,setError]=useState('');
   const savingRef=useRef(false);
   const [saving,setSaving]=useState(false);
-  const [savedDraft,setSavedDraft]=useState('');
-  const saved=savedDraft===JSON.stringify(draft);
   const terms=coverTerms(value);
   const names=covers.split('\n').filter(Boolean);
   const change=(key:keyof CoverTerm,text:string)=>{setDraft(prev=>({...prev,[key]:text}));setError('');};
-  const close=()=>{setView('closed');setError('');setSavedDraft('');};
+  const close=()=>{setView('closed');setError('');};
   async function applyTerms() {
     if (savingRef.current) return;
     try {
@@ -141,7 +139,7 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
         savingRef.current=true;
         setSaving(true);
         setError('');
-        if (await coverTermSave.save(updated)) setSavedDraft(JSON.stringify(draft));
+        if (await coverTermSave.save(updated)) close();
       } else {
         onChange(updated);
         close();
@@ -176,10 +174,7 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
     {view==='edit' && createPortal(<LeadActionDialog className={cards.categoryDialog+' '+editor.dialog}
       title={draft.cover+' terms'} assetTitle={[coverLevel,instruction].filter(Boolean).join(' · ')}
       busy={saving} onClose={close} footer={coverTermSave ? <>
-        <span className={ui.saveReceipt} role="status">{saved ? '✓ Saved' : ''}</span>
-        <button type="submit" form={formId} data-cover-terms-save className={saved ? controls.secondaryButton : controls.primaryButton} disabled={saving || saved}>{saving ? 'Saving…' : 'Save'}</button>
-        <button type="button" data-cover-terms-overview className={saved ? controls.primaryButton : controls.secondaryButton} disabled={saving || !saved}
-          onClick={()=>{close();coverTermSave.backToOverview();}}>Back to overview</button>
+        <button type="submit" form={formId} data-cover-terms-save className={controls.primaryButton} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
       </> : <><button type="button" className={controls.secondaryButton} onClick={()=>{setError('');setView(singleCover ? 'closed' : 'choose');}}>Back</button>
         <button type="submit" form={formId} className={controls.primaryButton}>Apply terms</button></>}>
       <form id={formId} className={editor.form} onSubmit={event=>{event.preventDefault();void applyTerms();}}>

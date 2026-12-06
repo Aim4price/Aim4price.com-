@@ -84,24 +84,28 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
     if (insurance) change('vatBasis', basis);
     change(field.key, stored);
   }
+  const residual=field.key==='residual';
+  const amountInput=<div className={layout.currencyControl}><span aria-hidden="true">R</span>
+    <GroupedCurrencyInput id={id} maxLength={19} placeholder={residual ? 'Enter amount' : 'Optional'} aria-describedby={residual ? id+'-hint' : undefined}
+      value={draft?.amount === amount && draft.basis === basis ? draft.text : display}
+      onBlur={()=>setDraft(undefined)} onValueChange={enter}/>
+  </div>;
   return <div className={`${ui.field} ${layout.vatValueField}`}>
     <label htmlFor={id}>{label}</label>
-    <div className={layout.vatValueRow}>
+    <div className={layout.vatValueRow} data-residual={residual || undefined}>
+      {residual && amountInput}
       {insurance ? <AssetVatPicker explainBasis label={label+' VAT'} value={basis} onChange={setBasis}/> :
         <AssetChoiceCards label={label+' VAT'} hideLabel singleLine wrapDescriptions subtitle="Choose the VAT basis of the amount you are entering." confirmLabel="Save basis" className={layout.vatValueSelect}
           value={basis} compactLabel={basis === 'Including VAT' ? 'Incl. VAT' : basis === 'Excluding VAT' ? 'Excl. VAT' : basis || 'Choose VAT'}
           options={accountingVatOptions.map(value=>({value,label:value,description:vatCaptions[value]}))} onChange={setBasis}/>}
-      <div className={layout.currencyControl}><span aria-hidden="true">R</span>
-        <GroupedCurrencyInput id={id} maxLength={19} placeholder="Optional"
-          value={draft?.amount === amount && draft.basis === basis ? draft.text : display}
-          onBlur={()=>setDraft(undefined)} onValueChange={enter}/>
-      </div>
+      {!residual && amountInput}
     </div>
     {gross && amount !== '' && <small className={ui.moneyHint}>R {formatCurrencyInput(amount)} excl. VAT</small>}
     {purchase && basis === 'Unknown' && <small className={ui.moneyHint}>Enter the VAT-exclusive amount</small>}
     {insurance && basis === 'Including VAT' && amount && <small className={ui.moneyHint}>R {formatCurrencyInput(scheduledAmountExVat(amount,basis))} excl. VAT at 15%</small>}
     {insurance && basis === 'Unknown' && <small className={ui.moneyHint}>Excluded from VAT-exclusive totals</small>}
-    {!purchase && !insurance && <small className={ui.moneyHint}>Amount as recorded</small>}
+    {residual ? <small id={id+'-hint'} className={ui.fieldHelp}>Enter the estimated value at the end of the asset’s useful life, if recorded.</small> :
+      !purchase && !insurance && <small className={ui.moneyHint}>Amount as recorded</small>}
   </div>;
 }
 
