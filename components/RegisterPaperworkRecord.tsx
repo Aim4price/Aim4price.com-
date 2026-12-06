@@ -8,7 +8,7 @@ import AssetVatPicker from './asset-register/AssetVatPicker';
 import AssetNetAmountField from './asset-register/AssetNetAmountField';
 import AssetChoiceCards from './asset-register/AssetChoiceCards';
 import {PaperworkMoneyField, AccountingTreatmentField, accountingHints, accountingChoiceCaption} from './AccountingPaperworkField';
-import InsuranceCoverTermsField, {AgriculturalMotorBasis} from './InsuranceCoverTermsField';
+import InsuranceCoverTermsField, {AgriculturalMotorBasis,type CoverTermSaveControls} from './InsuranceCoverTermsField';
 import InsuranceCoverField from './InsuranceCoverField';
 import InsuranceLocationField from './InsuranceLocationField';
 import DateInput from './DateInput';
@@ -66,7 +66,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
   async function save(overrides: Answers = {}, includeField?: (key: string) => boolean): Promise<RegisterAsset | undefined> {
     if (!endpoint || !record) throw Error('Wait for the saved details to load.');
     if (conflicts.length) throw Error('Review the conflicting edits before saving.');
-    const submitted = { ...edits, ...overrides };
+
     const updates = Object.fromEntries(Object.entries({ ...changes, ...overrides })
       .filter(([key]) => !includeField || includeField(key)));
     const next = { ...record.answers, ...updates };
@@ -75,7 +75,14 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     }
     const updateAssetSite = saveSiteToAsset && (!includeField || includeField('usualLocation')) && section==='insurance' && next.insuranceStatus==='Insured' && Boolean(edits.usualLocation);
     if (updateAssetSite) updates.usualLocation=edits.usualLocation;
-    if (!Object.keys(updates).length) return;
+    function clearSubmittedEdits() {
+      setEdits(current => Object.fromEntries(Object.entries(current).filter(([key,value]) =>
+        (includeField && !includeField(key)) || (edits[key] !== value && overrides[key] !== value))));
+    }
+    if (!Object.keys(updates).length) {
+      clearSubmittedEdits();
+      return;
+    }
     if (section === 'accounting' && bookFields.some(({ key }) => key in updates)) {
       for (const field of bookFields) {
         if ((!record.allowedFields || record.allowedFields.includes(field.key)) && visibleQuestion(field,next)) updates[field.key] = next[field.key] ?? '';
@@ -108,8 +115,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     if (!response.ok) throw Error(result.error || 'Could not save paperwork. Try again.');
     if (!includeField || includeField('usualLocation')) setSaveSiteToAsset(false);
     setRecord({ allowedFields:result.allowedFields ?? record.allowedFields, version: result.version, answers: result.answers ?? { ...record.answers, ...patch } });
-    setEdits(current => Object.fromEntries(Object.entries(current).filter(([key, value]) =>
-      (includeField && !includeField(key)) || submitted[key] !== value)));
+    clearSubmittedEdits();
     return result.item;
   }
 
@@ -134,7 +140,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
 export function RegisterPaperworkField({ field, value, onChange, coverProfile, accounting, finance, insurance, disabled, pagedChoices = false }: {
   disabled?: boolean;
   finance?: boolean;
-  insurance?: {answers: Answers; initialCover?:string; change: (key: string, value: string) => void; changeSite?:(site:string,alsoSave:boolean)=>void};
+  insurance?: {answers: Answers; initialCover?:string; coverTermSave?:CoverTermSaveControls; change: (key: string, value: string) => void; changeSite?:(site:string,alsoSave:boolean)=>void};
   accounting?: {answers: Answers; change: (key: string, value: string) => void};
   field: PaperworkField; value: string; onChange: (value: string) => void; pagedChoices?: boolean; coverProfile?: string;
 }) {
@@ -149,14 +155,14 @@ export function RegisterPaperworkField({ field, value, onChange, coverProfile, a
       <button type="button" className={ui.textAction} onClick={()=>onChange(accounting.answers.available)}>Use ready-for-use date</button>
     </div>}
   </div>;
-  if (field.key==='coverTerms' && insurance) return <InsuranceCoverTermsField covers={(insurance.answers.cover || '').split('\n').filter(name=>!(JSON.parse(insurance.answers.ownerManagedCovers || '[]') as string[]).includes(name)).join('\n')} value={value} onChange={onChange} allowGroup={Boolean(insurance.changeSite)} motorLevel={insurance.answers.agriculturalMotorLevel} initialCover={insurance.initialCover}/>;
+  if (field.key==='coverTerms' && insurance) return <InsuranceCoverTermsField covers={(insurance.answers.cover || '').split('\n').filter(name=>!(JSON.parse(insurance.answers.ownerManagedCovers || '[]') as string[]).includes(name)).join('\n')} value={value} onChange={onChange} allowGroup={Boolean(insurance.changeSite)} motorLevel={insurance.answers.agriculturalMotorLevel} initialCover={insurance.initialCover} coverTermSave={insurance.coverTermSave}/>;
   if (field.key === 'agriculturalMotorLevel' && insurance) {
     const ownerManaged = (JSON.parse(insurance.answers.ownerManagedCovers || '[]') as string[]).includes(agriculturalMotor);
     return <>
       <AssetChoiceCards label={field.label} className={ui.field} value={value} onChange={onChange}
         singleLine wrapDescriptions subtitle={agriculturalMotorLevelCopy.subtitle} placeholder="Choose the cover level"
         options={field.options!.map(value=>({value,label:value,description:agriculturalMotorLevelCopy.captions[value]}))}/>
-      {!ownerManaged && value && value!=='To confirm' && value!=='Third party only' && <AgriculturalMotorBasis motorLevel={value} value={insurance.answers.coverTerms || ''} allowGroup={Boolean(insurance.changeSite)}
+      {!ownerManaged && value && value!=='To confirm' && value!=='Third party only' && <AgriculturalMotorBasis coverTermSave={insurance.coverTermSave} motorLevel={value} value={insurance.answers.coverTerms || ''} allowGroup={Boolean(insurance.changeSite)}
         onChange={terms=>insurance.change('coverTerms',terms)}/>}
     </>;
   }

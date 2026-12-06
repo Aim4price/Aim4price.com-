@@ -298,7 +298,8 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  }
  for(const [label,section] of [['financed','finance'],['insured','insurance'],['licensed','license']]){
   await page.click(`button[aria-label="Edit ${label} for Test tractor"]`);
-  await page.waitForFunction(()=>document.body.textContent.includes('Back to paperwork'));
+  await page.waitForSelector('[data-paperwork-save]:enabled');
+  assert.equal(await page.$eval('[data-paperwork-overview-back]',el=>el.disabled),true);
   assert(await page.evaluate(()=>document.querySelector('[role=dialog]')?.textContent.includes('Paperwork')));
   await page.keyboard.press('Escape');await click('Exit');
  }

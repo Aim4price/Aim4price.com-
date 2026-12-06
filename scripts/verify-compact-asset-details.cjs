@@ -106,8 +106,14 @@ async function openSectionTile(page, topic, section='finance') {
 }
 
 async function returnToOverview(page, section='finance') {
-  const edited=await page.$$eval('button',buttons=>buttons.some(b=>b.textContent.trim()==='Save and return'));
-  await click(page,edited ? 'Save and return':'Back to overview');
+  await page.waitForFunction(()=>document.querySelector('[data-paperwork-save]:enabled, [data-paperwork-overview-back]:enabled'));
+  if (await page.$('[data-paperwork-save]:enabled')) {
+    assert.ok(await page.$eval('[data-paperwork-overview-back]',button=>button.disabled));
+    await page.click('[data-paperwork-save]');
+  }
+  await page.waitForSelector('[data-paperwork-overview-back]:enabled');
+  assert.equal(await page.$('[data-'+section+'-overview]'),null,'Saving keeps this section open');
+  await page.click('[data-paperwork-overview-back]');
   await page.waitForSelector('[data-'+section+'-overview]');
 }
 
@@ -372,6 +378,9 @@ async function click(page, text) {
     let insuranceVersion = '';
     let licenceAnswers = {licenseStatus:'Licensed',licenseRegistrationNumber:assets[0].licenseRegistrationNumber};
     let licenceVersion = '';
+    let rejectAccountingSave=false;
+    let rejectCoverSave=false;
+    let facilityFixture={members:['1','2'],version:'test',balance:'0',day:''};
     let accountingAnswers = {available:'2026-12-01',treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',disposition:'Held'};
     const {buildFinanceSpecsUpdate} = require('../tests/helpers/load-ts.cjs')('lib/shared-asset-status-input.ts');
     await page.setRequestInterception(true);
@@ -382,14 +391,22 @@ async function click(page, text) {
         if (request.method() === 'PATCH' && url.pathname === '/api/asset-register/status') {
           const patch = JSON.parse(request.postData());
           financeWrites.push(patch);
+          if (patch.facility) {
+            if (patch.facility.version!==facilityFixture.version) return request.respond({status:409,body:'{"error":"Facility version changed"}'});
+            facilityFixture={...patch.facility,version:facilityFixture.version+'-next'};
+          }
           Object.assign(assets[0].specsJson, buildFinanceSpecsUpdate(patch, patch.financeStatus));
           return request.respond({contentType:'application/json',body:JSON.stringify({ok:true,item:assets[0]})});
         }
         if (request.method() === 'GET' && url.pathname === '/api/asset-register/status') {
-          return request.respond({contentType:'application/json',body:JSON.stringify({members:['1','2'],version:'test',balance:'0',day:''})});
+          return request.respond({contentType:'application/json',body:JSON.stringify(facilityFixture)});
         }
         if (request.method() === 'PUT' && url.pathname === '/api/asset-register/1/paperwork' && url.searchParams.get('section') === 'accounting') {
           const patch = JSON.parse(request.postData()).answers;
+          if (rejectAccountingSave) {
+            rejectAccountingSave=false;
+            return request.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Unable to save this note. Try again.'})});
+          }
           if (patch.treatment && patch.treatment !== accountingAnswers.treatment) accountingAnswers.depreciates='';
           Object.assign(accountingAnswers,patch);
           return request.respond({contentType:'application/json',body:JSON.stringify({answers:accountingAnswers,version:'updated'})});
@@ -401,6 +418,10 @@ async function click(page, text) {
         }
         if (request.method() === 'PUT' && url.pathname === '/api/asset-register/1/paperwork' && url.searchParams.get('section') === 'insurance') {
           const patch=JSON.parse(request.postData()).answers;
+          if (rejectCoverSave && patch.coverTerms) {
+            rejectCoverSave=false;
+            return request.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Could not save cover terms.'})});
+          }
           Object.assign(insuranceAnswers,patch);
           if (patch.insuranceStatus) assets[0].specsJson.insuranceStatus=patch.insuranceStatus;
           insuranceVersion = String(Number(insuranceVersion)+1);
@@ -679,7 +700,8 @@ async function click(page, text) {
     await checkPaperworkScroll(page,financeDialog);
     await openSectionTile(page,'Shared facility');
     assert.match(await page.$eval('[data-finance-slide]',e=>e.textContent),/25 selected/);
-    assert.deepEqual(mutations,Array(4).fill('POST /api/asset-register/1/tracking'),'Only explicit pairing requests mutate data');
+    assert.deepEqual(mutations,[...Array(4).fill('POST /api/asset-register/1/tracking'),'PATCH /api/asset-register/status'],'Only tracking pairing and the explicit facility save mutate data');
+    assert.equal(facilityFixture.members.length,25);
     assets[0].kind = 'tractor';
     assets[0].specsJson = {financeStatus:'yes', financeType:'asset_specific',financeCurrentOutstandingExVat:12345.67,
       licenseStatus:'yes',licenseRenewalDate:'2001-11-30'};
@@ -723,6 +745,8 @@ async function click(page, text) {
     assert.equal(await page.$$eval(accountingFields+' > *',els=>els.length),4);
     await click(page,'Attach a purchase document');
     await expectAccountingStep('Documents');
+    await page.click('[data-paperwork-save]');
+    await page.waitForSelector('[data-paperwork-overview-back]:enabled');
     await click(page,'Back'); await expectAccountingStep('Acquisition details');
     await accountingOverview();
     await openAccounting('Depreciation');
@@ -747,7 +771,17 @@ async function click(page, text) {
     await accountingOverview();
     assert.equal(accountingAnswers.start,accountingAnswers.available);
     await openAccounting('Notes');
-    await page.type(accountingFields+' textarea','Reviewed with accountant');
+    await page.type(accountingFields+' textarea','Reviewed');
+    rejectAccountingSave=true;
+    await page.click('[data-paperwork-save]');
+    await page.waitForFunction(()=>document.querySelector('[data-asset-paperwork] [role=alert]')?.textContent.includes('Unable to save'));
+    assert.ok(await page.$eval('[data-paperwork-overview-back]',el=>el.disabled));
+    assert.equal(await page.$eval(accountingFields+' textarea',el=>el.value),'Reviewed');
+    await page.click('[data-paperwork-save]');
+    await page.waitForSelector('[data-paperwork-overview-back]:enabled');
+    assert.equal(accountingAnswers.note,'Reviewed');
+    await page.type(accountingFields+' textarea',' with accountant');
+    assert.ok(await page.$eval('[data-paperwork-overview-back]',el=>el.disabled),'Editing a saved section requires saving again');
     await accountingOverview();
     assert.equal(accountingAnswers.note,'Reviewed with accountant');
     await openAccounting('Documents'); await expectAccountingStep('Documents');
@@ -771,6 +805,7 @@ async function click(page, text) {
       await page.click(options+' button[title="'+label+'"]');
       await click(page,'Save choice');
       await page.waitForSelector(options,{hidden:true});
+      await returnToOverview(page,'accounting');
     }
     await treatment('Ask my accountant');
     assert.equal(await page.$eval('[data-accounting-section="Accounting treatment"]',el=>el.dataset.state),'deferred');
@@ -819,6 +854,7 @@ async function click(page, text) {
       await page.click(options+'[title="'+label+'"]');
       await click(page,'Save status');
       await page.waitForSelector(options,{hidden:true});
+      await returnToOverview(page,'licence');
     }
     await chooseLicence('Unknown');
     await openPaperwork('license');
@@ -862,13 +898,15 @@ async function click(page, text) {
     assets[0].specsJson.financeCurrentOutstandingExVat=12654.32;
     const response=()=>page.waitForResponse(r=>r.url().endsWith('/api/asset-register/status') && r.request().method()==='PATCH');
     const lender=await financeInput('Financier');
-    await Promise.all([response(),lender.type('Example bank')]);
+    await lender.type('Example bank');
+    await Promise.all([response(),page.click('[data-paperwork-save]')]);
     assert.ok(!Object.hasOwn(financeWrites.at(-1),'financeCurrentOutstandingExVat'));
     assert.equal(assets[0].specsJson.financeCurrentOutstandingExVat,12654.32);
     await page.waitForFunction(()=>document.querySelector('[data-finance-slide] input[inputmode="decimal"]')?.value==='12 654.32');
     const editedBalance=await financeInput('Outstanding balance');
     await editedBalance.click({clickCount:3});
-    await Promise.all([response(),editedBalance.type('12345,67')]);
+    await editedBalance.type('12345,67');
+    await Promise.all([response(),page.click('[data-paperwork-save]')]);
     assert.equal(financeWrites.at(-1).financeCurrentOutstandingExVat,12345.67);
     await openPaperwork('finance');
     await openSectionTile(page,'Agreement details');
@@ -904,7 +942,7 @@ async function click(page, text) {
           await page.waitForSelector(options,{hidden:true});
           visitedFinance.add(label);
         }
-        await click(page,'Back to overview');
+        await returnToOverview(page);
       }
     }
     for (const label of ['What does this agreement cover?','Pledged as security?',
@@ -936,6 +974,7 @@ async function click(page, text) {
     await openSectionTile(page,'Finance status');
     await page.click('[role=group][aria-label="Finance status"] button[title="Financed"]');
     await click(page,'Save status');
+    await returnToOverview(page);
     await page.waitForSelector('[data-finance-section="Finance status"][data-state="complete"]');
     await openSectionTile(page,'Agreement details');
     assert.equal(await page.$('button[aria-label^="Outstanding balance VAT"]'),null);
@@ -949,6 +988,20 @@ async function click(page, text) {
     await returnToOverview(page);
     await openPaperwork('finance');
     await page.waitForSelector('[data-finance-section="Payment terms"]');
+    await openSectionTile(page,'Agreement details');
+    await page.click('button[aria-label^="What does this agreement cover?"]');
+    await click(page,'Several assets');
+    await click(page,'Save type');
+    await returnToOverview(page);
+    await openSectionTile(page,'Shared facility');
+    const facilityBalance=await financeInput('Facility balance');
+    await facilityBalance.click({clickCount:3});
+    await facilityBalance.type('9500');
+    await returnToOverview(page);
+    assert.equal(facilityFixture.balance,'9500','Facility is persisted before Done');
+    await openPaperwork('finance');
+    await openSectionTile(page,'Shared facility');
+    assert.equal(await (await financeInput('Facility balance')).evaluate(input=>input.value),'9 500');
     console.log('PASS progressive finance sections and persistence on reopening');
     insuranceAnswers = {insuranceStatus:'Not insured',coverProfile:'tractor',...siteContext(assets[0],'')};
     await openPaperwork('insurance');
@@ -961,6 +1014,7 @@ async function click(page, text) {
       await page.click(options+'[title="'+choice+'"]');
       await click(page,'Save status');
       await page.waitForSelector(options,{hidden:true});
+      await returnToOverview(page,'insurance');
     }
     const chooseListing=async choice=>{
       await openSectionTile(page,'Policy schedule','insurance');
@@ -1013,6 +1067,12 @@ async function click(page, text) {
     assert.equal(await page.$eval('[data-insurance-section="Terms and limits"]',el=>el.dataset.state),'partial');
     await openSectionTile(page,'Terms and limits','insurance');
     const limitDialog='[role=dialog]:has(> footer button[type=submit][form])';
+    async function saveCoverToOverview() {
+      await page.click('[data-cover-terms-save]');
+      await page.waitForSelector('[data-cover-terms-overview]:enabled');
+      await page.click('[data-cover-terms-overview]');
+      await page.waitForSelector('[data-insurance-overview]');
+    }
     const amountInput=limitDialog+' input[name="limit"]';
     const percentInput=limitDialog+' input[name="percent"]';
     await page.waitForSelector(amountInput,{visible:true});
@@ -1034,13 +1094,17 @@ async function click(page, text) {
     await click(page,'Use a percentage instead');
     assert.equal(await page.$(amountInput),null);
     await page.type(percentInput,'101');
-    await click(page,'Apply terms');
+    await page.click('[data-cover-terms-save]');
     assert.equal(await page.$eval(percentInput,el=>el.getAttribute('aria-invalid')),'true');
     await page.click(percentInput,{clickCount:3});
     await page.keyboard.press('Backspace');
     await page.type(percentInput,'12,5');
-    await click(page,'Apply terms');
-    await returnToOverview(page,'insurance');
+    rejectCoverSave=true;
+    await page.click('[data-cover-terms-save]');
+    await page.waitForSelector(limitDialog+' [role=alert]');
+    assert.equal(await page.$eval('[data-cover-terms-overview]',el=>el.disabled),true);
+    assert.equal(await page.$eval(percentInput,el=>el.value),'12.5');
+    await saveCoverToOverview();
     assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'First loss',percent:'12.5'}]);
     await page.setViewport({width:1920,height:1080});
     await openSectionTile(page,'Policy schedule','insurance');
@@ -1049,8 +1113,7 @@ async function click(page, text) {
     assert.equal(await page.$(amountInput),null);
     await click(page,'Add a rand amount too');
     await page.type(amountInput,'50000');
-    await click(page,'Apply terms');
-    await returnToOverview(page,'insurance');
+    await saveCoverToOverview();
     assert.equal(insuranceAnswers.cover,'Agricultural motor');
     assert.equal(insuranceAnswers.agriculturalMotorLevel,'Comprehensive');
     assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'First loss',percent:'12.5',limit:'50000'}]);
@@ -1062,11 +1125,15 @@ async function click(page, text) {
     assert.equal(await page.$eval(percentInput,el=>el.value),'12.5');
     await page.click(limitDialog+' details:has(input[name="declared"]) summary');
     await page.type(limitDialog+' input[name="declared"]','75000');
-    await click(page,'Back');
+    await page.click(limitDialog+' [data-modal-close]');
     await chooseAgriculturalDetail(basis,'Full value');
     await click(page,'Keep existing limit');
-    await returnToOverview(page,'insurance');
-    assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'Full value',percent:'12.5',limit:'50000'}]);
+    await click(page,'R 50');
+    await page.click(limitDialog+' details:has(input[name="declared"]) summary');
+    await page.type(limitDialog+' input[name="declared"]','60000');
+    await saveCoverToOverview();
+    assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'Full value',percent:'12.5',limit:'50000',declared:'60000'}]);
+    await openPaperwork('insurance');
     await openSectionTile(page,'Policy schedule','insurance');
     await chooseAgriculturalDetail(basis,'First loss');
     await click(page,'Clear existing limit');
@@ -1084,8 +1151,7 @@ async function click(page, text) {
     assert.equal(await page.$(termDialog+' input[name="declared"]'),null);
     await page.click(termDialog+' details:has(textarea[name="wording"]) summary');
     await page.type(termDialog+' textarea[name="wording"]','Test wording');
-    await click(page,'Apply terms');
-    await returnToOverview(page,'insurance');
+    await saveCoverToOverview();
     assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',wording:'Test wording'}]);
     await openPaperwork('insurance');
     assert.equal(await page.$eval('[data-insurance-section="Notes"] small',el=>el.textContent),'Review at renewal');

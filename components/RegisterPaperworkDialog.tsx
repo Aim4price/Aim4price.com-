@@ -35,8 +35,10 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
   const initial=useRef<Answers>({});
   const saving=useRef(false);
   const savedOnPage=useRef(false);
+  const needsRefresh=useRef(false);
   const [conflicts,setConflicts]=useState<string[]>([]);
   const [busy,setBusy] = useState(false);
+  const [sectionSaved,setSectionSaved] = useState(false);
   const [error,setError] = useState('');
   const [attempt,setAttempt] = useState(0);
   const permitted=actionFields(section,share.action).filter(key=>!record?.allowedFields || record.allowedFields.includes(key));
@@ -44,6 +46,8 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
   useEffect(() => {
     const controller = new AbortController();
     savedOnPage.current=false;
+    needsRefresh.current=false;
+    setSectionSaved(false);
     setConflicts([]);
     setRecord(null);
     setError('');
@@ -54,6 +58,7 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
     return () => controller.abort();
   },[endpoint,attempt]);
   function change(key:string,value:string) {
+    setSectionSaved(false);
     setRecord(previous => previous && {...previous,answers:{...previous.answers,[key]:value}});
     setError('');
   }
@@ -62,14 +67,25 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
     else if (savedOnPage.current) onSaved();
     else onClose();
   }
-  async function save(keepOpen = false) {
-    if (!record || saving.current || conflicts.length) return;
+  async function save(keepOpen = false, overrides:Answers = {}):Promise<boolean> {
+    if (!record || saving.current || conflicts.length) return false;
     saving.current=true;
     setBusy(true);
     try {
-      const answers = validateAnswers(section,Object.fromEntries(Object.entries(record.answers).filter(([key])=>permitted.includes(key) && fields.some(field=>field.key===key && visibleQuestion(field,record.answers)))));
+      const submitted={...record.answers,...overrides};
+      const answers = validateAnswers(section,Object.fromEntries(Object.entries(submitted).filter(([key])=>permitted.includes(key) && fields.some(field=>field.key===key && visibleQuestion(field,submitted)))));
       const changes = Object.fromEntries(Object.entries(answers).filter(([key,value])=>value!==(initial.current[key] ?? '')));
-      if (!Object.keys(changes).length) {if (!keepOpen) { if (savedOnPage.current) onSaved(); else onClose(); } return;}
+      if (!Object.keys(changes).length) {
+        if (!keepOpen) {
+          if (savedOnPage.current) onSaved();
+          else onClose();
+        } else {
+          if (needsRefresh.current) await refreshSavedRecord();
+          setError('');
+          setSectionSaved(true);
+        }
+        return true;
+      }
       const response = await fetch(endpoint,{method:'PUT',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({version:record.version,answers:changes})});
       const result = await response.json();
@@ -86,18 +102,24 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
       if (!response.ok) throw Error(result.error || 'Could not save paperwork.');
       if (keepOpen) {
         savedOnPage.current=true;
-        initial.current={...record.answers};
-        setRecord({...record,version:result.version});
-        // Reload the permission-filtered projection, including conditional fields enabled by this save.
-        const refreshed=await fetch(endpoint,{cache:'no-store'});
-        if (!refreshed.ok) throw Error('Saved. Reopen this section to load the latest details.');
-        const latest=await refreshed.json();
-        initial.current=latest.answers;
-        setRecord(latest);
+        initial.current=submitted;
+        setRecord({...record,answers:submitted,version:result.version});
+        needsRefresh.current=true;
+        await refreshSavedRecord();
+        setSectionSaved(true);
         setError('');
       } else onSaved(result.item);
-    } catch (error) { setError(error instanceof Error ? error.message : 'Could not save paperwork. Try again.'); }
+      return true;
+    } catch (error) { setError(error instanceof Error ? error.message : 'Could not save paperwork. Try again.'); return false; }
     finally {saving.current=false;setBusy(false);}
+  }
+  async function refreshSavedRecord() {
+    const refreshed=await fetch(endpoint,{cache:'no-store'});
+    if (!refreshed.ok) throw Error('The changes were saved. Retry to load the latest details.');
+    const latest=await refreshed.json();
+    initial.current=latest.answers;
+    setRecord(latest);
+    needsRefresh.current=false;
   }
   const fields = paperworkFields.insurance.flat();
   const focusedTopic = share.field ? insuranceGroups.find(keys=>keys.includes(share.field!)) : undefined;
@@ -105,10 +127,14 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
     && (!share.field || (permitted.includes(share.field) && focusedTopic?.includes(field.key)))) : [];
   const visibleFields = (focusedTopic ? [focusedTopic] : insuranceGroups).flatMap(keys=>keys.flatMap(key=>applicable.filter(field=>field.key===key)));
   const dirty = record && Object.entries(record.answers).some(([key,value])=>value !== (initial.current[key] ?? ''));
+  const saved=sectionSaved && !dirty && !error && !conflicts.length;
   return createPortal(<PaperworkCardContext.Provider value><LeadActionDialog className={cards.categoryDialog} title="Listing and cover details" assetTitle={asset.title} onClose={exit} busy={busy}
     footer={<>
-      {dirty && <button type="button" className={styles.secondaryButton} disabled={busy || Boolean(conflicts.length)} onClick={()=>void save(true)}>Save changes</button>}
-      {record && <button type="button" className={styles.primaryButton} disabled={busy || Boolean(conflicts.length)} onClick={exit}>{busy ? 'Saving…' : 'Done'}</button>}
+      {record && <>
+        <span className={ui.saveReceipt} role="status">{saved ? '✓ Saved' : ''}</span>
+        <button type="button" data-paperwork-save className={saved ? styles.secondaryButton : styles.primaryButton} disabled={busy || saved || Boolean(conflicts.length)} onClick={()=>void save(true)}>{busy ? 'Saving…' : 'Save'}</button>
+        <button type="button" data-paperwork-overview-back className={saved ? styles.primaryButton : styles.secondaryButton} disabled={busy || !saved} onClick={exit}>Back to overview</button>
+      </>}
     </>}>
     {conflicts.length>0 && record && <div role="group">{conflicts.map(key=><p key={key}>{fields.find(f=>f.key===key)?.label || key} · Saved: {initial.current[key] || 'Empty'} · Yours: {record.answers[key] || 'Empty'}</p>)}
       <button type="button" onClick={()=>{setConflicts([]);setError('');}}>Keep my edits</button>
@@ -119,7 +145,9 @@ function InsurancePaperworkDialog({asset,section,onClose,onSaved,share,canUpload
       <div data-finance-slide className={ui.editor}><fieldset className={ui.fields} disabled={busy}>
         {share.field && permitted.length>0 && !applicable.length && <p>This detail is no longer available to edit.</p>}
         {visibleFields.map(field =>
-          <RegisterPaperworkField insurance={{answers:record.answers,change}} coverProfile={record.answers.coverProfile} pagedChoices key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
+          <RegisterPaperworkField insurance={{answers:record.answers,change,coverTermSave:{
+            save:raw=>save(true,{coverTerms:raw}),backToOverview:()=>onSaved(),error,
+          }}} coverProfile={record.answers.coverProfile} pagedChoices key={field.key} field={field} value={record.answers[field.key] ?? ''} onChange={value => change(field.key,value)} />
         )}
         {!share.field && canUploadDocuments && applicable.length>0 && <div className={ui.wide}>
           <h3 className={ui.heading}>Documents</h3>

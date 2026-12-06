@@ -74,6 +74,10 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  marker(point,options){window.mapMarkerOptions=options;return {addTo(){return this;},on(){return this;},setLatLng(){return this;}};}
 };});
  async function click(text){await page.waitForFunction(text=>[...document.querySelectorAll('button')].some(n=>n.textContent.trim()===text||n.querySelector('strong')?.textContent===text),{},text);await page.$$eval('button',(nodes,text)=>nodes.find(n=>n.textContent.trim()===text||n.querySelector('strong')?.textContent===text).click(),text)}
+ async function saveSection() {
+  await page.click('[data-paperwork-save]:enabled');
+  await page.waitForSelector('[data-paperwork-overview-back]:enabled');
+ }
  async function fill(label,value){
   const handle=await page.waitForFunction(text=>Array.from(document.querySelectorAll('label'))
     .find(node=>node.textContent.trim().startsWith(text) && node.control?.matches('input,textarea'))?.control,{},label);
@@ -101,8 +105,9 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await fill('Insured amount','402500');
  await fill('Insurer name','Example insurer');
  await fill('Policy number','P-123');
- await click('Done');
+ await saveSection();
  await page.waitForFunction(()=>document.body.textContent.includes('Saved to the owner'));
+ await page.click('[data-paperwork-overview-back]');
  assert.equal(writes[0].body.section,'insurance');
  assert.equal(writes[0].body.insuranceStatus,'yes');
  assert.equal(writes[0].body.insuredValueExVat,'350000');
@@ -123,8 +128,9 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await page.keyboard.press('Space');
  await fill('Interest rate','8.5');
  await fill('Finance term','48');
- await click('Done');
+ await saveSection();
  await page.waitForFunction(()=>document.body.textContent.includes('Saved to the owner'));
+ await page.click('[data-paperwork-overview-back]');
  assert.equal(writes[1].body.section,'finance');
  assert.equal(writes[1].body.financeInterestRatePercent,'8.5');
  assert.equal(writes[1].body.financeTermMonths,'48');
@@ -164,8 +170,9 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await choose('Licence status','Licensed');
  await fill('Registration number','test123');
  await page.screenshot({path:'/tmp/shared-settings-license.png'});
- await click('Done');
+ await saveSection();
  await page.waitForFunction(()=>document.body.textContent.includes('Saved to the owner'));
+ await page.click('[data-paperwork-overview-back]');
  assert.equal(writes[2].body.section,'license');
  assert.equal(writes[2].body.licenseRegistrationNumber,'TEST123');
  await page.click('[aria-label="Close action form"]');await click('Exit');await click('Location');await click('Enter coordinates');await fill('Latitude','-33.9');await fill('Longitude','18.4');await fill('Optional location note','Workshop');await page.screenshot({path:'/tmp/shared-settings-location.png'});await click('Save location');await page.waitForFunction(()=>document.body.textContent.includes('Location saved to the asset'));assert.equal(writes[3].body.latitude,-33.9);assert.equal(writes[3].body.locationText,'Workshop');
@@ -197,17 +204,15 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  await page.waitForSelector(balanceField);
  await page.waitForSelector(quoteField);
  await fill('Outstanding balance','12500');
- await click('Save changes');
- await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Save changes'));
+ await saveSection();
  await fill('Settlement quote amount','11500');
- await click('Save changes');
- await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Save changes'));
+ await saveSection();
  assert.equal(writes.length,8);
  assert.deepEqual(writes[6].body.answers,{financeCurrentOutstandingExVat:'12500'});
  assert.deepEqual(writes[7].body.answers,{quote:'11500'});
- await click('Done');
+ await page.click('[data-paperwork-overview-back]');
  await page.waitForFunction(()=>!document.querySelector('[data-finance-slide]'));
- assert.equal(writes.length,8,'Done does not duplicate earlier saves');
+ assert.equal(writes.length,8,'Returning to the overview does not duplicate earlier saves');
  await click('Partner balance');
  await page.waitForSelector(quoteField);
  assert.equal(await page.$eval(balanceField,el=>el.value),'12 500');
@@ -220,10 +225,12 @@ export default function Page(){const [action,setAction]=useState('');return <><b
    await page.waitForSelector(when,{visible:true});
    await page.type(when,'02/12/2026');
    const before=writes.length;
-   await click('Done');
+   await page.click('[data-paperwork-save]');
    const button=await page.waitForFunction(label=>[...document.querySelectorAll('[role=dialog] button')].find(b=>b.textContent===label),{},confirmation);
    assert.equal(writes.length,before,'Settlement and release require confirmation before saving');
    await button.asElement().click();
+   await page.waitForSelector('[data-paperwork-overview-back]:enabled');
+   await page.click('[data-paperwork-overview-back]');
    await page.waitForSelector('[aria-label="Update finance details"]',{hidden:true});
    assert.deepEqual(writes.at(-1).body.answers,{[key]:'2026-12-02'});
    assert.deepEqual(writes.at(-1).body.expected,{[key]:''});
@@ -242,12 +249,13 @@ export default function Page(){const [action,setAction]=useState('');return <><b
 
  await fill('Security holder','Example bank');
  await fill('Facility reference','OD-12');
- await click('Save changes');
- await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Save changes'));
- await page.waitForSelector(date,{visible:true});
+ const holderSaved=page.waitForResponse(r=>r.url().includes('/owner-paid/paperwork') && r.request().method()==='PUT' && r.ok());
+ await Promise.all([holderSaved,page.click('[data-paperwork-save]:enabled')]);
+ await page.waitForSelector(date+':enabled',{visible:true});
  assert.deepEqual(pledgeWrites,[{pledged:'Yes'},{securityPurpose:'An overdraft'},{securityHolder:'Example bank',facility:'OD-12'}]);
  // A pledge choice must leave an outstanding settlement edit in the form.
  await page.type(date,'01/12');
+ assert.equal(await page.$eval(date,input=>input.value),'01/12');
  await choose('Pledged as security?','Yes','Save choice');
  await page.waitForSelector(pledge+':enabled',{visible:true});
  assert.equal(await page.$eval(date,input=>input.value),'01/12');
