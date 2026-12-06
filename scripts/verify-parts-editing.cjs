@@ -7,13 +7,13 @@ const puppeteer = require('puppeteer-core');
 const chromium = require('@sparticuz/chromium');
 const root = path.resolve(__dirname, '..');
 (async () => {
-  const fixture = path.join(root, 'app/owner-app/parts-editing-validation');
+  const fixture = path.join(root, 'app/parts-editing-validation');
   let server, browser;
   try {
     await fs.mkdir(fixture);
     await fs.writeFile(path.join(fixture, 'page.tsx'), `'use client';
-import AssetPartsModal from '../../../components/AssetPartsModal';
-import MaintenanceChecklistBrowser from '../../../components/MaintenanceChecklistBrowser';
+import AssetPartsModal from '../../components/AssetPartsModal';
+import MaintenanceChecklistBrowser from '../../components/MaintenanceChecklistBrowser';
 import { useState } from 'react';
 export default function Page() { const [checklist,setChecklist]=useState(false); if(checklist) return <MaintenanceChecklistBrowser endpoint="/api/checklist-fixture" assets={[{id:'asset',title:'2024 Landini Super 110 + Front Loader',headerMeta:'Year Model: 2024 · Usage: 20 741 hours · Condition: Good'}]} initialAssetId="asset" onClose={()=>setChecklist(false)} onStartWork={()=>{}}/>; return <AssetPartsModal endpoint="/api/parts-fixture" assetTitle="2024 Landini Super 110 + Front Loader" assetSubtitle="Year Model: 2024 · Usage: 20 741 hours · Condition: Good" onClose={() => setChecklist(true)}/>; }`);
     server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'dev', '-p', '3036'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -54,7 +54,7 @@ export default function Page() { const [checklist,setChecklist]=useState(false);
     });
     const click=async text=>assert.ok(await page.evaluate(t=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t);if(!b||b.disabled)return false;b.click();return true;},text),text);
     const setName=async value=>{await page.waitForSelector('form input');await page.$eval('form input',(e,value)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,value);e.dispatchEvent(new Event('input',{bubbles:true}));},value);};
-    await page.goto('http://127.0.0.1:3036/owner-app/parts-editing-validation',{waitUntil:'networkidle0',timeout:120000});
+    await page.goto('http://127.0.0.1:3036/parts-editing-validation',{waitUntil:'networkidle0',timeout:120000});
     await click('Oil filter');await setName('Primary oil filter');await click('Save changes');await page.waitForSelector('[role=alert]');assert.equal(parts[0].name,'Oil filter');
     await click('Cancel');await click('Oil filter');await setName('Primary oil filter');await click('Save changes');await page.waitForFunction(()=>document.body.innerText.includes('Part updated.'));assert.equal(parts[0].name,'Primary oil filter');assert.equal(parts[0].partNumber,'001-ABC');
     await page.click('button[aria-label="Delete Primary oil filter"]');await click('Cancel');assert.equal(parts.length,1);
@@ -84,6 +84,6 @@ export default function Page() { const [checklist,setChecklist]=useState(false);
   } finally {
     if(browser)await browser.close(); if(server)server.kill();
     await fs.rm(fixture,{recursive:true,force:true});
-    await fs.rm(path.join(root,'.next/types/app/owner-app/parts-editing-validation'),{recursive:true,force:true});
+    await fs.rm(path.join(root,'.next/types/app/parts-editing-validation'),{recursive:true,force:true});
   }
 })().catch(error=>{console.error(error);process.exitCode=1;});
