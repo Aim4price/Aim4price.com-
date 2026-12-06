@@ -57,7 +57,7 @@ const vatCaptions = {
   'No VAT':'No VAT applies', Unknown:'VAT basis to confirm',
 };
 
-export function PaperworkMoneyField({field, answers, change}: Props) {
+export function PaperworkMoneyField({field, answers, change, disabled}: Props & {disabled?:boolean}) {
   const id = useId();
   const purchase = field.key === 'acquisitionCost';
   const insurance = field.key === 'scheduledAmount' || field.key === 'assetGroupAmount';
@@ -88,7 +88,7 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
   const amountHint = field.key === 'carrying' ? 'Net book value on the reporting date.' :
     field.key === 'accumulated' ? 'Total depreciation recorded up to that date.' : 'Amount as recorded';
   const amountInput=<div className={layout.currencyControl}><span aria-hidden="true">R</span>
-    <GroupedCurrencyInput id={id} maxLength={19} placeholder={residual ? 'Enter amount' : 'Optional'} aria-describedby={residual || (!purchase && !insurance) ? id+'-hint' : undefined}
+    <GroupedCurrencyInput disabled={disabled} id={id} maxLength={19} placeholder={residual ? 'Enter amount' : 'Optional'} aria-describedby={residual || (!purchase && !insurance) ? id+'-hint' : undefined}
       value={draft?.amount === amount && draft.basis === basis ? draft.text : display}
       onBlur={()=>setDraft(undefined)} onValueChange={enter}/>
   </div>;
@@ -97,7 +97,7 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
     <div className={layout.vatValueRow} data-residual={residual || undefined}>
       {residual && amountInput}
       {insurance ? <AssetVatPicker explainBasis label={label+' VAT'} value={basis} onChange={setBasis}/> :
-        <AssetChoiceCards label={label+' VAT'} hideLabel singleLine wrapDescriptions subtitle="Choose the VAT basis of the amount you are entering." confirmLabel="Save basis" className={layout.vatValueSelect}
+        <AssetChoiceCards disabled={disabled} label={label+' VAT'} hideLabel singleLine wrapDescriptions subtitle="Choose the VAT basis of the amount you are entering." confirmLabel="Save basis" className={layout.vatValueSelect}
           value={basis} compactLabel={basis === 'Including VAT' ? 'Incl. VAT' : basis === 'Excluding VAT' ? 'Excl. VAT' : basis || 'Choose VAT'}
           options={accountingVatOptions.map(value=>({value,label:value,description:vatCaptions[value]}))} onChange={setBasis}/>}
       {!residual && amountInput}

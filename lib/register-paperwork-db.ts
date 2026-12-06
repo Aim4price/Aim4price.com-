@@ -11,7 +11,7 @@ import type { PoolClient } from 'pg';
 import { getDb } from './db';
 import {applyLivePaperwork,livePaperwork} from './register-paperwork-live';
 import {setAssetHistoryActor} from './asset-history-schema';
-import { PaperworkValidationError, validateDeregistrationDates, isRetiredPaperworkField, paperworkFields, visibleQuestion, bookFields, type Answers, type PaperworkSection } from './register-paperwork';
+import { PaperworkValidationError, validateDeregistrationDates, isRetiredPaperworkField, paperworkFields, visibleQuestion, bookFields, validateAnswers, type Answers, type PaperworkSection } from './register-paperwork';
 
 export async function readBookFigures(owner: string, assetId: string, asAt?: string, db: Pick<PoolClient,'query'> = getDb()): Promise<Answers> {
   const {rows} = await db.query(`SELECT amount::text, depreciation::text, day::text, carrying_vat_basis, depreciation_vat_basis FROM (
@@ -23,6 +23,14 @@ export async function readBookFigures(owner: string, assetId: string, asAt?: str
     WHERE ($3::date IS NULL OR day <= $3::date) ORDER BY day DESC, recorded DESC LIMIT 1`,[owner,assetId,asAt || null]);
   const row = rows[0];
   return row ? {carrying:row.amount, accumulated:row.depreciation ?? '', bookDate:row.day, carryingVat:row.carrying_vat_basis ?? '', accumulatedVat:row.depreciation_vat_basis ?? ''} : {};
+}
+
+export async function bookFiguresOnDate(owner:string, assetId:string, date:string) {
+  try {
+    if (!date || !validateAnswers('accounting',{bookDate:date}).bookDate) throw Error();
+  } catch { throw new PaperworkValidationError('Enter a valid reporting date.'); }
+  const figures = await readBookFigures(owner,assetId,date);
+  return figures.bookDate === date ? figures : null;
 }
 
 export async function readPaperwork(owner: string, assetId: string, section: PaperworkSection, db: Pick<PoolClient,'query'> = getDb()) {

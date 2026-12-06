@@ -56,6 +56,11 @@ test('dated carrying amounts use the last permissible snapshot, preserving earli
     const store=load('lib/register-paperwork-db.ts',{'./db':{getDb:()=>pg},'./register-paperwork-live':{},'./asset-history-schema':{}});
     await pg.query("UPDATE asset_accounting_value_snapshots SET carrying_vat_basis='Including VAT' WHERE book_value_date='2026-03-31'");
     const march = await store.readBookFigures('owner',id,'2026-04-30');
+    assert.equal(await store.bookFiguresOnDate('owner',id,'2026-04-30'),null);
+    assert.equal((await store.bookFiguresOnDate('owner',id,'2026-03-31')).carrying,'65');
+    assert.equal((await store.bookFiguresOnDate('owner',id,'2026-10-31')).carrying,'0');
+    assert.equal(await store.bookFiguresOnDate('other',id,'2026-10-31'),null);
+    await assert.rejects(store.bookFiguresOnDate('owner',id,'2026-02-30'),/reporting date/);
     assert.equal(march.carrying,'65');
     assert.equal(march.carryingVat,'Including VAT');
     assert.equal((await store.readBookFigures('owner',id,'2026-10-31')).carryingVat,'');
@@ -336,6 +341,32 @@ test('vault document links with text asset IDs resolve against register UUIDs fo
     assert.deepEqual(await store.eligibleShareDocuments('owner', [id], 'Accountant'), [{id, title:'Invoice', assetId:id}]);
     assert.deepEqual(await store.eligibleShareDocuments('another', [id], 'Accountant'), []);
   } finally { await db.close(); }
+});
+
+test('shared book estimates use only granted acquisition facts and keep those facts read-only',async()=>{
+  const root='../../../../../../../lib/';
+  const roleActions=['books'];
+  const answers={treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',acquisitionCost:'75000',supplier:'Private supplier'};
+  const handler=load('app/api/asset-share-links/[token]/assets/[assetId]/role-paperwork/route.ts',{
+    [root+'register-share-access']:{registerShareAccess:async()=>({owner:'owner',user:{id:'partner'},section:'accounting',lead:{details:{roleActions}}})},
+    [root+'register-paperwork-db']:{readPaperwork:async()=>({answers,version:'1'}),bookFiguresOnDate:async()=>({bookDate:'2025-01-31',carrying:'0',accumulated:'75000'})},
+    [root+'external-lead-access']:{ExternalLeadAccessError:class extends Error{}},
+    [root+'business-network-api']:{requireBusinessOrigin:()=>{}},[root+'db']:{}
+  });
+  async function call(query,patch) {
+    const req=new Request('https://example.test/paperwork?'+query,patch ? {method:'PUT',body:JSON.stringify({version:'1',answers:patch})} : {});
+    req.nextUrl=new URL(req.url);
+    return handler[req.method](req,{params:{assetId:id,token:'link'}});
+  }
+  assert.equal((await (await call('action=books')).json()).answers.acquisitionCost,undefined);
+  roleActions.push('classify');
+  const books=await (await call('action=books')).json();
+  assert.equal(books.answers.acquisitionCost,'75000');
+  assert.equal(books.answers.supplier,undefined);
+  assert.ok(!books.allowedFields.includes('acquisitionCost'));
+  assert.equal((await call('action=books',{acquisitionCost:'1'})).status,403);
+  assert.equal((await call('action=classify&bookDate=2025-01-31')).status,403);
+  assert.equal((await (await call('action=books&bookDate=2025-01-31')).json()).figures.carrying,'0');
 });
 
 test('a retired renewal-only grant confers no paperwork read or edit permission', async () => {

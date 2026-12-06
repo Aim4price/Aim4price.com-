@@ -269,3 +269,16 @@
 }
 .sectionHelp { font-size: 1rem; }
 .fieldHelp { font-size: .88rem; }
+
+.estimate {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: .35rem;
+  padding: .8rem 1rem;
+  border-inline-start: .25rem solid var(--app-accent, #237658);
+  background: var(--app-surface-soft, #edf5f0);
+  color: var(--app-text, #173d32);
+  font-weight: 600;
+}
+.estimate small { font-size: .88rem; }
+.estimate button { justify-self: start; }

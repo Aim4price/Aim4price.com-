@@ -4,7 +4,8 @@ import {siteContextKeys} from '../../../../../../../lib/asset-site';
 import {financeQuestionApplies} from '../../../../../../../lib/asset-finance-status';
 import {NextRequest,NextResponse} from 'next/server';
 import {PaperworkValidationError, actionFields,financeFigureField,isRetiredPaperworkField,validateAnswers,paperworkFields,bookFields,visibleQuestion} from '../../../../../../../lib/register-paperwork';
-import {readPaperwork,savePaperwork} from '../../../../../../../lib/register-paperwork-db';
+import {usesStraightLine} from '../../../../../../../lib/straight-line-estimate';
+import {bookFiguresOnDate,readPaperwork,savePaperwork} from '../../../../../../../lib/register-paperwork-db';
 import {registerShareAccess} from '../../../../../../../lib/register-share-access';
 import {ExternalLeadAccessError} from '../../../../../../../lib/external-lead-access';
 import {requireBusinessOrigin} from '../../../../../../../lib/business-network-api';
@@ -19,6 +20,15 @@ async function handle(request:NextRequest,{params}:Context) {
     const {owner,user,section,lock,lead}=await registerShareAccess(params.token,params.assetId,action);
     if(!section)return new Response(null,{status:403});
     const showFigures=section!=='finance' || lead?.details?.includeFinanceFigures!==false;
+    const date=request.nextUrl.searchParams.get('bookDate');
+    if(date!==null && request.method==='GET') {
+      if(section!=='accounting' || action!=='books') return new Response(null,{status:403});
+      const {answers}=await readPaperwork(owner,params.assetId,section);
+      const figures=await bookFiguresOnDate(owner,params.assetId,date);
+      const visible=bookFields.filter(field=>visibleQuestion(field,answers));
+      return NextResponse.json({figures:figures && visible.length ? Object.fromEntries(visible.map(f=>[f.key,figures[f.key]])) : null},
+        {headers:{'Cache-Control':'private, no-store'}});
+    }
     if(action==='history' && request.method==='GET'){
       const rows=await getDb().query(`SELECT r.id::text,r.recorded_at,coalesce(u.name,r.actor_id) AS name,r.answers,
         lag(r.answers) OVER (ORDER BY r.id) AS previous FROM asset_paperwork_revisions r LEFT JOIN "user" u ON u.id=r.actor_id
@@ -43,6 +53,11 @@ async function handle(request:NextRequest,{params}:Context) {
     async function projectedRecord(scope:NonNullable<typeof section>) {
       const value=await readPaperwork(owner,params.assetId,scope);
       const readOnlyKeys = scope === 'accounting' && action === 'classify' ? ['specialistTreatment'] : scope === 'insurance' ? ['coverProfile','siteProfile','siteAllowsNoBase',...(keys.includes('usualLocation') && value.answers.insuranceStatus === 'Insured' ? siteContextKeys : [])] : scope === 'finance' ? ['financeStatus','sharedFacility','pledged'] : [];
+      if (scope==='accounting' && action==='books' && usesStraightLine(value.answers) && lead?.details?.roleActions?.includes('classify') &&
+          (value.answers.disposition!=='Disposed' || lead.details.roleActions.includes('dispose'))) {
+        readOnlyKeys.push('acquisitionDate','acquisitionCost','vatBasis');
+        if (lead.details.roleActions.includes('dispose')) readOnlyKeys.push('disposition','disposalDate');
+      }
       const fields=[...paperworkFields[scope].flat(),...bookFields];
       const answers=Object.fromEntries(Object.entries(value.answers).filter(([key])=>(keys.includes(key) && ((scope==='license' && key!=='licenseNote') || visibleQuestion(fields.find(field=>field.key===key)!,value.answers)) && (scope!=='finance' || financeQuestionApplies(key,value.answers.financeStatus,value.answers.sharedFacility==='Yes',value.answers)) || readOnlyKeys.includes(key) || (action==='books' && key==='treatment')) && !(value.answers.sharedFacility==='Yes' && key==='financeCurrentOutstandingExVat') && !(value.answers.listing==='Under a group' && key==='insuredValueExVat')));
       if (scope==='insurance' && answers.coverTerms) {

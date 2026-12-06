@@ -8,6 +8,29 @@ const {recordSummaryRows,partnerSummary}=load('lib/partner-summary.ts');
 const {audienceSheet}=load('lib/register-audience-export.ts',{'./report-pdf':{}});
 const tractor={kind:'tractor',title:'Farm tractor',specsJson:{insurance_status:'no',insurancePolicyNumber:'OLD-123'},insuredValueExVat:480000};
 
+const {straightLineEstimate,usesStraightLine}=load('lib/straight-line-estimate.ts');
+test('straight-line estimates use completed service years and actual days through the reporting date',()=>{
+  const asset={treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',acquisitionCost:'110000',residual:'10000',residualVat:'No VAT',
+    life:'5',start:'2024-01-01',vatBasis:'No VAT'};
+  const estimate=(date,changes={})=>straightLineEstimate({...asset,...changes},date);
+  assert.deepEqual(estimate('2024-12-31'),{carrying:'90000.00',accumulated:'20000.00',basis:'No VAT'});
+  assert.equal(estimate('2024-06-30').accumulated,'9945.36');
+  assert.equal(estimate('2023-12-01').accumulated,'0.00');
+  assert.equal(estimate('2032-08-01').carrying,'10000.00');
+  assert.equal(estimate('2025-02-28',{start:'2024-02-29'}).accumulated,'20000.00');
+  assert.equal(estimate('2024-12-31',{life:'2.5'}).accumulated,'40000.00');
+  assert.equal(estimate('2024-12-31',{residual:'11500',residualVat:'Including VAT',vatBasis:'Including VAT'}).carrying,'90000.00');
+  assert.equal(estimate('2029-01-01',{residual:'0',residualVat:''}).carrying,'0.00');
+  assert.equal(estimate('2024-12-31',{residual:'120000'}).accumulated,'0.00');
+  assert.match(estimate('2024-12-31',{residual:''}).message,/residual value/);
+  assert.match(estimate('2024-12-31',{residualVat:'Unknown'}).message,/VAT basis/);
+  assert.match(estimate('2024-12-31',{life:'0',start:''}).message,/start date, useful life/);
+  assert.match(estimate('2024-12-31',{disposition:'Disposed',disposalDate:'2024-07-01'}).message,/disposed/);
+  assert.match(estimate('2023-01-01',{acquisitionDate:'2023-12-01'}).message,/acquisition/);
+  assert.equal(usesStraightLine(asset),true);
+  for (const changes of [{method:'Units of production'},{depreciates:'No'},{treatment:'Inventory'}]) assert.equal(usesStraightLine({...asset,...changes}),false);
+});
+
 test('cover follows the actual type and subtype, including legacy catalogue keys',()=>{
   for(const [kind,specs,cover] of [
     ['tractor',{},'Agricultural motor'],['vehicle',{},'Third party only'],['equipment',{basic_family_label:'Centre pivot'},'Irrigation equipment'],
