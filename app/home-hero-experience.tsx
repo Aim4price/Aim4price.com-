@@ -736,6 +736,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
               </div>
 
               {isDesktopStory &&
+                (variant || storyStep !== 'brand' || typedCount < openingLength) &&
                 !isManuallyControlled &&
                 !hasAutoplayFinished ? (
                 <button

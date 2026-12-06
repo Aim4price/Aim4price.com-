@@ -14,7 +14,11 @@
 }
 
 .copy { min-width: 0; }
-.lines { display: grid; gap: 0.65rem; }
+.lines {
+  display: grid;
+  gap: 0.65rem;
+  width: min(calc(100% + 9rem), 41rem);
+}
 .line {
   display: grid;
   margin: 0;
@@ -31,7 +35,11 @@
   letter-spacing: -0.055em;
   line-height: 1.04;
 }
-.line:first-child, .headline em { color: var(--accent); }
+.line:first-child {
+  color: var(--accent);
+  font-size: 3.05rem;
+}
+.headline em { color: var(--accent); }
 .headline em { font-style: normal; }
 .prompt {
   max-width: 30ch;
