@@ -15,6 +15,7 @@ import {
   type ComponentType,
 } from 'react';
 import HomeAssetPreview, { type QuestionKey } from './home-asset-preview';
+import HomeOpening, { openingLength, openingTypeDelay } from './home-opening';
 import styles from './page.module.css';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
@@ -118,6 +119,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
 } = {}) {
   const [storyStepIndex, setStoryStepIndex] = useState(0);
   const [typedCount, setTypedCount] = useState(0);
+  const [staticPartnersOpen, setStaticPartnersOpen] = useState(false);
   const [remainingMs, setRemainingMs] = useState(STORY_DURATIONS.brand);
   const clockRef = useRef({ step: 0, remaining: STORY_DURATIONS.brand });
   const [activeQuestion, setActiveQuestion] = useState<QuestionKey>('worth');
@@ -243,6 +245,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
       setRemainingMs(clockRef.current.remaining);
     }
     if (
+      (!variant && storyStepIndex === 0) ||
       !canAutoplay ||
       !isPageVisible ||
       !isHeroVisible ||
@@ -277,6 +280,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
       clockRef.current.remaining = Math.max(0, deadline - performance.now());
     };
   }, [
+    variant,
     canAutoplay,
     finishAutoplay,
     hasAutoplayFinished,
@@ -442,14 +446,15 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
   }, [alignStoryScroll, claimManualControl, isDesktopStory, updateStoryStep]);
 
   useEffect(() => {
-    const length = TOTAL_TAGLINE_LENGTH;
+    const length = variant ? TOTAL_TAGLINE_LENGTH : openingLength;
     if (!canAutoplay || storyStepIndex !== 0 || isPaused || !isPageVisible || !isHeroVisible || typedCount >= length) return;
-    const delay = typedCount === 0 ? 250
+    const delay = !variant ? openingTypeDelay(typedCount)
+      : typedCount === 0 ? 250
       : typedCount === FIRST_TAGLINE_LENGTH ? TAGLINE_HOLD_MS
       : TAGLINE_TYPE_DELAY_MS;
     const timer = window.setTimeout(() => setTypedCount((count) => Math.min(count + 1, length)), delay);
     return () => window.clearTimeout(timer);
-  }, [canAutoplay, storyStepIndex, isPaused, isPageVisible, isHeroVisible, typedCount]);
+  }, [variant, canAutoplay, storyStepIndex, isPaused, isPageVisible, isHeroVisible, typedCount]);
 
   const startStory = () => {
     alignStoryScroll(canAutoplay ? 1 : FEATURE_START_INDEX);
@@ -457,8 +462,18 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
     setHasAutoplayFinished(false);
     setIsManuallyControlled(false);
     setIsPaused(false);
-    // A click starts the product story immediately, after the floating logo.
     updateStoryStep(canAutoplay ? 1 : FEATURE_START_INDEX);
+  };
+
+  const openPartners = () => {
+    if (!isDesktopStory) {
+      setStaticPartnersOpen(true);
+      return;
+    }
+    if (typedCount < openingLength) return;
+    claimManualControl();
+    alignStoryScroll(1);
+    updateStoryStep(1);
   };
 
   const toggleFeaturePlayback = () => {
@@ -488,15 +503,20 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
     if (source === 'focus') claimManualControl();
   };
 
-  const handleRoleSkip = () => {
-    claimManualControl();
-  };
-
   const handleScrollCue = () => {
     const section = sectionRef.current;
     const sticky = stickyRef.current;
     if (!section || !sticky) return;
 
+    if (!variant && storyStepRef.current === 1) {
+      alignStoryScroll(2);
+      updateStoryStep(2);
+      autoplayFinishedRef.current = false;
+      setHasAutoplayFinished(false);
+      setIsManuallyControlled(false);
+      setIsPaused(false);
+      return;
+    }
     claimManualControl();
     const stickyTop = (parseFloat(getComputedStyle(sticky).top) || 0) * currentWebsiteScale();
     const trackStart = window.scrollY + section.getBoundingClientRect().top - stickyTop;
@@ -505,6 +525,10 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
       top: Math.max(0, trackStart + travel * (1.25 / HERO_STORY_STEPS.length)),
       behavior: 'smooth',
     });
+  };
+
+  const handleRoleSkip = () => {
+    claimManualControl();
   };
 
   const handleStoryFocus = (event: FocusEvent<HTMLDivElement>) => {
@@ -521,12 +545,15 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
   const storyMode =
     storyStepIndex < 2 ? 'opening' : storyStepIndex === 2 ? 'preview' : 'features';
 
+  const showHomeOpening = !variant && (storyStepIndex < 2 || !isDesktopStory);
+
   return (
     <section
       ref={sectionRef}
       className={styles.heroSection}
       aria-labelledby="home-hero-title"
       data-story-step={storyStep}
+      data-home-opening={showHomeOpening || undefined}
       data-motion-paused={isPaused ? 'true' : 'false'}
       data-story-mode={storyMode}
       data-active-question={activeQuestion}
@@ -550,70 +577,81 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
               className={styles.storyHeroGrid}
               onFocusCapture={handleStoryFocus}
             >
-              <div className={styles.heroCopyDeck}>
-                <div
-                  className={[styles.storyCopyLayer, styles.heroBrandCopy].join(' ')}
-                  aria-hidden="true"
-                >
-                  <p className={styles.heroBrandTitle}>
-                    <span>
-                      atASSET
-                      <span className={styles.openingProgress} aria-hidden="true">
-                        {isDesktopStory && storyStep === 'brand' && isAutoplaying &&
-                          !isPaused && !isManuallyControlled && !hasAutoplayFinished &&
-                          isHeroVisible && isPageVisible ? (
-                          <span className={styles.openingProgressFill} style={{ animationDuration: `${STORY_DURATIONS.brand}ms` }} />
-                        ) : null}
-                      </span>
-                    </span>
-                    {openingTagline.map((line, lineIndex) => (
-                      <span key={line} className={styles.typedLine}>
-                        <span className={styles.typedReserve}>{line}</span>
-                        <span className={styles.typedText}>{isDesktopStory
-                          ? line.slice(0, Math.max(0, taglineTypedCount - (lineIndex ? openingTagline[0].length : 0)))
-                          : line}</span>
-                      </span>
-                    ))}
-                  </p>
-                </div>
-
-                <div
-                  className={[styles.storyCopyLayer, styles.heroPromiseCopy].join(' ')}
-                  aria-hidden={storyStepIndex !== 1 && storyStepIndex !== 2}
-                >
-                  <p className={styles.heroPromiseTitle}>
-                    {(variant?.promise ?? ['Know what you own.', 'Know what it’s worth.', 'Know what it costs.']).map(line => <span key={line}>{line}</span>)}
-                  </p>
-
-                  <p className={styles.heroPromiseText}>
-                    {variant?.description ?? 'Manage your vehicles, machinery and equipment in one place. Keep asset details, estimated values, documents, maintenance, budgets and costs connected to individual assets.'}
-                  </p>
-
-                  <div className={styles.heroActions}>
-                    {variant ? <button type="button" className={styles.primaryCta} onClick={() => handleQuestionChange('worth', 0)}>Explore features</button> : (<a
-                      href="#choose-role"
-                      className={styles.primaryCta}
-                      onClick={handleRoleSkip}
+              {showHomeOpening ? (
+                <HomeOpening
+                  expanded={isDesktopStory ? storyStepIndex === 1 : staticPartnersOpen}
+                  count={isDesktopStory ? typedCount : openingLength}
+                  onExpand={openPartners}
+                />
+              ) : (
+                <>
+                  <div className={styles.heroCopyDeck}>
+                    <div
+                      className={[styles.storyCopyLayer, styles.heroBrandCopy].join(' ')}
+                      aria-hidden="true"
                     >
-                      Get started
-                    </a>)}
-                    <Link href="/valuation" className={styles.secondaryCta}>
-                      Value my asset
-                    </Link>
-                  </div>
-                </div>
-              </div>
+                      <p className={styles.heroBrandTitle}>
+                        <span>
+                          atASSET
+                          <span className={styles.openingProgress} aria-hidden="true">
+                            {isDesktopStory && storyStep === 'brand' && isAutoplaying &&
+                              !isPaused && !isManuallyControlled && !hasAutoplayFinished &&
+                              isHeroVisible && isPageVisible ? (
+                              <span className={styles.openingProgressFill} style={{ animationDuration: `${STORY_DURATIONS.brand}ms` }} />
+                            ) : null}
+                          </span>
+                        </span>
+                        {openingTagline.map((line, lineIndex) => (
+                          <span key={line} className={styles.typedLine}>
+                            <span className={styles.typedReserve}>{line}</span>
+                            <span className={styles.typedText}>{isDesktopStory
+                              ? line.slice(0, Math.max(0, taglineTypedCount - (lineIndex ? openingTagline[0].length : 0)))
+                              : line}</span>
+                          </span>
+                        ))}
+                      </p>
+                    </div>
 
-              <button type="button" className={styles.storyHeroLogo} data-story-start aria-label="Start homepage animation" onClick={startStory}>
-                <svg className={styles.storyHeroLogoImage} viewBox="0 0 300 299" aria-hidden="true" focusable="false">
-                  <defs>
-                    <mask id="home-brand-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="299">
-                      <image href="/brand/atasset-icon-inverse.png" width="300" height="299" />
-                    </mask>
-                  </defs>
-                  <rect width="300" height="299" fill="currentColor" mask="url(#home-brand-cutout)" />
-                </svg>
-              </button>
+                    <div
+                      className={[styles.storyCopyLayer, styles.heroPromiseCopy].join(' ')}
+                      aria-hidden={storyStepIndex !== 1 && storyStepIndex !== 2}
+                    >
+                      <p className={styles.heroPromiseTitle}>
+                        {(variant?.promise ?? ['Know what you own.', 'Know what it’s worth.', 'Know what it costs.']).map(line => <span key={line}>{line}</span>)}
+                      </p>
+
+                      <p className={styles.heroPromiseText}>
+                        {variant?.description ?? 'Manage your vehicles, machinery and equipment in one place. Keep asset details, estimated values, documents, maintenance, budgets and costs connected to individual assets.'}
+                      </p>
+
+                      <div className={styles.heroActions}>
+                        {variant ? <button type="button" className={styles.primaryCta} onClick={() => handleQuestionChange('worth', 0)}>Explore features</button> : (<a
+                          href="#choose-role"
+                          className={styles.primaryCta}
+                          onClick={handleRoleSkip}
+                        >
+                          Get started
+                        </a>)}
+                        <Link href="/valuation" className={styles.secondaryCta}>
+                          Value my asset
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button type="button" className={styles.storyHeroLogo} data-story-start aria-label="Start homepage animation" onClick={startStory}>
+                    <svg className={styles.storyHeroLogoImage} viewBox="0 0 300 299" aria-hidden="true" focusable="false">
+                      <defs>
+                        <mask id="home-brand-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="299">
+                          <image href="/brand/atasset-icon-inverse.png" width="300" height="299" />
+                        </mask>
+                      </defs>
+                      <rect width="300" height="299" fill="currentColor" mask="url(#home-brand-cutout)" />
+                    </svg>
+                  </button>
+
+                </>
+              )}
 
               <div ref={assetMotionRef} className={styles.assetStageMotion}>
                 {storyMode === 'features' && canAutoplay && !isTourFinished ? (
@@ -712,7 +750,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
               ) : null}
             </div>
           </div>
-          {isDesktopStory && storyStep === 'brand' ? (
+          {isDesktopStory && (storyStep === 'brand' || (!variant && storyStep === 'promise')) ? (
             <button
               type="button"
               className={styles.storyScrollCue}

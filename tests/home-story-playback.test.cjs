@@ -45,8 +45,14 @@ function mountHero({ reducedMotion = false } = {}) {
   }).outputText;
   const position = {};
   new Function('exports', 'document', 'window', ts.transpileModule(fs.readFileSync('lib/home-story-position.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(position, doc, win);
+  const opening = {};
+  const openingCode = ts.transpileModule(fs.readFileSync('app/home-opening.tsx', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText;
+  new Function('require', 'exports', openingCode)(name => name.endsWith('.css') ? { default: {} } : {}, opening);
   const mocks = {
     '../lib/home-story-position': position,
+    './home-opening': opening,
     react, 'react/jsx-runtime': { jsx, jsxs: jsx },
     '../lib/website-canvas': { currentWebsiteScale: () => 1 },
     '../lib/home-story-scroll': { attachHomeStoryScroll: () => () => {} },
@@ -86,6 +92,8 @@ function mountHero({ reducedMotion = false } = {}) {
   flush();
   return {
     advance, click, find,
+    opening: () => find(n => n.type === opening.default)?.props,
+    expand() { this.opening().onExpand(); flush(); },
     step: () => tree.props['data-story-step'], playing: () => tree.props['data-autoplay'],
     select(index) { find(n => n.type === 'Preview').props.onQuestionChange(exports.HERO_STAGES[index], index); flush(); },
     scroll(top) { win.scrollY = top; emit('scroll'); advance(20); },
@@ -114,7 +122,11 @@ test('pause and page visibility preserve the remaining reading time', () => {
 });
 
 test('tour ends on Maintenance with signup and replay; replay starts a fresh tour', () => {
-  const h = mountHero(); h.advance(67901); // Includes the longer opening for both typed taglines.
+  const h = mountHero();
+  h.expand(); assert.equal(h.step(), 'brand');
+  h.advance(30000); assert.equal(h.step(), 'brand');
+  h.expand(); h.advance(10000); assert.equal(h.step(), 'promise');
+  h.click('Scroll down to explore atASSET'); h.advance(53620);
   assert.equal(h.step(), 'attention'); assert.equal(h.playing(), 'false');
   assert.ok(h.find(n => n.props.className === 'featureEndActions'));
   assert.equal(h.find(n => n.props['data-feature-countdown'] !== undefined), undefined);
@@ -127,7 +139,10 @@ test('native scrolling still takes control after Play and reduced motion never a
   const h = mountHero(); h.select(2); h.advance(20); h.click('Play card animation'); h.advance(20);
   h.scroll(2800); assert.equal(h.step(), 'cost'); assert.equal(h.playing(), 'false');
   h.scroll(1300); assert.equal(h.step(), 'worth');
-  const reduced = mountHero({ reducedMotion: true }); reduced.select(4); reduced.advance(90000);
+  const reduced = mountHero({ reducedMotion: true });
+  assert.equal(reduced.opening().expanded, false);
+  reduced.expand(); assert.equal(reduced.opening().expanded, true);
+  reduced.select(4); reduced.advance(90000);
   assert.equal(reduced.step(), 'attention'); assert.equal(reduced.playing(), 'false');
   assert.ok(reduced.find(n => n.props.className === 'featureEndActions'));
 });
