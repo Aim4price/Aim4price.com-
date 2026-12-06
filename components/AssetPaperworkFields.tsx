@@ -787,7 +787,8 @@ function PaperworkEditor(props: EditorProps) {
   const incompleteFacility = facilityReady === false && (atOverview ? topics.includes('Shared facility') : groups.some(group=>group.requiresFacility));
   const saved = sectionSaved && !hasPendingEdits && !record.error && !form?.assetStatusError;
   const sharedEditor = Boolean(sharedRecord || form?.saveSharedDraft);
-  const sectionEditor = sharedEditor || hasBoard && Boolean(openTopic);
+  const sectionEditor = sharedEditor || (hasBoard ? Boolean(openTopic) : Boolean(ownerContext));
+  const securitySaveAvailable = !hasBoard && onlySecurityEdits && !busy && !loading;
   const navigation = (
     <div className={styles.assetUpdateFooterActions}>
       {ownerContext?.retryAssetSave && <button type="button" className={styles.secondaryButton} onClick={ownerContext.retryAssetSave}>Retry save</button>}
@@ -802,13 +803,13 @@ function PaperworkEditor(props: EditorProps) {
       {sectionEditor ? <>
         <span className={ui.saveReceipt} role="status">{saved ? (draftOnly ? 'Saved to asset draft' : '✓ Saved') : ''}</span>
         <button type="button" data-paperwork-save className={saved ? styles.secondaryButton : styles.primaryButton}
-          disabled={sectionBlocked || incompleteFacility || saved} onClick={()=>void navigate(async()=>{
+          disabled={(sectionBlocked && !securitySaveAvailable) || incompleteFacility || saved} onClick={()=>void navigate(async()=>{
             if (!form?.saveSharedDraft || await form.saveSharedDraft()) setSectionSaved(true);
           },undefined,false,openTopic)}>
           {savingSection || isSavingAssetStatus ? 'Saving…' : 'Save'}
         </button>
         <button type="button" data-paperwork-overview-back className={saved ? styles.primaryButton : styles.secondaryButton}
-          disabled={sectionBlocked || !saved} onClick={sharedRecord ? sharedRecord.returnToPaperwork : form?.saveSharedDraft ? onReturn : returnToOverview}>Back to overview</button>
+          disabled={sectionBlocked || !saved} onClick={sharedRecord ? sharedRecord.returnToPaperwork : form?.saveSharedDraft ? onReturn : hasBoard ? returnToOverview : ownerContext?.returnToPaperwork}>Back to overview</button>
       </> : <button type="button" className={styles.primaryButton} disabled={sectionBlocked || incompleteFacility}
         onClick={()=>void navigate(finish)}>
         {loading ? 'Loading…' : ownerContext?.assetAutosaving || isSavingAssetStatus ? 'Saving…' : 'Done'}
