@@ -34,6 +34,8 @@ export const metadata: Metadata = {
   },
   description: brandDescription,
   applicationName: 'atASSET',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, title: 'atASSET', statusBarStyle: 'default' },
   openGraph: {
     type: 'website',
     siteName: 'atASSET',
