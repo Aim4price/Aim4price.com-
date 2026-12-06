@@ -10,7 +10,8 @@ import AssetAccessPicker from './asset-access-picker';
 import DateInput from '../../../components/DateInput';
 import TeamModal from '../../../components/team/TeamModal';
 import teamStyles from '../../../components/team/team.module.css';
-import InstallAtAsset from './install-atasset';
+import InstallAtAsset from '../../../components/InstallAtAsset';
+import ShareAppLink from './ShareAppLink';
 import desktopStyles from './desktop-access.module.css';
 import ownerStyles from '../owner-login-sections.module.css';
 import { AccessSectionIcon } from '../owner-login-sections';
@@ -95,6 +96,7 @@ export default function TeamAccessClient({ accountKind = 'owner' }: { accountKin
     const [documentSearch, setDocumentSearch] = useState('');
     const [search, setSearch] = useState('');
     const [managing, setManaging] = useState(false);
+    const [userAdded, setUserAdded] = useState(false);
     const [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState(''), [confirm, setConfirm] = useState<TeamGrant | null>(null);
     async function refresh() { const response = await fetch('/api/team-access', { cache: 'no-store' }); const next = await response.json(); if (!response.ok)
         throw Error(next.error); setData(next); return next as Data; }
@@ -104,6 +106,14 @@ export default function TeamAccessClient({ accountKind = 'owner' }: { accountKin
         const result = await response.json();
         if (!response.ok)
             throw Error(result.error);
+        if (body.action === 'save' && !body.id) {
+            setDraft(null);
+            setManaging(false);
+            setUserAdded(true);
+            setNotice(result.warning || '');
+            await refresh().catch(() => setError('Refresh the page to see the updated list of users.'));
+            return;
+        }
         const next = await refresh();
         const savedMember = body.action === 'save' && body.id ? next.members.find(member => member.id === body.id) : undefined;
         setDraft(savedMember ? memberDraft(savedMember) : null);
@@ -117,7 +127,7 @@ export default function TeamAccessClient({ accountKind = 'owner' }: { accountKin
     finally {
         setBusy(false);
     } }
-    function open(member?: TeamGrant) { setError(''); setNotice(''); setTab('Person'); setDocumentSearch(''); setPicker(null); setDraft(member ? {...memberDraft(member),permissions:accountTeamPermissions(member.permissions,accountKind)} : fresh()); }
+    function open(member?: TeamGrant) { setUserAdded(false); setError(''); setNotice(''); setTab('Person'); setDocumentSearch(''); setPicker(null); setDraft(member ? {...memberDraft(member),permissions:accountTeamPermissions(member.permissions,accountKind)} : fresh()); }
     const allowedDocs = data?.documents.filter(d => d.assetIds.every(id => data.assets.some(a => a.id === id && draft && teamCanAccessAsset(draft, a)))) || [];
     const member = data?.members.find(m => m.id === draft?.id);
     const dirty = Boolean(draft && (draft.id ? member && JSON.stringify({...memberDraft(member),permissions:accountTeamPermissions(member.permissions,accountKind)}) !== JSON.stringify(draft) : JSON.stringify(draft) !== JSON.stringify(fresh())));
@@ -140,9 +150,14 @@ export default function TeamAccessClient({ accountKind = 'owner' }: { accountKin
       <div className={accessStyles.launcherIntro}><PageHelpHeading topic="desktopUsers"><h1 id="multiple-users-title">Multiple users</h1></PageHelpHeading><p>Give each person their own workspace access. Choose their permissions and the assets they can use.</p>{commercial && <p>{accountKind === 'business' ? 'Choose assigned client work. Original client sharing limits still apply.' : 'Choose business-owned assets, stocklists and client work separately. Client sharing limits still apply.'}</p>}</div>
       <div className={accessStyles.actionGrid}>
         <button type="button" aria-label="Add user" className={`${accessStyles.actionButton} ${accessStyles.actionButtonNew}`} disabled={!data || busy} onClick={() => open()}><span className={accessStyles.actionIcon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 4v16M4 12h16"/></svg></span><span className={accessStyles.actionCopy}><strong>Add user</strong><small>Add a person and choose their access.</small></span></button>
-        <button type="button" aria-label="Manage users" className={`${accessStyles.actionButton} ${accessStyles.actionButtonManage}`} disabled={!data || busy} onClick={() => setManaging(true)}><span className={accessStyles.actionIcon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v3"/></svg></span><span className={accessStyles.actionCopy}><strong>Manage users</strong><small>Review permissions or remove access.</small></span><span className={accessStyles.actionMeta}><span className={accessStyles.countPill}>{data ? data.members.length : '…'}</span></span></button>
+        <button type="button" aria-label="Manage users" className={`${accessStyles.actionButton} ${accessStyles.actionButtonManage}`} disabled={!data || busy} onClick={() => { setUserAdded(false); setNotice(''); setManaging(true); }}><span className={accessStyles.actionIcon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="9" cy="7" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v3"/></svg></span><span className={accessStyles.actionCopy}><strong>Manage users</strong><small>Review permissions or remove access.</small></span><span className={accessStyles.actionMeta}><span className={accessStyles.countPill}>{data ? data.members.length : '…'}</span></span></button>
       </div>
-      <div className={styles.actions}><button className={styles.button} onClick={() => { void navigator.clipboard.writeText(publicSiteUrl('/auth#login')).then(() => setNotice('Sign-in link copied. Only authorised users can access your assets.')).catch(() => setError('Copy this link: ' + publicSiteUrl('/auth#login'))); }} data-tooltip={!commercial ? 'Copy the sign-in link for your team members.' : undefined} data-tooltip-style="description">Copy user sign-in link</button><InstallAtAsset /></div>
+      {userAdded && <p className={styles.notice} role="status">User added. Send them atASSET to get started.</p>}
+      <div className={styles.actions}>
+        <ShareAppLink />
+        <InstallAtAsset label="Install on this device" />
+        <button className={styles.button} onClick={() => { void navigator.clipboard.writeText(publicSiteUrl('/auth#login')).then(() => setNotice('Sign-in link copied. Only authorised users can access your assets.')).catch(() => setError('Copy this link: ' + publicSiteUrl('/auth#login'))); }} data-tooltip={!commercial ? 'Copy the sign-in link for your team members.' : undefined} data-tooltip-style="description">Copy user sign-in link</button>
+      </div>
     </section>
     {notice && <p className={styles.notice} role="status">{notice}</p>}{error && !draft && !confirm && <p className={styles.error} role="alert">{error}</p>}
     {!data && !error && <p role="status">Loading users…</p>}

@@ -1,0 +1,25 @@
+.page {
+  display: grid;
+  place-items: center;
+  min-height: calc(var(--website-design-vh, 1svh) * 80);
+  padding: 1rem;
+  color: var(--app-text, #14392f);
+  font-family: var(--font-heading, "Montserrat"), sans-serif;
+}
+
+.card {
+  box-sizing: border-box;
+  width: min(100%, 30rem);
+  padding: clamp(1.25rem, 5%, 2.5rem);
+  background: var(--app-surface, white);
+  border: 1px solid var(--app-line, #c9dcd3);
+  border-radius: 1.5rem;
+  box-shadow: 0 1rem 3rem #123e3012;
+}
+
+.card img { border-radius: 1rem; }
+.card h1 { margin: 1rem 0 .5rem; font-size: 2rem; line-height: 1.15; }
+.card p { color: var(--app-muted, #52685d); margin: .5rem 0 1.25rem; line-height: 1.55; }
+.actions { display: grid; gap: .65rem; }
+.actions button, .actions a { box-sizing: border-box; width: 100%; }
+.actions p { margin: .75rem 0 .25rem; }

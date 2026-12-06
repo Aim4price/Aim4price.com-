@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import styles from '../../../components/team/team.module.css';
+import styles from './team/team.module.css';
 
-export default function InstallAtAsset() {
+export default function InstallAtAsset({ label = 'Install atASSET', primary = false }: { label?: string; primary?: boolean }) {
   const [installed, setInstalled] = useState(true);
   const [guidance, setGuidance] = useState('');
   const [promptOpen, setPromptOpen] = useState(false);
@@ -51,7 +51,7 @@ export default function InstallAtAsset() {
 
   if (installed) return null;
   return <div>
-    <button type="button" className={styles.button} disabled={promptOpen} onClick={install}>Install atASSET</button>
+    <button type="button" className={primary ? styles.primary : styles.button} disabled={promptOpen} onClick={install}>{label}</button>
     {guidance && <p role="status">{guidance}</p>}
   </div>;
 }
