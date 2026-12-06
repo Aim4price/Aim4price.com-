@@ -260,3 +260,6 @@
 .paperworkCard.paperworkCard[data-state=deferred] { background: var(--app-info-soft, #e5eef7); color: var(--app-text, #173d32); border-color: var(--app-info-line, #85b0dc); }
 .fieldError, .editor [role=alert] { color: var(--app-danger, #a12828); font-weight: 650; }
 .editor input:user-invalid, .editor input[aria-invalid=true] { border-color: var(--app-danger, #a12828); }
+
+.saveReceipt { align-self: center; color: var(--app-text, #23483a); font-size: .9rem; font-weight: 700; }
+.saveReceipt:empty { display: none; }

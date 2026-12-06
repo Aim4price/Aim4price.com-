@@ -48,7 +48,7 @@ function describe(section: FinanceSection, draft: AssetStatusDraft, status: Asse
       if (facility.members < 2) return partial('Choose at least two assets');
       if (facility.balance && !facility.day) return partial('Add the facility statement date');
       if (facility.day && !facility.balance) return partial('Add the facility balance');
-      if (facility.changed || pending(['financeType','financeStatus'])) return partial('Use Done to save the facility');
+      if (facility.changed || pending(['financeType','financeStatus'])) return partial('Save the shared facility');
       return complete(facility.members + ' assets on this facility');
     }
     case 'Security':

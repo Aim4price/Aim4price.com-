@@ -8569,6 +8569,12 @@ export default function AssetRegisterClient({
     ].join(' ')).includes(query));
   }, [assets, bulkFinanceAssetSearch]);
 
+  const groupMembersChanged = Boolean(facility && (facility.savedMembers.length !== bulkFinanceAssetIds.length ||
+    facility.savedMembers.some(id => !bulkFinanceAssetIdSet.has(id))));
+  const facilityTermsChanged = Boolean(facility && (facility.balance !== facility.savedBalance || facility.day !== facility.savedDay || groupMembersChanged));
+  const groupFinanceDirty = Boolean(facilityAssetId && editingAsset && (facilityTermsChanged ||
+    JSON.stringify(assetStatusDraft) !== JSON.stringify(buildAssetStatusDraftFromAsset(editingAsset))));
+
   const currentAssetAutosaveSignature = useMemo(
     () => buildAssetAutosaveSignature(assetDraft, assetStatusDraft, pendingPhotoFiles, [], mainPhotoSelection),
     [assetDraft, assetStatusDraft, mainPhotoSelection, pendingPhotoFiles],
@@ -8578,6 +8584,16 @@ export default function AssetRegisterClient({
   const assetFormKind = useMemo<AssetKind>(() => {
     return editingAsset?.valuationRunId ? editingAsset.kind : normalizeDraftKind(assetDraft.kind);
   }, [assetDraft.kind, editingAsset]);
+
+  const financeEditAwaitingSave = useMemo(() => {
+    if (desktopAccess || !editingAsset || manualAssetStep !== 3 || assetStatusEditView !== 'finance') return false;
+    const originalStatus = buildAssetStatusDraftFromAsset(editingAsset);
+    const financeFields = Object.entries(assetStatusDraft).filter(([key]) => key.startsWith('finance') || key === 'financierName');
+    if (!financeFields.some(([key,value]) => originalStatus[key as keyof AssetStatusDraft] !== value)) return false;
+    const status = {...originalStatus,...Object.fromEntries(financeFields)};
+    const draft = applyStatusDraftToAssetDraft(buildDraftFromAsset(editingAsset),status,assetFormKind);
+    return buildAssetAutosaveSignature(draft,status) === currentAssetAutosaveSignature;
+  },[desktopAccess,editingAsset,manualAssetStep,assetStatusEditView,assetStatusDraft,assetFormKind,currentAssetAutosaveSignature]);
 
   const assetFormUsesPercentUsage = assetDraft.usageMetric === 'percentage';
   const assetFormUsageNotApplicable = needsNoUsageReading(assetDraft.usageMetric);
@@ -8663,12 +8679,12 @@ export default function AssetRegisterClient({
   const hasLowerUsageDraft = (!editingAsset || assetDraft.usageMetric === buildDraftFromAsset(editingAsset).usageMetric) && lowerUsageValue !== null && savedUsageValue !== null && lowerUsageValue < savedUsageValue;
 
   useEffect(() => {
-    if (!isAssetModalOpen || !editingAssetId || isAssetSettingsModalOpen || hasLowerUsageDraft || facilityAssetId) {
+    if (!isAssetModalOpen || !editingAssetId || isAssetSettingsModalOpen || hasLowerUsageDraft || facilityAssetId || financeEditAwaitingSave) {
       if (assetAutosaveTimerRef.current) {
         clearTimeout(assetAutosaveTimerRef.current);
         assetAutosaveTimerRef.current = null;
       }
-      if (facilityAssetId && assetAutosaveState === 'pending') setAssetAutosaveState('idle');
+      if ((facilityAssetId || financeEditAwaitingSave) && assetAutosaveState === 'pending') setAssetAutosaveState('idle');
       return;
     }
 
@@ -8727,6 +8743,7 @@ export default function AssetRegisterClient({
     assetAutosaveState,
     manualAssetStep,
     currentAssetAutosaveSignature,
+    financeEditAwaitingSave,
     facilityAssetId,
     isAssetSettingsModalOpen,
     hasLowerUsageDraft,
@@ -10221,13 +10238,13 @@ export default function AssetRegisterClient({
     return parsed !== null && Number.isFinite(parsed) && parsed >= 0 && Number.isInteger(parsed);
   }
 
-  function validateAssetStatusDraft(section: AssetStatusSection, showFeedback = true): boolean {
-    if (section === 'finance' && assetStatusDraft.financeStatus === 'yes' && assetStatusDraft.financeType !== 'bulk_group') {
+  function validateAssetStatusDraft(section: AssetStatusSection, showFeedback = true, draft = assetStatusDraft): boolean {
+    if (section === 'finance' && draft.financeStatus === 'yes' && draft.financeType !== 'bulk_group') {
       const moneyChecks: Array<[string, string]> = [
-        ['Current outstanding amount', assetStatusDraft.financeCurrentOutstandingExVat],
-        ['Original financed amount', assetStatusDraft.financeOriginalAmountExVat],
-        ['Monthly payment', assetStatusDraft.financeMonthlyPaymentExVat],
-        ['Balloon / residual amount', assetStatusDraft.financeBalloonPaymentExVat],
+        ['Current outstanding amount', draft.financeCurrentOutstandingExVat],
+        ['Original financed amount', draft.financeOriginalAmountExVat],
+        ['Monthly payment', draft.financeMonthlyPaymentExVat],
+        ['Balloon / residual amount', draft.financeBalloonPaymentExVat],
       ];
 
       const invalidMoney = moneyChecks.find(([, value]) => !statusMoneyInputIsValid(value));
@@ -10236,18 +10253,18 @@ export default function AssetRegisterClient({
         return false;
       }
 
-      if (!statusNumberInputIsValid(assetStatusDraft.financeInterestRatePercent)) {
+      if (!statusNumberInputIsValid(draft.financeInterestRatePercent)) {
         if (showFeedback) setAssetStatusError('Interest rate must be a valid percentage.');
         return false;
       }
 
-      if (!statusWholeNumberInputIsValid(assetStatusDraft.financeTermMonths)) {
+      if (!statusWholeNumberInputIsValid(draft.financeTermMonths)) {
         if (showFeedback) setAssetStatusError('Finance term must be a valid whole number of months.');
         return false;
       }
     }
 
-    if (section === 'insurance' && !statusMoneyInputIsValid(assetStatusDraft.insuredValueExVat)) {
+    if (section === 'insurance' && !statusMoneyInputIsValid(draft.insuredValueExVat)) {
       if (showFeedback) setAssetStatusError('Insured amount must be a valid amount.');
       return false;
     }
@@ -10324,27 +10341,27 @@ export default function AssetRegisterClient({
     return {item:data.item, items:data.items};
   }
 
-  async function saveAssetStatusSection(section: AssetStatusSection) {
-    const grouped = section === 'finance' && Boolean(facilityAssetId);
+  async function saveAssetStatusSection(section: AssetStatusSection, keepOpen = false, includeFacility = true, source = assetStatusDraft) {
+    const grouped = includeFacility && section === 'finance' && Boolean(facilityAssetId);
     if (grouped && (facility?.assetId !== facilityAssetId || bulkFinanceAssetIds.length < 2)) {
       setAssetStatusError('Load the facility and choose at least two assets.');
-      return;
+      return false;
     }
-    if (!validateAssetStatusDraft(section)) return;
+    if (!validateAssetStatusDraft(section, true, source)) return false;
 
     const normalizedStatusDraft: AssetStatusDraft = {
-      ...assetStatusDraft,
-      licenseRegistrationNumber: normalizeLicenseRegistrationText(assetStatusDraft.licenseRegistrationNumber),
-      licenseStatus: assetKindSupportsLicensing(assetFormKind) ? assetStatusDraft.licenseStatus : 'not_applicable',
+      ...source,
+      licenseRegistrationNumber: normalizeLicenseRegistrationText(source.licenseRegistrationNumber),
+      licenseStatus: assetKindSupportsLicensing(assetFormKind) ? source.licenseStatus : 'not_applicable',
     };
 
     if (!editingAsset) {
       setAssetStatusDraft(normalizedStatusDraft);
       setAssetDraft(current => applyStatusDraftToAssetDraft(current, normalizedStatusDraft, assetFormKind));
-      setAssetStatusEditView('hub');
+      if (!keepOpen) setAssetStatusEditView('hub');
       setAssetStatusAdvancedOpen(false);
       setAssetStatusError('');
-      return;
+      return true;
     }
 
     setIsSavingAssetStatus(true);
@@ -10357,17 +10374,23 @@ export default function AssetRegisterClient({
       const linkedBulkAssets = data.items ?? [];
       syncSettingsUpdatedAsset(data.item);
       linkedBulkAssets.forEach(syncSettingsUpdatedAsset);
-      setAssetDraft(buildDraftFromAsset(data.item));
-      setAssetStatusDraft(buildAssetStatusDraftFromAsset(data.item));
+      const savedDraft=buildDraftFromAsset(data.item);
+      const savedStatus=buildAssetStatusDraftFromAsset(data.item);
+      assetAutosaveBaselineRef.current=buildAssetAutosaveSignature(savedDraft,savedStatus);
+      setAssetDraft(savedDraft);
+      setAssetStatusDraft(savedStatus);
+      if (grouped && keepOpen) setFacilityAttempt(attempt=>attempt+1);
       setExpandedAssetId(data.item.id);
       setNotice({ tone: 'success', message: linkedBulkAssets.length
         ? 'Finance agreement updated.'
         : 'Asset status updated.' });
 
-      setAssetStatusEditView('hub');
+      if (!keepOpen) setAssetStatusEditView('hub');
       setAssetStatusAdvancedOpen(false);
+      return true;
     } catch (error) {
       setAssetStatusError(error instanceof Error ? error.message : 'Failed to update asset status.');
+      return false;
     } finally {
       setIsSavingAssetStatus(false);
     }
@@ -10375,7 +10398,7 @@ export default function AssetRegisterClient({
 
   async function finishAssetStatusSection(section: AssetStatusSection) {
     const savesBulkFinanceImmediately = section === 'finance' && assetStatusDraft.financeStatus === 'yes' && assetStatusDraft.financeType === 'bulk_group';
-    if (editingAsset && !savesBulkFinanceImmediately) {
+    if (editingAsset && (!savesBulkFinanceImmediately || (facility && !groupFinanceDirty))) {
       if (!validateAssetStatusDraft(section)) return;
       setAssetStatusEditView('hub');
       setAssetStatusAdvancedOpen(false);
@@ -15345,7 +15368,7 @@ export default function AssetRegisterClient({
           ? 'Check fields'
           : manualAssetStep === 3 ? (paperworkSavedAt ? '✓ Saved' : '') : assetAutosaveState === 'saved' ? 'Saved automatically' : '';
   const isAssetAutosaveBusy = Boolean(editingAsset) && (assetAutosaveState === 'pending' || assetAutosaveState === 'saving');
-  const paperworkAutosavePending = isAssetAutosaveBusy || Boolean(editingAsset && !facilityAssetId &&
+  const paperworkAutosavePending = isAssetAutosaveBusy || Boolean(editingAsset && !facilityAssetId && !financeEditAwaitingSave &&
     assetAutosaveBaselineRef.current && assetAutosaveBaselineRef.current !== currentAssetAutosaveSignature);
   const isAssetStatusFocusedView = manualAssetStep === 3 && assetStatusEditView !== 'hub';
   const isPagedAssetForm = isPagedAssetDetails || (!showAssetUpdateMenu && isAssetStatusFocusedView);
@@ -18252,7 +18275,20 @@ export default function AssetRegisterClient({
                       assetAutosaving: paperworkAutosavePending && assetAutosaveState !== 'error' && !hasLowerUsageDraft,
                       retryAssetSave: assetAutosaveState === 'error' && !hasLowerUsageDraft && !facilityAssetId
                         ? () => setAssetAutosaveState('idle') : undefined,
-                      assetSavePending: paperworkAutosavePending || assetAutosaveState === 'error',
+                      assetSavePending: isUploadingDocuments || paperworkAutosavePending || assetAutosaveState === 'error',
+                      saveFinanceStatus: status => saveAssetStatusSection('finance', true, false, {...assetStatusDraft,financeStatus:status}),
+                      financeDirty: financeEditAwaitingSave || groupFinanceDirty,
+                      saveFinanceSection: async topic => {
+                        if (!groupFinanceDirty && !financeEditAwaitingSave) {
+                          setAssetStatusError('');
+                          return true;
+                        }
+                        if (!facilityAssetId) return saveAssetStatusSection('finance', true);
+                        if (!facility) { setAssetStatusError('Wait for the shared facility to load.'); return false; }
+                        // An agreement can be recorded before selecting the other assets it covers.
+                        const includeFacility = topic === 'Shared facility' || facility.savedMembers.length >= 2 || bulkFinanceAssetIds.length >= 2;
+                        return saveAssetStatusSection('finance', true, includeFacility);
+                      },
                       setSaving: setIsSavingAssetStatus,
                       onSaved: (item, securityOnly) => {
                         setPaperworkSavedAt(Date.now());
@@ -18296,8 +18332,7 @@ export default function AssetRegisterClient({
                       queuedDocuments: stagedDocuments.filter(doc => paperworkDocumentMatches('finance',doc)).length,
                       facility: facility ? {
                         members: bulkFinanceAssetIds.length, balance: facility.balance, day: facility.day,
-                        changed: facility.balance !== facility.savedBalance || facility.day !== facility.savedDay ||
-                          facility.savedMembers.length !== bulkFinanceAssetIds.length || facility.savedMembers.some(id => !bulkFinanceAssetIdSet.has(id)),
+                        changed: facilityTermsChanged,
                       } : undefined,
                     } : undefined}
                     footerHost={paperworkFooter}
@@ -18409,7 +18444,7 @@ export default function AssetRegisterClient({
               </div>
             ) : isAssetStatusFocusedView ? (
               <div className={styles.assetUpdateFooter}>
-                <span className={styles.assetUpdateSaveText} role="status">{isSavingAssetStatus ? 'Saving…' : editingAsset ? assetAutosaveLabel : 'Saved when you finish'}</span>
+                <span className={styles.assetUpdateSaveText} role="status">{assetAutosaveState==='error' ? 'Check fields' : isAssetAutosaveBusy ? 'Saving…' : ''}</span>
                 <div ref={setPaperworkFooter} />
               </div>
             ) : manualAssetStep > 1 ? (

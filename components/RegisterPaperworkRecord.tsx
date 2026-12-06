@@ -75,7 +75,14 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     }
     const updateAssetSite = saveSiteToAsset && (!includeField || includeField('usualLocation')) && section==='insurance' && next.insuranceStatus==='Insured' && Boolean(edits.usualLocation);
     if (updateAssetSite) updates.usualLocation=edits.usualLocation;
-    if (!Object.keys(updates).length) return;
+    function clearSubmittedEdits() {
+      setEdits(current => Object.fromEntries(Object.entries(current).filter(([key,value]) =>
+        (includeField && !includeField(key)) || submitted[key] !== value)));
+    }
+    if (!Object.keys(updates).length) {
+      clearSubmittedEdits();
+      return;
+    }
     if (section === 'accounting' && bookFields.some(({ key }) => key in updates)) {
       for (const field of bookFields) {
         if ((!record.allowedFields || record.allowedFields.includes(field.key)) && visibleQuestion(field,next)) updates[field.key] = next[field.key] ?? '';
@@ -108,8 +115,7 @@ export function usePaperworkRecord(endpoint: string | undefined, section: Paperw
     if (!response.ok) throw Error(result.error || 'Could not save paperwork. Try again.');
     if (!includeField || includeField('usualLocation')) setSaveSiteToAsset(false);
     setRecord({ allowedFields:result.allowedFields ?? record.allowedFields, version: result.version, answers: result.answers ?? { ...record.answers, ...patch } });
-    setEdits(current => Object.fromEntries(Object.entries(current).filter(([key, value]) =>
-      (includeField && !includeField(key)) || submitted[key] !== value)));
+    clearSubmittedEdits();
     return result.item;
   }
 

@@ -686,7 +686,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForSelector(licenceEditor+' fieldset[aria-label="Choose files"]');
  assert.equal(await page.$$eval(licenceEditor+' button',nodes=>nodes.some(button=>button.textContent.trim()==='Next')),false);
  await page.waitForSelector(licenceFields+' input[value="CAW 001 002"]');
- await click('Done');
+ await page.waitForSelector('[data-paperwork-save]:enabled');
+   await page.click('[data-paperwork-save]');
+   await page.waitForSelector('[data-paperwork-overview-back]:enabled');
+   await page.click('[data-paperwork-overview-back]');
  await page.waitForSelector(licenceGrid,{visible:true});
  await page.click(licenceGrid+' [data-manage-action="details"]');
  await page.waitForSelector(licenceFields+' input[value="CAW 001 002"]');
@@ -895,7 +898,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await page.waitForSelector(balanceInput,{visible:true});
  assert.doesNotMatch(await page.$eval('[data-finance-slide]',el=>el.innerText),/Settlement quote amount/);
  await page.type(balanceInput,'125000');
- await click('Done');
+ await page.waitForSelector('[data-paperwork-save]:enabled');
+   await page.click('[data-paperwork-save]');
+   await page.waitForSelector('[data-paperwork-overview-back]:enabled');
+   await page.click('[data-paperwork-overview-back]');
  await page.waitForFunction(()=>window.savedFinanceBalance?.financeCurrentOutstandingExVat==='125000');
  // Accountant cards share the same report and owner controls in the register and link.
  for (const width of [1440,390]) {
@@ -954,19 +960,28 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    const purchase='[role=dialog] fieldset[aria-label="Purchase details"]';
    await page.waitForSelector(purchase+' input');
    await page.type(purchase+' label:last-child input','INV-42');
-   await click('Done');
+   await page.waitForSelector('[data-paperwork-save]:enabled');
+   await page.click('[data-paperwork-save]');
+   await page.waitForSelector('[data-paperwork-overview-back]:enabled');
+   await page.click('[data-paperwork-overview-back]');
    await page.waitForSelector('button[aria-label="Edit accounting reference"]');
    await page.waitForFunction(()=>document.activeElement?.getAttribute('aria-label')==='Edit accounting reference');
    await page.click('button[aria-label="Edit accounting reference"]');
    await page.waitForSelector(purchase+' input');
    assert.equal(await page.$eval(purchase+' label:last-child input',el=>el.value),'INV-42');
-   await click('Done');
+   await page.waitForSelector('[data-paperwork-save]:enabled');
+   await page.click('[data-paperwork-save]');
+   await page.waitForSelector('[data-paperwork-overview-back]:enabled');
+   await page.click('[data-paperwork-overview-back]');
    await open('stock');
    assert.doesNotMatch(await body('stock'),/Accumulated depreciation|Useful life/);
    await page.click(card('stock')+' button[aria-label="Add book figures"]');
    await page.waitForSelector('[role=dialog] fieldset[aria-label="Book figures"]');
    assert.match(await page.$eval('[role=dialog] fieldset',el=>el.innerText),/Reporting date[\s\S]*Carrying amount/i);
-   await click('Done');
+   await page.waitForSelector('[data-paperwork-save]:enabled');
+   await page.click('[data-paperwork-save]');
+   await page.waitForSelector('[data-paperwork-overview-back]:enabled');
+   await page.click('[data-paperwork-overview-back]');
    await open('disposed');
    await page.click(card('disposed')+' summary');
    assert.match(await body('disposed'),/Not applicable/);
