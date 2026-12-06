@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useState } from 'react';
-import { websiteVisibleViewport } from '../../lib/website-canvas';
+import { currentWebsiteScale, websiteLayoutHeight } from '../../lib/website-canvas';
 
 /** Measure in the same logical pixels used by the zoomable website dialogs. */
 export function useDialogPageSize(enabled: boolean, rowHeight: number, reserved: number, maxRows: number, columnWidth?: number, screenColumnLimit?: number) {
@@ -11,7 +11,7 @@ export function useDialogPageSize(enabled: boolean, rowHeight: number, reserved:
     if (!enabled || !grid) return;
     const element = grid;
     function measure() {
-      const rows = Math.max(1, Math.min(maxRows, Math.floor((websiteVisibleViewport().height - reserved) / rowHeight)));
+      const rows = Math.max(1, Math.min(maxRows, Math.floor((websiteLayoutHeight() / currentWebsiteScale() - reserved) / rowHeight)));
       // A scaled website canvas can be desktop-wide in CSS pixels even on a phone.
       const width = screenColumnLimit ? Math.min(element.clientWidth, element.getBoundingClientRect().width) : element.clientWidth;
       const columns = columnWidth ? Math.max(1, Math.min(screenColumnLimit ?? 3, Math.floor((width + 10) / columnWidth))) : 1;

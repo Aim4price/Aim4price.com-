@@ -171,12 +171,13 @@ export const pageHelp = {
     start: "Open an existing register to work on its assets, or create one for a new business, farm or site.",
   },
   desktopUsers: {
-    title: "Desktop users",
-    purpose: "Give people their own desktop access while keeping each user’s features and assets under your control.",
+    title: "Multiple users",
+    purpose: "Give people their own workspace access while keeping each user’s features and assets under your control.",
     actions: [
       "Use Add user to assign permissions and choose which assets they can work with.",
       "Use Manage users to review or remove access as duties change.",
       "Use Copy user sign-in link to send the team to the correct login page.",
+      "Choose Install atASSET on the device you want to use.",
     ],
     start: "Decide which tasks and assets the person needs, then select Add user.",
   },

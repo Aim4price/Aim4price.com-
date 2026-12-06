@@ -169,6 +169,37 @@ fs.mkdirSync(output, { recursive: true });
     await page.waitForSelector('[data-mobile-landscape-entry]');
     assert.equal(await page.evaluate(()=>document.documentElement.clientWidth),390);
     console.log('PASS fresh mobile entry uses phone layout viewport and shows rotation prompt');
+    await setViewport({width:844,height:390,isMobile:true,hasTouch:true});
+    await waitScale(844/1440);
+    await page.waitForFunction(() => !document.querySelector('[data-mobile-landscape-entry]'));
+    await page.evaluate(() => {
+      const dialog = document.createElement('dialog');
+      dialog.setAttribute('data-website-overlay', '');
+      dialog.style.cssText = 'width:min(54rem,var(--website-dialog-reference-width));max-height:calc(var(--website-visible-height) - 2rem);overflow:auto';
+      dialog.innerHTML = '<form method="dialog"><label>Machine hours <input inputmode="numeric"></label><div style="height:850px"></div><button>Continue</button></form>';
+      document.querySelector('[data-website-canvas]').append(dialog);
+      dialog.showModal();
+    });
+    const dialogBounds = () => page.$eval('dialog[open]', d => ({width:d.clientWidth, height:d.clientHeight}));
+    const beforePinch = await dialogBounds();
+    await cdp.send('Emulation.setPageScaleFactor', {pageScaleFactor:2});
+    await page.waitForFunction(() => visualViewport.scale > 1.9);
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const enlarged = await dialogBounds();
+    assert.ok(Math.abs(enlarged.width-beforePinch.width)<=1 && Math.abs(enlarged.height-beforePinch.height)<=1,
+      'Pinch zoom must magnify the dialog without recomposing its contents');
+    await page.focus('dialog input');
+    await page.keyboard.type('4000');
+    // Model the shorter viewport a soft keyboard leaves in landscape.
+    await setViewport({width:844,height:250,isMobile:true,hasTouch:true});
+    await cdp.send('Emulation.setPageScaleFactor', {pageScaleFactor:2});
+    await page.waitForFunction(height => document.querySelector('dialog[open]').clientHeight < height - 50, {}, beforePinch.height);
+    assert.equal((await dialogBounds()).width, beforePinch.width);
+    await page.$eval('dialog button', b => b.scrollIntoView({block:'nearest',behavior:'instant'}));
+    await page.focus('dialog button');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('dialog[open]'));
+    console.log('PASS landscape dialog retains its dimensions at 200% pinch and its form remains operable');
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1});

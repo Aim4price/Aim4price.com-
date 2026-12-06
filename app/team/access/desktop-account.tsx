@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useId } from 'react';
 import { createPortal } from '../../../components/WebsitePortal';
 import { useLeadDialog } from '../../../components/leads/useLeadDialog';
@@ -28,7 +29,7 @@ export function DesktopAccount({ item, username, onPermissions }: { item: Deskto
   const accountType = owner ? 'Owner' : middleman ? 'Middleman' : 'Dealer or Supplier';
   const groups: [string, Action[]][] = [
     ['Assets & activity', [['registers', 'Manage asset registers'], ['claim', 'Claim or send an asset'], ['notifications', 'Notifications']]],
-    ['Access & connections', [['connections', middleman ? 'Desktop asset access' : 'Desktop users'], ...(owner ? [['connections', 'AI connections']] as Action[] : [])]],
+    ['Access & connections', [['connections', middleman ? 'Desktop asset access' : 'Multiple users'], ...(owner ? [['connections', 'AI connections']] as Action[] : [])]],
     ['Marketplace & visibility', owner ? [['showroom', 'Manage my showroom'], ['marketplace', 'Marketplace contact'], ['discovery', 'Discovery settings']] : [['marketplace', 'Marketplace contact']]],
     ['Account & billing', [['business', 'Edit business details'], ['invoices', 'atASSET invoices']]],
   ];
@@ -54,7 +55,7 @@ export function DesktopAccount({ item, username, onPermissions }: { item: Deskto
       <section className={`${account.card} ${account.quickActionsCard}`}>
         <div className={account.compactCardHeader}><h2>Quick actions</h2><p>Everyday tasks first, account settings last.</p></div>
         <button type="button" className={`${account.quickActionButton} ${styles.permissionsButton}`} onClick={onPermissions}><QuickActionIcon name="security" /><strong>Permissions</strong></button>
-        <div className={account.quickActionGroups}>{groups.map(([title, actions]) => <section key={title} className={account.quickActionGroup}><div className={account.quickActionGroupHeader}><h3>{title}</h3></div><div className={account.quickActionList}>{actions.map(([icon, label]) => locked(icon, label))}</div></section>)}</div>
+        <div className={account.quickActionGroups}>{groups.map(([title, actions]) => <section key={title} className={account.quickActionGroup}><div className={account.quickActionGroupHeader}><h3>{title}</h3></div><div className={account.quickActionList}>{actions.map(([icon, label]) => label === 'Multiple users' ? <Link key={label} href="/account/team-access" className={account.quickActionButton}><QuickActionIcon name={icon} /><strong>{label}</strong></Link> : locked(icon, label))}</div></section>)}</div>
       </section>
       <section className={`${account.card} ${account.securityCard}`}>
         <div className={account.compactCardHeader}><h2>Password &amp; security</h2><p>Secure your sign-in and recovery options.</p></div>

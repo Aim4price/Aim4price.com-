@@ -15,6 +15,7 @@ import StepActionStyles from '../components/StepActionStyles';
 import HoverLabels from '../components/HoverLabels';
 import ScrollbarInteractionGuard from '../components/ScrollbarInteractionGuard';
 import { getSiteOrigin } from '../lib/email';
+import { WEB_APP_INSTALL_SCRIPT } from '../lib/web-app-install';
 import './globals.css';
 import './modal-close.css';
 import './hover-labels.css';
@@ -72,6 +73,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: WEB_APP_INSTALL_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: BACKGROUND_PREFERENCE_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: APP_THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: APP_REQUEST_CONTEXT_SCRIPT }} />

@@ -27,7 +27,7 @@ test("quick actions keep their button treatment while gaining clear groups", asy
   assert.match(source, /href="\/account\/team-access"/);
   assert.doesNotMatch(source, /openOwnerAppAccessPage/);
   assert.match(source, /Marketplace contact details/);
-  assert.match(source, /<strong>Desktop users<\/strong>/);
+  assert.match(source, /<strong>Multiple users<\/strong>/);
   assert.doesNotMatch(source, /<strong>(?:Field Manager|Owner App) access<\/strong>/);
   assert.match(source, /<strong>Marketplace contact<\/strong>/);
   assert.match(source, /Discovery settings/);

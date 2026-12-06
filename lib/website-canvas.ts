@@ -71,6 +71,12 @@ export function websiteLogicalRect(rect: Pick<DOMRect, 'left' | 'top' | 'right' 
   };
 }
 
+/** Undo native magnification for layout while retaining space lost to the keyboard. */
+export function websiteLayoutHeight() {
+  const viewport = window.visualViewport;
+  return viewport ? Math.min(window.innerHeight, viewport.height * (viewport.scale || 1)) : window.innerHeight;
+}
+
 export function websiteVisibleViewport() {
   const scale = currentWebsiteScale();
   const viewport = window.visualViewport;
