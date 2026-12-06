@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -162,7 +161,7 @@ export default function AppFooter() {
               <div className={styles.topRow}>
                 <section className={styles.brandBlock} aria-label="About atASSET">
                   <Link href="/" className={styles.brandName} aria-label="atASSET home">
-                    <Image src="/brand/atasset-wordmark-inverse.png" width={540} height={220} alt="" />
+                    <img src="/brand/atasset-wordmark-inverse.png" width={540} height={220} alt="" />
                   </Link>
 
                   <p className={styles.brandText}>
