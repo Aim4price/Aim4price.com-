@@ -23,7 +23,7 @@ function Editor({app,initialFilters}:{app:PushApp;initialFilters?:ListingWatchFi
     catch(e){setError(e instanceof Error?e.message:'Could not save listing alerts.');}finally{setBusy(false);}
   }
   const available=families.filter(f=>f.sectorKey===watch.filters.sector);
-  return <section className={form.editor} aria-busy={busy||loading}>
+  return <section data-keyboard-flow className={form.editor} aria-busy={busy||loading}>
     {loading&&!error?<p>Loading listing interests…</p>:null}
     {error?<p role="alert" className={form.error}>{error}</p>:null}
     {!loading?<>
@@ -35,7 +35,7 @@ function Editor({app,initialFilters}:{app:PushApp;initialFilters?:ListingWatchFi
       <label>Minimum price, excl. VAT <span>(optional)</span><input type="number" inputMode="decimal" min="0" value={watch.filters.minPrice??''} onChange={e=>filter('minPrice',e.target.value===''?null:Number(e.target.value))} /></label>
       <label>Maximum price, excl. VAT <span>(optional)</span><input type="number" inputMode="decimal" min="0" value={watch.filters.maxPrice??''} onChange={e=>filter('maxPrice',e.target.value===''?null:Number(e.target.value))} /></label>
       <label>Phone delivery<select value={watch.delivery} onChange={e=>setWatch(w=>({...w,delivery:e.target.value as ListingWatch['delivery']}))}><option value="daily">Daily summary</option><option value="instant">As listings arrive</option></select></label>
-      <button type="button" className={styles.button} disabled={busy} onClick={()=>void save(true)}>{busy?'Saving…':'Save listing alerts'}</button>
+      <button type="button" className={styles.button} disabled={busy} data-keyboard-action onClick={()=>void save(true)}>{busy?'Saving…':'Save listing alerts'}</button>
       {watch.enabled?<button type="button" className={styles.button} disabled={busy} onClick={()=>void save(false)}>Pause listing alerts</button>:null}
       <p role="status">{notice||(!watch.enabled?'Listing alerts are off.':'Listing alerts are on.')}</p>
     </>:null}

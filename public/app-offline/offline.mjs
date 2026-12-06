@@ -1,5 +1,8 @@
 import { api, hasVault, createVault, unlockVault, saveVault, refreshVault, queueWork, replaceQueuedWork, syncVault, forgetVault, MAX_PHOTOS, MAX_PHOTO_BYTES } from './store.mjs';
 import { config } from './config.mjs';
+import { installKeyboardNavigation } from './keyboard-navigation.mjs';
+
+installKeyboardNavigation(document);
 let editing = null, fuelGps = null, activePanel = null;
 const $ = id => document.getElementById(id);
 let vault = null, asset = null, gps = null, busy = false, sessionChanged = false, releaseLock = null, idleTimer, photoUrls = [];

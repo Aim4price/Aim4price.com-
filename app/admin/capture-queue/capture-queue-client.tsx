@@ -1253,7 +1253,7 @@ export default function CaptureQueueClient({ initialStatus = "open", initialOwne
               </div>
             </section>
 
-            <section className={styles.capturePanel} aria-label="Verified capture form">
+            <section data-keyboard-flow className={styles.capturePanel} aria-label="Verified capture form">
               <div className={styles.panelHeading}>
                 <strong>Details</strong>
                 {!detail.assignedAdminDisplayName ? (
@@ -1486,7 +1486,7 @@ export default function CaptureQueueClient({ initialStatus = "open", initialOwne
               </fieldset>
 
               <div className={`${styles.primaryActions} ${isExternalSubmission ? styles.primaryActionsExternal : ""}`}>
-                <button type="button" className={styles.secondaryButton} disabled={Boolean(busyAction) || !isRequestEditable || hasUnconfirmedTargetChange} onClick={() => void runAction("save_draft")}>
+                <button type="button" className={styles.secondaryButton} disabled={Boolean(busyAction) || !isRequestEditable || hasUnconfirmedTargetChange} data-keyboard-action onClick={() => void runAction("save_draft")}>
                   {busyAction === "save_draft" ? "Saving…" : "Save draft"}
                 </button>
                 <button type="button" className={styles.completeButton} disabled={Boolean(busyAction) || (!isRequestEditable && !(detail.submissionChannel === "dealer_upload" && detail.status === "awaiting_owner")) || !isMatchConfirmed} onClick={() => void runAction("complete")}>

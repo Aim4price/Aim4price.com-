@@ -364,7 +364,7 @@ export default function PartsImportForm({
         <button disabled={busy || !undo} onClick={() => {if (undo) {setRows(undo.rows);setExtraFields(undo.fields);setHiddenColumns(undo.hidden);setUndo(null);setSelected([]);setPage(0);setError("");setPreview(null);}}}><DetailIcon kind="undo"/>Undo</button>
       </div>;
   return (
-    <div data-parts-import={fileFlow || undefined} className={`${styles.importForm} ${sheetEntry ? styles.stockSheet : ""}`}>
+    <div data-keyboard-flow data-parts-import={fileFlow || undefined} className={`${styles.importForm} ${sheetEntry ? styles.stockSheet : ""}`}>
       {error && (
         <p role="alert" className={styles.error}>
           {error}
@@ -749,15 +749,15 @@ export default function PartsImportForm({
             </button>
             {stage === "mapping" && <p className={importStyles.footerStatus} role="status">{mappingIssue || `${sourceRows.length.toLocaleString()} ${sourceRows.length === 1 ? "part" : "parts"}${skipped ? ` · ${skipped} ${skipped === 1 ? "column" : "columns"} skipped` : " · Columns matched"}`}</p>}
             <div className={styles.actions}>
-              {stage === "file" && pasteMode && <button className={styles.primary} disabled={!pastedTable.trim()} onClick={() => void run(async () => {loadTable(readPartsCsv(pastedTable, {delimiter: "\t", preserveEmptyRows: true})); setSheets([]); setFileName("Pasted cells");})}>Check columns</button>}
-              {stage === "entry" && source === "file" && preview ? <button className={styles.primary} onClick={() => void run(() => save())}>{busy ? "Importing…" : `Import ${populated.length.toLocaleString()} ${populated.length === 1 ? "part" : "parts"}`}</button> : stage === "entry" && (
-                <button className={styles.primary} onClick={continueEntry}>
+              {stage === "file" && pasteMode && <button data-keyboard-action className={styles.primary} disabled={!pastedTable.trim()} onClick={() => void run(async () => {loadTable(readPartsCsv(pastedTable, {delimiter: "\t", preserveEmptyRows: true})); setSheets([]); setFileName("Pasted cells");})}>Check columns</button>}
+              {stage === "entry" && source === "file" && preview ? <button data-keyboard-action className={styles.primary} onClick={() => void run(() => save())}>{busy ? "Importing…" : `Import ${populated.length.toLocaleString()} ${populated.length === 1 ? "part" : "parts"}`}</button> : stage === "entry" && (
+                <button data-keyboard-action className={styles.primary} onClick={continueEntry}>
                   {busy ? "Checking…" : editSnapshot ? "Review changes" : source === "file" ? "Check import" : "Continue"}
                 </button>
               )}
               {stage === "mapping" && raw.length > 0 && (
                 <button
-                  className={styles.primary}
+                  data-keyboard-action className={styles.primary}
                   disabled={!!mappingIssue}
                   onClick={() => void run(async () => mapTable())}
                 >
@@ -766,7 +766,7 @@ export default function PartsImportForm({
               )}
               {stage === "settings" && (
                 <button
-                  className={styles.primary}
+                  data-keyboard-action className={styles.primary}
                   onClick={() => void review()}
                 >
                   Review parts
@@ -780,7 +780,7 @@ export default function PartsImportForm({
                     </button>
                   )}
                   <button
-                    className={styles.primary}
+                    data-keyboard-action className={styles.primary}
                     onClick={() => void run(() => save())}
                   >
                     {mode === "add"

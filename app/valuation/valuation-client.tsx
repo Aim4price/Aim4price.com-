@@ -6749,7 +6749,6 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 value={formatReplacementPriceInput(editorPrice)}
                 onFocus={() => setReplacementRangeAnchor({key: rangeKey, amount: anchorExVat})}
                 onBlur={commitManualPrice}
-                onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); } }}
                 onChange={event => { handleReplacementPriceInput(event, setEditorPrice); setMessage(''); if (!editingResult) resetResult(); }}
                 placeholder="Enter price" />
             </label>
@@ -9436,7 +9435,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                 {replacementModalError ? <p className={styles.resultActionError} role="alert">{replacementModalError}</p> : null}
                 <div className={`${styles.replacementInputActions} ${modalStyles.actions}`}>
                   <button type="button" className={styles.secondaryButton} disabled={replacementRecalculateLoading} onClick={() => setReplacementPanelOpen(false)}>Cancel</button>
-                  <button type="button" className={styles.primaryButton} disabled={replacementRecalculateLoading || advancedRecalculateLoading || !(parseMoneyInput(finalReplacementDraft)! > 0)} onClick={() => {
+                  <button type="button" data-keyboard-action className={styles.primaryButton} disabled={replacementRecalculateLoading || advancedRecalculateLoading || !(parseMoneyInput(finalReplacementDraft)! > 0)} onClick={() => {
                     const display = parseMoneyInput(finalReplacementDraft);
                     if (!display || display <= 0) return;
                     const base = replacementModalVat === 'incl' ? display / (1 + VAT_RATE) : display;
@@ -9621,7 +9620,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
         </div>
       ) : null}
       <div className={styles.container}>
-        <section className={`${styles.wizardShell} ${styles.sectorWizardShell}`}>
+        <section data-keyboard-flow className={`${styles.wizardShell} ${styles.sectorWizardShell}`}>
           <div id="valuation-wizard-card" data-valuation-entry={step === 1 ? entryStage : undefined} tabIndex={-1} className={`${styles.wizardCard} ${styles.sectorWizardCard}`}>
             {step > 1 || (compactAppMode && selectedSector && estimateExperience) ? (
               <div className={styles.wizardHeader}>
@@ -9694,6 +9693,7 @@ export default function ValuationClient({ dealerAppMode = false, ownerAppMode = 
                     type="button"
                     className={styles.primaryButton}
                     data-valuation-action="next"
+                    data-keyboard-action
                     data-replacement-submit={basicEstimateActive && step === 5 || undefined}
                     onClick={handleNext}
                     disabled={

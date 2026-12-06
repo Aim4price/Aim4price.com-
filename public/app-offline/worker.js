@@ -1,9 +1,9 @@
 /* Only public shell assets are cached. App data lives in the PIN-encrypted vault. */
 const ROOT = ({ owner: '/owner-app', field: '/field-manager', dealer: '/dealer', middleman: '/middleman' })[OFFLINE_APP];
-const SHELL_CACHE = 'aim4price-' + OFFLINE_APP + '-offline-shell-v10';
+const SHELL_CACHE = 'aim4price-' + OFFLINE_APP + '-offline-shell-v11';
 const SHELL_URL = ROOT + '/offline.html';
 const SHELL_ICON = { owner: '/owner-app-icon-192.png?v=3', dealer: '/dealer-icon-192.png?v=2', middleman: '/middleman-icon-192.png?v=2', field: '/field-manager-icon.png?v=2' }[OFFLINE_APP];
-const SHELL_FILES = [SHELL_URL, SHELL_ICON, '/app-theme.css', '/app-offline/offline.css', '/fonts/montserrat-latin.woff', '/app-offline/offline.mjs', '/app-offline/store.mjs', '/app-offline/config.mjs'];
+const SHELL_FILES = [SHELL_URL, SHELL_ICON, '/app-theme.css', '/app-offline/offline.css', '/fonts/montserrat-latin.woff', '/app-offline/offline.mjs', '/app-offline/keyboard-navigation.mjs', '/app-offline/store.mjs', '/app-offline/config.mjs'];
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(SHELL_CACHE);
   await cache.addAll(SHELL_FILES.map(path => new Request(path, { cache: 'reload' })));

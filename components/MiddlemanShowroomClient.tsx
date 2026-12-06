@@ -702,7 +702,7 @@ export function MiddlemanShowroomManager({
             </div>
             {settingsSection !== 'template' ? <footer className={`${styles.settingsActions} ${styles.editorActions}`}>
               <span className={styles.saveHint}>{sectionChanged ? 'Unsaved changes' : 'No changes to save'}</span>
-              <button className={`${styles.primaryButton} ${managementStyles.primary}`} type="button" onClick={saveShowroom} disabled={saving || readingLogo || !sectionChanged}>{saving ? 'Saving...' : readingLogo ? 'Reading logo...' : 'Save changes'}</button>
+              <button className={`${styles.primaryButton} ${managementStyles.primary}`} type="button" data-keyboard-action onClick={saveShowroom} disabled={saving || readingLogo || !sectionChanged}>{saving ? 'Saving...' : readingLogo ? 'Reading logo...' : 'Save changes'}</button>
             </footer> : null}
           </>}
           {message ? <p className={styles.feedback} role="status">{message}</p> : null}

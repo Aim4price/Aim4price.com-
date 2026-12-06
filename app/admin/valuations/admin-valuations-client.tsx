@@ -489,7 +489,7 @@ export default function AdminValuationsClient({
                   value={searchDraft}
                   onChange={(event) => setSearchDraft(event.target.value)}
                   onKeyDown={(event) => {
-                    if (event.key === 'Enter') submitSearch();
+                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); submitSearch(); }
                   }}
                   placeholder="Asset, account, email or reference"
                 />

@@ -17701,7 +17701,7 @@ export default function AssetRegisterClient({
                 </nav>
               ) : null}
 
-              <form className={`${styles.modalForm} ${styles.manualAssetForm} ${styles.manualStepForm}`} onSubmit={(event) => event.preventDefault()}>
+              <form id="manual-asset-step-form" className={`${styles.modalForm} ${styles.manualAssetForm} ${styles.manualStepForm}`} onSubmit={(event) => event.preventDefault()}>
                 {manualAssetStep === 1 ? (
                   <section className={`${styles.manualStageCard} ${styles.manualSingleStageCard} ${styles.manualCompactStageCard} ${styles.manualStepOneCard} ${styles.fullWidth}`}>
                     <div className={styles.manualStepIntro}>
@@ -18443,16 +18443,16 @@ export default function AssetRegisterClient({
 
                   {isPagedAssetDetails ? <>
                     {(assetDetailsPageIndex > 0 || !editingAsset) && <button type="button" className={styles.secondaryButton} onClick={event => navigateDetailsPage(event.currentTarget, -1)}>Back</button>}
-                    <button type="button" className={styles.primaryButton} onClick={event => navigateDetailsPage(event.currentTarget, 1)}
+                    <button type="button" form="manual-asset-step-form" data-keyboard-action className={styles.primaryButton} onClick={event => navigateDetailsPage(event.currentTarget, 1)}
                       disabled={isAssetAutosaveBusy || (finishingAssetDetails && assetAutosaveState === 'error')}>
                       {finishingAssetDetails ? 'Done' : 'Next'}
                     </button>
                   </> : assetUpdateMenuEnabled ? (
-                    <button type="button" className={styles.primaryButton} onClick={returnToAssetUpdateMenu} disabled={isAssetAutosaveBusy || assetAutosaveState === 'error'}>Done</button>
+                    <button type="button" form="manual-asset-step-form" data-keyboard-action className={styles.primaryButton} onClick={returnToAssetUpdateMenu} disabled={isAssetAutosaveBusy || assetAutosaveState === 'error'}>Done</button>
                   ) : manualAssetStep < 4 ? (
                     <button
                       type="button"
-                      className={styles.primaryButton}
+                      form="manual-asset-step-form" data-keyboard-action className={styles.primaryButton}
                       onClick={event => editingAsset ? goToNextManualAssetStep() : assetFlow.start(event.currentTarget, ASSET_FORM_SECTION_TABS.find(section => section.step === manualAssetStep + 1)?.label || 'Next step', goToNextManualAssetStep)}
                     >
                       Next
@@ -18460,7 +18460,7 @@ export default function AssetRegisterClient({
                   ) : (
                     <button
                       type="button"
-                      className={styles.primaryButton}
+                      form="manual-asset-step-form" data-keyboard-action className={styles.primaryButton}
                       onClick={editingAsset ? closeAssetModal : () => void handleAssetSubmit()}
                       disabled={
                         editingAsset
