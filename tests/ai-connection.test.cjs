@@ -153,7 +153,7 @@ before(async () => {
     await db.query('INSERT INTO "user" VALUES($1,$2,$3)', [
       id,
       id,
-      id === 'admin' ? 'aim4price@gmail.com' : id + '@example.com',
+      id === 'admin' ? 'kuyleratasset@gmail.com' : id + '@example.com',
     ]);
     await db.query('INSERT INTO account_profiles VALUES($1,$2,$3,$4)', [
       id,
@@ -910,7 +910,7 @@ test('admin requires a real verified admin and is isolated from all owner grants
   await db.query('UPDATE "user" SET email=$1 WHERE id=$2',['former-admin@example.com','admin']);
   assert.equal((await registryRpc(c,admin.tokens.access_token,'admin_asset_summary')).status,403);
   await assert.rejects(store.exchangeToken(pool,new URLSearchParams({grant_type:'refresh_token',refresh_token:admin.tokens.refresh_token,resource:c.resource}),c));
-  await db.query('UPDATE "user" SET email=$1 WHERE id=$2',['aim4price@gmail.com','admin']);
+  await db.query('UPDATE "user" SET email=$1 WHERE id=$2',['kuyleratasset@gmail.com','admin']);
   await db.query("UPDATE account_profiles SET account_status='suspended' WHERE user_id='admin'");
   assert.equal((await registryRpc(c,admin.tokens.access_token,'tools/list')).status,403);
   await db.query("UPDATE account_profiles SET account_status='active' WHERE user_id='admin'");

@@ -1,4 +1,4 @@
-export const AIM4PRICE_ADMIN_EMAIL = "aim4price@gmail.com";
+export const AIM4PRICE_ADMIN_EMAIL = "kuyleratasset@gmail.com";
 
 export const ACCOUNT_STATUS_VALUES = [
   "pending_payment",

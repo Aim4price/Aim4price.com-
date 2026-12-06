@@ -606,7 +606,7 @@ const evidence=path.join(root,'.next/admin-review-validation');
    await page.screenshot({path:path.join(evidence,`account-modal-wide-${width}.png`),fullPage:true});
   }
   const savedUsers=props.accounts.initialUsers;
-  props.accounts.initialUsers=[{...user,userId:'protected-admin',name:'atASSET administrator',email:'Aim4price@Gmail.com'}];
+  props.accounts.initialUsers=[{...user,userId:'protected-admin',name:'atASSET administrator',email:'KuylerAtAsset@Gmail.com'}];
   props.accounts.initialAccountId='protected-admin';await open('accounts');
   await page.waitForSelector('[aria-labelledby="admin-account-action-modal-title"]');
   assert.equal(await page.$$eval('[aria-labelledby="admin-account-action-modal-title"] button',els=>els.some(el=>el.textContent.trim()==='Delete account')),false);

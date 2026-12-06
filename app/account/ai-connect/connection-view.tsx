@@ -1,3 +1,4 @@
+import { AIM4PRICE_ADMIN_EMAIL } from '../../../lib/account-constants';
 import { PageHelpHeading } from '../../../components/PageHelp';
 import Link from 'next/link';
 import VerifyAdminEmail from './verify-admin-email';
@@ -199,7 +200,7 @@ export default function ConnectionView({ account, connections, resource, proof, 
                 <span className={styles.approvalIcon}><Icon kind="mail" /></span>
                 <div>
                   <h2 id="verify-admin-heading">Verify your admin email</h2>
-                  <p>Send a verification link to <strong>aim4price@gmail.com</strong>.</p>
+                  <p>Send a verification link to <strong>{AIM4PRICE_ADMIN_EMAIL}</strong>.</p>
                 </div>
               </div>
               <VerifyAdminEmail />

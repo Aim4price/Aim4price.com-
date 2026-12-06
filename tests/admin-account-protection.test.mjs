@@ -33,13 +33,14 @@ test('sign-in accepts callbacks on both public website domains', () => {
 test('self-service and auth database deletion hooks reject the admin before workspace cleanup', async () => {
   let cleanupCalls = 0;
   const options = authOptions(async () => cleanupCalls++);
-  for (const email of ['aim4price@gmail.com', 'Aim4price@Gmail.com', '  AIM4PRICE@GMAIL.COM  ']) {
+  for (const email of ['kuyleratasset@gmail.com', 'KuylerAtAsset@Gmail.com', '  KUYLERATASSET@GMAIL.COM  ']) {
     const user = { id: 'protected-user', email };
     for (const hook of [options.user.deleteUser.beforeDelete, options.databaseHooks.user.delete.before]) {
       await assert.rejects(hook(user), error => error.status === 'FORBIDDEN' && /cannot be deleted/.test(error.message));
     }
   }
   assert.equal(cleanupCalls, 0);
+  assert.equal(constants.isAim4priceAdminEmail('aim4price@gmail.com'), false);
 });
 test('ordinary account self-deletion still cleans the requested workspace', async () => {
   const deleted = [];
@@ -58,7 +59,7 @@ test('admin deletion reads the stored email and rejects a protected target befor
     './account-profile': {}, './admin-storage-usage': {},
     './db': { getDb: () => ({ query: async (sql, params) => {
       queries.push(sql); assert.deepEqual(params, ['protected-id']);
-      return { rows: [{ id: 'protected-id', email: ' AIM4PRICE@GMAIL.COM ' }] };
+      return { rows: [{ id: 'protected-id', email: ' KUYLERATASSET@GMAIL.COM ' }] };
     } }) },
   });
   await assert.rejects(users.deleteAdminManagedUser('protected-id'), /cannot be deleted/);

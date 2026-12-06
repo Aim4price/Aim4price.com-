@@ -784,7 +784,7 @@ export default function AdminClient({
     };
 
     for (const user of users) {
-      if (user.email.trim().toLowerCase() === "aim4price@gmail.com") {
+      if (isAim4priceAdminEmail(user.email)) {
         continue;
       }
 

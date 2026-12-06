@@ -3,6 +3,7 @@ import { hasDesktopAccess } from './account-entitlements';
 import { retiredBusinessSubtype, isRetiredAssistanceAccount } from "./retired-workspaces";
 import { getDb } from "./db";
 import {
+  AIM4PRICE_ADMIN_EMAIL,
   accountStatusLabel,
   cleanIntroducedByName,
   isAim4priceAdminEmail,
@@ -810,18 +811,15 @@ async function ensureAccountProfileColumnsOnce(): Promise<void> {
       introduced_by_name = nullif(trim(coalesce(introduced_by_name, '')), '')
   `);
 
-  await db.query(`
-    do $$
-    begin
-      if to_regclass('public."user"') is not null then
-        update account_profiles ap
-        set account_status = 'active', updated_at = now()
-        from public."user" u
-        where ap.user_id = u.id
-          and lower(trim(coalesce(u.email, ''))) = 'aim4price@gmail.com';
-      end if;
-    end $$
-  `);
+  const authTable = await db.query(`select to_regclass('public."user"') as name`);
+  if (authTable.rows[0]?.name) {
+    await db.query(`
+      update account_profiles ap
+      set account_status = 'active', updated_at = now()
+      from public."user" u
+      where ap.user_id = u.id and lower(trim(u.email)) = $1
+    `, [AIM4PRICE_ADMIN_EMAIL]);
+  }
 
   await db.query(`
     alter table account_profiles
