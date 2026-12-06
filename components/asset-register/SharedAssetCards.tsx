@@ -244,10 +244,10 @@ export default function SharedAssetCards({
                 {accounting && audienceCard ? <div className={styles.accountingValue}>
                   <span>{audienceCard.valueLabel}</span>
                   {canEdit && assetActions.includes('books') ? <button type="button" className={styles.bookEdit}
-                    aria-label={accounting.needsBooks ? 'Add book figures' : 'Edit book figures'}
+                    aria-label={accounting.needsBooks ? 'Add net book value' : 'Edit net book value'}
                     onClick={e=>editFact({action:'books',paperworkKey:'carrying'},e.currentTarget)}>
                     {bookValue}
-                    {accounting.needsBooks && <span>+ Add book figures</span>}
+                    {accounting.needsBooks && <span>+ Add net book value</span>}
                   </button> : bookValue}
                 </div> : finance ? <FinanceCardValue value={item.valueExVat}/> : audienceCard ? <div className={assetStyles.valueBlock}>
                   <div className={assetStyles.assetValueVatText}>

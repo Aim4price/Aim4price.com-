@@ -39,7 +39,7 @@ const financeCards = {
 
 const accountingCards = {
   classify:{icon:'details',description:'Edit the purchase and classification.'},
-  books:{icon:'finance',description:'Record a dated carrying amount.'},
+  books:{icon:'finance',description:'Record the date and net book value.'},
   dispose:{icon:'release',description:'Record disposal proceeds and reference.'},
   upload:{icon:'documents',description:'Attach accounting files.'},
   history:licenceCards.history,

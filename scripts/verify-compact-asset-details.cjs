@@ -723,8 +723,10 @@ async function click(page, text) {
     const openAccounting = topic=>openSectionTile(page,topic,'accounting');
     const accountingOverview = ()=>returnToOverview(page,'accounting');
     const accountingTiles = ()=>page.$$eval('[data-accounting-section]',buttons=>buttons.map(el=>el.dataset.accountingSection));
-    await openAccounting('Book figures');
-    await expectAccountingStep('Book figures');
+    await openAccounting('Value in your accounts');
+    await expectAccountingStep('Value in your accounts');
+    const accountValueHelp = 'Copy the date, net book value and total depreciation from your accountant’s fixed asset register.';
+    assert.ok((await page.$eval('[data-asset-paperwork]',el=>el.textContent)).includes(accountValueHelp));
     await page.click('button[aria-label^="Carrying amount VAT"]');
     const vatOptions = '[role=group][aria-label="Carrying amount VAT"] button';
     await page.waitForSelector(vatOptions);
@@ -734,7 +736,7 @@ async function click(page, text) {
     await click(page,'No VAT'); await click(page,'Save basis');
     await page.type(accountingFields+' input[inputmode=decimal]','0');
     await accountingOverview();
-    assert.equal(await page.$eval('[data-accounting-section="Book figures"]',el=>el.dataset.state),'partial');
+    assert.equal(await page.$eval('[data-accounting-section="Value in your accounts"]',el=>el.dataset.state),'partial');
     await openAccounting('Acquisition details');
     await expectAccountingStep('Acquisition details');
     assert.equal(accountingAnswers.carrying,'0');
@@ -800,7 +802,7 @@ async function click(page, text) {
     await openAccounting('Notes');
     assert.equal(await page.$eval(accountingFields+' textarea',el=>el.value),'Reviewed with accountant');
     await accountingOverview();
-    await openAccounting('Book figures');
+    await openAccounting('Value in your accounts');
     assert.equal(await page.$eval(accountingFields+' input[inputmode=decimal]',el=>el.value),'0');
 
     accountingAnswers={};
@@ -829,10 +831,10 @@ async function click(page, text) {
     await page.waitForSelector(customTreatment,{hidden:true});
     assert.match(await page.$eval('[data-accounting-section="Accounting treatment"]',el=>el.textContent),/Custom classification/);
     await treatment('Inventory');
-    assert.ok((await accountingTiles()).includes('Book figures'));
+    assert.ok((await accountingTiles()).includes('Value in your accounts'));
     assert.ok(!(await accountingTiles()).includes('Depreciation setup'));
     await treatment('Expensed');
-    assert.ok(!(await accountingTiles()).includes('Book figures'));
+    assert.ok(!(await accountingTiles()).includes('Value in your accounts'));
     await treatment('Fixed asset');
     assert.equal(await page.$eval('[data-accounting-section="Accounting treatment"]',el=>el.dataset.state),'complete');
     assert.ok(!(await accountingTiles()).includes('Depreciation terms'));

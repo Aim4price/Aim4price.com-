@@ -4,7 +4,7 @@ import type {SectionSummary, SectionTile} from './PaperworkSectionOverview';
 
 const icons = {
   'Accounting treatment':'receipt', 'Acquisition details':'briefcase', 'Asset status':'box',
-  'Depreciation setup':'clock', 'Depreciation terms':'receipt', 'Book figures':'tag', 'Disposal details':'receipt', Notes:'receipt', Documents:'box',
+  'Depreciation setup':'clock', 'Depreciation terms':'receipt', 'Value in your accounts':'tag', 'Disposal details':'receipt', Notes:'receipt', Documents:'box',
 } as const;
 export type AccountingSection = keyof typeof icons;
 export const accountingSections = Object.keys(icons) as AccountingSection[];
@@ -14,7 +14,7 @@ export const accountingHelp:Record<AccountingSection,string> = {
   'Asset status':'Record whether the business still holds and uses this asset.',
   'Depreciation setup':'Choose the depreciation status, then enter the dates and method from the asset schedule.',
   'Depreciation terms':'Use the figures on your accountant’s asset schedule.',
-  'Book figures':'Enter the book values from the same reporting date.',
+  'Value in your accounts':'Copy the reporting date and net book value from your accounting records.',
   'Disposal details':'Use the sale or disposal record for the date, proceeds and reference.',
   Notes:'Add anything the accountant should know about this asset.',
   Documents:'Attach the invoice, asset schedule or other supporting records.',
@@ -32,7 +32,7 @@ export function hasAccountingDetails(topic:AccountingSection, a:Answers, docs:Ac
     case 'Asset status': return Boolean(a.assetClass || a.inUse || a.disposition);
     case 'Depreciation setup': return Boolean(a.depreciates || a.start || a.method || a.available);
     case 'Depreciation terms': return hasDepreciationTerms(a);
-    case 'Book figures': return Boolean(a.bookDate || a.carrying || a.accumulated);
+    case 'Value in your accounts': return Boolean(a.bookDate || a.carrying || a.accumulated);
     case 'Disposal details': return Boolean(a.disposalDate || a.proceeds || a.disposalReference);
     case 'Notes': return Boolean(a.note?.trim());
     case 'Documents': return Boolean(docs.documents || docs.queuedDocuments);
@@ -95,12 +95,12 @@ export function accountingTile(title:AccountingSection, a:Answers, docs:Accounti
         if (a.residual) return complete('Residual value · '+rand(a.residual));
         return hasDepreciationTerms(a) ? complete('Review recorded terms') : ready('Add terms from the asset schedule');
       }
-      case 'Book figures':
-        if (!hasAccountingDetails(title,a,docs)) return ready('Add a dated carrying amount');
+      case 'Value in your accounts':
+        if (!hasAccountingDetails(title,a,docs)) return ready('Add the date and net book value');
         if (!a.bookDate) return partial('Add the reporting date');
-        if (!a.carrying) return partial('Add the carrying amount');
-        if (a.carryingVat==='Unknown') return deferred('Book figure VAT basis to confirm');
-        if (!a.carryingVat) return partial('Confirm the carrying amount VAT basis');
+        if (!a.carrying) return partial('Add the net book value');
+        if (a.carryingVat==='Unknown') return deferred('VAT basis of net book value to confirm');
+        if (!a.carryingVat) return partial('Confirm the VAT basis of the net book value');
         return complete(rand(a.carrying)+' · '+dated(a.bookDate));
       case 'Disposal details':
         if (!hasAccountingDetails(title,a,docs)) return partial('Add the disposal date');
