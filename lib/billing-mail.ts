@@ -70,7 +70,12 @@ export async function dispatchBillingMail(): Promise<void> {
         const { billingEmail } = await getBillingEmailPreference(invoice.user_id);
         if (!billingEmail) throw new Error('No billing email is available. Review required.');
         const pdf=await billingPdf(invoice.id),url=getSiteOrigin()+'/billing';
-        payload=JSON.stringify({from:brandEmailSender(process.env.AIM4PRICE_BILLING_EMAIL_FROM||process.env.AIM4PRICE_EMAIL_FROM||'atASSET <billing@aim4price.com>'),to:[billingEmail],reply_to:ATASSET_CONTACT_EMAIL,subject:`atASSET invoice ${invoice.number}`,...buildBillingEmail({...mapInvoice(invoice),number:invoice.number,issuer:invoice.issuer},url),attachments:[{filename:`${invoice.number}.pdf`,content:pdf.toString('base64')}]});
+        const from = brandEmailSender(
+          process.env.AIM4PRICE_BILLING_EMAIL_FROM?.trim() ||
+          process.env.AIM4PRICE_EMAIL_FROM?.trim() ||
+          ATASSET_CONTACT_EMAIL
+        );
+        payload=JSON.stringify({from,to:[billingEmail],reply_to:ATASSET_CONTACT_EMAIL,subject:`atASSET invoice ${invoice.number}`,...buildBillingEmail({...mapInvoice(invoice),number:invoice.number,issuer:invoice.issuer},url),attachments:[{filename:`${invoice.number}.pdf`,content:pdf.toString('base64')}]});
         await getDb().query('update aim4price_billing_mail set payload=$2 where id=$1',[mail.id,payload]);
       }
       // Freeze the body before the first provider call. Retries reuse both bytes and key.

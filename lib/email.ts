@@ -52,7 +52,7 @@ export function buildAim4priceResetPasswordUrl(
 }
 
 function getEmailFromAddress(): string {
-  const fromAddress = readEnv("AIM4PRICE_RESET_EMAIL_FROM") || readEnv("AIM4PRICE_EMAIL_FROM") || "atASSET <reset@aim4price.com>";
+  const fromAddress = readEnv("AIM4PRICE_RESET_EMAIL_FROM") || readEnv("AIM4PRICE_EMAIL_FROM") || ATASSET_CONTACT_EMAIL;
   return brandEmailSender(fromAddress);
 }
 

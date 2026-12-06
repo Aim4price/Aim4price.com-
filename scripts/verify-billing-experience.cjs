@@ -132,8 +132,8 @@ const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSyn
      assert.equal(await page.$$eval(features,els=>els.length),43);
      assert.equal(await page.$$eval(features,els=>els.some(e=>e.textContent.includes('Received assets'))),false);
      assert.equal(await page.$$eval(features,els=>els.some(e=>/invoice drop/i.test(e.textContent))),false);
-     assert.equal(await page.$$eval(features,els=>els.some(e=>e.textContent.includes('Field Manager'))),false,'Retired app is not offered');
-     assert.equal(await page.$$eval(features,els=>els.filter(e=>e.textContent.includes('atASSET Manager')).length),1,'One consolidated Manager guide');
+     assert.equal(await page.$$eval(features,els=>els.some(e=>/Field Manager|atASSET Manager/.test(e.textContent))),false,'Retired app is not offered');
+     assert.equal(await page.$$eval(features,els=>els.filter(e=>e.textContent.includes('Use atASSET on your phone')).length),1,'One guide to the shared mobile website');
      assert.equal(await page.$eval('#owner-feature-title',e=>e.textContent),'Welcome to atASSET.');
      if(width>=1000)assert.ok(await page.evaluate(()=>Math.abs(document.querySelector('aside').getBoundingClientRect().height-document.querySelector('#owner-feature-panel').getBoundingClientRect().height)<2),'Welcome and list have equal heights');
      await page.screenshot({path:path.join(evidence,'owner-welcome-'+width+'.png'),fullPage:false});
@@ -164,8 +164,8 @@ const evidence=path.join(root,'.next/billing-experience-validation');fs.mkdirSyn
      await page.waitForFunction(()=>document.body.textContent.includes('No matching features'));
      await page.$$eval('button',els=>els.find(e=>e.textContent==='Show all features').click());
      assert.equal(await page.$$eval(features,els=>els.length),43);
-     assert.equal(await page.$$eval(features,els=>els.some(e=>e.textContent.includes('Field Manager'))),false,'Retired app is not offered');
-     assert.equal(await page.$$eval(features,els=>els.filter(e=>e.textContent.includes('atASSET Manager')).length),1,'One consolidated Manager guide');
+     assert.equal(await page.$$eval(features,els=>els.some(e=>/Field Manager|atASSET Manager/.test(e.textContent))),false,'Retired app is not offered');
+     assert.equal(await page.$$eval(features,els=>els.filter(e=>e.textContent.includes('Use atASSET on your phone')).length),1,'One guide to the shared mobile website');
      await page.click('[aria-label="Choose feature category"]');
      await page.$$eval('[role="option"]',els=>els.find(e=>e.textContent.includes('Getting started')).click());
      assert.equal(await page.$$eval(features,els=>els.length),3);

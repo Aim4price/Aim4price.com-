@@ -5,7 +5,7 @@ Admin → Billing is the central invoice workspace. Accounts and Work Tracker li
 ## Setup before enabling signup invoices
 
 1. Deploy migration `110-aim4price-billing.sql`, or let the runtime apply the same idempotent schema under a database advisory lock. Existing accounts are not back-billed. No prices are seeded.
-2. Configure `RESEND_API_KEY`, a verified sender in `AIM4PRICE_BILLING_EMAIL_FROM` (falls back to `AIM4PRICE_EMAIL_FROM`, then `Aim4price <billing@aim4price.com>`), and the correct public site origin using the existing email configuration.
+2. Configure `RESEND_API_KEY`, a verified sender in `AIM4PRICE_BILLING_EMAIL_FROM` (falls back to `AIM4PRICE_EMAIL_FROM`, then `atASSET <hello@atasset.co.za>`), and the correct public site origin using the existing email configuration.
 3. In Billing → Signup invoice settings, set the description, agreed rand price, interval and days to pay for each relevant account type. Publish the plan when ready. An unpublished/missing plan leaves signup without an automatic charge. Free Middleman accounts remain excluded.
 4. Check a synthetic account's signup, PDF download and email in the deployed environment before rollout. Local verification uses synthetic data and a mocked Resend API; no real email has been sent during development.
 

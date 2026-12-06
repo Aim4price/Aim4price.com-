@@ -34,7 +34,7 @@ NEXT_PUBLIC_SITE_URL=https://aim4price.com
 BETTER_AUTH_TRUSTED_ORIGINS=https://aim4price.com,https://www.aim4price.com
 BETTER_AUTH_SECRET=<existing secret>
 RESEND_API_KEY=<resend key>
-AIM4PRICE_RESET_EMAIL_FROM=Aim4price <reset@aim4price.com>
+AIM4PRICE_RESET_EMAIL_FROM=atASSET <hello@atasset.co.za>
 AIM4PRICE_RESET_EMAIL_REPLY_TO=hello@atasset.co.za
 ```
 
