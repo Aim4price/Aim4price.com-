@@ -2,6 +2,7 @@
 
 import {forwardRef, useEffect, useImperativeHandle, useState} from 'react';
 import {bookFields, type Answers} from '../lib/register-paperwork';
+import {accountingMoneyBasis} from '../lib/accounting-paperwork';
 import {straightLineEstimate} from '../lib/straight-line-estimate';
 import {PaperworkMoneyField, accountingHints} from './AccountingPaperworkField';
 import DateInput from './DateInput';
@@ -42,17 +43,25 @@ export default forwardRef<BookValueEditor,Props>(function StraightLineBookValues
 
   const result = lookupDate && lookup?.date === lookupDate ? lookup : undefined;
   const blocked = Boolean(lookupDate && (!result || 'error' in result));
-  useEffect(()=>{onBlocked(blocked);return ()=>onBlocked(false);},[blocked,onBlocked]);
   const estimate = straightLineEstimate(answers,day);
-  const existing = original && bookFields.some(f=>f.key!=='bookDate' && answers[f.key]) ? answers :
-    result && 'figures' in result ? result.figures : null;
-  const defaults:Answers = !blocked && !existing && 'carrying' in estimate ? {
-    carrying:estimate.carrying, accumulated:estimate.accumulated, carryingVat:estimate.basis, accumulatedVat:estimate.basis,
-  } : {};
-  const values:Answers = {...defaults,...(existing ?? undatedEdits),...edits,bookDate:day};
+  const snapshot = result && 'figures' in result ? result.figures : null;
+  const recorded = Boolean(snapshot || (original && day && answers.carrying?.trim() && answers.bookDraft !== 'Yes'));
+  const prior = original ? answers : snapshot ?? undatedEdits;
+  const values:Answers = {...prior};
+  if (!blocked && !recorded && 'carrying' in estimate) {
+    for (const key of ['carrying','accumulated'] as const) {
+      if (values[key]?.trim()) continue;
+      values[key] = estimate[key];
+      values[accountingMoneyBasis[key]] = estimate.basis;
+    }
+  }
+  Object.assign(values,edits,{bookDate:day});
+  const missingCarrying = !blocked && !recorded && 'carrying' in estimate && !values.carrying?.trim();
+  const saveBlocked = blocked || missingCarrying;
+  useEffect(()=>{onBlocked(saveBlocked);return ()=>onBlocked(false);},[saveBlocked,onBlocked]);
 
   useImperativeHandle(ref,()=>({confirmedChanges() {
-    if (blocked) return null;
+    if (saveBlocked) return null;
     const changes = Object.fromEntries(bookFields.filter(f=>(values[f.key] ?? '') !== (answers[f.key] ?? ''))
       .map(f=>[f.key,values[f.key] ?? '']));
     return Object.keys(changes).length ? changes : undefined;
@@ -83,7 +92,9 @@ export default forwardRef<BookValueEditor,Props>(function StraightLineBookValues
         'message' in estimate ? estimate.message : <>
           <strong>Straight-line estimate</strong>
           <span>Net book value R {rand.format(Number(estimate.carrying))} · Accumulated depreciation R {rand.format(Number(estimate.accumulated))} · {estimate.basis}</span>
-          <small>{existing?.carrying && existing.bookDate ? 'The fields above show the recorded figures for this date. ' : ''}Calculated daily through the reporting date. Adjust the amounts above before confirming.</small>
+          <small>{recorded ? 'The fields above show the recorded figures for this date.' :
+            missingCarrying ? 'Enter a carrying amount to confirm. Enter R0 if the book value is zero.' :
+            'Calculated daily through the reporting date. Review or edit the amounts above, then confirm.'}</small>
         </>}
     </div>
   </>;

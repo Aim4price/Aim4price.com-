@@ -253,7 +253,7 @@ function PaperworkEditor(props: EditorProps) {
   const [choosingHistory,setChoosingHistory] = useState(false);
   const [statusConfirmed,setStatusConfirmed] = useState(false);
   const bookEditor = useRef<BookValueEditor>(null);
-  const [bookLookupBlocked,setBookLookupBlocked] = useState(false);
+  const [bookSaveBlocked,setBookSaveBlocked] = useState(false);
   const straightLineBooks = section === 'accounting' && usesStraightLine(record.answers) &&
     Boolean(accountingBoard || (accounting?.action==='books' && Object.hasOwn(record.answers,'acquisitionCost')));
   const lastTopic = useRef<BoardTopic>();
@@ -605,7 +605,7 @@ function PaperworkEditor(props: EditorProps) {
     if (!accountingBoard) accountingQuestions('Accounting treatment','Classification','treatment','assetClass');
     if (straightLineBooks && endpoint && (!accounting?.field || bookFields.some(f=>f.key===accounting.field))) {
       groups.push({accountingTopic:'Value in your accounts',title:'Value in your accounts',fields:
-        <StraightLineBookValues key={endpoint+record.conflicts.join('|')} ref={bookEditor} endpoint={endpoint} answers={record.answers} onBlocked={setBookLookupBlocked}/>});
+        <StraightLineBookValues key={endpoint+record.conflicts.join('|')} ref={bookEditor} endpoint={endpoint} answers={record.answers} onBlocked={setBookSaveBlocked}/>});
     } else if (visibleQuestion(bookFields[0],record.answers)) {
       const keys = accounting?.field === 'carrying' ? ['bookDate','carrying'] : ['bookDate','carrying','accumulated'];
       accountingQuestions('Value in your accounts','Value in your accounts',...keys);
@@ -833,7 +833,7 @@ function PaperworkEditor(props: EditorProps) {
         setEventChoice('');
       }}>Back</button>}
       {sectionEditor ? <button type="button" data-paperwork-save className={styles.primaryButton}
-        disabled={(sectionBlocked && !securitySaveAvailable) || incompleteFacility || bookLookupBlocked} onClick={saveSection}>
+        disabled={(sectionBlocked && !securitySaveAvailable) || incompleteFacility || bookSaveBlocked} onClick={saveSection}>
         {savingSection || isSavingAssetStatus ? 'Saving…' : confirmingBooks ? 'Confirm and save' : 'Save'}
       </button> : <button type="button" className={styles.primaryButton} disabled={sectionBlocked || incompleteFacility}
         onClick={()=>void navigate(finish)}>

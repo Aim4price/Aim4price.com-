@@ -845,6 +845,38 @@ async function click(page, text) {
     assert.equal(bookHistory.get('2024-12-31').accumulated,'20200');
     console.log('PASS editable straight-line estimates, explicit confirmation and earlier recorded values');
 
+    const tractorBooks={treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',start:'2025-01-01',
+      life:'5',residual:'100000',residualVat:'Excluding VAT',acquisitionCost:'750000',vatBasis:'Excluding VAT'};
+    const readAmounts=()=>page.$$eval(amounts,inputs=>inputs.map(input=>input.value));
+    async function openBookFixture(figures) {
+      accountingAnswers={...tractorBooks,...figures};
+      await openPaperwork('accounting');
+      await openAccounting('Value in your accounts');
+      await page.waitForSelector('[data-book-estimate]');
+    }
+    // A saved VAT choice on its own is an incomplete draft, even on a previously selected date.
+    await openBookFixture({bookDate:'2026-12-01',bookDraft:'Yes',carrying:'',accumulated:'',accumulatedVat:'Excluding VAT'});
+    assert.deepEqual(await readAmounts(),['500 684.93','249 315.07']);
+    assert.deepEqual(await page.$$eval(accountingFields+' button[aria-label*=" VAT"]',els=>els.map(el=>el.textContent)),['Excl. VAT','Excl. VAT']);
+    assert.equal(accountingAnswers.carrying,'');
+    assert.equal(accountingAnswers.accumulated,'');
+    await page.$eval(amounts,el=>{el.focus();el.select();});
+    await page.keyboard.press('Backspace');
+    await page.waitForFunction(()=>document.querySelector('[data-paperwork-save]').disabled);
+    await fillValue(amounts,'500684.93');
+    await accountingOverview();
+    assert.equal(accountingAnswers.carrying,'500684.93');
+    assert.equal(accountingAnswers.accumulated,'249315.07');
+    assert.equal(accountingAnswers.carryingVat,'Excluding VAT');
+    await openBookFixture({accumulated:'0',accumulatedVat:'No VAT',carryingVat:'Including VAT'});
+    await chooseBookDate('31/12/2026','490 000.00');
+    assert.deepEqual(await readAmounts(),['490 000.00','0']);
+    assert.deepEqual(await page.$$eval(accountingFields+' button[aria-label*=" VAT"]',els=>els.map(el=>el.textContent)),['Excl. VAT','No VAT']);
+    await openBookFixture({bookDate:'2026-12-01',carrying:'0',carryingVat:'No VAT',bookDraft:'No',accumulated:''});
+    assert.deepEqual(await readAmounts(),['0','']);
+    assert.match(await page.$eval('[data-book-estimate]',el=>el.textContent),/recorded figures/);
+    console.log('PASS VAT-only drafts prefill both editable book figures and preserve manual zeroes and confirmed records');
+
     accountingAnswers={};
     await openPaperwork('accounting');
     assert.deepEqual(await accountingTiles(),['Accounting treatment']);
