@@ -322,3 +322,16 @@ test('paperwork overviews preserve the purchase basis and distinguish deferred, 
     assert.equal(insuranceTile('Terms and limits',{...a,coverTerms:JSON.stringify([{cover:a.cover,...terms}])},true,context).state,state);
   }
 });
+
+test('depreciation setup and method-specific terms report progress independently',()=>{
+  const {accountingTile}=load('components/accounting-paperwork-overview.ts');
+  const base={depreciates:'Yes',method:'Straight-line',start:'2025-01-01'};
+  const tile=(topic,answers)=>accountingTile(topic,{...base,...answers},{documents:0,queuedDocuments:0});
+  assert.equal(tile('Depreciation setup',{}).caption,'Straight-line · From 01/01/2025');
+  assert.equal(tile('Depreciation terms',{residual:'0'}).state,'partial');
+  assert.equal(tile('Depreciation terms',{life:'8'}).caption,'Useful life · 8 years');
+  assert.equal(tile('Depreciation terms',{method:'Diminishing balance',depreciationRate:'20'}).caption,'Annual rate · 20%');
+  assert.equal(tile('Depreciation terms',{method:'Units of production',estimatedUnits:'8000'}).state,'partial');
+  assert.match(tile('Depreciation terms',{method:'Units of production',estimatedUnits:'8000',unitName:'hours'}).caption,/hours$/);
+  assert.equal(tile('Depreciation terms',{method:'Other',residual:'0'}).caption,'Residual value · R 0');
+});

@@ -122,6 +122,9 @@
   align-items: stretch !important;
   gap: .75rem !important;
 }
+.vatValueField.vatValueField .vatValueRow[data-residual] {
+  grid-template-columns: minmax(0, 1fr) max-content !important;
+}
 .vatValueField .vatValueSelect.vatValueSelect {
   min-width: 0 !important;
   width: auto !important;

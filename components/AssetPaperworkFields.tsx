@@ -4,7 +4,7 @@ import { licenceExpiryNotice } from '../lib/licence-summary';
 import { licenceLabels, licenceCanRenew, licenceShowsRegistration, parseLicenceStatus } from '../lib/licence-share-readiness';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {coverTerms} from '../lib/insurance-cover-terms';
-import {liabilityOnly} from '../lib/asset-insurance-cover';
+import {agriculturalMotor, liabilityOnly} from '../lib/asset-insurance-cover';
 import {financeDateHints} from './finance-paperwork-copy';
 import {depreciationStatus, depreciationStatusChoices, treatmentLabel} from '../lib/accounting-paperwork';
 import LeadActionDialog from './leads/LeadActionDialog';
@@ -20,7 +20,7 @@ import { actionFields, bookFields, paperworkFields, visibleQuestion, type Answer
 import type { RegisterAsset } from '../app/asset-register/asset-register-client';
 import AssetNetAmountField from './asset-register/AssetNetAmountField';
 import {AccountingTreatmentDialog} from './AccountingPaperworkField';
-import {accountingSections, accountingTile, hasAccountingDetails, type AccountingDocuments, type AccountingSection} from './accounting-paperwork-overview';
+import {accountingSections, accountingTile, accountingHelp, hasDepreciationTerms, hasAccountingDetails, type AccountingDocuments, type AccountingSection} from './accounting-paperwork-overview';
 import PaperworkSectionOverview from './PaperworkSectionOverview';
 import {licenceDateHints, licenceTile, type LicenceOverviewContext, type LicenceSection} from './licence-paperwork-overview';
 import {insuranceTile,type InsuranceOverviewContext,type InsuranceSection} from './insurance-paperwork-overview';
@@ -128,7 +128,7 @@ type Props = {
   facilityBalanceControl?: ReactNode;
   facilityDateControl?: ReactNode;
   facilityReady?: boolean;
-  saveSharedDraft?: () => Promise<boolean>;
+  saveSharedDraft?: () => Promise<void>;
   sharedDraftDirty?: boolean;
   ownerPaperwork?: {
     assetId: string;
@@ -245,9 +245,7 @@ function PaperworkEditor(props: EditorProps) {
   const hasBoard = Boolean(board || insuranceBoard || accountingBoard || licenceBoard);
   const [chooseTreatment,setChooseTreatment] = useState(false);
   const [initialCover,setInitialCover] = useState<string>();
-  const [sectionSaved,setSectionSaved] = useState(false);
   const [savingSection,setSavingSection] = useState(false);
-  const [savedChoice,setSavedChoice] = useState<{topic:BoardTopic;label:string}>();
   const [openTopic,setOpenTopic] = useState<BoardTopic>();
   const [statusSelection,setStatusSelection] = useState<FinanceStatusChoice|''>();
   const [choosingHistory,setChoosingHistory] = useState(false);
@@ -259,7 +257,6 @@ function PaperworkEditor(props: EditorProps) {
   const [settlementOpen,setSettlementOpen] = useState(false);
   const [settlementDate,setSettlementDate] = useState('');
   const navigating = useRef(false);
-  const purchaseDocumentReturn = useRef(false);
   const documentsGroup = useRef<HTMLFieldSetElement>(null);
   const pledged = record.answers.pledged === 'Yes';
   const hasRelease = Boolean(record.answers.released);
@@ -326,17 +323,34 @@ function PaperworkEditor(props: EditorProps) {
           subtitle="What is this asset’s depreciation status in your books?" singleLine wrapDescriptions confirmLabel="Save choice"
           value={depreciationStatus(record.answers)} options={[...depreciationStatusChoices]} onChange={choice=>{
             const applies = choice==='current' || choice==='finished';
-            record.change('depreciates',applies ? 'Yes' : choice==='none' ? 'No' : choice==='future' ? 'Not started yet' : 'Unknown');
-            if (applies) record.change('fullyDepreciated',choice==='finished' ? 'Yes' : 'No');
+            const updates:Answers={depreciates:applies ? 'Yes' : choice==='none' ? 'No' : choice==='future' ? 'Not started yet' : 'Unknown'};
+            if (applies) updates.fullyDepreciated=choice==='finished' ? 'Yes' : 'No';
+            for (const [key,value] of Object.entries(updates)) record.change(key,value);
+            const setup=accountingTile('Depreciation setup',{...record.answers,...updates},accountingBoard);
+            void saveChoice(updates,setup.state!=='partial');
           }}/>;
       }
       return <RegisterPaperworkField finance={section==='finance'} disabled={section==='finance' && Boolean(field.options) && (isSavingAssetStatus || (ownerContext?.assetSavePending && !isSecurityField(key)) || Boolean(partner && key==='pledged' && record.saved.pledged==='Yes'))} insurance={section==='insurance' ? {...record,initialCover,coverTermSave: insuranceBoard && ownerContext ? {
-        save:raw=>navigate(()=>setSectionSaved(true),{coverTerms:raw},false,openTopic),
-        backToOverview:returnToOverview,error:record.error,
+        save:raw=>navigate(returnToOverview,{coverTerms:raw},false,openTopic),error:record.error,
       } : undefined} : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license' || Boolean(licenceBoard)} key={key} field={key === 'securityPurpose' && !['yes','paid'].includes(statusChoice)
         ? {...field, options: field.options?.filter(option => option !== ownFinancePledge)} : field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
         onChange={value => {
           record.change(key,value);
+          const updates={[key]:value};
+          const next={...record.answers,...updates};
+          if (accountingBoard && (key==='method' || key==='disposition' || key==='inUse')) {
+            const topic=key==='method' ? 'Depreciation setup' : 'Asset status';
+            void saveChoice(updates,accountingTile(topic,next,accountingBoard).state!=='partial');
+          } else if (licenceBoard && key==='firstApplication') {
+            void saveChoice(updates,value!=='Yes');
+          } else if (board && key==='pledged') {
+            void saveChoice(updates,value!=='Yes' && !hasRelease);
+          } else if (insuranceBoard && (key==='listing' || key==='cover')) {
+            const schedule=insuranceTile('Policy schedule',next,insuranceRecorded,insuranceBoard);
+            const motor=next.cover?.split('\n').includes(agriculturalMotor);
+            const needsBasis=motor && insuranceTile('Terms and limits',next,insuranceRecorded,insuranceBoard).state==='partial';
+            void saveChoice(updates,schedule.state!=='partial' && !needsBasis);
+          }
           if (board || section !== 'finance' || !field.options) return;
           // Security choices save independently of an in-flight asset status edit.
           void navigate(()=>{}, {[key]:value});
@@ -572,20 +586,31 @@ function PaperworkEditor(props: EditorProps) {
       questions(title,...keys);
       for (const group of groups.slice(start)) group.accountingTopic = topic;
     }
-    if (!accountingBoard) questions('Classification','treatment','assetClass');
+    if (!accountingBoard) accountingQuestions('Accounting treatment','Classification','treatment','assetClass');
     if (visibleQuestion(bookFields[0],record.answers)) {
       const keys = accounting?.field === 'carrying' ? ['bookDate','carrying'] : ['bookDate','carrying','accumulated'];
       accountingQuestions('Book figures','Book figures',...keys);
     }
     if (accounting?.field === 'reference' || accounting?.field === 'supplier') {
-      questions('Purchase details','supplier','reference');
+      accountingQuestions('Acquisition details','Purchase details','supplier','reference');
     } else {
       accountingQuestions('Acquisition details','Acquisition details','acquisitionDate','acquisitionCost','supplier','reference');
     }
-    accountingQuestions('Asset status','Asset status',...(accountingBoard ? ['assetClass'] : []),'disposition','inUse','depreciates',...(!accountingBoard ? ['fullyDepreciated'] : []));
+    accountingQuestions('Asset status','Asset status',...(accountingBoard ? ['assetClass'] : []),'disposition','inUse',...(!accountingBoard ? ['depreciates','fullyDepreciated'] : []));
     accountingQuestions('Disposal details','Disposal details','disposalDate','proceeds','disposalReference');
-    accountingQuestions('Depreciation','Depreciation details','available','start','method','methodOther');
-    accountingQuestions('Depreciation','Depreciation terms','life','depreciationRate','estimatedUnits','unitName','residual');
+    accountingQuestions('Depreciation setup','Depreciation setup',...(accountingBoard ? ['depreciates'] : []),'available','start','method','methodOther');
+    const method=record.answers.method;
+    const termsRecorded=hasDepreciationTerms(record.answers);
+    const methodChosen=Boolean(method && method!=='To confirm');
+    if (!accountingBoard || termsRecorded || methodChosen) {
+      const keys=['life','depreciationRate','estimatedUnits','unitName','residual'].filter(key=>{
+        if (!accountingBoard || record.answers[key]) return true;
+        if (key==='residual' && record.answers.residualVat) return true;
+        return methodChosen && (key!=='life' || method==='Straight-line');
+      });
+      const title=accountingBoard && method && method!=='To confirm' ? (method==='Other' ? record.answers.methodOther || 'Depreciation' : method)+' details' : 'Depreciation terms';
+      accountingQuestions('Depreciation terms',title,...keys);
+    }
     accountingQuestions('Notes',accountingBoard ? 'Notes' : 'Accounting notes','note');
   }
 
@@ -648,27 +673,14 @@ function PaperworkEditor(props: EditorProps) {
       (record.saved.treatment || hasAccountingDetails(topic,record.saved,accountingBoard))) : [];
   const documentsGroupData = groups.find(item=>item.title==='Documents');
   if (accountingBoard) groups = groups.filter(group=>group.accountingTopic===openTopic);
-  if (savedChoice && openTopic===savedChoice.topic) {
-    groups = [{title:savedChoice.topic,fields:<div className={ui.field}><span>Recorded choice</span>
-      <button type="button" className={styles.secondaryButton} onClick={()=>openBoardTopic(savedChoice.topic)}>{savedChoice.label}</button></div>}];
-  }
   const atOverview = hasBoard && !openTopic;
-  function confirmChoice(topic:BoardTopic,label:string) {
-    setSavedChoice({topic,label});
-    setOpenTopic(topic);
-    setSectionSaved(true);
+  function returnToOverview() {
     setChooseTreatment(false);
     setStatusSelection(undefined);
-  }
-  function returnToOverview() {
-    purchaseDocumentReturn.current = false;
-    setSectionSaved(false);
-    setSavedChoice(undefined);
     setOpenTopic(undefined);
   }
   function openBoardTopic(topic: BoardTopic) {
     lastTopic.current = topic;
-    setSectionSaved(false);
     if (topic==='Terms and limits') {
       const managed:string[]=JSON.parse(record.saved.ownerManagedCovers || '[]');
       setInitialCover(coverTerms(record.saved.coverTerms).find(t=>!managed.includes(t.cover) &&
@@ -691,23 +703,12 @@ function PaperworkEditor(props: EditorProps) {
   }
 
   const showPurchaseUpload = section === 'accounting' && documentsGroupData && groups.some(group=>group.title==='Acquisition details');
-  const editorTitle = atOverview || !hasBoard ? PAPERWORK_LABELS[section]+' paperwork' : openTopic;
+  const editorTitle = atOverview || !hasBoard ? PAPERWORK_LABELS[section]+' paperwork' : openTopic==='Depreciation terms' ? groups[0]?.title || openTopic : openTopic;
   const loading = Boolean(ownerPaperwork && !record.loaded);
   const onlySecurityEdits = section === 'finance' && record.dirty && record.dirtyKeys.every(isSecurityField);
   const waitingForAsset = Boolean(ownerContext?.assetSavePending && record.dirty && !onlySecurityEdits);
   const busy = savingSection || isSavingAssetStatus || waitingForAsset;
-  const draftOnly = hasBoard && !ownerContext;
   const hasPendingEdits = record.dirty || form?.sharedDraftDirty || Boolean(ownerContext?.assetSavePending || ownerContext?.financeDirty);
-  useEffect(() => {
-    if (hasPendingEdits) setSectionSaved(false);
-  },[hasPendingEdits]);
-  useEffect(() => {
-    if (draftOnly && !savedChoice) setSectionSaved(false);
-  },[draft,draftOnly,savedChoice]);
-  const docCount = board || insuranceBoard || licenceBoard || accountingBoard;
-  useEffect(() => {
-    if (openTopic==='Documents') setSectionSaved(false);
-  },[openTopic,docCount?.documents,docCount?.queuedDocuments]);
   function finish() {
     if (sharedRecord) return sharedRecord.returnToPaperwork();
     if (section==='accounting' || (ownerContext && section!=='finance')) return ownerContext?.returnToPaperwork();
@@ -753,6 +754,10 @@ function PaperworkEditor(props: EditorProps) {
     }
   }
 
+  function saveChoice(updates:Answers,sectionFinished:boolean) {
+    return navigate(()=>{if (sectionFinished) returnToOverview();},updates,false,openTopic);
+  }
+
   async function saveFinanceChoice(status:FinanceStatusChoice) {
     if (navigating.current) return;
     navigating.current=true;
@@ -764,7 +769,7 @@ function PaperworkEditor(props: EditorProps) {
       } else form?.setAssetFinanceStatus(status);
       setStatusConfirmed(true);
       setSettlementOpen(false);
-      confirmChoice('Finance status',financeLabels[normalizeFinanceStatusChoice(status)]);
+      returnToOverview();
     } finally { navigating.current=false; }
   }
 
@@ -772,7 +777,7 @@ function PaperworkEditor(props: EditorProps) {
     if (busy || ownerContext?.assetSavePending) return;
     if (loading) ownerPaperwork?.returnToPaperwork();
     else if (hasBoard && openTopic) {
-      if (hasPendingEdits) void navigate(()=>setSectionSaved(true),undefined,false,openTopic);
+      if (hasPendingEdits) void navigate(returnToOverview,undefined,false,openTopic);
       else returnToOverview();
     } else void navigate(finish);
   }
@@ -785,7 +790,6 @@ function PaperworkEditor(props: EditorProps) {
 
   const sectionBlocked = busy || loading || Boolean(ownerContext?.assetSavePending);
   const incompleteFacility = facilityReady === false && (atOverview ? topics.includes('Shared facility') : groups.some(group=>group.requiresFacility));
-  const saved = sectionSaved && !hasPendingEdits && !record.error && !form?.assetStatusError;
   const sharedEditor = Boolean(sharedRecord || form?.saveSharedDraft);
   const sectionEditor = sharedEditor || (hasBoard ? Boolean(openTopic) : Boolean(ownerContext));
   const securitySaveAvailable = !hasBoard && onlySecurityEdits && !busy && !loading;
@@ -798,19 +802,14 @@ function PaperworkEditor(props: EditorProps) {
         record.discardChange(eventChoice);
         setEventChoice('');
       }}>Back</button>}
-      {purchaseDocumentReturn.current && openTopic==='Documents' && <button type="button" className={styles.secondaryButton} disabled={sectionBlocked || !saved}
-        onClick={()=>{purchaseDocumentReturn.current=false; openBoardTopic('Acquisition details');}}>Back</button>}
-      {sectionEditor ? <>
-        <span className={ui.saveReceipt} role="status">{saved ? (draftOnly ? 'Saved to asset draft' : '✓ Saved') : ''}</span>
-        <button type="button" data-paperwork-save className={saved ? styles.secondaryButton : styles.primaryButton}
-          disabled={(sectionBlocked && !securitySaveAvailable) || incompleteFacility || saved} onClick={()=>void navigate(async()=>{
-            if (!form?.saveSharedDraft || await form.saveSharedDraft()) setSectionSaved(true);
-          },undefined,false,openTopic)}>
-          {savingSection || isSavingAssetStatus ? 'Saving…' : 'Save'}
-        </button>
-        <button type="button" data-paperwork-overview-back className={saved ? styles.primaryButton : styles.secondaryButton}
-          disabled={sectionBlocked || !saved} onClick={sharedRecord ? sharedRecord.returnToPaperwork : form?.saveSharedDraft ? onReturn : hasBoard ? returnToOverview : ownerContext?.returnToPaperwork}>Back to overview</button>
-      </> : <button type="button" className={styles.primaryButton} disabled={sectionBlocked || incompleteFacility}
+      {sectionEditor ? <button type="button" data-paperwork-save className={styles.primaryButton}
+        disabled={(sectionBlocked && !securitySaveAvailable) || incompleteFacility} onClick={()=>void navigate(()=>{
+          if (form?.saveSharedDraft) return form.saveSharedDraft();
+          if (hasBoard) returnToOverview();
+          else if (!ownerContext?.assetSavePending) finish();
+        },undefined,false,openTopic)}>
+        {savingSection || isSavingAssetStatus ? 'Saving…' : 'Save'}
+      </button> : <button type="button" className={styles.primaryButton} disabled={sectionBlocked || incompleteFacility}
         onClick={()=>void navigate(finish)}>
         {loading ? 'Loading…' : ownerContext?.assetAutosaving || isSavingAssetStatus ? 'Saving…' : 'Done'}
       </button>}
@@ -822,10 +821,10 @@ function PaperworkEditor(props: EditorProps) {
         onClose={()=>{record.discardChange('treatment');record.discardChange('customTreatment');setChooseTreatment(false);}}
         onSave={(value,custom)=>{
           if (record.saved.treatment===value && (record.saved.customTreatment || '')===custom && !record.dirty) {
-            confirmChoice('Accounting treatment',treatmentLabel(value,custom) || value);
+            returnToOverview();
             return;
           }
-          void navigate(()=>confirmChoice('Accounting treatment',treatmentLabel(value,custom) || value),{treatment:value,customTreatment:custom});
+          void navigate(returnToOverview,{treatment:value,customTreatment:custom});
         }}/>}
       {(insuranceBoard || licenceBoard) && statusSelection !== undefined && <AssetChoiceDialog title={licenceBoard ? 'Licence status' : 'Insurance status'}
         subtitle={licenceBoard ? (clearsLicenceDetails ? 'Saving this status clears details specific to the previous status. Your registration number, notes and documents stay with the asset.' : 'Choose the current status from the asset’s licensing records.') : insuranceStatus === 'Insured' && statusSelection !== 'yes' ?
@@ -838,14 +837,14 @@ function PaperworkEditor(props: EditorProps) {
           if (!selected) return;
           const key=licenceBoard ? 'licenseStatus' : 'insuranceStatus';
           if (ownerContext && (licenceBoard ? licenceRecorded : insuranceRecorded) && record.saved[key] === selected.label) {
-            confirmChoice(licenceBoard ? 'Licence status' : 'Insurance status',selected.label);
+            returnToOverview();
             return;
           }
           void navigate(()=>{
             if (!ownerContext && licenceBoard) form?.setAssetLicenseStatus(selected.value);
             else if (!ownerContext) form?.setAssetInsuranceStatus(selected.value);
             setStatusConfirmed(true);
-            confirmChoice(licenceBoard ? 'Licence status' : 'Insurance status',selected.label);
+            returnToOverview();
           }, ownerContext ? {[key]:selected.label} : undefined);
         }}>Save status</button>} />}
       {board && statusSelection !== undefined && <AssetChoiceDialog key={choosingHistory ? 'history':'status'}
@@ -858,7 +857,7 @@ function PaperworkEditor(props: EditorProps) {
         confirmAction={<button type="button" className={styles.primaryButton} disabled={sectionBlocked || !statusSelection} onClick={()=>{
           if (!choosingHistory && ['paid','outright','no'].includes(statusSelection)) { setChoosingHistory(true); return; }
           if (statusSelection==='unknown' && statusChoice==='unknown' && ownerContext && !financeStatusRecorded) {
-            void navigate(()=>{setStatusConfirmed(true);confirmChoice('Finance status',financeLabels.unknown);},{financeStatusConfirmed:'Yes'});
+            void navigate(()=>{setStatusConfirmed(true);returnToOverview();},{financeStatusConfirmed:'Yes'});
             return;
           }
           if (statusChoice === 'yes' && statusSelection === 'paid') {
@@ -876,7 +875,7 @@ function PaperworkEditor(props: EditorProps) {
         busy={busy} onClose={()=>setReleaseDate(undefined)} footer={<>
           <button type="button" className={styles.secondaryButton} disabled={busy} onClick={()=>setReleaseDate(undefined)}>Cancel</button>
           <button type="button" className={styles.primaryButton} disabled={busy || !releaseDate}
-            onClick={()=>void navigate(()=>setReleaseDate(undefined),{released:releaseDate})}>Confirm release</button></>}>
+            onClick={()=>void navigate(()=>{setReleaseDate(undefined);if (board) returnToOverview();},{released:releaseDate})}>Confirm release</button></>}>
         <label className={ui.field}><span>Security release date</span><DateInput calendarHint={financeDateHints.released} value={releaseDate} onValueChange={setReleaseDate}/></label>
         {record.error && <p role="alert">{record.error}</p>}
       </LeadActionDialog>,document.body)}
@@ -888,7 +887,7 @@ function PaperworkEditor(props: EditorProps) {
           if (ownerPaperwork && !groupFinance) {
             void navigate(()=>{
               setSettlementOpen(false);
-              if (board) confirmChoice('Finance status',financeLabels.paid);
+              if (board) returnToOverview();
             },{settled:settlementDate});
           } else if (board) void saveFinanceChoice('paid');
           else {
@@ -896,12 +895,12 @@ function PaperworkEditor(props: EditorProps) {
             form?.setAssetFinanceStatus('paid');
           }
         }} />}
-      <div className={ui.editor} onChangeCapture={()=>setSectionSaved(false)}>
+      <div className={ui.editor}>
         <h4 ref={heading} tabIndex={-1} className={ui.heading}>{editorTitle}</h4>
+        {accountingBoard && openTopic && <p className={ui.sectionHelp}>{accountingHelp[openTopic as AccountingSection]}</p>}
         {showPurchaseUpload && !loading && <button type="button" className={ui.textAction} disabled={busy}
           onClick={()=>{
             if (accountingBoard) void navigate(()=>{
-              purchaseDocumentReturn.current = true;
               openBoardTopic('Documents');
             },undefined,false,openTopic);
             else documentsGroup.current?.focus();
@@ -929,6 +928,7 @@ function PaperworkEditor(props: EditorProps) {
               ref={group===documentsGroupData ? documentsGroup : undefined} tabIndex={group===documentsGroupData ? -1 : undefined}
               disabled={isSavingAssetStatus || savingSection} aria-label={group.title}>
               {group.title!==editorTitle && <legend className={ui.groupHeading}>{group.title}</legend>}
+              {accounting && group.accountingTopic && <p className={ui.sectionHelp+' '+ui.wide}>{accountingHelp[group.accountingTopic]}</p>}
               {group.fields}
             </fieldset>)}
       </div>

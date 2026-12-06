@@ -261,5 +261,11 @@
 .fieldError, .editor [role=alert] { color: var(--app-danger, #a12828); font-weight: 650; }
 .editor input:user-invalid, .editor input[aria-invalid=true] { border-color: var(--app-danger, #a12828); }
 
-.saveReceipt { align-self: center; color: var(--app-text, #23483a); font-size: .9rem; font-weight: 700; }
-.saveReceipt:empty { display: none; }
+.sectionHelp, .fieldHelp {
+  margin: 0;
+  color: var(--app-text, #23483a);
+  font-weight: 600;
+  line-height: 1.45;
+}
+.sectionHelp { font-size: 1rem; }
+.fieldHelp { font-size: .88rem; }

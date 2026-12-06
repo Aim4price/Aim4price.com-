@@ -106,15 +106,12 @@ async function openSectionTile(page, topic, section='finance') {
 }
 
 async function returnToOverview(page, section='finance') {
-  await page.waitForFunction(()=>document.querySelector('[data-paperwork-save]:enabled, [data-paperwork-overview-back]:enabled'));
-  if (await page.$('[data-paperwork-save]:enabled')) {
-    assert.ok(await page.$eval('[data-paperwork-overview-back]',button=>button.disabled));
-    await page.click('[data-paperwork-save]');
-  }
-  await page.waitForSelector('[data-paperwork-overview-back]:enabled');
-  assert.equal(await page.$('[data-'+section+'-overview]'),null,'Saving keeps this section open');
-  await page.click('[data-paperwork-overview-back]');
-  await page.waitForSelector('[data-'+section+'-overview]');
+  const overview='[data-'+section+'-overview]';
+  await page.waitForFunction(board=>document.querySelector(board) || document.querySelector('[data-paperwork-save]:enabled'),{},overview);
+  if (!await page.$(overview)) await page.click('[data-paperwork-save]:enabled');
+  await page.waitForSelector(overview);
+  assert.equal(await page.$('[data-paperwork-overview-back]'),null);
+
 }
 
 async function checkRegisterActionDialogs(page, width) {
@@ -746,11 +743,18 @@ async function click(page, text) {
     await click(page,'Attach a purchase document');
     await expectAccountingStep('Documents');
     await page.click('[data-paperwork-save]');
-    await page.waitForSelector('[data-paperwork-overview-back]:enabled');
-    await click(page,'Back'); await expectAccountingStep('Acquisition details');
+    await page.waitForSelector('[data-accounting-overview]');
+    await openAccounting('Depreciation terms');
+    await expectAccountingStep('Straight-line details');
+    await page.type(accountingFields+' input[placeholder="e.g. 8"]','8');
+    await page.type(accountingFields+' input[placeholder="Enter amount"]','0');
     await accountingOverview();
-    await openAccounting('Depreciation');
-    await expectAccountingStep('Depreciation details');
+    assert.match(await page.$eval('[data-accounting-section="Depreciation terms"]',el=>el.textContent),/Useful life · 8 years/);
+    await openAccounting('Depreciation terms');
+    assert.equal(await page.$eval(accountingFields+' input[placeholder="Enter amount"]',el=>el.value),'0');
+    await accountingOverview();
+    await openAccounting('Depreciation setup');
+    await expectAccountingStep('Depreciation setup');
     const startDate = accountingFields+' input[aria-label="Depreciation start date"]';
     assert.equal(await page.$eval(startDate,input=>input.value),'');
     await click(page,'Use ready-for-use date');
@@ -763,8 +767,10 @@ async function click(page, text) {
       return caption?.textContent && caption.scrollWidth <= caption.clientWidth + 1;
     })));
     await click(page,'Units of production'); await click(page,'Save method');
-    await expectAccountingStep('Depreciation terms');
-    const terms = await page.$eval(accountingFields+'[aria-label="Depreciation terms"]',el=>el.textContent);
+    await page.waitForSelector('[data-accounting-overview]');
+    await openAccounting('Depreciation terms');
+    await expectAccountingStep('Units of production details');
+    const terms = await page.$eval(accountingFields+'[aria-label="Units of production details"]',el=>el.textContent);
     assert.match(terms,/Expected lifetime units/i);
     assert.match(terms,/Unit of measure/i);
     assert.doesNotMatch(terms,/Useful life in years/i);
@@ -775,13 +781,16 @@ async function click(page, text) {
     rejectAccountingSave=true;
     await page.click('[data-paperwork-save]');
     await page.waitForFunction(()=>document.querySelector('[data-asset-paperwork] [role=alert]')?.textContent.includes('Unable to save'));
-    assert.ok(await page.$eval('[data-paperwork-overview-back]',el=>el.disabled));
+    assert.equal(await page.$('[data-accounting-overview]'),null);
     assert.equal(await page.$eval(accountingFields+' textarea',el=>el.value),'Reviewed');
     await page.click('[data-paperwork-save]');
-    await page.waitForSelector('[data-paperwork-overview-back]:enabled');
+    await page.waitForSelector('[data-accounting-overview]');
+    assert.match(await page.$eval('[data-accounting-section="Notes"]',el=>el.textContent),/Reviewed/);
     assert.equal(accountingAnswers.note,'Reviewed');
-    await page.type(accountingFields+' textarea',' with accountant');
-    assert.ok(await page.$eval('[data-paperwork-overview-back]',el=>el.disabled),'Editing a saved section requires saving again');
+    await openAccounting('Notes');
+    await page.focus(accountingFields+' textarea');
+    await page.keyboard.press('End');
+    await page.keyboard.type(' with accountant');
     await accountingOverview();
     assert.equal(accountingAnswers.note,'Reviewed with accountant');
     await openAccounting('Documents'); await expectAccountingStep('Documents');
@@ -809,15 +818,25 @@ async function click(page, text) {
     }
     await treatment('Ask my accountant');
     assert.equal(await page.$eval('[data-accounting-section="Accounting treatment"]',el=>el.dataset.state),'deferred');
+    await openAccounting('Accounting treatment');
+    const treatmentOptions='[role=group][aria-label="How is this recorded in your books?"]';
+    await page.click(treatmentOptions+' button[title="Other"]');
+    await click(page,'Enter manually');
+    const customTreatment='input[maxlength="80"]';
+    await page.waitForSelector(customTreatment,{visible:true});
+    await page.type(customTreatment,'Custom classification');
+    await click(page,'Save treatment');
+    await page.waitForSelector(customTreatment,{hidden:true});
+    assert.match(await page.$eval('[data-accounting-section="Accounting treatment"]',el=>el.textContent),/Custom classification/);
     await treatment('Inventory');
     assert.ok((await accountingTiles()).includes('Book figures'));
-    assert.ok(!(await accountingTiles()).includes('Depreciation'));
+    assert.ok(!(await accountingTiles()).includes('Depreciation setup'));
     await treatment('Expensed');
     assert.ok(!(await accountingTiles()).includes('Book figures'));
     await treatment('Fixed asset');
     assert.equal(await page.$eval('[data-accounting-section="Accounting treatment"]',el=>el.dataset.state),'complete');
-    assert.ok(!(await accountingTiles()).includes('Depreciation'));
-    await openAccounting('Asset status');
+    assert.ok(!(await accountingTiles()).includes('Depreciation terms'));
+    await openAccounting('Depreciation setup');
     const chooseAccountingAnswer=async (label,answer)=>{
       await page.click('button[aria-label^="'+label+' —"]');
       const group='[role=group][aria-label="'+label+'"]';
@@ -826,15 +845,20 @@ async function click(page, text) {
       await click(page,'Save choice');
     };
     await chooseAccountingAnswer('Depreciation status','Fully depreciated');
+    await page.waitForSelector('[data-accounting-overview]');
+    await openAccounting('Asset status');
     await chooseAccountingAnswer('Still in use?','Yes');
     await accountingOverview();
     assert.equal(accountingAnswers.fullyDepreciated,'Yes');
     assert.equal(accountingAnswers.inUse,'Yes');
-    await openAccounting('Asset status');
+    await openAccounting('Depreciation setup');
     await chooseAccountingAnswer('Depreciation status','Being depreciated');
+    await expectAccountingStep('Depreciation setup');
+    await accountingOverview();
+    await openAccounting('Asset status');
     await chooseAccountingAnswer('Disposal status','Disposed');
     await accountingOverview();
-    assert.ok((await accountingTiles()).includes('Depreciation'));
+    assert.ok((await accountingTiles()).includes('Depreciation setup'));
     assert.ok((await accountingTiles()).includes('Disposal details'));
     await openAccounting('Disposal details');
     await expectAccountingStep('Disposal details');
@@ -902,6 +926,7 @@ async function click(page, text) {
     await Promise.all([response(),page.click('[data-paperwork-save]')]);
     assert.ok(!Object.hasOwn(financeWrites.at(-1),'financeCurrentOutstandingExVat'));
     assert.equal(assets[0].specsJson.financeCurrentOutstandingExVat,12654.32);
+    await openSectionTile(page,'Agreement details');
     await page.waitForFunction(()=>document.querySelector('[data-finance-slide] input[inputmode="decimal"]')?.value==='12 654.32');
     const editedBalance=await financeInput('Outstanding balance');
     await editedBalance.click({clickCount:3});
@@ -959,6 +984,7 @@ async function click(page, text) {
     await click(page,'Record security release');
     await page.type(releaseDialog+' input[placeholder="DD/MM/YYYY"]','02/12/2026');
     await click(page,'Confirm release');
+    await openSectionTile(page,'Security');
     await page.waitForFunction(()=>document.querySelector('[data-finance-slide] fieldset')?.textContent.includes('Security release date'));
     assert.equal(financeAnswers.pledged,'No');
     assert.equal(financeAnswers.released,'2026-12-02');
@@ -1069,8 +1095,6 @@ async function click(page, text) {
     const limitDialog='[role=dialog]:has(> footer button[type=submit][form])';
     async function saveCoverToOverview() {
       await page.click('[data-cover-terms-save]');
-      await page.waitForSelector('[data-cover-terms-overview]:enabled');
-      await page.click('[data-cover-terms-overview]');
       await page.waitForSelector('[data-insurance-overview]');
     }
     const amountInput=limitDialog+' input[name="limit"]';
@@ -1102,7 +1126,7 @@ async function click(page, text) {
     rejectCoverSave=true;
     await page.click('[data-cover-terms-save]');
     await page.waitForSelector(limitDialog+' [role=alert]');
-    assert.equal(await page.$eval('[data-cover-terms-overview]',el=>el.disabled),true);
+    assert.equal(await page.$('[data-insurance-overview]'),null);
     assert.equal(await page.$eval(percentInput,el=>el.value),'12.5');
     await saveCoverToOverview();
     assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'First loss',percent:'12.5'}]);

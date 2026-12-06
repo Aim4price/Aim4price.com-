@@ -1,13 +1,27 @@
-import {canDepreciate, depreciationStatus, depreciationStatusChoices, purchaseInclVat, treatmentLabel} from '../lib/accounting-paperwork';
+import {depreciationStatus, depreciationStatusChoices, purchaseInclVat, treatmentLabel} from '../lib/accounting-paperwork';
 import type {Answers} from '../lib/register-paperwork';
 import type {SectionSummary, SectionTile} from './PaperworkSectionOverview';
 
 const icons = {
   'Accounting treatment':'receipt', 'Acquisition details':'briefcase', 'Asset status':'box',
-  Depreciation:'clock', 'Book figures':'tag', 'Disposal details':'receipt', Notes:'receipt', Documents:'box',
+  'Depreciation setup':'clock', 'Depreciation terms':'receipt', 'Book figures':'tag', 'Disposal details':'receipt', Notes:'receipt', Documents:'box',
 } as const;
 export type AccountingSection = keyof typeof icons;
 export const accountingSections = Object.keys(icons) as AccountingSection[];
+export const accountingHelp:Record<AccountingSection,string> = {
+  'Accounting treatment':'Choose how the business records this asset in its books.',
+  'Acquisition details':'Use the invoice or acquisition record for the date, cost, supplier and reference.',
+  'Asset status':'Record whether the business still holds and uses this asset.',
+  'Depreciation setup':'Choose the depreciation status, then enter the dates and method from the asset schedule.',
+  'Depreciation terms':'Use the figures on your accountant’s asset schedule.',
+  'Book figures':'Enter the book values from the same reporting date.',
+  'Disposal details':'Use the sale or disposal record for the date, proceeds and reference.',
+  Notes:'Add anything the accountant should know about this asset.',
+  Documents:'Attach the invoice, asset schedule or other supporting records.',
+};
+export function hasDepreciationTerms(a:Answers) {
+  return [a.life,a.residual,a.depreciationRate,a.estimatedUnits,a.unitName,a.residualVat].some(Boolean);
+}
 export type AccountingDocuments = {documents:number; queuedDocuments:number};
 
 // Partial older records can be opened even before their treatment is confirmed.
@@ -15,8 +29,9 @@ export function hasAccountingDetails(topic:AccountingSection, a:Answers, docs:Ac
   switch (topic) {
     case 'Accounting treatment': return true;
     case 'Acquisition details': return Boolean(a.acquisitionDate || a.acquisitionCost || a.supplier || a.reference);
-    case 'Asset status': return Boolean(a.assetClass || a.inUse || a.disposition || a.depreciates);
-    case 'Depreciation': return a.depreciates === 'Yes';
+    case 'Asset status': return Boolean(a.assetClass || a.inUse || a.disposition);
+    case 'Depreciation setup': return Boolean(a.depreciates || a.start || a.method || a.available);
+    case 'Depreciation terms': return hasDepreciationTerms(a);
     case 'Book figures': return Boolean(a.bookDate || a.carrying || a.accumulated);
     case 'Disposal details': return Boolean(a.disposalDate || a.proceeds || a.disposalReference);
     case 'Notes': return Boolean(a.note?.trim());
@@ -52,22 +67,34 @@ export function accountingTile(title:AccountingSection, a:Answers, docs:Accounti
         if (!hasAccountingDetails(title,a,docs)) return partial('Confirm whether the asset is held or disposed');
         if (a.disposition === 'Unknown') return deferred('Disposal status to confirm');
         if (!a.disposition) return partial('Confirm held or disposed');
-        if (canDepreciate(a.treatment) && a.depreciates==='Unknown') return deferred('Depreciation status to confirm with accountant');
-        if (canDepreciate(a.treatment) && !depreciationStatus(a)) return partial('Choose the depreciation status');
         if (a.treatment==='Fixed asset' && a.inUse==='Unknown') return deferred('Current use to confirm');
         if (a.treatment === 'Fixed asset' && !a.inUse) return partial('Confirm current use');
-        return complete([a.disposition,a.inUse==='Yes' && 'Still in use',canDepreciate(a.treatment) && depreciationStatusChoices.find(option=>option.value===depreciationStatus(a))?.label].filter(Boolean).join(' · '));
-      case 'Depreciation':
-        if (a.fullyDepreciated==='Yes') return complete('Fully depreciated');
+        return complete([a.disposition,a.inUse==='Yes' && 'Still in use'].filter(Boolean).join(' · '));
+      case 'Depreciation setup': {
+        if (a.depreciates==='Unknown') return deferred('Depreciation status to confirm');
+        if (!a.depreciates) return partial('Choose the depreciation status');
+        if (a.depreciates!=='Yes' || a.fullyDepreciated==='Yes') {
+          const status=depreciationStatusChoices.find(option=>option.value===depreciationStatus(a));
+          if (status) return complete(status.label);
+        }
         if (a.method==='To confirm') return deferred('Method to confirm with accountant');
-        if (!a.method && !a.start && !a.available && !a.life && !a.residual) return partial('Add the depreciation method and start date');
-        if (!a.method || a.method === 'To confirm') return partial('Confirm the depreciation method');
-        if (a.method === 'Other' && !a.methodOther) return partial('Add the method name');
+        if (!a.method) return partial('Choose the depreciation method');
+        if (a.method==='Other' && !a.methodOther) return partial('Add the method name');
         if (!a.start) return partial('Add the depreciation start date');
-        if (a.method === 'Units of production' && (!a.estimatedUnits || !a.unitName)) return partial('Add lifetime units and measure');
-        if (a.method === 'Diminishing balance' && !a.depreciationRate) return partial('Add the annual rate');
-        if (a.method === 'Straight-line' && !a.life) return partial('Add the useful life');
-        return complete(a.method === 'Other' ? a.methodOther : a.method);
+        return complete((a.method==='Other' ? a.methodOther : a.method)+' · From '+dated(a.start));
+      }
+      case 'Depreciation terms': {
+        if (a.fullyDepreciated==='Yes' && !hasDepreciationTerms(a)) return ready('Add terms from the asset schedule');
+        if (a.method==='Straight-line') return a.life ? complete('Useful life · '+a.life+(Number(a.life)===1 ? ' year' : ' years')) : partial('Enter useful life');
+        if (a.method==='Diminishing balance') return a.depreciationRate ? complete('Annual rate · '+a.depreciationRate+'%') : partial('Enter the annual rate');
+        if (a.method==='Units of production') {
+          if (!a.estimatedUnits) return partial('Enter expected lifetime usage');
+          if (!a.unitName) return partial('Enter the unit of measure');
+          return complete(Number(a.estimatedUnits).toLocaleString('en-ZA')+' '+a.unitName);
+        }
+        if (a.residual) return complete('Residual value · '+rand(a.residual));
+        return hasDepreciationTerms(a) ? complete('Review recorded terms') : ready('Add terms from the asset schedule');
+      }
       case 'Book figures':
         if (!hasAccountingDetails(title,a,docs)) return ready('Add a dated carrying amount');
         if (!a.bookDate) return partial('Add the reporting date');
