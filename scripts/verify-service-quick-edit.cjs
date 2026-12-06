@@ -7,14 +7,14 @@ const puppeteer = require('puppeteer-core');
 const chromium = require('@sparticuz/chromium');
 const root = path.resolve(__dirname, '..');
 (async () => {
-  const fixture = path.join(root, 'app/owner-app/service-edit-validation');
+  const fixture = path.join(root, 'app/service-edit-validation');
   let server, browser;
   try {
     await fs.mkdir(fixture);
     await fs.writeFile(path.join(fixture, 'page.tsx'), `'use client';
 import { useState } from 'react';
-import DesktopServiceModal from '../../../components/DesktopServiceModal';
-import MaintenanceEntryChoice from '../../../components/MaintenanceEntryChoice';
+import DesktopServiceModal from '../../components/DesktopServiceModal';
+import MaintenanceEntryChoice from '../../components/MaintenanceEntryChoice';
 export default function Page(){const [step,setStep]=useState('timing'),[result,setResult]=useState<unknown>(null),[type,setType]=useState<'service'|'checkup'>('service'); return <><div>Asset workspace</div>{step==='timing'?<MaintenanceEntryChoice step="timing" assetTitle="2023 Toyota Hilux" onClose={()=>{}} onDone={()=>setStep('type')} />:step==='type'?<MaintenanceEntryChoice step="type" timing="done" assetTitle="2023 Toyota Hilux" onClose={()=>{}} onType={value=>{setType(value);setStep('record')}} />:<DesktopServiceModal standalone partsEndpoint="/api/parts-fixture" record={{id:'fixture',assetTitle:'2023 Toyota Hilux',assetKind:'vehicle',maintenanceType:type,title:'Service',currentUsage:null,usageMetric:'km'}} onClose={()=>{}} onSubmit={setResult}/>}<pre id="result">{JSON.stringify(result)}</pre></>}`);
     server = spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-p','3038'],{cwd:root,stdio:['ignore','pipe','pipe']});
     await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Startup timeout')),90000);server.stdout.on('data',d=>{if(d.toString().includes('Ready')){clearTimeout(timer);resolve();}});server.stderr.on('data',d=>process.stderr.write(d));server.once('exit',()=>{clearTimeout(timer);reject(Error('Server exited'));});});
@@ -32,7 +32,7 @@ export default function Page(){const [step,setStep]=useState('timing'),[result,s
     };
     const fill=async (selector,value)=>{await page.$eval(selector,(e,value)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,value);e.dispatchEvent(new Event('input',{bubbles:true}));},value);};
     for(const [width,type] of [[1280,'Service'],[390,'Checkup']]){
-      await page.setViewport({width,height:900}); await page.goto('http://127.0.0.1:3038/owner-app/service-edit-validation',{waitUntil:'networkidle0',timeout:120000});
+      await page.setViewport({width,height:900}); await page.goto('http://127.0.0.1:3038/service-edit-validation',{waitUntil:'networkidle0',timeout:120000});
       for(const choice of ['Already done',type]){
         await page.waitForFunction(() => document.querySelector('[role=dialog] h2')?.textContent.includes('?'));
         const backdrop=await page.$eval('[role=dialog]',e=>({background:getComputedStyle(e).backgroundColor,blur:getComputedStyle(e).backdropFilter}));
@@ -63,5 +63,5 @@ export default function Page(){const [step,setStep]=useState('timing'),[result,s
       assert.ok(result.maintenanceWork.flatMap(w=>w.items).some(i=>i.label==='Manual job edited'));assert.ok(item);assert.deepEqual(item.parts,[{name:'Gasket',partNumber:'G-123',brand:'OEM'},{name:'Oil filter',partNumber:'OF-42',brand:'Toyota'}]);assert.match(result.completedNotes,/Renamed work/);assert.match(result.completedNotes,/G-123/);assert.match(result.completedNotes,/OF-42/);
     }
     assert.deepEqual(errors,[]);console.log('PASS chooser backdrop, quick edits, saved/manual parts, removal, service/checkup submission and mobile layout');
-  }finally{if(browser)await browser.close();if(server){const stopped=new Promise(resolve=>server.once('exit',resolve));server.kill();await stopped;}await fs.rm(fixture,{recursive:true,force:true});await fs.rm(path.join(root,'.next/types/app/owner-app/service-edit-validation'),{recursive:true,force:true});}
+  }finally{if(browser)await browser.close();if(server){const stopped=new Promise(resolve=>server.once('exit',resolve));server.kill();await stopped;}await fs.rm(fixture,{recursive:true,force:true});await fs.rm(path.join(root,'.next/types/app/service-edit-validation'),{recursive:true,force:true});}
 })().catch(error=>{console.error(error);process.exitCode=1;});

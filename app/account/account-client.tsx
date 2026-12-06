@@ -1309,13 +1309,6 @@ export default function AccountClient({
   }
 
 
-  function openDealerAppAccessPage() {
-    window.location.assign("/account/dealer-app");
-  }
-
-  function openOwnerAppAccessPage() {
-    window.location.assign("/account/owner-app");
-  }
 
   useEffect(() => {
     if (!sharedAccount || directory.loading || window.location.hash !== '#directory-listing-title') return;
@@ -1766,42 +1759,12 @@ export default function AccountClient({
                   aria-labelledby="apps-connections-actions-title"
                 >
                   <div className={styles.quickActionGroupHeader}>
-                    <h3 id="apps-connections-actions-title">Apps &amp; connections</h3>
+                    <h3 id="apps-connections-actions-title">Access &amp; connections</h3>
                   </div>
                   <div className={styles.quickActionList}>
                     {!isFreeBusiness && !(isOwnerAccount || isDealerAccount) && <Link className={styles.quickActionButton} href="/team/access" data-tooltip="View the workspaces and assets shared with you." data-tooltip-style="description"><QuickActionIcon name="connections" /><strong>My access</strong></Link>}
-                    {isFreeBusiness && <>
-                      <LockedBusinessAction icon="fieldManager" label="Desktop users" />
-                      {!isLicensingAccount && <LockedBusinessAction icon="ownerApp" label="Business App" />}
-                    </>}
+                    {isFreeBusiness && <LockedBusinessAction icon="fieldManager" label="Desktop users" />}
                     {!isFreeBusiness && canManageDesktopUsers && !isMiddlemanAccount && <Link className={styles.quickActionButton} href="/account/team-access" data-tooltip="Manage who can use your desktop workspace and what they can access." data-tooltip-style="description"><QuickActionIcon name="fieldManager" /><strong>Desktop users</strong></Link>}
-
-                    {isOwnerAccount ? (
-                      <button
-                        type="button"
-                        className={styles.quickActionButton}
-                        onClick={openOwnerAppAccessPage} data-tooltip="Manage staff access and permissions for the Manager App." data-tooltip-style="description"
-                        aria-label="Manage Manager App access"
-                      >
-                        <QuickActionIcon name="ownerApp" />
-                        <strong>Manager App access</strong>
-                      </button>
-                    ) : null}
-
-
-
-                    {isDealerAccount && !isLicensingAccount ? (
-                      <button
-                        type="button"
-                        className={styles.quickActionButton}
-                        onClick={openDealerAppAccessPage}
-                        data-tooltip={isMiddlemanAccount ? "Manage staff access and permissions for the Middleman App." : "Manage staff access and permissions for the Business App."}
-                        data-tooltip-style="description"
-                      >
-                        <QuickActionIcon name="dealer" />
-                        <strong>{isMiddlemanAccount ? "Middleman app access" : "Business App"}</strong>
-                      </button>
-                    ) : null}
 
                     {(isOwnerAccount || (isDealerAccount && !isMiddlemanAccount) || normalizedAccountType === "business") ? <Link className={styles.quickActionButton} href="/account/ai-connect" data-tooltip="Connect an AI assistant to read the atASSET data you allow." data-tooltip-style="description"><QuickActionIcon name="connections" /><strong>AI connections</strong></Link> : null}
                     {showAccounting && <Link className={styles.quickActionButton} href="/account/accounting" prefetch={false}><QuickActionIcon name="connections" /><strong>Accounting connections</strong></Link>}

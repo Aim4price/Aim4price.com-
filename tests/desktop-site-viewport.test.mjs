@@ -17,11 +17,6 @@ const valuationPagePath = new URL('../app/valuation/page.tsx', import.meta.url);
 const valuationPolishPath = new URL('../app/valuation/ValuationFlowPolish.tsx', import.meta.url);
 const valuationPolishStylesPath = new URL('../app/valuation/valuation-flow-polish.module.css', import.meta.url);
 
-const protectedAppLayoutPaths = [
-  new URL('../app/dealer/layout.tsx', import.meta.url),
-  new URL('../app/owner-app/layout.tsx', import.meta.url),
-];
-
 test('the normal website uses a device viewport with native zoom enabled', async () => {
   const [rootSource, homeSource] = await Promise.all([
     readFile(rootLayoutPath, 'utf8'),
@@ -42,17 +37,6 @@ test('the normal website renders immediately without an orientation gate', async
   assert.match(rootSource, /<body>[\s\S]*?<div className="appRoot">/);
   assert.doesNotMatch(rootSource, /MobileOrientationPrompt/);
   assert.doesNotMatch(rootSource, /Turn your phone sideways|Rotate to landscape/);
-});
-
-test('the three role apps keep zoomable device-width viewports', async () => {
-  for (const layoutPath of protectedAppLayoutPaths) {
-    const source = await readFile(layoutPath, 'utf8');
-
-    assert.match(source, /width:\s*['"]device-width['"]/);
-    assert.match(source, /initialScale:\s*1/);
-    assert.match(source, /userScalable:\s*true/);
-    assert.doesNotMatch(source, /maximumScale|minimumScale/);
-  }
 });
 
 test('the Home page no longer carries narrow-screen layout branches or copy', async () => {

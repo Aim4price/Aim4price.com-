@@ -733,15 +733,15 @@ test('consent preserves website login with app cookies and no referrer; app cont
   process.env.AIM4PRICE_AI_ORIGIN = config.origin;
   const cookie='better-auth.session_token=website; aim4price_owner_app=mobile';
   const request=new NextRequest(config.origin+'/api/ai/oauth/authorize',{method:'POST',headers:{Origin:config.origin,Cookie:cookie}});
-  assert.equal(middleware(request).headers.get('x-middleware-request-cookie'),cookie);
+  assert.equal(middleware(request).headers.get('x-middleware-request-cookie'),'better-auth.session_token=website');
   const proxiedRequest = new NextRequest('http://internal.railway:3000/api/ai/oauth/authorize', {method:'POST',headers:{Origin:config.origin,Cookie:cookie}});
-  assert.equal(middleware(proxiedRequest).headers.get('x-middleware-request-cookie'), cookie);
+  assert.equal(middleware(proxiedRequest).headers.get('x-middleware-request-cookie'), 'better-auth.session_token=website');
   const foreignRequest = new NextRequest('http://internal.railway:3000/api/ai/oauth/authorize', {method:'POST',headers:{Origin:'https://evil.example',Cookie:cookie}});
   assert.ok(!middleware(foreignRequest).headers.get('x-middleware-request-cookie').includes('better-auth'));
   if (previousOrigin === undefined) delete process.env.AIM4PRICE_AI_ORIGIN;
   else process.env.AIM4PRICE_AI_ORIGIN = previousOrigin;
   const appRequest=new NextRequest(config.origin+'/api/ai/oauth/authorize',{method:'POST',headers:{Origin:config.origin,Cookie:cookie,'x-aim4price-client-realm':'owner'}});
-  const response=middleware(appRequest);assert.equal(response.headers.get('x-middleware-request-x-aim4price-app-realm'),'owner');assert.ok(!response.headers.get('x-middleware-request-cookie').includes('better-auth'));
+  const response=middleware(appRequest);assert.equal(response.status,410);assert.equal(response.headers.has('x-middleware-request-cookie'),false);
 });
 
 test('approval requires explicit terms acknowledgement', () => {

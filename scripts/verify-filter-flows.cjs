@@ -7,7 +7,6 @@ const puppeteer = require('puppeteer-core');
 const chromium = require('@sparticuz/chromium');
 const root = path.resolve(__dirname, '..');
 const fixture = path.join(root, 'app/filter-validation');
-const nativeFixture = path.join(root, 'app/owner-app/filter-validation');
 const source = `'use client';
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -32,9 +31,8 @@ async function main() {
  let server, browser;
  const created=[];
  try {
-  await fs.mkdir(fixture); created.push(fixture); await fs.mkdir(nativeFixture); created.push(nativeFixture);
+  await fs.mkdir(fixture); created.push(fixture);
   await fs.writeFile(path.join(fixture,'page.tsx'),source);
-  await fs.writeFile(path.join(nativeFixture,'page.tsx'),"export { default } from '../../filter-validation/page';");
   server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-p','3030'],{cwd:root,env:{...process.env,PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'filter_test',PGPASSWORD:'local-fixture-only',PGDATABASE:'filter_test',BETTER_AUTH_SECRET:'local-filter-validation-secret-only'},stdio:['ignore','pipe','pipe']});
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Startup timed out')),60000);server.stdout.on('data',d=>{if(d.toString().includes('Ready')){clearTimeout(timer);resolve()}});server.once('exit',code=>reject(Error(`Next exited: ${code}`)));});
   browser=await puppeteer.launch({executablePath:process.env.CANVAS_BROWSER_PATH || await chromium.executablePath(),args:['--no-sandbox','--disable-setuid-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-zygote'],headless:true,pipe:true});
@@ -59,7 +57,7 @@ async function main() {
    await page.waitForSelector('[role="option"]',{visible:true});
    assert.ok(await page.evaluate(t=>{const option=[...document.querySelectorAll('[role="option"]')].find(e=>e.textContent.replace('✓','').trim()===t);if(!option)return false;option.click();return true;},text));
   };
-  for(const [route,width] of [['/filter-validation',1440],['/owner-app/filter-validation',430]]) {
+  for(const [route,width] of [['/filter-validation',1440],['/filter-validation',430]]) {
    await page.setViewport({width,height:900});await page.goto('http://127.0.0.1:3030'+route,{waitUntil:'networkidle0',timeout:120000});
    await click('Filter');await page.waitForSelector('[role="dialog"] [role="combobox"]');
    assert.equal(await page.$$eval('[role="dialog"] [role="combobox"]',es=>es.length),1);

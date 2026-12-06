@@ -8,14 +8,14 @@ const chromium = require('@sparticuz/chromium');
 const ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 async function main() {
-  const fixture = path.join(root,'app/owner-app/maintenance-validation');
+  const fixture = path.join(root,'app/maintenance-validation');
   const output = path.join(root,'.next/maintenance-validation');
   const compiled = ts.transpileModule(await fs.readFile(path.join(root,'lib/maintenance-catalogue-seed.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
   const exports = {}; new Function('exports',compiled)(exports);
   const catalogue = exports.maintenanceCatalogueSeed;
   let server, browser;
   try {
-    await fs.mkdir(fixture); await fs.writeFile(path.join(fixture,'page.tsx'), (await fs.readFile(path.join(root,'tests/fixtures/maintenance-catalogue-page.tsx'),'utf8')).replaceAll("'../../components/", "'../../../components/").replaceAll("'../../lib/", "'../../../lib/").replaceAll("'../../app/", "'../../").replaceAll("'../../tests/", "'../../../tests/"));
+    await fs.mkdir(fixture); await fs.writeFile(path.join(fixture,'page.tsx'), await fs.readFile(path.join(root,'tests/fixtures/maintenance-catalogue-page.tsx'),'utf8'));
     server = spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-p','3034'],{cwd:root,env:{...process.env,PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'maintenance_fixture',PGPASSWORD:'local-fixture-only',PGDATABASE:'maintenance_fixture',BETTER_AUTH_SECRET:'local-maintenance-fixture-secret'},stdio:['ignore','pipe','pipe']});
     await new Promise((resolve,reject)=>{ const timer=setTimeout(()=>reject(Error('Next startup timeout')),90000);server.stdout.on('data',d=>{if(d.toString().includes('Ready')){clearTimeout(timer);resolve();}});server.stderr.on('data',d=>process.stderr.write(d));server.once('exit',code=>{clearTimeout(timer);reject(Error(`Next exited ${code}`));}); });
     await fs.mkdir(output,{recursive:true});
@@ -47,7 +47,7 @@ async function main() {
       const button=handle.asElement();assert.ok(button,`Button ${text}`);
       await button.click();await handle.dispose();
     }
-    const url=origin+'/owner-app/maintenance-validation';
+    const url=origin+'/maintenance-validation';
     for(const source of ['basic','advanced'])for(const width of [430,1280]){
       await page.setViewport({width,height:900});await page.goto(`${url}?source=${source}`,{waitUntil:'networkidle0',timeout:120000});
       await page.waitForFunction(()=>document.body.textContent.includes('Frame and welds condition'));
@@ -198,7 +198,7 @@ async function main() {
     console.log('PASS Admin family search and independent family checklist editing');
     assert.deepEqual(errors,[]);
   } finally {
-    if(server){await fs.rm(fixture,{recursive:true,force:true});await fs.rm(path.join(root,'.next/types/app/owner-app/maintenance-validation'),{recursive:true,force:true});server.kill();}
+    if(server){await fs.rm(fixture,{recursive:true,force:true});await fs.rm(path.join(root,'.next/types/app/maintenance-validation'),{recursive:true,force:true});server.kill();}
     if(browser)await browser.close();
   }
 }

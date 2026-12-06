@@ -2,6 +2,12 @@ name: Aim4price Manager permissions and migration
 on:
   pull_request:
     paths:
+      - 'middleware.ts'
+      - 'lib/retired-app-routes.ts'
+      - 'public/*-sw.js'
+      - 'public/app-offline/retire-worker.js'
+      - 'scripts/verify-unified-app.cjs'
+      - 'tests/retired-app-routes.test.mjs'
       - 'lib/manager-*.ts'
       - 'lib/owner-app*.ts'
       - 'lib/team-*.ts'
@@ -43,11 +49,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run test:manager-qa
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: manager-qa-screenshots
-          path: /tmp/aim4price-manager-qa-*/*.png
-          if-no-files-found: ignore
-          retention-days: 7
+      - name: Verify retired installs and website sign-in on a landscape phone
+        run: |
+          node --experimental-strip-types --test tests/retired-app-routes.test.mjs
+          node scripts/verify-unified-app.cjs
+      - name: Check team access in the shared workspace
+        run: node scripts/verify-team-access.cjs

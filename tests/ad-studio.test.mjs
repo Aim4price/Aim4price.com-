@@ -926,8 +926,8 @@ test('Middleman navigation, app access and Marketplace stay focused without paid
   assert.match(dealerHome, /'discovery', 'marketplace', 'ad_studio', 'showroom'/);
   assert.match(dealerMarketplace, /middlemanMode=\{isMiddlemanAccountSubtype\(profile\.accountSubtype\)\}/);
   assert.doesNotMatch(dealerMarketplace, /if \(isMiddlemanAccountSubtype[^\n]*redirect/);
-  assert.match(account, /isMiddlemanAccount \? ['"]Middleman app access['"] : ['"]Business App['"]/);
-  assert.match(accessPage, /middlemanMode=\{isMiddlemanAccountSubtype\(profile\.accountSubtype\)\}/);
+  assert.doesNotMatch(account, /Middleman app access|Business App/);
+  assert.match(accessPage, /redirect\('\/account\/team-access'\)/);
   // Scope these checks to the Middleman override, not shared Dealer/Owner copy.
   const middlemanAccess = accessClient.match(/export function DealerAppAccessManagement[\s\S]*?return <AppAccessManagement[^;]+;/)?.[0] ?? '';
   assert.match(middlemanAccess, /middlemanMode \? \{/);
@@ -1071,28 +1071,11 @@ test('Advert Studio API denies unauthenticated, inactive, non-dealer and restric
   }
 });
 
-test('Middleman installs with its own identity and blue icon set', async () => {
-  const { GET } = await loadTypeScriptModule('app/dealer/manifest.webmanifest/route.ts', {
-    'next/server': { NextResponse: { json: (value) => value } },
-  });
-  const { GET: middlemanGET } = await loadTypeScriptModule('app/middleman/manifest.webmanifest/route.ts', {
-    'next/server': { NextResponse: { json: (value) => value } },
-  });
-  const middleman = middlemanGET(new Request('https://example.com/middleman/manifest.webmanifest'));
-  assert.equal(middleman.scope, '/middleman');
-  assert.equal(GET(new Request('https://example.com/dealer/manifest.webmanifest?app=middleman')).short_name, 'Dealer or Supplier');
-  const dealer = GET(new Request('https://example.com/dealer/manifest.webmanifest'));
-  assert.notEqual(middleman.id, dealer.id);
-  assert.equal(middleman.short_name, 'Middleman');
-  assert.equal(middleman.theme_color, '#1877F2');
-  assert.match(middleman.start_url, /^\/middleman\/login/);
-  assert.equal(dealer.short_name, 'Dealer or Supplier');
-  assert.equal(dealer.theme_color, '#103f34');
-  for (const icon of middleman.icons) {
-    const bytes = await readFile(new URL('../public/' + icon.src.split('/').pop().split('?')[0], import.meta.url));
-    assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-    assert.equal(bytes.readUInt32BE(16), Number(icon.sizes.split('x')[0]));
-  }
+test('Middleman and Dealer install the shared website', async () => {
+  const manifest = JSON.parse(await read('public/manifest.webmanifest'));
+  assert.equal(manifest.name, 'atASSET');
+  assert.equal(manifest.id, '/');
+  assert.equal(manifest.scope, '/');
 });
 
 test('Middleman shares Dealer launcher styling with notifications, its five tools and install handoff', async () => {

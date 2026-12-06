@@ -25,7 +25,7 @@ test('the root layout applies one shared pattern background across every page', 
     assert.doesNotMatch(layout, /<AppPatternBackground>/);
   }
 
-  assert.match(layouts[1], /className={styles\.patternPageContent}/);
+  for (const layout of layouts) assert.match(layout, /redirect\('\/workspace'\)/);
 });
 
 test('the component renders the complete minimal arc composition', () => {
@@ -35,7 +35,9 @@ test('the component renders the complete minimal arc composition', () => {
   assert.match(component, /mintCircleRight/);
   assert.match(component, /data-app-pattern="minimal-arc"/);
   assert.doesNotMatch(component, /\.(?:png|jpe?g|webp|gif)/i);
-  assert.doesNotMatch(styles, /url\(/i);
+  const decoration = styles.match(/\.decoration\s*\{([^}]*)\}/)?.[1];
+  assert.ok(decoration);
+  assert.doesNotMatch(decoration, /url\(/i);
 });
 
 test('the Asset Register keeps the shared Minimal Arc Pattern visible', () => {

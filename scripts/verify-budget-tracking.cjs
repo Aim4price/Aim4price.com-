@@ -5,14 +5,12 @@ const {spawn} = require('node:child_process');
 const puppeteer = require('puppeteer-core');
 const root = path.resolve(__dirname,'..');
 const fixture = path.join(root,'app/budget-validation');
-const native = path.join(root,'app/owner-app/budget-validation');
 const base={id:'budget-one',assetId:'tractor',assetTitle:'New Holland TT4.90',period:'monthly',periodLabel:'September 2026',periodKey:'2026-09',periodStart:'2026-09-01',periodEnd:'2026-10-01',amount:50000,spent:0,remaining:50000,overBy:0,percentUsed:0,warningPercent:80,includeFuelSlipCosts:false,status:'on_track',revision:1};
 let budgets=[{...base,expected:4000},{...base,id:'budget-two',expected:125.50,categories:['insurance','repair'],assetId:'truck',assetTitle:'Toyota Hilux',spent:45000,remaining:5000,percentUsed:90,status:'warning'},{...base,id:'budget-three',assetId:null,assetTitle:'All saved assets',period:'annual',periodLabel:'2026',periodKey:'2026',spent:60000,remaining:0,overBy:10000,percentUsed:120,status:'over_budget'}];
 const assets=[{id:'tractor',title:'New Holland TT4.90',kind:'tractor',categoryLabel:'Tractor',yearModel:2022,usageReading:1276,usageMetric:'hours',condition:'Good',value:200000,serialNumber:'TEST-001',meta:''},{id:'truck',title:'Toyota Hilux',kind:'vehicle',categoryLabel:'Vehicle',yearModel:2020,usageReading:100000,usageMetric:'km',condition:'Good',value:200000,serialNumber:'TEST-002',meta:''}];
 async function main(){let server,browser;const created=[];try{
- await fs.mkdir(fixture);created.push(fixture);await fs.mkdir(native);created.push(native);
+ await fs.mkdir(fixture);created.push(fixture);
  await fs.writeFile(path.join(fixture,'page.tsx'),`'use client';\nimport {useSearchParams} from 'next/navigation';\nimport MyInvoicesClient from '../my-invoices/my-invoices-client';\nexport default function Page(){const params=useSearchParams();return <MyInvoicesClient budgetsPage={params.get('page')!=='cost'} showAppHeader={false}/>;}`);
- await fs.writeFile(path.join(native,'page.tsx'),"export {default} from '../../budget-validation/page';");
  server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-p','3031'],{cwd:root,env:{...process.env,PGHOST:'127.0.0.1',PGUSER:'budget_fixture',PGPASSWORD:'local-fixture-only',PGDATABASE:'budget_fixture',BETTER_AUTH_SECRET:'local-budget-fixture-secret'},stdio:['ignore','pipe','pipe']});
  const logs=[];server.stdout.on('data',d=>logs.push(String(d)));server.stderr.on('data',d=>logs.push(String(d)));
  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Server timeout')),60000);server.stdout.on('data',d=>{if(String(d).includes('Ready')){clearTimeout(timer);resolve();}});server.once('exit',()=>reject(Error(logs.join(''))));});
@@ -198,7 +196,7 @@ async function main(){let server,browser;const created=[];try{
  assert.match(await page.$eval('#recurring-modal-title',e=>e.textContent),/Recurring cost details/);
  await page.click('[aria-label="Close recurring cost"]');
  assert.equal(savedCosts.length,1,'Cancelling a draft should not create another cost');
- await page.setViewport({width:430,height:932});await page.goto('http://localhost:3031/owner-app/budget-validation',{waitUntil:'networkidle0'});await page.waitForSelector('article[data-status]');await page.screenshot({path:'/tmp/budget-mobile.png',fullPage:true});
+ await page.setViewport({width:430,height:932});await page.goto('http://localhost:3031/budget-validation',{waitUntil:'networkidle0'});await page.waitForSelector('article[data-status]');await page.screenshot({path:'/tmp/budget-mobile.png',fullPage:true});
  await checkDetails('budget-one');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'No mobile horizontal overflow');
  // Exercise the painted picker scrollbar with a long list and a small, nonzero budget usage.

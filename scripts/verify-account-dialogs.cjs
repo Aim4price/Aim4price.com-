@@ -11,12 +11,12 @@ data.asset.completedMaintenanceRecords=[{...data.asset.nextMaintenance,id:'histo
 data.asset.loggedProblems=[{id:'history-problem',summary:'Oil leak fixture',note:'Inspect the seal',createdAtIso:'2026-10-24T10:00:00Z',notedAtIso:null,operatorName:'Owner'}];
 const root=path.resolve(__dirname,'..');
 async function main(){
-  const routes=['app/account-dialog-validation','app/owner-app/account-dialog-validation'];
+  const routes=['app/account-dialog-validation'];
   const output=path.join(root,'.next/account-dialog-validation');
   let server,browser;
   try {
     const source=await fs.readFile(path.join(root,'tests/fixtures/account-dialog-page.tsx'),'utf8');
-    for(const route of routes){await fs.mkdir(path.join(root,route));await fs.writeFile(path.join(root,route,'page.tsx'),route.includes('owner-app')?source.replaceAll("'../../", "'../../../"):source);}
+    for(const route of routes){await fs.mkdir(path.join(root,route));await fs.writeFile(path.join(root,route,'page.tsx'),source);}
     server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-p','3036'],{cwd:root,env:{...process.env,PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'fixture',PGPASSWORD:'local-fixture-only',PGDATABASE:'fixture',BETTER_AUTH_SECRET:'local-account-dialog-fixture-secret'},stdio:['ignore','pipe','pipe']});
     await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Next startup timed out')),90000);server.stdout.on('data',d=>{if(d.toString().includes('Ready')){clearTimeout(t);resolve();}});server.stderr.on('data',d=>process.stderr.write(d));server.once('exit',code=>{clearTimeout(t);reject(Error('Next exited '+code));});});
     await fs.mkdir(output,{recursive:true});
@@ -62,7 +62,7 @@ async function main(){
       assert.ok(geometry.radius<geometry.size/2,`${name}: owner-style square close button`);
       assert.ok(geometry.overflow<=2,`${name}: horizontal dialog overflow ${geometry.overflow}`);
     }
-    for(const [route,width,height] of [['/account-dialog-validation',1440,900],['/owner-app/account-dialog-validation',430,740],['/owner-app/account-dialog-validation',768,700]]){
+    for(const [route,width,height] of [['/account-dialog-validation',1440,900],['/account-dialog-validation',430,740],['/account-dialog-validation',768,700]]){
       await page.setViewport({width,height});
       async function visit(view){await page.goto('http://127.0.0.1:3036'+route+'?view='+view,{waitUntil:'networkidle0',timeout:120000});}
       await visit('cost');await page.waitForFunction(()=>document.body.textContent.includes('Example maintenance supplier'));
