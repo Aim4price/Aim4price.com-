@@ -10,7 +10,7 @@ export type AccountingSection = keyof typeof icons;
 export const accountingSections = Object.keys(icons) as AccountingSection[];
 export const accountingHelp:Record<AccountingSection,string> = {
   'Accounting treatment':'Choose how the business records this asset in its books.',
-  'Acquisition details':'Use the purchase invoice for the date, cost, supplier and reference.',
+  'Acquisition details':'Use the invoice or acquisition record for the date, cost, supplier and reference.',
   'Asset status':'Record whether the business still holds and uses this asset.',
   'Depreciation setup':'Choose the depreciation status, then enter the dates and method from the asset schedule.',
   'Depreciation terms':'Use the figures on your accountant’s asset schedule.',
@@ -84,6 +84,7 @@ export function accountingTile(title:AccountingSection, a:Answers, docs:Accounti
         return complete((a.method==='Other' ? a.methodOther : a.method)+' · From '+dated(a.start));
       }
       case 'Depreciation terms': {
+        if (a.fullyDepreciated==='Yes' && !hasDepreciationTerms(a)) return ready('Add terms from the asset schedule');
         if (a.method==='Straight-line') return a.life ? complete('Useful life · '+a.life+(Number(a.life)===1 ? ' year' : ' years')) : partial('Enter useful life');
         if (a.method==='Diminishing balance') return a.depreciationRate ? complete('Annual rate · '+a.depreciationRate+'%') : partial('Enter the annual rate');
         if (a.method==='Units of production') {

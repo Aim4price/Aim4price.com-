@@ -18,6 +18,8 @@ function OwnerFinance(){
 }
 export default function Page(){const [action,setAction]=useState('');return <><button onClick={()=>setAction('balance')}>Partner balance</button>
   <button onClick={()=>setAction('settle')}>Partner settlement</button>
+  <button onClick={()=>setAction('insurer')}>Partner insurance</button>
+  {action==='insurer' && <PartnerFinance section="insurance" asset={{id:'policy',title:'Test tractor'}} share={{token:'example',action:'cover'}} onSaved={()=>setAction('')} onClose={()=>setAction('')}/>}
   <button onClick={()=>setAction('owner-finance')}>Owner finance</button>
   {action==='owner-finance' && <OwnerFinance/>}
   {['balance','settle'].includes(action) && <PartnerFinance section="finance" asset={{id:'sample',title:'Sample tractor'}} share={{token:'example',action}} onSaved={()=>setAction('')} onClose={()=>setAction('')}/>}
@@ -32,6 +34,7 @@ export default function Page(){const [action,setAction]=useState('');return <><b
  const pledgeWrites=[],ownerAnswers={financeStatus:'Paid off'};
  const balanceAnswers={financeStatus:'Financed',sharedFacility:'No',pledged:'Yes'};
  let balanceVersion=0;
+ const policy={insuranceStatus:'Unknown'},policyWrites=[];
  let failPledgeOnce=true;
  page.on('request',r=>{const u=new URL(r.url());if(!u.pathname.startsWith('/api/'))return r.continue();
  if(u.pathname==='/api/asset-register/owner-paid/paperwork'){
@@ -45,6 +48,14 @@ export default function Page(){const [action,setAction]=useState('');return <><b
      Object.assign(ownerAnswers,patch);
    }
    return r.respond({contentType:'application/json',body:JSON.stringify({answers:ownerAnswers,version:String(pledgeWrites.length),item:{}})});
+ }
+ if(u.pathname.endsWith('/assets/policy/role-paperwork')){
+   if (r.method()==='PUT') {
+     const patch=JSON.parse(r.postData()).answers;
+     policyWrites.push(patch);Object.assign(policy,patch);
+   }
+   const allowedFields=policy.insuranceStatus==='Insured' ? ['insuranceStatus','insuranceInsurerName'] : ['insuranceStatus'];
+   return r.respond({contentType:'application/json',body:JSON.stringify({version:String(policyWrites.length),answers:{...policy},allowedFields})});
  }
  if(u.pathname.endsWith('/role-paperwork')){
    if (r.method()==='PUT') {
@@ -233,6 +244,22 @@ export default function Page(){const [action,setAction]=useState('');return <><b
    assert.deepEqual(writes.at(-1).body.expected,{[key]:''});
  }
  await page.setViewport({width:1920,height:1080});
+ await click('Partner insurance');
+ const insurerName='[data-finance-slide] fieldset label input';
+ await page.waitForSelector('button[aria-label^="Insurance status"]');
+ assert.equal(await page.$(insurerName),null);
+ await choose('Insurance status','Insured','Save choice');
+ await page.click('[data-paperwork-save]:enabled');
+ await page.waitForSelector(insurerName,{visible:true});
+ assert.deepEqual(policyWrites,[{insuranceStatus:'Insured'}]);
+ await fill('Insurer name','Example insurer');
+ await saveSection();
+ assert.deepEqual(policyWrites.at(-1),{insuranceInsurerName:'Example insurer'});
+ await click('Partner insurance');
+ await page.waitForSelector(insurerName);
+ assert.equal(await page.$eval(insurerName,el=>el.value),'Example insurer');
+ await saveSection();
+ assert.equal(policyWrites.length,2,'Reopening a saved section does not duplicate the write');
  await click('Owner finance');
  const pledge='button[aria-label^="Pledged as security? —"]';
  const date='fieldset input[placeholder="DD/MM/YYYY"]';

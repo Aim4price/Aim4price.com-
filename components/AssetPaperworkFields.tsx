@@ -4,7 +4,7 @@ import { licenceExpiryNotice } from '../lib/licence-summary';
 import { licenceLabels, licenceCanRenew, licenceShowsRegistration, parseLicenceStatus } from '../lib/licence-share-readiness';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {coverTerms} from '../lib/insurance-cover-terms';
-import {liabilityOnly} from '../lib/asset-insurance-cover';
+import {agriculturalMotor, liabilityOnly} from '../lib/asset-insurance-cover';
 import {financeDateHints} from './finance-paperwork-copy';
 import {depreciationStatus, depreciationStatusChoices, treatmentLabel} from '../lib/accounting-paperwork';
 import LeadActionDialog from './leads/LeadActionDialog';
@@ -326,9 +326,8 @@ function PaperworkEditor(props: EditorProps) {
             const updates:Answers={depreciates:applies ? 'Yes' : choice==='none' ? 'No' : choice==='future' ? 'Not started yet' : 'Unknown'};
             if (applies) updates.fullyDepreciated=choice==='finished' ? 'Yes' : 'No';
             for (const [key,value] of Object.entries(updates)) record.change(key,value);
-            if (choice!=='current' || (record.answers.start && record.answers.method && (record.answers.method!=='Other' || record.answers.methodOther))) {
-              void navigate(returnToOverview,updates,false,openTopic);
-            }
+            const setup=accountingTile('Depreciation setup',{...record.answers,...updates},accountingBoard);
+            void saveChoice(updates,setup.state!=='partial');
           }}/>;
       }
       return <RegisterPaperworkField finance={section==='finance'} disabled={section==='finance' && Boolean(field.options) && (isSavingAssetStatus || (ownerContext?.assetSavePending && !isSecurityField(key)) || Boolean(partner && key==='pledged' && record.saved.pledged==='Yes'))} insurance={section==='insurance' ? {...record,initialCover,coverTermSave: insuranceBoard && ownerContext ? {
@@ -337,11 +336,20 @@ function PaperworkEditor(props: EditorProps) {
         ? {...field, options: field.options?.filter(option => option !== ownFinancePledge)} : field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
         onChange={value => {
           record.change(key,value);
-          if (accountingBoard && key==='method' && (value==='To confirm' || (record.answers.start && (value!=='Other' || record.answers.methodOther)))) {
-            void navigate(returnToOverview,{method:value},false,openTopic);
-          }
-          if ((licenceBoard && key==='firstApplication' && value!=='Yes') || (board && key==='pledged' && value!=='Yes' && !hasRelease)) {
-            void navigate(returnToOverview,{[key]:value},false,openTopic);
+          const updates={[key]:value};
+          const next={...record.answers,...updates};
+          if (accountingBoard && (key==='method' || key==='disposition' || key==='inUse')) {
+            const topic=key==='method' ? 'Depreciation setup' : 'Asset status';
+            void saveChoice(updates,accountingTile(topic,next,accountingBoard).state!=='partial');
+          } else if (licenceBoard && key==='firstApplication') {
+            void saveChoice(updates,value!=='Yes');
+          } else if (board && key==='pledged') {
+            void saveChoice(updates,value!=='Yes' && !hasRelease);
+          } else if (insuranceBoard && (key==='listing' || key==='cover')) {
+            const schedule=insuranceTile('Policy schedule',next,insuranceRecorded,insuranceBoard);
+            const motor=next.cover?.split('\n').includes(agriculturalMotor);
+            const needsBasis=motor && insuranceTile('Terms and limits',next,insuranceRecorded,insuranceBoard).state==='partial';
+            void saveChoice(updates,schedule.state!=='partial' && !needsBasis);
           }
           if (board || section !== 'finance' || !field.options) return;
           // Security choices save independently of an in-flight asset status edit.
@@ -594,7 +602,7 @@ function PaperworkEditor(props: EditorProps) {
     const method=record.answers.method;
     const termsRecorded=hasDepreciationTerms(record.answers);
     const methodChosen=Boolean(method && method!=='To confirm');
-    if (!accountingBoard || (termsRecorded || (methodChosen && record.answers.fullyDepreciated!=='Yes'))) {
+    if (!accountingBoard || termsRecorded || methodChosen) {
       const keys=['life','depreciationRate','estimatedUnits','unitName','residual'].filter(key=>{
         if (!accountingBoard || record.answers[key]) return true;
         if (key==='residual' && record.answers.residualVat) return true;
@@ -744,6 +752,10 @@ function PaperworkEditor(props: EditorProps) {
       navigating.current = false;
       if (saveTopic) setSavingSection(false);
     }
+  }
+
+  function saveChoice(updates:Answers,sectionFinished:boolean) {
+    return navigate(()=>{if (sectionFinished) returnToOverview();},updates,false,openTopic);
   }
 
   async function saveFinanceChoice(status:FinanceStatusChoice) {

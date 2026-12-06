@@ -744,6 +744,15 @@ async function click(page, text) {
     await expectAccountingStep('Documents');
     await page.click('[data-paperwork-save]');
     await page.waitForSelector('[data-accounting-overview]');
+    await openAccounting('Depreciation terms');
+    await expectAccountingStep('Straight-line details');
+    await page.type(accountingFields+' input[placeholder="e.g. 8"]','8');
+    await page.type(accountingFields+' input[placeholder="Enter amount"]','0');
+    await accountingOverview();
+    assert.match(await page.$eval('[data-accounting-section="Depreciation terms"]',el=>el.textContent),/Useful life · 8 years/);
+    await openAccounting('Depreciation terms');
+    assert.equal(await page.$eval(accountingFields+' input[placeholder="Enter amount"]',el=>el.value),'0');
+    await accountingOverview();
     await openAccounting('Depreciation setup');
     await expectAccountingStep('Depreciation setup');
     const startDate = accountingFields+' input[aria-label="Depreciation start date"]';
@@ -779,7 +788,9 @@ async function click(page, text) {
     assert.match(await page.$eval('[data-accounting-section="Notes"]',el=>el.textContent),/Reviewed/);
     assert.equal(accountingAnswers.note,'Reviewed');
     await openAccounting('Notes');
-    await page.type(accountingFields+' textarea',' with accountant');
+    await page.focus(accountingFields+' textarea');
+    await page.keyboard.press('End');
+    await page.keyboard.type(' with accountant');
     await accountingOverview();
     assert.equal(accountingAnswers.note,'Reviewed with accountant');
     await openAccounting('Documents'); await expectAccountingStep('Documents');
@@ -807,6 +818,16 @@ async function click(page, text) {
     }
     await treatment('Ask my accountant');
     assert.equal(await page.$eval('[data-accounting-section="Accounting treatment"]',el=>el.dataset.state),'deferred');
+    await openAccounting('Accounting treatment');
+    const treatmentOptions='[role=group][aria-label="How is this recorded in your books?"]';
+    await page.click(treatmentOptions+' button[title="Other"]');
+    await click(page,'Enter manually');
+    const customTreatment='input[maxlength="80"]';
+    await page.waitForSelector(customTreatment,{visible:true});
+    await page.type(customTreatment,'Custom classification');
+    await click(page,'Save treatment');
+    await page.waitForSelector(customTreatment,{hidden:true});
+    assert.match(await page.$eval('[data-accounting-section="Accounting treatment"]',el=>el.textContent),/Custom classification/);
     await treatment('Inventory');
     assert.ok((await accountingTiles()).includes('Book figures'));
     assert.ok(!(await accountingTiles()).includes('Depreciation setup'));
