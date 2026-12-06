@@ -54,8 +54,8 @@ for (const businessSuffix of ['', '@farm']) for (const collisionOwner of [null, 
 });
 test('retired app has no executable pages or user APIs; installed copies receive a retirement worker',()=>{
  for(const path of ['app/field-manager','app/api/field-manager','app/api/field-managers','lib/field-manager.ts'])assert.equal(fs.existsSync(path),false,path);
- const middleware=fs.readFileSync('middleware.ts','utf8');assert.match(middleware,/status: 410/);assert.match(middleware,/owner-app\/login/);
- assert.match(fs.readFileSync('public/field-manager-sw.js','utf8'),/unregister/);
+ const middleware=fs.readFileSync('middleware.ts','utf8');assert.match(middleware,/status: 410/);assert.match(middleware,/retiredAppDestination/);
+ assert.match(fs.readFileSync('public/field-manager-sw.js','utf8'),/retire-worker/);
 });
 
 test('Manager user APIs translate database conflicts without exposing SQL details',async()=>{

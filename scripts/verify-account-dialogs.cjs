@@ -11,12 +11,12 @@ data.asset.completedMaintenanceRecords=[{...data.asset.nextMaintenance,id:'histo
 data.asset.loggedProblems=[{id:'history-problem',summary:'Oil leak fixture',note:'Inspect the seal',createdAtIso:'2026-10-24T10:00:00Z',notedAtIso:null,operatorName:'Owner'}];
 const root=path.resolve(__dirname,'..');
 async function main(){
-  const routes=['app/account-dialog-validation','app/owner-app/account-dialog-validation'];
+  const routes=['app/account-dialog-validation'];
   const output=path.join(root,'.next/account-dialog-validation');
   let server,browser;
   try {
     const source=await fs.readFile(path.join(root,'tests/fixtures/account-dialog-page.tsx'),'utf8');
-    for(const route of routes){await fs.mkdir(path.join(root,route));await fs.writeFile(path.join(root,route,'page.tsx'),route.includes('owner-app')?source.replaceAll("'../../", "'../../../"):source);}
+    for(const route of routes){await fs.mkdir(path.join(root,route));await fs.writeFile(path.join(root,route,'page.tsx'),source);}
     server=spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-p','3036'],{cwd:root,env:{...process.env,PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'fixture',PGPASSWORD:'local-fixture-only',PGDATABASE:'fixture',BETTER_AUTH_SECRET:'local-account-dialog-fixture-secret'},stdio:['ignore','pipe','pipe']});
     await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Next startup timed out')),90000);server.stdout.on('data',d=>{if(d.toString().includes('Ready')){clearTimeout(t);resolve();}});server.stderr.on('data',d=>process.stderr.write(d));server.once('exit',code=>{clearTimeout(t);reject(Error('Next exited '+code));});});
     await fs.mkdir(output,{recursive:true});
@@ -62,7 +62,7 @@ async function main(){
       assert.ok(geometry.radius<geometry.size/2,`${name}: owner-style square close button`);
       assert.ok(geometry.overflow<=2,`${name}: horizontal dialog overflow ${geometry.overflow}`);
     }
-    for(const [route,width,height] of [['/account-dialog-validation',1440,900],['/owner-app/account-dialog-validation',430,740],['/owner-app/account-dialog-validation',768,700]]){
+    for(const [route,width,height] of [['/account-dialog-validation',1440,900],['/account-dialog-validation',430,740],['/account-dialog-validation',768,700]]){
       await page.setViewport({width,height});
       async function visit(view){await page.goto('http://127.0.0.1:3036'+route+'?view='+view,{waitUntil:'networkidle0',timeout:120000});}
       await visit('cost');await page.waitForFunction(()=>document.body.textContent.includes('Example maintenance supplier'));
@@ -134,11 +134,11 @@ async function main(){
       await capture(`showroom-${width}`,'[aria-label="Close advert manager"]');
       console.log(`PASS real account dialogs at ${width}x${height}`);
     }
-    // Cover the website card as well as native app modals. The three actions,
+    // Cover the shared tracking card from phone to desktop. The three actions,
     // long asset title and recurring schedule reproduce the reported layout pressure.
-    for (const [width,native] of [[1920,false],[1440,false],[1024,false],[768,false],[430,false],[768,true],[430,true]]) {
+    for (const width of [1920,1440,1024,768,430]) {
       await page.setViewport({width,height:1080});
-      await page.goto('http://127.0.0.1:3036'+(native?'/owner-app':'')+'/account-dialog-validation?view='+(native?'tracker-app':'tracker'),{waitUntil:'networkidle0',timeout:120000});
+      await page.goto('http://127.0.0.1:3036/account-dialog-validation?view=tracker',{waitUntil:'networkidle0',timeout:120000});
       await page.waitForSelector('button[aria-label^="Manage 2023"]');
       await page.evaluate(()=>document.fonts.ready);
       const result=await page.evaluate(()=>{
@@ -153,14 +153,14 @@ async function main(){
         card.scrollIntoView({block:'start'});
         return {clipped,cutValues,overlaps,actions:actionRects.length,compactActions:actionRects.every(r=>r.height<=96),viewportFits:bounds.left>=-2&&bounds.right<=innerWidth+2};
       });
-      await page.screenshot({path:path.join(output,`tracking-card-${native?'app':'website'}-${width}.png`),fullPage:false});
+      await page.screenshot({path:path.join(output,`tracking-card-website-${width}.png`),fullPage:false});
       assert.equal(result.viewportFits,true,`Tracking card must fit viewport at ${width}`);
       assert.deepEqual(result.clipped,[],`Tracking card overflow at ${width}`);
       assert.deepEqual(result.cutValues,[],`Tracking detail values clipped at ${width}`);
       assert.equal(result.overlaps,false,`Tracking actions overlap at ${width}`);
       assert.equal(result.compactActions,true,`Tracking actions must remain compact at ${width}`);
       assert.equal(result.actions,3,'Service, History and Manage must all be tested');
-      console.log(`PASS expanded ${native?'app':'website'} tracking card at ${width}px`);
+      console.log(`PASS expanded website tracking card at ${width}px`);
     }
     // Regression for desktop Leads nested inside a narrower outer card.
     for (const width of [1920,1440,1024,768,430]) {

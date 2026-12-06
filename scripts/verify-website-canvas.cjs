@@ -680,20 +680,13 @@ async function check(browser, url) {
     await page.screenshot({path:path.join(output,`footer-full-width-${requestedScale}.png`)});
   }
   console.log('PASS Estimate shared background and full-width header/footer at 91% and 50%');
-  // Native apps keep their own mobile viewport, DOM host and shared styles.
-  for(const route of ['/owner-app/login','/dealer/login','/field-manager/login']) {
-    const snapshots=[];
-    for(const base of [url,...(process.env.CANVAS_BASELINE_URL?[process.env.CANVAS_BASELINE_URL]:[])]) {
-      await page.setViewport({width:430,height:900,isMobile:true,hasTouch:true,deviceScaleFactor:1});
-      await page.goto(base+route,{waitUntil:'networkidle2',timeout:120000});await page.evaluate(()=>document.fonts.ready);
-      assert.equal(await page.$('[data-website-canvas]'),null,`${route} excluded`);
-      assert.equal(await page.$('#aim4price-website-overlays'),null,`${route} native portal host`);
-      snapshots.push(await page.evaluate(()=>({viewport:document.querySelector('meta[name="viewport"]').content,cssVariable:getComputedStyle(document.body).getPropertyValue('--website-design-width'),items:[...document.querySelectorAll('h1,input,button')].map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {tag:e.tagName,text:e.textContent,width:r.width,height:r.height,x:r.x,y:r.y,font:s.fontSize}})})));
-      await page.screenshot({path:path.join(output,`${route.split('/')[1]}-${base===url?'current':'baseline'}.png`)});
-    }
-    assert.equal(snapshots[0].cssVariable,'');assert.match(snapshots[0].viewport,/width=device-width/);
-    if(snapshots.length===2) assert.deepEqual(snapshots[0],snapshots[1],`${route}: native geometry differs from baseline`);
-    console.log(`PASS ${route}: native mobile${snapshots.length===2?' baseline parity':''}`);
+  for (const role of ['owner-app', 'dealer', 'middleman', 'field-manager']) {
+    await page.setViewport({width:430,height:900,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+    await page.goto(url + '/' + role + '/login', {waitUntil:'domcontentloaded',timeout:120000});
+    assert.equal(new URL(page.url()).pathname, '/auth');
+    assert.equal(new URL(page.url()).searchParams.get('returnTo'), '/workspace');
+    await page.waitForSelector('[data-website-canvas]');
+    assert.equal(await page.$eval('link[rel="manifest"]', link => new URL(link.href).pathname), '/manifest.webmanifest');
   }
   assert.deepEqual(errors,[],'browser runtime errors');
   if(reports.length) await fs.writeFile(path.join(output,'results.json'),JSON.stringify(reports,null,2));

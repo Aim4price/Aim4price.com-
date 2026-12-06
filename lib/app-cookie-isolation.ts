@@ -12,6 +12,10 @@ export function hasAppCookies(cookie: string): boolean {
   return cookie.split(';').some(part => ALL_APP_COOKIES.has(part.trim().split('=')[0]));
 }
 
+export function withoutAppCookies(cookie: string): string {
+  return cookie.split(';').map(part => part.trim()).filter(part => part && !ALL_APP_COOKIES.has(part.split('=')[0])).join('; ');
+}
+
 export function isolateAppCookies(cookie: string, realm: AppRealm | null): string {
   const allowed = new Set(realm ? APP_COOKIES[realm] : []);
   return cookie.split(';').map(part => part.trim()).filter(part => {

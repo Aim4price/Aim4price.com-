@@ -41,17 +41,18 @@ test('middleware strips sibling, website and support cookies and replaces forged
   const realmModule = await load('lib/app-realm.ts');
   const cookieModule = await load('lib/app-cookie-isolation.ts');
   const { middleware } = await load('middleware.ts', {
-    'next/server': { NextResponse: { next: options => ({ request: options.request, headers: new Headers() }) } },
+    'next/server': { NextResponse: { next: options => ({ request: options.request, headers: new Headers() }), json: Response.json } },
     './lib/app-realm': realmModule,
+    './lib/retired-app-routes': await load('lib/retired-app-routes.ts'),
     './lib/app-cookie-isolation': cookieModule,
     './lib/trusted-request-origin': await load('lib/trusted-request-origin.ts'),
   });
   const cookies = 'better-auth.session_token=website; __Secure-better-auth.session_token=website; aim4price_admin_support_user_id=admin; aim4price_dealer_app_v2=dealer; aim4price_middleman_app_v1=middleman; aim4price_owner_app=owner; aim4price_field_manager=field';
-  for (const [realm, ownCookie] of Object.entries({dealer:'aim4price_dealer_app_v2=dealer', middleman:'aim4price_middleman_app_v1=middleman', owner:'aim4price_owner_app=owner', field:'aim4price_field_manager=field'})) {
+  for (const realm of ['dealer', 'middleman', 'owner', 'field']) {
     const result = middleware({ method: 'GET', nextUrl: new URL('https://internal.example/api/marketplace'), headers: new Headers({ cookie: cookies, 'x-aim4price-client-realm': realm, 'x-aim4price-app-realm': 'dealer' }) });
-    assert.equal(result.request.headers.get('x-aim4price-app-realm'), realm);
-    assert.equal(result.request.headers.get('cookie'), ownCookie);
-    assert.match(result.headers.get('Cache-Control'), /private, no-store/);
+    assert.equal(result.status, 410);
+    assert.equal(result.headers.has('x-middleware-request-cookie'), false);
+    assert.match(result.headers.get('Cache-Control'), /no-store/);
   }
   assert.equal(realmModule.requestAppRealm(new URL('https://example.com/api/dealer/login'), null, 'middleman'), 'dealer');
   assert.equal(realmModule.requestAppRealm(new URL('https://example.com/api/owner-app/users'), null, 'website'), null);
@@ -60,7 +61,7 @@ test('middleware strips sibling, website and support cookies and replaces forged
   const ambiguous = middleware({ method: 'GET', nextUrl: new URL('https://example.com/api/marketplace'), headers: new Headers({ cookie: cookies }) });
   assert.equal(ambiguous.request.headers.get('cookie'), '');
   const website = middleware({ method: 'GET', nextUrl: new URL('https://example.com/api/marketplace'), headers: new Headers({ cookie: cookies, 'x-aim4price-client-realm': 'website' }) });
-  assert.equal(website.request.headers.get('cookie'), cookies);
+  assert.equal(website.request.headers.get('cookie'), cookieModule.withoutAppCookies(cookies));
 });
 
 test('shared authentication and Marketplace use only the selected app account', async () => {

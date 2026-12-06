@@ -69,8 +69,7 @@ test('every app access page exposes an allowlisted QR install handoff', async ()
   assert.doesNotMatch(route, /searchParams\.get\(['"](?:url|target)['"]\)/);
 
   for (const loginPage of [ownerLogin, dealerLogin]) {
-    assert.match(loginPage, /forceInstallHandoff = isInstallHandoff\(searchParams\)/);
-    assert.match(loginPage, /!forceInstallHandoff/);
+    assert.match(loginPage, /redirect\('\/auth\?returnTo=%2Fworkspace#login'\)/);
   }
 
   assert.match(styles, /\.qrImageFrame \{[\s\S]*?aspect-ratio: 1 \/ 1/);

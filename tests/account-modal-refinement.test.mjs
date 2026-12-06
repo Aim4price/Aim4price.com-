@@ -16,12 +16,10 @@ test("account restores the original modal-based quick actions", async () => {
   assert.match(source, /Password & security/);
 });
 
-test("dedicated staff-management pages remain intact", async () => {
+test("staff management uses the shared team-access page", async () => {
   const source = await read("app/account/account-client.tsx");
-
-  assert.match(source, /window\.location\.assign\("\/account\/dealer-app"\)/);
-  assert.match(source, /window\.location\.assign\("\/account\/owner-app"\)/);
-  assert.match(source, /Business App/);
+  assert.match(source, /href="\/account\/team-access"/);
+  assert.doesNotMatch(source, /openDealerAppAccessPage|openOwnerAppAccessPage|Business App/);
 });
 
 test("the restored account receives server-preloaded profile and PIN data", async () => {

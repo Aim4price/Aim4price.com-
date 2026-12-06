@@ -18,6 +18,7 @@ const origins = load('lib/trusted-request-origin.ts', {});
 const middleware = load('middleware.ts', {
   'next/server': nextServer,
   './lib/trusted-request-origin': origins,
+  './lib/retired-app-routes': load('lib/retired-app-routes.ts', {}),
   './lib/app-realm': { requestAppRealm: () => null, appRealmForPath: () => null },
   './lib/app-cookie-isolation': { isolateAppCookies: cookie => cookie, hasAppCookies: () => false },
 }).middleware;

@@ -41,5 +41,5 @@ test('Active Dealer App sessions renew without redirecting on temporary failures
   assert.match(keeper, /method: 'POST'/);
   assert.match(keeper, /temporary network failure must never sign the user out/);
   assert.doesNotMatch(keeper, /location\.(assign|replace)|router\.push/);
-  assert.match(layout, /<DealerSessionKeeper \/>/);
+  assert.match(layout, /redirect\('\/workspace'\)/);
 });
