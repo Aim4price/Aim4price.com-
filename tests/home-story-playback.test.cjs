@@ -6,7 +6,7 @@ const ts = require('typescript');
 // Run the real component's hooks and event handlers with a deterministic clock.
 // Geometry stays at canonical canvas dimensions; no browser or database is required.
 function mountHero({ reducedMotion = false } = {}) {
-  let cursor = 0, dirty = true, tree, now = 0, nextId = 0;
+  let cursor = 0, dirty = true, tree, now = 0, nextId = 0, stepGesture;
   const hooks = [], effects = [], timers = new Map(), listeners = new Map();
   const changed = (a, b) => !a || a.length !== b.length || a.some((v, i) => !Object.is(v, b[i]));
   const add = (name, fn) => { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); };
@@ -22,7 +22,7 @@ function mountHero({ reducedMotion = false } = {}) {
     requestAnimationFrame: fn => schedule(fn, 16), cancelAnimationFrame: id => timers.delete(id),
     scrollTo: ({ top }) => { win.scrollY = top; schedule(() => emit('scroll'), 1); },
   };
-  const doc = { hidden: false, documentElement: {}, addEventListener: add, removeEventListener: win.removeEventListener };
+  const doc = { hidden: false, documentElement: {}, querySelector: () => null, addEventListener: add, removeEventListener: win.removeEventListener };
   const nodes = {
     heroSection: { getBoundingClientRect: () => ({ top: -win.scrollY, height: 4400 }) },
     heroSticky: { style: {}, getBoundingClientRect: () => ({ top: 0, height: 1000 }) },
@@ -55,7 +55,10 @@ function mountHero({ reducedMotion = false } = {}) {
     './home-opening': opening,
     react, 'react/jsx-runtime': { jsx, jsxs: jsx },
     '../lib/website-canvas': { currentWebsiteScale: () => 1 },
-    '../lib/home-story-scroll': { attachHomeStoryScroll: () => () => {} },
+    '../lib/home-story-scroll': { attachHomeStoryScroll: (_el, canStep, onStep) => {
+      stepGesture = direction => { if (canStep(direction)) onStep(direction); };
+      return () => { stepGesture = undefined; };
+    } },
     '../lib/home-story-swipe': { attachHomeStorySwipe: () => () => {} },
     './home-asset-preview': { __esModule: true, default: 'Preview' },
     './page.module.css': { __esModule: true, default: new Proxy({}, { get: (_, key) => key }) },
@@ -92,6 +95,9 @@ function mountHero({ reducedMotion = false } = {}) {
   flush();
   return {
     advance, click, find,
+    gesture(direction) { stepGesture(direction); flush(); advance(20); },
+    subtitle: () => find(n => n.props.className === 'heroBrandTitle').props.children[1]
+      .map(row => row.props.children[1].props.children).join(' ').trim(),
     branched: () => Boolean(find(n => n.type === opening.default)),
     expand() { click('Explore the views'); },
     step: () => tree.props['data-story-step'], playing: () => tree.props['data-autoplay'],
@@ -147,29 +153,55 @@ test('native scrolling still takes control after Play and reduced motion never a
   assert.ok(reduced.find(n => n.props.className === 'featureEndActions'));
 });
 
+const expected = [
+  'Asset management software built for South Africa.',
+  'Build your digital asset register.',
+  'Connect your accounting, tracking and AI tools.',
+  'Share your asset records with your business partners.',
+  'Colour in the details together.',
+];
+
 test('one subtitle types in the brand frame, clears completely and then unlocks the logo on the fifth message', () => {
   const h = mountHero();
-  const expected = [
-    'Asset management software built for South Africa.',
-    'Build your digital asset register.',
-    'Connect your accounting, tracking and AI tools.',
-    'Share your asset records with your business partners.',
-    'Colour in the details together.',
-  ];
-  const subtitle = () => h.find(n => n.props.className === 'heroBrandTitle').props.children[1]
-    .map(row => row.props.children[1].props.children).join(' ').trim();
   const logo = () => h.find(n => n.props['aria-label'] === 'Explore the views');
   for (const [index, text] of expected.entries()) {
-    assert.equal(subtitle(), '');
+    assert.equal(h.subtitle(), '');
     assert.equal(logo().props.disabled, true);
     const characters = text.length - (index === 4 ? 0 : 1); // fixed row break
     h.advance(240 + (characters - 1) * 45);
-    assert.equal(subtitle(), text);
+    assert.equal(h.subtitle(), text);
     assert.equal(logo().props.disabled, index !== 4);
     if (index < 4) {
-      h.advance(1799); assert.equal(subtitle(), text);
-      h.advance(1); assert.equal(subtitle(), '');
+      h.advance(1799); assert.equal(h.subtitle(), text);
+      h.advance(1); assert.equal(h.subtitle(), '');
     }
   }
   h.expand(); assert.equal(h.branched(), true);
+});
+
+test('scroll completes the current phrase and steps both ways without restarting the typewriter', () => {
+  const h = mountHero();
+  h.advance(650);
+  assert.ok(expected[0].startsWith(h.subtitle()) && h.subtitle() !== expected[0]);
+  h.gesture(1);
+  assert.equal(h.subtitle(), expected[0]);
+  h.advance(5000);
+  assert.equal(h.subtitle(), expected[0]);
+  for (let index = 1; index < expected.length; index++) {
+    h.gesture(1);
+    assert.equal(h.subtitle(), expected[index]);
+    assert.equal(h.find(n => n.props['aria-label'] === 'Explore the views').props.disabled, index < 4);
+  }
+  h.gesture(-1); assert.equal(h.subtitle(), expected[3]);
+  h.click('Scroll down to explore atASSET'); assert.equal(h.subtitle(), expected[4]);
+  h.gesture(1); assert.equal(h.branched(), true);
+  h.gesture(-1); assert.equal(h.subtitle(), expected[4]);
+});
+
+test('scrollbar positions within the intro select full phrases and resume from the selected one', () => {
+  const h = mountHero();
+  h.scroll(220); assert.equal(h.subtitle(), expected[2]);
+  h.gesture(1); assert.equal(h.subtitle(), expected[3]);
+  h.scroll(15); assert.equal(h.subtitle(), expected[0]);
+  h.advance(6000); assert.equal(h.subtitle(), expected[0]);
 });

@@ -18,7 +18,19 @@ const readingTime = 1800;
 const blankTime = 240;
 
 // One extra tick between phrases clears the subtitle before typing resumes.
-export const openingLength = messages.reduce((total, rows) => total + rows.join('').length + 1, -1);
+export const openingStops = messages.reduce<number[]>((stops, rows) => {
+  const previous = stops[stops.length - 1] ?? -1;
+  stops.push(previous + 1 + rows[0].length + rows[1].length);
+  return stops;
+}, []);
+export const openingLength = openingStops[openingStops.length - 1];
+
+export function nextOpeningMessage(count: number, direction: -1 | 1) {
+  if (direction === 1) return openingStops.findIndex(end => end > count);
+  // Moving back selects the previous phrase, including while the current one types.
+  const current = openingStops.findIndex(end => end >= count);
+  return current - 1;
+}
 
 export function openingFrame(count: number) {
   let visible = count;
@@ -58,7 +70,7 @@ export default function HomePartnerViews({ focusHeading }: { focusHeading: boole
 
       <div className={styles.panel}>
         <svg className={styles.connections} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M50 36 V25 M39 46 C30 46 29 37 20 37 M61 46 C70 46 71 37 80 37 M40 55 C33 55 34 75 23 75 M60 55 C67 55 66 75 77 75" />
+          <path d="M42 48 C32 48 31 38 17 38 M58 48 C68 48 69 38 83 38 M42 54 C33 54 33 78 23 78 M58 54 C67 54 67 78 77 78" />
         </svg>
         <div className={styles.hub}>
           <span className={styles.mark} aria-hidden="true" />
