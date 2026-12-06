@@ -3725,12 +3725,38 @@ button.storyHeroLogo:focus-visible, .featureCountdown button:focus-visible { out
 :global(html[data-background='dark']) .storyScrollCue:focus-visible { outline-color: #98dec0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .heroSection[data-home-opening] .storyHeroGrid {
+  .heroSection[data-partner-views] .storyHeroGrid {
     align-content: center;
     padding-block: 1.5rem 4rem;
   }
 
-  .heroSection[data-home-opening] :is(.assetStageMotion, .featureNarrative) {
+  .heroSection[data-partner-views] :is(.assetStageMotion, .featureNarrative) {
     display: none;
   }
+}
+
+.openingProgress:has(.rotatingProgressFill) { background: #cce7da; }
+.rotatingProgressFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #168b64;
+  transform-origin: left;
+  transition: transform 45ms linear;
+}
+button.storyHeroLogo:disabled { cursor: default; }
+.exploreViewsCue {
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: var(--brand-700);
+  font-size: 1rem;
+  font-weight: 720;
+}
+:global(html[data-background='dark']) .exploreViewsCue { color: #98dec0; }
+@media (prefers-reduced-motion: reduce) {
+  .rotatingProgressFill { transition: none; }
+  .heroSection button.storyHeroLogo:enabled { pointer-events: auto; }
 }

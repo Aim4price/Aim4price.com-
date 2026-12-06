@@ -88,12 +88,12 @@ function mountHero({ reducedMotion = false } = {}) {
     now = end; flush();
   }
   const find = predicate => { let result; walk(tree, node => { if (predicate(node)) result = node; }); return result; };
-  const click = label => { const button = find(n => n.props['aria-label'] === label || n.props.children === label); assert.ok(button, label); button.props.onClick(); flush(); };
+  const click = label => { const button = find(n => n.type === 'button' && (n.props['aria-label'] === label || n.props.children === label)); assert.ok(button, label); button.props.onClick(); flush(); };
   flush();
   return {
     advance, click, find,
-    opening: () => find(n => n.type === opening.default)?.props,
-    expand() { this.opening().onExpand(); flush(); },
+    branched: () => Boolean(find(n => n.type === opening.default)),
+    expand() { click('Explore the views'); },
     step: () => tree.props['data-story-step'], playing: () => tree.props['data-autoplay'],
     select(index) { find(n => n.type === 'Preview').props.onQuestionChange(exports.HERO_STAGES[index], index); flush(); },
     scroll(top) { win.scrollY = top; emit('scroll'); advance(20); },
@@ -140,9 +140,36 @@ test('native scrolling still takes control after Play and reduced motion never a
   h.scroll(2800); assert.equal(h.step(), 'cost'); assert.equal(h.playing(), 'false');
   h.scroll(1300); assert.equal(h.step(), 'worth');
   const reduced = mountHero({ reducedMotion: true });
-  assert.equal(reduced.opening().expanded, false);
-  reduced.expand(); assert.equal(reduced.opening().expanded, true);
+  assert.equal(reduced.branched(), false);
+  reduced.expand(); assert.equal(reduced.branched(), true);
   reduced.select(4); reduced.advance(90000);
   assert.equal(reduced.step(), 'attention'); assert.equal(reduced.playing(), 'false');
   assert.ok(reduced.find(n => n.props.className === 'featureEndActions'));
+});
+
+test('one subtitle types in the brand frame, clears completely and then unlocks the logo on the fifth message', () => {
+  const h = mountHero();
+  const expected = [
+    'Asset management software built for South Africa.',
+    'Build your digital asset register.',
+    'Connect your accounting, tracking and AI tools.',
+    'Share your asset records with your business partners.',
+    'Colour in the details together.',
+  ];
+  const subtitle = () => h.find(n => n.props.className === 'heroBrandTitle').props.children[1]
+    .map(row => row.props.children[1].props.children).join(' ').trim();
+  const logo = () => h.find(n => n.props['aria-label'] === 'Explore the views');
+  for (const [index, text] of expected.entries()) {
+    assert.equal(subtitle(), '');
+    assert.equal(logo().props.disabled, true);
+    const characters = text.length - (index === 4 ? 0 : 1); // fixed row break
+    h.advance(240 + (characters - 1) * 45);
+    assert.equal(subtitle(), text);
+    assert.equal(logo().props.disabled, index !== 4);
+    if (index < 4) {
+      h.advance(1799); assert.equal(subtitle(), text);
+      h.advance(1); assert.equal(subtitle(), '');
+    }
+  }
+  h.expand(); assert.equal(h.branched(), true);
 });
