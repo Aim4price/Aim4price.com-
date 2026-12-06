@@ -3,6 +3,7 @@ export function attachHomeStoryScroll(
   element: HTMLElement,
   canStep: (direction: -1 | 1) => boolean,
   onStep: (direction: -1 | 1) => void,
+  isQuickStep: () => boolean = () => false,
 ) {
   let lastWheel = -Infinity;
   let lastStep = -Infinity;
@@ -20,11 +21,11 @@ export function attachHomeStoryScroll(
     const direction = event.deltaY > 0 ? 1 : -1;
     if (!consumed && !canStep(direction)) return;
     event.preventDefault();
-    if (consumed || now - lastStep < 900) return;
+    if (consumed || (!isQuickStep() && now - lastStep < 900)) return;
     const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientHeight : 1);
     if (Math.sign(delta) !== Math.sign(total)) total = 0;
     total += delta;
-    if (Math.abs(total) < 90) return;
+    if (Math.abs(total) < (isQuickStep() ? 32 : 90)) return;
     consumed = true;
     lastStep = now;
     onStep(direction);
@@ -57,7 +58,7 @@ export function attachHomeStoryScroll(
     const direction = dy > 0 ? 1 : -1;
     if (Math.abs(dy) < 72 || !canStep(direction)) return;
     if (event.cancelable) event.preventDefault();
-    if (Date.now() - lastStep < 900) return;
+    if (!isQuickStep() && Date.now() - lastStep < 900) return;
     lastStep = Date.now();
     onStep(direction);
   };

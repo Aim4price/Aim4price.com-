@@ -15,7 +15,7 @@ import {
   type ComponentType,
 } from 'react';
 import HomeAssetPreview, { type QuestionKey } from './home-asset-preview';
-import HomePartnerViews, { openingDescription, openingFrame, openingLength } from './home-opening';
+import HomePartnerViews, { nextOpeningMessage, openingDescription, openingFrame, openingLength, openingStops } from './home-opening';
 import styles from './page.module.css';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
@@ -119,6 +119,10 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
 } = {}) {
   const [storyStepIndex, setStoryStepIndex] = useState(0);
   const [typedCount, setTypedCount] = useState(0);
+  const [manualMessage, setManualMessage] = useState<number | null>(null);
+  const openingCount = manualMessage === null ? typedCount : openingStops[manualMessage];
+  const openingCountRef = useRef(openingCount);
+  useEffect(() => { openingCountRef.current = openingCount; }, [openingCount]);
   const [staticPartnersOpen, setStaticPartnersOpen] = useState(false);
   const focusPartnerHeading = useRef(false);
   const [remainingMs, setRemainingMs] = useState(STORY_DURATIONS.brand);
@@ -149,6 +153,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
     const safeIndex = clampStoryIndex(nextIndex);
     if (safeIndex === 0 && storyStepRef.current !== 0) {
       setTypedCount(0);
+      setManualMessage(variant ? null : openingStops.length - 1);
       focusPartnerHeading.current = false;
     }
     storyStepRef.current = safeIndex;
@@ -161,7 +166,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
     } else {
       setActiveQuestion('worth');
     }
-  }, []);
+  }, [variant]);
 
   const finishAutoplay = useCallback(() => {
     autoplayFinishedRef.current = true;
@@ -178,7 +183,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
     setIsPaused(false);
   }, []);
 
-  const alignStoryScroll = useCallback((index: number) => {
+  const alignStoryScroll = useCallback((index: number, fraction = 0.5) => {
     // Discard an older scroll frame before resuming the selected card.
     if (scrollFrameRef.current !== null) {
       window.cancelAnimationFrame(scrollFrameRef.current);
@@ -192,7 +197,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
     const stickyTop = (parseFloat(getComputedStyle(sticky).top) || 0) * currentWebsiteScale();
     const trackStart = window.scrollY + sectionRect.top - stickyTop;
     const travel = homeStoryScrollTravel(sectionRect.height - sticky.getBoundingClientRect().height, trackStart);
-    const top = Math.max(0, trackStart + travel * ((index + 0.5) / HERO_STORY_STEPS.length));
+    const top = Math.max(0, trackStart + travel * ((index + fraction) / HERO_STORY_STEPS.length));
     alignedScrollRef.current = top;
     window.scrollTo({ top, behavior: 'instant' });
   }, [isDesktopStory]);
@@ -350,6 +355,10 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
         if (nextIndex !== storyStepRef.current) updateStoryStep(nextIndex);
 
         if (shouldClaimControl) {
+          if (!variant && nextIndex === 0) {
+            const fraction = progress * HERO_STORY_STEPS.length;
+            setManualMessage(Math.min(openingStops.length - 1, Math.floor(fraction * openingStops.length)));
+          }
           setHasAutoplayFinished(true);
           setIsManuallyControlled(true);
           setIsPaused(false);
@@ -389,7 +398,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
       }
       scrollClaimRef.current = false;
     };
-  }, [isDesktopStory, updateStoryStep]);
+  }, [isDesktopStory, updateStoryStep, variant]);
 
   useEffect(() => {
     const storyGrid = storyGridRef.current;
@@ -412,53 +421,78 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
     return () => window.removeEventListener('resize', measureAssetShift);
   }, [isDesktopStory, storyStepIndex]);
 
+  const inOpening = useCallback(() =>
+    !variant && isDesktopStory && storyStepRef.current === 0, [variant, isDesktopStory]);
+
+  const stepStory = useCallback((direction: -1 | 1) => {
+    if (!sectionRef.current) return;
+    autoplayFinishedRef.current = true;
+    setHasAutoplayFinished(true);
+    claimManualControl();
+
+    if (inOpening()) {
+      const message = nextOpeningMessage(openingCountRef.current, direction);
+      if (message >= 0) {
+        openingCountRef.current = openingStops[message];
+        setManualMessage(message);
+        alignStoryScroll(0, (message + 0.5) / openingStops.length);
+        return;
+      }
+      if (direction === -1) return;
+    }
+
+    const next = Math.max(isDesktopStory ? 0 : FEATURE_START_INDEX,
+      clampStoryIndex(storyStepRef.current + direction));
+    updateStoryStep(next);
+    const lastMessage = (openingStops.length - 0.5) / openingStops.length;
+    alignStoryScroll(next, next === 0 && !variant ? lastMessage : 0.5);
+  }, [alignStoryScroll, claimManualControl, inOpening, isDesktopStory, updateStoryStep, variant]);
+
   useEffect(() => {
     const sticky = stickyRef.current;
-    if (!sticky) return undefined;
-
-    return attachHomeStorySwipe(sticky, (direction) => {
-      const section = sectionRef.current;
-      if (!section) return;
-      const nextIndex = Math.max(
-        isDesktopStory ? 0 : FEATURE_START_INDEX,
-        clampStoryIndex(storyStepRef.current + direction),
-      );
-      autoplayFinishedRef.current = true;
-      setHasAutoplayFinished(true);
-      claimManualControl();
-      updateStoryStep(nextIndex);
-
-      alignStoryScroll(nextIndex);
-    });
-  }, [alignStoryScroll, claimManualControl, isDesktopStory, updateStoryStep]);
+    if (sticky) return attachHomeStorySwipe(sticky, stepStory);
+  }, [stepStory]);
 
   useEffect(() => {
     const sticky = stickyRef.current;
     if (!sticky || !isDesktopStory) return;
-    return attachHomeStoryScroll(sticky, (direction) => {
+    const canStep = (direction: -1 | 1) => {
       if (document.querySelector('dialog[open]')) return false;
+      if (inOpening() && direction === -1) return nextOpeningMessage(openingCountRef.current, -1) >= 0;
       const next = storyStepRef.current + direction;
       return next >= 0 && next < HERO_STORY_STEPS.length;
-    }, (direction) => {
-      const next = clampStoryIndex(storyStepRef.current + direction);
-      autoplayFinishedRef.current = true;
-      setHasAutoplayFinished(true);
-      claimManualControl();
-      updateStoryStep(next);
-      alignStoryScroll(next);
-    });
-  }, [alignStoryScroll, claimManualControl, isDesktopStory, updateStoryStep]);
+    };
+    const detachScroll = attachHomeStoryScroll(sticky, canStep, stepStory, inOpening);
+    const handleOpeningKey = (event: KeyboardEvent) => {
+      if (!inOpening() || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const target = event.target;
+      if (target !== document.body && target !== document.documentElement &&
+          !(target instanceof HTMLElement && sticky.contains(target) && target.matches('button'))) return;
+      let direction: -1 | 1;
+      if (event.key === 'ArrowDown' || event.key === 'PageDown') direction = 1;
+      else if (event.key === 'ArrowUp' || event.key === 'PageUp') direction = -1;
+      else return;
+      if (!canStep(direction)) return;
+      event.preventDefault();
+      if (!event.repeat) stepStory(direction);
+    };
+    window.addEventListener('keydown', handleOpeningKey);
+    return () => {
+      detachScroll();
+      window.removeEventListener('keydown', handleOpeningKey);
+    };
+  }, [inOpening, isDesktopStory, stepStory]);
 
   useEffect(() => {
     const length = variant ? TOTAL_TAGLINE_LENGTH : openingLength;
-    if (!canAutoplay || storyStepIndex !== 0 || isPaused || !isPageVisible || !isHeroVisible || typedCount >= length) return;
+    if (manualMessage !== null || !canAutoplay || storyStepIndex !== 0 || isPaused || !isPageVisible || !isHeroVisible || typedCount >= length) return;
     const delay = !variant ? openingFrame(typedCount).delay
       : typedCount === 0 ? 250
       : typedCount === FIRST_TAGLINE_LENGTH ? TAGLINE_HOLD_MS
       : TAGLINE_TYPE_DELAY_MS;
     const timer = window.setTimeout(() => setTypedCount((count) => Math.min(count + 1, length)), delay);
     return () => window.clearTimeout(timer);
-  }, [variant, canAutoplay, storyStepIndex, isPaused, isPageVisible, isHeroVisible, typedCount]);
+  }, [variant, canAutoplay, storyStepIndex, isPaused, isPageVisible, isHeroVisible, typedCount, manualMessage]);
 
   const startStory = () => {
     alignStoryScroll(canAutoplay ? 1 : FEATURE_START_INDEX);
@@ -470,7 +504,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
   };
 
   const openPartners = () => {
-    if (isDesktopStory && typedCount < openingLength) return;
+    if (isDesktopStory && openingCount < openingLength) return;
     focusPartnerHeading.current = true;
     if (!isDesktopStory) {
       setStaticPartnersOpen(true);
@@ -513,6 +547,10 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
     const sticky = stickyRef.current;
     if (!section || !sticky) return;
 
+    if (inOpening()) {
+      stepStory(1);
+      return;
+    }
     if (!variant && storyStepRef.current === 1) {
       alignStoryScroll(2);
       updateStoryStep(2);
@@ -544,7 +582,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
   };
 
   const taglineIndex = typedCount > FIRST_TAGLINE_LENGTH ? 1 : 0;
-  const frame = openingFrame(typedCount);
+  const frame = openingFrame(openingCount);
   const openingTagline = variant ? OPENING_TAGLINES[taglineIndex] : frame.rows;
   const taglineTypedCount = variant ? typedCount - (taglineIndex === 1 ? FIRST_TAGLINE_LENGTH : 0) : frame.visible;
   const storyStep = HERO_STORY_STEPS[storyStepIndex] ?? HERO_STORY_STEPS[0];
@@ -552,7 +590,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
     storyStepIndex < 2 ? 'opening' : storyStepIndex === 2 ? 'preview' : 'features';
 
   const showPartners = !variant && (isDesktopStory ? storyStepIndex === 1 : staticPartnersOpen);
-  const openingReady = !isDesktopStory || typedCount >= openingLength;
+  const openingReady = !isDesktopStory || openingCount >= openingLength;
 
   return (
     <section
@@ -598,11 +636,13 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
                     >
                       <p className={styles.heroBrandTitle}>
                         <span>
-                          atASSET
+                          {variant ? 'atASSET' : (
+                            <><span className={styles.wordmarkAt}>at</span><span className={styles.wordmarkAsset}>ASSET</span></>
+                          )}
                           <span className={styles.openingProgress} aria-hidden="true">
                             {!variant ? (
                               <span className={styles.rotatingProgressFill}
-                                style={{ transform: `scaleX(${openingReady ? 1 : typedCount / openingLength})` }} />
+                                style={{ transform: `scaleX(${openingReady ? 1 : openingCount / openingLength})` }} />
                             ) : isDesktopStory && storyStep === 'brand' && isAutoplaying &&
                               !isPaused && !isManuallyControlled && !hasAutoplayFinished &&
                               isHeroVisible && isPageVisible ? (
@@ -748,7 +788,7 @@ export default function HomeHeroExperience({ variant, Preview = HomeAssetPreview
               </div>
 
               {isDesktopStory &&
-                (variant || storyStep !== 'brand' || typedCount < openingLength) &&
+                (variant || storyStep !== 'brand' || !openingReady) &&
                 !isManuallyControlled &&
                 !hasAutoplayFinished ? (
                 <button

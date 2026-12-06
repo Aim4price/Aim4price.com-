@@ -6,16 +6,17 @@
   grid-area: 1 / 1 / 2 / -1;
   z-index: 6;
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
+  grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.3fr);
   align-items: center;
-  column-gap: 3.5rem;
+  column-gap: clamp(3rem, calc(var(--website-design-vw) * 4), 4.5rem);
+  padding-inline-end: var(--hero-working-inset, 0px);
   width: 100%;
   color: var(--ink);
 }
 
 .copy { min-width: 0; }
 .headline {
-  margin: 0 0 0.75rem;
+  margin: 0;
   font-size: clamp(2.85rem, calc(var(--website-design-vw) * 3.65), 3.85rem);
   font-weight: 790;
   letter-spacing: -0.055em;
@@ -24,7 +25,7 @@
 .headline em { color: var(--accent); font-style: normal; }
 .prompt {
   max-width: 30ch;
-  margin: 1.35rem 0 0;
+  margin: 1.15rem 0 0;
   font-size: 1.24rem;
   line-height: 1.48;
   font-weight: 520;
@@ -33,7 +34,10 @@
 .panel {
   position: relative;
   width: 100%;
-  height: clamp(18rem, calc(var(--website-visible-height, 100dvh) * 0.51), 29rem);
+  height: clamp(20rem, calc(var(--website-visible-height, 100dvh) * 0.6), 30rem);
+  container-type: size;
+  --hub-size: min(15cqw, 23cqh, 6.25rem);
+  --tile-size: clamp(2.25rem, 10.5cqh, 2.85rem);
   isolation: isolate;
 }
 .panel::before {
@@ -44,16 +48,26 @@
   border-radius: 2.15rem;
   background: radial-gradient(color-mix(in srgb, var(--accent) 13%, transparent) 0.8px, transparent 1px) 0 0 / 18px 18px, var(--panel);
 }
+/* The top connector starts below the Insurance label at every panel height. */
+.panel::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(7% + var(--tile-size) + 0.45rem + 1.2rem + 0.35rem);
+  bottom: calc(52% + var(--hub-size) / 2 + 0.35rem);
+  border-left: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  pointer-events: none;
+}
 .connections, .partners { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .connections path { fill: none; stroke: var(--accent); stroke-opacity: 0.5; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
-.panel::before, .connections, .partners { animation: revealPartners 360ms ease-out both; }
+.panel::before, .panel::after, .connections, .partners { animation: revealPartners 360ms ease-out both; }
 @keyframes revealPartners { from { opacity: 0; } to { opacity: 1; } }
 
 .hub {
   position: absolute;
   left: 50%;
-  top: 46%;
-  width: 15%;
+  top: 48%;
+  width: var(--hub-size);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   animation: settleHub 480ms cubic-bezier(.2,.8,.2,1) both;
@@ -83,7 +97,7 @@
   display: grid;
   width: 30%;
   justify-items: center;
-  gap: 0.38rem;
+  gap: 0.45rem;
   transform: translateX(-50%);
   color: var(--ink);
   font-size: 0.98rem;
@@ -94,7 +108,7 @@
 .tile {
   display: grid;
   place-items: center;
-  width: 2.85rem;
+  width: var(--tile-size);
   aspect-ratio: 1;
   border-radius: 0.88rem;
   border: 1px solid color-mix(in srgb, var(--accent) 12%, transparent);
@@ -103,11 +117,11 @@
   box-shadow: 0 3px 10px rgb(20 62 44 / 8%);
   font-size: 1.65rem;
 }
-.insurance { left: 50%; top: 5%; }
-.finance { left: 82%; top: 30%; }
-.accounting { left: 18%; top: 30%; }
-.licence { left: 23%; top: 72%; }
-.suppliers { left: 77%; top: 72%; }
+.insurance { left: 50%; top: 7%; }
+.finance { left: 83%; top: calc(38% - var(--tile-size) / 2); }
+.accounting { left: 17%; top: calc(38% - var(--tile-size) / 2); }
+.licence { left: 23%; top: calc(78% - var(--tile-size) / 2); }
+.suppliers { left: 77%; top: calc(78% - var(--tile-size) / 2); }
 :global(html[data-background='dark']) .opening {
   --accent: #98dec0;
   --ink: #f1f8f4;
@@ -116,5 +130,5 @@
 }
 :global(html[data-background='dark']) .mark { background-image: url('/brand/atasset-icon-inverse.png'); }
 @media (prefers-reduced-motion: reduce) {
-  .opening *, .panel::before { animation: none !important; transition: none !important; }
+  .opening *, .panel::before, .panel::after { animation: none !important; transition: none !important; }
 }

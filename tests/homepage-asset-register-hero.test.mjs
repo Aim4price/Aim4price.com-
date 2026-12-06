@@ -45,7 +45,7 @@ test('homepage plays one slower timed tour, stays on its final feature, then fol
 
   assert.match(hero, /^'use client';/);
   assert.match(hero, /atASSET asset management software built for South Africa/);
-  assert.match(hero, /<span>\s*atASSET\s*<span className=\{styles\.openingProgress\}/);
+  assert.match(hero, /className=\{styles\.wordmarkAt\}>at<\/span><span className=\{styles\.wordmarkAsset\}>ASSET<\/span>/);
   assert.match(hero, /'Asset Management Software'/);
   assert.match(hero, /'built for South Africa\.'/);
   assert.match(hero, /Know what you own\./);
