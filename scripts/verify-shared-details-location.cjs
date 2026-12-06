@@ -249,12 +249,13 @@ export default function Page(){const [action,setAction]=useState('');return <><b
 
  await fill('Security holder','Example bank');
  await fill('Facility reference','OD-12');
- await page.click('[data-paperwork-save]:enabled');
- await page.waitForFunction(()=>document.querySelector('[data-paperwork-save]')?.disabled);
- await page.waitForSelector(date,{visible:true});
+ const holderSaved=page.waitForResponse(r=>r.url().includes('/owner-paid/paperwork') && r.request().method()==='PUT' && r.ok());
+ await Promise.all([holderSaved,page.click('[data-paperwork-save]:enabled')]);
+ await page.waitForSelector(date+':enabled',{visible:true});
  assert.deepEqual(pledgeWrites,[{pledged:'Yes'},{securityPurpose:'An overdraft'},{securityHolder:'Example bank',facility:'OD-12'}]);
  // A pledge choice must leave an outstanding settlement edit in the form.
  await page.type(date,'01/12');
+ assert.equal(await page.$eval(date,input=>input.value),'01/12');
  await choose('Pledged as security?','Yes','Save choice');
  await page.waitForSelector(pledge+':enabled',{visible:true});
  assert.equal(await page.$eval(date,input=>input.value),'01/12');
