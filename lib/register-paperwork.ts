@@ -251,7 +251,7 @@ export function unsharedBusinessDetails(profile: {accountType:string; accountSub
 export const specialistActions: Partial<Record<Audience,Record<string,string>>> = {
   Insurer:{cover:'Update insurance details',upload:'Upload insurance documents',history:'View insurance history'},
   Financier:{confirmStatus:'Confirm finance status',agreement:'Update agreement',balance:'Balance or quote',settle:'Settlement or release',assetIdentity:'Update asset identity',serialNumber:'Update serial / VIN',viewDocuments:'View finance documents',upload:'Upload finance documents',addPhotos:'Add photos',history:'View finance history'},
-  Accountant:{classify:'Update acquisition and classification',books:'Update book figures',dispose:'Record disposal details',upload:'Upload accounting documents',history:'View accounting history'},
+  Accountant:{classify:'Update acquisition and classification',books:'Update value in accounts',dispose:'Record disposal details',upload:'Upload accounting documents',history:'View accounting history'},
   'Licence renewal partner':{assetIdentity:'Update asset identity',yearModel:'Update year model',licence:'Update licence details',upload:'Upload licence documents',history:'View licence history',serialNumber:'Update serial / VIN',addPhotos:'Add photos'},
 };
 export function licenceShareActions(value: unknown): string[] {

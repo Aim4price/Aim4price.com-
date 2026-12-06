@@ -358,6 +358,15 @@ function PaperworkEditor(props: EditorProps) {
     });
   }
 
+  function accountingSectionHelp(topic: AccountingSection) {
+    if (topic === 'Value in your accounts' && record.answers.treatment === 'Fixed asset' &&
+        accounting?.field !== 'carrying' && visibleQuestion(bookFields[2], record.answers) &&
+        (!accounting || record.allowedFields?.includes('accumulated'))) {
+      return 'Copy the date, net book value and total depreciation from your accountant’s fixed asset register.';
+    }
+    return accountingHelp[topic];
+  }
+
   function questions(title: string, ...keys: string[]) {
     if (accounting?.field && (!keys.includes(accounting.field) || !record.allowedFields?.includes(accounting.field))) return;
     const fields = questionFields(...keys);
@@ -589,7 +598,7 @@ function PaperworkEditor(props: EditorProps) {
     if (!accountingBoard) accountingQuestions('Accounting treatment','Classification','treatment','assetClass');
     if (visibleQuestion(bookFields[0],record.answers)) {
       const keys = accounting?.field === 'carrying' ? ['bookDate','carrying'] : ['bookDate','carrying','accumulated'];
-      accountingQuestions('Book figures','Book figures',...keys);
+      accountingQuestions('Value in your accounts','Value in your accounts',...keys);
     }
     if (accounting?.field === 'reference' || accounting?.field === 'supplier') {
       accountingQuestions('Acquisition details','Purchase details','supplier','reference');
@@ -897,7 +906,7 @@ function PaperworkEditor(props: EditorProps) {
         }} />}
       <div className={ui.editor}>
         <h4 ref={heading} tabIndex={-1} className={ui.heading}>{editorTitle}</h4>
-        {accountingBoard && openTopic && <p className={ui.sectionHelp}>{accountingHelp[openTopic as AccountingSection]}</p>}
+        {accountingBoard && openTopic && <p className={ui.sectionHelp}>{accountingSectionHelp(openTopic as AccountingSection)}</p>}
         {showPurchaseUpload && !loading && <button type="button" className={ui.textAction} disabled={busy}
           onClick={()=>{
             if (accountingBoard) void navigate(()=>{
@@ -928,7 +937,7 @@ function PaperworkEditor(props: EditorProps) {
               ref={group===documentsGroupData ? documentsGroup : undefined} tabIndex={group===documentsGroupData ? -1 : undefined}
               disabled={isSavingAssetStatus || savingSection} aria-label={group.title}>
               {group.title!==editorTitle && <legend className={ui.groupHeading}>{group.title}</legend>}
-              {accounting && group.accountingTopic && <p className={ui.sectionHelp+' '+ui.wide}>{accountingHelp[group.accountingTopic]}</p>}
+              {accounting && group.accountingTopic && <p className={ui.sectionHelp+' '+ui.wide}>{accountingSectionHelp(group.accountingTopic)}</p>}
               {group.fields}
             </fieldset>)}
       </div>

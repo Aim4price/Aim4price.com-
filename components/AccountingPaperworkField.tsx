@@ -44,7 +44,7 @@ export const accountingHints:Record<string,string> = {
   acquisitionDate:'Use the date the business acquired the asset.',
   available:'When was the asset ready for use by the business?',
   start:'Use the depreciation start date recorded in the books.',
-  bookDate:'Use the date the book figures relate to.',
+  bookDate:'Use the reporting date shown in your accounting records.',
   disposalDate:'Use the date the disposal was recorded.',
 };
 
@@ -85,8 +85,10 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
     change(field.key, stored);
   }
   const residual=field.key==='residual';
+  const amountHint = field.key === 'carrying' ? 'Net book value on the reporting date.' :
+    field.key === 'accumulated' ? 'Total depreciation recorded up to that date.' : 'Amount as recorded';
   const amountInput=<div className={layout.currencyControl}><span aria-hidden="true">R</span>
-    <GroupedCurrencyInput id={id} maxLength={19} placeholder={residual ? 'Enter amount' : 'Optional'} aria-describedby={residual ? id+'-hint' : undefined}
+    <GroupedCurrencyInput id={id} maxLength={19} placeholder={residual ? 'Enter amount' : 'Optional'} aria-describedby={residual || (!purchase && !insurance) ? id+'-hint' : undefined}
       value={draft?.amount === amount && draft.basis === basis ? draft.text : display}
       onBlur={()=>setDraft(undefined)} onValueChange={enter}/>
   </div>;
@@ -105,7 +107,7 @@ export function PaperworkMoneyField({field, answers, change}: Props) {
     {insurance && basis === 'Including VAT' && amount && <small className={ui.moneyHint}>R {formatCurrencyInput(scheduledAmountExVat(amount,basis))} excl. VAT at 15%</small>}
     {insurance && basis === 'Unknown' && <small className={ui.moneyHint}>Excluded from VAT-exclusive totals</small>}
     {residual ? <small id={id+'-hint'} className={ui.fieldHelp}>Enter the estimated value at the end of the asset’s useful life, if recorded.</small> :
-      !purchase && !insurance && <small className={ui.moneyHint}>Amount as recorded</small>}
+      !purchase && !insurance && <small id={id+'-hint'} className={ui.moneyHint}>{amountHint}</small>}
   </div>;
 }
 

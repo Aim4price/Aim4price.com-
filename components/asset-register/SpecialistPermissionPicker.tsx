@@ -9,7 +9,7 @@ const specialistSections: Record<SpecialistAudience, {
 }> = {
   Financier: {details: 'Finance agreement', secondary: 'Balances and settlements',
     secondaryActions: ['balance', 'settle'], disclosure: 'Include shared facility balances'},
-  Accountant: {details: 'Acquisition and disposal', secondary: 'Book figures', secondaryActions: ['books']},
+  Accountant: {details: 'Acquisition and disposal', secondary: 'Value in your accounts', secondaryActions: ['books']},
   Insurer: {details: 'Insurance details', secondary: 'Group insurance', secondaryActions: [], disclosure: 'Include group insurance limits'},
   'Licence renewal partner': {details: 'Licence details', secondaryActions: []},
 };
