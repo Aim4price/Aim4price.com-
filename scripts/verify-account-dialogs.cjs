@@ -134,11 +134,11 @@ async function main(){
       await capture(`showroom-${width}`,'[aria-label="Close advert manager"]');
       console.log(`PASS real account dialogs at ${width}x${height}`);
     }
-    // Cover the website card as well as native app modals. The three actions,
+    // Cover the shared tracking card from phone to desktop. The three actions,
     // long asset title and recurring schedule reproduce the reported layout pressure.
-    for (const [width,native] of [[1920,false],[1440,false],[1024,false],[768,false],[430,false],[768,true],[430,true]]) {
+    for (const width of [1920,1440,1024,768,430]) {
       await page.setViewport({width,height:1080});
-      await page.goto('http://127.0.0.1:3036'+(native?'/owner-app':'')+'/account-dialog-validation?view='+(native?'tracker-app':'tracker'),{waitUntil:'networkidle0',timeout:120000});
+      await page.goto('http://127.0.0.1:3036/account-dialog-validation?view=tracker',{waitUntil:'networkidle0',timeout:120000});
       await page.waitForSelector('button[aria-label^="Manage 2023"]');
       await page.evaluate(()=>document.fonts.ready);
       const result=await page.evaluate(()=>{
@@ -153,14 +153,14 @@ async function main(){
         card.scrollIntoView({block:'start'});
         return {clipped,cutValues,overlaps,actions:actionRects.length,compactActions:actionRects.every(r=>r.height<=96),viewportFits:bounds.left>=-2&&bounds.right<=innerWidth+2};
       });
-      await page.screenshot({path:path.join(output,`tracking-card-${native?'app':'website'}-${width}.png`),fullPage:false});
+      await page.screenshot({path:path.join(output,`tracking-card-website-${width}.png`),fullPage:false});
       assert.equal(result.viewportFits,true,`Tracking card must fit viewport at ${width}`);
       assert.deepEqual(result.clipped,[],`Tracking card overflow at ${width}`);
       assert.deepEqual(result.cutValues,[],`Tracking detail values clipped at ${width}`);
       assert.equal(result.overlaps,false,`Tracking actions overlap at ${width}`);
       assert.equal(result.compactActions,true,`Tracking actions must remain compact at ${width}`);
       assert.equal(result.actions,3,'Service, History and Manage must all be tested');
-      console.log(`PASS expanded ${native?'app':'website'} tracking card at ${width}px`);
+      console.log(`PASS expanded website tracking card at ${width}px`);
     }
     // Regression for desktop Leads nested inside a narrower outer card.
     for (const width of [1920,1440,1024,768,430]) {

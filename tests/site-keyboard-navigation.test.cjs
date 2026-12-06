@@ -104,21 +104,14 @@ test('site keyboard navigation in a touch landscape viewport', async t => {
     assert.deepEqual(await actions(), ['go']);
   });
 
-  await t.test('offline PIN setup advances to confirmation, then submits the active form', async () => {
-    for (const area of ['owner-app', 'dealer', 'middleman']) {
-      const html = fs.readFileSync(path.join(__dirname, '../public', area, 'offline.html'), 'utf8');
-      await mount(html);
-      await page.$eval('#unlock-form', form => {
-        for (const el of form.querySelectorAll('[hidden]')) el.hidden = false;
-        for (let el = form; el; el = el.parentElement) el.hidden = false;
-      });
-      await page.type('#pin', '12345678');
-      await enter();
-      assert.equal(await active(), 'confirm-pin', area);
-      await page.type('#confirm-pin', '12345678');
-      await enter();
-      assert.deepEqual(await actions(), ['unlock-button'], area);
-    }
+  await t.test('password confirmation advances to the form submit in the shared website', async () => {
+    await mount('<form><input id="password" type="password" enterkeyhint="next"><input id="confirm" type="password" enterkeyhint="go"><button id="save">Save</button></form>');
+    await page.type('#password', 'fixture-password');
+    await enter();
+    assert.equal(await active(), 'confirm');
+    await page.type('#confirm', 'fixture-password');
+    await enter();
+    assert.deepEqual(await actions(), ['save']);
   });
 
   await t.test('multiple competing actions and neighbouring editors are isolated', async () => {

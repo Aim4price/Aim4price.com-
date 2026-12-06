@@ -53,5 +53,6 @@ jobs:
         run: |
           node --experimental-strip-types --test tests/retired-app-routes.test.mjs
           node scripts/verify-unified-app.cjs
+          node scripts/verify-app-offline.cjs
       - name: Check team access in the shared workspace
         run: node scripts/verify-team-access.cjs

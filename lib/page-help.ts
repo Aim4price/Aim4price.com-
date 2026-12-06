@@ -135,7 +135,7 @@ export const pageHelp = {
     purpose: "Give businesses one place to manage their profile, asset activity and staff access.",
     actions: [
       "Use Assets & activity for registers, transfers and notifications.",
-      "Use Apps & connections for desktop users, Dealer or Supplier App staff and AI access where available.",
+      "Use Access & connections to manage team members and available connections.",
       "Keep contact, directory, billing and security details current.",
     ],
     start: "Open the relevant Quick actions option. For profile changes, start in Account overview.",
@@ -145,10 +145,10 @@ export const pageHelp = {
     purpose: "Keep your trading profile and the people who can work under it easy to manage.",
     actions: [
       "Update the business and contact details you use for trading.",
-      "Use Middleman app access to manage your team’s logins.",
+      "Open My Showroom to review the adverts buyers can see.",
       "Review available billing, notification and security settings.",
     ],
-    start: "Start in Account overview for profile changes or Quick actions for app access.",
+    start: "Start in Account overview to update your trading profile.",
   },
   sharingAccount: {
     title: "Business & Sharing Account",

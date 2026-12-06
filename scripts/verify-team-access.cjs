@@ -237,8 +237,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    ]})});window.dispatchEvent(new Event('focus'));
  });
  await page.waitForFunction(()=>document.body.textContent.includes('Middleman workspace'));
- assert(await page.evaluate(()=>document.body.textContent.includes('Business App')));
- assert(await page.evaluate(()=>document.body.textContent.includes('Middleman app access')));
+ assert(await page.evaluate(()=>document.body.textContent.includes('Desktop users')));
+ assert.equal(await page.evaluate(()=>document.body.textContent.includes('Business App')),false);
+ assert(await page.evaluate(()=>document.body.textContent.includes('Desktop asset access')));
+ assert.equal(await page.evaluate(()=>document.body.textContent.includes('Middleman app access')),false);
  await click('Permissions');await page.waitForSelector('[role="dialog"]');
  assert(await page.evaluate(()=>document.querySelector('[role="dialog"]').textContent.includes('Your invitation is pending')));
  assert.equal(await page.evaluate(()=>document.querySelector('[role="dialog"]').textContent.includes('Allowed')),false);

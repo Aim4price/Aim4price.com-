@@ -8,14 +8,14 @@ const chromium = require('@sparticuz/chromium');
 const ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 async function main() {
-  const fixture = path.join(root,'app/maintenance-validation');
+  const fixture = path.join(root,'app/scan/maintenance-validation');
   const output = path.join(root,'.next/maintenance-validation');
   const compiled = ts.transpileModule(await fs.readFile(path.join(root,'lib/maintenance-catalogue-seed.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
   const exports = {}; new Function('exports',compiled)(exports);
   const catalogue = exports.maintenanceCatalogueSeed;
   let server, browser;
   try {
-    await fs.mkdir(fixture); await fs.writeFile(path.join(fixture,'page.tsx'), await fs.readFile(path.join(root,'tests/fixtures/maintenance-catalogue-page.tsx'),'utf8'));
+    await fs.mkdir(fixture); await fs.writeFile(path.join(fixture,'page.tsx'), (await fs.readFile(path.join(root,'tests/fixtures/maintenance-catalogue-page.tsx'),'utf8')).replaceAll("from '../../", "from '../../../"));
     server = spawn(process.execPath,['node_modules/next/dist/bin/next','dev','-p','3034'],{cwd:root,env:{...process.env,PGHOST:'127.0.0.1',PGPORT:'5432',PGUSER:'maintenance_fixture',PGPASSWORD:'local-fixture-only',PGDATABASE:'maintenance_fixture',BETTER_AUTH_SECRET:'local-maintenance-fixture-secret'},stdio:['ignore','pipe','pipe']});
     await new Promise((resolve,reject)=>{ const timer=setTimeout(()=>reject(Error('Next startup timeout')),90000);server.stdout.on('data',d=>{if(d.toString().includes('Ready')){clearTimeout(timer);resolve();}});server.stderr.on('data',d=>process.stderr.write(d));server.once('exit',code=>{clearTimeout(timer);reject(Error(`Next exited ${code}`));}); });
     await fs.mkdir(output,{recursive:true});
@@ -32,7 +32,6 @@ async function main() {
       const url=new URL(r.url()); if(!url.pathname.startsWith('/api/'))return r.continue();
       let body={ok:true,items:[],assets:[],notifications:[],partners:[],openMaintenance:[]};
       if(url.pathname.startsWith('/api/app-offline/')) body={ok:true,identity:'polish-fixture'};
-      if(url.pathname.endsWith('/event') && eventMode==='offline') return r.abort('internetdisconnected');
       if(url.pathname.endsWith('/event') && eventMode==='rejected') return r.respond({status:400,contentType:'application/json',body:JSON.stringify({error:'This reading needs review. Please check and try again.'})});
       if(url.pathname.includes('maintenance-catalogue'))body={catalogue};
       if(url.pathname.startsWith('/api/scan/assets/'))body={ok:true,asset,accessMode:'owner_session',ownerAppDisplayName:'Test owner',openMaintenance:[]};
@@ -43,11 +42,11 @@ async function main() {
       return r.respond({status:200,contentType:'application/json',body:JSON.stringify(body)});
     });
     async function clickText(text) {
-      const handle=await page.evaluateHandle(t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t || b.querySelector('strong')?.textContent===t) || null,text);
+      const handle=await page.waitForFunction(t=>[...document.querySelectorAll('button')].find(b=>!b.disabled && b.getClientRects().length && (b.textContent.trim()===t || b.querySelector('strong')?.textContent===t)),{timeout:15000},text);
       const button=handle.asElement();assert.ok(button,`Button ${text}`);
       await button.click();await handle.dispose();
     }
-    const url=origin+'/maintenance-validation';
+    const url=origin+'/scan/maintenance-validation';
     for(const source of ['basic','advanced'])for(const width of [430,1280]){
       await page.setViewport({width,height:900});await page.goto(`${url}?source=${source}`,{waitUntil:'networkidle0',timeout:120000});
       await page.waitForFunction(()=>document.body.textContent.includes('Frame and welds condition'));
@@ -137,25 +136,13 @@ async function main() {
       assert.ok(await page.$('[aria-labelledby="scan-editor-title"]'));
       assert.ok(await page.$eval('[aria-labelledby="scan-editor-title"] [role="alert"]', e=>{const r=e.getBoundingClientRect();return r.top>=0 && r.bottom<=window.innerHeight;}),'Save error is visible without scrolling');
       await page.screenshot({path:path.join(output,`${view}-save-error-360.png`)});
-      eventMode='offline';await clickText('Save maintenance');
-      await page.waitForFunction(()=>document.querySelector('h1')?.textContent==='Saved on this phone');
-      await new Promise(resolve=>setTimeout(resolve,3000));
-      assert.equal(await page.$eval('h1',e=>e.textContent),'Saved on this phone');
-      assert.match(await page.$eval('[role="status"]',e=>e.textContent), /waiting to sync/);
-      assert.doesNotMatch(await page.$eval('[role="status"]',e=>e.textContent), /saved successfully|Saved to asset/);
-      assert.match(await page.$eval('[role="status"]',e=>e.textContent), /Test plough/);
-      assert.ok(await page.$('a[href*="assets"], a[href*="operations/maintenance"]'));
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'No horizontal overflow');
-      await page.screenshot({path:path.join(output,`${view}-saved-on-phone-360.png`)});
       eventMode='success';
-      await page.evaluate(()=>window.dispatchEvent(new Event('online')));
-      await page.waitForFunction(()=>document.querySelector('h1')?.textContent==='Saved to asset');
-      assert.match(await page.$eval('[role="status"]',e=>e.textContent), /has synced to this asset/);
-      // Clear this isolated fixture queue before the next role so auto-sync cannot affect it.
-      await page.evaluate(()=>new Promise((resolve,reject)=>{const request=indexedDB.open('aim4price-offline-mutation-queue',1);request.onsuccess=()=>{const db=request.result;const transaction=db.transaction('mutations','readwrite');transaction.objectStore('mutations').clear();transaction.oncomplete=()=>{db.close();resolve();};transaction.onerror=()=>reject(transaction.error);};request.onerror=()=>reject(request.error);}));
-      eventMode='success';
+      submitted = null;
+      await clickText('Save maintenance');
+      await page.waitForFunction(()=>!document.querySelector('[aria-labelledby="scan-editor-title"]'));
+      assert.equal(submitted.maintenanceWork[0].items[0].id,'frame_and_welds');
     }
-    console.log('PASS Owner and Field Manager show persistent in-form errors and honest offline confirmation at 360 pixels');
+    console.log('PASS maintenance form errors remain visible and the same work can be submitted after a retry');
 
     await page.goto(url+'?view=dealer',{waitUntil:'networkidle0',timeout:120000});
     await page.waitForFunction(()=>[...document.querySelectorAll('button strong')].some(e=>e.textContent==='Add maintenance'));
@@ -198,7 +185,7 @@ async function main() {
     console.log('PASS Admin family search and independent family checklist editing');
     assert.deepEqual(errors,[]);
   } finally {
-    if(server){await fs.rm(fixture,{recursive:true,force:true});await fs.rm(path.join(root,'.next/types/app/maintenance-validation'),{recursive:true,force:true});server.kill();}
+    if(server){await fs.rm(fixture,{recursive:true,force:true});await fs.rm(path.join(root,'.next/types/app/scan/maintenance-validation'),{recursive:true,force:true});server.kill();}
     if(browser)await browser.close();
   }
 }

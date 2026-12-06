@@ -21,6 +21,11 @@ test('existing bookmarks retain supported record identifiers within the shared w
   for (const [old, current] of [
     ['/dealer/parts/stock-42', '/parts/stock-42'],
     ['/dealer/inventory?registerId=reg-1&app=dealer', '/asset-register?dealerView=dealer&registerId=reg-1'],
+    ['/dealer/maintenance?open=access-1', '/tracking?open=access-1'],
+    ['/dealer/cost?assetId=tractor&add=1', '/dealer-costs?assetId=tractor&add=1'],
+    ['/field-manager/assets/AT-12/maintenance', '/scan/AT-12'],
+    ['/owner-app/report-problem', '/asset-register'],
+    ['/dealer/notifications/sourcing/request-42', '/marketplace/sourcing-requests/request-42'],
     ['/dealer/maintenance/access-1', '/tracking/access-1'],
     ['/middleman/showroom', '/my-showroom'],
     ['/middleman/marketplace/create', '/marketplace/create'],

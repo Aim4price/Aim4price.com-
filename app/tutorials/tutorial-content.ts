@@ -910,23 +910,23 @@ export const tutorials: Tutorial[] = [
   {
     "category": "connections",
     "id": "owner-app",
-    "title": "atASSET Manager",
-    "description": "Reach your asset records while you are away from your desk.",
-    "where": "Account / atASSET Manager",
+    "title": "Use atASSET on your phone",
+    "description": "Open your usual workspace from your phone’s home screen.",
+    "where": "Workspace",
     "steps": [
-      "Open the atASSET Manager setup from Account.",
-      "Follow the sign-in and device instructions provided.",
-      "Open an asset and use the available Manage actions to record work."
+      "Open the atASSET website on your phone and sign in with your usual account.",
+      "Choose Add to Home Screen or Install in your browser’s menu or share sheet.",
+      "Open atASSET from the home screen and choose the asset you want to work with."
     ],
-    "example": "Check a vehicle’s details while standing beside it and record information while it is still fresh.",
-    "note": "App access and available actions follow your account setup.",
-    "audience": "Owner",
-    "href": "/account/owner-app",
-    "action": "Open atASSET Manager setup",
-    "keywords": " Use the atASSET Manager",
+    "example": "Check a vehicle’s details while standing beside it and record work in the Asset Register.",
+    "note": "The same account and team permissions apply on every device.",
+    "audience": "All accounts",
+    "href": "/workspace",
+    "action": "Open workspace",
+    "keywords": "phone mobile install home screen",
     "question": "Can I manage my assets away from my desk?",
-    "guideTitle": "Set up the atASSET Manager",
-    "videoOutcome": "Reach asset records while away from your desk."
+    "guideTitle": "Open atASSET on your phone",
+    "videoOutcome": "Reach your usual workspace from your phone’s home screen."
   },
   {
     "category": "connections",

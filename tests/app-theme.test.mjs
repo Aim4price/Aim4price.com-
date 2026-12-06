@@ -72,20 +72,14 @@ test('storage failures retain the current-session choice and external resets cle
   assert.equal(document.documentElement.dataset.appTheme, 'light');
 });
 
-test('offline entry uses the same pre-paint preference and caches its theme stylesheet', () => {
-  const { api } = runtime();
-  const worker = readFileSync(new URL('../public/app-offline/worker.js', import.meta.url), 'utf8');
-  const config = readFileSync(new URL('../public/app-offline/config.mjs', import.meta.url), 'utf8');
-  const entry = readFileSync(new URL('../public/app-offline/offline.mjs', import.meta.url), 'utf8');
-  assert.ok(worker.includes("'-offline-shell-v11'"));
-  assert.ok(config.includes("'-offline-shell-v11'"));
-  assert.ok(entry.includes('cacheName: config.cache'));
-  for (const root of ['owner-app', 'dealer', 'middleman']) {
-    const html = readFileSync(new URL('../public/' + root + '/offline.html', import.meta.url), 'utf8');
-    assert.ok(html.includes(api.APP_THEME_SCRIPT));
-    assert.ok(html.includes('href="/app-theme.css"'));
+test('installed shortcuts use the theme of the shared website', () => {
+  const layout = readFileSync(new URL('../app/layout.tsx', import.meta.url), 'utf8');
+  assert.match(layout, /APP_THEME_SCRIPT/);
+  assert.match(layout, /manifest: '\/manifest.webmanifest'/);
+  for (const root of ['owner-app', 'dealer', 'middleman', 'field-manager']) {
+    const worker = readFileSync(new URL('../public/' + root + '-sw.js', import.meta.url), 'utf8');
+    assert.match(worker, /retire-worker\.js/);
   }
-  assert.ok(worker.includes("'/app-theme.css'"));
 });
 
 function luminance(hex) {

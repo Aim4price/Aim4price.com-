@@ -10,7 +10,7 @@ const destinations = new Map<string, string>([
   ['inventory', '/asset-register?dealerView=dealer'], ['inventory/registers', '/asset-registers'],
   ['inventory/transfers', '/account/asset-transfers'], ['assets', '/asset-register'],
   ['assets/add', '/asset-register'], ['assets/add/manual', '/asset-register'],
-  ['maintenance', '/maintenance'], ['attention', '/maintenance'], ['report-problem', '/asset-problem'],
+  ['maintenance', '/maintenance'], ['attention', '/maintenance'], ['report-problem', '/asset-register'],
   ['diesel', '/fuel'], ['operations', '/workspace'], ['operations/maintenance', '/maintenance'], ['operations/fuel', '/fuel'],
   ['operations/fuel/petrol-station', '/fuel?add=1'], ['operations/fuel/storage', '/fuel?view=storage'],
   ['workspace/fuel', '/fuel'], ['workspace/maintenance', '/maintenance'], ['workspace/costs', '/my-invoices?view=costs'],
@@ -24,12 +24,16 @@ export function retiredAppDestination(url: URL): string | null {
   const match = /^\/(dealer|middleman|owner-app|field-manager)(?:\/(.*))?$/.exec(path);
   if (!match) return null;
   const route = match[2] || '';
-  const target = destinations.get(route);
+  const dealerMaintenance = match[1] === 'dealer' && route === 'maintenance';
+  const target = dealerMaintenance ? '/tracking' : destinations.get(route);
   if (target) {
     const dest = new URL(target, url.origin);
-    for (const key of ['assetId', 'registerId', 'openAsset', 'desktopMembershipId']) {
+    const keys = route === 'cost' ? ['assetId', 'add'] : dealerMaintenance ? ['open']
+      : ['assets', 'inventory', 'discovery', 'operations/fuel', 'operations/maintenance'].includes(route)
+        ? ['assetId', 'registerId', 'openAsset', 'desktopMembershipId'] : [];
+    for (const key of keys) {
       const value = url.searchParams.get(key);
-      if (value && /^[\w-]{1,120}$/.test(value) && ['assets','inventory','discovery','operations/fuel','operations/maintenance'].includes(route)) dest.searchParams.set(key, value);
+      if (value && /^[\w-]{1,120}$/.test(value)) dest.searchParams.set(key, value);
     }
     return dest.pathname + dest.search + dest.hash;
   }
@@ -39,13 +43,14 @@ export function retiredAppDestination(url: URL): string | null {
   if (id && /^[\w-]{1,120}$/.test(id)) {
     if (parts[0] === 'parts' && parts.length === 2) return '/parts/' + id;
     if (parts[0] === 'maintenance' && parts.length === 2) return '/tracking/' + id;
+    if (match[1] === 'field-manager' && parts[0] === 'assets') return '/scan/' + id;
     if (parts[0] === 'assets') return (parts[2] === 'maintenance' ? '/maintenance' : '/asset-register') + '?assetId=' + id;
   }
   if (parts[0] === 'operations' && parts.length === 3 && /^[\w-]{1,120}$/.test(parts[2])) {
     if (parts[1] === 'fuel') return '/fuel-scan/' + parts[2];
     if (parts[1] === 'maintenance') return '/maintenance?assetId=' + parts[2];
   }
-  if (route.startsWith('notifications/sourcing/')) return '/marketplace/sourcing-requests';
+  if (parts[0] === 'notifications' && parts[1] === 'sourcing' && parts.length === 3 && /^[\w-]{1,120}$/.test(parts[2])) return '/marketplace/sourcing-requests/' + parts[2];
   if (route.startsWith('notifications/')) return '/account/notifications';
   return '/workspace';
 }

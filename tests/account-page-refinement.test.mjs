@@ -20,14 +20,14 @@ test("quick actions keep their button treatment while gaining clear groups", asy
 
   assert.match(source, /className=\{styles\.quickActionGroups\}/);
   assert.match(source, /Assets &amp; activity/);
-  assert.match(source, /Apps &amp; connections/);
+  assert.match(source, /Access &amp; connections/);
   assert.match(source, /Marketplace &amp; visibility/);
   assert.match(source, /Account &amp; billing/);
   assert.match(source, /Manage asset registers/);
-  assert.match(source, /Manage Manager App access/);
-  assert.match(source, /onClick=\{openOwnerAppAccessPage\}/);
+  assert.match(source, /href="\/account\/team-access"/);
+  assert.doesNotMatch(source, /openOwnerAppAccessPage/);
   assert.match(source, /Marketplace contact details/);
-  assert.match(source, /<strong>Manager App access<\/strong>/);
+  assert.match(source, /<strong>Desktop users<\/strong>/);
   assert.doesNotMatch(source, /<strong>(?:Field Manager|Owner App) access<\/strong>/);
   assert.match(source, /<strong>Marketplace contact<\/strong>/);
   assert.match(source, /Discovery settings/);
