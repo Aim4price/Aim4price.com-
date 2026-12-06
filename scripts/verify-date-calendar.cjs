@@ -15,7 +15,11 @@ const chromium = require('@sparticuz/chromium');
     await page.addScriptTag({path:'node_modules/react/umd/react.development.js'});
     await page.addScriptTag({path:'node_modules/react-dom/umd/react-dom.development.js'});
     const code = ts.transpileModule(fs.readFileSync('components/DateInput.tsx','utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.React}}).outputText;
-    await page.addScriptTag({content:`const exports={};const require=name=>name==='react'?React:name==='react-dom'?ReactDOM:{default:new Proxy({},{get:(_,key)=>key})};${code}\nwindow.root=ReactDOM.createRoot(document.getElementById('root'));window.renderCalendar=(props={})=>root.render(React.createElement(exports.default,{key:JSON.stringify(props),defaultValue:'2026-10-24',name:'date',...props}));renderCalendar();`});
+    await page.addScriptTag({content:`const exports={};const PaperworkCardContext=React.createContext(false);
+      const require=name=>name==='react'?React:name==='react-dom'?ReactDOM:name.endsWith('paperworkCardLayout')?{PaperworkCardContext}:{default:new Proxy({},{get:(_,key)=>key})};
+      ${code}\nwindow.root=ReactDOM.createRoot(document.getElementById('root'));
+      window.renderCalendar=(props={},paperwork=false)=>root.render(React.createElement(PaperworkCardContext.Provider,{value:paperwork},
+        React.createElement(exports.default,{key:JSON.stringify(props),defaultValue:'2026-10-24',name:'date',...props})));renderCalendar();`});
     const open = async () => {await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.click('[aria-label="Open calendar"]');await page.waitForSelector('dialog[open]');};
     const value = () => page.$eval('input[name="date"]', el=>el.value);
     await page.setViewport({width:1440,height:900});
@@ -86,6 +90,19 @@ const chromium = require('@sparticuz/chromium');
       assert.notEqual(await page.evaluate(()=>getComputedStyle(document.documentElement).overflow),'hidden','Background scrolling restored');
     }
     await page.evaluate(()=>{document.documentElement.style.removeProperty('--website-visible-height');document.documentElement.style.removeProperty('--website-visible-width');document.querySelector('dialog').style.zoom='1';});
+    await page.evaluate(()=>renderCalendar({defaultValue:'2026-08-03',calendarHint:'Choose a reporting date.'},true));
+    for (const [width,height] of [[1440,900],[390,844],[320,640],[844,390]]) {
+      await page.setViewport({width,height});await open();
+      const layout=await page.$eval('dialog[open][data-paperwork-date]',el=>{
+        const box=el.getBoundingClientRect(), footer=el.querySelector('.summary button').getBoundingClientRect();
+        return {width:box.width,right:box.right,top:box.top,bottom:footer.bottom,overflow:el.scrollWidth-el.clientWidth,day:el.querySelector('[data-date]').getBoundingClientRect().height,
+          fits:box.x>=0 && box.y>=0 && box.right<=innerWidth && footer.bottom<=box.bottom && el.scrollWidth<=el.clientWidth+1 &&
+            el.querySelector('.summary button').contains(document.elementFromPoint(footer.x+footer.width/2,footer.y+footer.height/2))};
+      });
+      assert.ok(layout.fits,'Paperwork calendar and confirmation fit at '+width+'px: '+JSON.stringify(layout));
+      if(width>=1000) assert.ok(layout.width>=800 && layout.day>=60,'Enlarged paperwork calendar and day targets');
+      await page.click('.summary > button');
+    }
     // Blank dates require a selection; close does not submit a surrounding form.
     await page.evaluate(()=>renderCalendar({defaultValue:''}));await open();
     assert.equal(await page.$eval('.summary > button',el=>el.disabled),true);

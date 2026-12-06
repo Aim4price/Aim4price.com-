@@ -6,6 +6,12 @@
 .dateField.dateField { position: relative; display: flex; width: 100%; min-width: 0; align-items: center; text-transform: none; letter-spacing: normal; }
 .dateField .input.input { width: 100%; min-width: 0; min-height: 3.2rem; padding: .8rem 3.6rem .8rem 1rem; border: 1px solid var(--app-line, #ceddd5); border-radius: .9rem; background: var(--app-surface, #fff); color: var(--app-text, #294c3e); font: inherit; font-size: 1rem; font-weight: 450; }
 .dateField .input::placeholder { color: var(--app-muted, #718277); font-weight: 400; }
+.dateField[data-paperwork-date] > .input {
+  box-sizing: border-box;
+  height: var(--paperwork-control-height, 3.75rem) !important;
+  min-height: var(--paperwork-control-height, 3.75rem) !important;
+}
+.dateField[data-paperwork-date] > button { width: 3rem; height: 3rem; }
 .dateField.dateField > button { min-width: 0; padding: 0; margin: 0; font: inherit; box-shadow: none; }
 .dateField.dateField > button:disabled { opacity: .45; cursor: not-allowed; }
 .dateField .input:disabled { background: var(--app-surface-soft, #f1f4f2); color: var(--app-muted, #78877e); }
@@ -27,6 +33,10 @@
 /* Shared calendar standard. Size against the zoom-aware canvas, not the device. */
 .dateDialog.dateDialog { width: min(34rem, calc(var(--website-visible-width, 100vw) - 2rem)); max-width: calc(var(--website-visible-width, 100vw) - 2rem); max-height: calc(var(--website-visible-height, 100dvh) - 2rem); margin: auto; padding: 0; overflow: auto; container-type: inline-size; scrollbar-gutter: auto; overscroll-behavior: contain; border: 1px solid var(--app-line, #dce8e2); border-radius: 1.5rem; background: var(--app-surface, #fff); color: var(--app-text, #173f30); box-shadow: 0 28px 90px #00000045; font-family: var(--font-body, 'Montserrat'), sans-serif; font-size: 1rem; line-height: 1.4; }
 .dateDialog::backdrop { background: rgb(12 22 18 / 68%); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.dateDialog[data-paperwork-date] {
+  width: min(52rem, calc(var(--website-visible-width, 100vw) - 2rem));
+  --calendar-day-size: clamp(2.75rem, calc((var(--website-visible-height, 100dvh) - 21rem) / 6), 3.75rem);
+}
 .dateDialog *, .dateDialog *::before, .dateDialog *::after { box-sizing: border-box; }
 .calendar { padding: clamp(.65rem, calc(var(--website-visible-height, 100dvh) * .025), 1.5rem); display: grid;  }
 /* Lock only while this top-layer calendar is open; closing restores page scrolling. */
@@ -55,8 +65,8 @@
 
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .weekday { padding: .5rem 0; text-align: center; font-size: .9375rem; font-weight: 600; }
-.days button, .outsideDay { display: grid; place-items: center; min-width: 0; min-height: 2.75rem; padding: 0; border: 0; border-radius: .65rem; background: transparent; font-size: 1.125rem; font-weight: 500; }
-.days button > span { position: relative; display: grid; place-items: center; width: min(100%, 2.75rem); height: 2.75rem; border-radius: .65rem; }
+.days button, .outsideDay { display: grid; place-items: center; min-width: 0; min-height: var(--calendar-day-size, 2.75rem); padding: 0; border: 0; border-radius: .65rem; background: transparent; font-size: 1.125rem; font-weight: 500; }
+.days button > span { position: relative; display: grid; place-items: center; width: min(100%, var(--calendar-day-size, 2.75rem)); height: var(--calendar-day-size, 2.75rem); border-radius: .65rem; }
 .days button:hover:not(:disabled) > span { background: var(--app-success-soft, #e2f0e8); }
 .days button[aria-pressed='true'] > span, .days button[aria-pressed='true']:hover > span { background: #165540; color: white; font-weight: 650; }
 .days button[aria-current='date'] > span::after { content: ''; position: absolute; bottom: .2rem; width: .3rem; height: .3rem; border-radius: 50%; background: currentColor; }
@@ -71,6 +81,9 @@
 .summary > button:disabled, .navigationActions > button:disabled { opacity: .45; }
 /* Wrap controls against the dialog width, including on the zoom-aware website canvas. */
 @container (max-width: 29rem) {
+  .dateDialog[data-paperwork-date] .calendar {
+    --calendar-day-size: clamp(2.5rem, calc((var(--website-visible-height, 100dvh) - 25rem) / 6), 3.75rem);
+  }
   .navigation { flex-wrap: wrap; gap: .5rem; }
   .selectors, .navigationActions { width: 100%; }
   .selectRoot:first-child { max-width: none; }

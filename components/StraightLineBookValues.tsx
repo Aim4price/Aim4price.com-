@@ -56,6 +56,8 @@ export default forwardRef<BookValueEditor,Props>(function StraightLineBookValues
     }
   }
   Object.assign(values,edits,{bookDate:day});
+  const agreed = 'carrying' in estimate && edits.carrying === estimate.carrying &&
+    edits.accumulated === estimate.accumulated && edits.carryingVat === estimate.basis && edits.accumulatedVat === estimate.basis;
   const missingCarrying = !blocked && !recorded && 'carrying' in estimate && !values.carrying?.trim();
   const saveBlocked = blocked || missingCarrying;
   useEffect(()=>{onBlocked(saveBlocked);return ()=>onBlocked(false);},[saveBlocked,onBlocked]);
@@ -78,24 +80,32 @@ export default forwardRef<BookValueEditor,Props>(function StraightLineBookValues
     setSelected(date);
   }
   function change(key:string,value:string) { setEdits(current=>({...current,[key]:value})); }
+  function agreeToEstimate() {
+    if (blocked || !('carrying' in estimate)) return;
+    setEdits({carrying:estimate.carrying, accumulated:estimate.accumulated,
+      carryingVat:estimate.basis, accumulatedVat:estimate.basis});
+  }
 
   return <>
     <div className={ui.field}><span>Reporting date</span>
       <DateInput aria-label="Reporting date" calendarHint={accountingHints.bookDate} value={day} onValueChange={selectDate}/>
     </div>
     {amountFields.map(field=><PaperworkMoneyField key={field.key} field={field} answers={values} change={change} disabled={blocked}/>)}
-    <div className={ui.estimate} role="status" aria-live="polite" data-book-estimate>
-      {blocked ? result && 'error' in result ? <>
-        <span>Couldn’t load the recorded figures for this date.</span>
-        <button type="button" className={ui.textAction} onClick={()=>{setLookup(undefined);setAttempt(n=>n+1);}}>Retry</button>
-      </> : 'Checking this reporting date…' :
-        'message' in estimate ? estimate.message : <>
-          <strong>Straight-line estimate</strong>
-          <span>Net book value R {rand.format(Number(estimate.carrying))} · Accumulated depreciation R {rand.format(Number(estimate.accumulated))} · {estimate.basis}</span>
-          <small>{recorded ? 'The fields above show the recorded figures for this date.' :
-            missingCarrying ? 'Enter a carrying amount to confirm. Enter R0 if the book value is zero.' :
-            'Calculated daily through the reporting date. Review or edit the amounts above, then confirm.'}</small>
-        </>}
+    <div className={ui.estimate} data-book-estimate>
+      <div className={ui.estimateCopy} role="status">
+        {blocked ? result && 'error' in result ? 'Couldn’t load the recorded figures for this date.' : 'Checking this reporting date…' :
+          'message' in estimate ? estimate.message : <>
+            <strong>Straight-line estimate</strong>
+            <span>Net book value R {rand.format(Number(estimate.carrying))} · Accumulated depreciation R {rand.format(Number(estimate.accumulated))} · {estimate.basis}</span>
+            <small>{agreed ? 'Estimate applied. Choose Confirm and save to record these figures.' :
+              missingCarrying ? 'Enter a carrying amount or choose Agree to use the estimate.' :
+              recorded && !Object.keys(edits).length ? 'The fields above show the recorded figures for this date. Choose Agree to use the estimate.' :
+              'Calculated daily through the reporting date. Choose Agree to use the estimate, or edit the figures above.'}</small>
+          </>}
+      </div>
+      {result && 'error' in result && <button type="button" className={ui.textAction} onClick={()=>{setLookup(undefined);setAttempt(n=>n+1);}}>Retry</button>}
+      {!blocked && 'carrying' in estimate && <button type="button" className={ui.estimateAction} disabled={agreed}
+        onClick={agreeToEstimate}>{agreed ? 'Agreed' : 'Agree'}</button>}
     </div>
   </>;
 });

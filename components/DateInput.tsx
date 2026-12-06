@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type InputHTMLAttributes } from 'react';
+import { useContext, useEffect, useId, useRef, useState, type InputHTMLAttributes } from 'react';
 import { createPortal } from 'react-dom';
+import { PaperworkCardContext } from './asset-register/paperworkCardLayout';
 import styles from './DateInput.module.css';
 
 function CalendarIcon() {
@@ -90,6 +91,7 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'def
 
 /** Editable DD/MM/YYYY field; all callers and form submissions receive ISO dates. */
 export default function DateInput({ value, defaultValue = '', calendarHint, onValueChange, min, max, name, disabled, readOnly, required, className, ...props }: Props) {
+  const paperwork = useContext(PaperworkCardContext);
   const [localValue, setLocalValue] = useState(defaultValue);
   const isoValue = value ?? localValue;
   const [text, setText] = useState(() => displayDate(isoValue));
@@ -167,14 +169,14 @@ export default function DateInput({ value, defaultValue = '', calendarHint, onVa
   }
   return (
     <>
-      <span className={styles.dateField}>
+      <span className={styles.dateField} data-paperwork-date={paperwork || undefined}>
         <input {...props} ref={input} className={`${styles.input} ${className ?? ''}`} aria-label={props['aria-label']} type="text" inputMode="text" placeholder="DD/MM/YYYY" required={required} disabled={disabled} readOnly={readOnly} maxLength={10} value={text} onChange={(event) => editDate(event.target.value)} />
         {name ? <input type="hidden" name={name} value={isoValue} disabled={disabled} /> : null}
         <button type="button" disabled={disabled || readOnly} aria-label="Open calendar" aria-haspopup="dialog" onClick={openCalendar}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2m-8 3h2" /></svg>
         </button>
       </span>
-      {mounted ? createPortal(<dialog ref={dialog} className={styles.dateDialog} aria-labelledby={headingId} aria-describedby={calendarHint ? headingId+'-hint' : undefined} onCancel={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) dialog.current?.close(); }}>
+      {mounted ? createPortal(<dialog ref={dialog} className={styles.dateDialog} data-paperwork-date={paperwork || undefined} aria-labelledby={headingId} aria-describedby={calendarHint ? headingId+'-hint' : undefined} onCancel={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <div className={styles.calendar}>
         <header className={styles.dialogHeader}><div className={styles.heading}><span className={styles.headingIcon}><CalendarIcon /></span>{calendarHint ? <div><h3 id={headingId}>{title}</h3><p id={headingId+'-hint'} className={styles.calendarHint}>{calendarHint}</p></div> : <h3 id={headingId}>{title}</h3>}</div><button type="button" aria-label="Close calendar" onClick={() => dialog.current?.close()} data-modal-close="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></header>
       <div className={styles.navigation}>

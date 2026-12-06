@@ -717,6 +717,26 @@ async function click(page, text) {
       }
       await page.waitForSelector('[data-'+(section==='license'?'licence':section)+'-overview]',{visible:true});
     }
+    async function checkPaperworkDatePicker(scope) {
+      const field=scope+' [data-paperwork-date]';
+      const calendar='dialog[data-paperwork-date][open]';
+      const original=page.viewport();
+      for (const viewport of [{width:1920,height:1080},{width:390,height:844}]) {
+        await page.setViewport(viewport);
+        await page.waitForSelector(field+' > input[type=text]',{visible:true});
+        const height=await page.$eval(field+' > input[type=text]',el=>parseFloat(getComputedStyle(el).height)/parseFloat(getComputedStyle(document.documentElement).fontSize));
+        assert.ok(height>=3.74,scope+' date field height in rem: '+height);
+        await page.click(field+' button[aria-label="Open calendar"]');
+        await page.waitForSelector(calendar,{visible:true});
+        assert.ok(await page.$eval(calendar,el=>{
+          const box=el.getBoundingClientRect();
+          return box.left>=-1 && box.right<=innerWidth+1 && el.scrollWidth<=el.clientWidth+1;
+        }),scope+' calendar fits at '+viewport.width+'px');
+        await page.click(calendar+' [aria-label="Close calendar"]');
+        await page.waitForSelector(calendar,{hidden:true});
+      }
+      await page.setViewport(original);
+    }
     async function financeInput(label) {
       const field=await page.waitForFunction(text=>Array.from(document.querySelectorAll('[data-finance-slide] label'))
         .find(node=>node.textContent.trim().startsWith(text) && node.control?.matches('input'))?.control,{},label);
@@ -744,6 +764,12 @@ async function click(page, text) {
     assert.equal(await page.$eval('[data-accounting-section="Value in your accounts"]',el=>el.dataset.state),'partial');
     await openAccounting('Acquisition details');
     await expectAccountingStep('Acquisition details');
+    await checkPaperworkDatePicker(accountingFields);
+    assert.ok(await page.$eval(accountingFields,el=>{
+      const date=el.querySelector('[data-paperwork-date] input');
+      const cost=el.querySelector('input[inputmode=decimal]').parentElement;
+      return Math.abs(date.getBoundingClientRect().height-cost.getBoundingClientRect().height)<=1;
+    }),'Acquisition date and cost controls have equal heights');
     assert.equal(accountingAnswers.carrying,'0');
     assert.equal(accountingAnswers.carryingVat,'No VAT');
     assert.equal(await page.$$eval(accountingFields+' > *',els=>els.length),4);
@@ -877,6 +903,21 @@ async function click(page, text) {
     assert.match(await page.$eval('[data-book-estimate]',el=>el.textContent),/recorded figures/);
     console.log('PASS VAT-only drafts prefill both editable book figures and preserve manual zeroes and confirmed records');
 
+    await click(page,'Agree');
+    assert.deepEqual(await readAmounts(),['500 684.93','249 315.07']);
+    assert.deepEqual(await page.$$eval(accountingFields+' button[aria-label*=" VAT"]',els=>els.map(el=>el.textContent)),['Excl. VAT','Excl. VAT']);
+    assert.equal(accountingAnswers.carrying,'0','Agree only updates the form until confirmed');
+    assert.equal(await page.$eval('[data-book-estimate] button',el=>el.textContent),'Agreed');
+    await fillValue(amounts,'510000');
+    assert.equal(await page.$eval('[data-book-estimate] button',el=>el.disabled),false);
+    await click(page,'Agree');
+    await accountingOverview();
+    assert.equal(accountingAnswers.carrying,'500684.93');
+    assert.equal(accountingAnswers.accumulated,'249315.07');
+    await openAccounting('Value in your accounts');
+    assert.deepEqual(await readAmounts(),['500 684.93','249 315.07']);
+    console.log('PASS agreeing applies both figures and VAT bases, permits further edits, and saves on confirmation');
+
     accountingAnswers={};
     await openPaperwork('accounting');
     assert.deepEqual(await accountingTiles(),['Accounting treatment']);
@@ -983,6 +1024,7 @@ async function click(page, text) {
     await chooseLicence('Expired');
     await openSectionTile(page,'Licence details','licence');
     assert.match(await page.$eval('fieldset',el=>el.innerText),/Licence disc expiry date/i);
+    await checkPaperworkDatePicker('fieldset[aria-label="Licence details"]');
     await returnToOverview(page,'licence');
     await chooseLicence('Not applicable');
     assert.deepEqual(await licenceTileNames(),['Licence status','Notes','Documents']);
@@ -1085,6 +1127,7 @@ async function click(page, text) {
     await openSectionTile(page,'Payment terms');
     await returnToOverview(page);
     await openSectionTile(page,'Settlement quote');
+    await checkPaperworkDatePicker('[data-finance-slide]');
     await returnToOverview(page);
     await openPaperwork('finance');
     await page.waitForSelector('[data-finance-section="Payment terms"]');
@@ -1135,6 +1178,9 @@ async function click(page, text) {
     assert.equal(insuranceAnswers.insuranceNote,'Review at renewal');
     await insuranceStatus('Insured');
     assert.ok((await tileNames()).includes('Policy schedule'));
+    await openSectionTile(page,'Policy details','insurance');
+    await checkPaperworkDatePicker('fieldset[aria-label="Policy details"]');
+    await returnToOverview(page,'insurance');
     await chooseListing('Individually');
     assert.ok((await tileNames()).includes('Sum insured'));
     assert.ok(!(await tileNames()).includes('Group cover'));

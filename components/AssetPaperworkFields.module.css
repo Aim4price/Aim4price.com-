@@ -41,7 +41,7 @@
 
 .field {
   composes: paperworkField from '../app/asset-register/page.module.css';
-  --paperwork-control-height: 2.875rem;
+  --paperwork-control-height: 3.75rem;
 }
 .manualField {
   composes: paperworkField from '../app/asset-register/page.module.css';
@@ -272,8 +272,10 @@
 
 .estimate {
   grid-column: 1 / -1;
-  display: grid;
-  gap: .35rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem 1rem;
   padding: .8rem 1rem;
   border-inline-start: .25rem solid var(--app-accent, #237658);
   background: var(--app-surface-soft, #edf5f0);
@@ -281,4 +283,9 @@
   font-weight: 600;
 }
 .estimate small { font-size: .88rem; }
-.estimate button { justify-self: start; }
+.estimateCopy { display: grid; flex: 1 1 25rem; gap: .35rem; min-width: 0; }
+.estimateAction {
+  composes: secondaryButton from '../app/asset-register/page.module.css';
+  min-width: 7rem;
+  margin-inline-start: auto;
+}
