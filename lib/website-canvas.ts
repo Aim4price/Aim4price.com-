@@ -15,6 +15,8 @@ const NATIVE_ROUTE_PREFIXES = ['/owner-app', '/dealer', '/middleman', '/field-ma
 export function isNativeWorkspace(pathname: string): boolean {
   // Public directory pages use the same header geometry and zoom as the website.
   const route = pathname.replace(/\/+$/, '');
+  // The install link opens directly on the recipient’s phone in either orientation.
+  if (route === '/install') return true;
   if (route === '/business-network/accept' || route === '/business-network/example') return false;
   return NATIVE_ROUTE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }

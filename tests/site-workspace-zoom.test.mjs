@@ -63,6 +63,9 @@ test('Auto uses browser width without cancelling native zoom or adding height ti
   assert.doesNotMatch(await read('app/layout.tsx'), /userScalable:\s*false|maximumScale|minimumScale|width:\s*980/);
 });
 test('native product and operational routes are excluded with exact path boundaries', () => {
+  assert.equal(isNativeWorkspace('/install'), true);
+  assert.equal(isNativeWorkspace('/install/'), true);
+  assert.equal(isNativeWorkspace('/install-help'), false);
   for (const prefix of ['/owner-app', '/dealer', '/field-manager', '/scan', '/fuel-scan', '/tracker/pair']) {
     assert.equal(isNativeWorkspace(prefix), true);
     assert.equal(isNativeWorkspace(`${prefix}/nested/page`), true);

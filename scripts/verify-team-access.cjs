@@ -52,6 +52,15 @@ function add(file){
 }
 
 
+// The fixture runs in an opaque origin. Supply the real QR matrix for its canonical public link.
+const installUrl = 'https://www.atasset.co.za/install';
+const matrix = require('qrcode').create(installUrl, { errorCorrectionLevel: 'M' }).modules;
+modules.qrcode = `exports.create = value => {
+  if (value !== ${JSON.stringify(installUrl)}) throw Error('Unexpected install QR destination');
+  const data = ${JSON.stringify(Array.from(matrix.data))};
+  return { modules: { size: ${matrix.size}, get: (row, col) => data[row * ${matrix.size} + col] } };
+};`;
+add('app/install/page');
 add('app/account/team-access/team-access-client');
 add('app/team/team-workspace-client');
 add('components/team/TeamLogin');
@@ -91,18 +100,25 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
       else response={name:'Skimmelkrans Boerdery',permissions:{...permissions,viewValues:window.showValues},assets:[window.showValues?{...asset,values:{current:987654,replacement:1234567,insured:999999}}:asset],version:window.showValues?2:1};
       return {ok:true,json:async()=>response};
     };
-    ReactDOM.createRoot(document.getElementById('app')).render(React.createElement(require('${mode.startsWith('access')?'app/team/access/my-access-client':mode==='login'?'components/team/TeamLogin':['owner','dealer','business'].includes(mode)?'app/account/team-access/team-access-client':'app/team/team-workspace-client'}').default,{accountKind:${JSON.stringify(mode==='dealer'?'dealer':mode==='business'?'business':'owner')},email:'staff@example.com',name:'Workshop staff',managed:${mode==='access-managed'},managementAccount:${mode==='member-management'},initialWorkspace:${JSON.stringify(mode==='member-direct'?'membership-a':'')},business:'owner-a'}));`});
+    ReactDOM.createRoot(document.getElementById('app')).render(React.createElement(require('${mode.startsWith('access')?'app/team/access/my-access-client':mode==='login'?'components/team/TeamLogin':mode==='install'?'app/install/page':['owner','dealer','business'].includes(mode)?'app/account/team-access/team-access-client':'app/team/team-workspace-client'}').default,{accountKind:${JSON.stringify(mode==='dealer'?'dealer':mode==='business'?'business':'owner')},email:'staff@example.com',name:'Workshop staff',managed:${mode==='access-managed'},managementAccount:${mode==='member-management'},initialWorkspace:${JSON.stringify(mode==='member-direct'?'membership-a':'')},business:'owner-a'}));`});
  }
  async function click(text){await page.waitForFunction(t=>Array.from(document.querySelectorAll('button')).some(b=>!b.disabled&&(b.textContent.trim()===t||b.getAttribute('aria-label')===t||b.querySelector('strong')?.textContent.trim()===t)),{},text);await page.evaluate(t=>Array.from(document.querySelectorAll('button')).find(b=>!b.disabled&&(b.textContent.trim()===t||b.getAttribute('aria-label')===t||b.querySelector('strong')?.textContent.trim()===t)).click(),text);}
  async function fillLabel(label,value){await page.evaluate((label)=>{const node=Array.from(document.querySelectorAll('label')).find(l=>l.childNodes[0]?.textContent.trim()===label);node.querySelector('input,textarea').setAttribute('data-fill','true');},label);await page.locator('[data-fill=true]').fill(value);await page.$eval('[data-fill=true]',e=>e.removeAttribute('data-fill'));}
  async function assertFits(){assert(await page.$eval('[role=dialog]',el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;}),'Dialog bounds');}
  await mount('login');await fillLabel('Username','staff@farm');await fillLabel('Password','Initial-password-123');await page.evaluate(()=>{window.fetch=async(url,init)=>{window.loginRequest=JSON.parse(init.body);return {ok:false,json:async()=>({error:'Incorrect username or password.'})}}});await click('Sign in');await page.waitForFunction(()=>document.body.textContent.includes('Incorrect username or password.'));assert.deepEqual(await page.evaluate(()=>window.loginRequest),{username:'staff@farm',password:'Initial-password-123',business:'owner-a'});
+ await mount('install', 390);
+ await page.evaluate(() => Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'Android Chrome' }));
+ await click('Install atASSET');
+ await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent.includes('In Chrome'));
+ assert.equal(await page.$eval('a', a => a.getAttribute('href')), '/auth#login');
+ assert.deepEqual(await page.evaluate(() => window.requests), []);
+
  await mount('owner');
  await page.evaluate(() => {
    Object.defineProperty(navigator, 'platform', { configurable: true, value: 'iPhone' });
    Object.defineProperty(navigator, 'userAgent', { configurable: true, value: 'iPhone Safari' });
  });
- await click('Install atASSET');
+ await click('Install on this device');
  await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent.includes('Add to Home Screen'));
  await page.evaluate(() => {
    const prompt = new Event('beforeinstallprompt', { cancelable: true });
@@ -111,10 +127,20 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
    window.dispatchEvent(prompt);
    if (!prompt.defaultPrevented) throw Error('Install prompt was lost');
  });
- await click('Install atASSET');
+ await click('Install on this device');
  await page.waitForFunction(() => window.prompted === 1 && !window.atAssetInstallPrompt);
  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
- await page.waitForFunction(() => ![...document.querySelectorAll('button')].some(b => b.textContent === 'Install atASSET'));
+ await page.waitForFunction(() => ![...document.querySelectorAll('button')].some(b => b.textContent === 'Install on this device'));
+ await click('Share app link');
+ const share = await page.$('[role=dialog]');
+ const messageBody = await share.$eval('a[href^="https://wa.me/"]', a => new URL(a.href).searchParams.get('text'));
+ assert.equal(new URL(await share.$eval('a[href^="mailto:"]', a => a.href)).searchParams.get('body'), messageBody);
+ assert.deepEqual(messageBody.match(/https?:\/\/\S+/g), [installUrl]);
+ assert.equal(await share.$eval('a[href$="/install"]', a => a.href), installUrl);
+ assert(await share.$('svg[aria-label="QR code to install atASSET"] path'));
+ await click('Copy link');
+ assert.equal(await share.$eval('input[readonly]', e => e.value), installUrl);
+ await page.keyboard.press('Escape');
  await click('Manage users');await assertFits();await click('View activity');await page.waitForFunction(()=>document.querySelector('[role=dialog] h2')?.textContent==='Team activity');await click('Back to users');await click('Manage');await page.waitForFunction(()=>document.querySelector('[role=dialog] h2')?.textContent === 'Manage Existing user');assert.equal(await page.$$eval('nav[aria-label="User settings"] button',els=>els.length),6);
  // Editing actions stay visible even when all permission groups are expanded.
  async function assertEditorControlsVisible(){
@@ -199,6 +225,10 @@ const runtime='const sources='+JSON.stringify(modules)+',cache={};'+
  await click('Choose documents');
  await page.evaluate(()=>Array.from(document.querySelectorAll('label')).find(l=>l.querySelector('strong')?.textContent.trim()==='Operator manual').querySelector('input').click());await assertFits();
  await click('Continue');await page.waitForFunction(()=>document.body.textContent.includes('Review access'));await page.screenshot({path:'.next/team-access-validation/review.png'});assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.method==='POST').length),0);await click('Create user');await page.waitForFunction(()=>window.saved);const saved=await page.evaluate(()=>window.saved);assert.equal(saved.expiresAt,`${expiry}T21:59:59.000Z`);assert.equal(saved.email,'');assert.equal(saved.username,'staff@farm');assert.equal(saved.loginType,'managed');assert.notEqual(saved.sendInvitation,true);assert.equal(saved.password,'Initial-password-123');assert.equal(saved.permissions.viewValues,false);assert.deepEqual(saved.registerIds,['register-a']);assert.deepEqual(saved.documentIds,['document-a']);assert.equal(saved.documentAccess,'selected');assert.deepEqual(saved.excludedDocumentIds,['document-a']);
+ await page.waitForFunction(() => document.querySelector('[role=status]')?.textContent.includes('User added.'));
+ await click('Share app link');
+ assert(await page.$('a[href$="/install"]'));
+ await page.keyboard.press('Escape');
  await page.setViewport({width:390,height:844});await click('Add user');await assertFits();await fillLabel('Name','Mobile user');await fillLabel('Username','mobile.user');await fillLabel('Initial password','Mobile-password-123');await click('Continue');await page.waitForSelector('input[type=checkbox]');await page.screenshot({path:'.next/team-access-validation/owner-permissions-mobile.png'});
  await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));
  await mount('owner');await click('Manage users');await click('Manage');await page.evaluate(async()=>{await Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})))});await page.screenshot({path:'.next/team-access-validation/manage-overview.png'});await page.setViewport({width:390,height:844});await assertFits();await page.screenshot({path:'.next/team-access-validation/manage-overview-mobile.png'});await page.setViewport({width:1440,height:1000});await click('Login status');await page.screenshot({path:'.next/team-access-validation/login-status.png'});await click('Remove user');
