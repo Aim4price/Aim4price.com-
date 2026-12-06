@@ -3723,3 +3723,14 @@ button.storyHeroLogo:focus-visible, .featureCountdown button:focus-visible { out
 :global(html[data-background='dark']) .featureNarrativeCount strong { color: #98dec0; }
 :global(html[data-background='dark']) .storyHeroLogoImage { color: #fff; }
 :global(html[data-background='dark']) .storyScrollCue:focus-visible { outline-color: #98dec0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .heroSection[data-home-opening] .storyHeroGrid {
+    align-content: center;
+    padding-block: 1.5rem 4rem;
+  }
+
+  .heroSection[data-home-opening] :is(.assetStageMotion, .featureNarrative) {
+    display: none;
+  }
+}

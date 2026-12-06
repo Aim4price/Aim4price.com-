@@ -134,10 +134,20 @@ async function check(browser, url) {
       return {headerFits,scale,width:origin.width/scale,scroll:document.documentElement.scrollWidth,viewport:innerWidth,items};
     });
   }
-  // The logo starts the tour; the visible clock uses the same remaining time.
+  // Resume typing after visit() pauses the story for stable layout checks.
   await visit('/', 1920, 1080);
-  await page.click('[data-story-start]');
+  await page.evaluate(() => document.querySelector('[data-story-pause-control][aria-pressed="true"]')?.click());
+  const exploreViews = 'button[aria-label="Explore the views"]:enabled';
+  await page.waitForSelector(exploreViews, { visible: true });
+  await page.click(exploreViews);
   await page.waitForFunction(() => document.querySelector('[data-story-step]')?.dataset.storyStep === 'promise');
+  const partnerViews = await page.$eval('ul[aria-label="Business partners"]', list => ({
+    labels: [...list.children].map(item => item.lastElementChild.textContent),
+    controls: list.querySelectorAll('a,button,[tabindex]').length,
+  }));
+  assert.deepEqual(partnerViews.labels, ['Insurance', 'Finance', 'Business & Suppliers', 'Licence Renewal', 'Accounting']);
+  assert.equal(partnerViews.controls, 0, 'Partner views are display-only');
+  await page.click('button[aria-label="Scroll down to explore atASSET"]');
   // Feature navigation is mounted only after the opening story reaches a card.
   await page.waitForSelector('#home-asset-question-worth', { visible: true });
   await page.evaluate(() => document.querySelector('#home-asset-question-worth').click());
