@@ -1,4 +1,5 @@
 "use client";
+import { AIM4PRICE_ADMIN_EMAIL } from "../../../lib/account-constants";
 import { useState } from "react";
 export default function VerifyAdminEmail() {
   const [busy, setBusy] = useState(false);
@@ -19,7 +20,7 @@ export default function VerifyAdminEmail() {
                 "x-aim4price-client-realm": "website",
               },
               body: JSON.stringify({
-                email: "aim4price@gmail.com",
+                email: AIM4PRICE_ADMIN_EMAIL,
                 callbackURL: "/admin/ai-connect",
               }),
             });

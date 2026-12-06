@@ -16,7 +16,7 @@ function load(file, mocks = {}) {
 const { canViewTutorialPreview } = load('lib/tutorial-preview-access.ts');
 test('private draft permits only authenticated review accounts', () => {
   for (const user of [null, undefined, {}, { email: 'kallageldenhuys@gmail.com' }, { id: 'other', email: 'someone@example.com' }, { id: 'other', email: 'kallageldenhuys@gmail.com.attacker.example' }]) assert.equal(canViewTutorialPreview(user), false);
-  for (const email of ['kallageldenhuys@gmail.com', ' KALLAGELDENHUYS@GMAIL.COM ', 'aim4price@gmail.com']) assert.equal(canViewTutorialPreview({ id: 'authenticated-id', email }), true);
+  for (const email of ['kallageldenhuys@gmail.com', ' KALLAGELDENHUYS@GMAIL.COM ', 'kuyleratasset@gmail.com']) assert.equal(canViewTutorialPreview({ id: 'authenticated-id', email }), true);
 });
 test('page redirects anonymous visitors and refuses other signed-in users before rendering', async () => {
   let session = null;
@@ -25,6 +25,7 @@ test('page redirects anonymous visitors and refuses other signed-in users before
     '../../components/AppHeader': { default: () => null },
     '../../lib/auth-session': { getAnyServerSession: async () => session },
     '../../lib/tutorial-preview-access': { canViewTutorialPreview },
+    '../../lib/tutorial-videos': { publishedTutorialVideos: async () => [] },
     './tutorial-library': { default: () => null },
   });
   await assert.rejects(Page(), /redirect:\/auth\?returnTo=%2Ftutorials#login/);

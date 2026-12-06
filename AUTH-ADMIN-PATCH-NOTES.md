@@ -50,11 +50,13 @@ Run:
 
 That migration:
 
-- keeps `aim4price@gmail.com` active;
+- keeps the original admin account active;
 - backfills missing profiles for existing Better Auth users;
 - defaults new/missing normal account statuses to `pending_payment`;
 - adds/repairs status and introduced-by constraints;
 - does not expose or store plain-text passwords.
+
+Migration 178 moves the existing administrator to `kuyleratasset@gmail.com` at startup and requires verification of the new mailbox.
 
 Optional only if you intentionally want all existing non-admin accounts to require manual approval again:
 
@@ -63,7 +65,7 @@ update public.account_profiles ap
 set account_status = 'pending_payment', updated_at = now()
 from public."user" u
 where ap.user_id = u.id
-  and lower(trim(coalesce(u.email, ''))) <> 'aim4price@gmail.com';
+  and lower(trim(coalesce(u.email, ''))) <> 'kuyleratasset@gmail.com';
 ```
 
 ## Test steps after deployment
@@ -71,8 +73,8 @@ where ap.user_id = u.id
 1. Open `/` while logged out. The homepage should load.
 2. Open `/auth#signup`; create a normal user and complete the required `Introduced by` field.
 3. After signup, try `/asset-register`; the pending user should be sent to `/pending-payment`.
-4. Log in as `aim4price@gmail.com`; the app should go to `/admin`.
-5. While logged in as `aim4price@gmail.com`, manually open `/`, `/valuation`, `/asset-register`, `/marketplace`, `/account`, `/scan/test`, and `/fuel-scan/test`; each should redirect to `/admin` or be blocked server-side.
+4. Log in as `kuyleratasset@gmail.com`; the app should go to `/admin`.
+5. While logged in as `kuyleratasset@gmail.com`, manually open `/`, `/valuation`, `/asset-register`, `/marketplace`, `/account`, `/scan/test`, and `/fuel-scan/test`; each should redirect to `/admin` or be blocked server-side.
 6. On `/admin`, activate the pending normal user.
 7. Log out of admin, log in as the normal user, and confirm `/asset-register` loads.
 8. On `/auth#forgot`, request a reset email and confirm the email link points to `https://aim4price.com/reset-password?token=...`.

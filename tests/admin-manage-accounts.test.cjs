@@ -59,7 +59,7 @@ test('manual creation and workspace changes preserve the login, status and clien
     assert.equal((await db.query('SELECT plan FROM sharing_account_access')).rows[0].plan,'free');
     assert.equal((await db.query('SELECT * FROM business_workspaces')).rows.length,1);
     assert.equal((await db.query('SELECT * FROM sharing_admin_events')).rows.length,5);
-    assert.equal((await post({...create,email:'aim4price@gmail.com'})).status,409);
+    assert.equal((await post({...create,email:'kuyleratasset@gmail.com'})).status,409);
   } finally { await pg.close(); }
 });
 

@@ -32,7 +32,7 @@ test('billing suspension is atomic, invoice-linked, audited and cleared on admin
   await pg.query(`insert into aim4price_billing_invoices(id,user_id,number,status,customer,issuer,lines,total_cents,due_date,version) values($1,'owner','A4P-2026-000001','issued',$2,'{}','[]',39900,'2026-09-27',2)`,[id,JSON.stringify({name:'Customer',email:'customer@example.test'})]);
   for(const input of [{...command,reason:''},{...command,version:1}])await assert.rejects(access.suspendBillingAccount(input,'admin'));
   await assert.rejects(access.suspendBillingAccount(command,'owner'),/own account/);
-  await pg.query('update "user" set email=$1 where id=$2',['aim4price@gmail.com','owner']);await assert.rejects(access.suspendBillingAccount(command,'admin'),/Admin accounts/);await pg.query('update "user" set email=$1 where id=$2',['customer@example.test','owner']);
+  await pg.query('update "user" set email=$1 where id=$2',['kuyleratasset@gmail.com','owner']);await assert.rejects(access.suspendBillingAccount(command,'admin'),/Admin accounts/);await pg.query('update "user" set email=$1 where id=$2',['customer@example.test','owner']);
   for(const status of ['draft','void']){await pg.query('update aim4price_billing_invoices set status=$2,number=$3 where id=$1',[id,status,status==='draft'?null:'A4P-2026-000001']);await assert.rejects(access.suspendBillingAccount(command,'admin'),/issued invoice/);}
   await pg.query("update aim4price_billing_invoices set status='issued',paid_cents=39900 where id=$1",[id]);await assert.rejects(access.suspendBillingAccount(command,'admin'),/outstanding balance/);
   await pg.query('update aim4price_billing_invoices set paid_cents=0 where id=$1',[id]);

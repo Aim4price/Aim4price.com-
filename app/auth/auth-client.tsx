@@ -1,5 +1,6 @@
 "use client";
 
+import { isAim4priceAdminEmail } from '../../lib/account-constants';
 import { isEmailLogin } from '../../lib/team-access-policy';
 import { adminAiReturnTo } from '../../lib/ai-connection/navigation';
 import { sharedEnquiryReturnTo } from '../../lib/external-share-permissions';
@@ -115,7 +116,6 @@ type ForgotFormState = {
 
 const AUTH_BASE_PATH = "/api/auth";
 const POST_LOGIN_REDIRECT = "/asset-register";
-const ADMIN_EMAIL = "aim4price@gmail.com";
 
 
 const PROVINCE_OPTIONS: Array<SelectOption<Exclude<SignupProvince, "">>> = [
@@ -505,10 +505,6 @@ function getAbsoluteUrl(pathname: string) {
   return new URL(pathname, window.location.origin).toString();
 }
 
-function normalizeEmail(value: string) {
-  return value.trim().toLowerCase();
-}
-
 function getSafeReturnTo(): string | null {
   if (typeof window === "undefined") return null;
   const value = new URLSearchParams(window.location.search).get("returnTo");
@@ -517,7 +513,7 @@ function getSafeReturnTo(): string | null {
 
 function getCallbackUrl(email?: string, preferredPath?: string) {
   return getAbsoluteUrl(
-    email && normalizeEmail(email) === ADMIN_EMAIL
+    isAim4priceAdminEmail(email)
       ? (adminAiReturnTo(preferredPath ?? getSafeReturnTo()) || "/admin")
       : (preferredPath ?? getSafeReturnTo() ?? POST_LOGIN_REDIRECT),
   );
@@ -999,7 +995,7 @@ export default function AuthClient({businessSignup=false,initialBusinessType,ini
         : null;
       const redirectUrl = sharingHome ? getAbsoluteUrl(sharedEnquiryReturnTo(getSafeReturnTo()) || sharingHome) :
         !getSafeReturnTo() &&
-        normalizeEmail(email) !== ADMIN_EMAIL &&
+        !isAim4priceAdminEmail(email) &&
         (authenticatedSession?.accountType === "dealer" ||
           authenticatedSession?.accountType === "licensing")
           ? partnerWorkspaceUrl

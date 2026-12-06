@@ -23,7 +23,7 @@ const generic = (overrides = {}) => ({
 
 test('access is an exact single-email exception, not an admin or domain exception', () => {
   for (const email of ['kallageldenhuys@gmail.com', ' KALLAGELDENHUYS@gmail.com ']) assert.equal(canUseEstimateBreakdown(email), true);
-  for (const email of [null, undefined, '', 'aim4price@gmail.com', 'admin@gmail.com', 'kallageldenhuys+staff@gmail.com', 'aim4price@gmail.com.evil', 'staff@aim4price.com']) assert.equal(canUseEstimateBreakdown(email), false);
+  for (const email of [null, undefined, '', 'kuyleratasset@gmail.com', 'admin@gmail.com', 'kallageldenhuys+staff@gmail.com', 'kuyleratasset@gmail.com.evil', 'staff@aim4price.com']) assert.equal(canUseEstimateBreakdown(email), false);
 });
 
 test('breakdown averages depreciation and reconciles every rand change', () => {
@@ -214,7 +214,7 @@ test('both valuation endpoints reject unauthorized settings before running calcu
       '../../../lib/server-valuation': { runServerValuation: async () => { calculations++; } },
       '../../../lib/generic-valuation': { runGenericValuation: async () => { calculations++; } },
     });
-    for (const email of [null, 'aim4price@gmail.com', 'someone@gmail.com', 'staff@aim4price.com']) {
+    for (const email of [null, 'kuyleratasset@gmail.com', 'someone@gmail.com', 'staff@aim4price.com']) {
       session = email ? { user: { id: 'other', email } } : null;
       const body = { modelId: 'tractor', sectorKey: 'agricultural', familyKey: 'tractor', brandSlug: 'test', year: 2020, hours: 1000, condition: 'good', advancedAssumptions: { privateSettings: { popularity_4: 125, mechanical_good: 95, lifetimeUsage: 20000 } } };
       const response = await route.POST(new NextRequest(`https://aim4price.test/api/${kind}-valuations`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }));
