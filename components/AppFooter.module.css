@@ -88,14 +88,16 @@
 }
 
 .brandName {
+  display: inline-flex;
+  align-items: center;
   width: fit-content;
-  color: #ffffff;
-  font-family: var(--font-heading, 'Montserrat'), var(--font-body, 'Inter'), sans-serif;
-  font-size: clamp(2rem, calc(var(--website-design-vw, 1vw) * 3), 2.55rem);
-  line-height: 0.96;
-  font-weight: 850;
-  letter-spacing: -0.065em;
-  text-decoration: none;
+  min-height: 44px;
+}
+
+.brandName img {
+  display: block;
+  width: clamp(7rem, calc(var(--website-design-vw, 1vw) * 9), 9rem);
+  height: auto;
 }
 
 .brandText {
@@ -299,10 +301,6 @@
   :global(:where(html:not(:has([data-website-canvas])))) .topRow {
     gap: 2rem;
     padding: 2.25rem 0 1.65rem;
-  }
-
-  :global(:where(html:not(:has([data-website-canvas])))) .brandName {
-    font-size: clamp(1.9rem, 10vw, 2.25rem);
   }
 
   :global(:where(html:not(:has([data-website-canvas])))) .brandText {

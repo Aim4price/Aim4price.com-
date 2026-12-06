@@ -93,7 +93,7 @@ export async function removePushDevice(app: PushApp, id: string | undefined) {
 export async function sendPhonePush(subscription: BrowserPushSubscription, payload: object) {
   const keys = await pushKeys();
   return webpush.sendNotification(subscription, JSON.stringify(payload), {
-    vapidDetails: { subject: 'https://www.aim4price.com', publicKey: keys.public_key, privateKey: keys.private_key },
+    vapidDetails: { subject: 'mailto:hello@atasset.co.za', publicKey: keys.public_key, privateKey: keys.private_key },
     TTL: 300, timeout: 8000, urgency: 'normal',
   });
 }

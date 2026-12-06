@@ -1,6 +1,6 @@
 import { isMiddlemanAccountSubtype } from '../../lib/middleman-account';
 import type { Metadata } from 'next';
-import { configuredPublicSiteOrigin } from '../../lib/public-site-origin';
+import { brandShareImage, configuredPublicSiteOrigin } from '../../lib/public-site-origin';
 import { redirect } from 'next/navigation';
 import { redirectAdminToAdmin } from '../../lib/account-access';
 import { getAccountProfile } from '../../lib/account-profile';
@@ -45,7 +45,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ searchParams }: MarketplacePageProps): Promise<Metadata> {
   const listingReference = pick(searchParams?.listing);
   const origin = configuredPublicSiteOrigin();
-  const brandImage = { url: new URL('/icon.png?v=4', origin).href, width: 512, height: 512, alt: 'atASSET' };
+  const brandImage = brandShareImage(origin);
   const fallbackTitle = 'atASSET Marketplace';
   const fallbackDescription = 'Browse agricultural, construction and industrial machinery listings on atASSET.';
 
@@ -62,7 +62,7 @@ export async function generateMetadata({ searchParams }: MarketplacePageProps): 
         type: 'website',
       },
       twitter: {
-        card: 'summary',
+        card: 'summary_large_image',
         title: fallbackTitle,
         description: fallbackDescription,
         images: [brandImage],
@@ -85,7 +85,7 @@ export async function generateMetadata({ searchParams }: MarketplacePageProps): 
         type: 'website',
       },
       twitter: {
-        card: 'summary',
+        card: 'summary_large_image',
         title: fallbackTitle,
         description: fallbackDescription,
         images: [brandImage],
