@@ -330,7 +330,10 @@ function PaperworkEditor(props: EditorProps) {
             if (applies) record.change('fullyDepreciated',choice==='finished' ? 'Yes' : 'No');
           }}/>;
       }
-      return <RegisterPaperworkField finance={section==='finance'} disabled={section==='finance' && Boolean(field.options) && (isSavingAssetStatus || (ownerContext?.assetSavePending && !isSecurityField(key)) || Boolean(partner && key==='pledged' && record.saved.pledged==='Yes'))} insurance={section==='insurance' ? {...record,initialCover} : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license' || Boolean(licenceBoard)} key={key} field={key === 'securityPurpose' && !['yes','paid'].includes(statusChoice)
+      return <RegisterPaperworkField finance={section==='finance'} disabled={section==='finance' && Boolean(field.options) && (isSavingAssetStatus || (ownerContext?.assetSavePending && !isSecurityField(key)) || Boolean(partner && key==='pledged' && record.saved.pledged==='Yes'))} insurance={section==='insurance' ? {...record,initialCover,coverTermSave: insuranceBoard && ownerContext ? {
+        save:raw=>navigate(()=>setSectionSaved(true),{coverTerms:raw},false,openTopic),
+        backToOverview:returnToOverview,error:record.error,
+      } : undefined} : undefined} accounting={section==='accounting' ? record : undefined} coverProfile={record.answers.coverProfile} pagedChoices={section !== 'license' || Boolean(licenceBoard)} key={key} field={key === 'securityPurpose' && !['yes','paid'].includes(statusChoice)
         ? {...field, options: field.options?.filter(option => option !== ownFinancePledge)} : field} value={record.answers[key] || (key==='disposition' && (record.answers.disposalDate || record.answers.proceeds || record.answers.disposalReference) ? 'Disposed' : '')}
         onChange={value => {
           record.change(key,value);
@@ -693,13 +696,14 @@ function PaperworkEditor(props: EditorProps) {
   const onlySecurityEdits = section === 'finance' && record.dirty && record.dirtyKeys.every(isSecurityField);
   const waitingForAsset = Boolean(ownerContext?.assetSavePending && record.dirty && !onlySecurityEdits);
   const busy = savingSection || isSavingAssetStatus || waitingForAsset;
+  const draftOnly = hasBoard && !ownerContext;
   const hasPendingEdits = record.dirty || form?.sharedDraftDirty || Boolean(ownerContext?.assetSavePending || ownerContext?.financeDirty);
   useEffect(() => {
     if (hasPendingEdits) setSectionSaved(false);
   },[hasPendingEdits]);
   useEffect(() => {
-    if (!ownerContext && hasBoard && !savedChoice) setSectionSaved(false);
-  },[draft,hasBoard,Boolean(ownerContext),savedChoice]);
+    if (draftOnly && !savedChoice) setSectionSaved(false);
+  },[draft,draftOnly,savedChoice]);
   const docCount = board || insuranceBoard || licenceBoard || accountingBoard;
   useEffect(() => {
     if (openTopic==='Documents') setSectionSaved(false);
@@ -710,24 +714,24 @@ function PaperworkEditor(props: EditorProps) {
     return form?.finishAssetStatusSection(section);
   }
 
-  async function navigate(destination: () => void | Promise<void>, overrides?: Record<string,string>, confirmed = false, saveTopic?:BoardTopic) {
+  async function navigate(destination: () => void | Promise<void>, overrides?: Record<string,string>, confirmed = false, saveTopic?:BoardTopic):Promise<boolean> {
     const securityChoice = section === 'finance' && Boolean(overrides && Object.keys(overrides).every(isSecurityField));
     const securityOnly = overrides ? securityChoice : onlySecurityEdits;
-    if (navigating.current || isSavingAssetStatus) return;
-    if (!securityOnly && ownerContext?.assetSavePending && (record.dirty || overrides)) return;
-    if (!securityChoice && heading.current?.parentElement?.querySelector<HTMLInputElement>('input:invalid')?.reportValidity() === false) return;
+    if (navigating.current || isSavingAssetStatus) return false;
+    if (!securityOnly && ownerContext?.assetSavePending && (record.dirty || overrides)) return false;
+    if (!securityChoice && heading.current?.parentElement?.querySelector<HTMLInputElement>('input:invalid')?.reportValidity() === false) return false;
     if (partner && !confirmed) {
       const changedEvent = (['released','settled'] as const).find(key=>record.dirtyKeys.includes(key) && record.answers[key] &&
         (key==='released' || record.saved.financeStatus==='Financed'));
       if (changedEvent) {
         setConfirmEvent({key:changedEvent,proceed:async()=>{setConfirmEvent(undefined);await navigate(destination,overrides,true,saveTopic);}});
-        return;
+        return false;
       }
     }
     navigating.current = true;
     if (saveTopic) setSavingSection(true);
     try {
-      if (saveTopic && section==='finance' && ownerContext && !await ownerContext.saveFinanceSection(saveTopic)) return;
+      if (saveTopic && section==='finance' && ownerContext && !await ownerContext.saveFinanceSection(saveTopic)) return false;
       if ((record.dirty || overrides) && ownerPaperwork) {
         ownerPaperwork.setSaving(true);
         try {
@@ -736,12 +740,13 @@ function PaperworkEditor(props: EditorProps) {
           sharedRecord?.onPersisted();
         } catch (error) {
           record.setError(error instanceof Error ? error.message : 'Could not save paperwork. Try again.');
-          return;
+          return false;
         } finally {
           ownerPaperwork.setSaving(false);
         }
       }
       await destination();
+      return true;
     } finally {
       navigating.current = false;
       if (saveTopic) setSavingSection(false);
@@ -783,7 +788,6 @@ function PaperworkEditor(props: EditorProps) {
   const saved = sectionSaved && !hasPendingEdits && !record.error && !form?.assetStatusError;
   const sharedEditor = Boolean(sharedRecord || form?.saveSharedDraft);
   const sectionEditor = sharedEditor || hasBoard && Boolean(openTopic);
-  const draftOnly = hasBoard && !ownerContext;
   const navigation = (
     <div className={styles.assetUpdateFooterActions}>
       {ownerContext?.retryAssetSave && <button type="button" className={styles.secondaryButton} onClick={ownerContext.retryAssetSave}>Retry save</button>}

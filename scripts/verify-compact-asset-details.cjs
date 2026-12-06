@@ -379,6 +379,7 @@ async function click(page, text) {
     let licenceAnswers = {licenseStatus:'Licensed',licenseRegistrationNumber:assets[0].licenseRegistrationNumber};
     let licenceVersion = '';
     let rejectAccountingSave=false;
+    let rejectCoverSave=false;
     let facilityFixture={members:['1','2'],version:'test',balance:'0',day:''};
     let accountingAnswers = {available:'2026-12-01',treatment:'Fixed asset',depreciates:'Yes',method:'Straight-line',disposition:'Held'};
     const {buildFinanceSpecsUpdate} = require('../tests/helpers/load-ts.cjs')('lib/shared-asset-status-input.ts');
@@ -417,6 +418,10 @@ async function click(page, text) {
         }
         if (request.method() === 'PUT' && url.pathname === '/api/asset-register/1/paperwork' && url.searchParams.get('section') === 'insurance') {
           const patch=JSON.parse(request.postData()).answers;
+          if (rejectCoverSave && patch.coverTerms) {
+            rejectCoverSave=false;
+            return request.respond({status:503,contentType:'application/json',body:JSON.stringify({error:'Could not save cover terms.'})});
+          }
           Object.assign(insuranceAnswers,patch);
           if (patch.insuranceStatus) assets[0].specsJson.insuranceStatus=patch.insuranceStatus;
           insuranceVersion = String(Number(insuranceVersion)+1);
@@ -695,7 +700,8 @@ async function click(page, text) {
     await checkPaperworkScroll(page,financeDialog);
     await openSectionTile(page,'Shared facility');
     assert.match(await page.$eval('[data-finance-slide]',e=>e.textContent),/25 selected/);
-    assert.deepEqual(mutations,Array(4).fill('POST /api/asset-register/1/tracking'),'Only explicit pairing requests mutate data');
+    assert.deepEqual(mutations,[...Array(4).fill('POST /api/asset-register/1/tracking'),'PATCH /api/asset-register/status'],'Only tracking pairing and the explicit facility save mutate data');
+    assert.equal(facilityFixture.members.length,25);
     assets[0].kind = 'tractor';
     assets[0].specsJson = {financeStatus:'yes', financeType:'asset_specific',financeCurrentOutstandingExVat:12345.67,
       licenseStatus:'yes',licenseRenewalDate:'2001-11-30'};
@@ -1061,6 +1067,12 @@ async function click(page, text) {
     assert.equal(await page.$eval('[data-insurance-section="Terms and limits"]',el=>el.dataset.state),'partial');
     await openSectionTile(page,'Terms and limits','insurance');
     const limitDialog='[role=dialog]:has(> footer button[type=submit][form])';
+    async function saveCoverToOverview() {
+      await page.click('[data-cover-terms-save]');
+      await page.waitForSelector('[data-cover-terms-overview]:enabled');
+      await page.click('[data-cover-terms-overview]');
+      await page.waitForSelector('[data-insurance-overview]');
+    }
     const amountInput=limitDialog+' input[name="limit"]';
     const percentInput=limitDialog+' input[name="percent"]';
     await page.waitForSelector(amountInput,{visible:true});
@@ -1082,13 +1094,17 @@ async function click(page, text) {
     await click(page,'Use a percentage instead');
     assert.equal(await page.$(amountInput),null);
     await page.type(percentInput,'101');
-    await click(page,'Apply terms');
+    await page.click('[data-cover-terms-save]');
     assert.equal(await page.$eval(percentInput,el=>el.getAttribute('aria-invalid')),'true');
     await page.click(percentInput,{clickCount:3});
     await page.keyboard.press('Backspace');
     await page.type(percentInput,'12,5');
-    await click(page,'Apply terms');
-    await returnToOverview(page,'insurance');
+    rejectCoverSave=true;
+    await page.click('[data-cover-terms-save]');
+    await page.waitForSelector(limitDialog+' [role=alert]');
+    assert.equal(await page.$eval('[data-cover-terms-overview]',el=>el.disabled),true);
+    assert.equal(await page.$eval(percentInput,el=>el.value),'12.5');
+    await saveCoverToOverview();
     assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'First loss',percent:'12.5'}]);
     await page.setViewport({width:1920,height:1080});
     await openSectionTile(page,'Policy schedule','insurance');
@@ -1097,8 +1113,7 @@ async function click(page, text) {
     assert.equal(await page.$(amountInput),null);
     await click(page,'Add a rand amount too');
     await page.type(amountInput,'50000');
-    await click(page,'Apply terms');
-    await returnToOverview(page,'insurance');
+    await saveCoverToOverview();
     assert.equal(insuranceAnswers.cover,'Agricultural motor');
     assert.equal(insuranceAnswers.agriculturalMotorLevel,'Comprehensive');
     assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'First loss',percent:'12.5',limit:'50000'}]);
@@ -1110,11 +1125,15 @@ async function click(page, text) {
     assert.equal(await page.$eval(percentInput,el=>el.value),'12.5');
     await page.click(limitDialog+' details:has(input[name="declared"]) summary');
     await page.type(limitDialog+' input[name="declared"]','75000');
-    await click(page,'Back');
+    await page.click(limitDialog+' [data-modal-close]');
     await chooseAgriculturalDetail(basis,'Full value');
     await click(page,'Keep existing limit');
-    await returnToOverview(page,'insurance');
-    assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'Full value',percent:'12.5',limit:'50000'}]);
+    await click(page,'R 50');
+    await page.click(limitDialog+' details:has(input[name="declared"]) summary');
+    await page.type(limitDialog+' input[name="declared"]','60000');
+    await saveCoverToOverview();
+    assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',basis:'Full value',percent:'12.5',limit:'50000',declared:'60000'}]);
+    await openPaperwork('insurance');
     await openSectionTile(page,'Policy schedule','insurance');
     await chooseAgriculturalDetail(basis,'First loss');
     await click(page,'Clear existing limit');
@@ -1132,8 +1151,7 @@ async function click(page, text) {
     assert.equal(await page.$(termDialog+' input[name="declared"]'),null);
     await page.click(termDialog+' details:has(textarea[name="wording"]) summary');
     await page.type(termDialog+' textarea[name="wording"]','Test wording');
-    await click(page,'Apply terms');
-    await returnToOverview(page,'insurance');
+    await saveCoverToOverview();
     assert.deepEqual(JSON.parse(insuranceAnswers.coverTerms),[{cover:'Agricultural motor',wording:'Test wording'}]);
     await openPaperwork('insurance');
     assert.equal(await page.$eval('[data-insurance-section="Notes"] small',el=>el.textContent),'Review at renewal');

@@ -15,7 +15,8 @@ import cards from '../app/my-invoices/cost-categories.module.css';
 
 import editor from './InsuranceCoverTermsField.module.css';
 
-type TermsProps = {value:string; onChange:(value:string)=>void; allowGroup:boolean};
+export type CoverTermSaveControls = {save:(value:string)=>Promise<boolean>; backToOverview:()=>void; error?:string};
+type TermsProps = {coverTermSave?:CoverTermSaveControls; value:string; onChange:(value:string)=>void; allowGroup:boolean};
 
 function LimitBasisPicker({term, onChange, label}:{term:CoverTerm;onChange:(value:CoverTerm)=>void;label:string}) {
   const [next,setNext] = useState('');
@@ -43,13 +44,13 @@ function LimitBasisPicker({term, onChange, label}:{term:CoverTerm;onChange:(valu
   </>;
 }
 
-export function AgriculturalMotorBasis({value,onChange,allowGroup,motorLevel}:TermsProps & {motorLevel:string}) {
+export function AgriculturalMotorBasis({value,onChange,allowGroup,motorLevel,coverTermSave}:TermsProps & {motorLevel:string}) {
   const terms = coverTerms(value);
   const term = terms.find(entry => entry.cover === agriculturalMotor) ?? {cover:agriculturalMotor};
   return <>
     <LimitBasisPicker label="Agricultural motor limit basis" term={term} onChange={updated=>onChange(replaceCoverTerm(terms,updated))}/>
     {(term.basis==='First loss' || term.limit || term.percent) && <InsuranceCoverTermsField covers={agriculturalMotor} value={value}
-      onChange={onChange} allowGroup={allowGroup} directCover={agriculturalMotor} motorLevel={motorLevel}/>}
+      onChange={onChange} allowGroup={allowGroup} directCover={agriculturalMotor} motorLevel={motorLevel} coverTermSave={coverTermSave}/>}
   </>;
 }
 
@@ -107,18 +108,23 @@ function TermGroup({title,values,children}:{title:string;values:(string|undefine
   </details>;
 }
 
-export default function InsuranceCoverTermsField({covers,value,onChange,allowGroup,directCover,motorLevel,initialCover}:{
-  covers:string; value:string; onChange:(value:string)=>void; allowGroup:boolean; directCover?:string; motorLevel?:string; initialCover?:string;
+export default function InsuranceCoverTermsField({covers,value,onChange,allowGroup,directCover,motorLevel,initialCover,coverTermSave}:{
+  covers:string; value:string; onChange:(value:string)=>void; allowGroup:boolean; directCover?:string; motorLevel?:string; initialCover?:string; coverTermSave?:CoverTermSaveControls;
 }) {
   const formId=useId();
   const [view,setView]=useState<'closed'|'choose'|'edit'>(initialCover ? 'edit' : 'closed');
   const [draft,setDraft]=useState<CoverTerm>(()=>coverTerms(value).find(t=>t.cover===initialCover) || {cover:initialCover || ''});
   const [error,setError]=useState('');
+  const savingRef=useRef(false);
+  const [saving,setSaving]=useState(false);
+  const [savedDraft,setSavedDraft]=useState('');
+  const saved=savedDraft===JSON.stringify(draft);
   const terms=coverTerms(value);
   const names=covers.split('\n').filter(Boolean);
   const change=(key:keyof CoverTerm,text:string)=>{setDraft(prev=>({...prev,[key]:text}));setError('');};
-  const close=()=>{setView('closed');setError('');};
-  function applyTerms() {
+  const close=()=>{setView('closed');setError('');setSavedDraft('');};
+  async function applyTerms() {
+    if (savingRef.current) return;
     try {
       if (!isLiability) {
         const invalid=(['limit','percent','declared'] as const).find(key=>figureError(key,draft[key]));
@@ -130,9 +136,18 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
           return;
         }
       }
-      onChange(replaceCoverTerm(terms,isLiability ? withoutVehicleValues(draft) : draft));
-      close();
+      const updated=replaceCoverTerm(terms,isLiability ? withoutVehicleValues(draft) : draft);
+      if (coverTermSave) {
+        savingRef.current=true;
+        setSaving(true);
+        setError('');
+        if (await coverTermSave.save(updated)) setSavedDraft(JSON.stringify(draft));
+      } else {
+        onChange(updated);
+        close();
+      }
     } catch(e) {setError(e instanceof Error ? e.message : 'Check the terms.');}
+    finally {savingRef.current=false; setSaving(false);}
   }
   function choice(key:keyof typeof coverTermChoices,label:string) {
     const copy:{subtitle:string;captions:Record<string,string>} = termCopy[key];
@@ -160,9 +175,15 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
       onSelect={editCover} onClose={close} onBack={close}/>}
     {view==='edit' && createPortal(<LeadActionDialog className={cards.categoryDialog+' '+editor.dialog}
       title={draft.cover+' terms'} assetTitle={[coverLevel,instruction].filter(Boolean).join(' · ')}
-      onClose={close} footer={<><button type="button" className={controls.secondaryButton} onClick={()=>{setError('');setView(singleCover ? 'closed' : 'choose');}}>Back</button>
+      busy={saving} onClose={close} footer={coverTermSave ? <>
+        <span className={ui.saveReceipt} role="status">{saved ? '✓ Saved' : ''}</span>
+        <button type="submit" form={formId} data-cover-terms-save className={saved ? controls.secondaryButton : controls.primaryButton} disabled={saving || saved}>{saving ? 'Saving…' : 'Save'}</button>
+        <button type="button" data-cover-terms-overview className={saved ? controls.primaryButton : controls.secondaryButton} disabled={saving || !saved}
+          onClick={()=>{close();coverTermSave.backToOverview();}}>Back to overview</button>
+      </> : <><button type="button" className={controls.secondaryButton} onClick={()=>{setError('');setView(singleCover ? 'closed' : 'choose');}}>Back</button>
         <button type="submit" form={formId} className={controls.primaryButton}>Apply terms</button></>}>
-      <form id={formId} className={editor.form} onSubmit={event=>{event.preventDefault();applyTerms();}}>
+      <form id={formId} className={editor.form} onSubmit={event=>{event.preventDefault();void applyTerms();}}>
+        <fieldset className={editor.fields} disabled={saving}>
         {!isLiability && <div className={editor.primary}>
           <LimitBasisPicker label="Limit basis" term={draft} onChange={setDraft}/>
           {draft.basis==='First loss' && <LimitFigures term={draft} onChange={change}/>}
@@ -187,7 +208,8 @@ export default function InsuranceCoverTermsField({covers,value,onChange,allowGro
             <label className={editor.field}><span>Last confirmed</span><DateInput calendarHint="When were these terms last confirmed?" value={draft.confirmed || ''} onValueChange={text=>change('confirmed',text)}/></label>
           </div>
         </TermGroup>
-        {error && <p className={ui.fieldError} role="alert">{error}</p>}
+        </fieldset>
+        {(error || coverTermSave?.error) && <p className={ui.fieldError} role="alert">{error || coverTermSave?.error}</p>}
       </form>
     </LeadActionDialog>,document.body)}
   </div>;
