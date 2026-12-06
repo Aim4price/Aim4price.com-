@@ -489,6 +489,7 @@
 .publicPage .publicBusinessDetails > * + * { border-left: 1px solid var(--app-line, #d8e4df); }
 .publicFooterInner .footerBrand { display: flex; align-items: center; gap: 24px; min-width: 0; }
 .footerBrand img { display: block; width: 115px; height: auto; }
+:global(html[data-app-theme='dark']) .footerBrand img { content: url('/brand/atasset-wordmark-inverse.png'); }
 .footerBrand > div { display: grid; gap: 6px; padding-left: 24px; border-left: 1px solid var(--app-line, #cddbd5); }
 .publicPage .publicFooterInner { padding-block: 24px; }
 .publicPage .publicFooter a { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }

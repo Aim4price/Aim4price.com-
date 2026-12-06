@@ -108,9 +108,9 @@ export const conditionOptions: ConditionOption[] = [
 
 export const equipmentTypeOptions: EquipmentTypeOption[] = [
   { key: 'tractor', label: 'Tractor', imageSrc: '/brand/Tractor.png', active: true },
-  { key: 'combine', label: 'Combine', imageSrc: '/brand/Valuations.png', active: false },
-  { key: 'baler', label: 'Baler', imageSrc: '/brand/Valuations.png', active: false },
-  { key: 'sprayer', label: 'Sprayer', imageSrc: '/brand/Valuations.png', active: false },
+  { key: 'combine', label: 'Combine', imageSrc: '/brand/atasset-icon.png', active: false },
+  { key: 'baler', label: 'Baler', imageSrc: '/brand/atasset-icon.png', active: false },
+  { key: 'sprayer', label: 'Sprayer', imageSrc: '/brand/atasset-icon.png', active: false },
 ];
 
 export const brands: BrandRow[] = [];

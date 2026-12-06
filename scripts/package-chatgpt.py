@@ -4,17 +4,15 @@ import argparse
 import json
 from pathlib import Path
 import re
-from urllib.parse import urlparse
 from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
+PUBLIC_ORIGIN = 'https://www.atasset.co.za'
 
 def build(client_id, origin, output):
     if not re.fullmatch(r'[a-zA-Z0-9._-]{1,120}', client_id):
         raise ValueError('A registered OAuth client ID is required (not a secret).')
-    url = urlparse(origin)
-    if (url.scheme != 'https' or url.netloc not in ('www.aim4price.com', 'aim4price.com')
-            or url.path or url.query or url.fragment):
+    if origin != PUBLIC_ORIGIN:
         raise ValueError('Use the exact canonical production atASSET HTTPS origin without a trailing slash.')
     manifest = json.loads((ROOT / 'integrations/chatgpt/plugin.json').read_text())
     resource = origin + '/api/ai/mcp'
@@ -37,7 +35,7 @@ def build(client_id, origin, output):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--client-id', required=True, help='Public identifier matching the registered Owner OAuth client')
-    parser.add_argument('--origin', default='https://www.aim4price.com')
-    parser.add_argument('--output', default='.next/chatgpt/aim4price.zip')
+    parser.add_argument('--origin', default=PUBLIC_ORIGIN)
+    parser.add_argument('--output', default='.next/chatgpt/atasset.zip')
     args = parser.parse_args()
     print(build(args.client_id, args.origin, args.output))

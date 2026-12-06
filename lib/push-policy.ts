@@ -41,8 +41,9 @@ export function validatePushSubscription(value: unknown): BrowserPushSubscriptio
 export function safePushHref(app: PushApp, href: string): string {
   const root = PUSH_APPS[app].root;
   try {
-    const url = new URL(href, 'https://www.aim4price.com');
-    if (url.origin === 'https://www.aim4price.com' && (url.pathname === root || url.pathname.startsWith(root + '/')))
+    const url = new URL(href, 'https://www.atasset.co.za');
+    const trustedOrigin = url.origin === 'https://www.atasset.co.za' || url.origin === 'https://www.aim4price.com';
+    if (trustedOrigin && (url.pathname === root || url.pathname.startsWith(root + '/')))
       return url.pathname + url.search + url.hash;
   } catch { /* Fall back to this app's inbox. */ }
   return root + '/notifications';

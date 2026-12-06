@@ -1,4 +1,4 @@
-# Aim4price public ChatGPT integration
+# atASSET public ChatGPT integration
 
 This folder prepares a public **Owner-only** integration. It does not publish it,
 create production credentials, or certify a successful live connection. The existing
@@ -7,15 +7,15 @@ private and admin clients remain separate. No API model calls are introduced.
 ## Package
 
 Run from the repository root, using the public client identifier registered in
-Aim4price (never a secret):
+atASSET (never a secret):
 
 ```sh
 python3 scripts/package-chatgpt.py --client-id aim4price-chatgpt-public
 ```
 
 The proposed ID above must be registered before connecting. The ZIP is written to
-`.next/chatgpt/aim4price.zip`. It contains only `plugin.json`, `mcp.json` and the
-opaque white-background Aim4price logo from `public/ai/aim4price-plugin.png`. `--origin` must match `AIM4PRICE_AI_ORIGIN` exactly,
+`.next/chatgpt/atasset.zip`. It contains only `plugin.json`, `mcp.json` and the
+opaque white-background atASSET logo from `public/ai/aim4price-plugin.png`. `--origin` must match `AIM4PRICE_AI_ORIGIN` exactly,
 including `www` if present. The scope and resource are Owner-only. The OAuth
 client secret is entered in the OpenAI portal, never packaged or shown to users.
 Review cases in the manifest are expected behaviours, not executed test evidence.
@@ -23,7 +23,7 @@ South Africa is the initial publication country; adjust only for intended market
 
 ## Complete the publisher setup
 
-1. Use the verified Aim4price publisher identity and the intended OpenAI project.
+1. Use the verified atASSET publisher identity and the intended OpenAI project.
    The operator needs app-management write access. Upload the generated ZIP in
    the OpenAI plugin submission portal as a remote MCP integration.
 2. Obtain the exact OAuth callback URL from that connection setup. Register a
@@ -34,7 +34,7 @@ South Africa is the initial publication country; adjust only for intended market
    and enter it securely on both sides. Do not reuse the admin secret or weaken
    callback validation. Do not publish credentials in this document.
 3. Complete the portal's actual domain-verification challenge. Do not invent its
-   path or token. Use the canonical resource `https://www.aim4price.com/api/ai/mcp`
+   path or token. Use the canonical resource `https://www.atasset.co.za/api/ai/mcp`
    (or the exact configured origin). Choose provided OAuth client authentication
    with `client_secret_basic`, scope `aim4price:read`, and authorization-code PKCE.
 4. Prepare a dedicated review Owner account with synthetic assets, costs, monthly
@@ -49,7 +49,7 @@ South Africa is the initial publication country; adjust only for intended market
 7. After publication, set `AIM4PRICE_CHATGPT_LISTING_URL` to the actual HTTPS listing
    on `chatgpt.com/apps/<id>` or `chatgpt.com/plugins/<id>`. Never guess the URL.
    The UI validates it and offers the listing handover only when it is configured
-   and the ChatGPT provider is registered. Invalid or absent values open the ChatGPT plugin directory filtered to Aim4price,
+   and the ChatGPT provider is registered. Invalid or absent values open the ChatGPT plugin directory filtered to atASSET,
    with an explicit availability note; they never open the chat homepage. Setting the URL alone does not change account eligibility.
 8. For a customer rollout, confirm `AIM4PRICE_AI_ACCESS_MODE=owners` and the shared
    limiter, deployment migrations and data-access restrictions described in
@@ -72,10 +72,10 @@ South Africa is the initial publication country; adjust only for intended market
 
 ## Customer flow
 
-Published: choose ChatGPT, open the real Aim4price listing, connect/sign in/approve,
-then select Aim4price in a conversation. No server URL or shared secret is needed.
+Published: choose ChatGPT, open the real atASSET listing, connect/sign in/approve,
+then select atASSET in a conversation. No server URL or shared secret is needed.
 Without a verified listing URL: open plugin search with an availability note.
-Customers who cannot find Aim4price are directed to support. Owner ChatGPT setup
+Customers who cannot find atASSET are directed to support. Owner ChatGPT setup
 never exposes the MCP address. Private setup remains for other providers and admins.
 The homepage is not a connect link.
 The existing Check connection action checks approved grants, not a live MCP query.

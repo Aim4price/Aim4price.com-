@@ -268,8 +268,8 @@ export default function SiteWorkspaceZoom({ children, footer, operational }: {
         <Image
           src="/brand/atasset-icon.png"
           alt="atASSET"
-          width={660}
-          height={515}
+          width={300}
+          height={299}
           priority
           className={styles.landscapeLogo}
         />

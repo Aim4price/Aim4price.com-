@@ -23,7 +23,9 @@ test('push subscriptions reject arbitrary HTTP targets and malformed keys',()=>{
 });
 test('notification links stay in the selected app even with traversal',()=>{
   for(const href of ['/dealer/leads','https://evil.test','//evil.test','/owner-app/../dealer','/owner-app/../../middleman'])assert.equal(policy.safePushHref('owner',href),'/owner-app/notifications');
-  assert.equal(policy.safePushHref('owner','/owner-app/maintenance?asset=1'),'/owner-app/maintenance?asset=1');
+  for (const origin of ['', 'https://www.atasset.co.za', 'https://www.aim4price.com']) {
+    assert.equal(policy.safePushHref('owner', origin + '/owner-app/maintenance?asset=1'), '/owner-app/maintenance?asset=1');
+  }
 });
 test('preferences accept only complete boolean settings and keep defaults unchanged',()=>{
   assert.throws(()=>policy.parsePushPreferences({...policy.DEFAULT_PUSH_PREFERENCES,enquiries:'false'}));

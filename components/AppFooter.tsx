@@ -160,8 +160,8 @@ export default function AppFooter() {
             <div className={styles.shell}>
               <div className={styles.topRow}>
                 <section className={styles.brandBlock} aria-label="About atASSET">
-                  <Link href="/" className={styles.brandName}>
-                    atASSET
+                  <Link href="/" className={styles.brandName} aria-label="atASSET home">
+                    <img src="/brand/atasset-wordmark-inverse.png" width={540} height={220} alt="" />
                   </Link>
 
                   <p className={styles.brandText}>
